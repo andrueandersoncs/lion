@@ -1,0 +1,288 @@
+{
+  "module": "metrics-efficacy-kernel",
+  "target": "packages/metrics/src/efficacy-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Formally verified pure scoring, speed/economy classification, and partition consistency kernel for @lionlang/metrics research-KB efficacy evaluation.",
+  "constants": [
+    {
+      "name": "EFFICACY_FAST_MS_THRESHOLD",
+      "export": true,
+      "type": "number",
+      "value": 50
+    },
+    {
+      "name": "EFFICACY_TARGET_AST_NODES",
+      "export": true,
+      "type": "number",
+      "value": 140
+    },
+    {
+      "name": "EFFICACY_PASS_WEIGHT",
+      "export": true,
+      "type": "number",
+      "value": 40
+    },
+    {
+      "name": "EFFICACY_EXPRESSIBILITY_WEIGHT",
+      "export": true,
+      "type": "number",
+      "value": 25
+    },
+    {
+      "name": "EFFICACY_ECONOMY_WEIGHT",
+      "export": true,
+      "type": "number",
+      "value": 20
+    },
+    {
+      "name": "EFFICACY_SPEED_WEIGHT",
+      "export": true,
+      "type": "number",
+      "value": 15
+    }
+  ],
+  "functions": [
+    {
+      "name": "classifyEfficacyMode",
+      "export": true,
+      "doc": "Classifies a KB task outcome as native, workaround, or inexpressible with native taking priority over workaround.",
+      "params": [
+        ["nativePassed", "boolean"],
+        ["workaroundPassed", "boolean"]
+      ],
+      "returns": "\"native\" | \"workaround\" | \"inexpressible\"",
+      "body": [
+        "cond",
+        ["nativePassed", ["quote", "native"]],
+        ["workaroundPassed", ["quote", "workaround"]],
+        ["else", ["quote", "inexpressible"]]
+      ]
+    },
+    {
+      "name": "isEfficacyTaskFast",
+      "export": true,
+      "doc": "Returns true iff a task passed strictly below the interactive latency threshold.",
+      "params": [
+        ["passed", "boolean"],
+        ["ms", "number"],
+        ["thresholdMs", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        "passed",
+        ["number/lessThan", "ms", "thresholdMs"]
+      ]
+    },
+    {
+      "name": "hasFullAstEconomy",
+      "export": true,
+      "doc": "Returns true iff a passing task achieves full authoring economy credit (0 < astNodes <= targetNodes).",
+      "params": [
+        ["passed", "boolean"],
+        ["astNodes", "number"],
+        ["targetNodes", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        "passed",
+        ["number/greaterThan", "astNodes", 0],
+        ["number/lessThanOrEqualTo", "astNodes", "targetNodes"]
+      ]
+    },
+    {
+      "name": "isValidEfficacyPartition",
+      "export": true,
+      "doc": "Returns true iff task outcome counts form a non-negative partition of totalCount.",
+      "params": [
+        ["passedCount", "number"],
+        ["nativeCount", "number"],
+        ["workaroundCount", "number"],
+        ["inexpressibleCount", "number"],
+        ["totalCount", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThanOrEqualTo", "nativeCount", 0],
+        ["number/greaterThanOrEqualTo", "workaroundCount", 0],
+        ["number/greaterThanOrEqualTo", "inexpressibleCount", 0],
+        ["=", "passedCount", ["number/add", "nativeCount", "workaroundCount"]],
+        ["=", "totalCount", ["number/add", "passedCount", "inexpressibleCount"]]
+      ]
+    },
+    {
+      "name": "sumEfficacyScoreComponents",
+      "export": true,
+      "doc": "Sums the four transparent composite score components (passRate, expressibility, economy, speed).",
+      "params": [
+        ["passScore", "number"],
+        ["expressibilityScore", "number"],
+        ["economyScore", "number"],
+        ["speedScore", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "number/add",
+        ["number/add", "passScore", "expressibilityScore"],
+        ["number/add", "economyScore", "speedScore"]
+      ]
+    },
+    {
+      "name": "efficacyWeightTotal",
+      "export": true,
+      "doc": "Returns the total maximum points across all four efficacy rubric dimensions (40 + 25 + 20 + 15 = 100).",
+      "params": [],
+      "returns": "number",
+      "body": [
+        "sumEfficacyScoreComponents",
+        "EFFICACY_PASS_WEIGHT",
+        "EFFICACY_EXPRESSIBILITY_WEIGHT",
+        "EFFICACY_ECONOMY_WEIGHT",
+        "EFFICACY_SPEED_WEIGHT"
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "classifyEfficacyMode prioritizes native and returns inexpressible iff both native and workaround fail",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?n", "?w"],
+          [
+            "and",
+            ["in", "?n", ["quote", [true, false]]],
+            ["in", "?w", ["quote", [true, false]]],
+            [
+              "or",
+              [
+                "and",
+                ["=", "?n", true],
+                ["not", ["=", ["classifyEfficacyMode", "?n", "?w"], ["quote", "native"]]]
+              ],
+              [
+                "and",
+                ["=", "?n", false],
+                ["=", "?w", true],
+                ["not", ["=", ["classifyEfficacyMode", "?n", "?w"], ["quote", "workaround"]]]
+              ],
+              [
+                "and",
+                ["=", "?n", false],
+                ["=", "?w", false],
+                ["not", ["=", ["classifyEfficacyMode", "?n", "?w"], ["quote", "inexpressible"]]]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isEfficacyTaskFast rejects failed tasks and tasks at or above thresholdMs",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?p", "?ms", "?t"],
+          [
+            "and",
+            ["in", "?p", ["quote", [true, false]]],
+            ["schema/fits?", "?ms", "value/integer?"],
+            ["schema/fits?", "?t", "value/integer?"],
+            [
+              "or",
+              ["=", "?p", false],
+              ["number/greaterThanOrEqualTo", "?ms", "?t"]
+            ],
+            ["=", ["isEfficacyTaskFast", "?p", "?ms", "?t"], true]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "hasFullAstEconomy rejects failed tasks, non-positive AST counts, and counts above targetNodes",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?p", "?nodes", "?target"],
+          [
+            "and",
+            ["in", "?p", ["quote", [true, false]]],
+            ["schema/fits?", "?nodes", "value/integer?"],
+            ["schema/fits?", "?target", "value/integer?"],
+            [
+              "or",
+              ["=", "?p", false],
+              ["number/lessThanOrEqualTo", "?nodes", 0],
+              ["number/greaterThan", "?nodes", "?target"]
+            ],
+            ["=", ["hasFullAstEconomy", "?p", "?nodes", "?target"], true]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isValidEfficacyPartition guarantees 0 <= nativeCount <= passedCount <= totalCount",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?pass", "?nat", "?work", "?inexp", "?tot"],
+          [
+            "and",
+            ["schema/fits?", "?pass", "value/integer?"],
+            ["schema/fits?", "?nat", "value/integer?"],
+            ["schema/fits?", "?work", "value/integer?"],
+            ["schema/fits?", "?inexp", "value/integer?"],
+            ["schema/fits?", "?tot", "value/integer?"],
+            ["=", ["isValidEfficacyPartition", "?pass", "?nat", "?work", "?inexp", "?tot"], true],
+            [
+              "or",
+              ["number/lessThan", "?nat", 0],
+              ["number/greaterThan", "?nat", "?pass"],
+              ["number/greaterThan", "?pass", "?tot"]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "sumEfficacyScoreComponents stays in [0, 100] when each component is within its weight bounds",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?p", "?e", "?ec", "?s"],
+          [
+            "and",
+            ["schema/fits?", "?p", "value/integer?"],
+            ["schema/fits?", "?e", "value/integer?"],
+            ["schema/fits?", "?ec", "value/integer?"],
+            ["schema/fits?", "?s", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?p", 0],
+            ["number/lessThanOrEqualTo", "?p", 40],
+            ["number/greaterThanOrEqualTo", "?e", 0],
+            ["number/lessThanOrEqualTo", "?e", 25],
+            ["number/greaterThanOrEqualTo", "?ec", 0],
+            ["number/lessThanOrEqualTo", "?ec", 20],
+            ["number/greaterThanOrEqualTo", "?s", 0],
+            ["number/lessThanOrEqualTo", "?s", 15],
+            [
+              "or",
+              ["number/lessThan", ["sumEfficacyScoreComponents", "?p", "?e", "?ec", "?s"], 0],
+              ["number/greaterThan", ["sumEfficacyScoreComponents", "?p", "?e", "?ec", "?s"], 100]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "efficacyWeightTotal equals 100",
+      "goal": ["=", ["efficacyWeightTotal"], 100]
+    }
+  ]
+}

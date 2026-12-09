@@ -67,16 +67,12 @@ export const watchQuery = (database: LogicDatabase, ask: () => Effect.Effect<unk
 
 const watcherAffected = (database: LogicDatabase, watcher: Watcher, touched: ReadonlySet<string> | undefined): boolean => {
   if ((touched === undefined) || (watcher.relations === undefined)) {
-    {
-      return true;
-    }
+    return true;
   }
   const deps = reachableFrom([...(watcher.relations)], dependencyEdges(database.rules));
   for (const rel of touched) {
     if (deps.has(rel)) {
-      {
-        return true;
-      }
+      return true;
     }
   }
   return false;

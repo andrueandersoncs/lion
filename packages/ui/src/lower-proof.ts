@@ -31,11 +31,9 @@ const formatModelValue = (val: unknown): string => {
 
 const lowerWhyHeader = (rec: Readonly<Record<string, unknown>>): DomVNode => {
   if ("fact" in rec) {
-    {
-      const tag = rec.given === true ? "given" : "derived";
-      const tone = tag === "given" ? "is-ok" : "is-accent";
-      return h("div", { "className": "lion-ui-why-head" }, h("span", { "className": `lion-ui-why-tag ${tone}` }, tag), h("code", { "className": "lion-ui-why-atom" }, formatAtom(rec.fact)));
-    }
+    const tag = rec.given === true ? "given" : "derived";
+    const tone = tag === "given" ? "is-ok" : "is-accent";
+    return h("div", { "className": "lion-ui-why-head" }, h("span", { "className": `lion-ui-why-tag ${tone}` }, tag), h("code", { "className": "lion-ui-why-atom" }, formatAtom(rec.fact)));
   }
   if ("absent" in rec) {
     return h("div", { "className": "lion-ui-why-head" }, h("span", { "className": "lion-ui-why-tag is-error" }, "absent"), h("code", { "className": "lion-ui-why-atom" }, formatAtom(rec.absent)));
@@ -141,17 +139,13 @@ const describeLemma = (raw: Record<string, unknown>): readonly [string, string] 
     return [kind, str(cert.rule, "QF_AUFLIA read-over-write axiom")];
   }
   if (kind === "congruence") {
-    {
-      const steps = Array.isArray(cert.steps) ? cert.steps.length : 0;
-      return [kind, (steps > 0 ? `${steps} EUF congruence steps` : "EUF congruence closure")];
-    }
+    const steps = Array.isArray(cert.steps) ? cert.steps.length : 0;
+    return [kind, (steps > 0 ? `${steps} EUF congruence steps` : "EUF congruence closure")];
   }
   if ((kind === "linear") || (kind === "split")) {
-    {
-      const steps = Array.isArray(cert.steps) ? cert.steps.length : 0;
-      const lines = Array.isArray(cert.constraints) ? cert.constraints.length : 0;
-      return [kind, (steps > 0 ? `${steps} Farkas / CG steps over ${lines} constraints` : "linear arithmetic refutation")];
-    }
+    const steps = Array.isArray(cert.steps) ? cert.steps.length : 0;
+    const lines = Array.isArray(cert.constraints) ? cert.constraints.length : 0;
+    return [kind, (steps > 0 ? `${steps} Farkas / CG steps over ${lines} constraints` : "linear arithmetic refutation")];
   }
   if (kind === "rup") {
     return [kind, describeRupLemma(cert)];
@@ -166,15 +160,13 @@ const lowerTheoryLemmas = (data: Record<string, unknown> | null): DomVNode | nul
   const inner = isRecord(data?.proof) ? data.proof : data;
   const rows: (readonly [string, string])[] = [];
   if ((inner?.kind === "dpll-t") && Array.isArray(inner.lemmas)) {
-    {
-      for (const item of inner.lemmas) {
-        if (isRecord(item)) {
-          rows.push(describeLemma(item));
-        }
+    for (const item of inner.lemmas) {
+      if (isRecord(item)) {
+        rows.push(describeLemma(item));
       }
-      if (isRecord(inner.rup)) {
-        rows.push(describeLemma({ "kind": "rup", ...(inner.rup) }));
-      }
+    }
+    if (isRecord(inner.rup)) {
+      rows.push(describeLemma({ "kind": "rup", ...(inner.rup) }));
     }
   } else if (inner?.kind === "rup") {
     rows.push(describeLemma(inner));
@@ -228,18 +220,14 @@ const lowerTemporalBody = (data: Record<string, unknown>): DomVChild[] => {
   const stem = firstArrayField(ce, data, "stem");
   const cycle = firstArrayField(ce, data, "cycle");
   if (stem || cycle) {
-    {
-      const fmt = (items: readonly unknown[]) => (items.map(((s) => JSON.stringify(s)))).join(" → ");
-      const text = stem && (stem.length > 0) ? `Lasso counterexample: ${fmt(stem)} → ↻ [ ${fmt((cycle ?? []))} ]` : `Cycle counterexample: ↻ [ ${fmt((cycle ?? []))} ]`;
-      out.push(h("p", { "className": "lion-ui-proof-note is-error" }, text));
-      return out;
-    }
+    const fmt = (items: readonly unknown[]) => (items.map(((s) => JSON.stringify(s)))).join(" → ");
+    const text = stem && (stem.length > 0) ? `Lasso counterexample: ${fmt(stem)} → ↻ [ ${fmt((cycle ?? []))} ]` : `Cycle counterexample: ↻ [ ${fmt((cycle ?? []))} ]`;
+    out.push(h("p", { "className": "lion-ui-proof-note is-error" }, text));
+    return out;
   }
   if (ce) {
-    {
-      out.push(lowerAssignmentStrip("Refinement Violation Witness", ce, "error"));
-      return out;
-    }
+    out.push(lowerAssignmentStrip("Refinement Violation Witness", ce, "error"));
+    return out;
   }
   if (Array.isArray(data.trace) && (data.trace.length > 0)) {
     out.push(h("p", { "className": "lion-ui-proof-note is-error" }, `Trace (${data.trace.length} steps): ${(data.trace.map(((s, i) => `s${i}=${JSON.stringify(s)}`))).join(" → ")}`));
@@ -249,18 +237,14 @@ const lowerTemporalBody = (data: Record<string, unknown>): DomVChild[] => {
 
 const lowerCounterexampleBody = (data: Record<string, unknown>): DomVChild[] | null => {
   if ((data.satisfiable === true) && (isRecord(data.model) || isRecord(data.assignment))) {
-    {
-      const model = isRecord(data.model) ? data.model : (data.assignment as Record<string, unknown>);
-      return [lowerAssignmentStrip("Live Counterexample Model", model, "error")];
-    }
+    const model = isRecord(data.model) ? data.model : (data.assignment as Record<string, unknown>);
+    return [lowerAssignmentStrip("Live Counterexample Model", model, "error")];
   }
   if (("counterexample" in data) && (data.counterexample !== null)) {
-    {
-      if (isRecord(data.counterexample)) {
-        return [lowerAssignmentStrip("Counterexample", data.counterexample, "error")];
-      }
-      return [h("p", { "className": "lion-ui-proof-note is-error" }, `Counterexample: ${JSON.stringify(data.counterexample)}`)];
+    if (isRecord(data.counterexample)) {
+      return [lowerAssignmentStrip("Counterexample", data.counterexample, "error")];
     }
+    return [h("p", { "className": "lion-ui-proof-note is-error" }, `Counterexample: ${JSON.stringify(data.counterexample)}`)];
   }
   if (Array.isArray(data.trace) && (data.trace.length > 0)) {
     return [h("p", { "className": "lion-ui-proof-note is-error" }, `Trace (${data.trace.length} steps): ${(data.trace.map(((s, i) => `s${i}=${JSON.stringify(s)}`))).join(" → ")}`)];

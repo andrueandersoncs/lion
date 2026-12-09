@@ -2402,6 +2402,24 @@
             "ext",
             [
               "quote",
+              ".woff2"
+            ]
+          ],
+          [
+            "return",
+            [
+              "quote",
+              "font/woff2"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "ext",
+            [
+              "quote",
               ".txt"
             ]
           ],
@@ -2536,18 +2554,22 @@
               "slug",
               [
                 ".call",
-                "f",
-                "slice",
-                0,
                 [
-                  "number/subtract",
+                  ".call",
+                  "f",
+                  "slice",
+                  0,
                   [
-                    ".",
-                    "f",
-                    "length"
-                  ],
-                  5
-                ]
+                    "number/subtract",
+                    [
+                      ".",
+                      "f",
+                      "length"
+                    ],
+                    5
+                  ]
+                ],
+                "toLowerCase"
               ]
             ],
             [
@@ -2555,33 +2577,54 @@
               [
                 "or",
                 [
-                  ".call",
-                  "lower",
-                  "includes",
+                  "or",
                   [
-                    "template",
+                    ".call",
+                    "lower",
+                    "includes",
                     [
-                      "quote",
-                      "blog/"
-                    ],
-                    "f"
+                      "template",
+                      [
+                        "quote",
+                        "blog/"
+                      ],
+                      "f"
+                    ]
+                  ],
+                  [
+                    ".call",
+                    "lower",
+                    "includes",
+                    [
+                      "template",
+                      [
+                        "quote",
+                        "blog/"
+                      ],
+                      "slug",
+                      [
+                        "quote",
+                        ".json"
+                      ]
+                    ]
                   ]
                 ],
                 [
-                  ".call",
-                  "lower",
-                  "includes",
+                  "and",
                   [
-                    "template",
+                    "number/greaterThan",
                     [
-                      "quote",
-                      "blog/"
+                      ".",
+                      "slug",
+                      "length"
                     ],
-                    "slug",
-                    [
-                      "quote",
-                      ".json"
-                    ]
+                    0
+                  ],
+                  [
+                    ".call",
+                    "lower",
+                    "includes",
+                    "slug"
                   ]
                 ]
               ],
@@ -3168,12 +3211,15 @@
                       ]
                     ],
                     [
-                      ".call",
+                      "not",
                       [
-                        "statSync",
-                        "fullPath"
-                      ],
-                      "isDirectory"
+                        ".call",
+                        [
+                          "statSync",
+                          "fullPath"
+                        ],
+                        "isFile"
+                      ]
                     ]
                   ],
                   [
@@ -3494,10 +3540,20 @@
           [
             "or",
             [
-              "not",
+              "or",
               [
-                "existsSync",
-                "docsRoot"
+                "not",
+                [
+                  "existsSync",
+                  "docsRoot"
+                ]
+              ],
+              [
+                "not",
+                [
+                  "existsSync",
+                  "filePath"
+                ]
               ]
             ],
             [

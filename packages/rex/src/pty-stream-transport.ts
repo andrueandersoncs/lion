@@ -173,30 +173,22 @@ export const encodeWsFrame = (opcode: number, payload: Buffer, mask: boolean): B
   out[0] = 128 | (opcode & 15);
   const maskFlag = mask ? 128 : 0;
   if (extLenBytes === 0) {
-    {
-      out[1] = maskFlag | len;
-    }
+    out[1] = maskFlag | len;
   } else if (extLenBytes === 2) {
-    {
-      out[1] = maskFlag | 126;
-      out.writeUInt16BE(len, 2);
-    }
+    out[1] = maskFlag | 126;
+    out.writeUInt16BE(len, 2);
   } else {
-    {
-      out[1] = maskFlag | 127;
-      out.writeBigUInt64BE(BigInt(len), 2);
-    }
+    out[1] = maskFlag | 127;
+    out.writeBigUInt64BE(BigInt(len), 2);
   }
   if (mask) {
-    {
-      const maskKey = randomBytes(4);
-      const maskOffset = 2 + extLenBytes;
-      maskKey.copy(out, maskOffset);
-      for (let i = 0; i < len; i += 1) {
-        out[(headerLen + i)] = payload.readUInt8(i) ^ maskKey.readUInt8((i & 3));
-      }
-      return out;
+    const maskKey = randomBytes(4);
+    const maskOffset = 2 + extLenBytes;
+    maskKey.copy(out, maskOffset);
+    for (let i = 0; i < len; i += 1) {
+      out[(headerLen + i)] = payload.readUInt8(i) ^ maskKey.readUInt8((i & 3));
     }
+    return out;
   }
   payload.copy(out, headerLen);
   return out;
@@ -215,22 +207,18 @@ const parseWsFrameHeader = (buf: Buffer): WsFrameHeader | null => {
   let payloadLen = lenCode;
   let offset = 2;
   if (lenCode === 126) {
-    {
-      if (avail < 4) {
-        return null;
-      }
-      payloadLen = buf.readUInt16BE(2);
-      offset = 4;
+    if (avail < 4) {
+      return null;
     }
+    payloadLen = buf.readUInt16BE(2);
+    offset = 4;
   }
   if (lenCode === 127) {
-    {
-      if (avail < 10) {
-        return null;
-      }
-      payloadLen = Number(buf.readBigUInt64BE(2));
-      offset = 10;
+    if (avail < 10) {
+      return null;
     }
+    payloadLen = Number(buf.readBigUInt64BE(2));
+    offset = 10;
   }
   const headerLen = offset + (masked ? 4 : 0);
   if (avail < headerLen) {
@@ -255,11 +243,9 @@ export const decodeNextWsFrame = (buf: Buffer, maxFrameBytes: number): WsDecodeS
   const payload = Buffer.allocUnsafe(hdr.payloadLen);
   buf.copy(payload, 0, hdr.headerLen, totalLen);
   if (hdr.masked) {
-    {
-      const maskOffset = hdr.headerLen - 4;
-      for (let i = 0; i < hdr.payloadLen; i += 1) {
-        payload[i] = payload.readUInt8(i) ^ buf.readUInt8((maskOffset + (i & 3)));
-      }
+    const maskOffset = hdr.headerLen - 4;
+    for (let i = 0; i < hdr.payloadLen; i += 1) {
+      payload[i] = payload.readUInt8(i) ^ buf.readUInt8((maskOffset + (i & 3)));
     }
   }
   return { "consumed": totalLen, "kind": "frame", "opcode": hdr.opcode, payload };
@@ -271,21 +257,17 @@ export const createWsFrameDecoder = (maxFrameBytes: number, onFrame: (opcode: nu
   return { "push": ((chunk: Buffer) => {
   acc = Buffer.concat([acc, chunk]);
   while (acc.byteLength > 0) {
-    {
-      const step = decodeNextWsFrame(acc, maxFrameBytes);
-      if (step.kind === "need_more") {
-        return;
-      }
-      if (step.kind === "error") {
-        {
-          acc = Buffer.alloc(0);
-          onError((step.reason || "ws_protocol_error"));
-          return;
-        }
-      }
-      acc = Buffer.from(acc.subarray((step.consumed || 0)));
-      onFrame((step.opcode || 0), (step.payload || Buffer.alloc(0)));
+    const step = decodeNextWsFrame(acc, maxFrameBytes);
+    if (step.kind === "need_more") {
+      return;
     }
+    if (step.kind === "error") {
+      acc = Buffer.alloc(0);
+      onError((step.reason || "ws_protocol_error"));
+      return;
+    }
+    acc = Buffer.from(acc.subarray((step.consumed || 0)));
+    onFrame((step.opcode || 0), (step.payload || Buffer.alloc(0)));
   }
 }), "reset": (() => {
   acc = Buffer.alloc(0);
@@ -302,19 +284,15 @@ const validateUpgradeResponse = (rawHeaders: string, expectedAccept: string, sub
   let acceptHdr = "";
   let protoHdr = "";
   for (const line of lines.slice(1)) {
-    {
-      const colon = line.indexOf(":");
-      if (colon > 0) {
-        {
-          const k = ((line.slice(0, colon)).trim()).toLowerCase();
-          const v = (line.slice((colon + 1))).trim();
-          if (k === "sec-websocket-accept") {
-            acceptHdr = v;
-          }
-          if (k === "sec-websocket-protocol") {
-            protoHdr = v;
-          }
-        }
+    const colon = line.indexOf(":");
+    if (colon > 0) {
+      const k = ((line.slice(0, colon)).trim()).toLowerCase();
+      const v = (line.slice((colon + 1))).trim();
+      if (k === "sec-websocket-accept") {
+        acceptHdr = v;
+      }
+      if (k === "sec-websocket-protocol") {
+        protoHdr = v;
       }
     }
   }
@@ -340,10 +318,8 @@ export const openRexDataStream = (options: RexDataStreamOptions): Promise<RexDat
   new Promise<RexDataStreamHandle>(((resolve, reject) => {
   const ticketBytes = decodeRexDataTicket(options.ticket);
   if (ticketBytes === null) {
-    {
-      reject(new Error("Invalid data.connect ticket (expected 16-byte base64url)"));
-      return;
-    }
+    reject(new Error("Invalid data.connect ticket (expected 16-byte base64url)"));
+    return;
   }
   const subprotocol = options.subprotocol || REX_DATA_SUBPROTOCOL;
   const reqFlushMs = options.flushIntervalMs || REX_PTY_FLUSH_INTERVAL_MS;
@@ -365,10 +341,8 @@ export const openRexDataStream = (options: RexDataStreamOptions): Promise<RexDat
   let flushTimer = null as ReturnType<typeof setTimeout> | null;
   const flushPending = () => {
   if (flushTimer !== null) {
-    {
-      clearTimeout(flushTimer);
-      flushTimer = null;
-    }
+    clearTimeout(flushTimer);
+    flushTimer = null;
   }
   if (pendingText.length === 0) {
     return;
@@ -388,13 +362,9 @@ export const openRexDataStream = (options: RexDataStreamOptions): Promise<RexDat
   closed = true;
   flushPending();
   try {
-    {
-      sock.end(encodeWsFrame(8, Buffer.alloc(0), true));
-    }
+    sock.end(encodeWsFrame(8, Buffer.alloc(0), true));
   } catch (_err) {
-    {
-      sock.destroy();
-    }
+    sock.destroy();
   }
   if (options.onClose) {
     options.onClose(reason);
@@ -402,10 +372,8 @@ export const openRexDataStream = (options: RexDataStreamOptions): Promise<RexDat
 };
   const failHandshake = (reason: string) => {
   if (!(settled)) {
-    {
-      settled = true;
-      reject(new Error(reason));
-    }
+    settled = true;
+    reject(new Error(reason));
   }
   return closeStream(reason);
 };
@@ -422,10 +390,8 @@ export const openRexDataStream = (options: RexDataStreamOptions): Promise<RexDat
   pendingText = `${pendingText}${chunkText}`;
   const bufBytes = Buffer.byteLength(pendingText, "utf8");
   if (shouldCoalescePtyFlush(bufBytes, (now - pendingSinceMs), REX_PTY_CHUNK_MAX_BYTES, flushMs)) {
-    {
-      flushPending();
-      return;
-    }
+    flushPending();
+    return;
   }
   if (flushTimer === null) {
     flushTimer = setTimeout((() => flushPending()), flushMs);
@@ -433,34 +399,26 @@ export const openRexDataStream = (options: RexDataStreamOptions): Promise<RexDat
 };
   const handleWsFrame = (opcode: number, payload: Buffer) => {
   if (opcode === 9) {
-    {
-      sock.write(encodeWsFrame(10, payload, true));
-      return;
-    }
+    sock.write(encodeWsFrame(10, payload, true));
+    return;
   }
   if (opcode === 8) {
-    {
-      closeStream("remote_close");
-      return;
-    }
+    closeStream("remote_close");
+    return;
   }
   if (!(welcomed)) {
-    {
-      clearTimeout(handshakeTimer);
-      const reply = parseRexDataHandshakeReply(payload);
-      if (reply.kind !== "welcome") {
-        {
-          failHandshake((reply.reason || "rex_data_rejected"));
-          return;
-        }
-      }
-      welcomed = true;
-      channelNonceHex = reply.channelNonceHex || "";
-      reconnectToken = reply.reconnectToken || reconnectToken;
-      settled = true;
-      resolve({ channelNonceHex, "close": (() => closeStream("client_close")), "getReceivedBytes": (() => receivedBytes), reconnectToken });
+    clearTimeout(handshakeTimer);
+    const reply = parseRexDataHandshakeReply(payload);
+    if (reply.kind !== "welcome") {
+      failHandshake((reply.reason || "rex_data_rejected"));
       return;
     }
+    welcomed = true;
+    channelNonceHex = reply.channelNonceHex || "";
+    reconnectToken = reply.reconnectToken || reconnectToken;
+    settled = true;
+    resolve({ channelNonceHex, "close": (() => closeStream("client_close")), "getReceivedBytes": (() => receivedBytes), reconnectToken });
+    return;
   }
   if ((opcode !== 2) && (opcode !== 1)) {
     return;
@@ -468,13 +426,11 @@ export const openRexDataStream = (options: RexDataStreamOptions): Promise<RexDat
   receivedBytes += payload.byteLength;
   const headAscii = (payload.subarray(0, 8)).toString("ascii");
   if (!(firstDataSeen) && isGhosttySnapshotPrefix(headAscii)) {
-    {
-      firstDataSeen = true;
-      if (options.onGhosttySnapshot) {
-        options.onGhosttySnapshot();
-      }
-      return;
+    firstDataSeen = true;
+    if (options.onGhosttySnapshot) {
+      options.onGhosttySnapshot();
     }
+    return;
   }
   firstDataSeen = true;
   return enqueueLiveText(payload.toString("utf8"));
@@ -488,10 +444,8 @@ export const openRexDataStream = (options: RexDataStreamOptions): Promise<RexDat
 }));
   sock.on("data", ((chunk: Buffer) => {
   if (upgraded) {
-    {
-      decoder.push(chunk);
-      return;
-    }
+    decoder.push(chunk);
+    return;
   }
   httpBuf = Buffer.concat([httpBuf, chunk]);
   const sepIdx = httpBuf.indexOf(HTTP_HEADER_END_BUF);
@@ -501,11 +455,9 @@ export const openRexDataStream = (options: RexDataStreamOptions): Promise<RexDat
   const hdrStr = (httpBuf.subarray(0, sepIdx)).toString("utf8");
   const err = validateUpgradeResponse(hdrStr, expectedAccept, subprotocol);
   if (err !== null) {
-    {
-      clearTimeout(handshakeTimer);
-      failHandshake(err);
-      return;
-    }
+    clearTimeout(handshakeTimer);
+    failHandshake(err);
+    return;
   }
   upgraded = true;
   const remainder = httpBuf.subarray((sepIdx + 4));
@@ -522,13 +474,9 @@ export const openRexDataStream = (options: RexDataStreamOptions): Promise<RexDat
   return sock.on("close", (() => {
   clearTimeout(handshakeTimer);
   if (!(settled)) {
-    {
-      failHandshake("rex_data_socket_closed");
-    }
+    failHandshake("rex_data_socket_closed");
   } else {
-    {
-      closeStream("socket_closed");
-    }
+    closeStream("socket_closed");
   }
 }));
 }));

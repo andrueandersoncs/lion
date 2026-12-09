@@ -71,11 +71,9 @@ const decodeLionStringArray = (node: unknown): readonly string[] => {
   const startIdx = arr[0] === "array/make" ? 1 : 0;
   const out = [] as string[];
   for (let i = startIdx; i < arr.length; i += 1) {
-    {
-      const decoded = decodeLionString(arr[i]);
-      if (decoded !== undefined) {
-        out.push(decoded);
-      }
+    const decoded = decodeLionString(arr[i]);
+    if (decoded !== undefined) {
+      out.push(decoded);
     }
   }
   return out;
@@ -89,51 +87,37 @@ export const parseExternalContractSpec = (pkg: string, rawSpec: unknown): Extern
   let globalFlags = [] as readonly string[];
   let terminalFormats = [] as readonly string[];
   for (const c of spec.constants ?? []) {
-    {
-      if ((typeof c.name) !== "string") {
-        continue;
-      }
-      const cname = c.name as string;
-      if (cname.endsWith("_CLI_GLOBAL_FLAGS")) {
-        {
-          globalFlags = decodeLionStringArray(c.value);
+    if ((typeof c.name) !== "string") {
+      continue;
+    }
+    const cname = c.name as string;
+    if (cname.endsWith("_CLI_GLOBAL_FLAGS")) {
+      globalFlags = decodeLionStringArray(c.value);
+      continue;
+    }
+    if (cname.endsWith("_TERMINAL_CAPTURE_FORMATS")) {
+      terminalFormats = decodeLionStringArray(c.value);
+      continue;
+    }
+    if (cname.endsWith("_API_METHOD_CONTRACTS") && ((typeof c.value) === "object") && (c.value !== null)) {
+      const rec = c.value as Record<string, Record<string, unknown>>;
+      for (const methodName of Object.keys(rec)) {
+        const entry = rec[methodName];
+        if (entry === undefined) {
           continue;
         }
+        apiMethods[methodName] = { "allowed": decodeLionStringArray(entry["allowed"]), "required": decodeLionStringArray(entry["required"]) };
       }
-      if (cname.endsWith("_TERMINAL_CAPTURE_FORMATS")) {
-        {
-          terminalFormats = decodeLionStringArray(c.value);
+      continue;
+    }
+    if (cname.endsWith("_CLI_SUBCOMMAND_CONTRACTS") && ((typeof c.value) === "object") && (c.value !== null)) {
+      const rec = c.value as Record<string, Record<string, unknown>>;
+      for (const subName of Object.keys(rec)) {
+        const entry = rec[subName];
+        if (entry === undefined) {
           continue;
         }
-      }
-      if (cname.endsWith("_API_METHOD_CONTRACTS") && ((typeof c.value) === "object") && (c.value !== null)) {
-        {
-          const rec = c.value as Record<string, Record<string, unknown>>;
-          for (const methodName of Object.keys(rec)) {
-            {
-              const entry = rec[methodName];
-              if (entry === undefined) {
-                continue;
-              }
-              apiMethods[methodName] = { "allowed": decodeLionStringArray(entry["allowed"]), "required": decodeLionStringArray(entry["required"]) };
-            }
-          }
-          continue;
-        }
-      }
-      if (cname.endsWith("_CLI_SUBCOMMAND_CONTRACTS") && ((typeof c.value) === "object") && (c.value !== null)) {
-        {
-          const rec = c.value as Record<string, Record<string, unknown>>;
-          for (const subName of Object.keys(rec)) {
-            {
-              const entry = rec[subName];
-              if (entry === undefined) {
-                continue;
-              }
-              cliSubcommands[subName] = decodeLionStringArray(entry["flags"]);
-            }
-          }
-        }
+        cliSubcommands[subName] = decodeLionStringArray(entry["flags"]);
       }
     }
   }
@@ -158,44 +142,32 @@ const normalizeFlag = (flag: string): string => {
 const auditCallApiNode = (pkg: string, filePath: string, method: string, paramsArg: Expression | undefined, bundle: ExternalCliContractBundle, apiAudits: ExternalApiCallAudit[]): void => {
   const contract = bundle.apiMethods[method];
   if (contract === undefined) {
-    {
-      apiAudits.push({ "detail": `undeclared external API method "${method}"`, "file": filePath, method, pkg, "valid": false });
-      return;
-    }
+    apiAudits.push({ "detail": `undeclared external API method "${method}"`, "file": filePath, method, pkg, "valid": false });
+    return;
   }
   if ((paramsArg === undefined) || !(isObjectLiteralExpression(paramsArg))) {
-    {
-      if ((paramsArg === undefined) && (contract.required.length > 0)) {
-        apiAudits.push({ "detail": `missing required params for "${method}": ${contract.required.join(", ")}`, "file": filePath, method, pkg, "valid": false });
-      } else {
-        apiAudits.push({ "detail": "ok", "file": filePath, method, pkg, "valid": true });
-      }
-      return;
+    if ((paramsArg === undefined) && (contract.required.length > 0)) {
+      apiAudits.push({ "detail": `missing required params for "${method}": ${contract.required.join(", ")}`, "file": filePath, method, pkg, "valid": false });
+    } else {
+      apiAudits.push({ "detail": "ok", "file": filePath, method, pkg, "valid": true });
     }
+    return;
   }
   const keys = [] as string[];
   let hasSpread = false;
   for (const prop of paramsArg.properties) {
-    {
-      if (isSpreadAssignment(prop)) {
-        {
-          hasSpread = true;
-          continue;
-        }
-      }
-      if (isShorthandPropertyAssignment(prop)) {
-        {
-          keys.push(prop.name.text);
-          continue;
-        }
-      }
-      if (isPropertyAssignment(prop)) {
-        {
-          const pname = prop.name;
-          if (isIdentifier(pname) || isStringLiteral(pname)) {
-            keys.push(pname.text);
-          }
-        }
+    if (isSpreadAssignment(prop)) {
+      hasSpread = true;
+      continue;
+    }
+    if (isShorthandPropertyAssignment(prop)) {
+      keys.push(prop.name.text);
+      continue;
+    }
+    if (isPropertyAssignment(prop)) {
+      const pname = prop.name;
+      if (isIdentifier(pname) || isStringLiteral(pname)) {
+        keys.push(pname.text);
       }
     }
   }
@@ -228,29 +200,25 @@ const auditCliArgvArray = (pkg: string, filePath: string, argvExpr: Expression, 
   let firstElementSpread = false;
   let idx = 0;
   for (const el of argvExpr.elements) {
-    {
-      if (isSpreadElement(el)) {
-        {
-          if (idx === 0) {
-            firstElementSpread = true;
-          }
-          idx += 1;
-          continue;
-        }
+    if (isSpreadElement(el)) {
+      if (idx === 0) {
+        firstElementSpread = true;
       }
-      const lit = readStaticString(el);
       idx += 1;
-      if (lit === undefined) {
-        continue;
-      }
-      if (lit === "--") {
-        break;
-      }
-      if (lit.startsWith("-") && (lit !== "-")) {
-        flags.push(lit);
-      } else {
-        words.push(lit);
-      }
+      continue;
+    }
+    const lit = readStaticString(el);
+    idx += 1;
+    if (lit === undefined) {
+      continue;
+    }
+    if (lit === "--") {
+      break;
+    }
+    if (lit.startsWith("-") && (lit !== "-")) {
+      flags.push(lit);
+    } else {
+      words.push(lit);
     }
   }
   if (words.length === 0) {
@@ -262,18 +230,14 @@ const auditCliArgvArray = (pkg: string, filePath: string, argvExpr: Expression, 
   const subcmd = (twoWord.length > 0) && (bundle.cliSubcommands[twoWord] !== undefined) ? twoWord : (bundle.cliSubcommands[w0] !== undefined ? w0 : (firstElementSpread && (words.length === 1) ? w0 : w0));
   const allowedLocal = bundle.cliSubcommands[subcmd];
   if (allowedLocal === undefined) {
-    {
-      cliAudits.push({ "detail": `undeclared external CLI subcommand "${subcmd}"`, "file": filePath, pkg, "subcommand": subcmd, "valid": false });
-      return;
-    }
+    cliAudits.push({ "detail": `undeclared external CLI subcommand "${subcmd}"`, "file": filePath, pkg, "subcommand": subcmd, "valid": false });
+    return;
   }
   const badFlags = [] as string[];
   for (const rawFl of flags) {
-    {
-      const norm = normalizeFlag(rawFl);
-      if (!(allowedLocal.includes(norm)) && !(bundle.globalFlags.includes(norm))) {
-        badFlags.push(norm);
-      }
+    const norm = normalizeFlag(rawFl);
+    if (!(allowedLocal.includes(norm)) && !(bundle.globalFlags.includes(norm))) {
+      badFlags.push(norm);
     }
   }
   if (badFlags.length > 0) {
@@ -290,43 +254,31 @@ export const auditExternalCliContractsInSource = (filePath: string, source: stri
   const cliAudits = [] as ExternalCliCallAudit[];
   const visit = (node: Node) => {
   if (isCallExpression(node)) {
-    {
-      const expr = node.expression;
-      const callee = isIdentifier(expr) ? expr.text : (isPropertyAccessExpression(expr) ? expr.name.text : "");
-      if (callee === "callApi") {
-        {
-          const methodLit = readStaticString(node.arguments[0]);
-          if (methodLit !== undefined) {
-            auditCallApiNode(bundle.pkg, filePath, methodLit, node.arguments[1], bundle, apiAudits);
-          }
-        }
+    const expr = node.expression;
+    const callee = isIdentifier(expr) ? expr.text : (isPropertyAccessExpression(expr) ? expr.name.text : "");
+    if (callee === "callApi") {
+      const methodLit = readStaticString(node.arguments[0]);
+      if (methodLit !== undefined) {
+        auditCallApiNode(bundle.pkg, filePath, methodLit, node.arguments[1], bundle, apiAudits);
       }
-      if ((callee === "captureTerminalFormat") && (bundle.terminalFormats.length > 0)) {
-        {
-          const fmtLit = readStaticString(node.arguments[2]);
-          if (fmtLit !== undefined) {
-            {
-              const fmtOk = bundle.terminalFormats.includes(fmtLit);
-              apiAudits.push({ "detail": (fmtOk ? "ok" : `undeclared terminal capture format "${fmtLit}" (allowed: ${bundle.terminalFormats.join(", ")})`), "file": filePath, "method": `captureTerminalFormat(${fmtLit})`, "pkg": bundle.pkg, "valid": fmtOk });
-            }
-          }
-        }
+    }
+    if ((callee === "captureTerminalFormat") && (bundle.terminalFormats.length > 0)) {
+      const fmtLit = readStaticString(node.arguments[2]);
+      if (fmtLit !== undefined) {
+        const fmtOk = bundle.terminalFormats.includes(fmtLit);
+        apiAudits.push({ "detail": (fmtOk ? "ok" : `undeclared terminal capture format "${fmtLit}" (allowed: ${bundle.terminalFormats.join(", ")})`), "file": filePath, "method": `captureTerminalFormat(${fmtLit})`, "pkg": bundle.pkg, "valid": fmtOk });
       }
-      if (callee === "runCommand") {
-        {
-          const a0 = node.arguments[0];
-          if (a0 !== undefined) {
-            auditCliArgvArray(bundle.pkg, filePath, a0, bundle, cliAudits);
-          }
-        }
+    }
+    if (callee === "runCommand") {
+      const a0 = node.arguments[0];
+      if (a0 !== undefined) {
+        auditCliArgvArray(bundle.pkg, filePath, a0, bundle, cliAudits);
       }
-      if ((callee === "runner") || (callee === "spawn") || (callee === "execFile")) {
-        {
-          const a1 = node.arguments[1];
-          if (a1 !== undefined) {
-            auditCliArgvArray(bundle.pkg, filePath, a1, bundle, cliAudits);
-          }
-        }
+    }
+    if ((callee === "runner") || (callee === "spawn") || (callee === "execFile")) {
+      const a1 = node.arguments[1];
+      if (a1 !== undefined) {
+        auditCliArgvArray(bundle.pkg, filePath, a1, bundle, cliAudits);
       }
     }
   }
@@ -341,19 +293,15 @@ const walkPackageTsFiles = (dir: string, out: string[]): void => {
     return;
   }
   for (const entry of readdirSync(dir, { "withFileTypes": true })) {
-    {
-      const full = join(dir, entry.name);
-      if (entry.isDirectory()) {
-        {
-          if (entry.name !== "tests") {
-            walkPackageTsFiles(full, out);
-          }
-          continue;
-        }
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      if (entry.name !== "tests") {
+        walkPackageTsFiles(full, out);
       }
-      if (entry.name.endsWith(".ts") && !(entry.name.endsWith(".test.ts")) && !(entry.name.endsWith(".d.ts")) && (entry.name !== "cli-contract-kernel.ts")) {
-        out.push(full);
-      }
+      continue;
+    }
+    if (entry.name.endsWith(".ts") && !(entry.name.endsWith(".test.ts")) && !(entry.name.endsWith(".d.ts")) && (entry.name !== "cli-contract-kernel.ts")) {
+      out.push(full);
     }
   }
 };
@@ -367,48 +315,36 @@ export const collectExternalCliContractAtoms = (repoRoot: string): unknown[] => 
   }
   const seen = new Set<string>();
   for (const entry of readdirSync(specsDir, { "withFileTypes": true })) {
-    {
-      if (!(entry.isDirectory())) {
-        continue;
+    if (!(entry.isDirectory())) {
+      continue;
+    }
+    const pkg = entry.name;
+    const contractSpecPath = join(specsDir, pkg, "cli-contract-kernel.lion.json");
+    if (!(existsSync(contractSpecPath))) {
+      continue;
+    }
+    const rawSpec = JSON.parse(readFileSync(contractSpecPath, "utf8"));
+    const bundle = parseExternalContractSpec(pkg, rawSpec);
+    const pkgSrcDir = join(repoRoot, "packages", pkg, "src");
+    const files = [] as string[];
+    walkPackageTsFiles(pkgSrcDir, files);
+    files.sort();
+    for (const absFile of files) {
+      const relFile = (relative(repoRoot, absFile)).replaceAll("\\", "/");
+      const src = readFileSync(absFile, "utf8");
+      const res = auditExternalCliContractsInSource(relFile, src, bundle);
+      for (const a of res.apiAudits) {
+        const k = `api\u0000${a.pkg}\u0000${a.file}\u0000${a.method}\u0000${a.detail}`;
+        if (!(seen.has(k))) {
+          seen.add(k);
+          atoms.push(["external_api_call", ["quote", a.pkg], ["quote", a.file], ["quote", a.method], a.valid, ["quote", a.detail]]);
+        }
       }
-      const pkg = entry.name;
-      const contractSpecPath = join(specsDir, pkg, "cli-contract-kernel.lion.json");
-      if (!(existsSync(contractSpecPath))) {
-        continue;
-      }
-      const rawSpec = JSON.parse(readFileSync(contractSpecPath, "utf8"));
-      const bundle = parseExternalContractSpec(pkg, rawSpec);
-      const pkgSrcDir = join(repoRoot, "packages", pkg, "src");
-      const files = [] as string[];
-      walkPackageTsFiles(pkgSrcDir, files);
-      files.sort();
-      for (const absFile of files) {
-        {
-          const relFile = (relative(repoRoot, absFile)).replaceAll("\\", "/");
-          const src = readFileSync(absFile, "utf8");
-          const res = auditExternalCliContractsInSource(relFile, src, bundle);
-          for (const a of res.apiAudits) {
-            {
-              const k = `api\u0000${a.pkg}\u0000${a.file}\u0000${a.method}\u0000${a.detail}`;
-              if (!(seen.has(k))) {
-                {
-                  seen.add(k);
-                  atoms.push(["external_api_call", ["quote", a.pkg], ["quote", a.file], ["quote", a.method], a.valid, ["quote", a.detail]]);
-                }
-              }
-            }
-          }
-          for (const c of res.cliAudits) {
-            {
-              const k = `cli\u0000${c.pkg}\u0000${c.file}\u0000${c.subcommand}\u0000${c.detail}`;
-              if (!(seen.has(k))) {
-                {
-                  seen.add(k);
-                  atoms.push(["external_cli_call", ["quote", c.pkg], ["quote", c.file], ["quote", c.subcommand], c.valid, ["quote", c.detail]]);
-                }
-              }
-            }
-          }
+      for (const c of res.cliAudits) {
+        const k = `cli\u0000${c.pkg}\u0000${c.file}\u0000${c.subcommand}\u0000${c.detail}`;
+        if (!(seen.has(k))) {
+          seen.add(k);
+          atoms.push(["external_cli_call", ["quote", c.pkg], ["quote", c.file], ["quote", c.subcommand], c.valid, ["quote", c.detail]]);
         }
       }
     }

@@ -192,9 +192,7 @@ export const AGY_LION_TURN_JSON_SCHEMA: string = "{\"type\":\"object\",\"propert
 export const buildAgentToolSchemas = (options: BuildAgentToolSchemasOptions = {  }): Record<string, unknown> => {
   const base = options.tier === "frontier-minimal" ? Object.fromEntries(FRONTIER_MINIMAL_TOOL_KEYS.map(((key) => [key, AGENT_TOOL_SCHEMAS[key]]))) : { ...(AGENT_TOOL_SCHEMAS) };
   if (options.enableShellExec === true) {
-    {
-      ((base as Record<string, unknown>))["shell-exec"] = SHELL_EXEC_TOOL_SCHEMA["shell-exec"];
-    }
+    ((base as Record<string, unknown>))["shell-exec"] = SHELL_EXEC_TOOL_SCHEMA["shell-exec"];
   }
   return base;
 };
@@ -269,16 +267,12 @@ export const createSubqModelAdapter = (options: SubqModelAdapterOptions = {  }):
   const parsed = toAgentResponse(first);
   const isLengthBlank = ((parsed.finishReason === "length") && !((parsed.text && (parsed.text.length > 0)))) && ((parsed.toolCalls?.length ?? 0) === 0);
   if (!(isLengthBlank)) {
-    {
-      return parsed;
-    }
+    return parsed;
   }
   const recovered = yield* runWithRetry((() => invokeGenerate(prompt, "low", undefined)), { baseRetryDelayMs, maxRetries, maxRetryDelayMs, random });
   const recoveredParsed = toAgentResponse(recovered);
   if (!((recoveredParsed.text && (recoveredParsed.text.length > 0))) && ((recoveredParsed.toolCalls?.length ?? 0) === 0)) {
-    {
-      return yield* Effect.fail(new Error("SubQ Savant exhausted output tokens on reasoning (finish_reason=length, empty content) even after low-effort recovery."));
-    }
+    return yield* Effect.fail(new Error("SubQ Savant exhausted output tokens on reasoning (finish_reason=length, empty content) even after low-effort recovery."));
   }
   return recoveredParsed;
 }));
@@ -315,9 +309,7 @@ export const createFireworksModelAdapter = (options: FireworksModelAdapterOption
 const resolveExplicitTier = (raw: string | undefined, fallback: AgentHarnessTier): AgentHarnessTier => {
   const normalized = ((raw?.trim() ?? "")).toLowerCase();
   if ((normalized === "frontier-minimal") || (normalized === "guided-scaffold")) {
-    {
-      return normalized;
-    }
+    return normalized;
   }
   return fallback;
 };
@@ -330,24 +322,20 @@ export const resolveAgentModelFromEnv = (env: Readonly<Record<string, string | u
   const fireworksKey = env.FIREWORKS_API_KEY;
   const useFireworks = (explicit === "fireworks") || ((explicit !== "agy") && !(useSubq) && Boolean(fireworksKey));
   if (!(useSubq) && !(useFireworks)) {
-    {
-      const modelId = env.LION_AGENT_AGY_MODEL ?? AGY_DEFAULT_MODEL_ID;
-      const effort = env.LION_AGENT_EFFORT ?? AGY_DEFAULT_EFFORT;
-      const tier = resolveExplicitTier(env.LION_AGENT_TIER, "frontier-minimal");
-      const profile = AGENT_TIER_PROFILES[tier];
-      return { "autoCompactMode": profile.autoCompactMode, "compactThreshold": SUBQ_DEFAULT_COMPACT_THRESHOLD, "contextLimit": SUBQ_DEFAULT_CONTEXT_LIMIT, "model": createAgyModelAdapter({ effort, modelId, systemPrompt, tier }), modelId, "pricingPerMillionTokens": AGY_NEON_PRICING_PER_MILLION, "provider": "agy", systemPrompt, tier };
-    }
+    const modelId = env.LION_AGENT_AGY_MODEL ?? AGY_DEFAULT_MODEL_ID;
+    const effort = env.LION_AGENT_EFFORT ?? AGY_DEFAULT_EFFORT;
+    const tier = resolveExplicitTier(env.LION_AGENT_TIER, "frontier-minimal");
+    const profile = AGENT_TIER_PROFILES[tier];
+    return { "autoCompactMode": profile.autoCompactMode, "compactThreshold": SUBQ_DEFAULT_COMPACT_THRESHOLD, "contextLimit": SUBQ_DEFAULT_CONTEXT_LIMIT, "model": createAgyModelAdapter({ effort, modelId, systemPrompt, tier }), modelId, "pricingPerMillionTokens": AGY_NEON_PRICING_PER_MILLION, "provider": "agy", systemPrompt, tier };
   }
   if (useSubq) {
-    {
-      const modelId = env.SUBQ_MODEL_ID ?? SUBQ_DEFAULT_MODEL_ID;
-      const rawEffort = env.SUBQ_REASONING_EFFORT?.toLowerCase();
-      const reasoningEffort = (rawEffort === "low") || (rawEffort === "max") ? rawEffort : "high";
-      const tier = resolveExplicitTier(env.LION_AGENT_TIER, "frontier-minimal");
-      const profile = AGENT_TIER_PROFILES[tier];
-      const pricing = modelId === SUBQ_DEFAULT_MODEL_ID ? SUBQ_SAVANT_PRICING_PER_MILLION : undefined;
-      return { "autoCompactMode": profile.autoCompactMode, "compactThreshold": SUBQ_DEFAULT_COMPACT_THRESHOLD, "contextLimit": SUBQ_DEFAULT_CONTEXT_LIMIT, "contextWindow": SUBQ_DEFAULT_CONTEXT_WINDOW, "model": createSubqModelAdapter({ ...((subqKey === undefined ? {  } : { "apiKey": subqKey })), modelId, reasoningEffort, systemPrompt, tier }), modelId, ...((pricing === undefined ? {  } : { "pricingPerMillionTokens": pricing })), "provider": "subq", systemPrompt, tier };
-    }
+    const modelId = env.SUBQ_MODEL_ID ?? SUBQ_DEFAULT_MODEL_ID;
+    const rawEffort = env.SUBQ_REASONING_EFFORT?.toLowerCase();
+    const reasoningEffort = (rawEffort === "low") || (rawEffort === "max") ? rawEffort : "high";
+    const tier = resolveExplicitTier(env.LION_AGENT_TIER, "frontier-minimal");
+    const profile = AGENT_TIER_PROFILES[tier];
+    const pricing = modelId === SUBQ_DEFAULT_MODEL_ID ? SUBQ_SAVANT_PRICING_PER_MILLION : undefined;
+    return { "autoCompactMode": profile.autoCompactMode, "compactThreshold": SUBQ_DEFAULT_COMPACT_THRESHOLD, "contextLimit": SUBQ_DEFAULT_CONTEXT_LIMIT, "contextWindow": SUBQ_DEFAULT_CONTEXT_WINDOW, "model": createSubqModelAdapter({ ...((subqKey === undefined ? {  } : { "apiKey": subqKey })), modelId, reasoningEffort, systemPrompt, tier }), modelId, ...((pricing === undefined ? {  } : { "pricingPerMillionTokens": pricing })), "provider": "subq", systemPrompt, tier };
   }
   const modelId = env.FIREWORKS_MODEL_ID ?? FIREWORKS_DEFAULT_MODEL_ID;
   const tier = resolveExplicitTier(env.LION_AGENT_TIER, "guided-scaffold");
@@ -366,14 +354,12 @@ export const parseAgyCliJsonOutput = (rawStdout: string): AgyCliJsonEnvelope => 
   const lastBrace = trimmed.lastIndexOf("}");
   const candidate = (firstBrace >= 0) && (lastBrace > firstBrace) ? trimmed.slice(firstBrace, (lastBrace + 1)) : trimmed;
   try {
-    {
-      const rec = JSON.parse(candidate) as Record<string, unknown>;
-      const u = (rec.usage ?? {  }) as Record<string, unknown>;
-      const structured = rec.structured_output;
-      const resultText = (structured !== undefined) && (structured !== null) ? ((typeof structured) === "string" ? structured : JSON.stringify(structured)) : String((rec.response ?? ""));
-      const durSec = Number((rec.duration_seconds ?? 0));
-      return { "conversationId": String((rec.conversation_id ?? "")), "durationMs": Math.round((durSec * 1000)), "result": resultText, "status": String((rec.status ?? "SUCCESS")), "usage": { "cachedTokens": Number((u.cache_read_tokens ?? 0)), "completionTokens": Number((u.output_tokens ?? 0)), "promptTokens": Number((u.input_tokens ?? 0)), "reasoningTokens": Number((u.thinking_tokens ?? 0)) } };
-    }
+    const rec = JSON.parse(candidate) as Record<string, unknown>;
+    const u = (rec.usage ?? {  }) as Record<string, unknown>;
+    const structured = rec.structured_output;
+    const resultText = (structured !== undefined) && (structured !== null) ? ((typeof structured) === "string" ? structured : JSON.stringify(structured)) : String((rec.response ?? ""));
+    const durSec = Number((rec.duration_seconds ?? 0));
+    return { "conversationId": String((rec.conversation_id ?? "")), "durationMs": Math.round((durSec * 1000)), "result": resultText, "status": String((rec.status ?? "SUCCESS")), "usage": { "cachedTokens": Number((u.cache_read_tokens ?? 0)), "completionTokens": Number((u.output_tokens ?? 0)), "promptTokens": Number((u.input_tokens ?? 0)), "reasoningTokens": Number((u.thinking_tokens ?? 0)) } };
   } catch (_parseErr) {
     return { ...(empty), "result": trimmed };
   }
@@ -398,80 +384,64 @@ export const parseAgyStreamJsonOutput = (rawStdout: string): AgyCliJsonEnvelope 
   let cachedTokens: number = 0;
   let reasoningTokens: number = 0;
   for (const rawLine of lines) {
-    {
-      const line = rawLine.trim();
-      if ((line.length === 0) || !(line.startsWith("{"))) {
+    const line = rawLine.trim();
+    if ((line.length === 0) || !(line.startsWith("{"))) {
+      continue;
+    }
+    try {
+      const ev = JSON.parse(line) as Record<string, unknown>;
+      const evType = ev["event"];
+      if ((typeof evType) !== "string") {
         continue;
       }
-      try {
-        {
-          const ev = JSON.parse(line) as Record<string, unknown>;
-          const evType = ev["event"];
-          if ((typeof evType) !== "string") {
-            continue;
-          }
-          sawEvent = true;
-          if ((typeof ev.conversation_id) === "string") {
-            conversationId = ev.conversation_id as string;
-          }
-          if (evType === "step_update") {
-            {
-              const su = (ev.step_update ?? {  }) as Record<string, unknown>;
-              if ((typeof su.text_delta) === "string") {
-                accumText = `${accumText}${su.text_delta as string}`;
-              }
-              if ((typeof su.duration_seconds) === "number") {
-                durationMs = Math.round(((su.duration_seconds as number) * 1000));
-              }
-              if ((su.usage !== undefined) && (su.usage !== null)) {
-                {
-                  const u = su.usage as Record<string, unknown>;
-                  promptTokens = Number((u.input_tokens ?? promptTokens));
-                  completionTokens = Number((u.output_tokens ?? completionTokens));
-                  cachedTokens = Number((u.cache_read_tokens ?? cachedTokens));
-                  reasoningTokens = Number((u.thinking_tokens ?? reasoningTokens));
-                }
-              }
-            }
-          }
-          if (evType === "result") {
-            {
-              const r = (ev.result ?? {  }) as Record<string, unknown>;
-              if ((typeof r.conversation_id) === "string") {
-                conversationId = r.conversation_id as string;
-              }
-              if ((typeof r.status) === "string") {
-                status = r.status as string;
-              }
-              if ((typeof r.duration_seconds) === "number") {
-                durationMs = Math.round(((r.duration_seconds as number) * 1000));
-              }
-              if ((typeof r.response) === "string") {
-                {
-                  finalResult = r.response as string;
-                  hasFinalResult = true;
-                }
-              } else if (r.structured_output !== undefined) {
-                {
-                  finalResult = JSON.stringify(r.structured_output);
-                  hasFinalResult = true;
-                }
-              }
-              if ((r.usage !== undefined) && (r.usage !== null)) {
-                {
-                  const u = r.usage as Record<string, unknown>;
-                  promptTokens = Number((u.input_tokens ?? promptTokens));
-                  completionTokens = Number((u.output_tokens ?? completionTokens));
-                  cachedTokens = Number((u.cache_read_tokens ?? cachedTokens));
-                  reasoningTokens = Number((u.thinking_tokens ?? reasoningTokens));
-                }
-              }
-            }
-          }
-        }
-      } catch (_ndErr) {
-        undefined;
+      sawEvent = true;
+      if ((typeof ev.conversation_id) === "string") {
+        conversationId = ev.conversation_id as string;
       }
+      if (evType === "step_update") {
+        const su = (ev.step_update ?? {  }) as Record<string, unknown>;
+        if ((typeof su.text_delta) === "string") {
+          accumText = `${accumText}${su.text_delta as string}`;
+        }
+        if ((typeof su.duration_seconds) === "number") {
+          durationMs = Math.round(((su.duration_seconds as number) * 1000));
+        }
+        if ((su.usage !== undefined) && (su.usage !== null)) {
+          const u = su.usage as Record<string, unknown>;
+          promptTokens = Number((u.input_tokens ?? promptTokens));
+          completionTokens = Number((u.output_tokens ?? completionTokens));
+          cachedTokens = Number((u.cache_read_tokens ?? cachedTokens));
+          reasoningTokens = Number((u.thinking_tokens ?? reasoningTokens));
+        }
+      }
+      if (evType === "result") {
+        const r = (ev.result ?? {  }) as Record<string, unknown>;
+        if ((typeof r.conversation_id) === "string") {
+          conversationId = r.conversation_id as string;
+        }
+        if ((typeof r.status) === "string") {
+          status = r.status as string;
+        }
+        if ((typeof r.duration_seconds) === "number") {
+          durationMs = Math.round(((r.duration_seconds as number) * 1000));
+        }
+        if ((typeof r.response) === "string") {
+          finalResult = r.response as string;
+          hasFinalResult = true;
+        } else if (r.structured_output !== undefined) {
+          finalResult = JSON.stringify(r.structured_output);
+          hasFinalResult = true;
+        }
+        if ((r.usage !== undefined) && (r.usage !== null)) {
+          const u = r.usage as Record<string, unknown>;
+          promptTokens = Number((u.input_tokens ?? promptTokens));
+          completionTokens = Number((u.output_tokens ?? completionTokens));
+          cachedTokens = Number((u.cache_read_tokens ?? cachedTokens));
+          reasoningTokens = Number((u.thinking_tokens ?? reasoningTokens));
+        }
+      }
+    } catch (_ndErr) {
+      undefined;
     }
   }
   if (!(sawEvent)) {
@@ -494,10 +464,8 @@ export const formatCliModelPromptBody = (req: AgentModelRequest): string => {
   const convLines = ["CONVERSATION:"] as string[];
   for (const m of req.messages) {
     if (m.role === "assistant") {
-      {
-        const toolSuffix = (m.toolCalls !== undefined) && (m.toolCalls.length > 0) ? `\nTool calls requested: ${JSON.stringify(m.toolCalls)}` : "";
-        convLines.push(`[assistant (prior step)] ${m.content}${toolSuffix}`);
-      }
+      const toolSuffix = (m.toolCalls !== undefined) && (m.toolCalls.length > 0) ? `\nTool calls requested: ${JSON.stringify(m.toolCalls)}` : "";
+      convLines.push(`[assistant (prior step)] ${m.content}${toolSuffix}`);
     } else if (m.role === "tool") {
       convLines.push(`[tool:${m.toolName ?? "tool"} call=${m.toolCallId ?? String(m.seq)}] ${m.content}`);
     } else {
@@ -512,16 +480,14 @@ export const formatCliModelPromptBody = (req: AgentModelRequest): string => {
     sections.push(`ACTIVE CODELETS:\n${JSON.stringify(req.codelets)}`);
   }
   if ((req.tailWarnings !== undefined) && (req.tailWarnings.length > 0)) {
-    {
-      const warnLines = [] as string[];
-      for (const w of req.tailWarnings) {
-        if ((w.trim()).length > 0) {
-          warnLines.push(w);
-        }
+    const warnLines = [] as string[];
+    for (const w of req.tailWarnings) {
+      if ((w.trim()).length > 0) {
+        warnLines.push(w);
       }
-      if (warnLines.length > 0) {
-        sections.push(`HARNESS WARNINGS:\n${warnLines.join("\n")}`);
-      }
+    }
+    if (warnLines.length > 0) {
+      sections.push(`HARNESS WARNINGS:\n${warnLines.join("\n")}`);
     }
   }
   if (req.resourceMeter !== undefined) {
@@ -617,35 +583,29 @@ export const createAgyModelAdapter = (options: AgyCliModelAdapterOptions = {  })
   if (!(persistent)) {
     envRes = await transport.sendOneShotTurn(clipAgyPrompt(`${fullSys}\n\n${formatCliModelPromptBody(req)}`));
   } else {
-    {
-      const isAlive = transport.isAlive();
-      const action = selectAgySessionAction(isAlive, ((transport.getConversationId()).length > 0), req.messages.length, sentMsgCount, (fullSys === lastSysPrompt));
-      if (action === "reset") {
-        {
-          transport.resetSession();
-          sentMsgCount = 0;
-          lastSysPrompt = fullSys;
-          envRes = await transport.sendPersistentTurn(clipAgyPrompt(`${fullSys}\n\n${formatCliModelPromptBody(req)}`), undefined);
-        }
-      } else {
-        envRes = await transport.sendPersistentTurn(clipAgyPrompt(formatAgyDeltaPromptBody(req, sentMsgCount)), (action === "resume" ? transport.getConversationId() : undefined));
-      }
-      sentMsgCount = req.messages.length;
+    const isAlive = transport.isAlive();
+    const action = selectAgySessionAction(isAlive, ((transport.getConversationId()).length > 0), req.messages.length, sentMsgCount, (fullSys === lastSysPrompt));
+    if (action === "reset") {
+      transport.resetSession();
+      sentMsgCount = 0;
+      lastSysPrompt = fullSys;
+      envRes = await transport.sendPersistentTurn(clipAgyPrompt(`${fullSys}\n\n${formatCliModelPromptBody(req)}`), undefined);
+    } else {
+      envRes = await transport.sendPersistentTurn(clipAgyPrompt(formatAgyDeltaPromptBody(req, sentMsgCount)), (action === "resume" ? transport.getConversationId() : undefined));
     }
+    sentMsgCount = req.messages.length;
   }
   let turn: AgentModelResponse = parseAgyStructuredTurn(envRes.result);
   let usage = envRes.usage;
   if ((turn.toolCalls === undefined) && !(envRes.result.includes("\"answer\""))) {
-    {
-      const repairPrompt = `FORMAT CORRECTION: Your previous reply was not valid JSON with toolCalls or answer (got: ${envRes.result.slice(0, 200)}). Reply NOW with ONLY ONE JSON object containing {"thought":"...","toolCalls":[...]} or {"answer":"..."}.`;
-      const retryAlive = transport.isAlive();
-      const retryConvId = transport.getConversationId();
-      const repairMode = selectAgyFormatRepairMode(persistent, retryAlive, (retryConvId.length > 0));
-      const fullRepairPrompt = clipAgyPrompt(`${fullSys}\n\n${formatCliModelPromptBody(req)}\n\n${repairPrompt}`);
-      const retryRes = repairMode === "continue" ? (await transport.sendPersistentTurn(repairPrompt, undefined)) : (repairMode === "resume" ? (await transport.sendPersistentTurn(repairPrompt, retryConvId)) : (persistent ? (await transport.sendPersistentTurn(fullRepairPrompt, undefined)) : (await transport.sendOneShotTurn(fullRepairPrompt))));
-      usage = { "cachedTokens": (usage.cachedTokens + retryRes.usage.cachedTokens), "completionTokens": (usage.completionTokens + retryRes.usage.completionTokens), "promptTokens": (usage.promptTokens + retryRes.usage.promptTokens), "reasoningTokens": ((usage.reasoningTokens ?? 0) + (retryRes.usage.reasoningTokens ?? 0)) };
-      turn = parseAgyStructuredTurn(retryRes.result);
-    }
+    const repairPrompt = `FORMAT CORRECTION: Your previous reply was not valid JSON with toolCalls or answer (got: ${envRes.result.slice(0, 200)}). Reply NOW with ONLY ONE JSON object containing {"thought":"...","toolCalls":[...]} or {"answer":"..."}.`;
+    const retryAlive = transport.isAlive();
+    const retryConvId = transport.getConversationId();
+    const repairMode = selectAgyFormatRepairMode(persistent, retryAlive, (retryConvId.length > 0));
+    const fullRepairPrompt = clipAgyPrompt(`${fullSys}\n\n${formatCliModelPromptBody(req)}\n\n${repairPrompt}`);
+    const retryRes = repairMode === "continue" ? (await transport.sendPersistentTurn(repairPrompt, undefined)) : (repairMode === "resume" ? (await transport.sendPersistentTurn(repairPrompt, retryConvId)) : (persistent ? (await transport.sendPersistentTurn(fullRepairPrompt, undefined)) : (await transport.sendOneShotTurn(fullRepairPrompt))));
+    usage = { "cachedTokens": (usage.cachedTokens + retryRes.usage.cachedTokens), "completionTokens": (usage.completionTokens + retryRes.usage.completionTokens), "promptTokens": (usage.promptTokens + retryRes.usage.promptTokens), "reasoningTokens": ((usage.reasoningTokens ?? 0) + (retryRes.usage.reasoningTokens ?? 0)) };
+    turn = parseAgyStructuredTurn(retryRes.result);
   }
   if ((turn.toolCalls !== undefined) && (turn.toolCalls.length > 0)) {
     turn = { ...(turn), "toolCalls": turn.toolCalls.map(((tc: AgentToolCall, idx: number) => ({ ...(tc), "id": `agy-t${turnCounter}-${idx}-${tc.id}` }))) };
@@ -655,14 +615,12 @@ export const createAgyModelAdapter = (options: AgyCliModelAdapterOptions = {  })
   const fallback = buildFallbackCompactionSummary(msgs);
   const transcript = (msgs.map(((m) => `[${m.role}] ${m.content.slice(0, 2000)}`))).join("\n\n");
   try {
-    {
-      const sumRes = await transport.sendOneShotTurn(clipAgyPrompt(`Summarize the agent conversation concisely as plain text. You MUST preserve: (1) the exact original user task, requirements, and target files, (2) files already read/edited and key findings, (3) verification status and remaining steps. Do NOT call tools.\n\nCONVERSATION TO COMPACT:\n\n${transcript.slice(0, 32_000)}`), undefined);
-      const cleanSummary = sumRes.result.trim();
-      if (cleanSummary.length > 20) {
-        return cleanSummary;
-      }
-      return fallback;
+    const sumRes = await transport.sendOneShotTurn(clipAgyPrompt(`Summarize the agent conversation concisely as plain text. You MUST preserve: (1) the exact original user task, requirements, and target files, (2) files already read/edited and key findings, (3) verification status and remaining steps. Do NOT call tools.\n\nCONVERSATION TO COMPACT:\n\n${transcript.slice(0, 32_000)}`), undefined);
+    const cleanSummary = sumRes.result.trim();
+    if (cleanSummary.length > 20) {
+      return cleanSummary;
     }
+    return fallback;
   } catch (_sumErr) {
     return fallback;
   }

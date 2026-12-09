@@ -66,9 +66,7 @@ export const collectTurboDocsCacheAtoms = (repoRoot: string): readonly unknown[]
   try {
     parsed = JSON.parse(readFileSync(turboPath, "utf8")) as TurboConfigShape;
   } catch (err) {
-    {
-      return [];
-    }
+    return [];
   }
   if (!(parsed) || !(parsed.tasks)) {
     return [];
@@ -77,19 +75,15 @@ export const collectTurboDocsCacheAtoms = (repoRoot: string): readonly unknown[]
   const atoms = [] as unknown[];
   const taskNames = (Object.keys(tasks)).sort();
   for (const taskName of taskNames) {
-    {
-      const cfg = tasks[taskName];
-      if (!(cfg)) {
-        continue;
-      }
-      const rec = auditTurboDocsTask(taskName, cfg);
-      atoms.push(["turbo_docs_cache_task", ["quote", rec.task], rec.cachesDocsOutput, rec.cacheEnabled, rec.hasDocsModelInput, rec.hasHistoryReleasesInput]);
-      if (rec.cachesArtifactsOutput) {
-        {
-          atoms.push(["turbo_artifact_cache_task", ["quote", rec.task], rec.cachesArtifactsOutput, rec.cacheEnabled, rec.hasExamplesInput, rec.hasInvariantsInput, rec.hasResearchInput, rec.hasSpecsInput]);
-          atoms.push(["turbo_artifact_cache_io", ["quote", rec.task], rec.cachesArtifactsOutput, rec.cacheEnabled, rec.hasSpecTargetsInput, rec.hasPlaygroundOutput, rec.hasResearchOutput, rec.hasViewOutput, rec.hasCapabilityAtlasJsonOutput]);
-        }
-      }
+    const cfg = tasks[taskName];
+    if (!(cfg)) {
+      continue;
+    }
+    const rec = auditTurboDocsTask(taskName, cfg);
+    atoms.push(["turbo_docs_cache_task", ["quote", rec.task], rec.cachesDocsOutput, rec.cacheEnabled, rec.hasDocsModelInput, rec.hasHistoryReleasesInput]);
+    if (rec.cachesArtifactsOutput) {
+      atoms.push(["turbo_artifact_cache_task", ["quote", rec.task], rec.cachesArtifactsOutput, rec.cacheEnabled, rec.hasExamplesInput, rec.hasInvariantsInput, rec.hasResearchInput, rec.hasSpecsInput]);
+      atoms.push(["turbo_artifact_cache_io", ["quote", rec.task], rec.cachesArtifactsOutput, rec.cacheEnabled, rec.hasSpecTargetsInput, rec.hasPlaygroundOutput, rec.hasResearchOutput, rec.hasViewOutput, rec.hasCapabilityAtlasJsonOutput]);
     }
   }
   return atoms;

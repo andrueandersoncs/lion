@@ -635,6 +635,59 @@
       "locked_policy_relation_arity",
       ["quote", "session_bottleneck_autonomy_problem"],
       3
+    ],
+    [
+      "locked_policy_relation_arity",
+      ["quote", "work/task_board_message_count"],
+      2
+    ],
+    [
+      "locked_policy_relation_arity",
+      ["quote", "work/latest_task_board_message_ms"],
+      2
+    ],
+    ["locked_policy_relation_arity", ["quote", "async_verification_problem"], 3],
+    [
+      "locked_policy_relation_arity",
+      ["quote", "autonomous_memory_storage_violation"],
+      2
+    ],
+    ["locked_policy_relation_arity", ["quote", "command_surface_problem"], 3],
+    [
+      "locked_policy_relation_arity",
+      ["quote", "continuous_consolidation_problem"],
+      3
+    ],
+    [
+      "locked_policy_relation_arity",
+      ["quote", "infinite_retry_loop_problem"],
+      3
+    ],
+    ["locked_policy_relation_arity", ["quote", "lion_cli_gate_gap"], 3],
+    [
+      "locked_policy_relation_arity",
+      ["quote", "research_loop_resilience_problem"],
+      3
+    ],
+    [
+      "locked_policy_relation_arity",
+      ["quote", "structural_editing_dogfood_gap"],
+      3
+    ],
+    [
+      "locked_policy_relation_arity",
+      ["quote", "unified_smt_proof_spine_problem"],
+      2
+    ],
+    [
+      "locked_policy_relation_arity",
+      ["quote", "worker_worktree_and_parser_safety_problem"],
+      2
+    ],
+    [
+      "locked_policy_relation_arity",
+      ["quote", "work/fresh_worker_heartbeat"],
+      3
     ]
   ],
   [

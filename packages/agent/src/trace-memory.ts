@@ -288,20 +288,16 @@ export const containsHostOnlyRelationWrite = (program: unknown): string | undefi
   }
   if ((head === "fact") || (head === "retract")) {
     for (let i = 1; i < program.length; i += 1) {
-      {
-        const atom = program[i];
-        if (Array.isArray(atom) && (atom.length > 0) && (typeof (atom[0]) === "string") && HOST_ONLY_TRACE_RELATIONS.has((atom[0] as string))) {
-          return atom[0] as string;
-        }
+      const atom = program[i];
+      if (Array.isArray(atom) && (atom.length > 0) && (typeof (atom[0]) === "string") && HOST_ONLY_TRACE_RELATIONS.has((atom[0] as string))) {
+        return atom[0] as string;
       }
     }
   }
   for (let i = 0; i < program.length; i += 1) {
-    {
-      const nested = containsHostOnlyRelationWrite(program[i]);
-      if (!(((nested) === undefined))) {
-        return nested;
-      }
+    const nested = containsHostOnlyRelationWrite(program[i]);
+    if (!(((nested) === undefined))) {
+      return nested;
     }
   }
   return undefined;
@@ -372,20 +368,18 @@ export const attachTraceStepCitations = (steps: readonly NormalizedTraceStep[], 
   const seen = new Set<number>();
   const out = [] as AttachedTraceStepCitation[];
   for (const idx of stepIndices) {
-    {
-      if (!(Number.isInteger(idx)) || !(byIdx.has(idx))) {
-        return null;
-      }
-      if (seen.has(idx)) {
-        continue;
-      }
-      (seen).add(idx);
-      const step = byIdx.get(idx);
-      if ((step) === undefined) {
-        return null;
-      }
-      (out).push({ "contentHash": step.contentHash, "excerpt": step.content.slice(0, 160), "role": step.role, "stepIdx": step.stepIdx, "tool": step.tool });
+    if (!(Number.isInteger(idx)) || !(byIdx.has(idx))) {
+      return null;
     }
+    if (seen.has(idx)) {
+      continue;
+    }
+    (seen).add(idx);
+    const step = byIdx.get(idx);
+    if ((step) === undefined) {
+      return null;
+    }
+    (out).push({ "contentHash": step.contentHash, "excerpt": step.content.slice(0, 160), "role": step.role, "stepIdx": step.stepIdx, "tool": step.tool });
   }
   return out;
 };
@@ -403,27 +397,25 @@ export const distillTraceCandidates = (bundle: NormalizedTraceBundle, candidates
   const rank = trustTierToRank(bundle.trustTier);
   const autoPromotable = taintAllowsAutoPromote(rank, false, false);
   for (let i = 0; i < candidates.length; i += 1) {
-    {
-      const c = candidates[i];
-      if ((c) === undefined) {
-        continue;
-      }
-      const citations = attachTraceStepCitations(bundle.steps, c.stepIndices);
-      if ((citations) === null) {
-        (rejected).push({ "candidate": c, "reason": "invalid_step_citation" });
-        continue;
-      }
-      const floorEval = evaluateTraceDecisionFloors(c.scores, floors);
-      if (!(floorEval.passed)) {
-        (rejected).push({ "candidate": c, "failedAxes": floorEval.failedAxes, "reason": "decision_floors" });
-        continue;
-      }
-      const memId = c.id ?? `${c.kind}:${bundle.runId}:${i}`;
-      const vFrom = c.validFrom ?? bundle.endedAtMs;
-      const vTo = c.validTo ?? null;
-      const isProceduralOrGuardrail = (c.kind === "procedural_memory") || (c.kind === "failure_guardrail");
-      (accepted).push({ ...(!(((c.attribute) === undefined)) ? { "attribute": c.attribute } : {}), ...(!(((c.avoidanceRule) === undefined)) ? { "avoidanceRule": c.avoidanceRule } : {}), citations, ...(!(((c.entity) === undefined)) ? { "entity": c.entity } : {}), ...(!(((c.guidance) === undefined)) ? { "guidance": c.guidance } : {}), "id": memId, ...(!(((c.intent) === undefined)) ? { "intent": c.intent } : {}), "kind": c.kind, ...(!(((c.outcome) === undefined)) ? { "outcome": c.outcome } : {}), ...(!(((c.proceduralKind) === undefined)) ? { "proceduralKind": c.proceduralKind } : {}), "requiresApproval": isProceduralOrGuardrail && !(autoPromotable), "sourceRunId": bundle.runId, "sourceSteps": citations.map(((ct) => ct.stepIdx)), ...(!(((c.symptom) === undefined)) ? { "symptom": c.symptom } : {}), ...(!(((c.topic) === undefined)) ? { "topic": c.topic } : {}), ...(!(((c.triggerPattern) === undefined)) ? { "triggerPattern": c.triggerPattern } : {}), "trustTier": bundle.trustTier, "validFrom": vFrom, "validTo": vTo, ...(!(((c.value) === undefined)) ? { "value": c.value } : {}) });
+    const c = candidates[i];
+    if ((c) === undefined) {
+      continue;
     }
+    const citations = attachTraceStepCitations(bundle.steps, c.stepIndices);
+    if ((citations) === null) {
+      (rejected).push({ "candidate": c, "reason": "invalid_step_citation" });
+      continue;
+    }
+    const floorEval = evaluateTraceDecisionFloors(c.scores, floors);
+    if (!(floorEval.passed)) {
+      (rejected).push({ "candidate": c, "failedAxes": floorEval.failedAxes, "reason": "decision_floors" });
+      continue;
+    }
+    const memId = c.id ?? `${c.kind}:${bundle.runId}:${i}`;
+    const vFrom = c.validFrom ?? bundle.endedAtMs;
+    const vTo = c.validTo ?? null;
+    const isProceduralOrGuardrail = (c.kind === "procedural_memory") || (c.kind === "failure_guardrail");
+    (accepted).push({ ...(!(((c.attribute) === undefined)) ? { "attribute": c.attribute } : {}), ...(!(((c.avoidanceRule) === undefined)) ? { "avoidanceRule": c.avoidanceRule } : {}), citations, ...(!(((c.entity) === undefined)) ? { "entity": c.entity } : {}), ...(!(((c.guidance) === undefined)) ? { "guidance": c.guidance } : {}), "id": memId, ...(!(((c.intent) === undefined)) ? { "intent": c.intent } : {}), "kind": c.kind, ...(!(((c.outcome) === undefined)) ? { "outcome": c.outcome } : {}), ...(!(((c.proceduralKind) === undefined)) ? { "proceduralKind": c.proceduralKind } : {}), "requiresApproval": isProceduralOrGuardrail && !(autoPromotable), "sourceRunId": bundle.runId, "sourceSteps": citations.map(((ct) => ct.stepIdx)), ...(!(((c.symptom) === undefined)) ? { "symptom": c.symptom } : {}), ...(!(((c.topic) === undefined)) ? { "topic": c.topic } : {}), ...(!(((c.triggerPattern) === undefined)) ? { "triggerPattern": c.triggerPattern } : {}), "trustTier": bundle.trustTier, "validFrom": vFrom, "validTo": vTo, ...(!(((c.value) === undefined)) ? { "value": c.value } : {}) });
   }
   return { accepted, "contaminatedSkipped": false, rejected };
 };
@@ -432,19 +424,17 @@ export const distillTraceCandidates = (bundle: NormalizedTraceBundle, candidates
 export const buildDistilledMemoryCommitProgram = (items: readonly AcceptedDistilledMemory[]): readonly unknown[] => {
   const forms = [] as unknown[];
   for (const m of items) {
-    {
-      if (m.kind === "semantic_memory") {
-        (forms).push(["fact", ["semantic_memory", quoteData(m.id), quoteData((m.entity ?? "unknown")), quoteData((m.attribute ?? "fact")), quoteData((m.value ?? "")), quoteData(m.trustTier), m.validFrom, m.validTo, quoteData(m.sourceRunId), quoteData(m.sourceSteps)]]);
-      }
-      if (m.kind === "episodic_intent") {
-        (forms).push(["fact", ["episodic_intent", quoteData(m.id), quoteData(m.sourceRunId), quoteData((m.intent ?? "")), quoteData((m.outcome ?? "unknown")), quoteData(m.trustTier), m.validFrom, quoteData(m.sourceSteps)]]);
-      }
-      if (m.kind === "procedural_memory") {
-        (forms).push(["fact", ["procedural_memory", quoteData(m.id), quoteData((m.topic ?? "general")), quoteData((m.proceduralKind ?? "validated_strategy")), quoteData((m.triggerPattern ?? "*")), quoteData((m.guidance ?? "")), quoteData(m.trustTier), m.validFrom, m.validTo, 0, m.validFrom, quoteData(m.sourceRunId), quoteData(m.sourceSteps)]]);
-      }
-      if (m.kind === "failure_guardrail") {
-        (forms).push(["fact", ["failure_guardrail", quoteData(m.id), quoteData((m.topic ?? "general")), quoteData((m.symptom ?? "failure")), quoteData((m.avoidanceRule ?? "")), quoteData(m.trustTier), m.validFrom, m.validTo, 0, m.validFrom, quoteData(m.sourceRunId), quoteData(m.sourceSteps)]]);
-      }
+    if (m.kind === "semantic_memory") {
+      (forms).push(["fact", ["semantic_memory", quoteData(m.id), quoteData((m.entity ?? "unknown")), quoteData((m.attribute ?? "fact")), quoteData((m.value ?? "")), quoteData(m.trustTier), m.validFrom, m.validTo, quoteData(m.sourceRunId), quoteData(m.sourceSteps)]]);
+    }
+    if (m.kind === "episodic_intent") {
+      (forms).push(["fact", ["episodic_intent", quoteData(m.id), quoteData(m.sourceRunId), quoteData((m.intent ?? "")), quoteData((m.outcome ?? "unknown")), quoteData(m.trustTier), m.validFrom, quoteData(m.sourceSteps)]]);
+    }
+    if (m.kind === "procedural_memory") {
+      (forms).push(["fact", ["procedural_memory", quoteData(m.id), quoteData((m.topic ?? "general")), quoteData((m.proceduralKind ?? "validated_strategy")), quoteData((m.triggerPattern ?? "*")), quoteData((m.guidance ?? "")), quoteData(m.trustTier), m.validFrom, m.validTo, 0, m.validFrom, quoteData(m.sourceRunId), quoteData(m.sourceSteps)]]);
+    }
+    if (m.kind === "failure_guardrail") {
+      (forms).push(["fact", ["failure_guardrail", quoteData(m.id), quoteData((m.topic ?? "general")), quoteData((m.symptom ?? "failure")), quoteData((m.avoidanceRule ?? "")), quoteData(m.trustTier), m.validFrom, m.validTo, 0, m.validFrom, quoteData(m.sourceRunId), quoteData(m.sourceSteps)]]);
     }
   }
   return ["begin", ...(forms)];
@@ -504,16 +494,14 @@ export const createExecutionAttestationLedger = (journal: JournaledDatabase, now
   const rows = readRows();
   let expectedPrev = GENESIS_HMAC;
   for (const row of rows) {
-    {
-      if (!(safeEqualHex(row.prev_hmac, expectedPrev))) {
-        return { "checkedCount": rows.length, "error": `Attestation chain prev_hmac mismatch at ${row.run_id}/${row.check_id}`, "valid": false };
-      }
-      const expectedHmac = computeAttestationHmac(keyBuf, row.prev_hmac, row.run_id, row.check_id, row.subject, row.tree_sha, row.attested_at_ms, row.ttl_ms);
-      if (!(safeEqualHex(row.hmac, expectedHmac))) {
-        return { "checkedCount": rows.length, "error": `Attestation HMAC signature mismatch at ${row.run_id}/${row.check_id}`, "valid": false };
-      }
-      expectedPrev = row.hmac;
+    if (!(safeEqualHex(row.prev_hmac, expectedPrev))) {
+      return { "checkedCount": rows.length, "error": `Attestation chain prev_hmac mismatch at ${row.run_id}/${row.check_id}`, "valid": false };
     }
+    const expectedHmac = computeAttestationHmac(keyBuf, row.prev_hmac, row.run_id, row.check_id, row.subject, row.tree_sha, row.attested_at_ms, row.ttl_ms);
+    if (!(safeEqualHex(row.hmac, expectedHmac))) {
+      return { "checkedCount": rows.length, "error": `Attestation HMAC signature mismatch at ${row.run_id}/${row.check_id}`, "valid": false };
+    }
+    expectedPrev = row.hmac;
   }
   return { "checkedCount": rows.length, "valid": true };
 };
@@ -566,33 +554,31 @@ export const claimIdleTracesForPhase1 = async (journal: JournaledDatabase, optio
   const jobByRun = new Map(jobRows.map(((j) => [j.run_id, j])));
   const claims = [] as Phase1TraceClaim[];
   for (const el of eligibleRows) {
-    {
-      if (claims.length >= maxTraces) {
-        break;
-      }
-      const runId = el.run_id;
-      const endedAt = (endedByRun).get(runId) ?? 0;
-      if (!(isTraceIdleEligible(endedAt, now, minIdleMs))) {
-        continue;
-      }
-      const prev = (jobByRun).get(runId);
-      if (!(((prev) === undefined)) && (prev.state === "leased") && (prev.lease_expires_ms > now)) {
-        continue;
-      }
-      if (!(((prev) === undefined)) && (prev.state === "failed") && (prev.next_retry_ms > now)) {
-        continue;
-      }
-      const prevEpoch = !(((prev) === undefined)) ? prev.lease_epoch : 0;
-      const nextEpoch = prevEpoch + 1;
-      const retryCount = !(((prev) === undefined)) ? prev.retry_count : 0;
-      const expiresMs = now + leaseMs;
-      const claimProgram = ["fact", ["stage1_trace_memory", quoteData(runId), "leased", quoteData(owner), nextEpoch, expiresMs, retryCount, 0, "", null]];
-      try {
-        await Effect.runPromise(journal.commit(claimProgram));
-        (claims).push({ "leaseEpoch": nextEpoch, "leaseExpiresMs": expiresMs, owner, retryCount, runId });
-      } catch (_conflict) {
-        continue;
-      }
+    if (claims.length >= maxTraces) {
+      break;
+    }
+    const runId = el.run_id;
+    const endedAt = (endedByRun).get(runId) ?? 0;
+    if (!(isTraceIdleEligible(endedAt, now, minIdleMs))) {
+      continue;
+    }
+    const prev = (jobByRun).get(runId);
+    if (!(((prev) === undefined)) && (prev.state === "leased") && (prev.lease_expires_ms > now)) {
+      continue;
+    }
+    if (!(((prev) === undefined)) && (prev.state === "failed") && (prev.next_retry_ms > now)) {
+      continue;
+    }
+    const prevEpoch = !(((prev) === undefined)) ? prev.lease_epoch : 0;
+    const nextEpoch = prevEpoch + 1;
+    const retryCount = !(((prev) === undefined)) ? prev.retry_count : 0;
+    const expiresMs = now + leaseMs;
+    const claimProgram = ["fact", ["stage1_trace_memory", quoteData(runId), "leased", quoteData(owner), nextEpoch, expiresMs, retryCount, 0, "", null]];
+    try {
+      await Effect.runPromise(journal.commit(claimProgram));
+      (claims).push({ "leaseEpoch": nextEpoch, "leaseExpiresMs": expiresMs, owner, retryCount, runId });
+    } catch (_conflict) {
+      continue;
     }
   }
   return claims;
@@ -652,54 +638,52 @@ export const runPhase1TraceDistillation = async (journal: JournaledDatabase, opt
   let llmCalls = 0;
   let budgetBlocked = false;
   for (const claim of claims) {
-    {
-      if (!(((options.workloadBudget) === undefined))) {
-        const checkRes = options.workloadBudget.check("extraction", estCost);
-        if (!(checkRes.allowed)) {
-          budgetBlocked = true;
-          await completePhase1TraceJob(journal, claim, { "baseBackoffMs": (options.baseBackoffMs ?? 5000), "error": "Daily extraction USD cap exceeded", "maxBackoffMs": (options.maxBackoffMs ?? 300_000), "nowMs": nowFn(), "ok": false });
-          (failedRunIds).push(claim.runId);
-          continue;
-        }
-      }
-      const bundle = loadNormalizedTraceFromJournal(journal, claim.runId);
-      if ((bundle) === undefined) {
-        await completePhase1TraceJob(journal, claim, { "error": "Trace run missing from journal", "nowMs": nowFn(), "ok": false });
+    if (!(((options.workloadBudget) === undefined))) {
+      const checkRes = options.workloadBudget.check("extraction", estCost);
+      if (!(checkRes.allowed)) {
+        budgetBlocked = true;
+        await completePhase1TraceJob(journal, claim, { "baseBackoffMs": (options.baseBackoffMs ?? 5000), "error": "Daily extraction USD cap exceeded", "maxBackoffMs": (options.maxBackoffMs ?? 300_000), "nowMs": nowFn(), "ok": false });
         (failedRunIds).push(claim.runId);
         continue;
       }
-      try {
-        const extractor = options.extractCandidates ?? (!(((options.model) === undefined)) ? createModelTraceExtractor(options.model, { ...(!(((options.pricingPerMillionTokens) === undefined)) ? { "pricingPerMillionTokens": options.pricingPerMillionTokens } : {}), "fallbackCostUsd": estCost }) : undefined);
-        const qPrompt = buildQuarantinedTracePrompt(bundle, undefined);
-        if ((extractor) === undefined) {
-          throw new Error("Phase-1 trace distillation requires either extractCandidates or a ModelAdapter.");
-        }
-        llmCalls += 1;
-        const extracted = await extractor(qPrompt, bundle);
-        if (!(((options.workloadBudget) === undefined))) {
-          await options.workloadBudget.recordSpend("extraction", (extracted.costUsd ?? estCost), `phase1:${claim.runId}`);
-        }
-        const distilled = distillTraceCandidates(bundle, extracted.candidates, (options.floors ?? DEFAULT_TRACE_DECISION_FLOORS));
-        acceptedCount += distilled.accepted.length;
-        rejectedCount += distilled.rejected.length;
-        if (distilled.accepted.length > 0) {
-          await Effect.runPromise(journal.commit(buildDistilledMemoryCommitProgram(distilled.accepted)));
-        }
-        if (!(((options.proposalQueue) === undefined))) {
-          for (const item of distilled.accepted) {
-            if (item.requiresApproval) {
-              await options.proposalQueue.enqueue({ "allowAutoApply": false, "id": `prop:${item.id}`, "kind": item.kind, "payload": { "memoryId": item.id, "sourceRunId": item.sourceRunId, "sourceSteps": item.sourceSteps, "trustTier": item.trustTier }, "proposalKey": `trace-memory:${item.id}` });
-              proposalCount += 1;
-            }
+    }
+    const bundle = loadNormalizedTraceFromJournal(journal, claim.runId);
+    if ((bundle) === undefined) {
+      await completePhase1TraceJob(journal, claim, { "error": "Trace run missing from journal", "nowMs": nowFn(), "ok": false });
+      (failedRunIds).push(claim.runId);
+      continue;
+    }
+    try {
+      const extractor = options.extractCandidates ?? (!(((options.model) === undefined)) ? createModelTraceExtractor(options.model, { ...(!(((options.pricingPerMillionTokens) === undefined)) ? { "pricingPerMillionTokens": options.pricingPerMillionTokens } : {}), "fallbackCostUsd": estCost }) : undefined);
+      const qPrompt = buildQuarantinedTracePrompt(bundle, undefined);
+      if ((extractor) === undefined) {
+        throw new Error("Phase-1 trace distillation requires either extractCandidates or a ModelAdapter.");
+      }
+      llmCalls += 1;
+      const extracted = await extractor(qPrompt, bundle);
+      if (!(((options.workloadBudget) === undefined))) {
+        await options.workloadBudget.recordSpend("extraction", (extracted.costUsd ?? estCost), `phase1:${claim.runId}`);
+      }
+      const distilled = distillTraceCandidates(bundle, extracted.candidates, (options.floors ?? DEFAULT_TRACE_DECISION_FLOORS));
+      acceptedCount += distilled.accepted.length;
+      rejectedCount += distilled.rejected.length;
+      if (distilled.accepted.length > 0) {
+        await Effect.runPromise(journal.commit(buildDistilledMemoryCommitProgram(distilled.accepted)));
+      }
+      if (!(((options.proposalQueue) === undefined))) {
+        for (const item of distilled.accepted) {
+          if (item.requiresApproval) {
+            await options.proposalQueue.enqueue({ "allowAutoApply": false, "id": `prop:${item.id}`, "kind": item.kind, "payload": { "memoryId": item.id, "sourceRunId": item.sourceRunId, "sourceSteps": item.sourceSteps, "trustTier": item.trustTier }, "proposalKey": `trace-memory:${item.id}` });
+            proposalCount += 1;
           }
         }
-        await completePhase1TraceJob(journal, claim, { "deltaCount": Math.max(1, distilled.accepted.length), "nowMs": nowFn(), "ok": true });
-        (completedRunIds).push(claim.runId);
-      } catch (err) {
-        const msg = err instanceof Error ? err.message : String(err);
-        await completePhase1TraceJob(journal, claim, { "baseBackoffMs": (options.baseBackoffMs ?? 5000), "error": msg, "maxBackoffMs": (options.maxBackoffMs ?? 300_000), "nowMs": nowFn(), "ok": false });
-        (failedRunIds).push(claim.runId);
       }
+      await completePhase1TraceJob(journal, claim, { "deltaCount": Math.max(1, distilled.accepted.length), "nowMs": nowFn(), "ok": true });
+      (completedRunIds).push(claim.runId);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      await completePhase1TraceJob(journal, claim, { "baseBackoffMs": (options.baseBackoffMs ?? 5000), "error": msg, "maxBackoffMs": (options.maxBackoffMs ?? 300_000), "nowMs": nowFn(), "ok": false });
+      (failedRunIds).push(claim.runId);
     }
   }
   return { acceptedCount, budgetBlocked, claimedRunIds, completedRunIds, failedRunIds, llmCalls, proposalCount, rejectedCount };
@@ -728,17 +712,15 @@ export const projectTraceMemoryToL0 = async (journal: JournaledDatabase, l0MaxEn
   const selected = [] as { readonly content: string; readonly id: string; readonly lastUsedMs: number; readonly sourceSteps: readonly number[]; readonly topic: string; readonly usageCount: number }[];
   let usedChars = 0;
   for (const item of pool) {
-    {
-      if (selected.length >= l0MaxEntries) {
-        break;
-      }
-      const sz = item.topic.length + item.content.length;
-      if ((usedChars + sz) > l0MaxChars) {
-        continue;
-      }
-      (selected).push(item);
-      usedChars += sz;
+    if (selected.length >= l0MaxEntries) {
+      break;
     }
+    const sz = item.topic.length + item.content.length;
+    if ((usedChars + sz) > l0MaxChars) {
+      continue;
+    }
+    (selected).push(item);
+    usedChars += sz;
   }
   selected.sort(((a, b) => a.id.localeCompare(b.id)));
   if (selected.length > 0) {
@@ -787,10 +769,8 @@ export const runPhase2TraceConsolidation = async (journal: JournaledDatabase, op
       }
     } else {
       for (const d of produced.deltas) {
-        {
-          await Effect.runPromise(journal.commit(d.program));
-          appliedDeltas += 1;
-        }
+        await Effect.runPromise(journal.commit(d.program));
+        appliedDeltas += 1;
       }
     }
   }

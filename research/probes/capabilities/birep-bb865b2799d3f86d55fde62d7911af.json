@@ -1,0 +1,122 @@
+[
+  {
+    "feature": "structural CSS and token anti-slop verification for infinite pulse telemetry, gradient text, blur blobs, and generic purple monoculture",
+    "id": "cap-bb-wcag-motivated-telemetry-and-css-anti-slop",
+    "program": [
+      "begin",
+      ["define", "verify", ["repo/read", "packages/ui/src/verify.ts"]],
+      ["define", "craft", ["repo/read", "packages/ui/src/craft-rules.ts"]],
+      [
+        "and",
+        ["string/includes", "verify", ["quote", "css/unmotivated-infinite-pulse"]],
+        ["string/includes", "verify", ["quote", "background-clip"]],
+        ["string/includes", "craft", ["quote", "#6366f1"]]
+      ]
+    ],
+    "run": "birep-bb865b2799d3f86d55fde62d7911af"
+  },
+  {
+    "feature": "structural Datalog detection of nested card inception and homogeneous card-grid monoculture",
+    "id": "cap-bb-structural-card-inception-and-layout-rhythm",
+    "program": [
+      "begin",
+      ["define", "craft", ["repo/read", "packages/ui/src/craft-rules.ts"]],
+      [
+        "and",
+        ["string/includes", "craft", ["quote", "layout/nested-card-inception"]],
+        ["string/includes", "craft", ["quote", "layout/card-grid-monoculture"]]
+      ]
+    ],
+    "run": "birep-bb865b2799d3f86d55fde62d7911af"
+  },
+  {
+    "feature": "waivable Datalog copy-hygiene checks for tactical monospace eyebrows, marketing buzzwords, and backend context leakage",
+    "id": "cap-bb-motivated-copy-and-eyebrow-linter",
+    "program": [
+      "begin",
+      ["define", "craft", ["repo/read", "packages/ui/src/craft-rules.ts"]],
+      [
+        "and",
+        ["string/includes", "craft", ["quote", "copy/tactical-eyebrow"]],
+        ["string/includes", "craft", ["quote", "copy/marketing-buzzword"]],
+        ["string/includes", "craft", ["quote", "copy/context-leakage"]]
+      ]
+    ],
+    "run": "birep-bb865b2799d3f86d55fde62d7911af"
+  },
+  {
+    "feature": "progressive-disclosure lion-ui Agent Skill with Filmmaker 7-check audit and second-order palette monoculture guidance",
+    "id": "cap-bb-motivated-ui-agent-skill-and-palette-audit",
+    "program": [
+      "begin",
+      ["define", "skillFiles", ["repo/files", "skills"]],
+      ["array/includes?", "skillFiles", ["quote", "skills/lion-ui/SKILL.md"]]
+    ],
+    "run": "birep-bb865b2799d3f86d55fde62d7911af"
+  },
+  {
+    "feature": "remediated lionlang.dev landing and UI defaults free of unmotivated pulse-dot, ambient-glow, infinite gradient-text shine, and section-badge eyebrows",
+    "id": "cap-bb-site-and-ops-anti-slop-remediation-gate",
+    "program": [
+      "begin",
+      ["define", "idx", ["repo/read", "packages/site-runtime/src/render-index.ts"]],
+      ["define", "uiCss", ["repo/read", "packages/ui/src/styles.css"]],
+      [
+        "and",
+        ["not", ["string/includes", "idx", ["quote", "pulse-dot"]]],
+        ["not", ["string/includes", "idx", ["quote", "ambient-glow"]]],
+        ["not", ["string/includes", "idx", ["quote", "class=\"shine\""]]],
+        ["not", ["string/includes", "idx", ["quote", "section-badge"]]],
+        ["not", ["string/includes", "uiCss", ["quote", "animation: lion-pulse-dot"]]]
+      ]
+    ],
+    "run": "birep-bb865b2799d3f86d55fde62d7911af"
+  },
+  {
+    "feature": "formal Datalog emoji-as-UI-icon blocking, cliché display-font checks, GPU compositor-only motion, and post-lowering VDOM ARIA verification",
+    "id": "cap-bb-formal-emoji-craft-and-a11y-baseline",
+    "program": [
+      "begin",
+      ["define", "craft", ["repo/read", "packages/ui/src/craft-rules.ts"]],
+      ["define", "vdom", ["repo/read", "packages/ui/src/vdom-verify.ts"]],
+      [
+        "and",
+        ["string/includes", "craft", ["quote", "icons/emoji-as-ui-icon"]],
+        ["string/includes", "craft", ["quote", "typography/cliche-display-font"]],
+        ["string/includes", "craft", ["quote", "motion/layout-property-animated"]],
+        ["string/includes", "vdom", ["quote", "vdom/dialog-missing-aria"]]
+      ]
+    ],
+    "run": "birep-bb865b2799d3f86d55fde62d7911af"
+  },
+  {
+    "feature": "unwaivable global blacklist banning warm paper palettes, editorial serifs, eyebrows, and card grids without rule_waiver override",
+    "id": "cap-bb-guardrail-unwaivable-aesthetic-blacklist",
+    "program": [
+      "begin",
+      ["define", "craft", ["repo/read", "packages/ui/src/craft-rules.ts"]],
+      ["string/includes", "craft", ["quote", "UNWAIVABLE_AESTHETIC_BLACKLIST"]]
+    ],
+    "run": "birep-bb865b2799d3f86d55fde62d7911af"
+  },
+  {
+    "feature": "blocking CI UI verification gate driven solely by uncalibrated LLM prose checklist prompts without deterministic Datalog rules",
+    "id": "cap-bb-guardrail-llm-prose-only-ui-rubric-gate",
+    "program": [
+      "begin",
+      ["define", "verify", ["repo/read", "packages/ui/src/verify.ts"]],
+      ["string/includes", "verify", ["quote", "LLM_PROSE_ONLY_BLOCKING_GATE"]]
+    ],
+    "run": "birep-bb865b2799d3f86d55fde62d7911af"
+  },
+  {
+    "feature": "in-core CSS scraping, live browser font/animation probing, and LLM copy-slop grading inside @lionlang/core",
+    "id": "cap-bb-guardrail-prose-and-css-smell-linter-in-core",
+    "program": [
+      "begin",
+      ["define", "coreFiles", ["repo/files", "packages/core/src"]],
+      ["array/includes?", "coreFiles", ["quote", "packages/core/src/ui-smell-scraper.ts"]]
+    ],
+    "run": "birep-bb865b2799d3f86d55fde62d7911af"
+  }
+]

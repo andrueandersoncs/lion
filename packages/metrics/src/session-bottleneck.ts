@@ -58,18 +58,16 @@ export const selectSlowestSessionPhase = (samples: readonly CoordSessionPhaseSam
   const hasGranular = pos.some(((s) => s.phase !== "total"));
   let best: CoordSessionPhaseSample | undefined = undefined;
   for (const cand of pos) {
-    {
-      if (!(shouldPreferGranularPhase((cand.phase === "total"), hasGranular))) {
-        continue;
-      }
-      if (best === undefined) {
+    if (!(shouldPreferGranularPhase((cand.phase === "total"), hasGranular))) {
+      continue;
+    }
+    if (best === undefined) {
+      best = cand;
+    } else {
+      const candKey = `${cand.loopKind}:${cand.phase}`;
+      const bestKey = `${best.loopKind}:${best.phase}`;
+      if (shouldAdvanceSlowestCandidate(cand.durationMs, best.durationMs, (candKey.localeCompare(bestKey) < 0))) {
         best = cand;
-      } else {
-        const candKey = `${cand.loopKind}:${cand.phase}`;
-        const bestKey = `${best.loopKind}:${best.phase}`;
-        if (shouldAdvanceSlowestCandidate(cand.durationMs, best.durationMs, (candKey.localeCompare(bestKey) < 0))) {
-          best = cand;
-        }
       }
     }
   }
@@ -110,75 +108,71 @@ export const drainPendingSessionBottlenecksOnSession = async (session: LionRunti
   const doneCountByBase = new Map<string, number>();
   const latestDoneByBase = new Map<string, number>();
   for (const row of allTasks) {
-    {
-      const rid = String((row["id"] ?? ""));
-      if (!(rid.startsWith("speed-"))) {
-        continue;
+    const rid = String((row["id"] ?? ""));
+    if (!(rid.startsWith("speed-"))) {
+      continue;
+    }
+    const rIdx = rid.lastIndexOf("-r");
+    const base = (rIdx > 6) && REV_SUFFIX_DIGITS_RE.test(rid.slice((rIdx + 2))) ? rid.slice(0, rIdx) : rid;
+    const st = String((row["status"] ?? ""));
+    const atMs = Number((row["at"] ?? 0));
+    if (st === "done") {
+      doneCountByBase.set(base, ((doneCountByBase.get(base) ?? 0) + 1));
+      if (atMs > (latestDoneByBase.get(base) ?? 0)) {
+        latestDoneByBase.set(base, atMs);
       }
-      const rIdx = rid.lastIndexOf("-r");
-      const base = (rIdx > 6) && REV_SUFFIX_DIGITS_RE.test(rid.slice((rIdx + 2))) ? rid.slice(0, rIdx) : rid;
-      const st = String((row["status"] ?? ""));
-      const atMs = Number((row["at"] ?? 0));
-      if (st === "done") {
-        doneCountByBase.set(base, ((doneCountByBase.get(base) ?? 0) + 1));
-        if (atMs > (latestDoneByBase.get(base) ?? 0)) {
-          latestDoneByBase.set(base, atMs);
-        }
-      } else {
-        activeByBase.set(base, rid);
-      }
+    } else {
+      activeByBase.set(base, rid);
     }
   }
   let processed: number = 0;
   for (const comp of pending) {
-    {
-      const baseId = buildSessionBottleneckTaskId(comp.slowestLoop, comp.slowestPhase, 0);
-      const isSelf = isSelfOptimizingAspectTask(comp.taskId, baseId);
-      const activeId = activeByBase.get(baseId);
-      const hasActive = activeId !== undefined;
-      const doneCount = doneCountByBase.get(baseId) ?? 0;
-      const latestDone = latestDoneByBase.get(baseId) ?? 0;
-      const hasFresh = (doneCount === 0) || (comp.completedAtMs > latestDone);
-      if (comp.slowestDurationMs < MIN_SESSION_BOTTLENECK_MS) {
-        markCoordSessionCompletionEnqueued(storePath, comp.completionId, "skipped:fast");
-        skippedFast += 1;
-        processed += 1;
-        continue;
-      }
-      if (isSelf) {
-        markCoordSessionCompletionEnqueued(storePath, comp.completionId, "skipped:self");
-        skippedSelf += 1;
-        processed += 1;
-        continue;
-      }
-      if (hasActive) {
-        markCoordSessionCompletionEnqueued(storePath, comp.completionId, `dedup:${activeId ?? baseId}`);
-        deduplicated += 1;
-        processed += 1;
-        continue;
-      }
-      if (!(hasFresh)) {
-        markCoordSessionCompletionEnqueued(storePath, comp.completionId, "dedup:pre-done-stale");
-        deduplicated += 1;
-        processed += 1;
-        continue;
-      }
-      if (enqueuedTaskIds.length >= MAX_SESSION_BOTTLENECKS_PER_DRAIN) {
-        break;
-      }
-      if (!(shouldQueueSessionSlowestAspect(comp.slowestDurationMs, MIN_SESSION_BOTTLENECK_MS, hasActive, hasFresh, isSelf))) {
-        continue;
-      }
-      const nextId = buildSessionBottleneckTaskId(comp.slowestLoop, comp.slowestPhase, doneCount);
-      const secTenth = Math.round((comp.slowestDurationMs / 100)) / 10;
-      const aspect = `${comp.slowestLoop}:${comp.slowestPhase}`;
-      const brLabel = comp.branch.length > 0 ? comp.branch : "main";
-      await enqueueWorkTask(session, { "createdAtMs": Date.now(), "id": nextId, "magnitude": "M", "provenance": { "enqueuedBy": "session-bottleneck-conductor", "goalId": "iteration-speed-fast", "originKind": "metric_hill_climb", "originRef": `session:${comp.sessionKind}:${comp.sessionId}`, "rationale": `Completed ${comp.sessionKind} (${comp.sessionId} on ${brLabel}) spent ${secTenth}s in its slowest aspect ${aspect}` }, "title": `Optimize slowest session aspect ${aspect} (${secTenth}s in ${comp.sessionKind}) [qa:auto]` });
-      markCoordSessionCompletionEnqueued(storePath, comp.completionId, nextId);
-      activeByBase.set(baseId, nextId);
-      enqueuedTaskIds.push(nextId);
+    const baseId = buildSessionBottleneckTaskId(comp.slowestLoop, comp.slowestPhase, 0);
+    const isSelf = isSelfOptimizingAspectTask(comp.taskId, baseId);
+    const activeId = activeByBase.get(baseId);
+    const hasActive = activeId !== undefined;
+    const doneCount = doneCountByBase.get(baseId) ?? 0;
+    const latestDone = latestDoneByBase.get(baseId) ?? 0;
+    const hasFresh = (doneCount === 0) || (comp.completedAtMs > latestDone);
+    if (comp.slowestDurationMs < MIN_SESSION_BOTTLENECK_MS) {
+      markCoordSessionCompletionEnqueued(storePath, comp.completionId, "skipped:fast");
+      skippedFast += 1;
       processed += 1;
+      continue;
     }
+    if (isSelf) {
+      markCoordSessionCompletionEnqueued(storePath, comp.completionId, "skipped:self");
+      skippedSelf += 1;
+      processed += 1;
+      continue;
+    }
+    if (hasActive) {
+      markCoordSessionCompletionEnqueued(storePath, comp.completionId, `dedup:${activeId ?? baseId}`);
+      deduplicated += 1;
+      processed += 1;
+      continue;
+    }
+    if (!(hasFresh)) {
+      markCoordSessionCompletionEnqueued(storePath, comp.completionId, "dedup:pre-done-stale");
+      deduplicated += 1;
+      processed += 1;
+      continue;
+    }
+    if (enqueuedTaskIds.length >= MAX_SESSION_BOTTLENECKS_PER_DRAIN) {
+      break;
+    }
+    if (!(shouldQueueSessionSlowestAspect(comp.slowestDurationMs, MIN_SESSION_BOTTLENECK_MS, hasActive, hasFresh, isSelf))) {
+      continue;
+    }
+    const nextId = buildSessionBottleneckTaskId(comp.slowestLoop, comp.slowestPhase, doneCount);
+    const secTenth = Math.round((comp.slowestDurationMs / 100)) / 10;
+    const aspect = `${comp.slowestLoop}:${comp.slowestPhase}`;
+    const brLabel = comp.branch.length > 0 ? comp.branch : "main";
+    await enqueueWorkTask(session, { "createdAtMs": Date.now(), "id": nextId, "magnitude": "M", "provenance": { "enqueuedBy": "session-bottleneck-conductor", "goalId": "iteration-speed-fast", "originKind": "metric_hill_climb", "originRef": `session:${comp.sessionKind}:${comp.sessionId}`, "rationale": `Completed ${comp.sessionKind} (${comp.sessionId} on ${brLabel}) spent ${secTenth}s in its slowest aspect ${aspect}` }, "title": `Optimize slowest session aspect ${aspect} (${secTenth}s in ${comp.sessionKind}) [qa:auto]` });
+    markCoordSessionCompletionEnqueued(storePath, comp.completionId, nextId);
+    activeByBase.set(baseId, nextId);
+    enqueuedTaskIds.push(nextId);
+    processed += 1;
   }
   return { deduplicated, enqueuedTaskIds, processed, skippedFast, skippedSelf };
 };

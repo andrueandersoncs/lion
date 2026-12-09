@@ -285,14 +285,12 @@ export const styleAnsi = (text: string, code: string, colorEnabled: boolean): st
 export const inferColumnSpecs = (names: readonly string[], rows: readonly (readonly unknown[])[]): readonly DuckBoxColumn[] => {
   const out = [] as DuckBoxColumn[];
   for (let colIdx = 0; colIdx < names.length; colIdx += 1) {
-    {
-      let colType = "null";
-      for (const row of rows) {
-        colType = mergeColumnTypeName(colType, inferScalarTypeName(row[colIdx]));
-      }
-      const isNum = (colType === "integer") || (colType === "number");
-      out.push({ "align": (isNum ? "right" : "left"), "name": (names[colIdx] ?? ""), "type": colType });
+    let colType = "null";
+    for (const row of rows) {
+      colType = mergeColumnTypeName(colType, inferScalarTypeName(row[colIdx]));
     }
+    const isNum = (colType === "integer") || (colType === "number");
+    out.push({ "align": (isNum ? "right" : "left"), "name": (names[colIdx] ?? ""), "type": colType });
   }
   return out;
 };
@@ -373,26 +371,22 @@ export const selectVisibleColumns = (columns: readonly DuckBoxColumn[], maxCols:
   const plan = computeElisionPlan(total, effectiveCap);
   const visible = [] as VisibleColumnSpec[];
   for (let i = 0; i < plan.head; i += 1) {
-    {
-      const c = columns[i];
-      if (c === undefined) {
-        continue;
-      }
-      visible.push({ "align": (c.align ?? "left"), "elidedMarker": false, "name": c.name, "sourceIndex": i, "type": (c.type ?? "") });
+    const c = columns[i];
+    if (c === undefined) {
+      continue;
     }
+    visible.push({ "align": (c.align ?? "left"), "elidedMarker": false, "name": c.name, "sourceIndex": i, "type": (c.type ?? "") });
   }
   if (plan.elided) {
     visible.push({ "align": "left", "elidedMarker": true, "name": ellipsis, "sourceIndex": -1, "type": "" });
   }
   const tailStart = total - plan.tail;
   for (let j = tailStart; j < total; j += 1) {
-    {
-      const c = columns[j];
-      if (c === undefined) {
-        continue;
-      }
-      visible.push({ "align": (c.align ?? "left"), "elidedMarker": false, "name": c.name, "sourceIndex": j, "type": (c.type ?? "") });
+    const c = columns[j];
+    if (c === undefined) {
+      continue;
     }
+    visible.push({ "align": (c.align ?? "left"), "elidedMarker": false, "name": c.name, "sourceIndex": j, "type": (c.type ?? "") });
   }
   return { "hiddenCols": plan.hidden, visible };
 };
@@ -417,11 +411,9 @@ export const renderJsonTableOutput = (input: DuckBoxTableInput): DuckBoxRenderRe
   const records = input.rows.map(((row) => {
   const rec = {  } as Record<string, unknown>;
   for (let i = 0; i < input.columns.length; i += 1) {
-    {
-      const col = input.columns[i];
-      if (col !== undefined) {
-        rec[col.name] = row[i];
-      }
+    const col = input.columns[i];
+    if (col !== undefined) {
+      rec[col.name] = row[i];
     }
   }
   return rec;
@@ -444,11 +436,9 @@ export const renderMarkdownOutput = (input: DuckBoxTableInput, cfg: ResolvedDuck
   lines.push(`| ${(visibleCols.map(((c) => escapeMarkdownCell(c.name)))).join(" | ")} |`);
   lines.push(`| ${(visibleCols.map(((c) => c.align === "right" ? "---:" : "---"))).join(" | ")} |`);
   for (let r = 0; r < rowPlan.head; r += 1) {
-    {
-      const row = input.rows[r];
-      if (row !== undefined) {
-        lines.push(formatMarkdownRow(row, visibleCols, cfg.nullValue));
-      }
+    const row = input.rows[r];
+    if (row !== undefined) {
+      lines.push(formatMarkdownRow(row, visibleCols, cfg.nullValue));
     }
   }
   if (rowPlan.elided) {
@@ -456,11 +446,9 @@ export const renderMarkdownOutput = (input: DuckBoxTableInput, cfg: ResolvedDuck
   }
   const tailStart = input.rows.length - rowPlan.tail;
   for (let r2 = tailStart; r2 < input.rows.length; r2 += 1) {
-    {
-      const row2 = input.rows[r2];
-      if (row2 !== undefined) {
-        lines.push(formatMarkdownRow(row2, visibleCols, cfg.nullValue));
-      }
+    const row2 = input.rows[r2];
+    if (row2 !== undefined) {
+      lines.push(formatMarkdownRow(row2, visibleCols, cfg.nullValue));
     }
   }
   const rendered = lines.join("\n");
@@ -504,15 +492,13 @@ export const buildBoxRuleLine = (widths: readonly number[], left: string, mid: s
 export const buildBoxDataLine = (cells: readonly string[], widths: readonly number[], cols: readonly VisibleColumnSpec[], vBar: string, ansiCode: string, color: boolean): string => {
   const parts = [] as string[];
   for (let i = 0; i < cols.length; i += 1) {
-    {
-      const col = cols[i];
-      if (col === undefined) {
-        continue;
-      }
-      const padded = padCell((cells[i] ?? ""), (widths[i] ?? 0), col.align);
-      const styled = ansiCode.length > 0 ? styleAnsi(padded, ansiCode, color) : padded;
-      parts.push(` ${styled} `);
+    const col = cols[i];
+    if (col === undefined) {
+      continue;
     }
+    const padded = padCell((cells[i] ?? ""), (widths[i] ?? 0), col.align);
+    const styled = ansiCode.length > 0 ? styleAnsi(padded, ansiCode, color) : padded;
+    parts.push(` ${styled} `);
   }
   return `${vBar}${parts.join(vBar)}${vBar}`;
 };
@@ -540,31 +526,27 @@ export const buildLargeNumberFooterCells = (row: readonly unknown[], visibleCols
 export const computeColumnWidths = (visibleCols: readonly VisibleColumnSpec[], dataRows: readonly (readonly string[])[], footerCells: readonly string[] | undefined, showTypes: boolean): readonly number[] => {
   const widths = [] as number[];
   for (let i = 0; i < visibleCols.length; i += 1) {
-    {
-      const col = visibleCols[i];
-      if (col === undefined) {
-        continue;
-      }
-      let w = Math.max(1, col.name.length);
-      if (showTypes && (col.type.length > w)) {
-        w = col.type.length;
-      }
-      for (const r of dataRows) {
-        {
-          const cell = r[i] ?? "";
-          if (cell.length > w) {
-            w = cell.length;
-          }
-        }
-      }
-      if (footerCells !== undefined) {
-        const fc = footerCells[i] ?? "";
-        if (fc.length > w) {
-          w = fc.length;
-        }
-      }
-      widths.push(w);
+    const col = visibleCols[i];
+    if (col === undefined) {
+      continue;
     }
+    let w = Math.max(1, col.name.length);
+    if (showTypes && (col.type.length > w)) {
+      w = col.type.length;
+    }
+    for (const r of dataRows) {
+      const cell = r[i] ?? "";
+      if (cell.length > w) {
+        w = cell.length;
+      }
+    }
+    if (footerCells !== undefined) {
+      const fc = footerCells[i] ?? "";
+      if (fc.length > w) {
+        w = fc.length;
+      }
+    }
+    widths.push(w);
   }
   return widths;
 };
@@ -578,24 +560,20 @@ export const renderBoxOutput = (input: DuckBoxTableInput, cfg: ResolvedDuckBoxCo
   const rowPlan = computeElisionPlan(totalRows, cfg.maxRows);
   const headRows = [] as (readonly string[])[];
   for (let r = 0; r < rowPlan.head; r += 1) {
-    {
-      const srcRow = input.rows[r];
-      if (srcRow === undefined) {
-        continue;
-      }
-      headRows.push(visibleCols.map(((c) => c.elidedMarker ? box.ellipsis : formatBoxCellText(srcRow[c.sourceIndex], cfg, box.ellipsis))));
+    const srcRow = input.rows[r];
+    if (srcRow === undefined) {
+      continue;
     }
+    headRows.push(visibleCols.map(((c) => c.elidedMarker ? box.ellipsis : formatBoxCellText(srcRow[c.sourceIndex], cfg, box.ellipsis))));
   }
   const tailRows = [] as (readonly string[])[];
   const tailStart = totalRows - rowPlan.tail;
   for (let r2 = tailStart; r2 < totalRows; r2 += 1) {
-    {
-      const srcRow2 = input.rows[r2];
-      if (srcRow2 === undefined) {
-        continue;
-      }
-      tailRows.push(visibleCols.map(((c) => c.elidedMarker ? box.ellipsis : formatBoxCellText(srcRow2[c.sourceIndex], cfg, box.ellipsis))));
+    const srcRow2 = input.rows[r2];
+    if (srcRow2 === undefined) {
+      continue;
     }
+    tailRows.push(visibleCols.map(((c) => c.elidedMarker ? box.ellipsis : formatBoxCellText(srcRow2[c.sourceIndex], cfg, box.ellipsis))));
   }
   const firstRow = input.rows[0];
   const footerCheck = (totalRows === 1) && (firstRow !== undefined) ? buildLargeNumberFooterCells(firstRow, visibleCols, cfg.maxColWidth, box.ellipsis) : { "cells": [], "hasLarge": false };
@@ -723,11 +701,9 @@ export const buildDuckBoxTableUiNode = (input: DuckBoxTableInput, options?: Duck
   const uiColumns = input.columns.map(((c) => ({ "key": c.name, "label": (cfg.showTypes && (c.type !== undefined) ? `${c.name} (${c.type})` : c.name) })));
   const uiRows = [] as Record<string, unknown>[];
   for (let r = 0; r < rowPlan.head; r += 1) {
-    {
-      const row = input.rows[r];
-      if (row !== undefined) {
-        uiRows.push(rowArrayToUiRecord(row, input.columns, cfg.nullValue, `row-${r}`));
-      }
+    const row = input.rows[r];
+    if (row !== undefined) {
+      uiRows.push(rowArrayToUiRecord(row, input.columns, cfg.nullValue, `row-${r}`));
     }
   }
   if (rowPlan.elided) {
@@ -739,11 +715,9 @@ export const buildDuckBoxTableUiNode = (input: DuckBoxTableInput, options?: Duck
   }
   const tailStart = input.rows.length - rowPlan.tail;
   for (let r2 = tailStart; r2 < input.rows.length; r2 += 1) {
-    {
-      const row2 = input.rows[r2];
-      if (row2 !== undefined) {
-        uiRows.push(rowArrayToUiRecord(row2, input.columns, cfg.nullValue, `row-${r2}`));
-      }
+    const row2 = input.rows[r2];
+    if (row2 !== undefined) {
+      uiRows.push(rowArrayToUiRecord(row2, input.columns, cfg.nullValue, `row-${r2}`));
     }
   }
   return makeUi("stack", { "gap": "sm", "id": "duckbox-table" }, [makeUi("table", { "columns": uiColumns, "id": "duckbox-grid", "rows": uiRows, "title": (input.title ?? "Result") }, []), makeUi("text", { "tone": "muted" }, [formatDuckBoxFooterSummary(input.rows.length, (rowPlan.head + rowPlan.tail), input.columns.length, input.columns.length, cfg.hiddenRowsHint)])]);
@@ -753,11 +727,9 @@ export const buildDuckBoxTableUiNode = (input: DuckBoxTableInput, options?: Duck
 export const rowArrayToUiRecord = (row: readonly unknown[], columns: readonly DuckBoxColumn[], nullValue: string, rowId: string): Record<string, unknown> => {
   const rec = { "id": rowId } as Record<string, unknown>;
   for (let i = 0; i < columns.length; i += 1) {
-    {
-      const col = columns[i];
-      if (col !== undefined) {
-        rec[col.name] = formatCellValue(row[i], nullValue);
-      }
+    const col = columns[i];
+    if (col !== undefined) {
+      rec[col.name] = formatCellValue(row[i], nullValue);
     }
   }
   return rec;

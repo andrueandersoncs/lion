@@ -26,7 +26,7 @@
     "area": "process",
     "program": [
       "begin",
-      ["define", "plan", ["repo/read", "packages/history/src/plan.ts"]],
+      ["define", "plan", ["repo/read-closure", "packages/history/src/plan.ts"]],
       ["define", "frictionFiles", ["repo/files", "policy/friction/*.json"]],
       [
         "cond",
@@ -52,7 +52,7 @@
     "kind": "capability",
     "program": [
       "begin",
-      ["define", "plan", ["repo/read", "packages/history/src/plan.ts"]],
+      ["define", "plan", ["repo/read-closure", "packages/history/src/plan.ts"]],
       [
         "and",
         ["string/includes", "plan", "export const validateTopicFrictionLedger"],

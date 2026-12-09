@@ -1,8 +1,16 @@
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  unlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
+import { BROWSER_SNAPSHOT_SCRIPT } from "@lionlang/ui/oracle";
 import type { UiNode } from "@lionlang/ui/types";
 import { verifyUiTree } from "@lionlang/ui/verify";
 import { Arbitrary, Effect, Schema } from "effect";
@@ -16,9 +24,17 @@ import {
   normalizeExternalMergeLockHolder,
   readExternalMergeQueueLock,
 } from "../merge-queue-cli.ts";
+import { startOpsServer } from "../ops-server.ts";
 import { collectOpsSnapshot } from "../ops-snapshot.ts";
-import { buildOpsDashboardUi, createDefaultOpsUiState } from "../ops-ui.ts";
+import {
+  buildOpsDashboardUi,
+  computeOpsTabFingerprint,
+  createDefaultOpsUiState,
+} from "../ops-ui.ts";
+import { captureQaVideoForTask } from "../qa-video-capture.ts";
+import { openSharedQueueSession } from "../queue-cli.ts";
 import { REPOSITORY } from "../sources.ts";
+import { queryWorkQaArtifacts } from "../work-queue.ts";
 import {
   intBetween,
   makeSyntheticSnapshot,
@@ -338,4 +354,329 @@ describe("external merge lock visibility in collectOpsSnapshot and Mission Contr
     const lineCount = content.split("\n").length;
     expect(lineCount).toBeLessThan(950);
   });
+
+  it.prop(
+    "computeOpsTabFingerprint invalidates queue/merge tabs whenever externalMergeLock changes while leaving non-queue tabs invariant",
+    {
+      elapsedMs: intBetween(1000, 10_800_000),
+      holder: Arbitrary.schema(
+        Schema.Literals(["merge-main", "merge-queue", "release-land"])
+      ),
+      pid: intBetween(100, 999_999),
+      slug: slugArb,
+    },
+    ({ elapsedMs, holder, pid, slug }) => {
+      const baseSnap = makeSyntheticSnapshot(slug, 2, 0);
+      const state = createDefaultOpsUiState();
+      const lockInfo: ExternalMergeQueueLockInfo = {
+        elapsedLabel: formatExternalMergeLockDuration(elapsedMs),
+        elapsedMs,
+        holder,
+        lockPath: `/repo/${slug}/.git/lion-project.sqlite.merge.lock`,
+        pid,
+        startedAtMs: 1_700_000_000_000,
+      };
+      const lockedSnap = { ...baseSnap, externalMergeLock: lockInfo };
+      const updatedSnap = {
+        ...baseSnap,
+        externalMergeLock: {
+          ...lockInfo,
+          elapsedLabel: formatExternalMergeLockDuration(elapsedMs + 65_000),
+          elapsedMs: elapsedMs + 65_000,
+          pid: pid + 1,
+        },
+      };
+
+      for (const queueTab of ["queue", "merge"] as const) {
+        const fpIdle = computeOpsTabFingerprint(baseSnap, state, [], queueTab);
+        const fpLocked = computeOpsTabFingerprint(
+          lockedSnap,
+          state,
+          [],
+          queueTab
+        );
+        const fpUpdated = computeOpsTabFingerprint(
+          updatedSnap,
+          state,
+          [],
+          queueTab
+        );
+        expect(fpLocked).not.toBe(fpIdle);
+        expect(fpUpdated).not.toBe(fpLocked);
+      }
+
+      for (const otherTab of [
+        "overview",
+        "proofs",
+        "researchers",
+        "workers",
+        "board",
+      ] as const) {
+        expect(computeOpsTabFingerprint(lockedSnap, state, [], otherTab)).toBe(
+          computeOpsTabFingerprint(baseSnap, state, [], otherTab)
+        );
+      }
+    },
+    { arbitrary: { runs: 25 } }
+  );
+
+  it("verifies live ops --once-snapshot CLI, live Mission Control #queue external lock banner & cache invalidation in headless Chromium, and passing QA walkthrough video capture + HTTP 206 playback", async () => {
+    const tmp = mkdtempSync(join(tmpdir(), "lion-ext-lock-live-qa-"));
+    const storePath = join(tmp, "lion-project.sqlite");
+    const lockPath = `${storePath}.merge.lock`;
+    try {
+      // 1. Live CLI without external lock
+      const cliIdle = spawnSync(
+        "bun",
+        [
+          "run",
+          "packages/metrics/ops.ts",
+          "--once-snapshot",
+          "--store",
+          storePath,
+        ],
+        { cwd: REPOSITORY, encoding: "utf8", env: cleanGitEnv() }
+      );
+      expect(cliIdle.status).toBe(0);
+      const snapIdle = JSON.parse(cliIdle.stdout) as {
+        readonly externalMergeLock?: ExternalMergeQueueLockInfo | undefined;
+      };
+      expect(snapIdle.externalMergeLock).toBeUndefined();
+
+      // 2. Write live foreign merge lock (process.ppid) and verify live CLI
+      const foreignPid = process.ppid;
+      expect(foreignPid).toBeGreaterThan(0);
+      expect(foreignPid).not.toBe(process.pid);
+      writeFileSync(
+        lockPath,
+        JSON.stringify({
+          holder: "merge-main",
+          pid: foreignPid,
+          startedAtMs: Date.now() - 125_000,
+        }),
+        "utf8"
+      );
+
+      const cliActive = spawnSync(
+        "bun",
+        [
+          "run",
+          "packages/metrics/ops.ts",
+          "--once-snapshot",
+          "--store",
+          storePath,
+        ],
+        { cwd: REPOSITORY, encoding: "utf8", env: cleanGitEnv() }
+      );
+      expect(cliActive.status).toBe(0);
+      const snapActive = JSON.parse(cliActive.stdout) as {
+        readonly externalMergeLock?: ExternalMergeQueueLockInfo | undefined;
+      };
+      expect(snapActive.externalMergeLock?.holder).toBe("merge-main");
+      expect(snapActive.externalMergeLock?.pid).toBe(foreignPid);
+      expect(snapActive.externalMergeLock?.lockPath).toBe(lockPath);
+      expect(snapActive.externalMergeLock?.elapsedMs).toBeGreaterThanOrEqual(
+        120_000
+      );
+
+      // 3. Live Mission Control server + automated Playwright QA walkthrough video capture
+      const srv = await startOpsServer({
+        authToken: "ext-lock-live-qa-token",
+        autoDrainWorkers: false,
+        autoLandBranches: false,
+        autoPushMain: false,
+        autoUpgradeOnCodeChange: false,
+        includeInitialRoadmap: false,
+        passiveMirror: true,
+        pollIntervalMs: 0,
+        port: 0,
+        repoRoot: REPOSITORY,
+        researchIntervalMin: 0,
+        storePath,
+      });
+      try {
+        const apiSnapResp = await fetch(`${srv.url}/api/ops/snapshot`, {
+          headers: { Authorization: `Bearer ${srv.authToken}` },
+        });
+        expect(apiSnapResp.status).toBe(200);
+        const apiSnap = (await apiSnapResp.json()) as {
+          readonly externalMergeLock?: ExternalMergeQueueLockInfo | undefined;
+        };
+        expect(apiSnap.externalMergeLock?.holder).toBe("merge-main");
+        expect(apiSnap.externalMergeLock?.pid).toBe(foreignPid);
+
+        const h = await openSharedQueueSession(REPOSITORY, storePath);
+        try {
+          const qaRes = await captureQaVideoForTask(h.session, {
+            authToken: srv.authToken,
+            commitSha: "582075d990f32374eb1f553d77f61697c31d7494",
+            epoch: 1,
+            opsBaseUrl: srv.url,
+            repoRoot: REPOSITORY,
+            storePath,
+            surface: "ops",
+            targetUrl: `${srv.url}/#queue`,
+            taskId: "fix-ops-external-merge-lock-visibility",
+            touchedSummary:
+              "packages/metrics/ops/app.lion.json packages/metrics/src/merge-queue-cli.ts packages/metrics/src/ops-snapshot.ts",
+          });
+          expect(qaRes.passed).toBe(true);
+          expect(qaRes.oraclePassed).toBe(true);
+          expect(qaRes.oracleViolations).toBe(0);
+          expect(qaRes.consoleErrors).toEqual([]);
+          expect(qaRes.pageErrors).toEqual([]);
+          expect(qaRes.videoFile).toBeTruthy();
+          expect(qaRes.posterFile).toBeTruthy();
+          expect(
+            existsSync(join(tmp, "lion-qa-media", qaRes.videoFile ?? ""))
+          ).toBe(true);
+          expect(
+            existsSync(join(tmp, "lion-qa-media", qaRes.posterFile ?? ""))
+          ).toBe(true);
+
+          const arts = await queryWorkQaArtifacts(h.session);
+          expect(
+            arts.some(
+              (a) =>
+                a.taskId === "fix-ops-external-merge-lock-visibility" &&
+                a.kind === "video" &&
+                a.passed
+            )
+          ).toBe(true);
+          expect(
+            arts.some(
+              (a) =>
+                a.taskId === "fix-ops-external-merge-lock-visibility" &&
+                a.kind === "poster" &&
+                a.passed
+            )
+          ).toBe(true);
+
+          const mediaResp = await fetch(
+            `${srv.url}/api/ops/qa-media/${encodeURIComponent(qaRes.videoFile ?? "")}`,
+            {
+              headers: {
+                Authorization: `Bearer ${srv.authToken}`,
+                Range: "bytes=0-1023",
+              },
+            }
+          );
+          expect(mediaResp.status).toBe(206);
+          expect(mediaResp.headers.get("content-range")).toContain("bytes 0-");
+
+          const posterResp = await fetch(
+            `${srv.url}/api/ops/qa-media/${encodeURIComponent(qaRes.posterFile ?? "")}`,
+            {
+              headers: { Authorization: `Bearer ${srv.authToken}` },
+            }
+          );
+          expect(posterResp.status).toBe(200);
+        } finally {
+          h.close();
+        }
+
+        // 4. Live headless Chromium verification of #queue active -> idle transition & layout oracle
+        const pw = await import("playwright");
+        const browser = await pw.chromium.launch({ headless: true });
+        try {
+          const ctx = await browser.newContext({
+            extraHTTPHeaders: { Authorization: `Bearer ${srv.authToken}` },
+            viewport: { height: 720, width: 1280 },
+          });
+          const page = await ctx.newPage();
+          const consoleErrors: string[] = [];
+          const pageErrors: string[] = [];
+          page.on("console", (msg) => {
+            if (msg.type() === "error") {
+              consoleErrors.push(msg.text());
+            }
+          });
+          page.on("pageerror", (err) => {
+            pageErrors.push(String(err));
+          });
+
+          const resp = await page.goto(`${srv.url}/#queue`, {
+            timeout: 20_000,
+            waitUntil: "networkidle",
+          });
+          expect(resp?.status() ?? 200).toBeLessThan(400);
+          await page.waitForSelector(
+            '[data-ui-key="ops-mq-external-lock-banner"]',
+            { timeout: 10_000 }
+          );
+
+          const bannerText = await page
+            .locator('[data-ui-key="ops-mq-external-lock-banner"]')
+            .innerText();
+          const badgeText = await page
+            .locator('[data-ui-key="ops-mq-external-lock-badge"]')
+            .innerText();
+          expect(bannerText).toContain(
+            "Background landing serialized by active merge lock"
+          );
+          expect(bannerText).toContain("merge-main");
+          expect(bannerText).toContain(`PID ${foreignPid}`);
+          expect(bannerText).toContain(lockPath);
+          expect(badgeText).toContain("Serialized by merge-main");
+          expect(badgeText).toContain(`PID ${foreignPid}`);
+
+          const uiSnap = (await page.evaluate(
+            `(${BROWSER_SNAPSHOT_SCRIPT})("qa-external-merge-lock-queue")`
+          )) as {
+            readonly horizontalOverflow?: boolean;
+            readonly nodes?: readonly {
+              readonly occluded?: boolean;
+              readonly overflowsContainer?: boolean;
+              readonly visible?: boolean;
+            }[];
+          };
+          const badNodes = (uiSnap.nodes ?? []).filter(
+            (n) =>
+              n.visible === true &&
+              (n.overflowsContainer === true || n.occluded === true)
+          );
+          expect(uiSnap.horizontalOverflow).toBe(false);
+          expect(badNodes).toEqual([]);
+
+          // Release external merge lock -> refresh -> reload #queue -> banner & badge must disappear
+          unlinkSync(lockPath);
+          const refreshResp = await fetch(
+            `${srv.url}/api/ops/action?tab=queue`,
+            {
+              body: JSON.stringify({ action: { type: "refresh" } }),
+              headers: {
+                Authorization: `Bearer ${srv.authToken}`,
+                "Content-Type": "application/json",
+                "X-Lion-Ops": "1",
+              },
+              method: "POST",
+            }
+          );
+          expect(refreshResp.status).toBe(200);
+
+          await page.reload({ waitUntil: "networkidle" });
+          await page.waitForTimeout(300);
+          expect(
+            await page
+              .locator('[data-ui-key="ops-mq-external-lock-banner"]')
+              .count()
+          ).toBe(0);
+          expect(
+            await page
+              .locator('[data-ui-key="ops-mq-external-lock-badge"]')
+              .count()
+          ).toBe(0);
+          expect(consoleErrors).toEqual([]);
+          expect(pageErrors).toEqual([]);
+          await ctx.close();
+        } finally {
+          await browser.close();
+        }
+      } finally {
+        await srv.close();
+      }
+    } finally {
+      rmSync(tmp, { force: true, recursive: true });
+    }
+  }, 60_000);
 });

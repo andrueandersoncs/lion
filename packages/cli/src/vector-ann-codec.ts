@@ -107,10 +107,8 @@ const rademacherSign = (seed: number, index: number): number => {
 export const vectorNorm = (vec: readonly number[]): number => {
   let acc = 0;
   for (let i = 0; i < vec.length; i += 1) {
-    {
-      const v = vec[i] ?? 0;
-      acc += (v * v);
-    }
+    const v = vec[i] ?? 0;
+    acc += (v * v);
   }
   return Math.sqrt(acc);
 };
@@ -155,10 +153,8 @@ export const exactDistance = (a: readonly number[], b: readonly number[], metric
   let sumSq = 0;
   const len = Math.min(a.length, b.length);
   for (let i = 0; i < len; i += 1) {
-    {
-      const d = (a[i] ?? 0) - (b[i] ?? 0);
-      sumSq += (d * d);
-    }
+    const d = (a[i] ?? 0) - (b[i] ?? 0);
+    sumSq += (d * d);
   }
   return Math.sqrt(sumSq);
 };
@@ -182,26 +178,20 @@ export const rabitqRotate = (vec: readonly number[], paddedDim: number, seed: nu
   }
   let step = 1;
   while (step < paddedDim) {
-    {
-      const jump = step * 2;
-      let base = 0;
-      while (base < paddedDim) {
-        {
-          for (let k = 0; k < step; k += 1) {
-            {
-              const ia = base + k;
-              const ib = ia + step;
-              const u = buf[ia] ?? 0;
-              const v = buf[ib] ?? 0;
-              buf[ia] = u + v;
-              buf[ib] = u - v;
-            }
-          }
-          base += jump;
-        }
+    const jump = step * 2;
+    let base = 0;
+    while (base < paddedDim) {
+      for (let k = 0; k < step; k += 1) {
+        const ia = base + k;
+        const ib = ia + step;
+        const u = buf[ia] ?? 0;
+        const v = buf[ib] ?? 0;
+        buf[ia] = u + v;
+        buf[ib] = u - v;
       }
-      step = jump;
+      base += jump;
     }
+    step = jump;
   }
   const scale = 1 / Math.sqrt(paddedDim);
   const out = [] as number[];
@@ -219,15 +209,13 @@ export const rabitqEncodeResidual = (rotatedVec: readonly number[], rotatedCente
   let sumSq = 0;
   let sumAbs = 0;
   for (let i = 0; i < p; i += 1) {
-    {
-      const r = (rotatedVec[i] ?? 0) - (rotatedCenter[i] ?? 0);
-      sumSq += (r * r);
-      sumAbs += Math.abs(r);
-      if (r >= 0) {
-        const byteIdx = i >> 3;
-        const bitMask = 1 << (i & 7);
-        code[byteIdx] = (code[byteIdx] ?? 0) | bitMask;
-      }
+    const r = (rotatedVec[i] ?? 0) - (rotatedCenter[i] ?? 0);
+    sumSq += (r * r);
+    sumAbs += Math.abs(r);
+    if (r >= 0) {
+      const byteIdx = i >> 3;
+      const bitMask = 1 << (i & 7);
+      code[byteIdx] = (code[byteIdx] ?? 0) | bitMask;
     }
   }
   const resNorm = Math.sqrt(sumSq);
@@ -239,12 +227,10 @@ export const rabitqEncodeResidual = (rotatedVec: readonly number[], rotatedCente
 export const rabitqEstimateDistance = (qResidual: readonly number[], qNorm: number, codeBytes: Uint8Array, codeOffset: number, paddedDim: number, resNorm: number, correction: number): RabitqEstimate => {
   let signedSum = 0;
   for (let i = 0; i < paddedDim; i += 1) {
-    {
-      const byteVal = codeBytes[(codeOffset + (i >> 3))] ?? 0;
-      const isPos = (byteVal & (1 << (i & 7))) !== 0;
-      const qv = qResidual[i] ?? 0;
-      signedSum = isPos ? (signedSum + qv) : (signedSum - qv);
-    }
+    const byteVal = codeBytes[(codeOffset + (i >> 3))] ?? 0;
+    const isPos = (byteVal & (1 << (i & 7))) !== 0;
+    const qv = qResidual[i] ?? 0;
+    signedSum = isPos ? (signedSum + qv) : (signedSum - qv);
   }
   const dotQBar = signedSum / Math.sqrt(paddedDim);
   const estDot = correction > 1e-9 ? ((resNorm / correction) * dotQBar) : 0;
@@ -271,10 +257,8 @@ export const hexToBytes = (hex: string): Uint8Array => {
 export const sqL2Distance = (a: readonly number[], b: readonly number[]): number => {
   let acc = 0;
   for (let i = 0; i < a.length; i += 1) {
-    {
-      const d = (a[i] ?? 0) - (b[i] ?? 0);
-      acc += (d * d);
-    }
+    const d = (a[i] ?? 0) - (b[i] ?? 0);
+    acc += (d * d);
   }
   return acc;
 };
@@ -285,29 +269,23 @@ const initKMeansCentroids = (vectors: readonly (readonly number[])[], k: number,
   const firstIdx = Math.abs(seed) % n;
   const centroids = [[...((vectors[firstIdx] ?? []))]] as number[][];
   while (centroids.length < k) {
-    {
-      let bestIdx = 0;
-      let bestDist = -1;
-      for (let i = 0; i < n; i += 1) {
-        {
-          const v = vectors[i] ?? [];
-          let minD = Number.POSITIVE_INFINITY;
-          for (const c of centroids) {
-            {
-              const d = sqL2Distance(v, c);
-              if (d < minD) {
-                minD = d;
-              }
-            }
-          }
-          if (minD > bestDist) {
-            bestDist = minD;
-            bestIdx = i;
-          }
+    let bestIdx = 0;
+    let bestDist = -1;
+    for (let i = 0; i < n; i += 1) {
+      const v = vectors[i] ?? [];
+      let minD = Number.POSITIVE_INFINITY;
+      for (const c of centroids) {
+        const d = sqL2Distance(v, c);
+        if (d < minD) {
+          minD = d;
         }
       }
-      centroids.push([...((vectors[bestIdx] ?? []))]);
+      if (minD > bestDist) {
+        bestDist = minD;
+        bestIdx = i;
+      }
     }
+    centroids.push([...((vectors[bestIdx] ?? []))]);
   }
   return centroids;
 };
@@ -316,21 +294,17 @@ const initKMeansCentroids = (vectors: readonly (readonly number[])[], k: number,
 const assignNearestCentroids = (vectors: readonly (readonly number[])[], centroids: readonly (readonly number[])[]): number[] => {
   const assignments = [] as number[];
   for (let i = 0; i < vectors.length; i += 1) {
-    {
-      const v = vectors[i] ?? [];
-      let bestC = 0;
-      let bestD = Number.POSITIVE_INFINITY;
-      for (let c = 0; c < centroids.length; c += 1) {
-        {
-          const d = sqL2Distance(v, (centroids[c] ?? []));
-          if (d < bestD) {
-            bestD = d;
-            bestC = c;
-          }
-        }
+    const v = vectors[i] ?? [];
+    let bestC = 0;
+    let bestD = Number.POSITIVE_INFINITY;
+    for (let c = 0; c < centroids.length; c += 1) {
+      const d = sqL2Distance(v, (centroids[c] ?? []));
+      if (d < bestD) {
+        bestD = d;
+        bestC = c;
       }
-      assignments.push(bestC);
     }
+    assignments.push(bestC);
   }
   return assignments;
 };
@@ -341,36 +315,30 @@ const recomputeCentroids = (vectors: readonly (readonly number[])[], assignments
   const sums = [] as number[][];
   const counts = [] as number[];
   for (let c = 0; c < k; c += 1) {
-    {
-      sums.push((new Array(dim)).fill(0));
-      counts.push(0);
-    }
+    sums.push((new Array(dim)).fill(0));
+    counts.push(0);
   }
   for (let i = 0; i < vectors.length; i += 1) {
-    {
-      const c = assignments[i] ?? 0;
-      const vec = vectors[i] ?? [];
-      const acc = sums[c] ?? [];
-      counts[c] = (counts[c] ?? 0) + 1;
-      for (let j = 0; j < dim; j += 1) {
-        acc[j] = (acc[j] ?? 0) + (vec[j] ?? 0);
-      }
+    const c = assignments[i] ?? 0;
+    const vec = vectors[i] ?? [];
+    const acc = sums[c] ?? [];
+    counts[c] = (counts[c] ?? 0) + 1;
+    for (let j = 0; j < dim; j += 1) {
+      acc[j] = (acc[j] ?? 0) + (vec[j] ?? 0);
     }
   }
   const next = [] as number[][];
   for (let c = 0; c < k; c += 1) {
-    {
-      const cnt = counts[c] ?? 0;
-      if (cnt === 0) {
-        next.push([...((prevCentroids[c] ?? []))]);
-      } else {
-        const acc = sums[c] ?? [];
-        const mean = [] as number[];
-        for (let j = 0; j < dim; j += 1) {
-          mean.push(((acc[j] ?? 0) / cnt));
-        }
-        next.push(mean);
+    const cnt = counts[c] ?? 0;
+    if (cnt === 0) {
+      next.push([...((prevCentroids[c] ?? []))]);
+    } else {
+      const acc = sums[c] ?? [];
+      const mean = [] as number[];
+      for (let j = 0; j < dim; j += 1) {
+        mean.push(((acc[j] ?? 0) / cnt));
       }
+      next.push(mean);
     }
   }
   return next;
@@ -387,10 +355,8 @@ export const clusterVectorsKMeans = (rotatedVectors: readonly (readonly number[]
   let centroids = initKMeansCentroids(rotatedVectors, k, seed);
   let assignments = assignNearestCentroids(rotatedVectors, centroids);
   for (let iter = 0; iter < 6; iter += 1) {
-    {
-      centroids = recomputeCentroids(rotatedVectors, assignments, centroids, dim);
-      assignments = assignNearestCentroids(rotatedVectors, centroids);
-    }
+    centroids = recomputeCentroids(rotatedVectors, assignments, centroids, dim);
+    assignments = assignNearestCentroids(rotatedVectors, centroids);
   }
   return { assignments, centroids };
 };
@@ -410,35 +376,27 @@ export const packClusterSlab = (clusters: readonly BuiltClusterInput[], slabPath
   const descriptors = [] as AnnClusterDescriptor[];
   let cursor = 0;
   for (const cl of clusters) {
-    {
-      const docCount = cl.docIds.length;
-      const codesStart = cursor;
-      for (let j = 0; j < docCount; j += 1) {
-        {
-          const enc = rabitqEncodeResidual((cl.rotatedVectors[j] ?? []), cl.centroid);
-          view.setFloat32(cursor, enc.resNorm, true);
-          view.setFloat32((cursor + 4), enc.correction, true);
-          slabBytes.set(enc.code, (cursor + 8));
-          cursor += codeStride;
-        }
-      }
-      const codesEnd = cursor;
-      const vectorsStart = cursor;
-      for (let j = 0; j < docCount; j += 1) {
-        {
-          const rawVec = cl.rawVectors[j] ?? [];
-          for (let d = 0; d < dim; d += 1) {
-            {
-              view.setFloat32(cursor, (rawVec[d] ?? 0), true);
-              cursor += 4;
-            }
-          }
-        }
-      }
-      const vectorsEnd = cursor;
-      const centerEnc = rabitqEncodeResidual(cl.centroid, zeroOrigin);
-      descriptors.push({ "centerCodeHex": bytesToHex(centerEnc.code), "centerCorrection": centerEnc.correction, "centerNorm": centerEnc.resNorm, "centroid": cl.centroid, "clusterId": cl.clusterId, codesEnd, codesStart, docCount, "docIds": cl.docIds, segmentRev, slabPath, vectorsEnd, vectorsStart });
+    const docCount = cl.docIds.length;
+    const codesStart = cursor;
+    for (let j = 0; j < docCount; j += 1) {
+      const enc = rabitqEncodeResidual((cl.rotatedVectors[j] ?? []), cl.centroid);
+      view.setFloat32(cursor, enc.resNorm, true);
+      view.setFloat32((cursor + 4), enc.correction, true);
+      slabBytes.set(enc.code, (cursor + 8));
+      cursor += codeStride;
     }
+    const codesEnd = cursor;
+    const vectorsStart = cursor;
+    for (let j = 0; j < docCount; j += 1) {
+      const rawVec = cl.rawVectors[j] ?? [];
+      for (let d = 0; d < dim; d += 1) {
+        view.setFloat32(cursor, (rawVec[d] ?? 0), true);
+        cursor += 4;
+      }
+    }
+    const vectorsEnd = cursor;
+    const centerEnc = rabitqEncodeResidual(cl.centroid, zeroOrigin);
+    descriptors.push({ "centerCodeHex": bytesToHex(centerEnc.code), "centerCorrection": centerEnc.correction, "centerNorm": centerEnc.resNorm, "centroid": cl.centroid, "clusterId": cl.clusterId, codesEnd, codesStart, docCount, "docIds": cl.docIds, segmentRev, slabPath, vectorsEnd, vectorsStart });
   }
   return { "bytes": slabBytes, descriptors };
 };
@@ -463,35 +421,31 @@ export const buildPagedSlabDirectory = (descriptors: readonly AnnClusterDescript
   let pageIdx = 0;
   let pos = 0;
   while (pos < ordered.length) {
-    {
-      const slice = ordered.slice(pos, (pos + pageSize));
-      const dim = (((slice[0] as AnnClusterDescriptor)).centroid).length;
-      const mean = (new Array(dim)).fill(0);
-      for (const d of slice) {
-        for (let j = 0; j < dim; j += 1) {
-          mean[j] = (mean[j] ?? 0) + (d.centroid[j] ?? 0);
-        }
-      }
+    const slice = ordered.slice(pos, (pos + pageSize));
+    const dim = (((slice[0] as AnnClusterDescriptor)).centroid).length;
+    const mean = (new Array(dim)).fill(0);
+    for (const d of slice) {
       for (let j = 0; j < dim; j += 1) {
-        mean[j] = (mean[j] ?? 0) / slice.length;
+        mean[j] = (mean[j] ?? 0) + (d.centroid[j] ?? 0);
       }
-      const encoded = UTF8_ENCODER.encode(JSON.stringify(slice));
-      const pageStart = offset;
-      const pageEnd = offset + encoded.byteLength;
-      pageBlobs.push(encoded);
-      cells.push({ "cellId": pageIdx, "centroid": mean, "clusterCount": slice.length, pageEnd, "pageIndex": pageIdx, pageStart });
-      offset = pageEnd;
-      pageIdx += 1;
-      pos += pageSize;
     }
+    for (let j = 0; j < dim; j += 1) {
+      mean[j] = (mean[j] ?? 0) / slice.length;
+    }
+    const encoded = UTF8_ENCODER.encode(JSON.stringify(slice));
+    const pageStart = offset;
+    const pageEnd = offset + encoded.byteLength;
+    pageBlobs.push(encoded);
+    cells.push({ "cellId": pageIdx, "centroid": mean, "clusterCount": slice.length, pageEnd, "pageIndex": pageIdx, pageStart });
+    offset = pageEnd;
+    pageIdx += 1;
+    pos += pageSize;
   }
   const pagesBytes = new Uint8Array(offset);
   let writeAt = 0;
   for (const blob of pageBlobs) {
-    {
-      pagesBytes.set(blob, writeAt);
-      writeAt += blob.byteLength;
-    }
+    pagesBytes.set(blob, writeAt);
+    writeAt += blob.byteLength;
   }
   return { pagesBytes, "ref": { cells, clusterCount, "pageCount": cells.length, pageSize, pagesPath } };
 };
@@ -509,14 +463,12 @@ export const buildBm25Segment = (records: readonly VectorRecordInput[], segmentR
       totalLength += tokens.length;
       docLengths[rec.id] = tokens.length;
       for (const tok of tokens) {
-        {
-          let bucket = postingMaps.get(tok);
-          if (bucket === undefined) {
-            bucket = new Map<string, number>();
-            postingMaps.set(tok, bucket);
-          }
-          bucket.set(rec.id, ((bucket.get(rec.id) ?? 0) + 1));
+        let bucket = postingMaps.get(tok);
+        if (bucket === undefined) {
+          bucket = new Map<string, number>();
+          postingMaps.set(tok, bucket);
         }
+        bucket.set(rec.id, ((bucket.get(rec.id) ?? 0) + 1));
       }
     }
   }
@@ -543,11 +495,9 @@ export const collectDatabaseLiveIds = (database: LogicDatabase, relationName: st
     return live;
   }
   for (const tuple of rows.values()) {
-    {
-      const v = tuple[colIdx];
-      if (v !== undefined) {
-        live.add(String(v));
-      }
+    const v = tuple[colIdx];
+    if (v !== undefined) {
+      live.add(String(v));
     }
   }
   return live;
@@ -598,47 +548,39 @@ export const scoreBm25Segments = (segments: readonly PersistedBm25Segment[], que
   const scores = new Map<string, number>();
   const matched = new Map<string, Set<string>>();
   for (const term of terms) {
-    {
-      const tfByDoc = new Map<string, number>();
-      for (const seg of segments) {
-        {
-          const list = seg.postings[term];
-          if (list !== undefined) {
-            for (const [docId, tf] of list) {
-              if ((latestRevByDoc.get(docId) === seg.segmentRev) && !(isDocExcluded(docId, tombstones, liveDbIds, metadataMap[docId], filter))) {
-                tfByDoc.set(docId, tf);
-              }
-            }
+    const tfByDoc = new Map<string, number>();
+    for (const seg of segments) {
+      const list = seg.postings[term];
+      if (list !== undefined) {
+        for (const [docId, tf] of list) {
+          if ((latestRevByDoc.get(docId) === seg.segmentRev) && !(isDocExcluded(docId, tombstones, liveDbIds, metadataMap[docId], filter))) {
+            tfByDoc.set(docId, tf);
           }
         }
       }
-      const df = tfByDoc.size;
-      if (df > 0) {
-        const idf = Math.log((1 + (((nDocs - df) + 0.5) / (df + 0.5))));
-        for (const [docId, tf] of tfByDoc.entries()) {
-          {
-            const dl = latestLenByDoc.get(docId) ?? 1;
-            const normLen = avgdl > 0 ? (dl / avgdl) : 1;
-            const denom = tf + (DEFAULT_BM25_K1 * ((1 - DEFAULT_BM25_B) + (DEFAULT_BM25_B * normLen)));
-            const s = denom > 0 ? (idf * ((tf * (DEFAULT_BM25_K1 + 1)) / denom)) : 0;
-            scores.set(docId, ((scores.get(docId) ?? 0) + s));
-            let mset = matched.get(docId);
-            if (mset === undefined) {
-              mset = new Set<string>();
-              matched.set(docId, mset);
-            }
-            mset.add(term);
-          }
+    }
+    const df = tfByDoc.size;
+    if (df > 0) {
+      const idf = Math.log((1 + (((nDocs - df) + 0.5) / (df + 0.5))));
+      for (const [docId, tf] of tfByDoc.entries()) {
+        const dl = latestLenByDoc.get(docId) ?? 1;
+        const normLen = avgdl > 0 ? (dl / avgdl) : 1;
+        const denom = tf + (DEFAULT_BM25_K1 * ((1 - DEFAULT_BM25_B) + (DEFAULT_BM25_B * normLen)));
+        const s = denom > 0 ? (idf * ((tf * (DEFAULT_BM25_K1 + 1)) / denom)) : 0;
+        scores.set(docId, ((scores.get(docId) ?? 0) + s));
+        let mset = matched.get(docId);
+        if (mset === undefined) {
+          mset = new Set<string>();
+          matched.set(docId, mset);
         }
+        mset.add(term);
       }
     }
   }
   const hits = [] as SearchHit[];
   for (const [docId, rawScore] of scores.entries()) {
-    {
-      const mset = matched.get(docId);
-      hits.push({ "id": docId, "matchedTerms": (mset === undefined ? [] : ([...(mset)]).sort()), "row": (metadataMap[docId] ?? {  }), "score": (Math.round((rawScore * 1_000_000)) / 1_000_000) });
-    }
+    const mset = matched.get(docId);
+    hits.push({ "id": docId, "matchedTerms": (mset === undefined ? [] : ([...(mset)]).sort()), "row": (metadataMap[docId] ?? {  }), "score": (Math.round((rawScore * 1_000_000)) / 1_000_000) });
   }
   hits.sort(((a: SearchHit, b: SearchHit) => b.score !== a.score ? (b.score - a.score) : (String(a.id)).localeCompare(String(b.id))));
   return hits.slice(0, limit);
@@ -659,30 +601,26 @@ export const buildBuiltClusters = (records: readonly VectorRecordInput[], dim: n
   const rawVecs = [] as (readonly number[])[];
   const rotVecs = [] as (readonly number[])[];
   for (const rec of records) {
-    {
-      const prep = prepareVector(rec.vector, dim, metric);
-      rawVecs.push(prep);
-      rotVecs.push(rabitqRotate(prep, paddedDim, rotationSeed));
-    }
+    const prep = prepareVector(rec.vector, dim, metric);
+    rawVecs.push(prep);
+    rotVecs.push(rabitqRotate(prep, paddedDim, rotationSeed));
   }
   const desiredClusters = Math.max(1, Math.ceil((records.length / Math.max(1, targetClusterSize))));
   const km = clusterVectorsKMeans(rotVecs, desiredClusters, rotationSeed);
   const out = [] as BuiltClusterInput[];
   for (let c = 0; c < km.centroids.length; c += 1) {
-    {
-      const docIds = [] as string[];
-      const cRaw = [] as (readonly number[])[];
-      const cRot = [] as (readonly number[])[];
-      for (let i = 0; i < records.length; i += 1) {
-        if (km.assignments[i] === c) {
-          docIds.push(((records[i] as VectorRecordInput)).id);
-          cRaw.push((rawVecs[i] as readonly number[]));
-          cRot.push((rotVecs[i] as readonly number[]));
-        }
+    const docIds = [] as string[];
+    const cRaw = [] as (readonly number[])[];
+    const cRot = [] as (readonly number[])[];
+    for (let i = 0; i < records.length; i += 1) {
+      if (km.assignments[i] === c) {
+        docIds.push(((records[i] as VectorRecordInput)).id);
+        cRaw.push((rawVecs[i] as readonly number[]));
+        cRot.push((rotVecs[i] as readonly number[]));
       }
-      if (docIds.length > 0) {
-        out.push({ "centroid": (km.centroids[c] as readonly number[]), "clusterId": (idOffset + out.length), docIds, "rawVectors": cRaw, "rotatedVectors": cRot });
-      }
+    }
+    if (docIds.length > 0) {
+      out.push({ "centroid": (km.centroids[c] as readonly number[]), "clusterId": (idOffset + out.length), docIds, "rawVectors": cRaw, "rotatedVectors": cRot });
     }
   }
   return out;
