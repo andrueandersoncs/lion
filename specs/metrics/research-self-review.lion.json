@@ -6,31 +6,57 @@
   "imports": [
     {
       "from": "node:child_process",
-      "names": ["spawnSync"]
+      "names": [
+        "spawnSync"
+      ]
     },
     {
       "from": "node:fs",
-      "names": ["existsSync", "mkdirSync", "readFileSync", "writeFileSync"]
+      "names": [
+        "existsSync",
+        "mkdirSync",
+        "readFileSync",
+        "writeFileSync"
+      ]
     },
     {
       "from": "node:path",
-      "names": ["dirname", "join"]
+      "names": [
+        "dirname",
+        "join"
+      ]
     },
     {
       "from": "./git-env.ts",
-      "names": ["gitEnvForCwd"]
+      "names": [
+        "gitEnvForCwd"
+      ]
     },
     {
       "from": "./project-db-collectors.ts",
-      "names": ["resolveSharedProjectDbPath"]
+      "names": [
+        "resolveSharedProjectDbPath"
+      ]
     },
     {
       "from": "./queue-cli.ts",
-      "names": ["openSharedQueueSession", "queryQueueStatus"]
+      "names": [
+        "openSharedQueueSession",
+        "queryQueueStatus"
+      ]
     },
     {
       "from": "./research-quality-kernel.ts",
-      "names": ["evaluateResearchSelfReviewVerdict"]
+      "names": [
+        "evaluateResearchSelfReviewVerdict"
+      ]
+    },
+    {
+      "from": "./research-execute-helpers.ts",
+      "names": [
+        "readMergedResearchInboxRecords",
+        "writeRuntimeResearchInboxRecords"
+      ]
     }
   ],
   "interfaces": {
@@ -44,19 +70,31 @@
       "name": "PROMO_PREFIX_RE",
       "export": false,
       "runtimeOnly": true,
-      "value": ["regex", "^implement\\s+\\[[^\\]]+\\]\\s+[^:]+:\\s*", "i"]
+      "value": [
+        "regex",
+        "^implement\\s+\\[[^\\]]+\\]\\s+[^:]+:\\s*",
+        "i"
+      ]
     },
     {
       "name": "PROMO_SUFFIX_RE",
       "export": false,
       "runtimeOnly": true,
-      "value": ["regex", "\\(see\\s+research\\/runs\\/[^)]*\\)\\s*$", "i"]
+      "value": [
+        "regex",
+        "\\(see\\s+research\\/runs\\/[^)]*\\)\\s*$",
+        "i"
+      ]
     },
     {
       "name": "TOKEN_SPLIT_RE",
       "export": false,
       "runtimeOnly": true,
-      "value": ["regex", "[^a-z0-9]+", "g"]
+      "value": [
+        "regex",
+        "[^a-z0-9]+",
+        "g"
+      ]
     },
     {
       "name": "STOP_TOKENS",
@@ -68,24 +106,78 @@
         "Set<string>",
         [
           "array/make",
-          ["quote", "and"],
-          ["quote", "for"],
-          ["quote", "from"],
-          ["quote", "implement"],
-          ["quote", "into"],
-          ["quote", "live"],
-          ["quote", "lion"],
-          ["quote", "over"],
-          ["quote", "packages"],
-          ["quote", "plus"],
-          ["quote", "probes"],
-          ["quote", "report"],
-          ["quote", "research"],
-          ["quote", "runs"],
-          ["quote", "see"],
-          ["quote", "the"],
-          ["quote", "with"],
-          ["quote", "caveats"]
+          [
+            "quote",
+            "and"
+          ],
+          [
+            "quote",
+            "for"
+          ],
+          [
+            "quote",
+            "from"
+          ],
+          [
+            "quote",
+            "implement"
+          ],
+          [
+            "quote",
+            "into"
+          ],
+          [
+            "quote",
+            "live"
+          ],
+          [
+            "quote",
+            "lion"
+          ],
+          [
+            "quote",
+            "over"
+          ],
+          [
+            "quote",
+            "packages"
+          ],
+          [
+            "quote",
+            "plus"
+          ],
+          [
+            "quote",
+            "probes"
+          ],
+          [
+            "quote",
+            "report"
+          ],
+          [
+            "quote",
+            "research"
+          ],
+          [
+            "quote",
+            "runs"
+          ],
+          [
+            "quote",
+            "see"
+          ],
+          [
+            "quote",
+            "the"
+          ],
+          [
+            "quote",
+            "with"
+          ],
+          [
+            "quote",
+            "caveats"
+          ]
         ]
       ]
     }
@@ -96,14 +188,34 @@
       "export": true,
       "doc": "Resolves the shared cross-worktree research run reports directory (<git-common-dir>/lion-research-runs) so Mission Control and merge-queue share identical run state across all worktrees.",
       "params": [
-        ["repoRoot", "string"],
-        ["storePath", "string | undefined = undefined"]
+        [
+          "repoRoot",
+          "string"
+        ],
+        [
+          "storePath",
+          "string | undefined = undefined"
+        ]
       ],
       "returns": "string",
       "runtimeOnly": true,
       "body": [
         "return",
-        ["join", ["dirname", ["resolveSharedProjectDbPath", "repoRoot", "storePath"]], ["quote", "lion-research-runs"]]
+        [
+          "join",
+          [
+            "dirname",
+            [
+              "resolveSharedProjectDbPath",
+              "repoRoot",
+              "storePath"
+            ]
+          ],
+          [
+            "quote",
+            "lion-research-runs"
+          ]
+        ]
       ]
     },
     {
@@ -111,55 +223,305 @@
       "export": true,
       "doc": "Reads a persisted research explorer HTML file from the shared cross-worktree lion-research-runs directory (falling back to legacy .cache/research-runs) after rejecting path traversal and whitespace.",
       "params": [
-        ["repoRoot", "string"],
-        ["runIdParam", "string"],
-        ["storePath", "string | undefined = undefined"]
+        [
+          "repoRoot",
+          "string"
+        ],
+        [
+          "runIdParam",
+          "string"
+        ],
+        [
+          "storePath",
+          "string | undefined = undefined"
+        ]
       ],
       "returns": "{ readonly error?: string; readonly html?: string; readonly status: number }",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "safeId", ["and", ["number/greaterThan", [".", "runIdParam", "length"], 0], ["not", [".call", "runIdParam", "includes", ["quote", ".."]]], ["not", [".call", "runIdParam", "includes", ["quote", "/"]]], ["not", [".call", "runIdParam", "includes", ["quote", "\\"]]], ["not", [".call", "runIdParam", "includes", ["quote", " "]]]]],
-        ["if", ["not", "safeId"], ["return", { "error": ["quote", "Invalid research run id"], "status": 400 }]],
-        ["define", "sharedDir", ["resolveSharedResearchRunsDir", "repoRoot", "storePath"]],
-        ["define", "legacyDir", ["join", "repoRoot", ["quote", ".cache/research-runs"]]],
-        ["define", "expDirs", ["if", ["=", "sharedDir", "legacyDir"], ["array/make", "sharedDir"], ["array/make", "sharedDir", "legacyDir"]]],
+        [
+          "define",
+          "safeId",
+          [
+            "and",
+            [
+              "number/greaterThan",
+              [
+                ".",
+                "runIdParam",
+                "length"
+              ],
+              0
+            ],
+            [
+              "not",
+              [
+                ".call",
+                "runIdParam",
+                "includes",
+                [
+                  "quote",
+                  ".."
+                ]
+              ]
+            ],
+            [
+              "not",
+              [
+                ".call",
+                "runIdParam",
+                "includes",
+                [
+                  "quote",
+                  "/"
+                ]
+              ]
+            ],
+            [
+              "not",
+              [
+                ".call",
+                "runIdParam",
+                "includes",
+                [
+                  "quote",
+                  "\\"
+                ]
+              ]
+            ],
+            [
+              "not",
+              [
+                ".call",
+                "runIdParam",
+                "includes",
+                [
+                  "quote",
+                  " "
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            "safeId"
+          ],
+          [
+            "return",
+            {
+              "error": [
+                "quote",
+                "Invalid research run id"
+              ],
+              "status": 400
+            }
+          ]
+        ],
+        [
+          "define",
+          "sharedDir",
+          [
+            "resolveSharedResearchRunsDir",
+            "repoRoot",
+            "storePath"
+          ]
+        ],
+        [
+          "define",
+          "legacyDir",
+          [
+            "join",
+            "repoRoot",
+            [
+              "quote",
+              ".cache/research-runs"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "expDirs",
+          [
+            "if",
+            [
+              "=",
+              "sharedDir",
+              "legacyDir"
+            ],
+            [
+              "array/make",
+              "sharedDir"
+            ],
+            [
+              "array/make",
+              "sharedDir",
+              "legacyDir"
+            ]
+          ]
+        ],
         [
           "for-of",
           "d",
           "expDirs",
           [
             "block",
-            ["define", "expPath", ["join", "d", ["template", "runIdParam", ["quote", ".explorer.html"]]]],
-            ["if", ["existsSync", "expPath"], ["return", { "html": ["readFileSync", "expPath", ["quote", "utf8"]], "status": 200 }]]
+            [
+              "define",
+              "expPath",
+              [
+                "join",
+                "d",
+                [
+                  "template",
+                  "runIdParam",
+                  [
+                    "quote",
+                    ".explorer.html"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "existsSync",
+                "expPath"
+              ],
+              [
+                "return",
+                {
+                  "html": [
+                    "readFileSync",
+                    "expPath",
+                    [
+                      "quote",
+                      "utf8"
+                    ]
+                  ],
+                  "status": 200
+                }
+              ]
+            ]
           ]
         ],
-        ["return", { "error": ["quote", "Interactive explorer not found for run"], "status": 404 }]
+        [
+          "return",
+          {
+            "error": [
+              "quote",
+              "Interactive explorer not found for run"
+            ],
+            "status": 404
+          }
+        ]
       ]
     },
     {
       "name": "tokenizeTaskTitle",
       "export": true,
       "doc": "Extracts normalized domain tokens (length >= 3, stop-words removed) for deterministic Jaccard semantic task deduplication.",
-      "params": [["text", "string"]],
+      "params": [
+        [
+          "text",
+          "string"
+        ]
+      ],
       "returns": "ReadonlySet<string>",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "out", ["new", "Set<string>"]],
-        ["define", "cleaned", [".call", [".call", [".call", "text", "trim"], "replace", "PROMO_PREFIX_RE", ["quote", ""]], "replace", "PROMO_SUFFIX_RE", ["quote", ""]]],
-        ["define", "parts", [".call", [".call", "cleaned", "toLowerCase"], "split", "TOKEN_SPLIT_RE"]],
+        [
+          "define",
+          "out",
+          [
+            "new",
+            "Set<string>"
+          ]
+        ],
+        [
+          "define",
+          "cleaned",
+          [
+            ".call",
+            [
+              ".call",
+              [
+                ".call",
+                "text",
+                "trim"
+              ],
+              "replace",
+              "PROMO_PREFIX_RE",
+              [
+                "quote",
+                ""
+              ]
+            ],
+            "replace",
+            "PROMO_SUFFIX_RE",
+            [
+              "quote",
+              ""
+            ]
+          ]
+        ],
+        [
+          "define",
+          "parts",
+          [
+            ".call",
+            [
+              ".call",
+              "cleaned",
+              "toLowerCase"
+            ],
+            "split",
+            "TOKEN_SPLIT_RE"
+          ]
+        ],
         [
           "for-of",
           "tok",
           "parts",
           [
             "if",
-            ["and", ["number/greaterThanOrEqualTo", [".", "tok", "length"], 3], ["not", [".call", "STOP_TOKENS", "has", "tok"]]],
-            [".call", "out", "add", "tok"]
+            [
+              "and",
+              [
+                "number/greaterThanOrEqualTo",
+                [
+                  ".",
+                  "tok",
+                  "length"
+                ],
+                3
+              ],
+              [
+                "not",
+                [
+                  ".call",
+                  "STOP_TOKENS",
+                  "has",
+                  "tok"
+                ]
+              ]
+            ],
+            [
+              ".call",
+              "out",
+              "add",
+              "tok"
+            ]
           ]
         ],
-        ["return", "out"]
+        [
+          "return",
+          "out"
+        ]
       ]
     },
     {
@@ -167,21 +529,52 @@
       "export": true,
       "doc": "Counts exact shared tokens between two normalized token sets.",
       "params": [
-        ["left", "ReadonlySet<string>"],
-        ["right", "ReadonlySet<string>"]
+        [
+          "left",
+          "ReadonlySet<string>"
+        ],
+        [
+          "right",
+          "ReadonlySet<string>"
+        ]
       ],
       "returns": "number",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["let", "n", 0, "number"],
+        [
+          "let",
+          "n",
+          0,
+          "number"
+        ],
         [
           "for-of",
           "tok",
           "left",
-          ["if", [".call", "right", "has", "tok"], ["set!", "n", ["number/add", "n", 1]]]
+          [
+            "if",
+            [
+              ".call",
+              "right",
+              "has",
+              "tok"
+            ],
+            [
+              "set!",
+              "n",
+              [
+                "number/add",
+                "n",
+                1
+              ]
+            ]
+          ]
         ],
-        ["return", "n"]
+        [
+          "return",
+          "n"
+        ]
       ]
     },
     {
@@ -190,8 +583,14 @@
       "async": true,
       "doc": "Reads existing open/claimed/done work/task entries from the shared Project DB (read-only) so the independent self-reviewer detects overlapping candidates before approval.",
       "params": [
-        ["repoRoot", "string"],
-        ["storePath", "string | undefined = undefined"]
+        [
+          "repoRoot",
+          "string"
+        ],
+        [
+          "storePath",
+          "string | undefined = undefined"
+        ]
       ],
       "returns": "Promise<string>",
       "runtimeOnly": true,
@@ -201,34 +600,261 @@
           "try",
           [
             "block",
-            ["define", "handle", ["ts/await", ["openSharedQueueSession", "repoRoot", "storePath", { "readOnly": true }]]],
+            [
+              "define",
+              "handle",
+              [
+                "ts/await",
+                [
+                  "openSharedQueueSession",
+                  "repoRoot",
+                  "storePath",
+                  {
+                    "readOnly": true
+                  }
+                ]
+              ]
+            ],
             [
               "try",
               [
                 "block",
-                ["define", "status", ["ts/await", ["queryQueueStatus", [".", "handle", "session"], [".", "handle", "storePath"]]]],
-                ["define", "lines", ["as", ["array/make"], "string[]"]],
+                [
+                  "define",
+                  "status",
+                  [
+                    "ts/await",
+                    [
+                      "queryQueueStatus",
+                      [
+                        ".",
+                        "handle",
+                        "session"
+                      ],
+                      [
+                        ".",
+                        "handle",
+                        "storePath"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "lines",
+                  [
+                    "as",
+                    [
+                      "array/make"
+                    ],
+                    "string[]"
+                  ]
+                ],
                 [
                   "for-of",
                   "t",
-                  [".call", [".", "status", "tasks"], "slice", 0, 50],
+                  [
+                    ".call",
+                    [
+                      ".",
+                      "status",
+                      "tasks"
+                    ],
+                    "slice",
+                    0,
+                    50
+                  ],
                   [
                     "block",
-                    ["define", "tid", ["ts/call", ["global", "String"], ["??", ["index", "t", ["quote", "id"]], ["quote", ""]]]],
-                    ["define", "st", ["ts/call", ["global", "String"], ["??", ["index", "t", ["quote", "status"]], ["quote", "open"]]]],
-                    ["define", "title", [".call", ["ts/call", ["global", "String"], ["??", ["index", "t", ["quote", "title"]], ["quote", ""]]], "slice", 0, 120]],
-                    ["if", ["number/greaterThan", [".", "tid", "length"], 0], [".call", "lines", "push", ["template", ["quote", "- ["], "st", ["quote", "] "], "tid", ["quote", ": "], "title"]]]
+                    [
+                      "define",
+                      "tid",
+                      [
+                        "ts/call",
+                        [
+                          "global",
+                          "String"
+                        ],
+                        [
+                          "??",
+                          [
+                            "index",
+                            "t",
+                            [
+                              "quote",
+                              "id"
+                            ]
+                          ],
+                          [
+                            "quote",
+                            ""
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "define",
+                      "st",
+                      [
+                        "ts/call",
+                        [
+                          "global",
+                          "String"
+                        ],
+                        [
+                          "??",
+                          [
+                            "index",
+                            "t",
+                            [
+                              "quote",
+                              "status"
+                            ]
+                          ],
+                          [
+                            "quote",
+                            "open"
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "define",
+                      "title",
+                      [
+                        ".call",
+                        [
+                          "ts/call",
+                          [
+                            "global",
+                            "String"
+                          ],
+                          [
+                            "??",
+                            [
+                              "index",
+                              "t",
+                              [
+                                "quote",
+                                "title"
+                              ]
+                            ],
+                            [
+                              "quote",
+                              ""
+                            ]
+                          ]
+                        ],
+                        "slice",
+                        0,
+                        120
+                      ]
+                    ],
+                    [
+                      "if",
+                      [
+                        "number/greaterThan",
+                        [
+                          ".",
+                          "tid",
+                          "length"
+                        ],
+                        0
+                      ],
+                      [
+                        ".call",
+                        "lines",
+                        "push",
+                        [
+                          "template",
+                          [
+                            "quote",
+                            "- ["
+                          ],
+                          "st",
+                          [
+                            "quote",
+                            "] "
+                          ],
+                          "tid",
+                          [
+                            "quote",
+                            ": "
+                          ],
+                          "title"
+                        ]
+                      ]
+                    ]
                   ]
                 ],
-                [".call", "handle", "close"],
-                ["return", ["cond", [["number/greaterThan", [".", "lines", "length"], 0], [".call", "lines", "join", ["quote", "\n"]]], ["else", ["quote", "(work queue currently empty)"]]]]
+                [
+                  ".call",
+                  "handle",
+                  "close"
+                ],
+                [
+                  "return",
+                  [
+                    "cond",
+                    [
+                      [
+                        "number/greaterThan",
+                        [
+                          ".",
+                          "lines",
+                          "length"
+                        ],
+                        0
+                      ],
+                      [
+                        ".call",
+                        "lines",
+                        "join",
+                        [
+                          "quote",
+                          "\n"
+                        ]
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        "quote",
+                        "(work queue currently empty)"
+                      ]
+                    ]
+                  ]
+                ]
               ],
               "qErr",
-              ["block", [".call", "handle", "close"], ["return", ["quote", "(work queue summary unavailable)"]]]
+              [
+                "block",
+                [
+                  ".call",
+                  "handle",
+                  "close"
+                ],
+                [
+                  "return",
+                  [
+                    "quote",
+                    "(work queue summary unavailable)"
+                  ]
+                ]
+              ]
             ]
           ],
           "err",
-          ["block", ["return", ["quote", "(work queue summary unavailable)"]]]
+          [
+            "block",
+            [
+              "return",
+              [
+                "quote",
+                "(work queue summary unavailable)"
+              ]
+            ]
+          ]
         ]
       ]
     },
@@ -237,41 +863,190 @@
       "export": true,
       "doc": "Builds the structured independent self-review prompt instructing the reviewer to deepen evidence/proofs, deduplicate candidates against existing work/task rows, re-verify all 12 gates, and write a fail-closed research/runs/<slug>/review.json verdict.",
       "params": [
-        ["meta", "ResearchReviewLeadMeta"],
-        ["prefix", "string"],
-        ["existingTasksSummary", "string", ["quote", ""]],
-        ["priorBlockingFindings", "readonly string[]", ["array/make"]]
+        [
+          "meta",
+          "ResearchReviewLeadMeta"
+        ],
+        [
+          "prefix",
+          "string"
+        ],
+        [
+          "existingTasksSummary",
+          "string",
+          [
+            "quote",
+            ""
+          ]
+        ],
+        [
+          "priorBlockingFindings",
+          "readonly string[]",
+          [
+            "array/make"
+          ]
+        ]
       ],
       "returns": "string",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "queueBlock", ["cond", [["number/greaterThan", [".", [".call", "existingTasksSummary", "trim"], "length"], 0], ["template", ["quote", "\n\nExisting work/task items (avoid queueing duplicates; merge or mark redundant candidates as already-covered):\n"], "existingTasksSummary"]], ["else", ["quote", ""]]]],
-        ["define", "priorBlock", ["cond", [["number/greaterThan", [".", "priorBlockingFindings", "length"], 0], ["template", ["quote", "\n\nBlocking findings from previous self-review round that MUST be resolved:\n- "], [".call", "priorBlockingFindings", "join", ["quote", "\n- "]]]], ["else", ["quote", ""]]]],
+        [
+          "define",
+          "queueBlock",
+          [
+            "cond",
+            [
+              [
+                "number/greaterThan",
+                [
+                  ".",
+                  [
+                    ".call",
+                    "existingTasksSummary",
+                    "trim"
+                  ],
+                  "length"
+                ],
+                0
+              ],
+              [
+                "template",
+                [
+                  "quote",
+                  "\n\nExisting work/task items (avoid queueing duplicates; merge or mark redundant candidates as already-covered):\n"
+                ],
+                "existingTasksSummary"
+              ]
+            ],
+            [
+              "else",
+              [
+                "quote",
+                ""
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "priorBlock",
+          [
+            "cond",
+            [
+              [
+                "number/greaterThan",
+                [
+                  ".",
+                  "priorBlockingFindings",
+                  "length"
+                ],
+                0
+              ],
+              [
+                "template",
+                [
+                  "quote",
+                  "\n\nBlocking findings from previous self-review round that MUST be resolved:\n- "
+                ],
+                [
+                  ".call",
+                  "priorBlockingFindings",
+                  "join",
+                  [
+                    "quote",
+                    "\n- "
+                  ]
+                ]
+              ]
+            ],
+            [
+              "else",
+              [
+                "quote",
+                ""
+              ]
+            ]
+          ]
+        ],
         [
           "return",
           [
             "template",
-            ["quote", "Independent Adversarial Principal-Architect Self-Review for research run `"],
-            [".", "meta", "slug"],
-            ["quote", "` (prefix `"],
+            [
+              "quote",
+              "Independent Adversarial Principal-Architect Self-Review for research run `"
+            ],
+            [
+              ".",
+              "meta",
+              "slug"
+            ],
+            [
+              "quote",
+              "` (prefix `"
+            ],
             "prefix",
-            ["quote", "`, target "],
-            [".", "meta", "url"],
-            ["quote", ").\n\nAll 12 baseline mechanical gates passed. Your review is the FAIL-CLOSED gate controlling automatic landing onto `main` and automatic `work/task` creation (there is NO manual human staging step). Perform a rigorous audit and fix every defect directly in this worktree:\n1. **Primary-Source & Failure-Mode Depth:** Verify `research/runs/"],
-            [".", "meta", "slug"],
-            ["quote", "/report.md` inspects concrete source code, algorithms, and failure modes rather than surface README claims; deepen any thin claim or counter-evidence with verbatim quotes.\n2. **Lion Host Audit Sharpness:** Check `research/probes/"],
-            [".", "meta", "slug"],
-            ["quote", "/run.mjs` for missed Lion edge cases, security/policy blind spots, or `@lionlang/core` bloat boundaries.\n3. **Formal Proof Non-Triviality:** Ensure every `proof/prove`, `proof/bounds`, `proof/invariant`, `proof/bmc`, or `proof/smt` theorem in `research/probes/"],
+            [
+              "quote",
+              "`, target "
+            ],
+            [
+              ".",
+              "meta",
+              "url"
+            ],
+            [
+              "quote",
+              ").\n\nAll 12 baseline mechanical gates passed. Your review is the FAIL-CLOSED gate controlling automatic landing onto `main` and automatic `work/task` creation (there is NO manual human staging step). Perform a rigorous audit and fix every defect directly in this worktree:\n1. **Primary-Source & Failure-Mode Depth:** Verify `research/runs/"
+            ],
+            [
+              ".",
+              "meta",
+              "slug"
+            ],
+            [
+              "quote",
+              "/report.md` inspects concrete source code, algorithms, and failure modes rather than surface README claims; deepen any thin claim or counter-evidence with verbatim quotes.\n2. **Lion Host Audit Sharpness:** Check `research/probes/"
+            ],
+            [
+              ".",
+              "meta",
+              "slug"
+            ],
+            [
+              "quote",
+              "/run.mjs` for missed Lion edge cases, security/policy blind spots, or `@lionlang/core` bloat boundaries.\n3. **Formal Proof Non-Triviality:** Ensure every `proof/prove`, `proof/bounds`, `proof/invariant`, `proof/bmc`, or `proof/smt` theorem in `research/probes/"
+            ],
             "prefix",
-            ["quote", "-*.json` proves a genuine non-tautological domain property with `proof/valid? = true`.\n4. **Candidate Quality & Queue Deduplication:** Verify every `worth adopting` candidate has concrete caveats, mitigations, and live probes, and does NOT duplicate an existing `work/task` item or prior run."],
+            [
+              "quote",
+              "-*.json` proves a genuine non-tautological domain property with `proof/valid? = true`.\n4. **Candidate Quality & Queue Deduplication:** Verify every `worth adopting` candidate has concrete caveats, mitigations, and live probes, and does NOT duplicate an existing `work/task` item or prior run."
+            ],
             "queueBlock",
             "priorBlock",
-            ["quote", "\n5. **Strict Isolation, Green Gates & Mandatory `review.json` Verdict:** NEVER modify pre-existing files belonging to earlier runs. Rebuild `explorer.html`, run `bun run --cwd packages/site-runtime artifacts`, verify `replay.mjs --no-cache`, `check-quotes.mjs`, `bunx ultracite check research/probes/"],
-            [".", "meta", "slug"],
-            ["quote", "`, and `bun run policy` pass with 0 errors. Do NOT run `git commit`.\nFinally, write `research/runs/"],
-            [".", "meta", "slug"],
-            ["quote", "/review.json` with exact JSON schema:\n{\n  \"verdict\": \"approved\" | \"needs_revision\" | \"rejected\",\n  \"reviewerModel\": \"<model-id>\",\n  \"depthScore\": <integer 0..100, must be >= 70 to approve>,\n  \"checkedAxes\": {\n    \"primarySourceDepth\": true|false,\n    \"hostAuditSharpness\": true|false,\n    \"formalProofNonTrivial\": true|false,\n    \"caveatsExamined\": true|false,\n    \"queueDeduplicated\": true|false\n  },\n  \"blockingFindings\": [\"<list any unresolved blocker; MUST be [] for approved>\"],\n  \"improvementsApplied\": [\"<concrete improvements made during review>\"],\n  \"summary\": \"<concise 1-2 sentence audit verdict>\"\n}\nOnly emit `\"verdict\": \"approved\"` with `blockingFindings: []` and all 5 `checkedAxes: true` if this run genuinely meets publication + automatic work-queue standards."]
+            [
+              "quote",
+              "\n5. **Strict Isolation, Green Gates & Mandatory `review.json` Verdict:** NEVER modify pre-existing files belonging to earlier runs. Rebuild `explorer.html`, run `bun run --cwd packages/site-runtime artifacts`, verify `replay.mjs --no-cache`, `check-quotes.mjs`, `bunx ultracite check research/probes/"
+            ],
+            [
+              ".",
+              "meta",
+              "slug"
+            ],
+            [
+              "quote",
+              "`, and `bun run policy` pass with 0 errors. Do NOT run `git commit`.\nFinally, write `research/runs/"
+            ],
+            [
+              ".",
+              "meta",
+              "slug"
+            ],
+            [
+              "quote",
+              "/review.json` with exact JSON schema:\n{\n  \"verdict\": \"approved\" | \"needs_revision\" | \"rejected\",\n  \"reviewerModel\": \"<model-id>\",\n  \"depthScore\": <integer 0..100, must be >= 70 to approve>,\n  \"checkedAxes\": {\n    \"primarySourceDepth\": true|false,\n    \"hostAuditSharpness\": true|false,\n    \"formalProofNonTrivial\": true|false,\n    \"caveatsExamined\": true|false,\n    \"queueDeduplicated\": true|false\n  },\n  \"blockingFindings\": [\"<list any unresolved blocker; MUST be [] for approved>\"],\n  \"improvementsApplied\": [\"<concrete improvements made during review>\"],\n  \"summary\": \"<concise 1-2 sentence audit verdict>\"\n}\nOnly emit `\"verdict\": \"approved\"` with `blockingFindings: []` and all 5 `checkedAxes: true` if this run genuinely meets publication + automatic work-queue standards."
+            ]
           ]
         ]
       ]
@@ -281,33 +1056,99 @@
       "export": true,
       "doc": "Parses and fail-closed validates research/runs/<slug>/review.json against evaluateResearchSelfReviewVerdict and required axes.",
       "params": [
-        ["wtDir", "string"],
-        ["slug", "string"],
-        ["gatesPassedAll", "boolean", true],
-        ["defaultReviewerModel", "string", ["quote", "unknown"]]
+        [
+          "wtDir",
+          "string"
+        ],
+        [
+          "slug",
+          "string"
+        ],
+        [
+          "gatesPassedAll",
+          "boolean",
+          true
+        ],
+        [
+          "defaultReviewerModel",
+          "string",
+          [
+            "quote",
+            "unknown"
+          ]
+        ]
       ],
       "returns": "ResearchSelfReviewReport",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "emptyAxes", { "caveatsExamined": false, "formalProofNonTrivial": false, "hostAuditSharpness": false, "primarySourceDepth": false, "queueDeduplicated": false }],
-        ["define", "revPath", ["join", "wtDir", ["quote", "research/runs"], "slug", ["quote", "review.json"]]],
+        [
+          "define",
+          "emptyAxes",
+          {
+            "caveatsExamined": false,
+            "formalProofNonTrivial": false,
+            "hostAuditSharpness": false,
+            "primarySourceDepth": false,
+            "queueDeduplicated": false
+          }
+        ],
+        [
+          "define",
+          "revPath",
+          [
+            "join",
+            "wtDir",
+            [
+              "quote",
+              "research/runs"
+            ],
+            "slug",
+            [
+              "quote",
+              "review.json"
+            ]
+          ]
+        ],
         [
           "if",
-          ["not", ["existsSync", "revPath"]],
+          [
+            "not",
+            [
+              "existsSync",
+              "revPath"
+            ]
+          ],
           [
             "return",
             {
               "approved": false,
-              "blockingFindings": ["array/make", ["quote", "Missing mandatory self-review artifact research/runs/<slug>/review.json"]],
+              "blockingFindings": [
+                "array/make",
+                [
+                  "quote",
+                  "Missing mandatory self-review artifact research/runs/<slug>/review.json"
+                ]
+              ],
               "checkedAxes": "emptyAxes",
               "depthScore": 0,
-              "improvementsApplied": ["array/make"],
-              "parseError": ["quote", "missing-review-json"],
+              "improvementsApplied": [
+                "array/make"
+              ],
+              "parseError": [
+                "quote",
+                "missing-review-json"
+              ],
               "reviewerModel": "defaultReviewerModel",
-              "summary": ["quote", "Self-review artifact missing."],
+              "summary": [
+                "quote",
+                "Self-review artifact missing."
+              ],
               "valid": false,
-              "verdict": ["quote", "rejected"]
+              "verdict": [
+                "quote",
+                "rejected"
+              ]
             }
           ]
         ],
@@ -315,31 +1156,609 @@
           "try",
           [
             "block",
-            ["define", "raw", ["as", [".call", ["global", "JSON"], "parse", ["readFileSync", "revPath", ["quote", "utf8"]]], "Record<string, unknown>"]],
-            ["define", "rawVerdict", [".call", [".call", ["ts/call", ["global", "String"], ["??", ["index", "raw", ["quote", "verdict"]], ["quote", "rejected"]]], "trim"], "toLowerCase"]],
-            ["define", "verdict", ["as", ["cond", [["=", "rawVerdict", ["quote", "approved"]], ["quote", "approved"]], [["=", "rawVerdict", ["quote", "needs_revision"]], ["quote", "needs_revision"]], ["else", ["quote", "rejected"]]], "\"approved\" | \"needs_revision\" | \"rejected\""]],
-            ["define", "rawScore", ["ts/call", ["global", "Number"], ["??", ["index", "raw", ["quote", "depthScore"]], 0]]],
-            ["define", "depthScore", ["cond", [[".call", ["global", "Number"], "isFinite", "rawScore"], [".call", ["global", "Math"], "max", 0, [".call", ["global", "Math"], "min", 100, [".call", ["global", "Math"], "round", "rawScore"]]]], ["else", 0]]],
-            ["define", "rawAxes", ["as", ["cond", [["and", ["=", ["typeof", ["index", "raw", ["quote", "checkedAxes"]]], ["quote", "object"]], ["!=", ["index", "raw", ["quote", "checkedAxes"]], null]], ["index", "raw", ["quote", "checkedAxes"]]], ["else", {}]], "Record<string, unknown>"]],
+            [
+              "define",
+              "raw",
+              [
+                "as",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "JSON"
+                  ],
+                  "parse",
+                  [
+                    "readFileSync",
+                    "revPath",
+                    [
+                      "quote",
+                      "utf8"
+                    ]
+                  ]
+                ],
+                "Record<string, unknown>"
+              ]
+            ],
+            [
+              "define",
+              "rawVerdict",
+              [
+                ".call",
+                [
+                  ".call",
+                  [
+                    "ts/call",
+                    [
+                      "global",
+                      "String"
+                    ],
+                    [
+                      "??",
+                      [
+                        "index",
+                        "raw",
+                        [
+                          "quote",
+                          "verdict"
+                        ]
+                      ],
+                      [
+                        "quote",
+                        "rejected"
+                      ]
+                    ]
+                  ],
+                  "trim"
+                ],
+                "toLowerCase"
+              ]
+            ],
+            [
+              "define",
+              "verdict",
+              [
+                "as",
+                [
+                  "cond",
+                  [
+                    [
+                      "=",
+                      "rawVerdict",
+                      [
+                        "quote",
+                        "approved"
+                      ]
+                    ],
+                    [
+                      "quote",
+                      "approved"
+                    ]
+                  ],
+                  [
+                    [
+                      "=",
+                      "rawVerdict",
+                      [
+                        "quote",
+                        "needs_revision"
+                      ]
+                    ],
+                    [
+                      "quote",
+                      "needs_revision"
+                    ]
+                  ],
+                  [
+                    "else",
+                    [
+                      "quote",
+                      "rejected"
+                    ]
+                  ]
+                ],
+                "\"approved\" | \"needs_revision\" | \"rejected\""
+              ]
+            ],
+            [
+              "define",
+              "rawScore",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "Number"
+                ],
+                [
+                  "??",
+                  [
+                    "index",
+                    "raw",
+                    [
+                      "quote",
+                      "depthScore"
+                    ]
+                  ],
+                  0
+                ]
+              ]
+            ],
+            [
+              "define",
+              "depthScore",
+              [
+                "cond",
+                [
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Number"
+                    ],
+                    "isFinite",
+                    "rawScore"
+                  ],
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Math"
+                    ],
+                    "max",
+                    0,
+                    [
+                      ".call",
+                      [
+                        "global",
+                        "Math"
+                      ],
+                      "min",
+                      100,
+                      [
+                        ".call",
+                        [
+                          "global",
+                          "Math"
+                        ],
+                        "round",
+                        "rawScore"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "else",
+                  0
+                ]
+              ]
+            ],
+            [
+              "define",
+              "rawAxes",
+              [
+                "as",
+                [
+                  "cond",
+                  [
+                    [
+                      "and",
+                      [
+                        "=",
+                        [
+                          "typeof",
+                          [
+                            "index",
+                            "raw",
+                            [
+                              "quote",
+                              "checkedAxes"
+                            ]
+                          ]
+                        ],
+                        [
+                          "quote",
+                          "object"
+                        ]
+                      ],
+                      [
+                        "!=",
+                        [
+                          "index",
+                          "raw",
+                          [
+                            "quote",
+                            "checkedAxes"
+                          ]
+                        ],
+                        null
+                      ]
+                    ],
+                    [
+                      "index",
+                      "raw",
+                      [
+                        "quote",
+                        "checkedAxes"
+                      ]
+                    ]
+                  ],
+                  [
+                    "else",
+                    {}
+                  ]
+                ],
+                "Record<string, unknown>"
+              ]
+            ],
             [
               "define",
               "checkedAxes",
               {
-                "caveatsExamined": ["=", ["index", "rawAxes", ["quote", "caveatsExamined"]], true],
-                "formalProofNonTrivial": ["=", ["index", "rawAxes", ["quote", "formalProofNonTrivial"]], true],
-                "hostAuditSharpness": ["=", ["index", "rawAxes", ["quote", "hostAuditSharpness"]], true],
-                "primarySourceDepth": ["=", ["index", "rawAxes", ["quote", "primarySourceDepth"]], true],
-                "queueDeduplicated": ["=", ["index", "rawAxes", ["quote", "queueDeduplicated"]], true]
+                "caveatsExamined": [
+                  "=",
+                  [
+                    "index",
+                    "rawAxes",
+                    [
+                      "quote",
+                      "caveatsExamined"
+                    ]
+                  ],
+                  true
+                ],
+                "formalProofNonTrivial": [
+                  "=",
+                  [
+                    "index",
+                    "rawAxes",
+                    [
+                      "quote",
+                      "formalProofNonTrivial"
+                    ]
+                  ],
+                  true
+                ],
+                "hostAuditSharpness": [
+                  "=",
+                  [
+                    "index",
+                    "rawAxes",
+                    [
+                      "quote",
+                      "hostAuditSharpness"
+                    ]
+                  ],
+                  true
+                ],
+                "primarySourceDepth": [
+                  "=",
+                  [
+                    "index",
+                    "rawAxes",
+                    [
+                      "quote",
+                      "primarySourceDepth"
+                    ]
+                  ],
+                  true
+                ],
+                "queueDeduplicated": [
+                  "=",
+                  [
+                    "index",
+                    "rawAxes",
+                    [
+                      "quote",
+                      "queueDeduplicated"
+                    ]
+                  ],
+                  true
+                ]
               }
             ],
-            ["define", "allAxesOk", ["and", [".", "checkedAxes", "primarySourceDepth"], [".", "checkedAxes", "hostAuditSharpness"], [".", "checkedAxes", "formalProofNonTrivial"], [".", "checkedAxes", "caveatsExamined"], [".", "checkedAxes", "queueDeduplicated"]]],
-            ["define", "rawFindings", ["cond", [[".call", ["global", "Array"], "isArray", ["index", "raw", ["quote", "blockingFindings"]]], [".call", [".call", ["as", ["index", "raw", ["quote", "blockingFindings"]], "unknown[]"], "map", ["lambda", ["x"], [".call", ["ts/call", ["global", "String"], "x"], "trim"]]], "filter", ["lambda", ["s"], ["number/greaterThan", [".", "s", "length"], 0]]]], ["else", ["array/make"]]]],
-            ["define", "blockingFindings", ["as", ["array/make", ["spread", "rawFindings"]], "string[]"]],
-            ["if", ["not", "allAxesOk"], [".call", "blockingFindings", "push", ["quote", "Not all 5 required self-review axes passed (primarySourceDepth, hostAuditSharpness, formalProofNonTrivial, caveatsExamined, queueDeduplicated)."]]],
-            ["define", "improvementsApplied", ["cond", [[".call", ["global", "Array"], "isArray", ["index", "raw", ["quote", "improvementsApplied"]]], [".call", [".call", ["as", ["index", "raw", ["quote", "improvementsApplied"]], "unknown[]"], "map", ["lambda", ["x"], [".call", ["ts/call", ["global", "String"], "x"], "trim"]]], "filter", ["lambda", ["s"], ["number/greaterThan", [".", "s", "length"], 0]]]], ["else", ["array/make"]]]],
-            ["define", "reviewerModel", [".call", ["ts/call", ["global", "String"], ["??", ["index", "raw", ["quote", "reviewerModel"]], "defaultReviewerModel"]], "trim"]],
-            ["define", "summary", [".call", ["ts/call", ["global", "String"], ["??", ["index", "raw", ["quote", "summary"]], ["quote", ""]]], "trim"]],
-            ["define", "approved", ["evaluateResearchSelfReviewVerdict", "verdict", [".", "blockingFindings", "length"], "gatesPassedAll", "depthScore"]],
+            [
+              "define",
+              "allAxesOk",
+              [
+                "and",
+                [
+                  ".",
+                  "checkedAxes",
+                  "primarySourceDepth"
+                ],
+                [
+                  ".",
+                  "checkedAxes",
+                  "hostAuditSharpness"
+                ],
+                [
+                  ".",
+                  "checkedAxes",
+                  "formalProofNonTrivial"
+                ],
+                [
+                  ".",
+                  "checkedAxes",
+                  "caveatsExamined"
+                ],
+                [
+                  ".",
+                  "checkedAxes",
+                  "queueDeduplicated"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "rawFindings",
+              [
+                "cond",
+                [
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Array"
+                    ],
+                    "isArray",
+                    [
+                      "index",
+                      "raw",
+                      [
+                        "quote",
+                        "blockingFindings"
+                      ]
+                    ]
+                  ],
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      [
+                        "as",
+                        [
+                          "index",
+                          "raw",
+                          [
+                            "quote",
+                            "blockingFindings"
+                          ]
+                        ],
+                        "unknown[]"
+                      ],
+                      "map",
+                      [
+                        "lambda",
+                        [
+                          "x"
+                        ],
+                        [
+                          ".call",
+                          [
+                            "ts/call",
+                            [
+                              "global",
+                              "String"
+                            ],
+                            "x"
+                          ],
+                          "trim"
+                        ]
+                      ]
+                    ],
+                    "filter",
+                    [
+                      "lambda",
+                      [
+                        "s"
+                      ],
+                      [
+                        "number/greaterThan",
+                        [
+                          ".",
+                          "s",
+                          "length"
+                        ],
+                        0
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "array/make"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "blockingFindings",
+              [
+                "as",
+                [
+                  "array/make",
+                  [
+                    "spread",
+                    "rawFindings"
+                  ]
+                ],
+                "string[]"
+              ]
+            ],
+            [
+              "if",
+              [
+                "not",
+                "allAxesOk"
+              ],
+              [
+                ".call",
+                "blockingFindings",
+                "push",
+                [
+                  "quote",
+                  "Not all 5 required self-review axes passed (primarySourceDepth, hostAuditSharpness, formalProofNonTrivial, caveatsExamined, queueDeduplicated)."
+                ]
+              ]
+            ],
+            [
+              "define",
+              "improvementsApplied",
+              [
+                "cond",
+                [
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Array"
+                    ],
+                    "isArray",
+                    [
+                      "index",
+                      "raw",
+                      [
+                        "quote",
+                        "improvementsApplied"
+                      ]
+                    ]
+                  ],
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      [
+                        "as",
+                        [
+                          "index",
+                          "raw",
+                          [
+                            "quote",
+                            "improvementsApplied"
+                          ]
+                        ],
+                        "unknown[]"
+                      ],
+                      "map",
+                      [
+                        "lambda",
+                        [
+                          "x"
+                        ],
+                        [
+                          ".call",
+                          [
+                            "ts/call",
+                            [
+                              "global",
+                              "String"
+                            ],
+                            "x"
+                          ],
+                          "trim"
+                        ]
+                      ]
+                    ],
+                    "filter",
+                    [
+                      "lambda",
+                      [
+                        "s"
+                      ],
+                      [
+                        "number/greaterThan",
+                        [
+                          ".",
+                          "s",
+                          "length"
+                        ],
+                        0
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "array/make"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "reviewerModel",
+              [
+                ".call",
+                [
+                  "ts/call",
+                  [
+                    "global",
+                    "String"
+                  ],
+                  [
+                    "??",
+                    [
+                      "index",
+                      "raw",
+                      [
+                        "quote",
+                        "reviewerModel"
+                      ]
+                    ],
+                    "defaultReviewerModel"
+                  ]
+                ],
+                "trim"
+              ]
+            ],
+            [
+              "define",
+              "summary",
+              [
+                ".call",
+                [
+                  "ts/call",
+                  [
+                    "global",
+                    "String"
+                  ],
+                  [
+                    "??",
+                    [
+                      "index",
+                      "raw",
+                      [
+                        "quote",
+                        "summary"
+                      ]
+                    ],
+                    [
+                      "quote",
+                      ""
+                    ]
+                  ]
+                ],
+                "trim"
+              ]
+            ],
+            [
+              "define",
+              "approved",
+              [
+                "evaluateResearchSelfReviewVerdict",
+                "verdict",
+                [
+                  ".",
+                  "blockingFindings",
+                  "length"
+                ],
+                "gatesPassedAll",
+                "depthScore"
+              ]
+            ],
             [
               "return",
               {
@@ -348,7 +1767,25 @@
                 "checkedAxes": "checkedAxes",
                 "depthScore": "depthScore",
                 "improvementsApplied": "improvementsApplied",
-                "reviewerModel": ["cond", [["number/greaterThan", [".", "reviewerModel", "length"], 0], "reviewerModel"], ["else", "defaultReviewerModel"]],
+                "reviewerModel": [
+                  "cond",
+                  [
+                    [
+                      "number/greaterThan",
+                      [
+                        ".",
+                        "reviewerModel",
+                        "length"
+                      ],
+                      0
+                    ],
+                    "reviewerModel"
+                  ],
+                  [
+                    "else",
+                    "defaultReviewerModel"
+                  ]
+                ],
                 "summary": "summary",
                 "valid": true,
                 "verdict": "verdict"
@@ -362,15 +1799,47 @@
               "return",
               {
                 "approved": false,
-                "blockingFindings": ["array/make", ["template", ["quote", "Invalid review.json: "], ["ts/call", ["global", "String"], "err"]]],
+                "blockingFindings": [
+                  "array/make",
+                  [
+                    "template",
+                    [
+                      "quote",
+                      "Invalid review.json: "
+                    ],
+                    [
+                      "ts/call",
+                      [
+                        "global",
+                        "String"
+                      ],
+                      "err"
+                    ]
+                  ]
+                ],
                 "checkedAxes": "emptyAxes",
                 "depthScore": 0,
-                "improvementsApplied": ["array/make"],
-                "parseError": ["ts/call", ["global", "String"], "err"],
+                "improvementsApplied": [
+                  "array/make"
+                ],
+                "parseError": [
+                  "ts/call",
+                  [
+                    "global",
+                    "String"
+                  ],
+                  "err"
+                ],
                 "reviewerModel": "defaultReviewerModel",
-                "summary": ["quote", "Self-review JSON parse failure."],
+                "summary": [
+                  "quote",
+                  "Self-review JSON parse failure."
+                ],
                 "valid": false,
-                "verdict": ["quote", "rejected"]
+                "verdict": [
+                  "quote",
+                  "rejected"
+                ]
               }
             ]
           ]
@@ -382,114 +1851,638 @@
       "export": true,
       "doc": "After a research/auto/* branch merges onto targetBranch: verifies git ancestry, safely deletes the merged branch, marks the shared run report landed with merged promotedTaskIds, and updates research/inbox.json status to landed.",
       "params": [
-        ["repoRoot", "string"],
-        ["branchName", "string"],
-        ["targetBranch", "string", ["quote", "main"]],
-        ["storePath", "string | undefined = undefined"],
-        ["promotedTaskIds", "readonly string[]", ["array/make"]]
+        [
+          "repoRoot",
+          "string"
+        ],
+        [
+          "branchName",
+          "string"
+        ],
+        [
+          "targetBranch",
+          "string",
+          [
+            "quote",
+            "main"
+          ]
+        ],
+        [
+          "storePath",
+          "string | undefined = undefined"
+        ],
+        [
+          "promotedTaskIds",
+          "readonly string[]",
+          [
+            "array/make"
+          ]
+        ]
       ],
       "returns": "ResearchBranchFinalizeResult",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["let", "branchDeleted", false, "boolean"],
-        ["let", "reportUpdated", false, "boolean"],
-        ["let", "inboxUpdated", false, "boolean"],
-        ["if", ["not", [".call", "branchName", "startsWith", ["quote", "research/auto/"]]], ["return", { "branchDeleted": false, "inboxUpdated": false, "reportUpdated": false }]],
-        ["define", "runId", [".call", "branchName", "slice", 14]],
-        ["define", "env", ["gitEnvForCwd", "repoRoot"]],
-        ["define", "refCheck", ["spawnSync", ["quote", "git"], ["array/make", ["quote", "show-ref"], ["quote", "--verify"], ["quote", "--quiet"], ["template", ["quote", "refs/heads/"], "branchName"]], { "cwd": "repoRoot", "encoding": ["quote", "utf8"], "env": "env" }]],
-        ["define", "branchExists", ["=", [".", "refCheck", "status"], 0]],
+        [
+          "let",
+          "branchDeleted",
+          false,
+          "boolean"
+        ],
+        [
+          "let",
+          "reportUpdated",
+          false,
+          "boolean"
+        ],
+        [
+          "let",
+          "inboxUpdated",
+          false,
+          "boolean"
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              ".call",
+              "branchName",
+              "startsWith",
+              [
+                "quote",
+                "research/auto/"
+              ]
+            ]
+          ],
+          [
+            "return",
+            {
+              "branchDeleted": false,
+              "inboxUpdated": false,
+              "reportUpdated": false
+            }
+          ]
+        ],
+        [
+          "define",
+          "runId",
+          [
+            ".call",
+            "branchName",
+            "slice",
+            14
+          ]
+        ],
+        [
+          "define",
+          "env",
+          [
+            "gitEnvForCwd",
+            "repoRoot"
+          ]
+        ],
+        [
+          "define",
+          "refCheck",
+          [
+            "spawnSync",
+            [
+              "quote",
+              "git"
+            ],
+            [
+              "array/make",
+              [
+                "quote",
+                "show-ref"
+              ],
+              [
+                "quote",
+                "--verify"
+              ],
+              [
+                "quote",
+                "--quiet"
+              ],
+              [
+                "template",
+                [
+                  "quote",
+                  "refs/heads/"
+                ],
+                "branchName"
+              ]
+            ],
+            {
+              "cwd": "repoRoot",
+              "encoding": [
+                "quote",
+                "utf8"
+              ],
+              "env": "env"
+            }
+          ]
+        ],
+        [
+          "define",
+          "branchExists",
+          [
+            "=",
+            [
+              ".",
+              "refCheck",
+              "status"
+            ],
+            0
+          ]
+        ],
         [
           "if",
           "branchExists",
           [
             "block",
-            ["define", "anc", ["spawnSync", ["quote", "git"], ["array/make", ["quote", "merge-base"], ["quote", "--is-ancestor"], "branchName", "targetBranch"], { "cwd": "repoRoot", "encoding": ["quote", "utf8"], "env": "env" }]],
-            ["if", ["!=", [".", "anc", "status"], 0], ["return", { "branchDeleted": false, "inboxUpdated": false, "reportUpdated": false }]],
-            ["define", "del", ["spawnSync", ["quote", "git"], ["array/make", ["quote", "branch"], ["quote", "-d"], "branchName"], { "cwd": "repoRoot", "encoding": ["quote", "utf8"], "env": "env" }]],
-            ["if", ["=", [".", "del", "status"], 0], ["set!", "branchDeleted", true]]
+            [
+              "define",
+              "anc",
+              [
+                "spawnSync",
+                [
+                  "quote",
+                  "git"
+                ],
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "merge-base"
+                  ],
+                  [
+                    "quote",
+                    "--is-ancestor"
+                  ],
+                  "branchName",
+                  "targetBranch"
+                ],
+                {
+                  "cwd": "repoRoot",
+                  "encoding": [
+                    "quote",
+                    "utf8"
+                  ],
+                  "env": "env"
+                }
+              ]
+            ],
+            [
+              "if",
+              [
+                "!=",
+                [
+                  ".",
+                  "anc",
+                  "status"
+                ],
+                0
+              ],
+              [
+                "return",
+                {
+                  "branchDeleted": false,
+                  "inboxUpdated": false,
+                  "reportUpdated": false
+                }
+              ]
+            ],
+            [
+              "define",
+              "del",
+              [
+                "spawnSync",
+                [
+                  "quote",
+                  "git"
+                ],
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "branch"
+                  ],
+                  [
+                    "quote",
+                    "-d"
+                  ],
+                  "branchName"
+                ],
+                {
+                  "cwd": "repoRoot",
+                  "encoding": [
+                    "quote",
+                    "utf8"
+                  ],
+                  "env": "env"
+                }
+              ]
+            ],
+            [
+              "if",
+              [
+                "=",
+                [
+                  ".",
+                  "del",
+                  "status"
+                ],
+                0
+              ],
+              [
+                "set!",
+                "branchDeleted",
+                true
+              ]
+            ]
           ]
         ],
-        ["define", "sharedDir", ["resolveSharedResearchRunsDir", "repoRoot", "storePath"]],
-        ["define", "legacyDir", ["join", "repoRoot", ["quote", ".cache/research-runs"]]],
-        ["define", "candidateDirs", ["array/make", "sharedDir", "legacyDir"]],
+        [
+          "define",
+          "sharedDir",
+          [
+            "resolveSharedResearchRunsDir",
+            "repoRoot",
+            "storePath"
+          ]
+        ],
+        [
+          "define",
+          "legacyDir",
+          [
+            "join",
+            "repoRoot",
+            [
+              "quote",
+              ".cache/research-runs"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "candidateDirs",
+          [
+            "array/make",
+            "sharedDir",
+            "legacyDir"
+          ]
+        ],
         [
           "for-of",
           "dir",
           "candidateDirs",
           [
             "block",
-            ["define", "rp", ["join", "dir", ["template", "runId", ["quote", ".json"]]]],
+            [
+              "define",
+              "rp",
+              [
+                "join",
+                "dir",
+                [
+                  "template",
+                  "runId",
+                  [
+                    "quote",
+                    ".json"
+                  ]
+                ]
+              ]
+            ],
             [
               "if",
-              ["existsSync", "rp"],
+              [
+                "existsSync",
+                "rp"
+              ],
               [
                 "try",
                 [
                   "block",
-                  ["define", "parsed", ["as", [".call", ["global", "JSON"], "parse", ["readFileSync", "rp", ["quote", "utf8"]]], "Record<string, unknown>"]],
-                  ["define", "prevIds", ["cond", [[".call", ["global", "Array"], "isArray", ["index", "parsed", ["quote", "promotedTaskIds"]]], [".call", ["as", ["index", "parsed", ["quote", "promotedTaskIds"]], "unknown[]"], "map", ["lambda", ["x"], ["ts/call", ["global", "String"], "x"]]]], ["else", ["array/make"]]]],
-                  ["define", "mergedSet", ["new", "Set<string>", ["array/make", ["spread", "prevIds"], ["spread", "promotedTaskIds"]]]],
-                  ["define", "mergedIds", [".call", ["global", "Array"], "from", "mergedSet"]],
-                  ["define", "updated", ["object/spread", "parsed", { "autoPromotedCount": [".", "mergedIds", "length"], "landedAt": [".call", ["new", "Date"], "toISOString"], "landedOnMain": true, "mergeQueued": false, "phase": ["quote", "landed"], "promotedTaskIds": "mergedIds" }]],
-                  ["mkdirSync", "dir", { "recursive": true }],
-                  ["writeFileSync", "rp", ["template", [".call", ["global", "JSON"], "stringify", "updated", null, 2], ["quote", "\n"]], ["quote", "utf8"]],
-                  ["set!", "reportUpdated", true]
+                  [
+                    "define",
+                    "parsed",
+                    [
+                      "as",
+                      [
+                        ".call",
+                        [
+                          "global",
+                          "JSON"
+                        ],
+                        "parse",
+                        [
+                          "readFileSync",
+                          "rp",
+                          [
+                            "quote",
+                            "utf8"
+                          ]
+                        ]
+                      ],
+                      "Record<string, unknown>"
+                    ]
+                  ],
+                  [
+                    "define",
+                    "prevIds",
+                    [
+                      "cond",
+                      [
+                        [
+                          ".call",
+                          [
+                            "global",
+                            "Array"
+                          ],
+                          "isArray",
+                          [
+                            "index",
+                            "parsed",
+                            [
+                              "quote",
+                              "promotedTaskIds"
+                            ]
+                          ]
+                        ],
+                        [
+                          ".call",
+                          [
+                            "as",
+                            [
+                              "index",
+                              "parsed",
+                              [
+                                "quote",
+                                "promotedTaskIds"
+                              ]
+                            ],
+                            "unknown[]"
+                          ],
+                          "map",
+                          [
+                            "lambda",
+                            [
+                              "x"
+                            ],
+                            [
+                              "ts/call",
+                              [
+                                "global",
+                                "String"
+                              ],
+                              "x"
+                            ]
+                          ]
+                        ]
+                      ],
+                      [
+                        "else",
+                        [
+                          "array/make"
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "define",
+                    "mergedSet",
+                    [
+                      "new",
+                      "Set<string>",
+                      [
+                        "array/make",
+                        [
+                          "spread",
+                          "prevIds"
+                        ],
+                        [
+                          "spread",
+                          "promotedTaskIds"
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "define",
+                    "mergedIds",
+                    [
+                      ".call",
+                      [
+                        "global",
+                        "Array"
+                      ],
+                      "from",
+                      "mergedSet"
+                    ]
+                  ],
+                  [
+                    "define",
+                    "updated",
+                    [
+                      "object/spread",
+                      "parsed",
+                      {
+                        "autoPromotedCount": [
+                          ".",
+                          "mergedIds",
+                          "length"
+                        ],
+                        "landedAt": [
+                          ".call",
+                          [
+                            "new",
+                            "Date"
+                          ],
+                          "toISOString"
+                        ],
+                        "landedOnMain": true,
+                        "mergeQueued": false,
+                        "phase": [
+                          "quote",
+                          "landed"
+                        ],
+                        "promotedTaskIds": "mergedIds"
+                      }
+                    ]
+                  ],
+                  [
+                    "mkdirSync",
+                    "dir",
+                    {
+                      "recursive": true
+                    }
+                  ],
+                  [
+                    "writeFileSync",
+                    "rp",
+                    [
+                      "template",
+                      [
+                        ".call",
+                        [
+                          "global",
+                          "JSON"
+                        ],
+                        "stringify",
+                        "updated",
+                        null,
+                        2
+                      ],
+                      [
+                        "quote",
+                        "\n"
+                      ]
+                    ],
+                    [
+                      "quote",
+                      "utf8"
+                    ]
+                  ],
+                  [
+                    "set!",
+                    "reportUpdated",
+                    true
+                  ]
                 ],
                 "err",
-                ["block", ["undefined"]]
+                [
+                  "block",
+                  [
+                    "undefined"
+                  ]
+                ]
               ]
             ]
           ]
         ],
-        ["define", "inboxPath", ["join", "repoRoot", ["quote", "research/inbox.json"]]],
         [
-          "if",
-          ["existsSync", "inboxPath"],
+          "try",
           [
-            "try",
+            "block",
             [
-              "block",
-              ["define", "rawInbox", ["as", [".call", ["global", "JSON"], "parse", ["readFileSync", "inboxPath", ["quote", "utf8"]]], "{ readonly description?: string; readonly items?: readonly Record<string, unknown>[]; readonly version?: number }"]],
-              ["define", "items", ["??", [".", "rawInbox", "items"], ["array/make"]]],
-              ["let", "touched", false, "boolean"],
+              "define",
+              "items",
               [
-                "define",
-                "nextItems",
+                "readMergedResearchInboxRecords",
+                "repoRoot"
+              ]
+            ],
+            [
+              "let",
+              "touched",
+              false,
+              "boolean"
+            ],
+            [
+              "define",
+              "nextItems",
+              [
+                ".call",
+                "items",
+                "map",
                 [
-                  ".call",
-                  "items",
-                  "map",
+                  "lambda",
                   [
-                    "lambda",
-                    ["it"],
+                    "it"
+                  ],
+                  [
+                    "cond",
                     [
-                      "cond",
                       [
-                        ["=", ["ts/call", ["global", "String"], ["??", ["index", "it", ["quote", "branchName"]], ["quote", ""]]], "branchName"],
-                        ["begin", ["set!", "touched", true], ["object/spread", "it", { "status": ["quote", "landed"] }]]
+                        "=",
+                        [
+                          "ts/call",
+                          [
+                            "global",
+                            "String"
+                          ],
+                          [
+                            "??",
+                            [
+                              "index",
+                              "it",
+                              [
+                                "quote",
+                                "branchName"
+                              ]
+                            ],
+                            [
+                              "quote",
+                              ""
+                            ]
+                          ]
+                        ],
+                        "branchName"
                       ],
-                      ["else", "it"]
+                      [
+                        "begin",
+                        [
+                          "set!",
+                          "touched",
+                          true
+                        ],
+                        [
+                          "object/spread",
+                          "it",
+                          {
+                            "status": [
+                              "quote",
+                              "landed"
+                            ]
+                          }
+                        ]
+                      ]
+                    ],
+                    [
+                      "else",
+                      "it"
                     ]
                   ]
                 ]
-              ],
-              [
-                "if",
-                "touched",
-                [
-                  "block",
-                  ["writeFileSync", "inboxPath", ["template", [".call", ["global", "JSON"], "stringify", { "description": ["??", [".", "rawInbox", "description"], ["quote", "Manual human drop-box for ad-hoc links, X threads, papers, repos, or UX ideas."]], "items": "nextItems", "version": ["??", [".", "rawInbox", "version"], 1] }, null, 2], ["quote", "\n"]], ["quote", "utf8"]],
-                  ["set!", "inboxUpdated", true]
-                ]
               ]
             ],
-            "err",
-            ["block", ["undefined"]]
+            [
+              "if",
+              "touched",
+              [
+                "block",
+                [
+                  "writeRuntimeResearchInboxRecords",
+                  "repoRoot",
+                  "nextItems"
+                ],
+                [
+                  "set!",
+                  "inboxUpdated",
+                  true
+                ]
+              ]
+            ]
+          ],
+          "err",
+          [
+            "block",
+            [
+              "undefined"
+            ]
           ]
         ],
-        ["return", { "branchDeleted": "branchDeleted", "inboxUpdated": "inboxUpdated", "reportUpdated": "reportUpdated" }]
+        [
+          "return",
+          {
+            "branchDeleted": "branchDeleted",
+            "inboxUpdated": "inboxUpdated",
+            "reportUpdated": "reportUpdated"
+          }
+        ]
       ]
     }
   ],

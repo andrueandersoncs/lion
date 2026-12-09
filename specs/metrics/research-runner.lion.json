@@ -88,6 +88,7 @@
     {
       "from": "./agent-runner.ts",
       "names": [
+        "DEFAULT_WORKER_MODEL",
         "resolveRunnerKind"
       ],
       "typeNames": [
@@ -111,7 +112,6 @@
     {
       "from": "./research-execute.ts",
       "names": [
-        "DEFAULT_RESEARCH_MODEL",
         "executeAutonomousResearchLead",
         "parseRelatedUrlsText",
         "pickNextEligibleInboxLead",
@@ -7618,7 +7618,7 @@
                         "options",
                         "model"
                       ],
-                      "DEFAULT_RESEARCH_MODEL"
+                      "DEFAULT_WORKER_MODEL"
                     ],
                     "notes": "targetNotes",
                     "printTimeout": [

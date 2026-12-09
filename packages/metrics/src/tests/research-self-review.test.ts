@@ -24,7 +24,10 @@ import {
   runOpsFormalVerification,
 } from "../ops-ui.ts";
 import { openSharedQueueSession } from "../queue-cli.ts";
-import { updateInboxLeadStatus } from "../research-execute-helpers.ts";
+import {
+  readMergedResearchInboxRecords,
+  updateInboxLeadStatus,
+} from "../research-execute-helpers.ts";
 import {
   promoteRoadmapCandidatesToQueue,
   type ResearchRoadmapReport,
@@ -637,7 +640,9 @@ describe("Autonomous Research Fail-Closed Self-Review, Semantic Dedup & Auto-Lan
             snapMergedBeforeDelete.branches.researchBranches
           ).not.toContain(branchName);
 
-          // 3. finalizeLandedResearchBranch deletes merged branch and updates report + inbox to landed
+          // 3. finalizeLandedResearchBranch deletes merged branch and records landed in the runtime inbox,
+          //    never in the git-tracked seed (a dirty seed blocks every CAS ref update on the checked-out target)
+          const seedBefore = readFileSync(inboxPath, "utf8");
           const afterFin = finalizeLandedResearchBranch(
             tmp,
             branchName,
@@ -661,10 +666,19 @@ describe("Autonomous Research Fail-Closed Self-Review, Semantic Dedup & Auto-Lan
           expect(updatedRep.promotedTaskIds).toContain(`res-${slug}-1`);
           expect(updatedRep.promotedTaskIds).toContain(`res-${slug}-2`);
 
-          const updatedInbox = JSON.parse(readFileSync(inboxPath, "utf8")) as {
-            readonly items: readonly { readonly status: string }[];
-          };
-          expect(updatedInbox.items[0]?.status).toBe("landed");
+          expect(readFileSync(inboxPath, "utf8")).toBe(seedBefore);
+          expect(
+            runGit(tmp, [
+              "status",
+              "--porcelain",
+              "--untracked-files=no",
+            ]).trim()
+          ).toBe("");
+          const merged = readMergedResearchInboxRecords(tmp);
+          expect(
+            merged.find((it) => String(it.branchName ?? "") === branchName)
+              ?.status
+          ).toBe("landed");
 
           // Verify updateInboxLeadStatus works directly too
           updateInboxLeadStatus(

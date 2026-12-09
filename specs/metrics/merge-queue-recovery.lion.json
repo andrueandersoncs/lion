@@ -6864,14 +6864,6 @@
           ]
         ],
         [
-          "let",
-          "savedRuntimeInbox",
-          [
-            "undefined"
-          ],
-          "string | undefined"
-        ],
-        [
           "if",
           [
             "not",
@@ -6932,229 +6924,25 @@
                 ]
               ],
               [
-                "block",
+                "throw",
                 [
-                  "define",
-                  "dirtyFiles",
+                  "new",
+                  "Error",
                   [
-                    ".call",
-                    [
-                      ".call",
-                      [
-                        ".call",
-                        [
-                          ".call",
-                          [
-                            ".",
-                            "dirty",
-                            "stdout"
-                          ],
-                          "split",
-                          [
-                            "quote",
-                            "\n"
-                          ]
-                        ],
-                        "map",
-                        [
-                          "lambda",
-                          [
-                            [
-                              "l",
-                              "string"
-                            ]
-                          ],
-                          [
-                            ".call",
-                            "l",
-                            "trim"
-                          ]
-                        ]
-                      ],
-                      "filter",
-                      [
-                        "lambda",
-                        [
-                          [
-                            "l",
-                            "string"
-                          ]
-                        ],
-                        [
-                          "number/greaterThan",
-                          [
-                            ".",
-                            "l",
-                            "length"
-                          ],
-                          0
-                        ]
-                      ]
-                    ],
-                    "map",
-                    [
-                      "lambda",
-                      [
-                        [
-                          "l",
-                          "string"
-                        ]
-                      ],
-                      [
-                        ".call",
-                        [
-                          ".call",
-                          "l",
-                          "slice",
-                          2
-                        ],
-                        "trim"
-                      ]
-                    ]
-                  ]
-                ],
-                [
-                  "define",
-                  "onlyInbox",
-                  [
-                    "and",
-                    [
-                      "number/greaterThan",
-                      [
-                        ".",
-                        "dirtyFiles",
-                        "length"
-                      ],
-                      0
-                    ],
-                    [
-                      ".call",
-                      "dirtyFiles",
-                      "every",
-                      [
-                        "lambda",
-                        [
-                          [
-                            "p",
-                            "string"
-                          ]
-                        ],
-                        [
-                          "=",
-                          "p",
-                          [
-                            "quote",
-                            "research/inbox.json"
-                          ]
-                        ]
-                      ]
-                    ]
-                  ]
-                ],
-                [
-                  "define",
-                  "inboxDiff",
-                  [
-                    "if",
-                    "onlyInbox",
-                    [
-                      ".",
-                      [
-                        "gitExec",
-                        "repoRoot",
-                        [
-                          "array/make",
-                          [
-                            "quote",
-                            "diff"
-                          ],
-                          [
-                            "quote",
-                            "--name-only"
-                          ],
-                          [
-                            "template",
-                            "expectedOldSha",
-                            [
-                              "quote",
-                              ".."
-                            ],
-                            "newSha"
-                          ],
-                          [
-                            "quote",
-                            "--"
-                          ],
-                          [
-                            "quote",
-                            "research/inbox.json"
-                          ]
-                        ]
-                      ],
-                      "stdout"
-                    ],
+                    "template",
                     [
                       "quote",
-                      "skip"
-                    ]
-                  ]
-                ],
-                [
-                  "if",
-                  [
-                    "and",
-                    "onlyInbox",
+                      "Refusing CAS update-ref for "
+                    ],
+                    "ref",
                     [
-                      "=",
-                      [
-                        ".",
-                        "inboxDiff",
-                        "length"
-                      ],
-                      0
-                    ]
-                  ],
-                  [
-                    "set!",
-                    "savedRuntimeInbox",
+                      "quote",
+                      ": checked-out worktree "
+                    ],
+                    "checkedOutWt",
                     [
-                      "readFileSync",
-                      [
-                        "join",
-                        "checkedOutWt",
-                        [
-                          "quote",
-                          "research/inbox.json"
-                        ]
-                      ],
-                      [
-                        "quote",
-                        "utf8"
-                      ]
-                    ]
-                  ],
-                  [
-                    "throw",
-                    [
-                      "new",
-                      "Error",
-                      [
-                        "template",
-                        [
-                          "quote",
-                          "Refusing CAS update-ref for "
-                        ],
-                        "ref",
-                        [
-                          "quote",
-                          ": checked-out worktree "
-                        ],
-                        "checkedOutWt",
-                        [
-                          "quote",
-                          " has uncommitted changes."
-                        ]
-                      ]
+                      "quote",
+                      " has uncommitted changes."
                     ]
                   ]
                 ]
@@ -7245,32 +7033,6 @@
                     "--hard"
                   ],
                   "newSha"
-                ]
-              ]
-            ],
-            [
-              "if",
-              [
-                "!=",
-                "savedRuntimeInbox",
-                [
-                  "undefined"
-                ]
-              ],
-              [
-                "writeFileSync",
-                [
-                  "join",
-                  "checkedOutWt",
-                  [
-                    "quote",
-                    "research/inbox.json"
-                  ]
-                ],
-                "savedRuntimeInbox",
-                [
-                  "quote",
-                  "utf8"
                 ]
               ]
             ]

@@ -17,10 +17,10 @@ import { stdlib } from "@lionlang/core/modules";
 import { Effect } from "effect";
 import { shouldCollectQueryStats } from "./profiler-autofix-kernel.ts";
 import { formatQueryStatsDiagnostics, type QueryStatsDiagnostic, runQueryWithOptionalStats } from "./query-stats-diagnostics.ts";
-import { type AgentRunnerKind, resolveRunnerKind } from "./agent-runner.ts";
+import { type AgentRunnerKind, DEFAULT_WORKER_MODEL, resolveRunnerKind } from "./agent-runner.ts";
 import { gitEnvForCwd } from "./git-env.ts";
 import { assertKnownFlags, readArguments, table } from "./report.ts";
-import { DEFAULT_RESEARCH_MODEL, executeAutonomousResearchLead, parseRelatedUrlsText, pickNextEligibleInboxLead, sortEligibleInboxLeads } from "./research-execute.ts";
+import { executeAutonomousResearchLead, parseRelatedUrlsText, pickNextEligibleInboxLead, sortEligibleInboxLeads } from "./research-execute.ts";
 import { computeExploreQuota, computeFrontierPriority, isExplorationCandidate, nicheKey, selectFrontierBatch } from "./research-frontier-kernel.ts";
 import { defaultResearchLedgerPath, isoWeekKeyFromDateCompact, loadResearchLedger, readResearchLedgerSnapshot, recordResearchLedgerEntry } from "./research-ledger.ts";
 import { loadResearchRoadmap, promoteRoadmapCandidatesToQueue } from "./research-promote.ts";
@@ -638,7 +638,7 @@ export const runResearchRunnerCli = async (options: RunnerCliOptions): Promise<v
     if (targetLeadId.length === 0) {
       targetLeadId = `url-${dc}`;
     }
-    const execRep = await executeAutonomousResearchLead({ "autoLand": options.autoLand, charter, "dateCompact": dc, "deepReview": options.deepReview, "domain": targetDomain, "dryRun": options.dryRun, "existingBranchName": targetExistingBranch, "leadId": targetLeadId, "ledgerPath": options.ledgerPath, "level": targetLevel, "model": (options.model ?? DEFAULT_RESEARCH_MODEL), "notes": targetNotes, "printTimeout": options.printTimeout, "relatedUrls": targetRelated, "repoRoot": REPOSITORY, "retryCount": targetRetryCount, "reviewerModel": options.reviewerModel, "runner": options.runner, "storePath": options.storePath, "title": targetTitle, "url": targetUrl });
+    const execRep = await executeAutonomousResearchLead({ "autoLand": options.autoLand, charter, "dateCompact": dc, "deepReview": options.deepReview, "domain": targetDomain, "dryRun": options.dryRun, "existingBranchName": targetExistingBranch, "leadId": targetLeadId, "ledgerPath": options.ledgerPath, "level": targetLevel, "model": (options.model ?? DEFAULT_WORKER_MODEL), "notes": targetNotes, "printTimeout": options.printTimeout, "relatedUrls": targetRelated, "repoRoot": REPOSITORY, "retryCount": targetRetryCount, "reviewerModel": options.reviewerModel, "runner": options.runner, "storePath": options.storePath, "title": targetTitle, "url": targetUrl });
     if (!(execRep.ok) && (execRep.phase !== "retrying")) {
       process.exitCode = 1;
     }

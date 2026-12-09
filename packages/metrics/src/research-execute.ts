@@ -10,7 +10,7 @@ import { createHash } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import type { CoordSessionPhaseSample } from "@lionlang/cli/runtime";
-import { type AgentRunnerKind, runAgentPromptAsync } from "./agent-runner.ts";
+import { type AgentRunnerKind, DEFAULT_WORKER_MODEL, runAgentPromptAsync } from "./agent-runner.ts";
 import { cleanGitEnv, gitEnvForCwd } from "./git-env.ts";
 import { recordIterationTimingSafe } from "./iteration-speed-telemetry.ts";
 import { finalizeAndQueueSessionSlowestAspect } from "./session-bottleneck.ts";
@@ -141,8 +141,6 @@ export interface AutonomousResearchRunReport {
   readonly verdictSummary: string;
   readonly wipSaved: boolean;
 }
-
-export const DEFAULT_RESEARCH_MODEL: string = "gemini-4-neon-high";
 
 const DIST_PACKAGES: readonly string[] = ["core", "cli", "ui", "rex", "typesafe-ai", "agent", "examples", "history", "site-runtime"];
 
@@ -558,7 +556,7 @@ export const executeAutonomousResearchLead = async (options: AutonomousResearchR
     return await options.executeAgent({ "branchName": activeBranchName, isRepair, prefix, prompt, slug, "worktreeDir": wtDir });
   }
   const runnerKind = options.runner ?? "lion";
-  const modelId = (modelOverride ?? options.model) ?? DEFAULT_RESEARCH_MODEL;
+  const modelId = (modelOverride ?? options.model) ?? DEFAULT_WORKER_MODEL;
   const passMaxTurns = maxTurnsOverride ?? (isRepair ? DEFAULT_RESEARCH_REPAIR_MAX_TURNS : DEFAULT_RESEARCH_MAX_TURNS);
   process.stderr.write(`[research] launching ${runnerKind} (${modelId}, maxTurns=${passMaxTurns}) ${isRepair ? "self-repair pass" : "deep research pass"}...\n`);
   const res = await runAgentPromptAsync({ "cwd": wtDir, "extraEnv": { "LION_RESEARCH_BRANCH": activeBranchName, "LION_RESEARCH_RUN": slug, "LION_RESEARCH_URL": meta.url }, "maxTurns": passMaxTurns, "model": modelId, "onProgress": ((pLine: string) => process.stderr.write(`[research] ${pLine}\n`)), "printTimeout": (options.printTimeout ?? "0s"), prompt, "rolloutId": `research-${runId}${isRepair ? `-repair-${repairPasses}` : ""}`, "runner": runnerKind, "runnerBin": options.runnerBin });
@@ -612,7 +610,7 @@ export const executeAutonomousResearchLead = async (options: AutonomousResearchR
       deepReviewApplied = true;
       criticApplied = true;
       persistPhase("review");
-      const reviewerModel = (options.reviewerModel ?? options.model) ?? DEFAULT_RESEARCH_MODEL;
+      const reviewerModel = (options.reviewerModel ?? options.model) ?? DEFAULT_WORKER_MODEL;
       const queueSummary = await summarizeQueueForSelfReview(repoRoot, options.storePath);
       const revPass = await invokeResearcher(buildAdversarialReviewPrompt(meta, prefix, queueSummary), false, reviewerModel, DEFAULT_RESEARCH_REVIEW_MAX_TURNS);
       addOutcomeStats(revPass);

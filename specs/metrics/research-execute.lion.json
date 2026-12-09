@@ -46,6 +46,7 @@
     {
       "from": "./agent-runner.ts",
       "names": [
+        "DEFAULT_WORKER_MODEL",
         "runAgentPromptAsync"
       ],
       "typeNames": [
@@ -211,15 +212,6 @@
     "AutonomousResearchRunReport": "{\n  readonly audit: ResearchAuditMetrics;\n  readonly autoPromotedCount?: number | undefined;\n  readonly branchDeleted?: boolean | undefined;\n  readonly branchName: string;\n  readonly changedFiles: readonly string[];\n  readonly commitSha: string;\n  readonly completedAt: string;\n  readonly costCents: number;\n  readonly costUsd: number;\n  readonly criticApplied?: boolean | undefined;\n  readonly deepReviewApplied?: boolean | undefined;\n  readonly digestPath: string;\n  readonly domain: string;\n  readonly dryRun: boolean;\n  readonly error: string | undefined;\n  readonly explorerAvailable?: boolean | undefined;\n  readonly id: string;\n  readonly landedOnMain?: boolean | undefined;\n  readonly leadId: string;\n  readonly ledgerRecorded?: boolean | undefined;\n  readonly level: string;\n  readonly mergeCommand: string;\n  readonly merged?: boolean | undefined;\n  readonly mergedSha?: string | undefined;\n  readonly mergeQueued?: boolean | undefined;\n  readonly ok: boolean;\n  readonly phase?: \"agent\" | \"landed\" | \"merged\" | \"prefetch\" | \"queued\" | \"queued_merge\" | \"repair\" | \"retrying\" | \"review\" | \"staged\" | \"verify\" | undefined;\n  readonly pid?: number | undefined;\n  readonly prefix: string;\n  readonly promotedTaskIds?: readonly string[] | undefined;\n  readonly relatedUrls?: readonly string[] | undefined;\n  readonly repairAttempted: boolean;\n  readonly repairPasses?: number | undefined;\n  readonly reportMarkdown: string;\n  readonly reportPath: string;\n  readonly resumedFromBranch?: string | undefined;\n  readonly retryCount?: number | undefined;\n  readonly selfReview?: ResearchSelfReviewReport | undefined;\n  readonly selfReviewApproved?: boolean | undefined;\n  readonly selfReviewDepthScore?: number | undefined;\n  readonly selfReviewSummary?: string | undefined;\n  readonly selfReviewVerdict?: string | undefined;\n  readonly slug: string;\n  readonly startedAt?: string | undefined;\n  readonly title: string;\n  readonly tokens: number;\n  readonly turns: number;\n  readonly updatedAt?: string | undefined;\n  readonly url: string;\n  readonly verdictSummary: string;\n  readonly wipSaved: boolean;\n}"
   },
   "constants": [
-    {
-      "name": "DEFAULT_RESEARCH_MODEL",
-      "export": true,
-      "type": "string",
-      "value": [
-        "quote",
-        "gemini-4-neon-high"
-      ]
-    },
     {
       "name": "DIST_PACKAGES",
       "export": false,
@@ -6548,7 +6540,7 @@
                         "options",
                         "model"
                       ],
-                      "DEFAULT_RESEARCH_MODEL"
+                      "DEFAULT_WORKER_MODEL"
                     ]
                   ],
                   [
@@ -7426,7 +7418,7 @@
                       "options",
                       "model"
                     ],
-                    "DEFAULT_RESEARCH_MODEL"
+                    "DEFAULT_WORKER_MODEL"
                   ]
                 ],
                 [

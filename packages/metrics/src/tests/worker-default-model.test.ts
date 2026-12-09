@@ -13,9 +13,12 @@ import {
 import { createDefaultOpsUiState } from "../ops-ui.ts";
 
 describe("default worker model runs on local LM Studio Qwen4", () => {
-  it("DEFAULT_WORKER_MODEL is the single LM Studio default and seeds the Mission Control draft", () => {
+  it("DEFAULT_WORKER_MODEL is the single LM Studio default and seeds both the worker and researcher drafts", () => {
     expect(DEFAULT_WORKER_MODEL).toBe(LMSTUDIO_DEFAULT_MODEL_ID);
     expect(createDefaultOpsUiState().drafts.workerModel).toBe(
+      DEFAULT_WORKER_MODEL
+    );
+    expect(createDefaultOpsUiState().drafts.researchModel).toBe(
       DEFAULT_WORKER_MODEL
     );
   });

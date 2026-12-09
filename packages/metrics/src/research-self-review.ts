@@ -12,6 +12,7 @@ import { gitEnvForCwd } from "./git-env.ts";
 import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 import { openSharedQueueSession, queryQueueStatus } from "./queue-cli.ts";
 import { evaluateResearchSelfReviewVerdict } from "./research-quality-kernel.ts";
+import { readMergedResearchInboxRecords, writeRuntimeResearchInboxRecords } from "./research-execute-helpers.ts";
 
 export interface ResearchReviewLeadMeta {
   readonly abstract?: string | undefined;
@@ -217,26 +218,22 @@ export const finalizeLandedResearchBranch = (repoRoot: string, branchName: strin
       }
     }
   }
-  const inboxPath = join(repoRoot, "research/inbox.json");
-  if (existsSync(inboxPath)) {
-    try {
-      const rawInbox = JSON.parse(readFileSync(inboxPath, "utf8")) as { readonly description?: string; readonly items?: readonly Record<string, unknown>[]; readonly version?: number };
-      const items = rawInbox.items ?? [];
-      let touched: boolean = false;
-      const nextItems = items.map(((it) => {
+  try {
+    const items = readMergedResearchInboxRecords(repoRoot);
+    let touched: boolean = false;
+    const nextItems = items.map(((it) => {
   if (String((it["branchName"] ?? "")) === branchName) {
     touched = true;
     return { ...(it), "status": "landed" };
   }
   return it;
 }));
-      if (touched) {
-        writeFileSync(inboxPath, `${JSON.stringify({ "description": (rawInbox.description ?? "Manual human drop-box for ad-hoc links, X threads, papers, repos, or UX ideas."), "items": nextItems, "version": (rawInbox.version ?? 1) }, null, 2)}\n`, "utf8");
-        inboxUpdated = true;
-      }
-    } catch (err) {
-      undefined;
+    if (touched) {
+      writeRuntimeResearchInboxRecords(repoRoot, nextItems);
+      inboxUpdated = true;
     }
+  } catch (err) {
+    undefined;
   }
   return { branchDeleted, inboxUpdated, reportUpdated };
 };

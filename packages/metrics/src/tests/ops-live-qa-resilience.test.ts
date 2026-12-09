@@ -753,7 +753,7 @@ describe("Mission Control Live QA Structural Resilience", () => {
   );
 
   it.prop(
-    "advanceTargetRefCas advances main while preserving runtime-dirty research/inbox.json, and still refuses any other dirty tracked file",
+    "advanceTargetRefCas advances a clean checked-out main and refuses any dirty tracked file, research/inbox.json included (runtime inbox state lives outside git)",
     {
       slug: slugArb,
     },
@@ -781,14 +781,22 @@ describe("Mission Control Live QA Structural Resilience", () => {
         const featSha = gitIn(root, ["rev-parse", "HEAD"]);
         gitIn(root, ["checkout", "main"]);
 
-        // Runtime-dirty research/inbox.json alone MUST NOT block CAS advance and MUST be preserved
-        const liveInbox = `{"items":[{"id":"${slug}","status":"running"}]}\n`;
-        writeFileSync(join(root, "research/inbox.json"), liveInbox, "utf8");
+        // A dirty research/inbox.json gets no exception: runtime inbox state never lives in the tracked seed
+        writeFileSync(
+          join(root, "research/inbox.json"),
+          `{"items":[{"id":"${slug}","status":"running"}]}\n`,
+          "utf8"
+        );
+        expect(() =>
+          advanceTargetRefCas(root, "main", featSha, baseSha)
+        ).toThrow("Refusing CAS update-ref");
+        expect(gitIn(root, ["rev-parse", "main"])).toBe(baseSha);
+        gitIn(root, ["checkout", "--", "research/inbox.json"]);
+
+        // A clean checked-out main advances and is synced to the new tip
         advanceTargetRefCas(root, "main", featSha, baseSha);
         expect(gitIn(root, ["rev-parse", "main"])).toBe(featSha);
-        expect(readFileSync(join(root, "research/inbox.json"), "utf8")).toBe(
-          liveInbox
-        );
+        expect(readFileSync(join(root, `${slug}.txt`), "utf8")).toBe("hello\n");
 
         // Any other dirty tracked file MUST still fail closed
         gitIn(root, ["checkout", "-b", `worker/${slug}-e2`, featSha]);
