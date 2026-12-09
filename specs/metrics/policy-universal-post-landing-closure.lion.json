@@ -14,7 +14,7 @@
     },
     {
       "from": "./types.ts",
-      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+      "typeNames": ["PolicyExtensionSpec"]
     }
   ],
   "constants": [
@@ -46,18 +46,6 @@
       "afterFunctions": true,
       "value": {
         "collectAtoms": ["lambda", ["repoRoot"], ["collectUniversalPostLandingClosureAtoms", "repoRoot"]],
-        "formatHint": [
-          "lambda",
-          [["violation", "PolicyViolationHintInput"]],
-          [
-            "cond",
-            [
-              ["=", [".", "violation", "kind"], ["quote", "universal-post-landing-closure"]],
-              ["template", ["quote", "Restore universal post-landing closure wiring in "], [".", "violation", "subject"], ["quote", " ("], [".", "violation", "detail"], ["quote", ")."]]
-            ],
-            ["else", ["undefined"]]
-          ]
-        ],
         "name": ["quote", "universal-post-landing-closure"]
       }
     }

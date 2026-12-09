@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Schema } from "effect";
 import { WORKER_WORKTREE_AND_PARSER_SAFETY_EXTENSION } from "../policy/worker-worktree-and-parser-safety.ts";
+import { formatPolicyHint } from "../policy.ts";
 import { REPOSITORY } from "../sources.ts";
 
 const fileSubjectArb = Arbitrary.schema(
@@ -28,14 +29,14 @@ describe("policy/invariants/worker-worktree-and-parser-safety", () => {
       expect(
         WORKER_WORKTREE_AND_PARSER_SAFETY_EXTENSION.collectAtoms(REPOSITORY, [])
       ).toEqual([]);
-      const hint = WORKER_WORKTREE_AND_PARSER_SAFETY_EXTENSION.formatHint?.({
+      const hint = formatPolicyHint({
         detail: "missing marker agent-json-first-parser",
         kind: "worker-worktree-and-parser-safety",
         subject,
       });
       expect(hint).toContain(subject);
       expect(
-        WORKER_WORKTREE_AND_PARSER_SAFETY_EXTENSION.formatHint?.({
+        formatPolicyHint({
           detail: "other",
           kind: "unrelated-policy",
           subject,

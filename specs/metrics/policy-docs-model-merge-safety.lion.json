@@ -18,7 +18,7 @@
     },
     {
       "from": "./types.ts",
-      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+      "typeNames": ["PolicyExtensionSpec"]
     }
   ],
   "interfaces": {
@@ -37,7 +37,6 @@
           ["repoRoot"],
           ["collectDocsModelMergeSafetyAtoms", "repoRoot"]
         ],
-        "formatHint": "formatDocsModelMergeSafetyHint",
         "name": ["quote", "docs-model-merge-safety"]
       }
     }
@@ -210,37 +209,6 @@
           ]
         ],
         ["return", "atoms"]
-      ]
-    },
-    {
-      "name": "formatDocsModelMergeSafetyHint",
-      "export": true,
-      "params": [["violation", "PolicyViolationHintInput"]],
-      "returns": "string | undefined",
-      "runtimeOnly": true,
-      "body": [
-        "cond",
-        [
-          ["value/equals?", [".", "violation", "kind"], ["quote", "docs-model-merge-unparseable"]],
-          [
-            "template",
-            ["quote", "ensure "],
-            [".", "violation", "subject"],
-            ["quote", " follows the canonical docs-model/repo/*.json Lion fact schema so mergeDocsModelRepoJson round-trips cleanly"]
-          ]
-        ],
-        [
-          ["value/equals?", [".", "violation", "kind"], ["quote", "guideline-line-too-long"]],
-          [
-            "template",
-            ["quote", "split oversized bullet "],
-            [".", "violation", "subject"],
-            ["quote", " ("],
-            [".", "violation", "detail"],
-            ["quote", ") into concise single-topic bullets in docs-model/repo/guidelines.json"]
-          ]
-        ],
-        ["else", ["undefined"]]
       ]
     }
   ],

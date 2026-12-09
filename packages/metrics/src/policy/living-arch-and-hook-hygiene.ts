@@ -13,7 +13,7 @@ import { LogicDatabase } from "@lionlang/core/logic/database";
 import { stdlib } from "@lionlang/core/modules";
 import { Effect } from "effect";
 import { extractAnchorsFromJson, extractModeledEdgesFromJson, verifyAnchorsInRepo } from "../../../cli/src/arch-ops.ts";
-import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
+import type { PolicyExtensionSpec } from "./types.ts";
 
 export interface ArchModelDatalogProblem {
   readonly kind: "layer_violation" | "in_cycle";
@@ -100,14 +100,4 @@ export const collectLivingArchAndHookHygieneAtoms = (repoRoot: string): readonly
   return atoms;
 };
 
-const formatLivingArchAndHookHint = (violation: PolicyViolationHintInput): string | undefined => {
-  if (violation.kind === "living-arch-reflexion-problem") {
-    return `update .lion/model.json and .lion/evidence.json to resolve ${violation.subject} (${violation.detail})`;
-  }
-  if (violation.kind === "gitignore-blanket-ignores-dot-lion") {
-    return `replace blanket .lion/ ignore in .gitignore (${violation.detail}) with .lion/* plus explicit !.lion/model.json, !.lion/evidence.json, !.lion/conventions.md`;
-  }
-  return undefined;
-};
-
-export const livingArchAndHookHygieneExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectLivingArchAndHookHygieneAtoms(repoRoot)), "formatHint": formatLivingArchAndHookHint, "name": "living-arch-and-hook-hygiene" };
+export const livingArchAndHookHygieneExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectLivingArchAndHookHygieneAtoms(repoRoot)), "name": "living-arch-and-hook-hygiene" };

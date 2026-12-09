@@ -18,7 +18,7 @@
     },
     {
       "from": "./types.ts",
-      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+      "typeNames": ["PolicyExtensionSpec"]
     }
   ],
   "interfaces": {
@@ -80,7 +80,6 @@
           ["repoRoot"],
           ["collectBundledAssetPathsAtoms", "repoRoot"]
         ],
-        "formatHint": "formatBundledAssetPathHint",
         "name": ["quote", "bundled-asset-paths"]
       }
     }
@@ -328,32 +327,6 @@
           ]
         ],
         ["return", "atoms"]
-      ]
-    },
-    {
-      "name": "formatBundledAssetPathHint",
-      "export": false,
-      "params": [["violation", "PolicyViolationHintInput"]],
-      "returns": "string | undefined",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        [
-          "if",
-          ["value/equals?", [".", "violation", "kind"], ["quote", "unbundled-import-meta-url"]],
-          [
-            "return",
-            [
-              "string/concat",
-              ["quote", "replace relative `new URL(..., import.meta.url)` in "],
-              [".", "violation", "subject"],
-              ["quote", " with a static JSON import (`import data from \"./file.json\" with { type: \"json\" }`) or copy the asset into `dist/` via `copy` in `tsdown.config.ts` ("],
-              [".", "violation", "detail"],
-              ["quote", ")"]
-            ]
-          ]
-        ],
-        ["return", ["undefined"]]
       ]
     }
   ],

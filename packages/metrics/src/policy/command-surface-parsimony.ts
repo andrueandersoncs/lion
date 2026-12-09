@@ -6,7 +6,7 @@
  */
 
 import { auditCommandSurface } from "../command-surface.ts";
-import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
+import type { PolicyExtensionSpec } from "./types.ts";
 
 /** Evaluates auditCommandSurface(repoRoot) and emits command_surface_problem Lion facts for any unjustified script/command or live surface defect. */
 export const collectCommandSurfaceParsimonyAtoms = (repoRoot: string): readonly unknown[] => {
@@ -27,4 +27,4 @@ export const collectCommandSurfaceParsimonyAtoms = (repoRoot: string): readonly 
   return atoms;
 };
 
-export const COMMAND_SURFACE_PARSIMONY_EXTENSION: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectCommandSurfaceParsimonyAtoms(repoRoot)), "formatHint": ((violation: PolicyViolationHintInput) => violation.kind === "command-surface-parsimony" ? `Eliminate unjustified command surface or defect in ${violation.subject} (${violation.detail}); keep internal Mission Control engines as TypeScript modules rather than root package.json scripts.` : undefined), "name": "command-surface-parsimony" };
+export const COMMAND_SURFACE_PARSIMONY_EXTENSION: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectCommandSurfaceParsimonyAtoms(repoRoot)), "name": "command-surface-parsimony" };

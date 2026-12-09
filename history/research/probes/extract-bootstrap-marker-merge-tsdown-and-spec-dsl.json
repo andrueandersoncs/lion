@@ -15,7 +15,7 @@
             ["boolean/not", ["string/includes", "eb", "./affected.ts"]],
             ["string/includes", "eb", "./merge-file-sets.ts"],
             ["string/includes", "inv", "extractor-policy-coupling"],
-            ["string/includes", "pol", "extractor-policy-coupling"]
+            ["string/includes", "pol", "\"bootstrap_edge\""]
           ],
           ["quote", "supported"]
         ],

@@ -7,7 +7,7 @@
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
+import type { PolicyExtensionSpec } from "./types.ts";
 
 const INLINE_REPO_FACTS_FIELDS: readonly string[] = ["arityEntries:", "coreExports:", "coreModules:", "workspacePkgs:"];
 
@@ -44,7 +44,4 @@ export const collectPolicyTestFixturesAtoms = (repoRoot: string): readonly unkno
   return atoms;
 };
 
-export const formatPolicyTestFixturesHint = (violation: PolicyViolationHintInput): string | undefined =>
-  violation.kind === "policy-test-duplicate-repo-facts" ? `replace the inline RepoFacts literal in \`${violation.subject}\` with \`emptyFacts(...)\` imported from \`./policy-test-helpers.ts\`` : undefined;
-
-export const policyTestFixturesExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectPolicyTestFixturesAtoms(repoRoot)), "formatHint": formatPolicyTestFixturesHint, "name": "policy-test-fixtures" };
+export const policyTestFixturesExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectPolicyTestFixturesAtoms(repoRoot)), "name": "policy-test-fixtures" };

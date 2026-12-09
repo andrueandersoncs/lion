@@ -19,7 +19,7 @@
     },
     {
       "from": "./types.ts",
-      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+      "typeNames": ["PolicyExtensionSpec"]
     }
   ],
   "reExports": [
@@ -80,24 +80,6 @@
           [".call", "audits", "map", ["lambda", ["a"], ["array/make", ["quote", "cli_subcommand_doc"], ["array/make", ["quote", "quote"], [".", "a", "name"]], [".", "a", "documented"]]]]
         ]
       ]
-    },
-    {
-      "name": "formatCliDocsParityHint",
-      "export": false,
-      "params": [["violation", "PolicyViolationHintInput"]],
-      "returns": "string | undefined",
-      "runtimeOnly": true,
-      "body": [
-        "return",
-        [
-          "cond",
-          [
-            ["=", [".", "violation", "kind"], ["quote", "cli-subcommand-undocumented"]],
-            ["template", ["quote", "document `lion "], [".", "violation", "subject"], ["quote", "` in docs-model/pages/reference/cli.json and run `bun run docs` ("], [".", "violation", "detail"], ["quote", ")"]]
-          ],
-          ["else", ["undefined"]]
-        ]
-      ]
     }
   ],
   "constants": [
@@ -109,7 +91,6 @@
       "runtimeOnly": true,
       "value": {
         "collectAtoms": ["lambda", ["repoRoot"], ["collectCliDocsParityAtoms", "repoRoot"]],
-        "formatHint": "formatCliDocsParityHint",
         "name": ["quote", "cli-docs-parity"]
       }
     }

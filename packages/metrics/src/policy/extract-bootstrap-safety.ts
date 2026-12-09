@@ -9,7 +9,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { createSourceFile, isExportDeclaration, isImportDeclaration, isStringLiteral, ScriptKind, ScriptTarget } from "typescript";
 import { buildSpecTargetManifest } from "../spec-manifest.ts";
-import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
+import type { PolicyExtensionSpec } from "./types.ts";
 
 export interface ExtractBootstrapHazard {
   readonly fromFile: string;
@@ -118,7 +118,4 @@ export const collectExtractBootstrapSafetyAtoms = (repoRoot: string): readonly u
   return hazards.map(((h) => ["extract_cli_bootstrap_dep", ["quote", h.fromFile], ["quote", h.importedTarget], ["quote", h.kind]]));
 };
 
-export const formatExtractBootstrapSafetyHint = (violation: PolicyViolationHintInput): string | undefined =>
-  violation.kind === "extract-cli-bootstrap-hazard" ? `remove static runtime import from ${violation.subject} (${violation.detail}) and load Stage-1/spec-generated modules dynamically inside extract.ts so Stage-0 bootstrap recovery always boots` : undefined;
-
-export const extractBootstrapSafetyExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectExtractBootstrapSafetyAtoms(repoRoot)), "formatHint": formatExtractBootstrapSafetyHint, "name": "extract-bootstrap-safety" };
+export const extractBootstrapSafetyExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectExtractBootstrapSafetyAtoms(repoRoot)), "name": "extract-bootstrap-safety" };

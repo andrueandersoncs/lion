@@ -39,7 +39,7 @@
     },
     {
       "from": "./types.ts",
-      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+      "typeNames": ["PolicyExtensionSpec"]
     }
   ],
   "interfaces": {
@@ -91,7 +91,6 @@
           [["repoRoot", "string"]],
           ["collectUnusedKernelExportAtoms", "repoRoot"]
         ],
-        "formatHint": "formatUnusedKernelExportHint",
         "name": ["quote", "unused-kernel-exports"]
       }
     }
@@ -578,26 +577,6 @@
           ]
         ],
         ["return", "atoms"]
-      ]
-    },
-    {
-      "name": "formatUnusedKernelExportHint",
-      "export": false,
-      "params": [["violation", "PolicyViolationHintInput"]],
-      "returns": "string | undefined",
-      "runtimeOnly": true,
-      "body": [
-        "cond",
-        [
-          ["value/equals?", [".", "violation", "kind"], ["quote", "unused-kernel-export"]],
-          [
-            "template",
-            ["quote", "wire production callers to verified-kernel export `"],
-            [".", "violation", "subject"],
-            ["quote", "` or remove the dead export instead of duplicating its logic inline (never widen grandfathered_unused_kernel_export)"]
-          ]
-        ],
-        ["else", ["undefined"]]
       ]
     }
   ],

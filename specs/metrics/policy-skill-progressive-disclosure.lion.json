@@ -21,7 +21,7 @@
     },
     {
       "from": "./types.ts",
-      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+      "typeNames": ["PolicyExtensionSpec"]
     }
   ],
   "constants": [
@@ -37,7 +37,6 @@
           ["repoRoot"],
           ["collectSkillProgressiveDisclosureAtoms", "repoRoot"]
         ],
-        "formatHint": "formatSkillProgressiveDisclosureHint",
         "name": ["quote", "skill-progressive-disclosure"]
       }
     }
@@ -155,38 +154,6 @@
           ]
         ],
         ["return", "atoms"]
-      ]
-    },
-    {
-      "name": "formatSkillProgressiveDisclosureHint",
-      "doc": "Formats actionable remediation guidance for progressive-disclosure skill router and validator policy violations.",
-      "export": true,
-      "params": [["violation", "PolicyViolationHintInput"]],
-      "returns": "string | undefined",
-      "runtimeOnly": true,
-      "body": [
-        "cond",
-        [
-          ["value/equals?", [".", "violation", "kind"], ["quote", "skill-root-router-missing"]],
-          ["template", ["quote", "add a max-3 progressive-disclosure root router at skills/lion-skills-root/SKILL.md ("], [".", "violation", "detail"], ["quote", ")"]]
-        ],
-        [
-          ["value/equals?", [".", "violation", "kind"], ["quote", "skill-frontmatter-invalid"]],
-          ["template", ["quote", "fix Agent Skills YAML frontmatter in "], [".", "violation", "subject"], ["quote", " ("], [".", "violation", "detail"], ["quote", ")"]]
-        ],
-        [
-          ["value/equals?", [".", "violation", "kind"], ["quote", "skill-line-budget-exceeded"]],
-          ["template", ["quote", "move detailed reference sections from "], [".", "violation", "subject"], ["quote", " into references/ to stay <= 500 lines ("], [".", "violation", "detail"], ["quote", ")"]]
-        ],
-        [
-          ["value/equals?", [".", "violation", "kind"], ["quote", "skill-supply-chain-unsafe"]],
-          ["template", ["quote", "remove supply-chain hazard in "], [".", "violation", "subject"], ["quote", " ("], [".", "violation", "detail"], ["quote", ")"]]
-        ],
-        [
-          ["value/equals?", [".", "violation", "kind"], ["quote", "skill-manifest-drift"]],
-          ["template", ["quote", "sync "], [".", "violation", "subject"], ["quote", " with packages/core/package.json and skills/* ("], [".", "violation", "detail"], ["quote", ")"]]
-        ],
-        ["else", ["undefined"]]
       ]
     }
   ]

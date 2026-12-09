@@ -8,7 +8,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { auditSkillDocument, auditSkillManifests } from "../skill-router.ts";
-import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
+import type { PolicyExtensionSpec } from "./types.ts";
 
 /** Collects skill_root_router_present, skill_doc_issue, and skill_manifest_issue Lion facts across skills/*, opencode.json, and .claude-plugin/*. */
 export const collectSkillProgressiveDisclosureAtoms = (repoRoot: string): readonly unknown[] => {
@@ -45,24 +45,4 @@ export const collectSkillProgressiveDisclosureAtoms = (repoRoot: string): readon
   return atoms;
 };
 
-/** Formats actionable remediation guidance for progressive-disclosure skill router and validator policy violations. */
-export const formatSkillProgressiveDisclosureHint = (violation: PolicyViolationHintInput): string | undefined => {
-  if (violation.kind === "skill-root-router-missing") {
-    return `add a max-3 progressive-disclosure root router at skills/lion-skills-root/SKILL.md (${violation.detail})`;
-  }
-  if (violation.kind === "skill-frontmatter-invalid") {
-    return `fix Agent Skills YAML frontmatter in ${violation.subject} (${violation.detail})`;
-  }
-  if (violation.kind === "skill-line-budget-exceeded") {
-    return `move detailed reference sections from ${violation.subject} into references/ to stay <= 500 lines (${violation.detail})`;
-  }
-  if (violation.kind === "skill-supply-chain-unsafe") {
-    return `remove supply-chain hazard in ${violation.subject} (${violation.detail})`;
-  }
-  if (violation.kind === "skill-manifest-drift") {
-    return `sync ${violation.subject} with packages/core/package.json and skills/* (${violation.detail})`;
-  }
-  return undefined;
-};
-
-export const skillProgressiveDisclosureExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectSkillProgressiveDisclosureAtoms(repoRoot)), "formatHint": formatSkillProgressiveDisclosureHint, "name": "skill-progressive-disclosure" };
+export const skillProgressiveDisclosureExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectSkillProgressiveDisclosureAtoms(repoRoot)), "name": "skill-progressive-disclosure" };

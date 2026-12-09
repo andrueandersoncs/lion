@@ -14,7 +14,7 @@
     },
     {
       "from": "./types.ts",
-      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+      "typeNames": ["PolicyExtensionSpec"]
     }
   ],
   "interfaces": {
@@ -36,7 +36,6 @@
       "runtimeOnly": true,
       "value": {
         "collectAtoms": ["lambda", ["repoRoot"], ["collectLionAppFormalArtifactAtoms", "repoRoot"]],
-        "formatHint": "formatLionAppFormalHint",
         "name": ["quote", "lion-app-formal-artifacts"]
       }
     }
@@ -190,28 +189,6 @@
           ]
         ],
         ["return", "atoms"]
-      ]
-    },
-    {
-      "name": "formatLionAppFormalHint",
-      "export": false,
-      "params": [["violation", "PolicyViolationHintInput"]],
-      "returns": "string | undefined",
-      "runtimeOnly": true,
-      "body": [
-        "return",
-        [
-          "cond",
-          [
-            ["=", [".", "violation", "kind"], ["quote", "lion-app-missing-formal-spec"]],
-            ["template", ["quote", "add sibling formal-spec.lion.json next to "], [".", "violation", "subject"], ["quote", " ("], [".", "violation", "detail"], ["quote", ") using proof/prove or proof/smt with proof/valid?"]]
-          ],
-          [
-            ["=", [".", "violation", "kind"], ["quote", "lion-app-missing-tla-model"]],
-            ["template", ["quote", "add sibling tla-model.lion.json next to "], [".", "violation", "subject"], ["quote", " ("], [".", "violation", "detail"], ["quote", ") using proof/invariant, proof/bmc, proof/liveness, or proof/refines"]]
-          ],
-          ["else", ["undefined"]]
-        ]
       ]
     }
   ],

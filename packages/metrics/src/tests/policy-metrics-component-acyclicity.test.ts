@@ -26,7 +26,6 @@ import { auditLockfileWorkspaceVersions as auditLockfileFacade } from "../policy
 import {
   auditMetricsComponentAcyclicity,
   collectMetricsComponentAcyclicityAtoms,
-  formatMetricsComponentAcyclicityHint,
   metricsComponentAcyclicityExtension,
   metricsComponentLayerOf,
 } from "../policy/metrics-component-acyclicity.ts";
@@ -157,9 +156,7 @@ describe("metrics-component-acyclicity stratified invariant & formal proofs", ()
             expect(first.detail).toContain(tgtFile);
             const hint = formatPolicyHint(first);
             expect(hint).toContain("packages/metrics/src/");
-            expect(formatMetricsComponentAcyclicityHint(first)).toContain(
-              srcFile
-            );
+            expect(formatPolicyHint(first)).toContain(srcFile);
           }
         } else {
           expect(hits).toHaveLength(0);

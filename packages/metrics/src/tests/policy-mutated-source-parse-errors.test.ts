@@ -10,7 +10,6 @@ import {
   collectMutatedSourceParseErrorAtomsFor,
   extraMutatedParseDiagnosticCount,
   formatMutatedParseDiagnosticSummary,
-  formatMutatedSourceParseErrorHint,
   mutatedSourceParseErrorsExtension,
 } from "../policy/mutated-source-parse-errors.ts";
 import { evaluateRepoPolicy, formatPolicyHint } from "../policy.ts";
@@ -183,7 +182,7 @@ describe("mutated-source-parse-errors modular policy invariant", () => {
             const policyHint = formatPolicyHint(hit);
             expect(policyHint).toContain("specs/metrics/mutations.lion.json");
             expect(policyHint).toContain(badFile);
-            expect(formatMutatedSourceParseErrorHint(hit)).toContain(badFile);
+            expect(formatPolicyHint(hit)).toContain(badFile);
           }
         }
       }),
@@ -198,7 +197,7 @@ describe("mutated-source-parse-errors modular policy invariant", () => {
       rmSync(emptyRoot, { force: true, recursive: true });
     }
     expect(
-      formatMutatedSourceParseErrorHint({
+      formatPolicyHint({
         detail: "other",
         kind: "unrelated-policy-violation",
         subject: "packages/metrics/src/foo.ts",

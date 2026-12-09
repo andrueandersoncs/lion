@@ -21,8 +21,7 @@
     {
       "from": "./types.ts",
       "typeNames": [
-        "PolicyExtensionSpec",
-        "PolicyViolationHintInput"
+        "PolicyExtensionSpec"
       ]
     },
     {
@@ -505,63 +504,6 @@
           [
             "collectZeroClickAutonomyAtoms",
             "repoRoot"
-          ]
-        ],
-        "formatHint": [
-          "lambda",
-          [
-            [
-              "violation",
-              "PolicyViolationHintInput"
-            ]
-          ],
-          [
-            "cond",
-            [
-              [
-                "=",
-                [
-                  ".",
-                  "violation",
-                  "kind"
-                ],
-                [
-                  "quote",
-                  "zero-click-autonomy"
-                ]
-              ],
-              [
-                "template",
-                [
-                  "quote",
-                  "Eliminate manual operational-chore buttons and keep zero-click autonomy wired in "
-                ],
-                [
-                  ".",
-                  "violation",
-                  "subject"
-                ],
-                [
-                  "quote",
-                  " ("
-                ],
-                [
-                  ".",
-                  "violation",
-                  "detail"
-                ],
-                [
-                  "quote",
-                  ")."
-                ]
-              ]
-            ],
-            [
-              "else",
-              [
-                "undefined"
-              ]
-            ]
           ]
         ],
         "name": [

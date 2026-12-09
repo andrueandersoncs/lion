@@ -5,4 +5,4 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-export type { PolicyExtensionSpec, PolicyViolationHintInput, WorkspacePackageLike } from "../policy-types.ts";
+export type { PolicyExtensionSpec, WorkspacePackageLike } from "../policy-types.ts";

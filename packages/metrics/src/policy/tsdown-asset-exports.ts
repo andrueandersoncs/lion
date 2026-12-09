@@ -8,7 +8,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { isNonTsAssetSubpath, tsdownExportsPreservesAsset } from "../tsdown-asset-exports-kernel.ts";
-import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
+import type { PolicyExtensionSpec } from "./types.ts";
 
 export interface TsdownAssetExportAudit {
   readonly pkg: string;
@@ -116,11 +116,4 @@ export const collectTsdownAssetExportsAtoms = (repoRoot: string): readonly unkno
   return atoms;
 };
 
-const formatTsdownAssetExportHint = (violation: PolicyViolationHintInput): string | undefined => {
-  if (violation.kind === "tsdown-unpreserved-asset-export") {
-    return `${"configure `exports: { customExports(pkg) { ... } }` in packages/"}${violation.subject}${"/tsdown.config.ts so `bun run build` does not strip non-TS asset subpath export ("}${violation.detail}${")"}`;
-  }
-  return undefined;
-};
-
-export const tsdownAssetExportsExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectTsdownAssetExportsAtoms(repoRoot)), "formatHint": formatTsdownAssetExportHint, "name": "tsdown-asset-exports" };
+export const tsdownAssetExportsExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectTsdownAssetExportsAtoms(repoRoot)), "name": "tsdown-asset-exports" };

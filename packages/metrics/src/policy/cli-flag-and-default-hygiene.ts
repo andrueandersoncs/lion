@@ -10,7 +10,7 @@ import { join, resolve } from "node:path";
 import { resolveAgentModelFromEnv } from "../../../agent/src/models.ts";
 import { resolveRunnerKind } from "../agent-runner.ts";
 import { normalizeIntegrityMode } from "../worker-verifier.ts";
-import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
+import type { PolicyExtensionSpec } from "./types.ts";
 
 const STALE_CLAUDE_USAGE_RE = /--runner\s+<[^>]*claude[^>]*>|Agent runner:\s*agy\s*\(default\),\s*claude/i;
 
@@ -92,4 +92,4 @@ export function collectCliDefaultHygieneAtoms(repoRoot: string): readonly unknow
   return atoms;
 }
 
-export const CLI_FLAG_AND_DEFAULT_HYGIENE_EXTENSION: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectCliDefaultHygieneAtoms(repoRoot)), "formatHint": ((violation: PolicyViolationHintInput) => violation.kind === "cli-flag-and-default-hygiene" ? `Fix Lion app default/help hygiene in ${violation.subject}: ${violation.detail}.` : undefined), "name": "cli-flag-and-default-hygiene" };
+export const CLI_FLAG_AND_DEFAULT_HYGIENE_EXTENSION: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectCliDefaultHygieneAtoms(repoRoot)), "name": "cli-flag-and-default-hygiene" };

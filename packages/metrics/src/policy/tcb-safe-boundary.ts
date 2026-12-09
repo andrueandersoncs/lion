@@ -7,7 +7,7 @@
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
-import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
+import type { PolicyExtensionSpec } from "./types.ts";
 
 export interface AssumeSafeBoundaryEntry {
   readonly justification: string;
@@ -141,26 +141,4 @@ export const collectTcbSafeBoundaryAtoms = (repoRoot: string): readonly unknown[
   return atoms;
 };
 
-export const formatTcbSafeBoundaryHint = (violation: PolicyViolationHintInput): string | undefined => {
-  if (violation.kind === "tcb-manifest-missing") {
-    return "restore audited assume-safe TCB manifest `policy/tcb-manifest.json`";
-  }
-  if (violation.kind === "tcb-unlisted-core-file") {
-    return `extract \`${violation.subject}\` to a Lion spec or add an audited assume-safe entry in \`policy/tcb-manifest.json\` (${violation.detail})`;
-  }
-  if (violation.kind === "tcb-stale-manifest-entry") {
-    return `remove stale or spec-generated entry \`${violation.subject}\` from \`policy/tcb-manifest.json\``;
-  }
-  if (violation.kind === "tcb-missing-justification") {
-    return `add a non-empty audit justification for \`${violation.subject}\` in \`policy/tcb-manifest.json\``;
-  }
-  if (violation.kind === "tcb-entry-loc-exceeded") {
-    return `reduce \`${violation.subject}\` below its audited maxLoc ceiling in \`policy/tcb-manifest.json\` (${violation.detail})`;
-  }
-  if (violation.kind === "tcb-surface-budget-exceeded") {
-    return `keep @lionlang/core pure safe-mode surface >= 66% LOC and assume-safe TCB <= 34% LOC (${violation.detail})`;
-  }
-  return undefined;
-};
-
-export const tcbSafeBoundaryExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectTcbSafeBoundaryAtoms(repoRoot)), "formatHint": formatTcbSafeBoundaryHint, "name": "tcb-safe-boundary" };
+export const tcbSafeBoundaryExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectTcbSafeBoundaryAtoms(repoRoot)), "name": "tcb-safe-boundary" };

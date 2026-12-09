@@ -8,7 +8,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { extractStaticProbeCalls } from "../probe-ast.ts";
-import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
+import type { PolicyExtensionSpec } from "./types.ts";
 
 export interface ProbeFileRefFact {
   readonly exists: boolean;
@@ -71,4 +71,4 @@ export const collectProbeFileRefs = (repoRoot: string): readonly ProbeFileRefFac
   return facts;
 };
 
-export const probePathExistenceExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot: string) => (collectProbeFileRefs(repoRoot)).map(((fact) => ["probe_file_ref", ["quote", fact.probe], ["quote", fact.path], fact.exists]))), "formatHint": ((violation: PolicyViolationHintInput) => violation.kind === "dead-probe-file-ref" ? `update or remove stale static repo/read, repo/json, or repo/exports path ${violation.detail} in probe ${violation.subject}` : undefined), "name": "probe-path-existence" };
+export const probePathExistenceExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot: string) => (collectProbeFileRefs(repoRoot)).map(((fact) => ["probe_file_ref", ["quote", fact.probe], ["quote", fact.path], fact.exists]))), "name": "probe-path-existence" };

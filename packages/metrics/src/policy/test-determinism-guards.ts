@@ -8,7 +8,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { createSourceFile, forEachChild, isCallExpression, isDoStatement, isForInStatement, isForOfStatement, isForStatement, isIdentifier, isNumericLiteral, isObjectLiteralExpression, isPropertyAccessExpression, isPropertyAssignment, isStringLiteral, isWhileStatement, type Node, type ObjectLiteralExpression, ScriptKind, ScriptTarget, type SourceFile } from "typescript";
-import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
+import type { PolicyExtensionSpec } from "./types.ts";
 
 export interface TestDeterminismFinding {
   readonly detail: string;
@@ -136,8 +136,4 @@ export const collectTestDeterminismGuardsAtoms = (repoRoot: string): readonly un
   return atoms;
 };
 
-const formatTestDeterminismGuardsHint = (violation: PolicyViolationHintInput): string | undefined => {
-  return violation.kind === "invalid-prop-numruns" ? `replace \`{ numRuns: N }\` with \`{ arbitrary: { runs: N } }\` in ${violation.subject} (${violation.detail})` : (violation.kind === "unbounded-test-sleep" ? `replace standalone fixed setTimeout sleep with a condition-based polling \`while\`/\`for\` waitUntil helper in ${violation.subject} (${violation.detail})` : undefined);
-};
-
-export const testDeterminismGuardsExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectTestDeterminismGuardsAtoms(repoRoot)), "formatHint": formatTestDeterminismGuardsHint, "name": "test-determinism-guards" };
+export const testDeterminismGuardsExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectTestDeterminismGuardsAtoms(repoRoot)), "name": "test-determinism-guards" };

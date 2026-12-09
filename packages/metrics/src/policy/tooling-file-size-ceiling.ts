@@ -7,7 +7,7 @@
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
-import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
+import type { PolicyExtensionSpec } from "./types.ts";
 
 export interface ToolingFileSizeMeasurement {
   readonly actual: number;
@@ -86,18 +86,4 @@ export const measureNonTestSourceLines = (repoRoot: string, roots: readonly stri
   return total;
 };
 
-export const toolingFileSizeCeilingExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot: string) => ((collectToolingFileSizeMeasurements(repoRoot)).map(((m) => ["tooling_file_lines", ["quote", m.path], m.actual, m.ceiling, m.isLegacy]))).concat([["tooling_overhead", measureNonTestSourceLines(repoRoot, OVERHEAD_TOOLING_ROOTS), measureNonTestSourceLines(repoRoot, OVERHEAD_LANGUAGE_ROOTS)]])), "formatHint": ((violation: PolicyViolationHintInput) => {
-  if (violation.kind === "tooling-file-size-ceiling") {
-    return `split new logic or tests into a focused sibling module instead of growing ${violation.subject} past its line ceiling (${violation.detail})`;
-  }
-  if (violation.kind === "stale-tooling-file-ceiling") {
-    return `remove retired legacy ceiling entry for ${violation.subject} in packages/metrics/src/policy/tooling-file-size-ceiling.ts now that it fits under the ${DEFAULT_TOOLING_FILE_LINE_CEILING}-line default (${violation.detail})`;
-  }
-  if (violation.kind === "tooling-overhead-budget") {
-    return `shrink process tooling (packages/metrics, packages/history) or grow the language before adding more: ${violation.detail} (HIGH-GENIUS-REVIEW.md #1; target ratio 0.5)`;
-  }
-  if (violation.kind === "stale-tooling-overhead-ceiling") {
-    return `ratchet the tooling_overhead_ceiling fact in policy/invariants/tooling-file-size-ceiling.json down: ${violation.detail}`;
-  }
-  return undefined;
-}), "name": "tooling-file-size-ceiling" };
+export const toolingFileSizeCeilingExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot: string) => ((collectToolingFileSizeMeasurements(repoRoot)).map(((m) => ["tooling_file_lines", ["quote", m.path], m.actual, m.ceiling, m.isLegacy]))).concat([["tooling_overhead", measureNonTestSourceLines(repoRoot, OVERHEAD_TOOLING_ROOTS), measureNonTestSourceLines(repoRoot, OVERHEAD_LANGUAGE_ROOTS)]])), "name": "tooling-file-size-ceiling" };

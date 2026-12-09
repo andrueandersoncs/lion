@@ -386,6 +386,11 @@
 - ranks merge candidates by fewest prior attempts before commits behind, and drains batches until a ten-minute budget elapses (`merge-queue-fair-bounded-drain` is `supported`)
 - AGENTS.md now has three goals — keep Lion a small, correct, in-memory JSON Lisp with logic; prove what matters and test the rest with properties; delete more than you add — and `bun run policy` holds process tooling to a shrink-only ratio of the language and records which invariants ever fire (`bun run policy --budget`) (`agents-three-goals` is `supported`; `high-genius-review-linked` is `supported`; `policy-fire-ledger` is `supported`; `tooling-overhead-budget` is `supported`)
 - derives the LM Studio output budget and compaction threshold from the context window and confines workspace paths by their real paths (`lmstudio-harness-budgets-and-confinement` is `supported`)
+- research/probes/df-comprehensiveness-proof.json says what it accounts for through an accounted(kind, id) relation (`dogfooding-proof-declares-accounted` is `supported`)
+- research/universes/dogfooding.json derives the dogfooding scope from disk with repo/files and never reads research/probes/ (`dogfooding-universe-built-from-disk` is `supported`)
+- the research-comprehensiveness-proof policy evaluates each run's probe against research/universes/<run>.json and proves every independent item is accounted (`independent-universe-check-in-policy` is `supported`)
+- policy_hint facts in policy/invariants/ are the only source of policy hints; the 75 unreachable PolicyExtensionSpec.formatHint functions are deleted (`policy-hint-single-source` is `supported`)
+- property tests show a hand-picked universe missing an item makes the proof invalid (`universe-property-tests` is `supported`)
 
 ### Documentation
 
@@ -604,6 +609,8 @@
 - ranks merge candidates by fewest prior attempts before commits behind, and drains batches until a ten-minute budget elapses (`merge-queue-fair-bounded-drain-design`: `attempts-first-ordering-with-bounded-drain` over `unbounded-drain-all`, `persisted-rejection-counter`)
 - AGENTS.md now has three goals — keep Lion a small, correct, in-memory JSON Lisp with logic; prove what matters and test the rest with properties; delete more than you add — and `bun run policy` holds process tooling to a shrink-only ratio of the language and records which invariants ever fire (`bun run policy --budget`) (`high-genius-review-design`: `three-goals-with-measured-overhead` over `seventeen-goals`, `delete-enforcement-with-goals`, `standalone-overhead-invariant`)
 - derives the LM Studio output budget and compaction threshold from the context window and confines workspace paths by their real paths (`lmstudio-harness-budgets-and-confinement-design`: `window-derived-budgets-and-realpath-confinement` over `disable-reasoning`, `lexical-private-prefix-special-case`)
+- Have a separate agent, one that never saw the proof, build the scope universe, and only count the proof if it still holds against that universe. (`adversarial-proof-universes-design`: `independent-universe-file` over `self-defined-universe-only`, `second-agent-reviews-proof`)
+- formatPolicyHint returned the invariant's policy_hint whenever one existed, and every kind any formatHint handled had one (`pay-tooling-budget-by-deleting-dead-hints`: `policy-hint-single-source` over `raise-tooling-overhead-ceiling`, `delete-a-research-tool`)
 
 ### Rules
 

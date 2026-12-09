@@ -18,7 +18,7 @@
     },
     {
       "from": "./types.ts",
-      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+      "typeNames": ["PolicyExtensionSpec"]
     }
   ],
   "constants": [
@@ -61,7 +61,6 @@
           ["repoRoot"],
           ["collectSpecLambdaReturnAtoms", "repoRoot"]
         ],
-        "formatHint": "formatSpecLambdaReturnHint",
         "name": ["quote", "spec-lambda-return"]
       }
     }
@@ -171,21 +170,6 @@
           ]
         ],
         ["return", "atoms"]
-      ]
-    },
-    {
-      "name": "formatSpecLambdaReturnHint",
-      "export": false,
-      "params": [["violation", "PolicyViolationHintInput"]],
-      "returns": "string | undefined",
-      "runtimeOnly": true,
-      "body": [
-        "cond",
-        [
-          ["=", [".", "violation", "kind"], ["quote", "spec-lambda-if-missing-return"]],
-          ["template", ["quote", "replace bare [\"if\", cond, a, b] inside lambda in "], [".", "violation", "subject"], ["quote", " with [\"cond\", ...] or explicit [\"return\", ...]"]]
-        ],
-        ["else", ["undefined"]]
       ]
     }
   ],

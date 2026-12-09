@@ -13,7 +13,7 @@ import { SPECIAL_FORM_NAMES } from "@lionlang/core/schemas/evaluation";
 import { createSourceFile, forEachChild, isCallExpression, isCaseClause, isIdentifier, isObjectLiteralExpression, isPropertyAccessExpression, isPropertyAssignment, isStringLiteral, isVariableDeclaration, type Node, type ObjectLiteralExpression, ScriptKind, ScriptTarget } from "typescript";
 import { isDanglingDefsRef, isSchemaSurfaceMissing, isUndeclaredHandlerArg } from "../grammar-mcp-exhaustiveness-kernel.ts";
 import { propNameText } from "../policy-ast-helpers.ts";
-import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
+import type { PolicyExtensionSpec } from "./types.ts";
 
 const PROGRAM_MODES: readonly ("full" | "mutation" | "query")[] = ["full", "query", "mutation"];
 
@@ -343,29 +343,4 @@ export const auditMcpExhaustivenessAtoms = (repoRoot: string): readonly unknown[
 export const collectGrammarMcpExhaustivenessAtoms = (repoRoot: string): readonly unknown[] =>
   [...(auditCoreGrammarAtoms(repoRoot)), ...(auditMcpExhaustivenessAtoms(repoRoot))];
 
-const formatGrammarMcpExhaustivenessHint = (violation: PolicyViolationHintInput): string | undefined => {
-  if (violation.kind === "grammar-dangling-schema-ref") {
-    return `define missing JSON Schema $defs entry ${violation.subject} in specs/json-schema.lion.json (mode: ${violation.detail})`;
-  }
-  if (violation.kind === "grammar-missing-special-form") {
-    return `add special form \`${violation.subject}\` to SPECIAL_FORM_DEFS in specs/json-schema.lion.json so JSON Schema stays exhaustive with SPECIAL_FORM_NAMES`;
-  }
-  if (violation.kind === "grammar-missing-form-option") {
-    return `derive form option \`${violation.subject}\` from FORM_OPTIONS in specs/json-schema.lion.json`;
-  }
-  if (violation.kind === "grammar-duplicated-purity-table") {
-    return `derive purity/linear-drop tables in ${violation.subject} from calm-kernel instead of duplicating operator lists`;
-  }
-  if (violation.kind === "mcp-undeclared-handler-tool") {
-    return `register dispatched MCP tool \`${violation.subject}\` in the active MCP tool definition schema`;
-  }
-  if (violation.kind === "mcp-undeclared-handler-arg") {
-    return `declare MCP handler argument \`${violation.subject}\` in inputSchema.properties so validateToolArguments does not reject it`;
-  }
-  if (violation.kind === "mcp-dual-registry-drift") {
-    return `sync drifted MCP tool schema property \`${violation.subject}\` across mcp-tools.json and specs/cli/mcp-protocol.lion.json`;
-  }
-  return undefined;
-};
-
-export const grammarMcpExhaustivenessExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot: string) => collectGrammarMcpExhaustivenessAtoms(repoRoot)), "formatHint": formatGrammarMcpExhaustivenessHint, "name": "grammar-mcp-exhaustiveness" };
+export const grammarMcpExhaustivenessExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot: string) => collectGrammarMcpExhaustivenessAtoms(repoRoot)), "name": "grammar-mcp-exhaustiveness" };

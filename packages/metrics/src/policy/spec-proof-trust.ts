@@ -8,7 +8,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { listSpecFilesRecursive } from "../spec-manifest.ts";
-import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
+import type { PolicyExtensionSpec } from "./types.ts";
 
 export interface VerifiedKernelTrustRecord {
   readonly certifiedHeaderCount: number;
@@ -88,20 +88,4 @@ export const collectSpecProofTrustAtoms = (repoRoot: string): readonly unknown[]
   return atoms;
 };
 
-export const formatSpecProofTrustHint = (violation: PolicyViolationHintInput): string | undefined => {
-  if (violation.kind === "spec-proof-trust-runtime-only") {
-    return `remove runtimeOnly: true escape hatches from verified-kernel spec \`${violation.subject}\` (${violation.detail})`;
-  }
-  if (violation.kind === "spec-proof-trust-unverified-header") {
-    return `run \`bun run extract --spec ${violation.subject}\` so every theorem carries (proved: true, proof/valid?: true) in its generated target (${violation.detail})`;
-  }
-  if (violation.kind === "spec-proof-trust-missing-theorems") {
-    return `add at least one kernel-checked theorem with concrete witness coverage to verified-kernel spec \`${violation.subject}\``;
-  }
-  if (violation.kind === "spec-proof-trust-wire-roundtrip") {
-    return "add a verified wire record round-trip theorem to `specs/wire-kernel.lion.json` and run `bun run extract --changed`";
-  }
-  return undefined;
-};
-
-export const specProofTrustExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectSpecProofTrustAtoms(repoRoot)), "formatHint": formatSpecProofTrustHint, "name": "spec-proof-trust" };
+export const specProofTrustExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectSpecProofTrustAtoms(repoRoot)), "name": "spec-proof-trust" };

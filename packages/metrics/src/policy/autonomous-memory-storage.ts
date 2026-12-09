@@ -7,7 +7,7 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
+import type { PolicyExtensionSpec } from "./types.ts";
 import { readOpsAppSourceBundle } from "../ops-app-loader.ts";
 
 export interface AutonomousMemoryStorageFinding {
@@ -15,7 +15,7 @@ export interface AutonomousMemoryStorageFinding {
   readonly subject: string;
 }
 
-export const autonomousMemoryStorageExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot: string) => (collectAutonomousMemoryStorageFindings(repoRoot)).map(((rec) => ["autonomous_memory_storage_violation", ["quote", rec.subject], ["quote", rec.detail]]))), "formatHint": ((violation: PolicyViolationHintInput) => violation.kind === "autonomous-memory-storage-violation" ? `restore automatic host memory storage and background reconciliation in ${violation.subject} (${violation.detail}); see policy/friction/autonomous-memory-storage.json` : undefined), "name": "autonomous-memory-storage" };
+export const autonomousMemoryStorageExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot: string) => (collectAutonomousMemoryStorageFindings(repoRoot)).map(((rec) => ["autonomous_memory_storage_violation", ["quote", rec.subject], ["quote", rec.detail]]))), "name": "autonomous-memory-storage" };
 
 /** Verifies worker-memory-loop.ts never parks host-attested worker/contrastive/eval memories in pending allowAutoApply=false proposals, ops-server.ts runs reconcileOpsAutonomousMemoriesOnStore on the active Conductor tick, and ops/app.lion.json surfaces Autonomous Trace Memory. */
 export const collectAutonomousMemoryStorageFindings = (repoRoot: string): readonly AutonomousMemoryStorageFinding[] => {

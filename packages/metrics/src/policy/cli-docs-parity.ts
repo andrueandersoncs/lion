@@ -8,7 +8,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { extractRegisteredCliSubcommands } from "../command-surface.ts";
-import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
+import type { PolicyExtensionSpec } from "./types.ts";
 
 export { extractRegisteredCliSubcommands } from "../command-surface.ts";
 
@@ -33,8 +33,4 @@ export const collectCliDocsParityAtoms = (repoRoot: string): readonly unknown[] 
   return audits.map(((a) => ["cli_subcommand_doc", ["quote", a.name], a.documented]));
 };
 
-const formatCliDocsParityHint = (violation: PolicyViolationHintInput): string | undefined => {
-  return violation.kind === "cli-subcommand-undocumented" ? `document \`lion ${violation.subject}\` in docs-model/pages/reference/cli.json and run \`bun run docs\` (${violation.detail})` : undefined;
-};
-
-export const cliDocsParityExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectCliDocsParityAtoms(repoRoot)), "formatHint": formatCliDocsParityHint, "name": "cli-docs-parity" };
+export const cliDocsParityExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectCliDocsParityAtoms(repoRoot)), "name": "cli-docs-parity" };

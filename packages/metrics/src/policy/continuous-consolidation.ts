@@ -7,7 +7,7 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
+import type { PolicyExtensionSpec } from "./types.ts";
 import { readOpsAppSourceBundle } from "../ops-app-loader.ts";
 
 export const MIN_CAPABILITY_MANIFEST_FLOOR: number = 29;
@@ -67,4 +67,4 @@ export const collectContinuousConsolidationAtoms = (repoRoot: string): readonly 
   return atoms;
 };
 
-export const CONTINUOUS_CONSOLIDATION_EXTENSION: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectContinuousConsolidationAtoms(repoRoot)), "formatHint": ((violation: PolicyViolationHintInput) => violation.kind === "continuous-consolidation" ? `Restore continuous zero-loss consolidation invariants in ${violation.subject} (${violation.detail}).` : undefined), "name": "continuous-consolidation" };
+export const CONTINUOUS_CONSOLIDATION_EXTENSION: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectContinuousConsolidationAtoms(repoRoot)), "name": "continuous-consolidation" };

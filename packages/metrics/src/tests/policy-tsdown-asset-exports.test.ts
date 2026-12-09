@@ -5,9 +5,8 @@ import { load } from "../lion.ts";
 import {
   auditPackageTsdownAssetExports,
   collectTsdownAssetExportsAtoms,
-  tsdownAssetExportsExtension,
 } from "../policy/tsdown-asset-exports.ts";
-import { evaluateRepoPolicy } from "../policy.ts";
+import { evaluateRepoPolicy, formatPolicyHint } from "../policy.ts";
 import { CORE, REPOSITORY } from "../sources.ts";
 import {
   isNonTsAssetSubpath,
@@ -112,9 +111,7 @@ describe("tsdown-asset-exports modular policy invariant", () => {
         expect(hit).toBeDefined();
         if (hit !== undefined) {
           expect(hit.detail).toContain(subpath);
-          expect(tsdownAssetExportsExtension.formatHint?.(hit)).toContain(
-            "customExports"
-          );
+          expect(formatPolicyHint(hit)).toContain("customExports");
         }
 
         const liveAtoms = collectTsdownAssetExportsAtoms(REPOSITORY);

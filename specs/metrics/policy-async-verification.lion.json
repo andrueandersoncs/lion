@@ -44,18 +44,6 @@
       "type": "PolicyExtensionSpec",
       "value": {
         "collectAtoms": ["lambda", ["repoRoot"], ["collectAsyncVerificationAtoms", "repoRoot"]],
-        "formatHint": [
-          "lambda",
-          [["violation", "PolicyViolationHintInput"]],
-          [
-            "cond",
-            [
-              ["=", [".", "violation", "kind"], ["quote", "async-verification"]],
-              ["template", ["quote", "Keep git hooks permanently removed and preserve Mission Control Asynchronous Continuous Verification in "], [".", "violation", "subject"], ["quote", " ("], [".", "violation", "detail"], ["quote", ")."]]
-            ],
-            ["else", ["undefined"]]
-          ]
-        ],
         "name": ["quote", "async-verification"]
       }
     }
@@ -136,7 +124,7 @@
     },
     {
       "from": "./types.ts",
-      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+      "typeNames": ["PolicyExtensionSpec"]
     }
   ],
   "module": "policy-async-verification",

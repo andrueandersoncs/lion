@@ -8,7 +8,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { extractPkgNameFromTestTask, isCustomPkgTestTask, isDistExportTarget, missingBuildDepsForTestTask } from "../turbo-test-deps-kernel.ts";
-import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
+import type { PolicyExtensionSpec } from "./types.ts";
 
 export interface WorkspacePkgDepInfo {
   readonly hasDistExports: boolean;
@@ -156,7 +156,4 @@ export const collectTurboTestDepsAtoms = (repoRoot: string): readonly unknown[] 
   return atoms;
 };
 
-export const formatTurboTestDepsHint = (violation: PolicyViolationHintInput): string | undefined =>
-  violation.kind === "turbo-test-missing-dep-build" ? `add missing \`<dep>#build\` (or \`^build\`) to \`${violation.subject}\` dependsOn in \`turbo.json\` so parallel \`turbo test\` never races with \`tsdown\` clean/rebuild (${violation.detail})` : undefined;
-
-export const turboTestDepsExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectTurboTestDepsAtoms(repoRoot)), "formatHint": formatTurboTestDepsHint, "name": "turbo-test-deps" };
+export const turboTestDepsExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectTurboTestDepsAtoms(repoRoot)), "name": "turbo-test-deps" };

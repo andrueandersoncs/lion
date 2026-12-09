@@ -7,7 +7,7 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
+import type { PolicyExtensionSpec } from "./types.ts";
 
 export interface TurboTaskConfigShape {
   readonly cache?: boolean;
@@ -89,17 +89,4 @@ export const collectTurboDocsCacheAtoms = (repoRoot: string): readonly unknown[]
   return atoms;
 };
 
-export const formatTurboDocsCacheHint = (violation: PolicyViolationHintInput): string | undefined => {
-  if (violation.kind === "turbo-docs-cache-missing-input") {
-    return `add \`../../docs-model/**\` and \`../../history/releases/**\` to \`${violation.subject}\` inputs in \`turbo.json\` (or set \`"cache": false\`) so cached builds never restore stale docs`;
-  }
-  if (violation.kind === "turbo-artifact-cache-missing-input") {
-    return `add \`../../packages/examples/**\`, \`../../policy/invariants/**\`, \`../../policy/spec-targets.json\`, \`../../research/**\`, and \`../../specs/**\` to \`${violation.subject}\` inputs in \`turbo.json\` (or set \`"cache": false\`) so shared worktree caches never replay stale docs/artifacts/`;
-  }
-  if (violation.kind === "turbo-artifact-cache-missing-output") {
-    return `add \`../../docs/playground.html\`, \`../../docs/research.html\`, \`../../docs/view.html\`, and \`../../packages/examples/capability-atlas.json\` to \`${violation.subject}\` outputs in \`turbo.json\` (or set \`"cache": false\`) so Turbo cache hits restore every generated artifact file`;
-  }
-  return undefined;
-};
-
-export const turboDocsCacheExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectTurboDocsCacheAtoms(repoRoot)), "formatHint": formatTurboDocsCacheHint, "name": "turbo-docs-cache" };
+export const turboDocsCacheExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectTurboDocsCacheAtoms(repoRoot)), "name": "turbo-docs-cache" };

@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 743 questions have been decided, 474 records explain them, and of what the records assert, 2358 hold when Lion is run, 0 are broken, 934 are stated but not checked by running Lion, and 65 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 745 questions have been decided, 475 records explain them, and of what the records assert, 2363 hold when Lion is run, 0 are broken, 936 are stated but not checked by running Lion, and 65 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -749,6 +749,8 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-09 | [`merge-queue-fair-bounded-drain-design`](#merge-queue-fair-bounded-drain-design) | `attempts-first-ordering-with-bounded-drain` | [Merge queue drains fairly within a time budget](#merge-queue-fair-bounded-drain) |
 | 2026-12-09 | [`high-genius-review-design`](#high-genius-review-design) | `three-goals-with-measured-overhead` | [High genius review: shrink the process, grow the language](#high-genius-review) |
 | 2026-12-09 | [`lmstudio-harness-budgets-and-confinement-design`](#lmstudio-harness-budgets-and-confinement-design) | `window-derived-budgets-and-realpath-confinement` | [LM Studio budgets fit reasoning, and confinement compares real paths](#lmstudio-harness-budgets-and-confinement) |
+| 2026-12-09 | [`adversarial-proof-universes-design`](#adversarial-proof-universes-design) | `independent-universe-file` | [Adversarial proof universes: comprehensiveness proofs checked against an independently built universe](#adversarial-proof-universes) |
+| 2026-12-09 | [`pay-tooling-budget-by-deleting-dead-hints`](#pay-tooling-budget-by-deleting-dead-hints) | `policy-hint-single-source` | [Adversarial proof universes: comprehensiveness proofs checked against an independently built universe](#adversarial-proof-universes) |
 
 <a id="program-representation"></a>
 
@@ -19395,3 +19397,47 @@ Recorded 2026-12-09 in `history/notes/lmstudio-harness-budgets-and-confinement.j
 - Stated, not checked by running Lion: decided `lmstudio-harness-budgets-and-confinement-design`: `window-derived-budgets-and-realpath-confinement`. "derives the LM Studio output budget and compaction threshold from the context window and confines workspace paths by their real paths"
 - Holds when Lion is run: rule `lmstudio-harness-budgets-and-confinement-invariant` holds. "derives the LM Studio output budget and compaction threshold from the context window and confines workspace paths by their real paths"
 - Holds when Lion is run: `lmstudio-harness-budgets-and-confinement` is `supported`. "derives the LM Studio output budget and compaction threshold from the context window and confines workspace paths by their real paths"
+
+<a id="adversarial-proof-universes-design"></a>
+
+## adversarial-proof-universes-design
+
+Now: `independent-universe-file`.
+
+- 2026-12-09 `adversarial-proof-universes-design`: `independent-universe-file` over `self-defined-universe-only`, `second-agent-reviews-proof`: "Have a separate agent, one that never saw the proof, build the scope universe, and only count the proof if it still holds against that universe." (`adversarial-proof-universes.json`)
+
+<a id="adversarial-proof-universes"></a>
+
+### Adversarial proof universes: comprehensiveness proofs checked against an independently built universe
+
+Recorded 2026-12-09 in `history/notes/adversarial-proof-universes.json`.
+
+**Context.** HIGH-GENIUS-REVIEW #5: comprehensiveness proofs are checked only textually, and the universe they quantify over is written by the same agent that writes the partition, so a universe missing an item still yields proof/valid? = true. The review's fix: Have a separate agent, one that never saw the proof, build the scope universe, and only count the proof if it still holds against that universe.
+
+**Decision.** Split the universe from the proof: a universe file derived from disk (repo/files, repo/json) or written by an agent given only the question, and a policy check that the proof still holds against it.
+
+**Consequences.** A run's comprehensiveness proof counts only if research/universes/<run>.json, a Lion program built without the proof, evaluates to items the probe's accounted(kind, id) relation all covers, proved with proof/prove + proof/valid?. Runs framed from 20261209-200000 must ship one; older runs are checked when they have one. The probe itself is now evaluated, not grepped. Done when: the research-comprehensiveness-proof policy evaluates each run's probe against research/universes/<run>.json and proves every independent item is accounted; research/universes/dogfooding.json derives the dogfooding scope from disk with repo/files and never reads research/probes/; research/probes/df-comprehensiveness-proof.json says what it accounts for through an accounted(kind, id) relation; property tests show a hand-picked universe missing an item makes the proof invalid; policy_hint facts in policy/invariants/ are the only source of policy hints; the 75 unreachable PolicyExtensionSpec.formatHint functions are deleted. The universe check adds 111 non-test tooling lines; paying for it under tooling-overhead-budget, the change deletes 538, because formatPolicyHint returned the invariant's policy_hint whenever one existed, and every kind any formatHint handled had one (tooling/language ratio 1568‰ -> about 1558‰).
+
+**Alternatives considered.**
+
+- Keep the textual check (proof file contains proof/prove, proof/valid?, assuming). A proof over a universe its author chose passes it however much the universe leaves out.
+- Have a reviewer agent re-read each proof. The reviewer still sees the partition and inherits its blind spots; nothing is checked mechanically afterwards.
+- Give the universe file history's repositoryFunctions. @lionlang/history already imports @lionlang/metrics, so metrics importing history makes a cycle; the policy gives the universe only read-only repo/files and repo/json.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `adversarial-proof-universes-design`: `independent-universe-file`. "Have a separate agent, one that never saw the proof, build the scope universe, and only count the proof if it still holds against that universe."
+- Holds when Lion is run: `independent-universe-check-in-policy` is `supported`. "the research-comprehensiveness-proof policy evaluates each run's probe against research/universes/<run>.json and proves every independent item is accounted"
+- Holds when Lion is run: `dogfooding-universe-built-from-disk` is `supported`. "research/universes/dogfooding.json derives the dogfooding scope from disk with repo/files and never reads research/probes/"
+- Holds when Lion is run: `dogfooding-proof-declares-accounted` is `supported`. "research/probes/df-comprehensiveness-proof.json says what it accounts for through an accounted(kind, id) relation"
+- Holds when Lion is run: `universe-property-tests` is `supported`. "property tests show a hand-picked universe missing an item makes the proof invalid"
+- Stated, not checked by running Lion: decided `pay-tooling-budget-by-deleting-dead-hints`: `policy-hint-single-source`. "formatPolicyHint returned the invariant's policy_hint whenever one existed, and every kind any formatHint handled had one"
+- Holds when Lion is run: `policy-hint-single-source` is `supported`. "policy_hint facts in policy/invariants/ are the only source of policy hints; the 75 unreachable PolicyExtensionSpec.formatHint functions are deleted"
+
+<a id="pay-tooling-budget-by-deleting-dead-hints"></a>
+
+## pay-tooling-budget-by-deleting-dead-hints
+
+Now: `policy-hint-single-source`.
+
+- 2026-12-09 `pay-tooling-budget-by-deleting-dead-hints`: `policy-hint-single-source` over `raise-tooling-overhead-ceiling`, `delete-a-research-tool`: "formatPolicyHint returned the invariant's policy_hint whenever one existed, and every kind any formatHint handled had one" (`adversarial-proof-universes.json`)

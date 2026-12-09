@@ -22,7 +22,7 @@
     },
     {
       "from": "./types.ts",
-      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+      "typeNames": ["PolicyExtensionSpec"]
     }
   ],
   "reExports": [
@@ -49,7 +49,6 @@
           ["repoRoot"],
           ["collectLockfileWorkspaceVersionAtoms", "repoRoot"]
         ],
-        "formatHint": "formatLockfileWorkspaceVersionHint",
         "name": ["quote", "lockfile-workspace-version-sync"]
       }
     }
@@ -94,28 +93,6 @@
           ]
         ],
         ["return", "atoms"]
-      ]
-    },
-    {
-      "name": "formatLockfileWorkspaceVersionHint",
-      "export": true,
-      "params": [["violation", "PolicyViolationHintInput"]],
-      "returns": "string | undefined",
-      "runtimeOnly": true,
-      "body": [
-        "cond",
-        [
-          ["value/equals?", [".", "violation", "kind"], ["quote", "lockfile-workspace-version-drift"]],
-          [
-            "template",
-            ["quote", "run `bun install --lockfile-only` so `bun.lock` matches `packages/*/package.json` for `"],
-            [".", "violation", "subject"],
-            ["quote", "` ("],
-            [".", "violation", "detail"],
-            ["quote", ") before packing or publishing"]
-          ]
-        ],
-        ["else", ["undefined"]]
       ]
     }
   ],

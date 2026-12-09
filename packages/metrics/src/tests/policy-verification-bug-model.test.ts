@@ -13,10 +13,9 @@ import { load } from "../lion.ts";
 import {
   auditStateMachineBugModel,
   collectVerificationBugModelAtoms,
-  formatVerificationBugModelHint,
   verificationBugModelExtension,
 } from "../policy/verification-bug-model.ts";
-import { evaluateRepoPolicy } from "../policy.ts";
+import { evaluateRepoPolicy, formatPolicyHint } from "../policy.ts";
 import { CORE, REPOSITORY } from "../sources.ts";
 import { emptyFacts, policyProgram } from "./policy-test-helpers.ts";
 
@@ -260,7 +259,7 @@ describe("verification-bug-model modular policy invariant", () => {
           ) {
             expect(hit).toBeDefined();
             expect(hit?.proofValid).toBe(true);
-            const hint = formatVerificationBugModelHint({
+            const hint = formatPolicyHint({
               detail: hit?.detail ?? "",
               kind: "state-machine-missing-bug-model",
               subject: expectedPath,

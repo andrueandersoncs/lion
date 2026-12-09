@@ -16,7 +16,6 @@ import { load } from "../lion.ts";
 import {
   collectDocsModelDeclarativeUiAtoms,
   DEFAULT_BLOG_BLOCK_KINDS,
-  docsModelDeclarativeUiExtension,
   extractAllowedBlogBlockKinds,
   findInvalidBlogBlocks,
   findRawHtmlDocBlocks,
@@ -123,7 +122,7 @@ describe("docs-model-declarative-ui policy extension", () => {
     },
     ({ seq }) => {
       expect(collectDocsModelDeclarativeUiAtoms(REPO_ROOT)).toEqual([]);
-      const pageHint = docsModelDeclarativeUiExtension.formatHint?.({
+      const pageHint = formatPolicyHint({
         detail: `doc_block seq ${seq} uses raw kind "html"`,
         kind: "docs-page-raw-html-block",
         subject: "docs-model/pages/overview.json",
@@ -131,7 +130,7 @@ describe("docs-model-declarative-ui policy extension", () => {
       expect(pageHint).toContain("docs-model/pages/overview.json");
       expect(pageHint).toContain("ui/prose");
 
-      const blogHtmlHint = docsModelDeclarativeUiExtension.formatHint?.({
+      const blogHtmlHint = formatPolicyHint({
         detail: `blog_post demo block[${seq}] uses retired raw kind "html"`,
         kind: "docs-blog-raw-html-block",
         subject: "docs-model/blog/demo.json",
@@ -139,7 +138,7 @@ describe("docs-model-declarative-ui policy extension", () => {
       expect(blogHtmlHint).toContain("docs-model/blog/demo.json");
       expect(blogHtmlHint).toContain("BlogBlock");
 
-      const blogUnknownHint = docsModelDeclarativeUiExtension.formatHint?.({
+      const blogUnknownHint = formatPolicyHint({
         detail: `blog_post demo block[${seq}] uses unknown kind "widget"`,
         kind: "docs-blog-unknown-block-kind",
         subject: "docs-model/blog/demo.json",

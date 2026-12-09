@@ -29,7 +29,7 @@
     },
     {
       "from": "./types.ts",
-      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+      "typeNames": ["PolicyExtensionSpec"]
     }
   ],
   "interfaces": {
@@ -70,7 +70,6 @@
           ["repoRoot"],
           ["collectExtractBootstrapSafetyAtoms", "repoRoot"]
         ],
-        "formatHint": "formatExtractBootstrapSafetyHint",
         "name": ["quote", "extract-bootstrap-safety"]
       }
     }
@@ -429,32 +428,6 @@
             ]
           ]
         ]
-      ]
-    },
-    {
-      "name": "formatExtractBootstrapSafetyHint",
-      "export": true,
-      "params": [["violation", "PolicyViolationHintInput"]],
-      "returns": "string | undefined",
-      "runtimeOnly": true,
-      "body": [
-        "cond",
-        [
-          [
-            "value/equals?",
-            [".", "violation", "kind"],
-            ["quote", "extract-cli-bootstrap-hazard"]
-          ],
-          [
-            "template",
-            ["quote", "remove static runtime import from "],
-            [".", "violation", "subject"],
-            ["quote", " ("],
-            [".", "violation", "detail"],
-            ["quote", ") and load Stage-1/spec-generated modules dynamically inside extract.ts so Stage-0 bootstrap recovery always boots"]
-          ]
-        ],
-        ["else", ["undefined"]]
       ]
     }
   ],

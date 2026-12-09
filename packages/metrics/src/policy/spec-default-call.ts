@@ -8,7 +8,7 @@
 import { readFileSync } from "node:fs";
 import { relative } from "node:path";
 import { listSpecFilesRecursive } from "../spec-manifest.ts";
-import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
+import type { PolicyExtensionSpec } from "./types.ts";
 
 export interface SpecDefaultCallFinding {
   readonly at: string;
@@ -160,4 +160,4 @@ export const collectSpecStringifiedDefaultCalls = (repoRoot: string): readonly S
   return records;
 };
 
-export const specDefaultCallExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot: string) => (collectSpecStringifiedDefaultCalls(repoRoot)).map(((rec) => ["spec_default_call_string", ["quote", rec.specRef], ["quote", rec.detail]]))), "formatHint": ((violation: PolicyViolationHintInput) => violation.kind === "spec-stringified-default-call" ? `replace bare stringified call default in ${violation.subject} (${violation.detail}) with a Lion call array like ["fn"] (or ["quote", "..."] if a literal string was truly intended)` : undefined), "name": "spec-default-call" };
+export const specDefaultCallExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot: string) => (collectSpecStringifiedDefaultCalls(repoRoot)).map(((rec) => ["spec_default_call_string", ["quote", rec.specRef], ["quote", rec.detail]]))), "name": "spec-default-call" };

@@ -7,7 +7,7 @@
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
-import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
+import type { PolicyExtensionSpec } from "./types.ts";
 
 export const SITE_NAV_PAGES: readonly string[] = ["docs/index.html", "docs/docs.html", "docs/updates.html", "docs/playground.html", "docs/research.html", "docs/improvement.html", "docs/changelog.html", "docs/blog.html"];
 
@@ -96,4 +96,4 @@ export const collectSiteNavHygieneAtoms = (repoRoot: string): readonly unknown[]
   return atoms;
 };
 
-export const SITE_NAV_HYGIENE_EXTENSION: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectSiteNavHygieneAtoms(repoRoot)), "formatHint": ((violation: PolicyViolationHintInput) => violation.kind === "site-nav-hygiene-problem" ? `Keep ${violation.subject} top nav <= ${MAX_TOP_NAV_LINKS} page-changing links with updates.html (${violation.detail}).` : undefined), "name": "site-nav-hygiene" };
+export const SITE_NAV_HYGIENE_EXTENSION: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectSiteNavHygieneAtoms(repoRoot)), "name": "site-nav-hygiene" };

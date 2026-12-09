@@ -19,7 +19,7 @@
     },
     {
       "from": "./types.ts",
-      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+      "typeNames": ["PolicyExtensionSpec"]
     }
   ],
   "interfaces": {
@@ -136,7 +136,6 @@
       "runtimeOnly": true,
       "value": {
         "collectAtoms": ["lambda", ["repoRoot"], ["collectResearchCoreParityAtoms", "repoRoot"]],
-        "formatHint": "formatResearchCoreParityHint",
         "name": ["quote", "research-core-parity"]
       }
     }
@@ -391,29 +390,6 @@
         ["collectTypographicParityAtoms", "repoRoot", "atoms"],
         ["collectStandaloneSkillAtoms", "repoRoot", "atoms"],
         ["return", "atoms"]
-      ]
-    },
-    {
-      "name": "formatResearchCoreParityHint",
-      "export": true,
-      "params": [["violation", "PolicyViolationHintInput"]],
-      "returns": "string | undefined",
-      "runtimeOnly": true,
-      "body": [
-        "cond",
-        [
-          ["=", [".", "violation", "kind"], ["quote", "research-core-relation-drift"]],
-          ["template", ["quote", "sync relation `"], [".", "violation", "subject"], ["quote", "` in `"], "REPO_CORE_REL", ["quote", "` with `"], "SKILL_CORE_REL", ["quote", "` ("], [".", "violation", "detail"], ["quote", ")"]]
-        ],
-        [
-          ["=", [".", "violation", "kind"], ["quote", "typographic-normalizer-drift"]],
-          ["template", ["quote", "sync typographic quote/dash/ellipsis normalizer in `"], [".", "violation", "subject"], ["quote", "` with `@lionlang/core/modules/string` ("], [".", "violation", "detail"], ["quote", ")"]]
-        ],
-        [
-          ["=", [".", "violation", "kind"], ["quote", "skill-standalone-import"]],
-          ["template", ["quote", "remove workspace (`@lionlang/*`) or sibling skill import from `"], [".", "violation", "subject"], ["quote", "` ("], [".", "violation", "detail"], ["quote", ")"]]
-        ],
-        ["else", ["undefined"]]
       ]
     }
   ],

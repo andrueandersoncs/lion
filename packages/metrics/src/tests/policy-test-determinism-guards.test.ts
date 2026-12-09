@@ -10,9 +10,8 @@ import {
   auditTestDeterminismSource,
   collectTestDeterminismGuardsAtoms,
   MIN_STANDALONE_TEST_SLEEP_MS,
-  testDeterminismGuardsExtension,
 } from "../policy/test-determinism-guards.ts";
-import { evaluateRepoPolicy } from "../policy.ts";
+import { evaluateRepoPolicy, formatPolicyHint } from "../policy.ts";
 import { CORE, REPOSITORY } from "../sources.ts";
 import { emptyFacts, policyProgram } from "./policy-test-helpers.ts";
 
@@ -107,7 +106,7 @@ describe("test-determinism-guards modular policy invariant", () => {
         expect(sleepViolation?.proofValid).toBe(true);
 
         expect(
-          testDeterminismGuardsExtension.formatHint?.({
+          formatPolicyHint({
             detail: "line 10",
             kind: "invalid-prop-numruns",
             subject: file,
