@@ -1,6 +1,6 @@
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { renderUiToHtml } from "@lionlang/ui/ssr";
 import { Effect, Schema } from "effect";
@@ -17,6 +17,8 @@ import {
   clampHttpByteRangeEnd,
   clampHttpByteRangeStart,
   isQaMediaFilenameAllowed,
+  isSafeQaStaticRelPath,
+  resolveQaStaticContentType,
 } from "../qa-video-kernel.ts";
 import { openSharedQueueSession } from "../queue-cli.ts";
 import {
@@ -53,6 +55,26 @@ describe("ui/media, QA video capture, and loop-free post-landing closure", () =>
       expect(isQaMediaFilenameAllowed(`../${safeName}`)).toBe(false);
       expect(isQaMediaFilenameAllowed(`dir/${safeName}`)).toBe(false);
       expect(isQaMediaFilenameAllowed(`qa-${slug}.html`)).toBe(false);
+
+      expect(isSafeQaStaticRelPath(`artifacts/${slug}.html`)).toBe(true);
+      expect(isSafeQaStaticRelPath(`../${slug}.js`)).toBe(false);
+      expect(isSafeQaStaticRelPath(`/${slug}.js`)).toBe(false);
+      expect(isSafeQaStaticRelPath(`.${slug}`)).toBe(false);
+      expect(isSafeQaStaticRelPath(`dir/.${slug}`)).toBe(false);
+      expect(isSafeQaStaticRelPath(`dir\\${slug}.js`)).toBe(false);
+      expect(isSafeQaStaticRelPath(`dir//${slug}.js`)).toBe(false);
+      expect(resolveQaStaticContentType(`${slug}.html`)).toBe(
+        "text/html; charset=utf-8"
+      );
+      expect(resolveQaStaticContentType(`${slug}.js`)).toBe(
+        "application/javascript; charset=utf-8"
+      );
+      expect(resolveQaStaticContentType(`${slug}.css`)).toBe(
+        "text/css; charset=utf-8"
+      );
+      expect(resolveQaStaticContentType(`${slug}.bin`)).toBe(
+        "application/octet-stream"
+      );
 
       const s = clampHttpByteRangeStart(start, total);
       const e = clampHttpByteRangeEnd(start, end, total);
@@ -258,6 +280,63 @@ describe("ui/media, QA video capture, and loop-free post-landing closure", () =>
           } finally {
             handle.close();
           }
+        } finally {
+          rmSync(tmp, { force: true, recursive: true });
+        }
+      }),
+    { arbitrary: { runs: 1 } }
+  );
+
+  it.effect.prop(
+    "captureQaVideoForTask serves local file:// ES module pages over loopback HTTP and passes cleanly on docs/index.html",
+    { slug: slugArb },
+    ({ slug }) =>
+      Effect.promise(async () => {
+        const tmp = mkdtempSync(join(tmpdir(), `lion-qaesm-${slug}-`));
+        const storePath = join(tmp, "lion-project.sqlite");
+        const modPage = join(tmp, "module.html");
+        const modScript = join(tmp, "mod.js");
+        writeFileSync(
+          modScript,
+          `document.documentElement.dataset.loaded = ${JSON.stringify(slug)};\n`,
+          "utf8"
+        );
+        writeFileSync(
+          modPage,
+          `<!doctype html><html><head><script type="module" src="./mod.js"></script></head><body><main><h1>Module QA ${slug}</h1></main></body></html>`,
+          "utf8"
+        );
+        try {
+          const esmRes = await captureQaVideoForTask(undefined, {
+            commitSha: "aabbccdd",
+            epoch: 1,
+            repoRoot: tmp,
+            storePath,
+            surface: "docs",
+            targetUrl: `file://${modPage}`,
+            taskId: `esm-${slug}`,
+          });
+          expect(esmRes.consoleErrors).toEqual([]);
+          expect(esmRes.pageErrors).toEqual([]);
+          expect(esmRes.oracleViolations).toBe(0);
+          expect(esmRes.passed).toBe(true);
+
+          const repoRoot = resolve(import.meta.dirname, "../../../..");
+          const docsIndexRes = await captureQaVideoForTask(undefined, {
+            commitSha: "1386e63b",
+            epoch: 1,
+            repoRoot,
+            storePath,
+            surface: "docs",
+            targetUrl: `file://${join(repoRoot, "docs", "index.html")}`,
+            taskId: `docs-index-${slug}`,
+          });
+          expect(docsIndexRes.consoleErrors).toEqual([]);
+          expect(docsIndexRes.pageErrors).toEqual([]);
+          expect(docsIndexRes.oracleViolations).toBe(0);
+          expect(docsIndexRes.passed).toBe(true);
+          expect(docsIndexRes.videoFile).toBeTruthy();
+          expect(docsIndexRes.posterFile).toBeTruthy();
         } finally {
           rmSync(tmp, { force: true, recursive: true });
         }

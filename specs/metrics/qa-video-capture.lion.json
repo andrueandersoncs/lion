@@ -712,9 +712,59 @@
           "PlaywrightBrowserLike | undefined"
         ],
         [
+          "let-decl",
+          "localServer",
+          "LocalFileQaServer | undefined"
+        ],
+        [
+          "let",
+          "navUrl",
+          "targetUrl"
+        ],
+        [
           "try",
           [
             "block",
+            [
+              "if",
+              [
+                ".call",
+                "targetUrl",
+                "startsWith",
+                [
+                  "quote",
+                  "file://"
+                ]
+              ],
+              [
+                "block",
+                [
+                  "set!",
+                  "localServer",
+                  [
+                    "ts/await",
+                    [
+                      "startLocalFileQaServer",
+                      [
+                        ".",
+                        "options",
+                        "repoRoot"
+                      ],
+                      "targetUrl"
+                    ]
+                  ]
+                ],
+                [
+                  "set!",
+                  "navUrl",
+                  [
+                    ".",
+                    "localServer",
+                    "url"
+                  ]
+                ]
+              ]
+            ],
             [
               "define",
               "pw",
@@ -995,7 +1045,7 @@
                   ".call",
                   "page",
                   "goto",
-                  "targetUrl",
+                  "navUrl",
                   {
                     "timeout": 20000,
                     "waitUntil": [
@@ -1028,7 +1078,7 @@
                 "and",
                 [
                   ".call",
-                  "targetUrl",
+                  "navUrl",
                   "startsWith",
                   [
                     "quote",
@@ -1545,6 +1595,43 @@
                     ]
                   ],
                   "_closeErr",
+                  [
+                    "block",
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "not",
+                [
+                  "=",
+                  "localServer",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
+              [
+                "block",
+                [
+                  "try",
+                  [
+                    "block",
+                    [
+                      "ts/await",
+                      [
+                        ".call",
+                        "localServer",
+                        "close"
+                      ]
+                    ]
+                  ],
+                  "_srvCloseErr",
                   [
                     "block",
                     [
@@ -2102,6 +2189,610 @@
       "returns": "Promise<QaVideoCaptureResult>",
       "runtimeOnly": true,
       "async": true
+    },
+    {
+      "name": "startLocalFileQaServer",
+      "export": false,
+      "async": true,
+      "runtimeOnly": true,
+      "doc": "Starts an ephemeral loopback 127.0.0.1 HTTP server for a local file:// QA target so ES module scripts load without file:// CORS errors.",
+      "params": [
+        [
+          "repoRoot",
+          "string"
+        ],
+        [
+          "fileUrl",
+          "string"
+        ]
+      ],
+      "returns": "Promise<LocalFileQaServer>",
+      "body": [
+        "begin",
+        [
+          "define",
+          "parsed",
+          [
+            "new",
+            "URL",
+            "fileUrl"
+          ]
+        ],
+        [
+          "define",
+          "absFile",
+          [
+            "resolve",
+            [
+              "fileURLToPath",
+              "parsed"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "docsRoot",
+          [
+            "resolve",
+            "repoRoot",
+            [
+              "quote",
+              "docs"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "inDocs",
+          [
+            ".call",
+            "absFile",
+            "startsWith",
+            [
+              "template",
+              "docsRoot",
+              "sep"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "rootDir",
+          [
+            "if",
+            "inDocs",
+            "docsRoot",
+            [
+              "dirname",
+              "absFile"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "entryRel",
+          [
+            "if",
+            "inDocs",
+            [
+              ".call",
+              [
+                "relative",
+                "docsRoot",
+                "absFile"
+              ],
+              "replaceAll",
+              [
+                "quote",
+                "\\"
+              ],
+              [
+                "quote",
+                "/"
+              ]
+            ],
+            [
+              "basename",
+              "absFile"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "server",
+          [
+            "createServer",
+            [
+              "lambda",
+              [
+                [
+                  "req",
+                  "IncomingMessage"
+                ],
+                [
+                  "res",
+                  "ServerResponse"
+                ]
+              ],
+              [
+                "begin",
+                [
+                  "define",
+                  "rawUrl",
+                  [
+                    "??",
+                    [
+                      ".",
+                      "req",
+                      "url"
+                    ],
+                    [
+                      "quote",
+                      "/"
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "rawPath",
+                  [
+                    "??",
+                    [
+                      "index",
+                      [
+                        ".call",
+                        "rawUrl",
+                        "split",
+                        [
+                          "quote",
+                          "?"
+                        ]
+                      ],
+                      0
+                    ],
+                    [
+                      "quote",
+                      "/"
+                    ]
+                  ]
+                ],
+                [
+                  "let",
+                  "decoded",
+                  [
+                    "quote",
+                    ""
+                  ]
+                ],
+                [
+                  "try",
+                  [
+                    "block",
+                    [
+                      "set!",
+                      "decoded",
+                      [
+                        "ts/call",
+                        [
+                          "global",
+                          "decodeURIComponent"
+                        ],
+                        "rawPath"
+                      ]
+                    ]
+                  ],
+                  "_decErr",
+                  [
+                    "block",
+                    [
+                      ".call",
+                      "res",
+                      "writeHead",
+                      400
+                    ],
+                    [
+                      ".call",
+                      "res",
+                      "end",
+                      [
+                        "quote",
+                        "Bad request"
+                      ]
+                    ],
+                    [
+                      "return"
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "stripped",
+                  [
+                    "if",
+                    [
+                      ".call",
+                      "decoded",
+                      "startsWith",
+                      [
+                        "quote",
+                        "/"
+                      ]
+                    ],
+                    [
+                      ".call",
+                      "decoded",
+                      "slice",
+                      1
+                    ],
+                    "decoded"
+                  ]
+                ],
+                [
+                  "define",
+                  "rel",
+                  [
+                    "if",
+                    [
+                      "=",
+                      [
+                        ".",
+                        "stripped",
+                        "length"
+                      ],
+                      0
+                    ],
+                    "entryRel",
+                    "stripped"
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "not",
+                    [
+                      "isSafeQaStaticRelPath",
+                      "rel"
+                    ]
+                  ],
+                  [
+                    "block",
+                    [
+                      ".call",
+                      "res",
+                      "writeHead",
+                      403
+                    ],
+                    [
+                      ".call",
+                      "res",
+                      "end",
+                      [
+                        "quote",
+                        "Forbidden"
+                      ]
+                    ],
+                    [
+                      "return"
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "full",
+                  [
+                    "resolve",
+                    "rootDir",
+                    "rel"
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "not",
+                    [
+                      "or",
+                      [
+                        "=",
+                        "full",
+                        "rootDir"
+                      ],
+                      [
+                        ".call",
+                        "full",
+                        "startsWith",
+                        [
+                          "template",
+                          "rootDir",
+                          "sep"
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "block",
+                    [
+                      ".call",
+                      "res",
+                      "writeHead",
+                      403
+                    ],
+                    [
+                      ".call",
+                      "res",
+                      "end",
+                      [
+                        "quote",
+                        "Forbidden"
+                      ]
+                    ],
+                    [
+                      "return"
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "or",
+                    [
+                      "not",
+                      [
+                        "existsSync",
+                        "full"
+                      ]
+                    ],
+                    [
+                      "not",
+                      [
+                        ".call",
+                        [
+                          "statSync",
+                          "full"
+                        ],
+                        "isFile"
+                      ]
+                    ]
+                  ],
+                  [
+                    "block",
+                    [
+                      ".call",
+                      "res",
+                      "writeHead",
+                      404
+                    ],
+                    [
+                      ".call",
+                      "res",
+                      "end",
+                      [
+                        "quote",
+                        "Not found"
+                      ]
+                    ],
+                    [
+                      "return"
+                    ]
+                  ]
+                ],
+                [
+                  ".call",
+                  "res",
+                  "writeHead",
+                  200,
+                  {
+                    "Cache-Control": [
+                      "quote",
+                      "no-store"
+                    ],
+                    "Content-Type": [
+                      "resolveQaStaticContentType",
+                      "full"
+                    ]
+                  }
+                ],
+                [
+                  ".call",
+                  "res",
+                  "end",
+                  [
+                    "readFileSync",
+                    "full"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "ts/await",
+          [
+            "new",
+            "Promise<void>",
+            [
+              "lambda",
+              [
+                "resolveListen",
+                "rejectListen"
+              ],
+              [
+                "begin",
+                [
+                  ".call",
+                  "server",
+                  "once",
+                  [
+                    "quote",
+                    "error"
+                  ],
+                  "rejectListen"
+                ],
+                [
+                  ".call",
+                  "server",
+                  "listen",
+                  0,
+                  [
+                    "quote",
+                    "127.0.0.1"
+                  ],
+                  [
+                    "lambda",
+                    [],
+                    [
+                      "resolveListen"
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "addr",
+          [
+            ".call",
+            "server",
+            "address"
+          ]
+        ],
+        [
+          "define",
+          "port",
+          [
+            "if",
+            [
+              "and",
+              [
+                "not",
+                [
+                  "=",
+                  "addr",
+                  [
+                    "null"
+                  ]
+                ]
+              ],
+              [
+                "=",
+                [
+                  "typeof",
+                  "addr"
+                ],
+                [
+                  "quote",
+                  "object"
+                ]
+              ]
+            ],
+            [
+              ".",
+              "addr",
+              "port"
+            ],
+            0
+          ]
+        ],
+        [
+          "define",
+          "encodedEntry",
+          [
+            ".call",
+            [
+              ".call",
+              [
+                ".call",
+                "entryRel",
+                "split",
+                [
+                  "quote",
+                  "/"
+                ]
+              ],
+              "map",
+              [
+                "lambda",
+                [
+                  "seg"
+                ],
+                [
+                  "ts/call",
+                  [
+                    "global",
+                    "encodeURIComponent"
+                  ],
+                  "seg"
+                ]
+              ]
+            ],
+            "join",
+            [
+              "quote",
+              "/"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "url",
+          [
+            "template",
+            [
+              "quote",
+              "http://127.0.0.1:"
+            ],
+            "port",
+            [
+              "quote",
+              "/"
+            ],
+            "encodedEntry",
+            [
+              ".",
+              "parsed",
+              "search"
+            ],
+            [
+              ".",
+              "parsed",
+              "hash"
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "close": [
+              "lambda",
+              [],
+              [
+                "new",
+                "Promise<void>",
+                [
+                  "lambda",
+                  [
+                    "resolveClose"
+                  ],
+                  [
+                    ".call",
+                    "server",
+                    "close",
+                    [
+                      "lambda",
+                      [],
+                      [
+                        "resolveClose"
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            "url": "url"
+          }
+        ]
+      ]
     }
   ],
   "module": "metrics-qa-video-capture",
@@ -2116,6 +2807,7 @@
         "existsSync",
         "mkdirSync",
         "readdirSync",
+        "readFileSync",
         "rmSync",
         "statSync"
       ]
@@ -2123,8 +2815,12 @@
     {
       "from": "node:path",
       "names": [
+        "basename",
         "dirname",
-        "join"
+        "join",
+        "relative",
+        "resolve",
+        "sep"
       ]
     },
     {
@@ -2155,8 +2851,10 @@
       "from": "./qa-video-kernel.ts",
       "names": [
         "isQaMediaFilenameAllowed",
+        "isSafeQaStaticRelPath",
         "QA_VIDEO_HEIGHT",
-        "QA_VIDEO_WIDTH"
+        "QA_VIDEO_WIDTH",
+        "resolveQaStaticContentType"
       ]
     },
     {
@@ -2172,6 +2870,22 @@
       "names": [
         "sanitizeBranchSegment"
       ]
+    },
+    {
+      "from": "node:http",
+      "names": [
+        "createServer"
+      ],
+      "typeNames": [
+        "IncomingMessage",
+        "ServerResponse"
+      ]
+    },
+    {
+      "from": "node:url",
+      "names": [
+        "fileURLToPath"
+      ]
     }
   ],
   "interfaces": {
@@ -2180,6 +2894,7 @@
     "private:PlaywrightPageLike": "{\n  readonly close: () => Promise<void>;\n  readonly evaluate: <T>(fn: string | ((arg: unknown) => T)) => Promise<T>;\n  readonly goto: (url: string, opts?: Record<string, unknown>) => Promise<{ readonly status?: () => number } | null>;\n  readonly on: (event: string, cb: (arg: unknown) => void) => void;\n  readonly screenshot: (opts: { readonly fullPage?: boolean; readonly path: string }) => Promise<unknown>;\n  readonly video: () => { readonly path: () => Promise<string> } | null;\n  readonly waitForTimeout: (ms: number) => Promise<void>;\n}",
     "private:PlaywrightContextLike": "{\n  readonly close: () => Promise<void>;\n  readonly newPage: () => Promise<PlaywrightPageLike>;\n}",
     "private:PlaywrightBrowserLike": "{\n  readonly close: () => Promise<void>;\n  readonly newContext: (opts: Record<string, unknown>) => Promise<PlaywrightContextLike>;\n}",
-    "private:PlaywrightModuleLike": "{\n  readonly chromium: {\n    readonly launch: (opts: Record<string, unknown>) => Promise<PlaywrightBrowserLike>;\n  };\n}"
+    "private:PlaywrightModuleLike": "{\n  readonly chromium: {\n    readonly launch: (opts: Record<string, unknown>) => Promise<PlaywrightBrowserLike>;\n  };\n}",
+    "private:LocalFileQaServer": "{\n  readonly close: () => Promise<void>;\n  readonly url: string;\n}"
   }
 }
