@@ -23067,6 +23067,35 @@
         {
           "name": [
             "quote",
+            "metrics-agent-runner: resolveRunnerKind aliases claude to agy"
+          ],
+          "package": [
+            "quote",
+            "metrics"
+          ],
+          "file": [
+            "quote",
+            "packages/metrics/src/agent-runner.ts"
+          ],
+          "find": [
+            "quote",
+            "  if (raw === \"agy\") {\n    return \"agy\";\n  }"
+          ],
+          "replace": [
+            "quote",
+            "  if ((raw === \"agy\") || (raw === \"claude\")) {\n    return \"agy\";\n  }"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/unified-lion-agent-runner.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
             "metrics-spec-unresolved-constants: findUnresolvedSpecConstants skips unresolved constant check"
           ],
           "package": [
