@@ -1,0 +1,57 @@
+{
+  "alternatives": [
+    {
+      "option": "Unbounded drain-all",
+      "rejected": "Holds the shared merge lock for hours with a deep queue."
+    },
+    {
+      "option": "Persist a per-task rejection counter",
+      "rejected": "The task epoch already rises with every retry; a new relation adds schema for the same signal."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "ranks merge candidates by fewest prior attempts before commits behind, and drains batches until a ten-minute budget elapses",
+      "says": {
+        "area": "metrics",
+        "because": "Least-behind ordering starves old work behind repeat failures, and single-window runs cap throughput at a few landings per run.",
+        "chose": "attempts-first-ordering-with-bounded-drain",
+        "decision": "merge-queue-fair-bounded-drain-design",
+        "over": [
+          "unbounded-drain-all",
+          "persisted-rejection-counter"
+        ]
+      }
+    },
+    {
+      "quote": "ranks merge candidates by fewest prior attempts before commits behind, and drains batches until a ten-minute budget elapses",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "merge-queue-fair-bounded-drain",
+            "is": "supported"
+          }
+        ],
+        "rule": "merge-queue-fair-bounded-drain-invariant",
+        "statement": "The merge-queue-fair-bounded-drain change satisfies merge-queue-fair-bounded-drain"
+      }
+    },
+    {
+      "quote": "ranks merge candidates by fewest prior attempts before commits behind, and drains batches until a ten-minute budget elapses",
+      "says": {
+        "area": "metrics",
+        "behavior": "merge-queue-fair-bounded-drain",
+        "is": "supported"
+      },
+      "commits": [
+        "6a3c2622c"
+      ]
+    }
+  ],
+  "consequences": "Fresh work lands ahead of repeat failures and each run keeps landing batches for up to ten minutes.",
+  "context": "75-90 queued merge items landed at 0-4 per 16-minute run: the least-behind ordering put freshly re-queued repeat failures first every run, and Mission Control ran a single 2-4 item window per run.",
+  "decision": "The merge queue ranks merge candidates by fewest prior attempts before commits behind, and drains batches until a ten-minute budget elapses, releasing the shared lock between runs.",
+  "title": "Merge queue drains fairly within a time budget"
+}

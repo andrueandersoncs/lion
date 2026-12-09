@@ -384,6 +384,7 @@
 - Landing a research branch records its inbox status in runtime storage under the git common dir, never in git-tracked research/inbox.json, so the main checkout stays clean and merge-main is never blocked by it. (`research-landing-never-dirties-tracked-inbox` is `supported`)
 - every landed task goes straight to done, automated QA capture stays the only QA gate (`manual-qa-gate-removed` is `supported`)
 - every writer open retracts policy rule and invariant forms the schema files dropped and asserts the ones they added (`policy-schema-edits-reach-stored-db` is `supported`)
+- ranks merge candidates by fewest prior attempts before commits behind, and drains batches until a ten-minute budget elapses (`merge-queue-fair-bounded-drain` is `supported`)
 
 ### Documentation
 
@@ -599,6 +600,7 @@
 - Mission Control workers default to local LM Studio Qwen4 (qwen/qwen4-35b-a3b). (`worker-default-lmstudio-qwen4`: `lmstudio-qwen4-default-from-one-constant` over `hosted-gemini-default`, `repeated-literal-defaults`)
 - every landed task goes straight to done, automated QA capture stays the only QA gate (`remove-manual-qa-gate-design`: `automated-qa-gate-with-optional-operator-flags` over `blocking-manual-qa-gate`, `manual-qa-only-for-ambiguous-intent`)
 - every writer open retracts policy rule and invariant forms the schema files dropped and asserts the ones they added (`policy-schema-form-reconcile-design`: `manifest-diff-reconcile-on-writer-open` over `manual-retraction-per-policy-edit`, `schema-rebuild-on-open`)
+- ranks merge candidates by fewest prior attempts before commits behind, and drains batches until a ten-minute budget elapses (`merge-queue-fair-bounded-drain-design`: `attempts-first-ordering-with-bounded-drain` over `unbounded-drain-all`, `persisted-rejection-counter`)
 
 ### Rules
 
@@ -836,6 +838,7 @@
 - Gate every merge-queue batch on a Lion-native policy ratchet (bun run policy --new-only, built on diffRepoPolicy) (rule `merge-queue-policy-gate-invariant`)
 - every landed task goes straight to done, automated QA capture stays the only QA gate (rule `remove-manual-qa-gate-invariant`)
 - every writer open retracts policy rule and invariant forms the schema files dropped and asserts the ones they added (rule `policy-schema-form-reconcile-invariant`)
+- ranks merge candidates by fewest prior attempts before commits behind, and drains batches until a ten-minute budget elapses (rule `merge-queue-fair-bounded-drain-invariant`)
 
 ## 2026-12-04 — @lionlang/core 0.27.0, @lionlang/cli 0.27.0, @lionlang/typesafe-ai 0.2.0
 

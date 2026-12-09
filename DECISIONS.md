@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 740 questions have been decided, 471 records explain them, and of what the records assert, 2343 hold when Lion is run, 6 are broken, 931 are stated but not checked by running Lion, and 65 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 741 questions have been decided, 472 records explain them, and of what the records assert, 2345 hold when Lion is run, 6 are broken, 932 are stated but not checked by running Lion, and 65 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -746,6 +746,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-09 | [`worker-default-lmstudio-qwen4`](#worker-default-lmstudio-qwen4) | `lmstudio-qwen4-default-from-one-constant` | [Workers default to local LM Studio Qwen4](#worker-default-lmstudio-qwen4) |
 | 2026-12-09 | [`remove-manual-qa-gate-design`](#remove-manual-qa-gate-design) | `automated-qa-gate-with-optional-operator-flags` | [Remove the blocking manual QA gate; automated QA gates, humans flag](#remove-manual-qa-gate) |
 | 2026-12-09 | [`policy-schema-form-reconcile-design`](#policy-schema-form-reconcile-design) | `manifest-diff-reconcile-on-writer-open` | [Policy rule and invariant edits reach the stored Project DB](#policy-schema-form-reconcile) |
+| 2026-12-09 | [`merge-queue-fair-bounded-drain-design`](#merge-queue-fair-bounded-drain-design) | `attempts-first-ordering-with-bounded-drain` | [Merge queue drains fairly within a time budget](#merge-queue-fair-bounded-drain) |
 
 <a id="program-representation"></a>
 
@@ -19295,3 +19296,34 @@ Recorded 2026-12-09 in `history/notes/policy-schema-form-reconcile.json`.
 - Stated, not checked by running Lion: decided `policy-schema-form-reconcile-design`: `manifest-diff-reconcile-on-writer-open`. "every writer open retracts policy rule and invariant forms the schema files dropped and asserts the ones they added"
 - Holds when Lion is run: rule `policy-schema-form-reconcile-invariant` holds. "every writer open retracts policy rule and invariant forms the schema files dropped and asserts the ones they added"
 - Holds when Lion is run: `policy-schema-edits-reach-stored-db` is `supported`. "every writer open retracts policy rule and invariant forms the schema files dropped and asserts the ones they added"
+
+<a id="merge-queue-fair-bounded-drain-design"></a>
+
+## merge-queue-fair-bounded-drain-design
+
+Now: `attempts-first-ordering-with-bounded-drain`.
+
+- 2026-12-09 `merge-queue-fair-bounded-drain-design`: `attempts-first-ordering-with-bounded-drain` over `unbounded-drain-all`, `persisted-rejection-counter`: "ranks merge candidates by fewest prior attempts before commits behind, and drains batches until a ten-minute budget elapses" (`merge-queue-fair-bounded-drain.json`)
+
+<a id="merge-queue-fair-bounded-drain"></a>
+
+### Merge queue drains fairly within a time budget
+
+Recorded 2026-12-09 in `history/notes/merge-queue-fair-bounded-drain.json`.
+
+**Context.** 75-90 queued merge items landed at 0-4 per 16-minute run: the least-behind ordering put freshly re-queued repeat failures first every run, and Mission Control ran a single 2-4 item window per run.
+
+**Decision.** The merge queue ranks merge candidates by fewest prior attempts before commits behind, and drains batches until a ten-minute budget elapses, releasing the shared lock between runs.
+
+**Consequences.** Fresh work lands ahead of repeat failures and each run keeps landing batches for up to ten minutes.
+
+**Alternatives considered.**
+
+- Unbounded drain-all. Holds the shared merge lock for hours with a deep queue.
+- Persist a per-task rejection counter. The task epoch already rises with every retry; a new relation adds schema for the same signal.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `merge-queue-fair-bounded-drain-design`: `attempts-first-ordering-with-bounded-drain`. "ranks merge candidates by fewest prior attempts before commits behind, and drains batches until a ten-minute budget elapses"
+- Holds when Lion is run: rule `merge-queue-fair-bounded-drain-invariant` holds. "ranks merge candidates by fewest prior attempts before commits behind, and drains batches until a ten-minute budget elapses"
+- Holds when Lion is run: `merge-queue-fair-bounded-drain` is `supported`. "ranks merge candidates by fewest prior attempts before commits behind, and drains batches until a ten-minute budget elapses"
