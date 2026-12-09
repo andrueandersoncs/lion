@@ -1,0 +1,13 @@
+{
+  "title": "First-class LM Studio local inference provider (--provider lmstudio) for Lion Agent",
+  "date": "2026-12-09",
+  "category": "feat",
+  "commits": [
+    "618d43070"
+  ],
+  "summary": "Add first-class local LM Studio OpenAI-compatible inference support (--provider lmstudio, default qwen/qwen4-35b-a3b at http://127.0.0.1:1234/v1) to @lionlang/agent and Mission Control's Worker Pool selector with Qwen XML and native tool_calls parsing, underscore-to-hyphen tool normalization, 32K context profile, and $0 local pricing.",
+  "claims": [
+    "specs/agent/lmstudio.lion.json proves computeLmStudioCompactThreshold stays within [4000, 256000] and computes 18022 for 32K context, and parses both native OpenAI tool_calls and Qwen XML <tool_call> blocks while normalizing underscore tool names to canonical hyphenated Lion tool names.",
+    "resolveAgentProviderChoice, resolveAgentModelFromEnv, parseHeadlessAgentArgs, and resolveDogfoodModelAdapter route explicit --provider lmstudio and qwen/* or lmstudio:* model IDs to createLmStudioModelAdapter with $0 local pricing."
+  ]
+}
