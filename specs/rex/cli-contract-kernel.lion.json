@@ -15,17 +15,50 @@
       "type": "readonly string[]",
       "value": [
         "array/make",
-        ["quote", "-S"],
-        ["quote", "--server"],
-        ["quote", "-C"],
-        ["quote", "--client"],
-        ["quote", "--autostart"],
-        ["quote", "--timeout"],
-        ["quote", "--color"],
-        ["quote", "-v"],
-        ["quote", "--verbose"],
-        ["quote", "-h"],
-        ["quote", "--help"]
+        [
+          "quote",
+          "-S"
+        ],
+        [
+          "quote",
+          "--server"
+        ],
+        [
+          "quote",
+          "-C"
+        ],
+        [
+          "quote",
+          "--client"
+        ],
+        [
+          "quote",
+          "--autostart"
+        ],
+        [
+          "quote",
+          "--timeout"
+        ],
+        [
+          "quote",
+          "--color"
+        ],
+        [
+          "quote",
+          "-v"
+        ],
+        [
+          "quote",
+          "--verbose"
+        ],
+        [
+          "quote",
+          "-h"
+        ],
+        [
+          "quote",
+          "--help"
+        ]
       ]
     },
     {
@@ -34,9 +67,18 @@
       "type": "readonly string[]",
       "value": [
         "array/make",
-        ["quote", "text"],
-        ["quote", "html"],
-        ["quote", "vt"]
+        [
+          "quote",
+          "text"
+        ],
+        [
+          "quote",
+          "html"
+        ],
+        [
+          "quote",
+          "vt"
+        ]
       ]
     },
     {
@@ -47,87 +89,270 @@
         "block.close": {
           "allowed": [
             "array/make",
-            ["quote", "session_id"],
-            ["quote", "block_id"],
-            ["quote", "window_id"],
-            ["quote", "keep_last"]
+            [
+              "quote",
+              "session_id"
+            ],
+            [
+              "quote",
+              "block_id"
+            ],
+            [
+              "quote",
+              "window_id"
+            ],
+            [
+              "quote",
+              "keep_last"
+            ]
           ],
-          "required": ["array/make", ["quote", "session_id"]]
+          "required": [
+            "array/make",
+            [
+              "quote",
+              "session_id"
+            ]
+          ]
         },
         "block.method": {
           "allowed": [
             "array/make",
-            ["quote", "session_id"],
-            ["quote", "block_id"],
-            ["quote", "method"],
-            ["quote", "args"]
+            [
+              "quote",
+              "session_id"
+            ],
+            [
+              "quote",
+              "block_id"
+            ],
+            [
+              "quote",
+              "method"
+            ],
+            [
+              "quote",
+              "args"
+            ]
           ],
           "required": [
             "array/make",
-            ["quote", "session_id"],
-            ["quote", "block_id"],
-            ["quote", "method"]
+            [
+              "quote",
+              "session_id"
+            ],
+            [
+              "quote",
+              "block_id"
+            ],
+            [
+              "quote",
+              "method"
+            ]
           ]
         },
         "block_creator.list": {
-          "allowed": ["array/make"],
-          "required": ["array/make"]
+          "allowed": [
+            "array/make"
+          ],
+          "required": [
+            "array/make"
+          ]
         },
         "client.perform": {
           "allowed": [
             "array/make",
-            ["quote", "client_id"],
-            ["quote", "action"],
-            ["quote", "args"],
-            ["quote", "origin"],
-            ["quote", "session_id"],
-            ["quote", "block_id"],
-            ["quote", "timeout_ms"]
+            [
+              "quote",
+              "client_id"
+            ],
+            [
+              "quote",
+              "action"
+            ],
+            [
+              "quote",
+              "args"
+            ],
+            [
+              "quote",
+              "origin"
+            ],
+            [
+              "quote",
+              "session_id"
+            ],
+            [
+              "quote",
+              "block_id"
+            ],
+            [
+              "quote",
+              "timeout_ms"
+            ]
           ],
           "required": [
             "array/make",
-            ["quote", "client_id"],
-            ["quote", "action"]
+            [
+              "quote",
+              "client_id"
+            ],
+            [
+              "quote",
+              "action"
+            ]
           ]
         },
         "data.connect": {
           "allowed": [
             "array/make",
-            ["quote", "session_id"],
-            ["quote", "block_id"],
-            ["quote", "data_ref_id"],
-            ["quote", "subprotocol"]
+            [
+              "quote",
+              "session_id"
+            ],
+            [
+              "quote",
+              "block_id"
+            ],
+            [
+              "quote",
+              "data_ref_id"
+            ],
+            [
+              "quote",
+              "subprotocol"
+            ]
           ],
           "required": [
             "array/make",
-            ["quote", "session_id"],
-            ["quote", "block_id"],
-            ["quote", "data_ref_id"]
+            [
+              "quote",
+              "session_id"
+            ],
+            [
+              "quote",
+              "block_id"
+            ],
+            [
+              "quote",
+              "data_ref_id"
+            ]
           ]
         },
         "help.all": {
-          "allowed": ["array/make"],
-          "required": ["array/make"]
+          "allowed": [
+            "array/make"
+          ],
+          "required": [
+            "array/make"
+          ]
         },
         "session.focus_block": {
           "allowed": [
             "array/make",
-            ["quote", "session_id"],
-            ["quote", "block_id"]
+            [
+              "quote",
+              "session_id"
+            ],
+            [
+              "quote",
+              "block_id"
+            ]
           ],
           "required": [
             "array/make",
-            ["quote", "session_id"],
-            ["quote", "block_id"]
+            [
+              "quote",
+              "session_id"
+            ],
+            [
+              "quote",
+              "block_id"
+            ]
           ]
         },
         "session.list": {
-          "allowed": ["array/make"],
-          "required": ["array/make"]
+          "allowed": [
+            "array/make"
+          ],
+          "required": [
+            "array/make"
+          ]
         },
         "session.view": {
-          "allowed": ["array/make", ["quote", "session_id"]],
-          "required": ["array/make", ["quote", "session_id"]]
+          "allowed": [
+            "array/make",
+            [
+              "quote",
+              "session_id"
+            ]
+          ],
+          "required": [
+            "array/make",
+            [
+              "quote",
+              "session_id"
+            ]
+          ]
+        },
+        "session.attach": {
+          "allowed": [
+            "array/make",
+            [
+              "quote",
+              "session_id"
+            ]
+          ],
+          "required": [
+            "array/make",
+            [
+              "quote",
+              "session_id"
+            ]
+          ]
+        },
+        "session.bootstrap": {
+          "allowed": [
+            "array/make",
+            [
+              "quote",
+              "event_scope"
+            ],
+            [
+              "quote",
+              "preferred_session_id"
+            ],
+            [
+              "quote",
+              "attach_session_ids"
+            ],
+            [
+              "quote",
+              "data_tickets"
+            ]
+          ],
+          "required": [
+            "array/make",
+            [
+              "quote",
+              "event_scope"
+            ]
+          ]
+        },
+        "session.detach": {
+          "allowed": [
+            "array/make",
+            [
+              "quote",
+              "session_id"
+            ]
+          ],
+          "required": [
+            "array/make",
+            [
+              "quote",
+              "session_id"
+            ]
+          ]
         }
       }
     },
@@ -137,83 +362,229 @@
       "type": "Readonly<Record<string, RexCliSubcommandContract>>",
       "value": {
         "api call": {
-          "flags": ["array/make", ["quote", "-s"], ["quote", "--session"]]
+          "flags": [
+            "array/make",
+            [
+              "quote",
+              "-s"
+            ],
+            [
+              "quote",
+              "--session"
+            ]
+          ]
         },
         "config check": {
-          "flags": ["array/make", ["quote", "--json"]]
+          "flags": [
+            "array/make",
+            [
+              "quote",
+              "--json"
+            ]
+          ]
         },
         "config reload": {
-          "flags": ["array/make", ["quote", "--json"]]
+          "flags": [
+            "array/make",
+            [
+              "quote",
+              "--json"
+            ]
+          ]
         },
         "events": {
           "flags": [
             "array/make",
-            ["quote", "-s"],
-            ["quote", "--session"],
-            ["quote", "--all"],
-            ["quote", "--json"]
+            [
+              "quote",
+              "-s"
+            ],
+            [
+              "quote",
+              "--session"
+            ],
+            [
+              "quote",
+              "--all"
+            ],
+            [
+              "quote",
+              "--json"
+            ]
           ]
         },
         "ls": {
           "flags": [
             "array/make",
-            ["quote", "--json"],
-            ["quote", "-q"],
-            ["quote", "--quiet"],
-            ["quote", "--short"]
+            [
+              "quote",
+              "--json"
+            ],
+            [
+              "quote",
+              "-q"
+            ],
+            [
+              "quote",
+              "--quiet"
+            ],
+            [
+              "quote",
+              "--short"
+            ]
           ]
         },
         "new": {
           "flags": [
             "array/make",
-            ["quote", "-c"],
-            ["quote", "--cwd"],
-            ["quote", "--keep-open"],
-            ["quote", "--shell"],
-            ["quote", "--interactive"],
-            ["quote", "--env"],
-            ["quote", "--window"],
-            ["quote", "--json"]
+            [
+              "quote",
+              "-c"
+            ],
+            [
+              "quote",
+              "--cwd"
+            ],
+            [
+              "quote",
+              "--keep-open"
+            ],
+            [
+              "quote",
+              "--shell"
+            ],
+            [
+              "quote",
+              "--interactive"
+            ],
+            [
+              "quote",
+              "--env"
+            ],
+            [
+              "quote",
+              "--window"
+            ],
+            [
+              "quote",
+              "--json"
+            ]
           ]
         },
         "open": {
-          "flags": ["array/make"]
+          "flags": [
+            "array/make"
+          ]
         },
         "run": {
           "flags": [
             "array/make",
-            ["quote", "--split"],
-            ["quote", "--ratio"],
-            ["quote", "-b"],
-            ["quote", "--block"],
-            ["quote", "-s"],
-            ["quote", "--session"],
-            ["quote", "-w"],
-            ["quote", "--window"],
-            ["quote", "-c"],
-            ["quote", "--cwd"],
-            ["quote", "--keep-open"],
-            ["quote", "--shell"],
-            ["quote", "--interactive"],
-            ["quote", "--env"],
-            ["quote", "--label"],
-            ["quote", "--focus"],
-            ["quote", "--json"],
-            ["quote", "--wait"]
+            [
+              "quote",
+              "--split"
+            ],
+            [
+              "quote",
+              "--ratio"
+            ],
+            [
+              "quote",
+              "-b"
+            ],
+            [
+              "quote",
+              "--block"
+            ],
+            [
+              "quote",
+              "-s"
+            ],
+            [
+              "quote",
+              "--session"
+            ],
+            [
+              "quote",
+              "-w"
+            ],
+            [
+              "quote",
+              "--window"
+            ],
+            [
+              "quote",
+              "-c"
+            ],
+            [
+              "quote",
+              "--cwd"
+            ],
+            [
+              "quote",
+              "--keep-open"
+            ],
+            [
+              "quote",
+              "--shell"
+            ],
+            [
+              "quote",
+              "--interactive"
+            ],
+            [
+              "quote",
+              "--env"
+            ],
+            [
+              "quote",
+              "--label"
+            ],
+            [
+              "quote",
+              "--focus"
+            ],
+            [
+              "quote",
+              "--json"
+            ],
+            [
+              "quote",
+              "--wait"
+            ]
           ]
         },
         "version": {
-          "flags": ["array/make"]
+          "flags": [
+            "array/make"
+          ]
         },
         "wait": {
           "flags": [
             "array/make",
-            ["quote", "-s"],
-            ["quote", "--session"],
-            ["quote", "-w"],
-            ["quote", "--window"],
-            ["quote", "--for"],
-            ["quote", "--json"]
+            [
+              "quote",
+              "-s"
+            ],
+            [
+              "quote",
+              "--session"
+            ],
+            [
+              "quote",
+              "-w"
+            ],
+            [
+              "quote",
+              "--window"
+            ],
+            [
+              "quote",
+              "--for"
+            ],
+            [
+              "quote",
+              "--json"
+            ]
           ]
         }
       }
@@ -223,54 +594,118 @@
     {
       "name": "normalizeCliFlagToken",
       "doc": "Normalizes a CLI flag token by stripping any inline `=value` suffix (e.g. `--focus=false` -> `--focus`).",
-      "params": [["token", "string"]],
+      "params": [
+        [
+          "token",
+          "string"
+        ]
+      ],
       "returns": "string",
       "body": [
         "begin",
-        ["define", "eqIdx", ["string/indexOf", "token", "="]],
+        [
+          "define",
+          "eqIdx",
+          [
+            "string/indexOf",
+            "token",
+            "="
+          ]
+        ],
         [
           "cond",
           [
-            ["number/greaterThan", "eqIdx", 0],
-            ["string/slice", "token", 0, "eqIdx"]
+            [
+              "number/greaterThan",
+              "eqIdx",
+              0
+            ],
+            [
+              "string/slice",
+              "token",
+              0,
+              "eqIdx"
+            ]
           ],
-          ["else", "token"]
+          [
+            "else",
+            "token"
+          ]
         ]
       ]
     },
     {
       "name": "isDeclaredRexApiMethod",
       "doc": "Returns true iff `method` is registered in `REX_API_METHOD_CONTRACTS`.",
-      "params": [["method", "string"]],
+      "params": [
+        [
+          "method",
+          "string"
+        ]
+      ],
       "returns": "boolean",
-      "body": ["object/has?", "REX_API_METHOD_CONTRACTS", "method"]
+      "body": [
+        "object/has?",
+        "REX_API_METHOD_CONTRACTS",
+        "method"
+      ]
     },
     {
       "name": "isDeclaredRexCliSubcommand",
       "doc": "Returns true iff `subcommand` is registered in `REX_CLI_SUBCOMMAND_CONTRACTS`.",
-      "params": [["subcommand", "string"]],
+      "params": [
+        [
+          "subcommand",
+          "string"
+        ]
+      ],
       "returns": "boolean",
-      "body": ["object/has?", "REX_CLI_SUBCOMMAND_CONTRACTS", "subcommand"]
+      "body": [
+        "object/has?",
+        "REX_CLI_SUBCOMMAND_CONTRACTS",
+        "subcommand"
+      ]
     },
     {
       "name": "isDeclaredRexTerminalFormat",
       "doc": "Returns true iff `format` is one of Rex's supported `block.method(format)` enum values (`text`, `html`, `vt`).",
-      "params": [["format", "string"]],
+      "params": [
+        [
+          "format",
+          "string"
+        ]
+      ],
       "returns": "boolean",
-      "body": ["array/includes?", "REX_TERMINAL_CAPTURE_FORMATS", "format"]
+      "body": [
+        "array/includes?",
+        "REX_TERMINAL_CAPTURE_FORMATS",
+        "format"
+      ]
     },
     {
       "name": "validateRexApiParams",
       "doc": "Validates a Rex Server API RPC call's method name and parameter keys against `REX_API_METHOD_CONTRACTS`, returning any contract violations.",
       "params": [
-        ["method", "string"],
-        ["paramKeys", "readonly string[]"]
+        [
+          "method",
+          "string"
+        ],
+        [
+          "paramKeys",
+          "readonly string[]"
+        ]
       ],
       "returns": "readonly string[]",
       "body": [
         "cond",
         [
-          ["not", ["isDeclaredRexApiMethod", "method"]],
+          [
+            "not",
+            [
+              "isDeclaredRexApiMethod",
+              "method"
+            ]
+          ],
           [
             "array/make",
             [
@@ -284,18 +719,64 @@
           "else",
           [
             "begin",
-            ["define", "rawContract", ["object/get", "REX_API_METHOD_CONTRACTS", "method"]],
+            [
+              "define",
+              "rawContract",
+              [
+                "object/get",
+                "REX_API_METHOD_CONTRACTS",
+                "method"
+              ]
+            ],
             [
               "define",
               "contract",
               [
                 "cond",
-                [["value/object?", "rawContract"], "rawContract"],
-                ["else", { "allowed": ["array/make"], "required": ["array/make"] }]
+                [
+                  [
+                    "value/object?",
+                    "rawContract"
+                  ],
+                  "rawContract"
+                ],
+                [
+                  "else",
+                  {
+                    "allowed": [
+                      "array/make"
+                    ],
+                    "required": [
+                      "array/make"
+                    ]
+                  }
+                ]
               ]
             ],
-            ["define", "req", ["object/get", "contract", ["quote", "required"]]],
-            ["define", "allowed", ["object/get", "contract", ["quote", "allowed"]]],
+            [
+              "define",
+              "req",
+              [
+                "object/get",
+                "contract",
+                [
+                  "quote",
+                  "required"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "allowed",
+              [
+                "object/get",
+                "contract",
+                [
+                  "quote",
+                  "allowed"
+                ]
+              ]
+            ],
             [
               "define",
               "missingErrors",
@@ -304,10 +785,21 @@
                 "req",
                 [
                   "lambda",
-                  ["k"],
+                  [
+                    "k"
+                  ],
                   [
                     "cond",
-                    [["array/includes?", "paramKeys", "k"], ["array/make"]],
+                    [
+                      [
+                        "array/includes?",
+                        "paramKeys",
+                        "k"
+                      ],
+                      [
+                        "array/make"
+                      ]
+                    ],
                     [
                       "else",
                       [
@@ -333,10 +825,21 @@
                 "paramKeys",
                 [
                   "lambda",
-                  ["k"],
+                  [
+                    "k"
+                  ],
                   [
                     "cond",
-                    [["array/includes?", "allowed", "k"], ["array/make"]],
+                    [
+                      [
+                        "array/includes?",
+                        "allowed",
+                        "k"
+                      ],
+                      [
+                        "array/make"
+                      ]
+                    ],
                     [
                       "else",
                       [
@@ -354,7 +857,11 @@
                 ]
               ]
             ],
-            ["array/concat", "missingErrors", "unknownErrors"]
+            [
+              "array/concat",
+              "missingErrors",
+              "unknownErrors"
+            ]
           ]
         ]
       ]
@@ -363,14 +870,26 @@
       "name": "validateRexCliFlags",
       "doc": "Validates a Rex CLI subcommand and its flag tokens against `REX_CLI_SUBCOMMAND_CONTRACTS` and `REX_CLI_GLOBAL_FLAGS`.",
       "params": [
-        ["subcommand", "string"],
-        ["flags", "readonly string[]"]
+        [
+          "subcommand",
+          "string"
+        ],
+        [
+          "flags",
+          "readonly string[]"
+        ]
       ],
       "returns": "readonly string[]",
       "body": [
         "cond",
         [
-          ["not", ["isDeclaredRexCliSubcommand", "subcommand"]],
+          [
+            "not",
+            [
+              "isDeclaredRexCliSubcommand",
+              "subcommand"
+            ]
+          ],
           [
             "array/make",
             [
@@ -384,35 +903,86 @@
           "else",
           [
             "begin",
-            ["define", "rawContract", ["object/get", "REX_CLI_SUBCOMMAND_CONTRACTS", "subcommand"]],
+            [
+              "define",
+              "rawContract",
+              [
+                "object/get",
+                "REX_CLI_SUBCOMMAND_CONTRACTS",
+                "subcommand"
+              ]
+            ],
             [
               "define",
               "contract",
               [
                 "cond",
-                [["value/object?", "rawContract"], "rawContract"],
-                ["else", { "flags": ["array/make"] }]
+                [
+                  [
+                    "value/object?",
+                    "rawContract"
+                  ],
+                  "rawContract"
+                ],
+                [
+                  "else",
+                  {
+                    "flags": [
+                      "array/make"
+                    ]
+                  }
+                ]
               ]
             ],
-            ["define", "localFlags", ["object/get", "contract", ["quote", "flags"]]],
+            [
+              "define",
+              "localFlags",
+              [
+                "object/get",
+                "contract",
+                [
+                  "quote",
+                  "flags"
+                ]
+              ]
+            ],
             [
               "array/flat-map",
               "flags",
               [
                 "lambda",
-                ["rawFlag"],
+                [
+                  "rawFlag"
+                ],
                 [
                   "begin",
-                  ["define", "norm", ["normalizeCliFlagToken", "rawFlag"]],
+                  [
+                    "define",
+                    "norm",
+                    [
+                      "normalizeCliFlagToken",
+                      "rawFlag"
+                    ]
+                  ],
                   [
                     "cond",
                     [
                       [
                         "or",
-                        ["array/includes?", "localFlags", "norm"],
-                        ["array/includes?", "REX_CLI_GLOBAL_FLAGS", "norm"]
+                        [
+                          "array/includes?",
+                          "localFlags",
+                          "norm"
+                        ],
+                        [
+                          "array/includes?",
+                          "REX_CLI_GLOBAL_FLAGS",
+                          "norm"
+                        ]
                       ],
-                      ["array/make"]
+                      [
+                        "array/make"
+                      ]
                     ],
                     [
                       "else",
@@ -439,22 +1009,44 @@
       "name": "auditLiveHelpAllMethods",
       "doc": "Audits every contract in `REX_API_METHOD_CONTRACTS` against live `rex api call help.all` method schemas, detecting renamed methods or drifted required/allowed parameters.",
       "params": [
-        ["liveMethods", "Readonly<Record<string, RexLiveMethodSchema>>"]
+        [
+          "liveMethods",
+          "Readonly<Record<string, RexLiveMethodSchema>>"
+        ]
       ],
       "returns": "readonly string[]",
       "body": [
         "begin",
-        ["define", "declaredMethods", ["array/sort", ["object/keys", "REX_API_METHOD_CONTRACTS"]]],
+        [
+          "define",
+          "declaredMethods",
+          [
+            "array/sort",
+            [
+              "object/keys",
+              "REX_API_METHOD_CONTRACTS"
+            ]
+          ]
+        ],
         [
           "array/flat-map",
           "declaredMethods",
           [
             "lambda",
-            ["method"],
+            [
+              "method"
+            ],
             [
               "cond",
               [
-                ["not", ["object/has?", "liveMethods", "method"]],
+                [
+                  "not",
+                  [
+                    "object/has?",
+                    "liveMethods",
+                    "method"
+                  ]
+                ],
                 [
                   "array/make",
                   [
@@ -468,30 +1060,122 @@
                 "else",
                 [
                   "begin",
-                  ["define", "rawContract", ["object/get", "REX_API_METHOD_CONTRACTS", "method"]],
+                  [
+                    "define",
+                    "rawContract",
+                    [
+                      "object/get",
+                      "REX_API_METHOD_CONTRACTS",
+                      "method"
+                    ]
+                  ],
                   [
                     "define",
                     "contract",
                     [
                       "cond",
-                      [["value/object?", "rawContract"], "rawContract"],
-                      ["else", { "allowed": ["array/make"], "required": ["array/make"] }]
+                      [
+                        [
+                          "value/object?",
+                          "rawContract"
+                        ],
+                        "rawContract"
+                      ],
+                      [
+                        "else",
+                        {
+                          "allowed": [
+                            "array/make"
+                          ],
+                          "required": [
+                            "array/make"
+                          ]
+                        }
+                      ]
                     ]
                   ],
-                  ["define", "rawLive", ["object/get", "liveMethods", "method"]],
+                  [
+                    "define",
+                    "rawLive",
+                    [
+                      "object/get",
+                      "liveMethods",
+                      "method"
+                    ]
+                  ],
                   [
                     "define",
                     "live",
                     [
                       "cond",
-                      [["value/object?", "rawLive"], "rawLive"],
-                      ["else", { "properties": ["array/make"], "required": ["array/make"] }]
+                      [
+                        [
+                          "value/object?",
+                          "rawLive"
+                        ],
+                        "rawLive"
+                      ],
+                      [
+                        "else",
+                        {
+                          "properties": [
+                            "array/make"
+                          ],
+                          "required": [
+                            "array/make"
+                          ]
+                        }
+                      ]
                     ]
                   ],
-                  ["define", "cReq", ["object/get", "contract", ["quote", "required"]]],
-                  ["define", "cAllowed", ["object/get", "contract", ["quote", "allowed"]]],
-                  ["define", "lReq", ["object/get", "live", ["quote", "required"]]],
-                  ["define", "lProps", ["object/get", "live", ["quote", "properties"]]],
+                  [
+                    "define",
+                    "cReq",
+                    [
+                      "object/get",
+                      "contract",
+                      [
+                        "quote",
+                        "required"
+                      ]
+                    ]
+                  ],
+                  [
+                    "define",
+                    "cAllowed",
+                    [
+                      "object/get",
+                      "contract",
+                      [
+                        "quote",
+                        "allowed"
+                      ]
+                    ]
+                  ],
+                  [
+                    "define",
+                    "lReq",
+                    [
+                      "object/get",
+                      "live",
+                      [
+                        "quote",
+                        "required"
+                      ]
+                    ]
+                  ],
+                  [
+                    "define",
+                    "lProps",
+                    [
+                      "object/get",
+                      "live",
+                      [
+                        "quote",
+                        "properties"
+                      ]
+                    ]
+                  ],
                   [
                     "define",
                     "missingLiveReq",
@@ -500,10 +1184,21 @@
                       "lReq",
                       [
                         "lambda",
-                        ["rk"],
+                        [
+                          "rk"
+                        ],
                         [
                           "cond",
-                          [["array/includes?", "cReq", "rk"], ["array/make"]],
+                          [
+                            [
+                              "array/includes?",
+                              "cReq",
+                              "rk"
+                            ],
+                            [
+                              "array/make"
+                            ]
+                          ],
                           [
                             "else",
                             [
@@ -529,10 +1224,21 @@
                       "cAllowed",
                       [
                         "lambda",
-                        ["ak"],
+                        [
+                          "ak"
+                        ],
                         [
                           "cond",
-                          [["array/includes?", "lProps", "ak"], ["array/make"]],
+                          [
+                            [
+                              "array/includes?",
+                              "lProps",
+                              "ak"
+                            ],
+                            [
+                              "array/make"
+                            ]
+                          ],
                           [
                             "else",
                             [
@@ -550,7 +1256,11 @@
                       ]
                     ]
                   ],
-                  ["array/concat", "missingLiveReq", "unknownContractProps"]
+                  [
+                    "array/concat",
+                    "missingLiveReq",
+                    "unknownContractProps"
+                  ]
                 ]
               ]
             ]
@@ -562,14 +1272,26 @@
       "name": "auditLiveSubcommandHelpFlags",
       "doc": "Audits a subcommand's declared flags against its live `rex <subcommand> --help` output text.",
       "params": [
-        ["subcommand", "string"],
-        ["helpText", "string"]
+        [
+          "subcommand",
+          "string"
+        ],
+        [
+          "helpText",
+          "string"
+        ]
       ],
       "returns": "readonly string[]",
       "body": [
         "cond",
         [
-          ["not", ["isDeclaredRexCliSubcommand", "subcommand"]],
+          [
+            "not",
+            [
+              "isDeclaredRexCliSubcommand",
+              "subcommand"
+            ]
+          ],
           [
             "array/make",
             [
@@ -580,7 +1302,14 @@
           ]
         ],
         [
-          ["=", ["string/length", "helpText"], 0],
+          [
+            "=",
+            [
+              "string/length",
+              "helpText"
+            ],
+            0
+          ],
           [
             "array/make",
             [
@@ -594,26 +1323,69 @@
           "else",
           [
             "begin",
-            ["define", "rawContract", ["object/get", "REX_CLI_SUBCOMMAND_CONTRACTS", "subcommand"]],
+            [
+              "define",
+              "rawContract",
+              [
+                "object/get",
+                "REX_CLI_SUBCOMMAND_CONTRACTS",
+                "subcommand"
+              ]
+            ],
             [
               "define",
               "contract",
               [
                 "cond",
-                [["value/object?", "rawContract"], "rawContract"],
-                ["else", { "flags": ["array/make"] }]
+                [
+                  [
+                    "value/object?",
+                    "rawContract"
+                  ],
+                  "rawContract"
+                ],
+                [
+                  "else",
+                  {
+                    "flags": [
+                      "array/make"
+                    ]
+                  }
+                ]
               ]
             ],
-            ["define", "subFlags", ["object/get", "contract", ["quote", "flags"]]],
+            [
+              "define",
+              "subFlags",
+              [
+                "object/get",
+                "contract",
+                [
+                  "quote",
+                  "flags"
+                ]
+              ]
+            ],
             [
               "array/flat-map",
               "subFlags",
               [
                 "lambda",
-                ["fl"],
+                [
+                  "fl"
+                ],
                 [
                   "cond",
-                  [["string/includes", "helpText", "fl"], ["array/make"]],
+                  [
+                    [
+                      "string/includes",
+                      "helpText",
+                      "fl"
+                    ],
+                    [
+                      "array/make"
+                    ]
+                  ],
                   [
                     "else",
                     [
@@ -640,52 +1412,285 @@
       "name": "normalizeCliFlagToken strips inline =value suffixes while preserving bare flags",
       "goal": [
         "and",
-        ["=", ["normalizeCliFlagToken", "--focus=false"], "--focus"],
-        ["=", ["normalizeCliFlagToken", "--split=below"], "--split"],
-        ["=", ["normalizeCliFlagToken", "-c"], "-c"],
-        ["=", ["normalizeCliFlagToken", "--json"], "--json"]
+        [
+          "=",
+          [
+            "normalizeCliFlagToken",
+            "--focus=false"
+          ],
+          "--focus"
+        ],
+        [
+          "=",
+          [
+            "normalizeCliFlagToken",
+            "--split=below"
+          ],
+          "--split"
+        ],
+        [
+          "=",
+          [
+            "normalizeCliFlagToken",
+            "-c"
+          ],
+          "-c"
+        ],
+        [
+          "=",
+          [
+            "normalizeCliFlagToken",
+            "--json"
+          ],
+          "--json"
+        ]
       ]
     },
     {
       "name": "validateRexApiParams rejects legacy session.inspect and accepts valid session.view",
       "goal": [
         "and",
-        ["=", ["isDeclaredRexApiMethod", "session.inspect"], false],
-        ["=", ["isDeclaredRexApiMethod", "session.view"], true],
-        ["=", ["array/length", ["validateRexApiParams", "session.view", ["array/make", "session_id"]]], 0],
-        ["number/greaterThan", ["array/length", ["validateRexApiParams", "session.view", ["array/make"]]], 0],
-        ["number/greaterThan", ["array/length", ["validateRexApiParams", "session.view", ["array/make", "session_id", "bogus"]]], 0],
-        ["number/greaterThan", ["array/length", ["validateRexApiParams", "session.inspect", ["array/make", "session_id"]]], 0]
+        [
+          "=",
+          [
+            "isDeclaredRexApiMethod",
+            "session.inspect"
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "isDeclaredRexApiMethod",
+            "session.view"
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "array/length",
+            [
+              "validateRexApiParams",
+              "session.view",
+              [
+                "array/make",
+                "session_id"
+              ]
+            ]
+          ],
+          0
+        ],
+        [
+          "number/greaterThan",
+          [
+            "array/length",
+            [
+              "validateRexApiParams",
+              "session.view",
+              [
+                "array/make"
+              ]
+            ]
+          ],
+          0
+        ],
+        [
+          "number/greaterThan",
+          [
+            "array/length",
+            [
+              "validateRexApiParams",
+              "session.view",
+              [
+                "array/make",
+                "session_id",
+                "bogus"
+              ]
+            ]
+          ],
+          0
+        ],
+        [
+          "number/greaterThan",
+          [
+            "array/length",
+            [
+              "validateRexApiParams",
+              "session.inspect",
+              [
+                "array/make",
+                "session_id"
+              ]
+            ]
+          ],
+          0
+        ]
       ]
     },
     {
       "name": "validateRexCliFlags rejects --config on config check and --params on api call while accepting valid flags",
       "goal": [
         "and",
-        ["number/greaterThan", ["array/length", ["validateRexCliFlags", "config check", ["array/make", "--config"]]], 0],
-        ["=", ["array/length", ["validateRexCliFlags", "config check", ["array/make", "--json"]]], 0],
-        ["number/greaterThan", ["array/length", ["validateRexCliFlags", "api call", ["array/make", "--params"]]], 0],
-        ["=", ["array/length", ["validateRexCliFlags", "api call", ["array/make", "-s", "--server"]]], 0],
-        ["=", ["array/length", ["validateRexCliFlags", "run", ["array/make", "--focus=false", "--keep-open", "--json", "--wait"]]], 0]
+        [
+          "number/greaterThan",
+          [
+            "array/length",
+            [
+              "validateRexCliFlags",
+              "config check",
+              [
+                "array/make",
+                "--config"
+              ]
+            ]
+          ],
+          0
+        ],
+        [
+          "=",
+          [
+            "array/length",
+            [
+              "validateRexCliFlags",
+              "config check",
+              [
+                "array/make",
+                "--json"
+              ]
+            ]
+          ],
+          0
+        ],
+        [
+          "number/greaterThan",
+          [
+            "array/length",
+            [
+              "validateRexCliFlags",
+              "api call",
+              [
+                "array/make",
+                "--params"
+              ]
+            ]
+          ],
+          0
+        ],
+        [
+          "=",
+          [
+            "array/length",
+            [
+              "validateRexCliFlags",
+              "api call",
+              [
+                "array/make",
+                "-s",
+                "--server"
+              ]
+            ]
+          ],
+          0
+        ],
+        [
+          "=",
+          [
+            "array/length",
+            [
+              "validateRexCliFlags",
+              "run",
+              [
+                "array/make",
+                "--focus=false",
+                "--keep-open",
+                "--json",
+                "--wait"
+              ]
+            ]
+          ],
+          0
+        ]
       ]
     },
     {
       "name": "isDeclaredRexTerminalFormat accepts text, html, and vt and rejects legacy plain",
       "goal": [
         "and",
-        ["=", ["isDeclaredRexTerminalFormat", "text"], true],
-        ["=", ["isDeclaredRexTerminalFormat", "html"], true],
-        ["=", ["isDeclaredRexTerminalFormat", "vt"], true],
-        ["=", ["isDeclaredRexTerminalFormat", "plain"], false]
+        [
+          "=",
+          [
+            "isDeclaredRexTerminalFormat",
+            "text"
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isDeclaredRexTerminalFormat",
+            "html"
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isDeclaredRexTerminalFormat",
+            "vt"
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isDeclaredRexTerminalFormat",
+            "plain"
+          ],
+          false
+        ]
       ]
     },
     {
       "name": "auditLiveSubcommandHelpFlags detects undocumented flags and accepts documented flags",
       "goal": [
         "and",
-        ["=", ["array/length", ["auditLiveSubcommandHelpFlags", "config check", "Options:\n  --json  output as JSON"]], 0],
-        ["number/greaterThan", ["array/length", ["auditLiveSubcommandHelpFlags", "config check", "Options:\n  --help"]], 0],
-        ["number/greaterThan", ["array/length", ["auditLiveSubcommandHelpFlags", "config check", ""]], 0]
+        [
+          "=",
+          [
+            "array/length",
+            [
+              "auditLiveSubcommandHelpFlags",
+              "config check",
+              "Options:\n  --json  output as JSON"
+            ]
+          ],
+          0
+        ],
+        [
+          "number/greaterThan",
+          [
+            "array/length",
+            [
+              "auditLiveSubcommandHelpFlags",
+              "config check",
+              "Options:\n  --help"
+            ]
+          ],
+          0
+        ],
+        [
+          "number/greaterThan",
+          [
+            "array/length",
+            [
+              "auditLiveSubcommandHelpFlags",
+              "config check",
+              ""
+            ]
+          ],
+          0
+        ]
       ]
     }
   ]

@@ -1,0 +1,44 @@
+[
+  {
+    "area": "metrics",
+    "case": "merge-queue-policy-gate-ready",
+    "program": [
+      "begin",
+      [
+        "define",
+        "src",
+        [
+          "repo/read",
+          [
+            "quote",
+            "packages/metrics/src/merge-queue-cli.ts"
+          ]
+        ]
+      ],
+      [
+        "cond",
+        [
+          [
+            "string/includes",
+            "src",
+            [
+              "quote",
+              "bun run extract --changed --check && bun run typecheck && bun run check && bun run policy --new-only"
+            ]
+          ],
+          [
+            "quote",
+            "supported"
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
+      ]
+    ]
+  }
+]

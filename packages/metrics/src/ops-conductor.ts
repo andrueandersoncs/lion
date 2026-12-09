@@ -10,7 +10,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, statSync, unlinkSync, 
 import { basename, dirname, join } from "node:path";
 import { cleanGitEnv } from "./git-env.ts";
 import { gitExec, isLocalPidAlive } from "./hot-reload.ts";
-import { canAcquireConductorLease, computeRollingBaselineBps, detectAlignmentEvalRegression, detectEvalRegression, detectProcEvalRegression, shouldAutoCompactSharedDb, shouldAutoHarvestResearchInbox, shouldEnqueueCeilingSplitTask, shouldRunScheduledSelfEval } from "./ops-kernel.ts";
+import { canAcquireConductorLease, computeRollingBaselineBps, detectAlignmentEvalRegression, detectEvalRegression, detectProcEvalRegression, frontierCellTone, type OpsTone, shouldAutoCompactSharedDb, shouldAutoHarvestResearchInbox, shouldEnqueueCeilingSplitTask, shouldRunScheduledSelfEval } from "./ops-kernel.ts";
 import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 import { compactSharedQueue, type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
 import { enqueueWorkTask, queryChildApprovalDecisions, queryRows, queryWorkBriefs } from "./work-queue.ts";
@@ -102,6 +102,7 @@ export interface OpsCeilingCheckResult {
 export interface OpsFrontierMatrixRow {
   readonly counts: Readonly<Record<string, number>>;
   readonly domain: string;
+  readonly tones?: Readonly<Record<string, OpsTone>> | undefined;
   readonly total: number;
 }
 
@@ -657,16 +658,18 @@ export const readFrontierMatrix = (repoRoot: string): OpsFrontierSummary => {
   let coveredNiches: number = 0;
   for (const d of domains) {
     const counts = {  } as Record<string, number>;
+    const tones = {  } as Record<string, OpsTone>;
     let total: number = 0;
     for (const lv of levels) {
       const c = countsMap.get(`${d}::${lv}`) ?? 0;
       counts[lv] = c;
+      tones[lv] = frontierCellTone(c);
       total += c;
       if (c > 0) {
         coveredNiches += 1;
       }
     }
-    rows.push({ counts, "domain": d, total });
+    rows.push({ counts, "domain": d, tones, total });
   }
   const totalNiches = domains.length * levels.length;
   return { coveredNiches, domains, levels, rows, totalNiches, "uncoveredNiches": (totalNiches - coveredNiches) };

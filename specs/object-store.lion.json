@@ -3540,6 +3540,33 @@
                   ]
                 ],
                 [
+                  "if",
+                  [
+                    "and",
+                    [
+                      "not",
+                      "dryRun"
+                    ],
+                    [
+                      "number/greaterThan",
+                      "deletedBlocks",
+                      0
+                    ]
+                  ],
+                  [
+                    "begin",
+                    [
+                      ".call",
+                      [
+                        ".",
+                        "this",
+                        "blockStore"
+                      ],
+                      "clearKnown"
+                    ]
+                  ]
+                ],
+                [
                   "return",
                   [
                     "object/spread",
@@ -4220,30 +4247,6 @@
           "body": [
             "begin",
             [
-              "if",
-              [
-                ".call",
-                [
-                  ".",
-                  "this",
-                  "known"
-                ],
-                "has",
-                "hash"
-              ],
-              [
-                "begin",
-                [
-                  "return",
-                  [
-                    ".",
-                    "Effect",
-                    "void"
-                  ]
-                ]
-              ]
-            ],
-            [
               "return",
               [
                 "effect/gen-self",
@@ -4295,6 +4298,24 @@
                   "hash"
                 ]
               ]
+            ]
+          ]
+        },
+        {
+          "name": "clearKnown",
+          "doc": "Clears the in-memory existence cache after GC deletes unreferenced blocks from the backing `ObjectStore`.",
+          "params": [],
+          "returns": "void",
+          "body": [
+            "begin",
+            [
+              ".call",
+              [
+                ".",
+                "this",
+                "known"
+              ],
+              "clear"
             ]
           ]
         }

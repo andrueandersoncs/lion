@@ -638,7 +638,7 @@
     {
       "name": "isSafeQaStaticRelPath",
       "export": true,
-      "doc": "Fail-closed guard for loopback static QA file server paths: rejects empty paths, traversal (..), backslashes, and leading slashes.",
+      "doc": "Fail-closed guard for ephemeral loopback QA static file requests: rejects empty paths, traversal segments, backslashes, NUL bytes, leading slashes, double slashes, hidden segments, or overlong paths (>260).",
       "params": [
         [
           "relPath",
@@ -662,7 +662,29 @@
             "string/length",
             "relPath"
           ],
-          512
+          260
+        ],
+        [
+          "not",
+          [
+            "string/startsWith",
+            "relPath",
+            [
+              "quote",
+              "/"
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "string/startsWith",
+            "relPath",
+            [
+              "quote",
+              "."
+            ]
+          ]
         ],
         [
           "not",
@@ -689,11 +711,33 @@
         [
           "not",
           [
-            "string/startsWith",
+            "string/includes",
             "relPath",
             [
               "quote",
-              "/"
+              "//"
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "string/includes",
+            "relPath",
+            [
+              "quote",
+              "/."
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "string/includes",
+            "relPath",
+            [
+              "quote",
+              "\u0000"
             ]
           ]
         ]
@@ -1272,6 +1316,106 @@
           [
             "quote",
             "text/css; charset=utf-8"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isSafeQaStaticRelPath rejects traversal, absolute, hidden, backslash, and NUL paths while allowing docs asset subpaths",
+      "goal": [
+        "and",
+        [
+          "not",
+          [
+            "isSafeQaStaticRelPath",
+            [
+              "quote",
+              ""
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "isSafeQaStaticRelPath",
+            [
+              "quote",
+              "../secret.txt"
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "isSafeQaStaticRelPath",
+            [
+              "quote",
+              "/etc/passwd"
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "isSafeQaStaticRelPath",
+            [
+              "quote",
+              ".env"
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "isSafeQaStaticRelPath",
+            [
+              "quote",
+              "a/.hidden"
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "isSafeQaStaticRelPath",
+            [
+              "quote",
+              "a\\b.js"
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "isSafeQaStaticRelPath",
+            [
+              "quote",
+              "a//b.js"
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "isSafeQaStaticRelPath",
+            [
+              "quote",
+              "a\u0000b.js"
+            ]
+          ]
+        ],
+        [
+          "isSafeQaStaticRelPath",
+          [
+            "quote",
+            "index.html"
+          ]
+        ],
+        [
+          "isSafeQaStaticRelPath",
+          [
+            "quote",
+            "artifacts/capability-atlas.html"
           ]
         ]
       ]

@@ -84,6 +84,8 @@
       "from": "./quality-metrics-kernel.ts",
       "names": [
         "consistencyRatio",
+        "coverageCompletenessGap",
+        "partitionResidual",
         "redundancyRatio",
         "unifiedHealthScore"
       ]
@@ -3543,6 +3545,81 @@
         ],
         [
           "define",
+          "repoResidual",
+          [
+            "partitionResidual",
+            [
+              ".",
+              "cov",
+              "totalRepoFiles"
+            ],
+            [
+              ".",
+              "cov",
+              "totalAnalyzedFiles"
+            ],
+            [
+              ".",
+              "cov",
+              "totalNonCodeFiles"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "compGap",
+          [
+            "coverageCompletenessGap",
+            6,
+            [
+              "number/subtract",
+              6,
+              [
+                ".",
+                [
+                  ".",
+                  [
+                    ".",
+                    "report",
+                    "proof"
+                  ],
+                  "uncoveredCells"
+                ],
+                "length"
+              ]
+            ],
+            12,
+            [
+              "number/subtract",
+              12,
+              [
+                ".",
+                [
+                  ".",
+                  [
+                    ".",
+                    "report",
+                    "proof"
+                  ],
+                  "uncoveredLayers"
+                ],
+                "length"
+              ]
+            ],
+            [
+              ".",
+              "cov",
+              "totalPackages"
+            ],
+            [
+              ".",
+              "cov",
+              "analyzedPackages"
+            ]
+          ]
+        ],
+        [
+          "define",
           "lines",
           [
             "array/make",
@@ -3644,6 +3721,16 @@
                 ],
                 "length"
               ],
+              [
+                "quote",
+                ", residual: "
+              ],
+              "repoResidual",
+              [
+                "quote",
+                ", gap: "
+              ],
+              "compGap",
               [
                 "quote",
                 ")"

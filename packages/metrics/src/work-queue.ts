@@ -8,6 +8,7 @@
 import { Effect } from "effect";
 import type { LionRuntimeSession } from "@lionlang/cli/runtime";
 import { computeRoundRobinRotatedTimestamp } from "./infinite-retry-kernel.ts";
+import { postMergeTaskStatus } from "./ops-kernel.ts";
 import { commitFactRev, qStr, queryExpediteState, queryRows } from "./work-queue-hitl.ts";
 import { buildMissingRelationDeclForm, validateTaskProvenance, type WorkTaskProvenanceInput } from "./work-provenance.ts";
 import { compareClaimableTasksWithExpedite, computeLeaseExpiry, DEFAULT_LEASE_TTL_MS, DEFAULT_MAX_CONSECUTIVE_EXPEDITED, isLeaseExpired, nextExpediteStreak, nextLeaseEpoch, scopeModesConflict, shouldYieldExpediteLane, type WorkClaimableTask, type WorkClaimRequest, type WorkCompleteRequest, type WorkFrictionInput, type WorkLeaseReceipt, type WorkMergeSettleRequest, type WorkRenewRequest, type WorkScopeLockInput, type WorkTelemetryInput, type WorkWorkerHeartbeatInput } from "./work-queue-kernel.ts";
@@ -330,7 +331,7 @@ export const settleMergeItemAndTaskAtomic = async (session: LionRuntimeSession, 
       const curStatus = String((taskRow.status ?? ""));
       if (req.outcome === "merged") {
         const needsQa = req.requiresManualQa === true;
-        nextTaskStatus = needsQa ? "awaiting_qa" : "done";
+        nextTaskStatus = postMergeTaskStatus(needsQa);
         const locks = await queryRows(session, ["query", ["work/scope_lock", qStr(taskId), "?agent", "?prefix", "?mode"]]);
         for (const lock of locks) {
           forms.push(["retract", ["work/scope_lock", qStr(taskId), qStr(String((lock.agent ?? ""))), qStr(String((lock.prefix ?? ""))), qStr(String((lock.mode ?? "")))]]);

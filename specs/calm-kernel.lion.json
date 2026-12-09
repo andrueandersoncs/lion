@@ -211,22 +211,22 @@
         [
           [
             "or",
-            ["value/equals?", "a", "linear"],
-            ["value/equals?", "b", "linear"]
+            ["not", ["isDiscardNatural", "a"]],
+            ["not", ["isDiscardNatural", "b"]]
           ],
           "linear"
         ],
         [
           [
-            "or",
-            ["value/equals?", "a", "markov"],
-            ["value/equals?", "b", "markov"]
+            "and",
+            ["isCopyNatural", "a"],
+            ["isCopyNatural", "b"]
           ],
-          "markov"
+          "cartesian"
         ],
         [
           "else",
-          "cartesian"
+          "markov"
         ]
       ]
     }

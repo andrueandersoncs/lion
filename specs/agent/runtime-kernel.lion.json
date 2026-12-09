@@ -94,34 +94,6 @@
       ]
     },
     {
-      "name": "shouldTriggerCompaction",
-      "doc": "Returns true iff estimated context tokens exceed the compaction threshold.",
-      "params": [
-        [
-          "contextTokens",
-          "number"
-        ],
-        [
-          "thresholdTokens",
-          "number"
-        ]
-      ],
-      "returns": "boolean",
-      "body": [
-        "and",
-        [
-          "number/greaterThan",
-          "thresholdTokens",
-          0
-        ],
-        [
-          "number/greaterThanOrEqualTo",
-          "contextTokens",
-          "thresholdTokens"
-        ]
-      ]
-    },
-    {
       "name": "isBudgetPoolExceeded",
       "doc": "Returns true iff either an active cost cap (maxCostMicros >= 0) or active call cap (maxCalls >= 0) has been reached or exceeded. Pass -1 for an uncapped dimension.",
       "params": [

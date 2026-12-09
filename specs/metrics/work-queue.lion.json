@@ -24,6 +24,12 @@
       ]
     },
     {
+      "from": "./ops-kernel.ts",
+      "names": [
+        "postMergeTaskStatus"
+      ]
+    },
+    {
       "from": "./work-queue-hitl.ts",
       "names": [
         "commitFactRev",
@@ -5346,16 +5352,8 @@
                       "set!",
                       "nextTaskStatus",
                       [
-                        "if",
-                        "needsQa",
-                        [
-                          "quote",
-                          "awaiting_qa"
-                        ],
-                        [
-                          "quote",
-                          "done"
-                        ]
+                        "postMergeTaskStatus",
+                        "needsQa"
                       ]
                     ],
                     [

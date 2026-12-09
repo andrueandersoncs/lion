@@ -91,7 +91,8 @@ export interface MergeQueueCliOptions {
   readonly window: number;
 }
 
-export const DEFAULT_MERGE_VALIDATE_CMD: string = "bun run extract --changed --check && bun run typecheck && bun run check";
+/** Default merge-queue batch validation: fast targeted extract/typecheck/lint plus a Lion-native policy ratchet (bun run policy --new-only, ~7s) that rejects any batch introducing violations absent from the base checkout, so stale branches cannot land banned artifacts or test-determinism regressions while a red main never deadlocks unrelated landings; the full suite still runs asynchronously in Mission Control verification sweeps. */
+export const DEFAULT_MERGE_VALIDATE_CMD: string = "bun run extract --changed --check && bun run typecheck && bun run check && bun run policy --new-only";
 
 export const DEFAULT_MERGE_REGEN_CMD: string = "bun run extract --changed && bun run docs && bun run --cwd packages/site-runtime artifacts && bun run history write";
 

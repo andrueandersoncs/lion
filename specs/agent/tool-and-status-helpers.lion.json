@@ -87,6 +87,7 @@
     {
       "from": "./runtime-kernel.ts",
       "names": [
+        "canRunShellTool",
         "estimateTokenCountFromLength",
         "shouldEmitContextWindowWarning"
       ]
@@ -2585,6 +2586,55 @@
       "body": [
         "begin",
         [
+          "define",
+          "command",
+          [
+            "ts/call",
+            [
+              "global",
+              "String"
+            ],
+            [
+              "??",
+              [
+                ".",
+                "args",
+                "command"
+              ],
+              [
+                "quote",
+                ""
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "shellAllowed",
+          [
+            "canRunShellTool",
+            [
+              "not",
+              [
+                "=",
+                "shell",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              ".",
+              [
+                ".call",
+                "command",
+                "trim"
+              ],
+              "length"
+            ]
+          ]
+        ],
+        [
           "if",
           [
             "=",
@@ -2611,42 +2661,10 @@
           ]
         ],
         [
-          "define",
-          "command",
-          [
-            "ts/call",
-            [
-              "global",
-              "String"
-            ],
-            [
-              "??",
-              [
-                ".",
-                "args",
-                "command"
-              ],
-              [
-                "quote",
-                ""
-              ]
-            ]
-          ]
-        ],
-        [
           "if",
           [
-            "=",
-            [
-              ".",
-              [
-                ".call",
-                "command",
-                "trim"
-              ],
-              "length"
-            ],
-            0
+            "not",
+            "shellAllowed"
           ],
           [
             "return",

@@ -51,10 +51,14 @@
         "detectAlignmentEvalRegression",
         "detectEvalRegression",
         "detectProcEvalRegression",
+        "frontierCellTone",
         "shouldAutoCompactSharedDb",
         "shouldAutoHarvestResearchInbox",
         "shouldEnqueueCeilingSplitTask",
         "shouldRunScheduledSelfEval"
+      ],
+      "typeNames": [
+        "OpsTone"
       ]
     },
     {
@@ -105,7 +109,7 @@
     "OpsDbHealth": "{\n  readonly currentRevision: number;\n  readonly dbBytes: number;\n  readonly lastCompactedAt?: string | undefined;\n  readonly lastCompactedAtMs: number;\n  readonly lastCompactedRevision: number;\n  readonly lastSavedBytes: number;\n  readonly needsCompact: boolean;\n  readonly storePath: string;\n  readonly uncompactedRevisions: number;\n  readonly walBytes: number;\n}",
     "OpsCeilingBudgetEntry": "{\n  readonly actual: number;\n  readonly ceiling: number;\n  readonly kind: string;\n  readonly subject: string;\n  readonly usedPctBps: number;\n}",
     "OpsCeilingCheckResult": "{\n  readonly enqueuedTaskId?: string | undefined;\n  readonly tightestSubject?: string | undefined;\n  readonly tightestUsedPctBps: number;\n  readonly warningCount: number;\n}",
-    "OpsFrontierMatrixRow": "{\n  readonly counts: Readonly<Record<string, number>>;\n  readonly domain: string;\n  readonly total: number;\n}",
+    "OpsFrontierMatrixRow": "{\n  readonly counts: Readonly<Record<string, number>>;\n  readonly domain: string;\n  readonly tones?: Readonly<Record<string, OpsTone>> | undefined;\n  readonly total: number;\n}",
     "OpsFrontierSummary": "{\n  readonly coveredNiches: number;\n  readonly domains: readonly string[];\n  readonly levels: readonly string[];\n  readonly rows: readonly OpsFrontierMatrixRow[];\n  readonly totalNiches: number;\n  readonly uncoveredNiches: number;\n}"
   },
   "constants": [
@@ -6655,6 +6659,15 @@
               ]
             ],
             [
+              "define",
+              "tones",
+              [
+                "as",
+                {},
+                "Record<string, OpsTone>"
+              ]
+            ],
+            [
               "let",
               "total",
               0,
@@ -6699,6 +6712,18 @@
                 ],
                 [
                   "set!",
+                  [
+                    "index",
+                    "tones",
+                    "lv"
+                  ],
+                  [
+                    "frontierCellTone",
+                    "c"
+                  ]
+                ],
+                [
+                  "set!",
                   "total",
                   [
                     "number/add",
@@ -6732,6 +6757,7 @@
               {
                 "counts": "counts",
                 "domain": "d",
+                "tones": "tones",
                 "total": "total"
               }
             ]

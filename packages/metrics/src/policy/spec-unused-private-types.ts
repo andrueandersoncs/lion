@@ -9,7 +9,7 @@ import { readFileSync } from "node:fs";
 import { relative } from "node:path";
 import { collectSpecExprRefs, collectSpecParamListRefs, collectTypeStringIdents } from "../spec-expr-refs.ts";
 import { listSpecFilesRecursive } from "../spec-manifest.ts";
-import { extractExportNameLocalBinding, extractPrivateDeclHeaderSuffix, extractPrivateDeclName, isPrivateTypeDeclKey, shouldFlagUnusedPrivateTypeDecl } from "../spec-unused-private-types-kernel.ts";
+import { advancePrivateTypeFixpoint, extractExportNameLocalBinding, extractPrivateDeclHeaderSuffix, extractPrivateDeclName, isPrivateTypeDeclKey, shouldFlagUnusedPrivateTypeDecl } from "../spec-unused-private-types-kernel.ts";
 import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
 
 export interface SpecUnusedPrivateTypeFinding {
@@ -255,7 +255,8 @@ export const findUnusedPrivateSpecTypes = (spec: unknown): readonly SpecUnusedPr
   const expandedValues = new Set<string>();
   const expandedTypes = new Set<string>();
   let changed = true;
-  while (changed) {
+  let liveTypeProgress = 0;
+  while (changed && (liveTypeProgress <= privTypes.length)) {
     changed = false;
     for (const entry of [...(privValues).entries()]) {
       const symName = entry[0];
@@ -276,6 +277,7 @@ export const findUnusedPrivateSpecTypes = (spec: unknown): readonly SpecUnusedPr
       const tKey = `${tEntry.kind}\u0000${tEntry.key}`;
       if (liveTypes.has(tName) && !(expandedTypes.has(tKey))) {
         expandedTypes.add(tKey);
+        liveTypeProgress = advancePrivateTypeFixpoint(liveTypeProgress, privTypes.length);
         for (const d of tEntry.typeDeps) {
           liveTypes.add(d);
         }

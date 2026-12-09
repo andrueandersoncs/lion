@@ -341,6 +341,7 @@ export const ensureBoardSchemaOnJournal = (journal: JournaledDatabase): Effect.E
   }
 });
 
+/** Validates a Lion proof certificate with proof/valid? inside the safe stdlib, failing closed on any evaluation error. */
 export const checkProofCertificateValid = (candidate: unknown): boolean => {
   try {
     return Effect.runSync(run(["proof/valid?", "__cert"], { ...(safeStdlib), "__cert": candidate })) === true;

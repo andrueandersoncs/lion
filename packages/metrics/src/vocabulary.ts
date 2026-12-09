@@ -10,7 +10,7 @@ import { join, resolve } from "node:path";
 import { createSourceFile, forEachChild, isIdentifier, isNoSubstitutionTemplateLiteral, isStringLiteral, isTemplateExpression, type Node, ScriptTarget } from "typescript";
 import type { Lion } from "./lion.ts";
 import type { Source } from "./sources.ts";
-import { canLiftLexiconRejection, clampLexiconBudget, compareLexiconPriority, estimateLexiconTokens, fitsLexiconBudget, LEXICON_CHARS_PER_TOKEN, LEXICON_MAX_TOKENS, type LexiconRenderTier, nextDegradedLexiconTier, shouldSilenceToolDefault } from "./vocabulary-kernel.ts";
+import { canLiftLexiconRejection, clampLexiconBudget, compareLexiconPriority, estimateLexiconTokens, fitsLexiconBudget, LEXICON_CHARS_PER_TOKEN, LEXICON_MAX_TOKENS, type LexiconRenderTier, lexiconRenderTierRank, nextDegradedLexiconTier, shouldSilenceToolDefault } from "./vocabulary-kernel.ts";
 
 export interface Vocabulary {
   /** Error classes the evaluator exports. */
@@ -311,10 +311,11 @@ export const checkRejectedNames = (lexicon: ProjectLexicon, sources: readonly So
 };
 
 const formatLexiconEntry = (term: LexiconTerm, tier: LexiconRenderTier): string => {
-  if (tier === "dropped") {
+  const rank = lexiconRenderTierRank(tier);
+  if (rank <= 0) {
     return "";
   }
-  if (tier === "name") {
+  if (rank === 1) {
     return `- ${term.name}`;
   }
   const rejectedList = term.rejected ?? [];

@@ -28,10 +28,10 @@
         "DAG_TAG",
         "DEFAULT_DAG_MAX_DEPTH",
         "DEFAULT_DAG_MAX_EXPANDED_NODES",
-        "ESCAPED_TAG",
         "RATIONAL_TAG",
         "SCALARSET_TAG",
         "classifyWireKeys",
+        "unwrapWireRecord",
         "validateDagBudget",
         "validateDagReference",
         "validateRationalPair",
@@ -743,9 +743,8 @@
                   "define",
                   "inner",
                   [
-                    "index",
-                    "value",
-                    "ESCAPED_TAG"
+                    "unwrapWireRecord",
+                    "value"
                   ]
                 ],
                 [

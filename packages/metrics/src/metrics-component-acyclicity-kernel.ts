@@ -8,7 +8,6 @@
  * - [prove] strict-stratification-forbids-2-cycles (proved: true, proof/valid?: true)
  * - [prove] strict-stratification-forbids-3-cycles (proved: true, proof/valid?: true)
  * - [prove] allowed-and-disallowed-are-complements (proved: true, proof/valid?: true)
- * - [prove] edge-removal-monotonically-shrinks-toward-zero (proved: true, proof/valid?: true)
  */
 
 export const METRICS_EXTERNAL_LAYER: number = -1;
@@ -25,8 +24,4 @@ export const isMetricsComponentEdgeAllowed = (srcLayer: number, tgtLayer: number
 
 /** True iff an intra-package metrics component edge points upward (srcLayer < tgtLayer), e.g., metrics/(root) [0] importing metrics/policy [1]. */
 export const isDisallowedMetricsComponentEdge = (srcLayer: number, tgtLayer: number): boolean =>
-  srcLayer < tgtLayer;
-
-/** Remaining upward edges after removing `removed` upward imports, clamped at zero. */
-export const metricsCycleEdgeCountAfterRemoval = (upwardEdges: number, removed: number): number =>
-  upwardEdges > removed ? (upwardEdges - removed) : 0;
+  !(isMetricsComponentEdgeAllowed(srcLayer, tgtLayer));

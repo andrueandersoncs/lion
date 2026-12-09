@@ -13,7 +13,7 @@ import { Effect } from "effect";
 import { buildScoutDedupIndex, checkAndIndexScoutLead, collectKnownResearchSources } from "./repo-search-ann.ts";
 import { assertKnownFlags, readArguments, table } from "./report.ts";
 import { computeExploreQuota, computeFrontierPriority, nicheKey, selectFrontierBatch } from "./research-frontier-kernel.ts";
-import { canonicalizeUrl, classifyDomainFromTag, isDuplicateSourceUrl, minIntervalMsForHost } from "./research-scout-kernel.ts";
+import { canonicalizeUrl, classifyDomainFromTag, isDuplicateSourceUrl, minIntervalMsForHost, stripArxivVersion } from "./research-scout-kernel.ts";
 import { classifyTriageOutcome, tier0FilterLead } from "./research-triage-kernel.ts";
 import { REPOSITORY } from "./sources.ts";
 import { clampDiskCacheMaxBytes } from "./reactive-journal-kernel.ts";
@@ -138,10 +138,13 @@ export const parseArxivAtomXml = (xml: string, limit: number): readonly ScoutLea
       continue;
     }
     const url = canonicalizeUrl(rawUrl);
+    const slashIdx = url.lastIndexOf("/");
+    const arxivTail = slashIdx >= 0 ? url.slice((slashIdx + 1)) : url;
+    const canonicalArxivId = stripArxivVersion(arxivTail);
     const title = (((tMatch?.[1] || "")).replace(WHITESPACE_RE, " ")).trim();
     const summary = ((((sMatch?.[1] || "")).replace(WHITESPACE_RE, " ")).trim()).slice(0, 280);
     const cat = cMatch?.[1] || "cs.AI";
-    out.push({ "channel": "arxiv", "domain": classifyDomainFromTag(cat), "id": `arxiv-${shortHash(url)}`, "isInbox": false, "level": "system", "leverageScore": 0.7, "noveltyScore": 0.75, "outOfModelMass": 0.3, "published": ((pMatch?.[1] || "")).trim(), summary, title, url });
+    out.push({ "channel": "arxiv", "domain": classifyDomainFromTag(cat), "id": `arxiv-${shortHash(canonicalArxivId)}`, "isInbox": false, "level": "system", "leverageScore": 0.7, "noveltyScore": 0.75, "outOfModelMass": 0.3, "published": ((pMatch?.[1] || "")).trim(), summary, title, url });
   }
   return out;
 };

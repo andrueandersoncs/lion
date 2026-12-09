@@ -5,7 +5,6 @@
  * Formally verified in Lion (`proof/valid?` = true):
  * - [prove] mockAllowed is always false outside testMode (proved: true, proof/valid?: true)
  * - [prove] virtualClockAdvance never moves time backwards (proved: true, proof/valid?: true)
- * - [prove] sharedStepValid rejects two writes or a read-then-write race (proved: true, proof/valid?: true)
  */
 
 /** Whether contract mock instantiation is permitted: strictly true only inside testMode. */
@@ -15,7 +14,3 @@ export const mockAllowed = (testMode: boolean): boolean =>
 /** Advances a deterministic VirtualClock to targetMs without ever moving time backwards. */
 export const virtualClockAdvance = (nowMs: number, targetMs: number): number =>
   targetMs > nowMs ? targetMs : nowMs;
-
-/** Whether a shared-interface method path obeys single-step atomicity: at most one external write and no read-before-write TOCTOU pair. */
-export const sharedStepValid = (readsBeforeWrite: number, externalWrites: number): boolean =>
-  (externalWrites <= 1) && ((externalWrites === 0) || (readsBeforeWrite === 0));
