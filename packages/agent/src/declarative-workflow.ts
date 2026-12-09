@@ -80,13 +80,11 @@ export const checkWorkflowReturnSchema = (value: unknown, returnSchema: unknown)
     return { "valid": true };
   }
   try {
-    {
-      const fits = Effect.runSync(run(["schema/fits?", quoteData(value), returnSchema], safeStdlib));
-      if (fits === true) {
-        return { "valid": true };
-      }
-      return { "error": "Workflow output failed returnSchema validation.", "valid": false };
+    const fits = Effect.runSync(run(["schema/fits?", quoteData(value), returnSchema], safeStdlib));
+    if (fits === true) {
+      return { "valid": true };
     }
+    return { "error": "Workflow output failed returnSchema validation.", "valid": false };
   } catch (schemaErr) {
     return { "error": (schemaErr instanceof Error ? schemaErr.message : String(schemaErr)), "valid": false };
   }
@@ -95,60 +93,48 @@ export const checkWorkflowReturnSchema = (value: unknown, returnSchema: unknown)
 /** Executes a declarative Lion JSON workflow tree (agent, phase, parallel, pipeline) over an AgentHost with fail-fast propagation and Lion returnSchema checks. */
 export const runDeclarativeWorkflow = async (host: AgentHost, spec: WorkflowStepSpec, previousOutput?: unknown): Promise<DeclarativeWorkflowResult> => {
   if (spec.kind === "agent") {
-    {
-      const mergedInputs = previousOutput === undefined ? spec.inputs : { ...((spec.inputs ?? {  })), "previous": previousOutput };
-      const req = { ...(omitUndefined({ "allowedTools": spec.allowedTools, "blockedTools": spec.blockedTools, "inputs": mergedInputs, "instructions": spec.instructions, "maxSteps": spec.maxSteps, "name": (spec.name ?? spec.id), "returnSchema": spec.returnSchema, "workspaceMode": spec.workspaceMode })), "task": spec.task } as SubagentInvokeRequest;
-      const res = await host.invokeSubagent(req);
-      const outVal = res.parsed !== undefined ? res.parsed : res.answer;
-      const schemaCheck = checkWorkflowReturnSchema(outVal, spec.returnSchema);
-      return { "error": (res.ok ? schemaCheck.error : (res.error ?? "subagent failed")), "kind": "agent", "ok": (res.ok && schemaCheck.valid), "output": outVal, "schemaValid": schemaCheck.valid };
-    }
+    const mergedInputs = previousOutput === undefined ? spec.inputs : { ...((spec.inputs ?? {  })), "previous": previousOutput };
+    const req = { ...(omitUndefined({ "allowedTools": spec.allowedTools, "blockedTools": spec.blockedTools, "inputs": mergedInputs, "instructions": spec.instructions, "maxSteps": spec.maxSteps, "name": (spec.name ?? spec.id), "returnSchema": spec.returnSchema, "workspaceMode": spec.workspaceMode })), "task": spec.task } as SubagentInvokeRequest;
+    const res = await host.invokeSubagent(req);
+    const outVal = res.parsed !== undefined ? res.parsed : res.answer;
+    const schemaCheck = checkWorkflowReturnSchema(outVal, spec.returnSchema);
+    return { "error": (res.ok ? schemaCheck.error : (res.error ?? "subagent failed")), "kind": "agent", "ok": (res.ok && schemaCheck.valid), "output": outVal, "schemaValid": schemaCheck.valid };
   }
   if (spec.kind === "phase") {
-    {
-      const inner = await runDeclarativeWorkflow(host, spec.step, previousOutput);
-      const schemaCheck = inner.ok ? checkWorkflowReturnSchema(inner.output, spec.returnSchema) : { "error": inner.error, "valid": false };
-      return { "children": [inner], "error": (inner.error ?? schemaCheck.error), "kind": "phase", "ok": (inner.ok && schemaCheck.valid), "output": inner.output, "phaseName": spec.name, "schemaValid": (inner.schemaValid && schemaCheck.valid) };
-    }
+    const inner = await runDeclarativeWorkflow(host, spec.step, previousOutput);
+    const schemaCheck = inner.ok ? checkWorkflowReturnSchema(inner.output, spec.returnSchema) : { "error": inner.error, "valid": false };
+    return { "children": [inner], "error": (inner.error ?? schemaCheck.error), "kind": "phase", "ok": (inner.ok && schemaCheck.valid), "output": inner.output, "phaseName": spec.name, "schemaValid": (inner.schemaValid && schemaCheck.valid) };
   }
   if (spec.kind === "parallel") {
-    {
-      const limit = Math.max(1, Math.floor((spec.maxConcurrency ?? 4)));
-      const children = [] as DeclarativeWorkflowResult[];
-      let idx = 0;
-      while (idx < spec.steps.length) {
-        {
-          const chunk = spec.steps.slice(idx, (idx + limit));
-          const batchResults = await Promise.all(chunk.map(((s) => runDeclarativeWorkflow(host, s, previousOutput))));
-          for (const br of batchResults) {
-            children.push(br);
-          }
-          idx += limit;
-        }
+    const limit = Math.max(1, Math.floor((spec.maxConcurrency ?? 4)));
+    const children = [] as DeclarativeWorkflowResult[];
+    let idx = 0;
+    while (idx < spec.steps.length) {
+      const chunk = spec.steps.slice(idx, (idx + limit));
+      const batchResults = await Promise.all(chunk.map(((s) => runDeclarativeWorkflow(host, s, previousOutput))));
+      for (const br of batchResults) {
+        children.push(br);
       }
-      const allOk = children.every(((c) => c.ok));
-      const outputs = children.map(((c) => c.output));
-      const firstErr = (children.find(((c) => !(c.ok))))?.error;
-      const schemaCheck = allOk ? checkWorkflowReturnSchema(outputs, spec.returnSchema) : { "error": firstErr, "valid": false };
-      return { children, "error": (firstErr ?? schemaCheck.error), "kind": "parallel", "ok": (allOk && schemaCheck.valid), "output": outputs, "schemaValid": schemaCheck.valid };
+      idx += limit;
     }
+    const allOk = children.every(((c) => c.ok));
+    const outputs = children.map(((c) => c.output));
+    const firstErr = (children.find(((c) => !(c.ok))))?.error;
+    const schemaCheck = allOk ? checkWorkflowReturnSchema(outputs, spec.returnSchema) : { "error": firstErr, "valid": false };
+    return { children, "error": (firstErr ?? schemaCheck.error), "kind": "parallel", "ok": (allOk && schemaCheck.valid), "output": outputs, "schemaValid": schemaCheck.valid };
   }
   const children = [] as DeclarativeWorkflowResult[];
   let current: unknown = previousOutput;
   let pipeOk = true;
   let pipeErr: string | undefined = undefined;
   for (const step of spec.steps) {
-    {
-      const res = await runDeclarativeWorkflow(host, step, current);
-      children.push(res);
-      current = res.output;
-      if (!(res.ok)) {
-        {
-          pipeOk = false;
-          pipeErr = res.error ?? "pipeline stage failed";
-          break;
-        }
-      }
+    const res = await runDeclarativeWorkflow(host, step, current);
+    children.push(res);
+    current = res.output;
+    if (!(res.ok)) {
+      pipeOk = false;
+      pipeErr = res.error ?? "pipeline stage failed";
+      break;
     }
   }
   const schemaCheck = pipeOk ? checkWorkflowReturnSchema(current, spec.returnSchema) : { "error": pipeErr, "valid": false };

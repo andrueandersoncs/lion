@@ -103,10 +103,8 @@ const syncAttributes = (el: Element, meta: NodeMeta, vnode: DomElementVNode): vo
   if (vnode.className !== undefined) {
     if (meta.ns === "svg") {
       if (vnode.className) {
-        {
-          el.setAttribute("class", vnode.className);
-          nextAttrs.add("class");
-        }
+        el.setAttribute("class", vnode.className);
+        nextAttrs.add("class");
       }
     } else if (((el as HTMLElement)).className !== vnode.className) {
       ((el as HTMLElement)).className = vnode.className;
@@ -133,20 +131,18 @@ const syncAttributes = (el: Element, meta: NodeMeta, vnode: DomElementVNode): vo
 const syncDataset = (htmlEl: HTMLElement, meta: NodeMeta, vnode: DomElementVNode): void => {
   const nextDataset = new Set<string>();
   if (htmlEl.dataset) {
-    {
-      for (const [k, v] of Object.entries((vnode.dataset ?? {  }))) {
-        if (v === undefined) {
-          continue;
-        }
-        if (htmlEl.dataset[k] !== v) {
-          htmlEl.dataset[k] = v;
-        }
-        nextDataset.add(k);
+    for (const [k, v] of Object.entries((vnode.dataset ?? {  }))) {
+      if (v === undefined) {
+        continue;
       }
-      for (const oldKey of meta.dataset) {
-        if (!(nextDataset.has(oldKey))) {
-          Reflect.deleteProperty(htmlEl.dataset, oldKey);
-        }
+      if (htmlEl.dataset[k] !== v) {
+        htmlEl.dataset[k] = v;
+      }
+      nextDataset.add(k);
+    }
+    for (const oldKey of meta.dataset) {
+      if (!(nextDataset.has(oldKey))) {
+        Reflect.deleteProperty(htmlEl.dataset, oldKey);
       }
     }
   }
@@ -156,18 +152,16 @@ const syncDataset = (htmlEl: HTMLElement, meta: NodeMeta, vnode: DomElementVNode
 const syncStyle = (htmlEl: HTMLElement, meta: NodeMeta, vnode: DomElementVNode): void => {
   const nextStyles = new Set<string>();
   if (htmlEl.style) {
-    {
-      for (const [prop, val] of Object.entries((vnode.style ?? {  }))) {
-        if (val === undefined) {
-          continue;
-        }
-        htmlEl.style.setProperty(prop, val);
-        nextStyles.add(prop);
+    for (const [prop, val] of Object.entries((vnode.style ?? {  }))) {
+      if (val === undefined) {
+        continue;
       }
-      for (const oldProp of meta.styles) {
-        if (!(nextStyles.has(oldProp))) {
-          (htmlEl.style.removeProperty)?.(oldProp);
-        }
+      htmlEl.style.setProperty(prop, val);
+      nextStyles.add(prop);
+    }
+    for (const oldProp of meta.styles) {
+      if (!(nextStyles.has(oldProp))) {
+        (htmlEl.style.removeProperty)?.(oldProp);
       }
     }
   }
@@ -188,45 +182,37 @@ const syncDialogModal = (el: Element, wantOpen: boolean, doc: Document): void =>
     showModal?: () => void;
   };
   if (wantOpen) {
-    {
-      if (!(dialogEl.open)) {
-        {
-          DIALOG_PREV_FOCUS.set(el, (doc.activeElement ?? null));
-          if ((dialogEl.isConnected !== false) && ((typeof dialogEl.showModal) === "function")) {
-            try {
-              dialogEl.showModal();
-            } catch {
-              dialogEl.open = true;
-            }
-          } else {
-            dialogEl.open = true;
-          }
-        }
-      }
-      return;
-    }
-  }
-  if (dialogEl.open) {
-    {
-      if ((typeof dialogEl.close) === "function") {
+    if (!(dialogEl.open)) {
+      DIALOG_PREV_FOCUS.set(el, (doc.activeElement ?? null));
+      if ((dialogEl.isConnected !== false) && ((typeof dialogEl.showModal) === "function")) {
         try {
-          dialogEl.close();
+          dialogEl.showModal();
         } catch {
-          dialogEl.open = false;
+          dialogEl.open = true;
         }
       } else {
+        dialogEl.open = true;
+      }
+    }
+    return;
+  }
+  if (dialogEl.open) {
+    if ((typeof dialogEl.close) === "function") {
+      try {
+        dialogEl.close();
+      } catch {
         dialogEl.open = false;
       }
-      const prev = DIALOG_PREV_FOCUS.get(el);
-      DIALOG_PREV_FOCUS.delete(el);
-      if (prev && ((typeof ((prev as HTMLElement)).focus) === "function")) {
-        try {
-          ((prev as HTMLElement)).focus();
-        } catch {
-          {
+    } else {
+      dialogEl.open = false;
+    }
+    const prev = DIALOG_PREV_FOCUS.get(el);
+    DIALOG_PREV_FOCUS.delete(el);
+    if (prev && ((typeof ((prev as HTMLElement)).focus) === "function")) {
+      try {
+        ((prev as HTMLElement)).focus();
+      } catch {
 
-          }
-        }
       }
     }
   }
@@ -239,9 +225,7 @@ const isPopoverCurrentlyOpen = (el: Element): boolean => {
         return true;
       }
     } catch {
-      {
 
-      }
     }
   }
   return (((el as HTMLElement)).dataset)?.popoverOpen === "true";
@@ -255,40 +239,30 @@ const syncPopoverState = (el: Element, wantOpen: boolean): void => {
   };
   const currentlyOpen = isPopoverCurrentlyOpen(el);
   if (wantOpen) {
-    {
-      if (!(currentlyOpen)) {
-        {
-          if ((htmlEl.isConnected !== false) && ((typeof htmlEl.showPopover) === "function")) {
-            try {
-              htmlEl.showPopover();
-            } catch {
-              {
-
-              }
-            }
-          }
-          if (htmlEl.dataset) {
-            htmlEl.dataset.popoverOpen = "true";
-          }
-        }
-      }
-      return;
-    }
-  }
-  if (currentlyOpen) {
-    {
-      if ((typeof htmlEl.hidePopover) === "function") {
+    if (!(currentlyOpen)) {
+      if ((htmlEl.isConnected !== false) && ((typeof htmlEl.showPopover) === "function")) {
         try {
-          htmlEl.hidePopover();
+          htmlEl.showPopover();
         } catch {
-          {
 
-          }
         }
       }
       if (htmlEl.dataset) {
-        htmlEl.dataset.popoverOpen = "false";
+        htmlEl.dataset.popoverOpen = "true";
       }
+    }
+    return;
+  }
+  if (currentlyOpen) {
+    if ((typeof htmlEl.hidePopover) === "function") {
+      try {
+        htmlEl.hidePopover();
+      } catch {
+
+      }
+    }
+    if (htmlEl.dataset) {
+      htmlEl.dataset.popoverOpen = "false";
     }
   }
 };
@@ -323,25 +297,19 @@ const syncDomProps = (el: Element, vnode: DomElementVNode, doc: Document, isNew:
     htmlEl.hidden = vnode.initialHidden;
   }
   if (vnode.value !== undefined) {
-    {
-      const currentVal = htmlEl.value ?? "";
-      const isFocused = doc.activeElement === el;
-      if (shouldSyncInputValue((vnode.skipValueWhenFocused ?? false), isFocused, currentVal, vnode.value)) {
-        htmlEl.value = vnode.value;
-      }
+    const currentVal = htmlEl.value ?? "";
+    const isFocused = doc.activeElement === el;
+    if (shouldSyncInputValue((vnode.skipValueWhenFocused ?? false), isFocused, currentVal, vnode.value)) {
+      htmlEl.value = vnode.value;
     }
   }
   if (vnode.modalOpen !== undefined) {
-    {
-      const wantOpen = vnode.modalOpen;
-      postAttach.push((() => syncDialogModal(el, wantOpen, doc)));
-    }
+    const wantOpen = vnode.modalOpen;
+    postAttach.push((() => syncDialogModal(el, wantOpen, doc)));
   }
   if (vnode.popoverOpen !== undefined) {
-    {
-      const wantPopover = vnode.popoverOpen;
-      postAttach.push((() => syncPopoverState(el, wantPopover)));
-    }
+    const wantPopover = vnode.popoverOpen;
+    postAttach.push((() => syncPopoverState(el, wantPopover)));
   }
 };
 
@@ -353,12 +321,10 @@ const syncEvents = (el: Element, meta: NodeMeta, vnode: DomElementVNode): void =
     }
     meta.events.set(name, handler);
     if (!(meta.wiredEvents.has(name))) {
-      {
-        meta.wiredEvents.add(name);
-        el.addEventListener(name, ((event) => {
+      meta.wiredEvents.add(name);
+      el.addEventListener(name, ((event) => {
   (meta.events.get(name))?.(event, el);
 }));
-      }
     }
   }
 };
@@ -385,17 +351,13 @@ const patchChildList = (parent: Element, children: readonly DomVChild[], doc: Do
 
 const patchNode = (vnode: DomVNode, doc: Document, existing: ChildNode | undefined, postAttach: (() => void)[]): Node => {
   if ((typeof vnode) === "string") {
-    {
-      if (existing?.nodeType === 3) {
-        {
-          if (existing.textContent !== vnode) {
-            existing.textContent = vnode;
-          }
-          return existing;
-        }
+    if (existing?.nodeType === 3) {
+      if (existing.textContent !== vnode) {
+        existing.textContent = vnode;
       }
-      return doc.createTextNode(vnode);
+      return existing;
     }
+    return doc.createTextNode(vnode);
   }
   const existingEl = existing && (existing.nodeType === 1) ? (existing as Element) : undefined;
   const existingMeta = existingEl ? getMeta(existingEl) : undefined;
@@ -406,12 +368,10 @@ const patchNode = (vnode: DomVNode, doc: Document, existing: ChildNode | undefin
   const el = (op === "reuse") && existingEl ? existingEl : createElementForVNode(doc, vnode);
   const meta = getMeta(el);
   if (meta) {
-    {
-      syncAttributes(el, meta, vnode);
-      syncDatasetAndStyle(el, meta, vnode);
-      syncDomProps(el, vnode, doc, isNew, postAttach);
-      syncEvents(el, meta, vnode);
-    }
+    syncAttributes(el, meta, vnode);
+    syncDatasetAndStyle(el, meta, vnode);
+    syncDomProps(el, vnode, doc, isNew, postAttach);
+    syncEvents(el, meta, vnode);
   }
   if (shouldPatchChildren((vnode.preserveChildren ?? false), isNew)) {
     patchChildList(el, (vnode.children ?? []), doc, postAttach);

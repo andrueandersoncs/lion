@@ -14,6 +14,7 @@ import { openObjectStoreJournal } from "@lionlang/core/logic/object-store";
 import { verifyUiTree } from "@lionlang/ui/verify";
 import { Arbitrary, Effect, Schema } from "effect";
 import { projectDbPermissionsForRole } from "../mcp-repo.ts";
+import { failTaskQa } from "../ops-alignment.ts";
 import { isAllowedOpsAction } from "../ops-kernel.ts";
 import { collectOpsSnapshot, type OpsSnapshot } from "../ops-snapshot.ts";
 import {
@@ -384,6 +385,9 @@ describe("Stage-1 Teamwork Ops: work/brief, work/milestone, board, watchdog & ve
             snap.boardPosts?.some((p) => p.taskId === `task-${slug}`)
           ).toBe(true);
           expect(
+            snap.board?.messages.some((m) => m.taskId === `task-${slug}`)
+          ).toBe(true);
+          expect(
             snap.workBriefs?.some(
               (b) => b.briefId === `brief-${slug}` && b.status === "approved"
             )
@@ -513,7 +517,7 @@ describe("Stage-1 Teamwork Ops: work/brief, work/milestone, board, watchdog & ve
             sqlite.close();
           }
 
-          // 2. Read-only replica must auto-load missing work/board_post & work/brief without throwing.
+          // 2. Read-only replica must auto-load missing board/message & work/brief without throwing.
           const roHandle = await openSharedQueueSession(REPOSITORY, storePath, {
             readOnly: true,
           });
@@ -801,6 +805,134 @@ describe("Stage-1 Teamwork Ops: work/brief, work/milestone, board, watchdog & ve
             const matched = decisions.find((d) => d.requestId === reqId);
             expect(matched?.decision).toBe(expectedOutcome);
             expect(matched?.decidedBy).toBe("human-ops");
+          } finally {
+            handle.close();
+          }
+        } finally {
+          rmSync(dir, { force: true, recursive: true });
+        }
+      }),
+    { arbitrary: { runs: 2 } }
+  );
+
+  it.effect.prop(
+    "failTaskQa posts live QA rejection directly to canonical board/message and queryBoardPosts merges pre-existing legacy work/board_post rows losslessly",
+    {
+      mismatchKind: Arbitrary.schema(
+        Schema.Literals(["wrong_intent", "mental_model_gap", "ux_friction"])
+      ),
+      slug: slugArb,
+    },
+    ({ mismatchKind, slug }) =>
+      Effect.promise(async () => {
+        const dir = mkdtempSync(join(tmpdir(), `lion-unified-board-${slug}-`));
+        const storePath = join(dir, "project.sqlite");
+        const taskId = `qa-board-${slug}`;
+        try {
+          // 1. Seed a legacy SQLite WAL containing a pre-migration work/board_post row
+          const sqlite = await Effect.runPromise(
+            SqliteObjectStore.open(storePath)
+          );
+          try {
+            const journal = await Effect.runPromise(
+              openObjectStoreJournal(sqlite, "project-db/")
+            );
+            const legacySession = await Effect.runPromise(
+              LionRuntimeSession.create({
+                objectStoreJournal: journal,
+                store: journal,
+              })
+            );
+            await Effect.runPromise(
+              legacySession.commit([
+                "begin",
+                [
+                  "relation",
+                  "work/board_post",
+                  [
+                    "post_id",
+                    "task_id",
+                    "author",
+                    "kind",
+                    "body",
+                    "created_ms",
+                  ],
+                  { key: ["post_id"] },
+                ],
+                [
+                  "fact",
+                  [
+                    "work/board_post",
+                    ["quote", `legacy-post-${slug}`],
+                    ["quote", taskId],
+                    ["quote", "legacy-worker"],
+                    ["quote", "status"],
+                    ["quote", `Legacy history ${slug}`],
+                    900,
+                  ],
+                ],
+              ])
+            );
+          } finally {
+            sqlite.close();
+          }
+
+          // 2. Open with unified schema, put task into awaiting_qa, and fail live QA
+          const handle = await openSharedQueueSession(REPOSITORY, storePath);
+          try {
+            await Effect.runPromise(
+              handle.session.commit([
+                "fact",
+                [
+                  "work/task",
+                  ["quote", taskId],
+                  ["quote", `QA task ${slug}`],
+                  ["quote", "M"],
+                  ["quote", "awaiting_qa"],
+                  1000,
+                ],
+              ])
+            );
+            await failTaskQa(
+              handle.session,
+              taskId,
+              mismatchKind,
+              `Clarify state for ${slug}`
+            );
+
+            // 3. Feedback landed in canonical board/message (not legacy work/board_post)
+            const canonicalMsgs = await queryRows(handle.session, [
+              "query",
+              [
+                "board/message",
+                "?id",
+                "?ch",
+                "?au",
+                "?kind",
+                "?body",
+                "?_rep",
+                ["quote", taskId],
+                "?_path",
+                "?_ts",
+              ],
+            ]);
+            expect(
+              canonicalMsgs.some(
+                (m) =>
+                  m.ch === "blockers" &&
+                  m.au === "human-operator" &&
+                  m.kind === "alert" &&
+                  String(m.body ?? "").includes(`Clarify state for ${slug}`)
+              )
+            ).toBe(true);
+
+            // 4. queryBoardPosts returns both the new canonical board/message AND the legacy WAL row newest-first
+            const combined = await queryBoardPosts(handle.session, taskId);
+            expect(combined.length).toBe(2);
+            expect(combined[0]?.author).toBe("human-operator");
+            expect(combined[0]?.kind).toBe("alert");
+            expect(combined[1]?.postId).toBe(`legacy-post-${slug}`);
+            expect(combined[1]?.body).toBe(`Legacy history ${slug}`);
           } finally {
             handle.close();
           }

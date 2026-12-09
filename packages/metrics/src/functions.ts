@@ -40,45 +40,31 @@ const COMMENT = /^\s*(?:\/\/|\/\*|\*|$)/;
 
 const keyOf = (name: PropertyName): string | undefined => {
   if (isIdentifier(name) || isPrivateIdentifier(name)) {
-    {
-      return name.text;
-    }
+    return name.text;
   }
   if (isStringLiteral(name) || isNumericLiteral(name)) {
-    {
-      return name.text;
-    }
+    return name.text;
   }
   return;
 };
 
 const nameOf = (node: Node): string | undefined => {
   if ((((isFunctionDeclaration(node) || isMethodDeclaration(node)) || isGetAccessorDeclaration(node)) || isSetAccessorDeclaration(node)) && (node.name !== undefined)) {
-    {
-      return keyOf(node.name);
-    }
+    return keyOf(node.name);
   }
   if (!((isArrowFunction(node) || isFunctionExpression(node)))) {
-    {
-      return;
-    }
+    return;
   }
   if (isFunctionExpression(node) && (node.name !== undefined)) {
-    {
-      return node.name.text;
-    }
+    return node.name.text;
   }
   const __d0 = node;
   const parent = __d0.parent;
   if (isVariableDeclaration(parent) && isIdentifier(parent.name)) {
-    {
-      return parent.name.text;
-    }
+    return parent.name.text;
   }
   if (isPropertyAssignment(parent)) {
-    {
-      return keyOf(parent.name);
-    }
+    return keyOf(parent.name);
   }
   return;
 };
@@ -93,9 +79,7 @@ export const functionsOf = (path: string, text: string): Named[] => {
   const visit: (node: Node) => void = (node: Node) => {
   const name = nameOf(node);
   if (name !== undefined) {
-    {
-      found.push({ "end": line(node.getEnd()), name, "start": line(node.getStart(source)) });
-    }
+    found.push({ "end": line(node.getEnd()), name, "start": line(node.getStart(source)) });
   }
   return forEachChild(node, visit);
 };
@@ -106,12 +90,8 @@ export const functionsOf = (path: string, text: string): Named[] => {
 export const holding = (functions: readonly Named[], line: number): string | undefined => {
   let best: Named | undefined;
   for (const named of functions) {
-    {
-      if (((named.start <= line) && (line <= named.end)) && ((best === undefined) || ((named.end - named.start) < (best.end - best.start)))) {
-        {
-          best = named;
-        }
-      }
+    if (((named.start <= line) && (line <= named.end)) && ((best === undefined) || ((named.end - named.start) < (best.end - best.start)))) {
+      best = named;
     }
   }
   return best?.name;
@@ -150,27 +130,17 @@ const parsed = (path: string, text: string): (line: number) => { readonly kind: 
   const seen = new Set<Statement>([first]);
   let grew = true;
   while (grew) {
-    {
-      grew = false;
-      for (const statement of constants) {
-        {
-          if (!(seen.has(statement)) && mentions(statement, names)) {
-            {
-              if (isExported(statement)) {
-                {
-                  return WHOLE;
-                }
-              }
-              seen.add(statement);
-              for (const name of declaredBy(statement)) {
-                {
-                  names.add(name);
-                }
-              }
-              grew = true;
-            }
-          }
+    grew = false;
+    for (const statement of constants) {
+      if (!(seen.has(statement)) && mentions(statement, names)) {
+        if (isExported(statement)) {
+          return WHOLE;
         }
+        seen.add(statement);
+        for (const name of declaredBy(statement)) {
+          names.add(name);
+        }
+        grew = true;
       }
     }
   }
@@ -179,25 +149,17 @@ const parsed = (path: string, text: string): (line: number) => { readonly kind: 
   return (at: number) => {
   const name = holding(functions, at);
   if (name !== undefined) {
-    {
-      return { "kind": ("functions" as const), "names": [name] };
-    }
+    return { "kind": ("functions" as const), "names": [name] };
   }
   if (COMMENT.test((lines[(at - 1)] ?? ""))) {
-    {
-      return NOTHING;
-    }
+    return NOTHING;
   }
   const statement = statementAt(at);
   if ((((statement === undefined) || isImportDeclaration(statement)) || isInterfaceDeclaration(statement)) || isTypeAliasDeclaration(statement)) {
-    {
-      return NOTHING;
-    }
+    return NOTHING;
   }
   if (!(isVariableStatement(statement)) || isExported(statement)) {
-    {
-      return WHOLE;
-    }
+    return WHOLE;
   }
   return throughConstants(statement);
 };
@@ -205,33 +167,21 @@ const parsed = (path: string, text: string): (line: number) => { readonly kind: 
 
 export const touchedBy = (path: string, before: string | undefined, after: string | undefined, hunks: readonly Hunk[]): readonly string[] | "whole" => {
   if (((scriptKind(path) === undefined) || (before === undefined)) || (after === undefined)) {
-    {
-      return "whole";
-    }
+    return "whole";
   }
   const sides = [{ "at": parsed(path, before), "lines": hunks.flatMap(((h) => linesOf(h.before))) }, { "at": parsed(path, after), "lines": hunks.flatMap(((h) => linesOf(h.after))) }];
   const names = new Set<string>();
   for (const __item1 of sides) {
-    {
-      const at = __item1.at;
-      const lines = __item1.lines;
-      for (const line of lines) {
-        {
-          const is = at(line);
-          if (is.kind === "whole") {
-            {
-              return "whole";
-            }
-          }
-          if (is.kind === "functions") {
-            {
-              for (const name of is.names) {
-                {
-                  names.add(name);
-                }
-              }
-            }
-          }
+    const at = __item1.at;
+    const lines = __item1.lines;
+    for (const line of lines) {
+      const is = at(line);
+      if (is.kind === "whole") {
+        return "whole";
+      }
+      if (is.kind === "functions") {
+        for (const name of is.names) {
+          names.add(name);
         }
       }
     }

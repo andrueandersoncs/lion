@@ -87,11 +87,9 @@ const tupleMatchesBindings = (atom: Atom, tuple: Tuple, bindings: ReadonlyMap<st
   for (let i = 0; i < (atom.args).length; i += 1) {
     const arg = atom.args[i];
     if ((arg instanceof LogicVariable) && bindings.has(arg.name)) {
-      {
-        const allowed = bindings.get(arg.name);
-        if ((allowed !== undefined) && !(allowed.has(valueKey(tuple[i])))) {
-          return false;
-        }
+      const allowed = bindings.get(arg.name);
+      if ((allowed !== undefined) && !(allowed.has(valueKey(tuple[i])))) {
+        return false;
       }
     }
   }
@@ -135,10 +133,8 @@ const seedRangeConstraint = (lit: Literal, varUniverse: ReadonlyMap<string, numb
   }
   let cur = ranges.get(parsed.varName);
   if (cur === undefined) {
-    {
-      cur = { "hasLower": false, "hasUpper": false, "kind": "number", "lower": undefined, "lowerInclusive": false, "position": 0, "upper": undefined, "upperInclusive": false };
-      ranges.set(parsed.varName, cur);
-    }
+    cur = { "hasLower": false, "hasUpper": false, "kind": "number", "lower": undefined, "lowerInclusive": false, "position": 0, "upper": undefined, "upperInclusive": false };
+    ranges.set(parsed.varName, cur);
   }
   tightenRangeBounds(cur, parsed.op, parsed.boundVal);
 };
@@ -170,19 +166,15 @@ const valueFitsRange = (val: unknown, bounds: RangeBounds): boolean => {
     return false;
   }
   if (bounds.hasLower) {
-    {
-      const cmpLo = compareValues(val, bounds.lower);
-      if ((cmpLo < 0) || ((cmpLo === 0) && !(bounds.lowerInclusive))) {
-        return false;
-      }
+    const cmpLo = compareValues(val, bounds.lower);
+    if ((cmpLo < 0) || ((cmpLo === 0) && !(bounds.lowerInclusive))) {
+      return false;
     }
   }
   if (bounds.hasUpper) {
-    {
-      const cmpHi = compareValues(val, bounds.upper);
-      if ((cmpHi > 0) || ((cmpHi === 0) && !(bounds.upperInclusive))) {
-        return false;
-      }
+    const cmpHi = compareValues(val, bounds.upper);
+    if ((cmpHi > 0) || ((cmpHi === 0) && !(bounds.upperInclusive))) {
+      return false;
     }
   }
   return true;
@@ -226,10 +218,8 @@ const pruneAndTightenVar = (name: string, valMap: Map<string, unknown>, ranges: 
   }
   let cur = ranges.get(name);
   if (cur === undefined) {
-    {
-      cur = { "hasLower": false, "hasUpper": false, "kind": "number", "lower": undefined, "lowerInclusive": false, "position": 0, "upper": undefined, "upperInclusive": false };
-      ranges.set(name, cur);
-    }
+    cur = { "hasLower": false, "hasUpper": false, "kind": "number", "lower": undefined, "lowerInclusive": false, "position": 0, "upper": undefined, "upperInclusive": false };
+    ranges.set(name, cur);
   }
   tightenRangeBounds(cur, "number/greaterThanOrEqualTo", env.min);
   tightenRangeBounds(cur, "number/lessThanOrEqualTo", env.max);
@@ -263,25 +253,21 @@ const atomDisjointFromZoneMaps = (atom: Atom, spine: RelationSpine, ranges: Read
       continue;
     }
     if (isGroundValue(arg) && isNumber(arg)) {
-      {
-        const pt = toNearest(arg);
-        if (!(zoneMayOverlap(zm.min, zm.max, pt, pt))) {
-          return true;
-        }
-        continue;
+      const pt = toNearest(arg);
+      if (!(zoneMayOverlap(zm.min, zm.max, pt, pt))) {
+        return true;
       }
+      continue;
     }
     if (arg instanceof LogicVariable) {
-      {
-        const r = ranges.get(arg.name);
-        if ((r === undefined) || (r.kind !== "number")) {
-          continue;
-        }
-        const qMin = r.hasLower ? toNearest((r.lower as LionNumber)) : Number.NEGATIVE_INFINITY;
-        const qMax = r.hasUpper ? toNearest((r.upper as LionNumber)) : Number.POSITIVE_INFINITY;
-        if (!(zoneMayOverlap(zm.min, zm.max, qMin, qMax))) {
-          return true;
-        }
+      const r = ranges.get(arg.name);
+      if ((r === undefined) || (r.kind !== "number")) {
+        continue;
+      }
+      const qMin = r.hasLower ? toNearest((r.lower as LionNumber)) : Number.NEGATIVE_INFINITY;
+      const qMax = r.hasUpper ? toNearest((r.upper as LionNumber)) : Number.POSITIVE_INFINITY;
+      if (!(zoneMayOverlap(zm.min, zm.max, qMin, qMax))) {
+        return true;
       }
     }
   }
@@ -334,12 +320,10 @@ const buildRangeProbePlan = (atom: Atom, spine: RelationSpine, ranges: ReadonlyM
     }
     const both = r.hasLower && r.hasUpper;
     if ((best === undefined) || (both && !(bestBoth))) {
-      {
-        const minNum = r.hasLower ? toNearest((r.lower as LionNumber)) : undefined;
-        const maxNum = r.hasUpper ? toNearest((r.upper as LionNumber)) : undefined;
-        best = { "max": maxNum, "min": minNum, "position": i };
-        bestBoth = both;
-      }
+      const minNum = r.hasLower ? toNearest((r.lower as LionNumber)) : undefined;
+      const maxNum = r.hasUpper ? toNearest((r.upper as LionNumber)) : undefined;
+      best = { "max": maxNum, "min": minNum, "position": i };
+      bestBoth = both;
     }
   }
   return best;
@@ -444,48 +428,36 @@ const pushdownBody = (database: LogicDatabase, derivedNames: ReadonlySet<string>
   }
   let remaining = partitioned.pending;
   if (deriveJoinRangeEnvelopes(partitioned.bindings, partitioned.ranges)) {
-    {
-      recordEmptySpilled(database, facts, remaining);
-      return true;
-    }
+    recordEmptySpilled(database, facts, remaining);
+    return true;
   }
   while ((remaining).length > 0) {
     const nextRemaining: PendingSpilledAtom[] = [];
     let progressed = false;
     for (const item of remaining) {
       if (atomDisjointFromZoneMaps(item.atom, item.spine, partitioned.ranges)) {
-        {
-          recordEmptySpilled(database, facts, remaining);
-          return true;
-        }
+        recordEmptySpilled(database, facts, remaining);
+        return true;
       }
       const plan = buildProbePlan(item.atom, partitioned.bindings);
       if (plan !== undefined) {
-        {
-          const matchedCount = yield* executeSpilledAtom(database, item.atom, item.spine, plan, facts, partitioned.bindings);
-          if ((matchedCount === 0) || deriveJoinRangeEnvelopes(partitioned.bindings, partitioned.ranges)) {
-            {
-              recordEmptySpilled(database, facts, remaining);
-              return true;
-            }
-          }
-          progressed = true;
-          continue;
+        const matchedCount = yield* executeSpilledAtom(database, item.atom, item.spine, plan, facts, partitioned.bindings);
+        if ((matchedCount === 0) || deriveJoinRangeEnvelopes(partitioned.bindings, partitioned.ranges)) {
+          recordEmptySpilled(database, facts, remaining);
+          return true;
         }
+        progressed = true;
+        continue;
       }
       const rangePlan = buildRangeProbePlan(item.atom, item.spine, partitioned.ranges);
       if (rangePlan !== undefined) {
-        {
-          const matchedCount = yield* executeSpilledRangeAtom(database, item.atom, item.spine, rangePlan, facts, partitioned.bindings);
-          if ((matchedCount === 0) || deriveJoinRangeEnvelopes(partitioned.bindings, partitioned.ranges)) {
-            {
-              recordEmptySpilled(database, facts, remaining);
-              return true;
-            }
-          }
-          progressed = true;
-          continue;
+        const matchedCount = yield* executeSpilledRangeAtom(database, item.atom, item.spine, rangePlan, facts, partitioned.bindings);
+        if ((matchedCount === 0) || deriveJoinRangeEnvelopes(partitioned.bindings, partitioned.ranges)) {
+          recordEmptySpilled(database, facts, remaining);
+          return true;
         }
+        progressed = true;
+        continue;
       }
       (nextRemaining).push(item);
     }

@@ -126,9 +126,9 @@
         "claimNextClaimableWork",
         "clampLeaseTtlMs",
         "clampWatchIntervalMs",
-        "ensureSqliteOperationalQueueBootstrapped",
         "extractTaskScopeSpecs",
         "parseScopeSpecs",
+        "queryWallClockExpiredLeaseTaskIds",
         "sleepWatchMs",
         "withSharedQueueRetry as runWithSharedQueueRetry"
       ],
@@ -236,7 +236,6 @@
         "DEFAULT_HEARTBEAT_SUMMARY_EVERY",
         "appendWorkerLogLine",
         "buildWorkerPrompt",
-        "claimSqliteWorkForPool",
         "collectChangedRepoPaths",
         "emitDedupedWorkerHeartbeat",
         "execCmdAsync",
@@ -246,7 +245,6 @@
         "findPriorWipContextAndMerge",
         "resolveSharedWorkerRunsDir",
         "runIsolatedWorkerSlotWave",
-        "runSqliteFastHeartbeatTick",
         "runWorktreeFastPrep",
         "runWorktreeVerifyTail",
         "sanitizeBranchSegment",
@@ -335,13 +333,10 @@
       ]
     },
     {
-      "from": "./work-queue-sqlite.ts",
+      "from": "./datalog-rpc.ts",
       "names": [
-        "completeSqliteWorkTask",
-        "markSqliteWorkTaskMerging",
-        "recordSqliteWorkHeartbeat",
-        "reopenSqliteWorkTaskForRetry",
-        "shouldRunIsolatedSlotProcesses"
+        "shouldRunIsolatedSlotProcesses",
+        "tryFetchRemotePromptGuardrails"
       ]
     }
   ],
@@ -1160,44 +1155,6 @@
           ]
         ],
         [
-          "define",
-          "useFastSqlite",
-          [
-            "and",
-            [
-              "=",
-              [
-                ".",
-                "options",
-                "executeTask"
-              ],
-              [
-                "undefined"
-              ]
-            ],
-            [
-              "=",
-              [
-                ".",
-                "options",
-                "lionModelAdapter"
-              ],
-              [
-                "undefined"
-              ]
-            ],
-            [
-              "!=",
-              [
-                ".",
-                "options",
-                "strictProcedure"
-              ],
-              true
-            ]
-          ]
-        ],
-        [
           "appendWorkerLogLine",
           "workerLogPath",
           [
@@ -1242,94 +1199,59 @@
           ]
         ],
         [
-          "if",
-          "useFastSqlite",
+          "try",
           [
-            "recordSqliteWorkHeartbeat",
-            "storePath",
-            {
-              "agentId": "agentId",
-              "branch": "branch",
-              "epoch": [
-                ".",
-                "receipt",
-                "epoch"
-              ],
-              "phase": [
-                "quote",
-                "running"
-              ],
-              "pid": "workerPid",
-              "taskId": [
-                ".",
-                "receipt",
-                "taskId"
-              ],
-              "updatedAtMs": [
-                ".call",
-                [
-                  "global",
-                  "Date"
-                ],
-                "now"
-              ]
-            }
-          ],
-          [
-            "try",
+            "ts/await",
             [
-              "ts/await",
+              "withSharedQueueRetry",
+              "repoRoot",
+              "storePath",
               [
-                "withSharedQueueRetry",
-                "repoRoot",
-                "storePath",
+                "ts/async-lambda",
                 [
-                  "ts/async-lambda",
-                  [
-                    "s"
-                  ],
-                  [
-                    "ts/await",
-                    [
-                      "recordWorkerHeartbeat",
-                      "s",
-                      {
-                        "agentId": "agentId",
-                        "branch": "branch",
-                        "epoch": [
-                          ".",
-                          "receipt",
-                          "epoch"
-                        ],
-                        "phase": [
-                          "quote",
-                          "running"
-                        ],
-                        "pid": "workerPid",
-                        "taskId": [
-                          ".",
-                          "receipt",
-                          "taskId"
-                        ],
-                        "updatedAtMs": [
-                          ".call",
-                          [
-                            "global",
-                            "Date"
-                          ],
-                          "now"
-                        ]
-                      }
-                    ]
-                  ]
+                  "s"
                 ],
-                3
-              ]
-            ],
-            "initHbErr",
-            [
-              "undefined"
+                [
+                  "ts/await",
+                  [
+                    "recordWorkerHeartbeat",
+                    "s",
+                    {
+                      "agentId": "agentId",
+                      "branch": "branch",
+                      "epoch": [
+                        ".",
+                        "receipt",
+                        "epoch"
+                      ],
+                      "phase": [
+                        "quote",
+                        "running"
+                      ],
+                      "pid": "workerPid",
+                      "taskId": [
+                        ".",
+                        "receipt",
+                        "taskId"
+                      ],
+                      "updatedAtMs": [
+                        ".call",
+                        [
+                          "global",
+                          "Date"
+                        ],
+                        "now"
+                      ]
+                    }
+                  ]
+                ]
+              ],
+              3
             ]
+          ],
+          "initHbErr",
+          [
+            "undefined"
           ]
         ],
         [
@@ -1461,401 +1383,341 @@
                   true
                 ],
                 [
-                  "if",
-                  "useFastSqlite",
-                  [
-                    "try-finally",
-                    [
-                      "runSqliteFastHeartbeatTick",
-                      {
-                        "activeGate": "activeGate",
-                        "agentId": "agentId",
-                        "branch": "branch",
-                        "epoch": [
-                          ".",
-                          "receipt",
-                          "epoch"
-                        ],
-                        "hbState": "hbState",
-                        "isAgentPhase": [
-                          "and",
-                          [
-                            "=",
-                            [
-                              ".",
-                              "options",
-                              "executeTask"
-                            ],
-                            [
-                              "undefined"
-                            ]
-                          ],
-                          [
-                            "=",
-                            "activeGate",
-                            [
-                              "quote",
-                              "agent"
-                            ]
-                          ]
-                        ],
-                        "lastProgressMs": "lastProgressMs",
-                        "storePath": "storePath",
-                        "taskId": [
-                          ".",
-                          "receipt",
-                          "taskId"
-                        ],
-                        "taskTitle": "taskTitle",
-                        "ttlMs": "ttlMs",
-                        "workerLogPath": "workerLogPath",
-                        "workerPid": "workerPid",
-                        "wtDir": "wtDir"
-                      }
-                    ],
-                    [
-                      "set!",
-                      "hbInFlight",
-                      false
-                    ]
-                  ],
+                  ".call",
                   [
                     ".call",
                     [
                       ".call",
                       [
-                        ".call",
+                        "withSharedQueueRetry",
+                        "repoRoot",
+                        "storePath",
                         [
-                          "withSharedQueueRetry",
-                          "repoRoot",
-                          "storePath",
+                          "ts/async-lambda",
                           [
-                            "ts/async-lambda",
+                            "s"
+                          ],
+                          [
+                            "begin",
                             [
-                              "s"
+                              "define",
+                              "hbNow",
+                              [
+                                ".call",
+                                [
+                                  "global",
+                                  "Date"
+                                ],
+                                "now"
+                              ]
                             ],
                             [
-                              "begin",
+                              "ts/await",
                               [
-                                "define",
-                                "hbNow",
-                                [
-                                  ".call",
-                                  [
-                                    "global",
-                                    "Date"
+                                "renewWorkLease",
+                                "s",
+                                {
+                                  "agentId": "agentId",
+                                  "epoch": [
+                                    ".",
+                                    "receipt",
+                                    "epoch"
                                   ],
-                                  "now"
-                                ]
-                              ],
-                              [
-                                "ts/await",
-                                [
-                                  "renewWorkLease",
-                                  "s",
-                                  {
-                                    "agentId": "agentId",
-                                    "epoch": [
-                                      ".",
-                                      "receipt",
-                                      "epoch"
-                                    ],
-                                    "nowMs": "hbNow",
-                                    "taskId": [
-                                      ".",
-                                      "receipt",
-                                      "taskId"
-                                    ],
-                                    "ttlMs": "ttlMs"
-                                  }
-                                ]
-                              ],
-                              [
-                                "define",
-                                "hbPhase",
-                                [
-                                  "cond",
-                                  [
-                                    [
-                                      "or",
-                                      [
-                                        ".call",
-                                        "activeGate",
-                                        "startsWith",
-                                        [
-                                          "quote",
-                                          "verify:"
-                                        ]
-                                      ],
-                                      [
-                                        ".call",
-                                        "activeGate",
-                                        "startsWith",
-                                        [
-                                          "quote",
-                                          "validate:"
-                                        ]
-                                      ]
-                                    ],
-                                    [
-                                      "quote",
-                                      "validating"
-                                    ]
+                                  "nowMs": "hbNow",
+                                  "taskId": [
+                                    ".",
+                                    "receipt",
+                                    "taskId"
                                   ],
-                                  [
-                                    "else",
-                                    [
-                                      "quote",
-                                      "running"
-                                    ]
-                                  ]
-                                ]
-                              ],
+                                  "ttlMs": "ttlMs"
+                                }
+                              ]
+                            ],
+                            [
+                              "define",
+                              "hbPhase",
                               [
-                                "define",
-                                "hbProgressMs",
+                                "cond",
                                 [
-                                  "resolveWorkerHeartbeatTimestampMs",
-                                  "hbNow",
-                                  "lastProgressMs",
                                   [
-                                    "and",
+                                    "or",
                                     [
-                                      "=",
-                                      [
-                                        ".",
-                                        "options",
-                                        "executeTask"
-                                      ],
-                                      [
-                                        "undefined"
-                                      ]
-                                    ],
-                                    [
-                                      "=",
+                                      ".call",
                                       "activeGate",
+                                      "startsWith",
                                       [
                                         "quote",
-                                        "agent"
+                                        "verify:"
                                       ]
-                                    ]
-                                  ]
-                                ]
-                              ],
-                              [
-                                "ts/await",
-                                [
-                                  "recordWorkerHeartbeat",
-                                  "s",
-                                  {
-                                    "agentId": "agentId",
-                                    "branch": "branch",
-                                    "epoch": [
-                                      ".",
-                                      "receipt",
-                                      "epoch"
                                     ],
-                                    "phase": "hbPhase",
-                                    "pid": "workerPid",
-                                    "taskId": [
-                                      ".",
-                                      "receipt",
-                                      "taskId"
-                                    ],
-                                    "updatedAtMs": "hbProgressMs"
-                                  }
-                                ]
-                              ],
-                              [
-                                "if",
-                                [
-                                  "shouldEmitWorkerProgressPost",
-                                  "hbNow",
-                                  "lastProgressMs",
-                                  "lastProgressPostMs",
-                                  "progressPostsEmitted",
-                                  "DEFAULT_WORKER_PROGRESS_POST_INTERVAL_MS",
-                                  "MAX_WORKER_PROGRESS_POSTS_PER_EPOCH"
-                                ],
-                                [
-                                  "block",
-                                  [
-                                    "define",
-                                    "nextPostIdx",
                                     [
-                                      "number/add",
-                                      "progressPostsEmitted",
-                                      1
+                                      ".call",
+                                      "activeGate",
+                                      "startsWith",
+                                      [
+                                        "quote",
+                                        "validate:"
+                                      ]
                                     ]
                                   ],
                                   [
-                                    "ts/await",
+                                    "quote",
+                                    "validating"
+                                  ]
+                                ],
+                                [
+                                  "else",
+                                  [
+                                    "quote",
+                                    "running"
+                                  ]
+                                ]
+                              ]
+                            ],
+                            [
+                              "define",
+                              "hbProgressMs",
+                              [
+                                "resolveWorkerHeartbeatTimestampMs",
+                                "hbNow",
+                                "lastProgressMs",
+                                [
+                                  "and",
+                                  [
+                                    "=",
                                     [
-                                      "postBoardMessage",
-                                      "s",
-                                      {
-                                        "author": "agentId",
-                                        "body": [
-                                          "template",
-                                          [
-                                            "quote",
-                                            "[progress] step="
-                                          ],
-                                          "progressSteps",
-                                          [
-                                            "quote",
-                                            " gate="
-                                          ],
-                                          "activeGate",
-                                          [
-                                            "quote",
-                                            " "
-                                          ],
-                                          "lastProgressSummary"
-                                        ],
-                                        "createdMs": "hbNow",
-                                        "kind": [
+                                      ".",
+                                      "options",
+                                      "executeTask"
+                                    ],
+                                    [
+                                      "undefined"
+                                    ]
+                                  ],
+                                  [
+                                    "=",
+                                    "activeGate",
+                                    [
+                                      "quote",
+                                      "agent"
+                                    ]
+                                  ]
+                                ]
+                              ]
+                            ],
+                            [
+                              "ts/await",
+                              [
+                                "recordWorkerHeartbeat",
+                                "s",
+                                {
+                                  "agentId": "agentId",
+                                  "branch": "branch",
+                                  "epoch": [
+                                    ".",
+                                    "receipt",
+                                    "epoch"
+                                  ],
+                                  "phase": "hbPhase",
+                                  "pid": "workerPid",
+                                  "taskId": [
+                                    ".",
+                                    "receipt",
+                                    "taskId"
+                                  ],
+                                  "updatedAtMs": "hbProgressMs"
+                                }
+                              ]
+                            ],
+                            [
+                              "if",
+                              [
+                                "shouldEmitWorkerProgressPost",
+                                "hbNow",
+                                "lastProgressMs",
+                                "lastProgressPostMs",
+                                "progressPostsEmitted",
+                                "DEFAULT_WORKER_PROGRESS_POST_INTERVAL_MS",
+                                "MAX_WORKER_PROGRESS_POSTS_PER_EPOCH"
+                              ],
+                              [
+                                "block",
+                                [
+                                  "define",
+                                  "nextPostIdx",
+                                  [
+                                    "number/add",
+                                    "progressPostsEmitted",
+                                    1
+                                  ]
+                                ],
+                                [
+                                  "ts/await",
+                                  [
+                                    "postBoardMessage",
+                                    "s",
+                                    {
+                                      "author": "agentId",
+                                      "body": [
+                                        "template",
+                                        [
                                           "quote",
-                                          "status"
+                                          "[progress] step="
                                         ],
-                                        "postId": [
-                                          "template",
-                                          [
-                                            "quote",
-                                            "prog-"
-                                          ],
-                                          [
-                                            ".",
-                                            "receipt",
-                                            "taskId"
-                                          ],
-                                          [
-                                            "quote",
-                                            "-e"
-                                          ],
-                                          [
-                                            ".",
-                                            "receipt",
-                                            "epoch"
-                                          ],
-                                          [
-                                            "quote",
-                                            "-"
-                                          ],
-                                          "nextPostIdx"
+                                        "progressSteps",
+                                        [
+                                          "quote",
+                                          " gate="
                                         ],
-                                        "taskId": [
+                                        "activeGate",
+                                        [
+                                          "quote",
+                                          " "
+                                        ],
+                                        "lastProgressSummary"
+                                      ],
+                                      "createdMs": "hbNow",
+                                      "kind": [
+                                        "quote",
+                                        "status"
+                                      ],
+                                      "postId": [
+                                        "template",
+                                        [
+                                          "quote",
+                                          "prog-"
+                                        ],
+                                        [
                                           ".",
                                           "receipt",
                                           "taskId"
-                                        ]
-                                      }
-                                    ]
-                                  ],
-                                  [
-                                    "set!",
-                                    "lastProgressPostMs",
-                                    "hbNow"
-                                  ],
-                                  [
-                                    "set!",
-                                    "progressPostsEmitted",
-                                    "nextPostIdx"
-                                  ]
-                                ]
-                              ],
-                              [
-                                "try",
-                                [
-                                  "upsertCoordSession",
-                                  "storePath",
-                                  {
-                                    "agentId": [
-                                      "template",
-                                      [
-                                        "quote",
-                                        "worker:"
+                                        ],
+                                        [
+                                          "quote",
+                                          "-e"
+                                        ],
+                                        [
+                                          ".",
+                                          "receipt",
+                                          "epoch"
+                                        ],
+                                        [
+                                          "quote",
+                                          "-"
+                                        ],
+                                        "nextPostIdx"
                                       ],
-                                      "agentId"
-                                    ],
-                                    "branch": "branch",
-                                    "host": [
-                                      "quote",
-                                      "worker"
-                                    ],
-                                    "intent": [
-                                      "??",
-                                      "taskTitle",
-                                      [
+                                      "taskId": [
                                         ".",
                                         "receipt",
                                         "taskId"
                                       ]
-                                    ],
-                                    "nowMs": "hbNow",
-                                    "pid": "workerPid",
-                                    "status": [
+                                    }
+                                  ]
+                                ],
+                                [
+                                  "set!",
+                                  "lastProgressPostMs",
+                                  "hbNow"
+                                ],
+                                [
+                                  "set!",
+                                  "progressPostsEmitted",
+                                  "nextPostIdx"
+                                ]
+                              ]
+                            ],
+                            [
+                              "try",
+                              [
+                                "upsertCoordSession",
+                                "storePath",
+                                {
+                                  "agentId": [
+                                    "template",
+                                    [
                                       "quote",
-                                      "active"
+                                      "worker:"
                                     ],
-                                    "taskId": [
+                                    "agentId"
+                                  ],
+                                  "branch": "branch",
+                                  "host": [
+                                    "quote",
+                                    "worker"
+                                  ],
+                                  "intent": [
+                                    "??",
+                                    "taskTitle",
+                                    [
                                       ".",
                                       "receipt",
                                       "taskId"
-                                    ],
-                                    "ttlMs": "ttlMs",
-                                    "worktree": [
-                                      "basename",
-                                      "wtDir"
                                     ]
-                                  }
-                                ],
-                                "_coordHbErr",
-                                [
-                                  "begin"
-                                ]
+                                  ],
+                                  "nowMs": "hbNow",
+                                  "pid": "workerPid",
+                                  "status": [
+                                    "quote",
+                                    "active"
+                                  ],
+                                  "taskId": [
+                                    ".",
+                                    "receipt",
+                                    "taskId"
+                                  ],
+                                  "ttlMs": "ttlMs",
+                                  "worktree": [
+                                    "basename",
+                                    "wtDir"
+                                  ]
+                                }
+                              ],
+                              "_coordHbErr",
+                              [
+                                "begin"
                               ]
                             ]
-                          ],
-                          3
-                        ],
-                        "then",
-                        [
-                          "lambda",
-                          [],
-                          [
-                            "emitDedupedWorkerHeartbeat",
-                            "hbState",
-                            "agentId",
-                            [
-                              ".",
-                              "receipt",
-                              "taskId"
-                            ],
-                            "activeGate",
-                            "workerLogPath",
-                            "DEFAULT_HEARTBEAT_SUMMARY_EVERY"
                           ]
-                        ]
+                        ],
+                        3
                       ],
-                      "catch",
+                      "then",
                       [
                         "lambda",
                         [],
                         [
-                          "undefined"
+                          "emitDedupedWorkerHeartbeat",
+                          "hbState",
+                          "agentId",
+                          [
+                            ".",
+                            "receipt",
+                            "taskId"
+                          ],
+                          "activeGate",
+                          "workerLogPath",
+                          "DEFAULT_HEARTBEAT_SUMMARY_EVERY"
                         ]
                       ]
                     ],
-                    "finally",
+                    "catch",
                     [
                       "lambda",
                       [],
                       [
-                        "set!",
-                        "hbInFlight",
-                        false
+                        "undefined"
                       ]
+                    ]
+                  ],
+                  "finally",
+                  [
+                    "lambda",
+                    [],
+                    [
+                      "set!",
+                      "hbInFlight",
+                      false
                     ]
                   ]
                 ]
@@ -3072,68 +2934,103 @@
                   ]
                 ],
                 [
-                  "if",
+                  "try",
                   [
-                    "not",
-                    "useFastSqlite"
-                  ],
-                  [
-                    "try",
+                    "set!",
+                    "preloadedGuardrails",
                     [
-                      "set!",
-                      "preloadedGuardrails",
+                      "ts/await",
                       [
-                        "ts/await",
+                        "withSharedQueueRetry",
+                        "repoRoot",
+                        "storePath",
                         [
-                          "withSharedQueueRetry",
-                          "repoRoot",
-                          "storePath",
+                          "ts/async-lambda",
                           [
-                            "ts/async-lambda",
+                            "s"
+                          ],
+                          [
+                            "begin",
                             [
-                              "s"
-                            ],
-                            [
-                              "ts/await",
+                              "define",
+                              "qStr",
                               [
-                                "selectPromptGuardrailsForTask",
+                                "template",
                                 [
                                   ".",
-                                  "s",
-                                  "database"
+                                  "receipt",
+                                  "taskId"
                                 ],
                                 [
-                                  "template",
-                                  [
-                                    ".",
-                                    "receipt",
-                                    "taskId"
-                                  ],
+                                  "quote",
+                                  " "
+                                ],
+                                [
+                                  "??",
+                                  "taskTitle",
                                   [
                                     "quote",
-                                    " "
-                                  ],
-                                  [
-                                    "??",
-                                    "taskTitle",
-                                    [
-                                      "quote",
-                                      ""
-                                    ]
+                                    ""
                                   ]
-                                ],
-                                4
+                                ]
+                              ]
+                            ],
+                            [
+                              "define",
+                              "remoteG",
+                              [
+                                "ts/await",
+                                [
+                                  "tryFetchRemotePromptGuardrails",
+                                  "s",
+                                  "qStr",
+                                  4
+                                ]
+                              ]
+                            ],
+                            [
+                              "if",
+                              [
+                                "!=",
+                                "remoteG",
+                                [
+                                  "undefined"
+                                ]
+                              ],
+                              [
+                                "return",
+                                [
+                                  "as",
+                                  "remoteG",
+                                  "readonly PromptMemoryGuardrailItem[]"
+                                ]
+                              ]
+                            ],
+                            [
+                              "return",
+                              [
+                                "ts/await",
+                                [
+                                  "selectPromptGuardrailsForTask",
+                                  [
+                                    ".",
+                                    "s",
+                                    "database"
+                                  ],
+                                  "qStr",
+                                  4
+                                ]
                               ]
                             ]
-                          ],
-                          2
-                        ]
+                          ]
+                        ],
+                        2
                       ]
-                    ],
-                    "memLoadErr",
-                    [
-                      "undefined"
                     ]
+                  ],
+                  "memLoadErr",
+                  [
+                    "undefined"
                   ]
                 ],
                 [
@@ -3170,73 +3067,66 @@
                   ]
                 ],
                 [
-                  "if",
+                  "try",
                   [
-                    "not",
-                    "useFastSqlite"
-                  ],
-                  [
-                    "try",
+                    "block",
                     [
-                      "block",
+                      "define",
+                      "gf",
                       [
-                        "define",
-                        "gf",
+                        "ts/await",
                         [
-                          "ts/await",
+                          "withSharedQueueRetry",
+                          "repoRoot",
+                          "storePath",
                           [
-                            "withSharedQueueRetry",
-                            "repoRoot",
-                            "storePath",
+                            "ts/async-lambda",
                             [
-                              "ts/async-lambda",
-                              [
-                                "s"
-                              ],
-                              {
-                                "feedback": [
-                                  "ts/await",
-                                  [
-                                    "queryWorkGoalFeedback",
-                                    "s"
-                                  ]
-                                ],
-                                "goals": [
-                                  "ts/await",
-                                  [
-                                    "queryWorkGoals",
-                                    "s"
-                                  ]
-                                ]
-                              }
+                              "s"
                             ],
-                            2
-                          ]
-                        ]
-                      ],
-                      [
-                        "set!",
-                        "preloadedGoals",
-                        [
-                          ".",
-                          "gf",
-                          "goals"
-                        ]
-                      ],
-                      [
-                        "set!",
-                        "preloadedGoalFeedback",
-                        [
-                          ".",
-                          "gf",
-                          "feedback"
+                            {
+                              "feedback": [
+                                "ts/await",
+                                [
+                                  "queryWorkGoalFeedback",
+                                  "s"
+                                ]
+                              ],
+                              "goals": [
+                                "ts/await",
+                                [
+                                  "queryWorkGoals",
+                                  "s"
+                                ]
+                              ]
+                            }
+                          ],
+                          2
                         ]
                       ]
                     ],
-                    "goalLoadErr",
                     [
-                      "undefined"
+                      "set!",
+                      "preloadedGoals",
+                      [
+                        ".",
+                        "gf",
+                        "goals"
+                      ]
+                    ],
+                    [
+                      "set!",
+                      "preloadedGoalFeedback",
+                      [
+                        ".",
+                        "gf",
+                        "feedback"
+                      ]
                     ]
+                  ],
+                  "goalLoadErr",
+                  [
+                    "undefined"
                   ]
                 ],
                 [
@@ -3827,24 +3717,16 @@
                                 "storePath"
                               ],
                               [
-                                "if",
-                                "useFastSqlite",
+                                "ts/await",
                                 [
-                                  "quote",
-                                  ""
-                                ],
-                                [
-                                  "ts/await",
+                                  "loadBoardBriefingForWorker",
+                                  "repoRoot",
+                                  "storePath",
+                                  "agentId",
                                   [
-                                    "loadBoardBriefingForWorker",
-                                    "repoRoot",
-                                    "storePath",
-                                    "agentId",
-                                    [
-                                      ".",
-                                      "receipt",
-                                      "taskId"
-                                    ]
+                                    ".",
+                                    "receipt",
+                                    "taskId"
                                   ]
                                 ]
                               ]
@@ -5678,94 +5560,59 @@
           "hbTimer"
         ],
         [
-          "if",
-          "useFastSqlite",
+          "try",
           [
-            "recordSqliteWorkHeartbeat",
-            "storePath",
-            {
-              "agentId": "agentId",
-              "branch": "branch",
-              "epoch": [
-                ".",
-                "receipt",
-                "epoch"
-              ],
-              "phase": [
-                "quote",
-                "stopped"
-              ],
-              "pid": "workerPid",
-              "taskId": [
-                ".",
-                "receipt",
-                "taskId"
-              ],
-              "updatedAtMs": [
-                ".call",
-                [
-                  "global",
-                  "Date"
-                ],
-                "now"
-              ]
-            }
-          ],
-          [
-            "try",
+            "ts/await",
             [
-              "ts/await",
+              "withSharedQueueRetry",
+              "repoRoot",
+              "storePath",
               [
-                "withSharedQueueRetry",
-                "repoRoot",
-                "storePath",
+                "ts/async-lambda",
                 [
-                  "ts/async-lambda",
-                  [
-                    "s"
-                  ],
-                  [
-                    "ts/await",
-                    [
-                      "recordWorkerHeartbeat",
-                      "s",
-                      {
-                        "agentId": "agentId",
-                        "branch": "branch",
-                        "epoch": [
-                          ".",
-                          "receipt",
-                          "epoch"
-                        ],
-                        "phase": [
-                          "quote",
-                          "stopped"
-                        ],
-                        "pid": "workerPid",
-                        "taskId": [
-                          ".",
-                          "receipt",
-                          "taskId"
-                        ],
-                        "updatedAtMs": [
-                          ".call",
-                          [
-                            "global",
-                            "Date"
-                          ],
-                          "now"
-                        ]
-                      }
-                    ]
-                  ]
+                  "s"
                 ],
-                3
-              ]
-            ],
-            "stopHbErr",
-            [
-              "undefined"
+                [
+                  "ts/await",
+                  [
+                    "recordWorkerHeartbeat",
+                    "s",
+                    {
+                      "agentId": "agentId",
+                      "branch": "branch",
+                      "epoch": [
+                        ".",
+                        "receipt",
+                        "epoch"
+                      ],
+                      "phase": [
+                        "quote",
+                        "stopped"
+                      ],
+                      "pid": "workerPid",
+                      "taskId": [
+                        ".",
+                        "receipt",
+                        "taskId"
+                      ],
+                      "updatedAtMs": [
+                        ".call",
+                        [
+                          "global",
+                          "Date"
+                        ],
+                        "now"
+                      ]
+                    }
+                  ]
+                ]
+              ],
+              3
             ]
+          ],
+          "stopHbErr",
+          [
+            "undefined"
           ]
         ],
         [
@@ -6193,1218 +6040,24 @@
           [
             "begin",
             [
-              "if",
-              "hasCommits",
+              "define",
+              "completionInfo",
               [
-                "markSqliteWorkTaskMerging",
-                "storePath",
-                {
-                  "agentId": "agentId",
-                  "baseSha": "baseSha",
-                  "branch": "branch",
-                  "epoch": [
-                    ".",
-                    "receipt",
-                    "epoch"
-                  ],
-                  "headSha": "headSha",
-                  "taskId": [
-                    ".",
-                    "receipt",
-                    "taskId"
-                  ]
-                }
-              ],
-              [
-                "completeSqliteWorkTask",
-                "storePath",
+                "ts/await",
                 [
-                  ".",
-                  "receipt",
-                  "taskId"
-                ]
-              ]
-            ],
-            [
-              "if",
-              "useFastSqlite",
-              [
-                "return",
-                {
-                  "afi": "afi",
-                  "agentId": "agentId",
-                  "blogUrls": "blogUrls",
-                  "branch": "branch",
-                  "costUsd": "costUsd",
-                  "enqueuedFollowups": [
-                    "array/make"
-                  ],
-                  "epoch": [
-                    ".",
-                    "receipt",
-                    "epoch"
-                  ],
-                  "headSha": "headSha",
-                  "mergedQueued": "hasCommits",
-                  "missingDeliverables": "missingDeliverables",
-                  "ok": true,
-                  "reportPath": "reportPath",
-                  "resumedFromBranch": "resumedFromBranch",
-                  "selfRepairs": "selfRepairs",
-                  "stalePaths": [
-                    "array/make"
-                  ],
-                  "taskId": [
-                    ".",
-                    "receipt",
-                    "taskId"
-                  ],
-                  "tokens": "tokens",
-                  "turns": "turns",
-                  "verificationGate": "verificationGate",
-                  "wipSaved": "wipSaved"
-                }
-              ]
-            ],
-            [
-              "begin",
-              [
-                "define",
-                "completionInfo",
-                [
-                  "ts/await",
+                  "withSharedQueueRetry",
+                  "repoRoot",
+                  "storePath",
                   [
-                    "withSharedQueueRetry",
-                    "repoRoot",
-                    "storePath",
+                    "ts/async-lambda",
                     [
-                      "ts/async-lambda",
-                      [
-                        "s"
-                      ],
-                      [
-                        "begin",
-                        [
-                          "define",
-                          "staleAll",
-                          [
-                            "ts/await",
-                            [
-                              ".call",
-                              "Effect",
-                              "runPromise",
-                              [
-                                "queryStaleObservations",
-                                "s",
-                                "repoRoot"
-                              ]
-                            ]
-                          ]
-                        ],
-                        [
-                          "define",
-                          "staleMine",
-                          [
-                            ".call",
-                            [
-                              ".call",
-                              "staleAll",
-                              "filter",
-                              [
-                                "lambda",
-                                [
-                                  "st"
-                                ],
-                                [
-                                  "=",
-                                  [
-                                    ".",
-                                    "st",
-                                    "agentId"
-                                  ],
-                                  "agentId"
-                                ]
-                              ]
-                            ],
-                            "map",
-                            [
-                              "lambda",
-                              [
-                                "st"
-                              ],
-                              [
-                                ".",
-                                "st",
-                                "path"
-                              ]
-                            ]
-                          ]
-                        ],
-                        [
-                          "if",
-                          [
-                            "number/greaterThan",
-                            [
-                              ".",
-                              "staleMine",
-                              "length"
-                            ],
-                            0
-                          ],
-                          [
-                            "ts/await",
-                            [
-                              "recordWorkFriction",
-                              "s",
-                              {
-                                "agentId": "agentId",
-                                "category": [
-                                  "quote",
-                                  "stale-observation"
-                                ],
-                                "id": [
-                                  "template",
-                                  [
-                                    "quote",
-                                    "stale-"
-                                  ],
-                                  "runId"
-                                ],
-                                "source": [
-                                  "quote",
-                                  "agent"
-                                ],
-                                "summary": [
-                                  "template",
-                                  [
-                                    "quote",
-                                    "Observed file(s) changed mid-flight: "
-                                  ],
-                                  [
-                                    ".call",
-                                    "staleMine",
-                                    "join",
-                                    [
-                                      "quote",
-                                      ", "
-                                    ]
-                                  ]
-                                ],
-                                "turn": "turns"
-                              }
-                            ]
-                          ]
-                        ],
-                        [
-                          "if",
-                          [
-                            "!=",
-                            "verificationGate",
-                            [
-                              "undefined"
-                            ]
-                          ],
-                          [
-                            "block",
-                            [
-                              "ts/await",
-                              [
-                                "recordVerificationGate",
-                                "s",
-                                {
-                                  "cheatingFlags": [
-                                    ".",
-                                    "verificationGate",
-                                    "cheatingFlags"
-                                  ],
-                                  "epoch": [
-                                    ".",
-                                    "receipt",
-                                    "epoch"
-                                  ],
-                                  "evidenceHash": [
-                                    ".",
-                                    "verificationGate",
-                                    "evidenceHash"
-                                  ],
-                                  "integrityMode": [
-                                    ".",
-                                    "verificationGate",
-                                    "integrityMode"
-                                  ],
-                                  "taskId": [
-                                    ".",
-                                    "receipt",
-                                    "taskId"
-                                  ],
-                                  "verdict": [
-                                    ".",
-                                    "verificationGate",
-                                    "verdict"
-                                  ],
-                                  "verifierId": [
-                                    ".",
-                                    "verificationGate",
-                                    "verifierId"
-                                  ],
-                                  "verifierModel": [
-                                    ".",
-                                    "verificationGate",
-                                    "verifierModel"
-                                  ]
-                                }
-                              ]
-                            ],
-                            [
-                              "ts/await",
-                              [
-                                "postBoardMessage",
-                                "s",
-                                {
-                                  "author": [
-                                    ".",
-                                    "verificationGate",
-                                    "verifierId"
-                                  ],
-                                  "body": [
-                                    "template",
-                                    [
-                                      "quote",
-                                      "verification_gate="
-                                    ],
-                                    [
-                                      ".",
-                                      "verificationGate",
-                                      "verdict"
-                                    ],
-                                    [
-                                      "quote",
-                                      " mode="
-                                    ],
-                                    [
-                                      ".",
-                                      "verificationGate",
-                                      "integrityMode"
-                                    ],
-                                    [
-                                      "quote",
-                                      " model="
-                                    ],
-                                    [
-                                      ".",
-                                      "verificationGate",
-                                      "verifierModel"
-                                    ],
-                                    [
-                                      "quote",
-                                      " sha="
-                                    ],
-                                    [
-                                      ".call",
-                                      [
-                                        ".",
-                                        "verificationGate",
-                                        "evidenceHash"
-                                      ],
-                                      "slice",
-                                      0,
-                                      12
-                                    ]
-                                  ],
-                                  "kind": [
-                                    "quote",
-                                    "verifier"
-                                  ],
-                                  "postId": [
-                                    "template",
-                                    [
-                                      "quote",
-                                      "vg-"
-                                    ],
-                                    "runId"
-                                  ],
-                                  "taskId": [
-                                    ".",
-                                    "receipt",
-                                    "taskId"
-                                  ]
-                                }
-                              ]
-                            ]
-                          ]
-                        ],
-                        [
-                          "if",
-                          "hasCommits",
-                          [
-                            "ts/await",
-                            [
-                              "enqueueMergeItem",
-                              "s",
-                              {
-                                "baseSha": "baseSha",
-                                "branch": "branch",
-                                "epoch": [
-                                  ".",
-                                  "receipt",
-                                  "epoch"
-                                ],
-                                "headSha": "headSha",
-                                "id": [
-                                  "template",
-                                  [
-                                    "quote",
-                                    "mq-"
-                                  ],
-                                  [
-                                    ".",
-                                    "receipt",
-                                    "taskId"
-                                  ],
-                                  [
-                                    "quote",
-                                    "-e"
-                                  ],
-                                  [
-                                    ".",
-                                    "receipt",
-                                    "epoch"
-                                  ]
-                                ],
-                                "status": [
-                                  "quote",
-                                  "queued"
-                                ]
-                              }
-                            ]
-                          ]
-                        ],
-                        [
-                          "define",
-                          "enqueuedFollowups",
-                          [
-                            "ts/await",
-                            [
-                              "enqueueDiscoveredFollowups",
-                              "s",
-                              "finalText",
-                              [
-                                ".",
-                                "receipt",
-                                "taskId"
-                              ],
-                              3
-                            ]
-                          ]
-                        ],
-                        [
-                          "ts/await",
-                          [
-                            "recordWorkMilestone",
-                            "s",
-                            {
-                              "epoch": [
-                                ".",
-                                "receipt",
-                                "epoch"
-                              ],
-                              "gitSha": "headSha",
-                              "milestoneId": [
-                                "template",
-                                [
-                                  "quote",
-                                  "ms-"
-                                ],
-                                "runId"
-                              ],
-                              "openObligations": [
-                                ".call",
-                                "missingDeliverables",
-                                "join",
-                                [
-                                  "quote",
-                                  ", "
-                                ]
-                              ],
-                              "summary": [
-                                "template",
-                                [
-                                  "quote",
-                                  "Completed "
-                                ],
-                                [
-                                  ".",
-                                  "changedFiles",
-                                  "length"
-                                ],
-                                [
-                                  "quote",
-                                  " file(s) on "
-                                ],
-                                "branch"
-                              ],
-                              "taskId": [
-                                ".",
-                                "receipt",
-                                "taskId"
-                              ]
-                            }
-                          ]
-                        ],
-                        [
-                          "ts/await",
-                          [
-                            "recordWorkTelemetry",
-                            "s",
-                            {
-                              "afi": "afi",
-                              "agentId": "agentId",
-                              "costUsd": "costUsd",
-                              "hfi": 0,
-                              "magnitude": "magnitude",
-                              "passed": true,
-                              "runId": "runId",
-                              "tokens": "tokens",
-                              "turns": "turns"
-                            }
-                          ]
-                        ],
-                        [
-                          "ts/await",
-                          [
-                            "recordWorkerRunTrace",
-                            "s",
-                            {
-                              "afi": "afi",
-                              "agentId": "agentId",
-                              "atifTrajectory": "atifTrajectory",
-                              "branch": "branch",
-                              "changedFiles": "changedFiles",
-                              "epoch": [
-                                ".",
-                                "receipt",
-                                "epoch"
-                              ],
-                              "extractBounces": "extractBounces",
-                              "finalText": "finalText",
-                              "lintBounces": "lintBounces",
-                              "missingDeliverables": "missingDeliverables",
-                              "ok": true,
-                              "policyBounces": "policyBounces",
-                              "runId": "runId",
-                              "taskId": [
-                                ".",
-                                "receipt",
-                                "taskId"
-                              ],
-                              "taskTitle": "taskTitle",
-                              "tokens": "tokens",
-                              "turns": "turns"
-                            }
-                          ]
-                        ],
-                        [
-                          "if",
-                          [
-                            "number/greaterThan",
-                            [
-                              ".",
-                              "preloadedGuardrails",
-                              "length"
-                            ],
-                            0
-                          ],
-                          [
-                            "block",
-                            [
-                              "define",
-                              "gIds",
-                              [
-                                ".call",
-                                "preloadedGuardrails",
-                                "map",
-                                [
-                                  "lambda",
-                                  [
-                                    "g"
-                                  ],
-                                  [
-                                    ".",
-                                    "g",
-                                    "id"
-                                  ]
-                                ]
-                              ]
-                            ],
-                            [
-                              "define",
-                              "gExisting",
-                              [
-                                "new",
-                                "Set<string>",
-                                [
-                                  ".call",
-                                  [
-                                    ".",
-                                    [
-                                      ".",
-                                      "s",
-                                      "database"
-                                    ],
-                                    "relations"
-                                  ],
-                                  "keys"
-                                ]
-                              ]
-                            ],
-                            [
-                              "define",
-                              "gProg",
-                              [
-                                "buildGuardrailOutcomeProgram",
-                                "gIds",
-                                "runId",
-                                "ok",
-                                "totalBounces",
-                                "gExisting"
-                              ]
-                            ],
-                            [
-                              "ts/await",
-                              [
-                                ".call",
-                                "Effect",
-                                "runPromise",
-                                [
-                                  ".call",
-                                  "s",
-                                  "commit",
-                                  "gProg"
-                                ]
-                              ]
-                            ],
-                            [
-                              "appendWorkerLogLine",
-                              "workerLogPath",
-                              [
-                                "template",
-                                [
-                                  "quote",
-                                  "proc/guardrail_outcome recorded for "
-                                ],
-                                [
-                                  ".",
-                                  "gIds",
-                                  "length"
-                                ],
-                                [
-                                  "quote",
-                                  " injected guardrail(s)"
-                                ]
-                              ]
-                            ]
-                          ]
-                        ],
-                        [
-                          "if",
-                          [
-                            "number/greaterThan",
-                            "afi",
-                            0
-                          ],
-                          [
-                            "ts/await",
-                            [
-                              "recordWorkFriction",
-                              "s",
-                              {
-                                "agentId": "agentId",
-                                "category": [
-                                  "quote",
-                                  "worker-bounce"
-                                ],
-                                "id": [
-                                  "template",
-                                  [
-                                    "quote",
-                                    "fr-bounce-"
-                                  ],
-                                  "runId"
-                                ],
-                                "source": [
-                                  "quote",
-                                  "agent"
-                                ],
-                                "summary": [
-                                  "template",
-                                  [
-                                    "quote",
-                                    "extract="
-                                  ],
-                                  "extractBounces",
-                                  [
-                                    "quote",
-                                    " policy="
-                                  ],
-                                  "policyBounces",
-                                  [
-                                    "quote",
-                                    " lint="
-                                  ],
-                                  "lintBounces",
-                                  [
-                                    "quote",
-                                    " qba="
-                                  ],
-                                  "queriedBeforeFirstEdit"
-                                ],
-                                "turn": "turns"
-                              }
-                            ]
-                          ]
-                        ],
-                        [
-                          "if",
-                          [
-                            "number/greaterThan",
-                            [
-                              ".",
-                              "missingDeliverables",
-                              "length"
-                            ],
-                            0
-                          ],
-                          [
-                            "ts/await",
-                            [
-                              "recordWorkFriction",
-                              "s",
-                              {
-                                "agentId": "agentId",
-                                "category": [
-                                  "quote",
-                                  "procedure-gap"
-                                ],
-                                "id": [
-                                  "template",
-                                  [
-                                    "quote",
-                                    "fr-proc-"
-                                  ],
-                                  "runId"
-                                ],
-                                "source": [
-                                  "quote",
-                                  "agent"
-                                ],
-                                "summary": [
-                                  "template",
-                                  [
-                                    "quote",
-                                    "missing deliverables: "
-                                  ],
-                                  [
-                                    ".call",
-                                    "missingDeliverables",
-                                    "join",
-                                    [
-                                      "quote",
-                                      ", "
-                                    ]
-                                  ]
-                                ],
-                                "turn": "turns"
-                              }
-                            ]
-                          ]
-                        ],
-                        [
-                          "if",
-                          "hasCommits",
-                          [
-                            "ts/await",
-                            [
-                              "markWorkTaskMerging",
-                              "s",
-                              {
-                                "agentId": "agentId",
-                                "epoch": [
-                                  ".",
-                                  "receipt",
-                                  "epoch"
-                                ],
-                                "taskId": [
-                                  ".",
-                                  "receipt",
-                                  "taskId"
-                                ]
-                              }
-                            ]
-                          ],
-                          [
-                            "ts/await",
-                            [
-                              "completeWorkTask",
-                              "s",
-                              {
-                                "agentId": "agentId",
-                                "epoch": [
-                                  ".",
-                                  "receipt",
-                                  "epoch"
-                                ],
-                                "taskId": [
-                                  ".",
-                                  "receipt",
-                                  "taskId"
-                                ]
-                              }
-                            ]
-                          ]
-                        ],
-                        [
-                          "return",
-                          {
-                            "enqueuedFollowups": "enqueuedFollowups",
-                            "stalePaths": "staleMine"
-                          }
-                        ]
-                      ]
-                    ]
-                  ]
-                ]
-              ],
-              [
-                "if",
-                [
-                  "number/greaterThan",
-                  [
-                    ".",
-                    [
-                      ".",
-                      "completionInfo",
-                      "enqueuedFollowups"
-                    ],
-                    "length"
-                  ],
-                  0
-                ],
-                [
-                  "block",
-                  [
-                    "appendWorkerLogLine",
-                    "workerLogPath",
-                    [
-                      "template",
-                      [
-                        "quote",
-                        "["
-                      ],
-                      "agentId",
-                      [
-                        "quote",
-                        "] auto-enqueued follow-ups: "
-                      ],
-                      [
-                        ".call",
-                        [
-                          ".",
-                          "completionInfo",
-                          "enqueuedFollowups"
-                        ],
-                        "join",
-                        [
-                          "quote",
-                          ", "
-                        ]
-                      ]
-                    ]
-                  ],
-                  [
-                    ".call",
-                    [
-                      ".",
-                      [
-                        "global",
-                        "process"
-                      ],
-                      "stderr"
-                    ],
-                    "write",
-                    [
-                      "template",
-                      [
-                        "quote",
-                        "["
-                      ],
-                      "agentId",
-                      [
-                        "quote",
-                        "] auto-enqueued follow-ups: "
-                      ],
-                      [
-                        ".call",
-                        [
-                          ".",
-                          "completionInfo",
-                          "enqueuedFollowups"
-                        ],
-                        "join",
-                        [
-                          "quote",
-                          ", "
-                        ]
-                      ],
-                      [
-                        "quote",
-                        "\n"
-                      ]
-                    ]
-                  ]
-                ]
-              ],
-              [
-                "return",
-                {
-                  "afi": "afi",
-                  "agentId": "agentId",
-                  "blogUrls": "blogUrls",
-                  "branch": "branch",
-                  "costUsd": "costUsd",
-                  "enqueuedFollowups": [
-                    ".",
-                    "completionInfo",
-                    "enqueuedFollowups"
-                  ],
-                  "epoch": [
-                    ".",
-                    "receipt",
-                    "epoch"
-                  ],
-                  "headSha": "headSha",
-                  "mergedQueued": "hasCommits",
-                  "missingDeliverables": "missingDeliverables",
-                  "ok": true,
-                  "reportPath": "reportPath",
-                  "resumedFromBranch": "resumedFromBranch",
-                  "selfRepairs": "selfRepairs",
-                  "stalePaths": [
-                    ".",
-                    "completionInfo",
-                    "stalePaths"
-                  ],
-                  "taskId": [
-                    ".",
-                    "receipt",
-                    "taskId"
-                  ],
-                  "tokens": "tokens",
-                  "turns": "turns",
-                  "verificationGate": "verificationGate",
-                  "wipSaved": "wipSaved"
-                }
-              ]
-            ]
-          ]
-        ],
-        [
-          "begin",
-          [
-            "reopenSqliteWorkTaskForRetry",
-            "storePath",
-            [
-              ".",
-              "receipt",
-              "taskId"
-            ]
-          ],
-          [
-            "if",
-            [
-              "not",
-              "useFastSqlite"
-            ],
-            [
-              "ts/await",
-              [
-                "withSharedQueueRetry",
-                "repoRoot",
-                "storePath",
-                [
-                  "ts/async-lambda",
-                  [
-                    "s"
-                  ],
-                  [
-                    "begin",
-                    [
-                      "if",
-                      [
-                        "!=",
-                        "verificationGate",
-                        [
-                          "undefined"
-                        ]
-                      ],
-                      [
-                        "block",
-                        [
-                          "ts/await",
-                          [
-                            "recordVerificationGate",
-                            "s",
-                            {
-                              "cheatingFlags": [
-                                ".",
-                                "verificationGate",
-                                "cheatingFlags"
-                              ],
-                              "epoch": [
-                                ".",
-                                "receipt",
-                                "epoch"
-                              ],
-                              "evidenceHash": [
-                                ".",
-                                "verificationGate",
-                                "evidenceHash"
-                              ],
-                              "integrityMode": [
-                                ".",
-                                "verificationGate",
-                                "integrityMode"
-                              ],
-                              "taskId": [
-                                ".",
-                                "receipt",
-                                "taskId"
-                              ],
-                              "verdict": [
-                                ".",
-                                "verificationGate",
-                                "verdict"
-                              ],
-                              "verifierId": [
-                                ".",
-                                "verificationGate",
-                                "verifierId"
-                              ],
-                              "verifierModel": [
-                                ".",
-                                "verificationGate",
-                                "verifierModel"
-                              ]
-                            }
-                          ]
-                        ],
-                        [
-                          "ts/await",
-                          [
-                            "postBoardMessage",
-                            "s",
-                            {
-                              "author": [
-                                ".",
-                                "verificationGate",
-                                "verifierId"
-                              ],
-                              "body": [
-                                "template",
-                                [
-                                  "quote",
-                                  "verification_gate="
-                                ],
-                                [
-                                  ".",
-                                  "verificationGate",
-                                  "verdict"
-                                ],
-                                [
-                                  "quote",
-                                  " reason="
-                                ],
-                                [
-                                  "??",
-                                  [
-                                    ".",
-                                    "verificationGate",
-                                    "reason"
-                                  ],
-                                  [
-                                    "quote",
-                                    "rejected"
-                                  ]
-                                ]
-                              ],
-                              "kind": [
-                                "quote",
-                                "verifier"
-                              ],
-                              "postId": [
-                                "template",
-                                [
-                                  "quote",
-                                  "vg-fail-"
-                                ],
-                                "runId"
-                              ],
-                              "taskId": [
-                                ".",
-                                "receipt",
-                                "taskId"
-                              ]
-                            }
-                          ]
-                        ]
-                      ]
+                      "s"
                     ],
                     [
-                      "ts/await",
+                      "begin",
                       [
-                        "reopenWorkTaskForContinuousRetry",
-                        "s",
-                        {
-                          "agentId": "agentId",
-                          "epoch": [
-                            ".",
-                            "receipt",
-                            "epoch"
-                          ],
-                          "reason": [
-                            "??",
-                            "errMsg",
-                            [
-                              "quote",
-                              "worker task stalled — checkpointed WIP for retry"
-                            ]
-                          ],
-                          "taskId": [
-                            ".",
-                            "receipt",
-                            "taskId"
-                          ]
-                        }
-                      ]
-                    ],
-                    [
-                      "ts/await",
-                      [
-                        "recordWorkTelemetry",
-                        "s",
-                        {
-                          "afi": "afi",
-                          "agentId": "agentId",
-                          "costUsd": "costUsd",
-                          "hfi": 1,
-                          "magnitude": "magnitude",
-                          "passed": false,
-                          "runId": "runId",
-                          "tokens": "tokens",
-                          "turns": "turns"
-                        }
-                      ]
-                    ],
-                    [
-                      "ts/await",
-                      [
-                        "recordWorkerRunTrace",
-                        "s",
-                        {
-                          "afi": "afi",
-                          "agentId": "agentId",
-                          "atifTrajectory": "atifTrajectory",
-                          "branch": "branch",
-                          "changedFiles": "changedFiles",
-                          "epoch": [
-                            ".",
-                            "receipt",
-                            "epoch"
-                          ],
-                          "error": "errMsg",
-                          "extractBounces": "extractBounces",
-                          "finalText": "finalText",
-                          "lintBounces": "lintBounces",
-                          "missingDeliverables": "missingDeliverables",
-                          "ok": false,
-                          "policyBounces": "policyBounces",
-                          "runId": "runId",
-                          "taskId": [
-                            ".",
-                            "receipt",
-                            "taskId"
-                          ],
-                          "taskTitle": "taskTitle",
-                          "tokens": "tokens",
-                          "turns": "turns"
-                        }
-                      ]
-                    ],
-                    [
-                      "if",
-                      [
-                        "number/greaterThan",
-                        [
-                          ".",
-                          "preloadedGuardrails",
-                          "length"
-                        ],
-                        0
-                      ],
-                      [
-                        "block",
-                        [
-                          "define",
-                          "gIds",
-                          [
-                            ".call",
-                            "preloadedGuardrails",
-                            "map",
-                            [
-                              "lambda",
-                              [
-                                "g"
-                              ],
-                              [
-                                ".",
-                                "g",
-                                "id"
-                              ]
-                            ]
-                          ]
-                        ],
-                        [
-                          "define",
-                          "gExisting",
-                          [
-                            "new",
-                            "Set<string>",
-                            [
-                              ".call",
-                              [
-                                ".",
-                                [
-                                  ".",
-                                  "s",
-                                  "database"
-                                ],
-                                "relations"
-                              ],
-                              "keys"
-                            ]
-                          ]
-                        ],
-                        [
-                          "define",
-                          "gProg",
-                          [
-                            "buildGuardrailOutcomeProgram",
-                            "gIds",
-                            "runId",
-                            "ok",
-                            "totalBounces",
-                            "gExisting"
-                          ]
-                        ],
+                        "define",
+                        "staleAll",
                         [
                           "ts/await",
                           [
@@ -7412,89 +6065,1187 @@
                             "Effect",
                             "runPromise",
                             [
-                              ".call",
+                              "queryStaleObservations",
                               "s",
-                              "commit",
-                              "gProg"
+                              "repoRoot"
                             ]
                           ]
                         ]
-                      ]
-                    ],
-                    [
-                      "ts/await",
+                      ],
                       [
-                        "recordWorkFriction",
-                        "s",
-                        {
-                          "agentId": "agentId",
-                          "category": [
-                            "if",
+                        "define",
+                        "staleMine",
+                        [
+                          ".call",
+                          [
+                            ".call",
+                            "staleAll",
+                            "filter",
                             [
-                              "and",
+                              "lambda",
                               [
-                                "!=",
-                                "errMsg",
-                                [
-                                  "undefined"
-                                ]
+                                "st"
                               ],
                               [
-                                ".call",
-                                "errMsg",
-                                "startsWith",
+                                "=",
                                 [
-                                  "quote",
-                                  "procedure-missing:"
-                                ]
+                                  ".",
+                                  "st",
+                                  "agentId"
+                                ],
+                                "agentId"
                               ]
-                            ],
-                            [
-                              "quote",
-                              "procedure-missing"
-                            ],
-                            [
-                              "quote",
-                              "worker-failure"
                             ]
                           ],
-                          "id": [
-                            "template",
+                          "map",
+                          [
+                            "lambda",
                             [
-                              "quote",
-                              "fr-"
+                              "st"
                             ],
+                            [
+                              ".",
+                              "st",
+                              "path"
+                            ]
+                          ]
+                        ]
+                      ],
+                      [
+                        "if",
+                        [
+                          "number/greaterThan",
+                          [
+                            ".",
+                            "staleMine",
+                            "length"
+                          ],
+                          0
+                        ],
+                        [
+                          "ts/await",
+                          [
+                            "recordWorkFriction",
+                            "s",
+                            {
+                              "agentId": "agentId",
+                              "category": [
+                                "quote",
+                                "stale-observation"
+                              ],
+                              "id": [
+                                "template",
+                                [
+                                  "quote",
+                                  "stale-"
+                                ],
+                                "runId"
+                              ],
+                              "source": [
+                                "quote",
+                                "agent"
+                              ],
+                              "summary": [
+                                "template",
+                                [
+                                  "quote",
+                                  "Observed file(s) changed mid-flight: "
+                                ],
+                                [
+                                  ".call",
+                                  "staleMine",
+                                  "join",
+                                  [
+                                    "quote",
+                                    ", "
+                                  ]
+                                ]
+                              ],
+                              "turn": "turns"
+                            }
+                          ]
+                        ]
+                      ],
+                      [
+                        "if",
+                        [
+                          "!=",
+                          "verificationGate",
+                          [
+                            "undefined"
+                          ]
+                        ],
+                        [
+                          "block",
+                          [
+                            "ts/await",
+                            [
+                              "recordVerificationGate",
+                              "s",
+                              {
+                                "cheatingFlags": [
+                                  ".",
+                                  "verificationGate",
+                                  "cheatingFlags"
+                                ],
+                                "epoch": [
+                                  ".",
+                                  "receipt",
+                                  "epoch"
+                                ],
+                                "evidenceHash": [
+                                  ".",
+                                  "verificationGate",
+                                  "evidenceHash"
+                                ],
+                                "integrityMode": [
+                                  ".",
+                                  "verificationGate",
+                                  "integrityMode"
+                                ],
+                                "taskId": [
+                                  ".",
+                                  "receipt",
+                                  "taskId"
+                                ],
+                                "verdict": [
+                                  ".",
+                                  "verificationGate",
+                                  "verdict"
+                                ],
+                                "verifierId": [
+                                  ".",
+                                  "verificationGate",
+                                  "verifierId"
+                                ],
+                                "verifierModel": [
+                                  ".",
+                                  "verificationGate",
+                                  "verifierModel"
+                                ]
+                              }
+                            ]
+                          ],
+                          [
+                            "ts/await",
+                            [
+                              "postBoardMessage",
+                              "s",
+                              {
+                                "author": [
+                                  ".",
+                                  "verificationGate",
+                                  "verifierId"
+                                ],
+                                "body": [
+                                  "template",
+                                  [
+                                    "quote",
+                                    "verification_gate="
+                                  ],
+                                  [
+                                    ".",
+                                    "verificationGate",
+                                    "verdict"
+                                  ],
+                                  [
+                                    "quote",
+                                    " mode="
+                                  ],
+                                  [
+                                    ".",
+                                    "verificationGate",
+                                    "integrityMode"
+                                  ],
+                                  [
+                                    "quote",
+                                    " model="
+                                  ],
+                                  [
+                                    ".",
+                                    "verificationGate",
+                                    "verifierModel"
+                                  ],
+                                  [
+                                    "quote",
+                                    " sha="
+                                  ],
+                                  [
+                                    ".call",
+                                    [
+                                      ".",
+                                      "verificationGate",
+                                      "evidenceHash"
+                                    ],
+                                    "slice",
+                                    0,
+                                    12
+                                  ]
+                                ],
+                                "kind": [
+                                  "quote",
+                                  "verifier"
+                                ],
+                                "postId": [
+                                  "template",
+                                  [
+                                    "quote",
+                                    "vg-"
+                                  ],
+                                  "runId"
+                                ],
+                                "taskId": [
+                                  ".",
+                                  "receipt",
+                                  "taskId"
+                                ]
+                              }
+                            ]
+                          ]
+                        ]
+                      ],
+                      [
+                        "if",
+                        "hasCommits",
+                        [
+                          "ts/await",
+                          [
+                            "enqueueMergeItem",
+                            "s",
+                            {
+                              "baseSha": "baseSha",
+                              "branch": "branch",
+                              "epoch": [
+                                ".",
+                                "receipt",
+                                "epoch"
+                              ],
+                              "headSha": "headSha",
+                              "id": [
+                                "template",
+                                [
+                                  "quote",
+                                  "mq-"
+                                ],
+                                [
+                                  ".",
+                                  "receipt",
+                                  "taskId"
+                                ],
+                                [
+                                  "quote",
+                                  "-e"
+                                ],
+                                [
+                                  ".",
+                                  "receipt",
+                                  "epoch"
+                                ]
+                              ],
+                              "status": [
+                                "quote",
+                                "queued"
+                              ]
+                            }
+                          ]
+                        ]
+                      ],
+                      [
+                        "define",
+                        "enqueuedFollowups",
+                        [
+                          "ts/await",
+                          [
+                            "enqueueDiscoveredFollowups",
+                            "s",
+                            "finalText",
                             [
                               ".",
                               "receipt",
                               "taskId"
                             ],
-                            [
-                              "quote",
-                              "-e"
-                            ],
-                            [
+                            3
+                          ]
+                        ]
+                      ],
+                      [
+                        "ts/await",
+                        [
+                          "recordWorkMilestone",
+                          "s",
+                          {
+                            "epoch": [
                               ".",
                               "receipt",
                               "epoch"
+                            ],
+                            "gitSha": "headSha",
+                            "milestoneId": [
+                              "template",
+                              [
+                                "quote",
+                                "ms-"
+                              ],
+                              "runId"
+                            ],
+                            "openObligations": [
+                              ".call",
+                              "missingDeliverables",
+                              "join",
+                              [
+                                "quote",
+                                ", "
+                              ]
+                            ],
+                            "summary": [
+                              "template",
+                              [
+                                "quote",
+                                "Completed "
+                              ],
+                              [
+                                ".",
+                                "changedFiles",
+                                "length"
+                              ],
+                              [
+                                "quote",
+                                " file(s) on "
+                              ],
+                              "branch"
+                            ],
+                            "taskId": [
+                              ".",
+                              "receipt",
+                              "taskId"
                             ]
+                          }
+                        ]
+                      ],
+                      [
+                        "ts/await",
+                        [
+                          "recordWorkTelemetry",
+                          "s",
+                          {
+                            "afi": "afi",
+                            "agentId": "agentId",
+                            "costUsd": "costUsd",
+                            "hfi": 0,
+                            "magnitude": "magnitude",
+                            "passed": true,
+                            "runId": "runId",
+                            "tokens": "tokens",
+                            "turns": "turns"
+                          }
+                        ]
+                      ],
+                      [
+                        "ts/await",
+                        [
+                          "recordWorkerRunTrace",
+                          "s",
+                          {
+                            "afi": "afi",
+                            "agentId": "agentId",
+                            "atifTrajectory": "atifTrajectory",
+                            "branch": "branch",
+                            "changedFiles": "changedFiles",
+                            "epoch": [
+                              ".",
+                              "receipt",
+                              "epoch"
+                            ],
+                            "extractBounces": "extractBounces",
+                            "finalText": "finalText",
+                            "lintBounces": "lintBounces",
+                            "missingDeliverables": "missingDeliverables",
+                            "ok": true,
+                            "policyBounces": "policyBounces",
+                            "runId": "runId",
+                            "taskId": [
+                              ".",
+                              "receipt",
+                              "taskId"
+                            ],
+                            "taskTitle": "taskTitle",
+                            "tokens": "tokens",
+                            "turns": "turns"
+                          }
+                        ]
+                      ],
+                      [
+                        "if",
+                        [
+                          "number/greaterThan",
+                          [
+                            ".",
+                            "preloadedGuardrails",
+                            "length"
                           ],
-                          "source": [
-                            "quote",
-                            "agent"
-                          ],
-                          "summary": [
-                            "??",
-                            "errMsg",
+                          0
+                        ],
+                        [
+                          "block",
+                          [
+                            "define",
+                            "gIds",
                             [
-                              "quote",
-                              "worker task failed"
+                              ".call",
+                              "preloadedGuardrails",
+                              "map",
+                              [
+                                "lambda",
+                                [
+                                  "g"
+                                ],
+                                [
+                                  ".",
+                                  "g",
+                                  "id"
+                                ]
+                              ]
                             ]
                           ],
-                          "turn": "turns"
+                          [
+                            "define",
+                            "gExisting",
+                            [
+                              "new",
+                              "Set<string>",
+                              [
+                                ".call",
+                                [
+                                  ".",
+                                  [
+                                    ".",
+                                    "s",
+                                    "database"
+                                  ],
+                                  "relations"
+                                ],
+                                "keys"
+                              ]
+                            ]
+                          ],
+                          [
+                            "define",
+                            "gProg",
+                            [
+                              "buildGuardrailOutcomeProgram",
+                              "gIds",
+                              "runId",
+                              "ok",
+                              "totalBounces",
+                              "gExisting"
+                            ]
+                          ],
+                          [
+                            "ts/await",
+                            [
+                              ".call",
+                              "Effect",
+                              "runPromise",
+                              [
+                                ".call",
+                                "s",
+                                "commit",
+                                "gProg"
+                              ]
+                            ]
+                          ],
+                          [
+                            "appendWorkerLogLine",
+                            "workerLogPath",
+                            [
+                              "template",
+                              [
+                                "quote",
+                                "proc/guardrail_outcome recorded for "
+                              ],
+                              [
+                                ".",
+                                "gIds",
+                                "length"
+                              ],
+                              [
+                                "quote",
+                                " injected guardrail(s)"
+                              ]
+                            ]
+                          ]
+                        ]
+                      ],
+                      [
+                        "if",
+                        [
+                          "number/greaterThan",
+                          "afi",
+                          0
+                        ],
+                        [
+                          "ts/await",
+                          [
+                            "recordWorkFriction",
+                            "s",
+                            {
+                              "agentId": "agentId",
+                              "category": [
+                                "quote",
+                                "worker-bounce"
+                              ],
+                              "id": [
+                                "template",
+                                [
+                                  "quote",
+                                  "fr-bounce-"
+                                ],
+                                "runId"
+                              ],
+                              "source": [
+                                "quote",
+                                "agent"
+                              ],
+                              "summary": [
+                                "template",
+                                [
+                                  "quote",
+                                  "extract="
+                                ],
+                                "extractBounces",
+                                [
+                                  "quote",
+                                  " policy="
+                                ],
+                                "policyBounces",
+                                [
+                                  "quote",
+                                  " lint="
+                                ],
+                                "lintBounces",
+                                [
+                                  "quote",
+                                  " qba="
+                                ],
+                                "queriedBeforeFirstEdit"
+                              ],
+                              "turn": "turns"
+                            }
+                          ]
+                        ]
+                      ],
+                      [
+                        "if",
+                        [
+                          "number/greaterThan",
+                          [
+                            ".",
+                            "missingDeliverables",
+                            "length"
+                          ],
+                          0
+                        ],
+                        [
+                          "ts/await",
+                          [
+                            "recordWorkFriction",
+                            "s",
+                            {
+                              "agentId": "agentId",
+                              "category": [
+                                "quote",
+                                "procedure-gap"
+                              ],
+                              "id": [
+                                "template",
+                                [
+                                  "quote",
+                                  "fr-proc-"
+                                ],
+                                "runId"
+                              ],
+                              "source": [
+                                "quote",
+                                "agent"
+                              ],
+                              "summary": [
+                                "template",
+                                [
+                                  "quote",
+                                  "missing deliverables: "
+                                ],
+                                [
+                                  ".call",
+                                  "missingDeliverables",
+                                  "join",
+                                  [
+                                    "quote",
+                                    ", "
+                                  ]
+                                ]
+                              ],
+                              "turn": "turns"
+                            }
+                          ]
+                        ]
+                      ],
+                      [
+                        "if",
+                        "hasCommits",
+                        [
+                          "ts/await",
+                          [
+                            "markWorkTaskMerging",
+                            "s",
+                            {
+                              "agentId": "agentId",
+                              "epoch": [
+                                ".",
+                                "receipt",
+                                "epoch"
+                              ],
+                              "taskId": [
+                                ".",
+                                "receipt",
+                                "taskId"
+                              ]
+                            }
+                          ]
+                        ],
+                        [
+                          "ts/await",
+                          [
+                            "completeWorkTask",
+                            "s",
+                            {
+                              "agentId": "agentId",
+                              "epoch": [
+                                ".",
+                                "receipt",
+                                "epoch"
+                              ],
+                              "taskId": [
+                                ".",
+                                "receipt",
+                                "taskId"
+                              ]
+                            }
+                          ]
+                        ]
+                      ],
+                      [
+                        "return",
+                        {
+                          "enqueuedFollowups": "enqueuedFollowups",
+                          "stalePaths": "staleMine"
                         }
                       ]
                     ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "number/greaterThan",
+                [
+                  ".",
+                  [
+                    ".",
+                    "completionInfo",
+                    "enqueuedFollowups"
+                  ],
+                  "length"
+                ],
+                0
+              ],
+              [
+                "block",
+                [
+                  "appendWorkerLogLine",
+                  "workerLogPath",
+                  [
+                    "template",
+                    [
+                      "quote",
+                      "["
+                    ],
+                    "agentId",
+                    [
+                      "quote",
+                      "] auto-enqueued follow-ups: "
+                    ],
+                    [
+                      ".call",
+                      [
+                        ".",
+                        "completionInfo",
+                        "enqueuedFollowups"
+                      ],
+                      "join",
+                      [
+                        "quote",
+                        ", "
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  ".call",
+                  [
+                    ".",
+                    [
+                      "global",
+                      "process"
+                    ],
+                    "stderr"
+                  ],
+                  "write",
+                  [
+                    "template",
+                    [
+                      "quote",
+                      "["
+                    ],
+                    "agentId",
+                    [
+                      "quote",
+                      "] auto-enqueued follow-ups: "
+                    ],
+                    [
+                      ".call",
+                      [
+                        ".",
+                        "completionInfo",
+                        "enqueuedFollowups"
+                      ],
+                      "join",
+                      [
+                        "quote",
+                        ", "
+                      ]
+                    ],
+                    [
+                      "quote",
+                      "\n"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "return",
+              {
+                "afi": "afi",
+                "agentId": "agentId",
+                "blogUrls": "blogUrls",
+                "branch": "branch",
+                "costUsd": "costUsd",
+                "enqueuedFollowups": [
+                  ".",
+                  "completionInfo",
+                  "enqueuedFollowups"
+                ],
+                "epoch": [
+                  ".",
+                  "receipt",
+                  "epoch"
+                ],
+                "headSha": "headSha",
+                "mergedQueued": "hasCommits",
+                "missingDeliverables": "missingDeliverables",
+                "ok": true,
+                "reportPath": "reportPath",
+                "resumedFromBranch": "resumedFromBranch",
+                "selfRepairs": "selfRepairs",
+                "stalePaths": [
+                  ".",
+                  "completionInfo",
+                  "stalePaths"
+                ],
+                "taskId": [
+                  ".",
+                  "receipt",
+                  "taskId"
+                ],
+                "tokens": "tokens",
+                "turns": "turns",
+                "verificationGate": "verificationGate",
+                "wipSaved": "wipSaved"
+              }
+            ]
+          ]
+        ],
+        [
+          "ts/await",
+          [
+            "withSharedQueueRetry",
+            "repoRoot",
+            "storePath",
+            [
+              "ts/async-lambda",
+              [
+                "s"
+              ],
+              [
+                "begin",
+                [
+                  "if",
+                  [
+                    "!=",
+                    "verificationGate",
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    "block",
+                    [
+                      "ts/await",
+                      [
+                        "recordVerificationGate",
+                        "s",
+                        {
+                          "cheatingFlags": [
+                            ".",
+                            "verificationGate",
+                            "cheatingFlags"
+                          ],
+                          "epoch": [
+                            ".",
+                            "receipt",
+                            "epoch"
+                          ],
+                          "evidenceHash": [
+                            ".",
+                            "verificationGate",
+                            "evidenceHash"
+                          ],
+                          "integrityMode": [
+                            ".",
+                            "verificationGate",
+                            "integrityMode"
+                          ],
+                          "taskId": [
+                            ".",
+                            "receipt",
+                            "taskId"
+                          ],
+                          "verdict": [
+                            ".",
+                            "verificationGate",
+                            "verdict"
+                          ],
+                          "verifierId": [
+                            ".",
+                            "verificationGate",
+                            "verifierId"
+                          ],
+                          "verifierModel": [
+                            ".",
+                            "verificationGate",
+                            "verifierModel"
+                          ]
+                        }
+                      ]
+                    ],
+                    [
+                      "ts/await",
+                      [
+                        "postBoardMessage",
+                        "s",
+                        {
+                          "author": [
+                            ".",
+                            "verificationGate",
+                            "verifierId"
+                          ],
+                          "body": [
+                            "template",
+                            [
+                              "quote",
+                              "verification_gate="
+                            ],
+                            [
+                              ".",
+                              "verificationGate",
+                              "verdict"
+                            ],
+                            [
+                              "quote",
+                              " reason="
+                            ],
+                            [
+                              "??",
+                              [
+                                ".",
+                                "verificationGate",
+                                "reason"
+                              ],
+                              [
+                                "quote",
+                                "rejected"
+                              ]
+                            ]
+                          ],
+                          "kind": [
+                            "quote",
+                            "verifier"
+                          ],
+                          "postId": [
+                            "template",
+                            [
+                              "quote",
+                              "vg-fail-"
+                            ],
+                            "runId"
+                          ],
+                          "taskId": [
+                            ".",
+                            "receipt",
+                            "taskId"
+                          ]
+                        }
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "ts/await",
+                  [
+                    "reopenWorkTaskForContinuousRetry",
+                    "s",
+                    {
+                      "agentId": "agentId",
+                      "epoch": [
+                        ".",
+                        "receipt",
+                        "epoch"
+                      ],
+                      "reason": [
+                        "??",
+                        "errMsg",
+                        [
+                          "quote",
+                          "worker task stalled — checkpointed WIP for retry"
+                        ]
+                      ],
+                      "taskId": [
+                        ".",
+                        "receipt",
+                        "taskId"
+                      ]
+                    }
+                  ]
+                ],
+                [
+                  "ts/await",
+                  [
+                    "recordWorkTelemetry",
+                    "s",
+                    {
+                      "afi": "afi",
+                      "agentId": "agentId",
+                      "costUsd": "costUsd",
+                      "hfi": 1,
+                      "magnitude": "magnitude",
+                      "passed": false,
+                      "runId": "runId",
+                      "tokens": "tokens",
+                      "turns": "turns"
+                    }
+                  ]
+                ],
+                [
+                  "ts/await",
+                  [
+                    "recordWorkerRunTrace",
+                    "s",
+                    {
+                      "afi": "afi",
+                      "agentId": "agentId",
+                      "atifTrajectory": "atifTrajectory",
+                      "branch": "branch",
+                      "changedFiles": "changedFiles",
+                      "epoch": [
+                        ".",
+                        "receipt",
+                        "epoch"
+                      ],
+                      "error": "errMsg",
+                      "extractBounces": "extractBounces",
+                      "finalText": "finalText",
+                      "lintBounces": "lintBounces",
+                      "missingDeliverables": "missingDeliverables",
+                      "ok": false,
+                      "policyBounces": "policyBounces",
+                      "runId": "runId",
+                      "taskId": [
+                        ".",
+                        "receipt",
+                        "taskId"
+                      ],
+                      "taskTitle": "taskTitle",
+                      "tokens": "tokens",
+                      "turns": "turns"
+                    }
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "number/greaterThan",
+                    [
+                      ".",
+                      "preloadedGuardrails",
+                      "length"
+                    ],
+                    0
+                  ],
+                  [
+                    "block",
+                    [
+                      "define",
+                      "gIds",
+                      [
+                        ".call",
+                        "preloadedGuardrails",
+                        "map",
+                        [
+                          "lambda",
+                          [
+                            "g"
+                          ],
+                          [
+                            ".",
+                            "g",
+                            "id"
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "define",
+                      "gExisting",
+                      [
+                        "new",
+                        "Set<string>",
+                        [
+                          ".call",
+                          [
+                            ".",
+                            [
+                              ".",
+                              "s",
+                              "database"
+                            ],
+                            "relations"
+                          ],
+                          "keys"
+                        ]
+                      ]
+                    ],
+                    [
+                      "define",
+                      "gProg",
+                      [
+                        "buildGuardrailOutcomeProgram",
+                        "gIds",
+                        "runId",
+                        "ok",
+                        "totalBounces",
+                        "gExisting"
+                      ]
+                    ],
+                    [
+                      "ts/await",
+                      [
+                        ".call",
+                        "Effect",
+                        "runPromise",
+                        [
+                          ".call",
+                          "s",
+                          "commit",
+                          "gProg"
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "ts/await",
+                  [
+                    "recordWorkFriction",
+                    "s",
+                    {
+                      "agentId": "agentId",
+                      "category": [
+                        "if",
+                        [
+                          "and",
+                          [
+                            "!=",
+                            "errMsg",
+                            [
+                              "undefined"
+                            ]
+                          ],
+                          [
+                            ".call",
+                            "errMsg",
+                            "startsWith",
+                            [
+                              "quote",
+                              "procedure-missing:"
+                            ]
+                          ]
+                        ],
+                        [
+                          "quote",
+                          "procedure-missing"
+                        ],
+                        [
+                          "quote",
+                          "worker-failure"
+                        ]
+                      ],
+                      "id": [
+                        "template",
+                        [
+                          "quote",
+                          "fr-"
+                        ],
+                        [
+                          ".",
+                          "receipt",
+                          "taskId"
+                        ],
+                        [
+                          "quote",
+                          "-e"
+                        ],
+                        [
+                          ".",
+                          "receipt",
+                          "epoch"
+                        ]
+                      ],
+                      "source": [
+                        "quote",
+                        "agent"
+                      ],
+                      "summary": [
+                        "??",
+                        "errMsg",
+                        [
+                          "quote",
+                          "worker task failed"
+                        ]
+                      ],
+                      "turn": "turns"
+                    }
                   ]
                 ]
               ]
@@ -7710,87 +7461,101 @@
           ]
         ],
         [
-          "begin",
+          "if",
           [
-            "ts/await",
+            "and",
             [
-              "ensureSqliteOperationalQueueBootstrapped",
-              "repoRoot",
-              "storePath"
+              "!=",
+              [
+                ".",
+                "options",
+                "advanceClock"
+              ],
+              false
+            ],
+            [
+              "!=",
+              [
+                ".",
+                "options",
+                "slotChild"
+              ],
+              true
             ]
           ],
           [
-            "if",
+            "block",
             [
-              "or",
+              "define",
+              "bootNowMs",
               [
-                "!=",
+                "??",
                 [
                   ".",
                   "options",
-                  "executeTask"
+                  "clockNowMs"
                 ],
                 [
-                  "undefined"
-                ]
-              ],
-              [
-                "!=",
-                [
-                  ".",
-                  "options",
-                  "lionModelAdapter"
-                ],
-                [
-                  "undefined"
+                  ".call",
+                  [
+                    "global",
+                    "Date"
+                  ],
+                  "now"
                 ]
               ]
             ],
             [
-              "if",
+              "ts/await",
               [
-                "not",
+                "withSharedQueueRetry",
+                "repoRoot",
+                "storePath",
                 [
-                  "=",
+                  "ts/async-lambda",
                   [
-                    ".",
-                    "options",
-                    "advanceClock"
+                    "s"
                   ],
-                  false
-                ]
-              ],
-              [
-                "ts/await",
-                [
-                  "withSharedQueueRetry",
-                  "repoRoot",
-                  "storePath",
                   [
-                    "ts/async-lambda",
+                    "begin",
                     [
-                      "s"
-                    ],
-                    [
-                      "ts/await",
+                      "if",
                       [
-                        "advanceWorkClock",
-                        "s",
+                        "or",
                         [
-                          "??",
+                          "!=",
                           [
                             ".",
                             "options",
                             "clockNowMs"
                           ],
                           [
-                            ".call",
-                            [
-                              "global",
-                              "Date"
-                            ],
-                            "now"
+                            "undefined"
                           ]
+                        ],
+                        [
+                          "number/greaterThan",
+                          [
+                            ".",
+                            [
+                              "ts/await",
+                              [
+                                "queryWallClockExpiredLeaseTaskIds",
+                                "s",
+                                "bootNowMs"
+                              ]
+                            ],
+                            "size"
+                          ],
+                          0
+                        ]
+                      ],
+                      [
+                        "ts/await",
+                        [
+                          "advanceWorkClock",
+                          "s",
+                          "bootNowMs"
                         ]
                       ]
                     ]
@@ -8793,200 +8558,164 @@
                               "define",
                               "claimed",
                               [
-                                "if",
+                                "ts/await",
                                 [
-                                  "and",
-                                  [
-                                    "=",
-                                    [
-                                      ".",
-                                      "options",
-                                      "executeTask"
-                                    ],
-                                    [
-                                      "undefined"
-                                    ]
-                                  ],
-                                  [
-                                    "=",
-                                    [
-                                      ".",
-                                      "options",
-                                      "lionModelAdapter"
-                                    ],
-                                    [
-                                      "undefined"
-                                    ]
-                                  ]
-                                ],
-                                [
-                                  "claimSqliteWorkForPool",
+                                  "withSharedQueueRetry",
+                                  "repoRoot",
                                   "storePath",
-                                  "agentId",
-                                  "nowMs",
-                                  "cliScopeLocks",
-                                  "ttlMs"
-                                ],
-                                [
-                                  "ts/await",
                                   [
-                                    "withSharedQueueRetry",
-                                    "repoRoot",
-                                    "storePath",
+                                    "ts/async-lambda",
                                     [
-                                      "ts/async-lambda",
+                                      "s"
+                                    ],
+                                    [
+                                      "begin",
                                       [
-                                        "s"
+                                        "define",
+                                        "rec",
+                                        [
+                                          "ts/await",
+                                          [
+                                            "claimNextClaimableWork",
+                                            "s",
+                                            {
+                                              "agentId": "agentId",
+                                              "maxRetries": 8,
+                                              "nowMs": "nowMs",
+                                              "scopeLocks": "cliScopeLocks",
+                                              "ttlMs": "ttlMs"
+                                            }
+                                          ]
+                                        ]
                                       ],
                                       [
-                                        "begin",
+                                        "if",
                                         [
-                                          "define",
+                                          "=",
                                           "rec",
                                           [
-                                            "ts/await",
-                                            [
-                                              "claimNextClaimableWork",
-                                              "s",
-                                              {
-                                                "agentId": "agentId",
-                                                "maxRetries": 8,
-                                                "nowMs": "nowMs",
-                                                "scopeLocks": "cliScopeLocks",
-                                                "ttlMs": "ttlMs"
-                                              }
-                                            ]
-                                          ]
-                                        ],
-                                        [
-                                          "if",
-                                          [
-                                            "=",
-                                            "rec",
-                                            [
-                                              "undefined"
-                                            ]
-                                          ],
-                                          [
-                                            "return",
-                                            [
-                                              "undefined"
-                                            ]
-                                          ]
-                                        ],
-                                        [
-                                          "define",
-                                          "meta",
-                                          [
-                                            "ts/await",
-                                            [
-                                              "lookupWorkTaskMeta",
-                                              "s",
-                                              [
-                                                ".",
-                                                "rec",
-                                                "taskId"
-                                              ]
-                                            ]
-                                          ]
-                                        ],
-                                        [
-                                          "define",
-                                          "obsLocks",
-                                          [
-                                            "array/make",
-                                            [
-                                              "spread",
-                                              "cliScopeLocks"
-                                            ],
-                                            [
-                                              "spread",
-                                              [
-                                                "parseScopeSpecs",
-                                                [
-                                                  "extractTaskScopeSpecs",
-                                                  [
-                                                    "??",
-                                                    [
-                                                      ".",
-                                                      "meta",
-                                                      "title"
-                                                    ],
-                                                    [
-                                                      "quote",
-                                                      ""
-                                                    ]
-                                                  ]
-                                                ]
-                                              ]
-                                            ]
-                                          ]
-                                        ],
-                                        [
-                                          "for-of",
-                                          "ol",
-                                          "obsLocks",
-                                          [
-                                            "if",
-                                            [
-                                              "number/greaterThan",
-                                              [
-                                                ".",
-                                                [
-                                                  "hashRepoFile",
-                                                  "repoRoot",
-                                                  [
-                                                    ".",
-                                                    "ol",
-                                                    "pathPrefix"
-                                                  ]
-                                                ],
-                                                "length"
-                                              ],
-                                              0
-                                            ],
-                                            [
-                                              "ts/await",
-                                              [
-                                                ".call",
-                                                "Effect",
-                                                "runPromise",
-                                                [
-                                                  "recordFileObservation",
-                                                  "s",
-                                                  "agentId",
-                                                  [
-                                                    ".",
-                                                    "ol",
-                                                    "pathPrefix"
-                                                  ],
-                                                  "repoRoot",
-                                                  [
-                                                    ".",
-                                                    "rec",
-                                                    "epoch"
-                                                  ]
-                                                ]
-                                              ]
-                                            ]
+                                            "undefined"
                                           ]
                                         ],
                                         [
                                           "return",
-                                          {
-                                            "magnitude": [
-                                              ".",
-                                              "meta",
-                                              "magnitude"
-                                            ],
-                                            "receipt": "rec",
-                                            "title": [
-                                              ".",
-                                              "meta",
-                                              "title"
-                                            ]
-                                          }
+                                          [
+                                            "undefined"
+                                          ]
                                         ]
+                                      ],
+                                      [
+                                        "define",
+                                        "meta",
+                                        [
+                                          "ts/await",
+                                          [
+                                            "lookupWorkTaskMeta",
+                                            "s",
+                                            [
+                                              ".",
+                                              "rec",
+                                              "taskId"
+                                            ]
+                                          ]
+                                        ]
+                                      ],
+                                      [
+                                        "define",
+                                        "obsLocks",
+                                        [
+                                          "array/make",
+                                          [
+                                            "spread",
+                                            "cliScopeLocks"
+                                          ],
+                                          [
+                                            "spread",
+                                            [
+                                              "parseScopeSpecs",
+                                              [
+                                                "extractTaskScopeSpecs",
+                                                [
+                                                  "??",
+                                                  [
+                                                    ".",
+                                                    "meta",
+                                                    "title"
+                                                  ],
+                                                  [
+                                                    "quote",
+                                                    ""
+                                                  ]
+                                                ]
+                                              ]
+                                            ]
+                                          ]
+                                        ]
+                                      ],
+                                      [
+                                        "for-of",
+                                        "ol",
+                                        "obsLocks",
+                                        [
+                                          "if",
+                                          [
+                                            "number/greaterThan",
+                                            [
+                                              ".",
+                                              [
+                                                "hashRepoFile",
+                                                "repoRoot",
+                                                [
+                                                  ".",
+                                                  "ol",
+                                                  "pathPrefix"
+                                                ]
+                                              ],
+                                              "length"
+                                            ],
+                                            0
+                                          ],
+                                          [
+                                            "ts/await",
+                                            [
+                                              ".call",
+                                              "Effect",
+                                              "runPromise",
+                                              [
+                                                "recordFileObservation",
+                                                "s",
+                                                "agentId",
+                                                [
+                                                  ".",
+                                                  "ol",
+                                                  "pathPrefix"
+                                                ],
+                                                "repoRoot",
+                                                [
+                                                  ".",
+                                                  "rec",
+                                                  "epoch"
+                                                ]
+                                              ]
+                                            ]
+                                          ]
+                                        ]
+                                      ],
+                                      [
+                                        "return",
+                                        {
+                                          "magnitude": [
+                                            ".",
+                                            "meta",
+                                            "magnitude"
+                                          ],
+                                          "receipt": "rec",
+                                          "title": [
+                                            ".",
+                                            "meta",
+                                            "title"
+                                          ]
+                                        }
                                       ]
                                     ]
                                   ]

@@ -229,11 +229,9 @@ export const resolveOverlapChars = (overlap: number | string | undefined, chunkS
   }
   const m = PERCENT_RE.exec(((overlap as string)).trim());
   if (m !== null) {
-    {
-      const pct = Number.parseFloat((m[1] ?? "0"));
-      const chars = Math.floor(((chunkSize * pct) / 100));
-      return clampOverlapChars(chars, chunkSize);
-    }
+    const pct = Number.parseFloat((m[1] ?? "0"));
+    const chars = Math.floor(((chunkSize * pct) / 100));
+    return clampOverlapChars(chars, chunkSize);
   }
   return clampOverlapChars(0, chunkSize);
 };
@@ -318,21 +316,19 @@ export const chunkPassages = (passages: readonly Passage[], chunkSize = 4000, ch
     }
     const overlapPassages = [] as Passage[];
     if ((chunks.length > 0) && (overlapChars > 0)) {
-      {
-        const prevChunk = chunks[(chunks.length - 1)] as PassageChunk;
-        const prevOwned = prevChunk.passages.filter(((pp) => prevChunk.ownedIndices.includes(pp.index)));
-        let ovChars = 0;
-        let i = prevOwned.length - 1;
-        while (i >= 0) {
-          const cand = prevOwned[i] as Passage;
-          const nextOv = ovChars + cand.text.length;
-          if ((overlapPassages.length > 0) && (nextOv > overlapChars)) {
-            break;
-          }
-          overlapPassages.unshift(cand);
-          ovChars = nextOv;
-          i -= 1;
+      const prevChunk = chunks[(chunks.length - 1)] as PassageChunk;
+      const prevOwned = prevChunk.passages.filter(((pp) => prevChunk.ownedIndices.includes(pp.index)));
+      let ovChars = 0;
+      let i = prevOwned.length - 1;
+      while (i >= 0) {
+        const cand = prevOwned[i] as Passage;
+        const nextOv = ovChars + cand.text.length;
+        if ((overlapPassages.length > 0) && (nextOv > overlapChars)) {
+          break;
         }
+        overlapPassages.unshift(cand);
+        ovChars = nextOv;
+        i -= 1;
       }
     }
     const allPassages = [...(overlapPassages), ...(owned)];
@@ -403,10 +399,8 @@ export const attachCodeQuotes = (candidate: ExtractedCandidate, chunk: PassageCh
       return undefined;
     }
     if (!(seen.has(idx))) {
-      {
-        seen.add(idx);
-        unique.push(idx);
-      }
+      seen.add(idx);
+      unique.push(idx);
     }
   }
   unique.sort(((a, b) => a - b));
@@ -468,11 +462,9 @@ export const computeFactsSinceWritten = (database: LogicDatabase, sinceRevision:
       const newerId = row[0];
       const olderId = row[1];
       if ((typeof (newerId) === "string") && (typeof (olderId) === "string")) {
-        {
-          const newerStands = factStands((witnessCounts.get(newerId) ?? 0), retractedReasons.has(newerId));
-          if (newerStands) {
-            liveSuperseders.set(olderId, newerId);
-          }
+        const newerStands = factStands((witnessCounts.get(newerId) ?? 0), retractedReasons.has(newerId));
+        if (newerStands) {
+          liveSuperseders.set(olderId, newerId);
         }
       }
     }

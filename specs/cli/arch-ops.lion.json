@@ -77,7 +77,7 @@
     {
       "from": "@lionlang/rex/host-security",
       "names": [
-        "cleanGitEnv as stripGitEnv",
+        "cleanGitEnv",
         "containsCredentialSecretPattern",
         "redactCredentialSecrets"
       ]
@@ -93,6 +93,14 @@
         "isValidShareWord",
         "toBase64Url",
         "validateShareEnvelope"
+      ]
+    }
+  ],
+  "reExports": [
+    {
+      "from": "@lionlang/rex/host-security",
+      "names": [
+        "cleanGitEnv"
       ]
     }
   ],
@@ -118,23 +126,6 @@
     }
   ],
   "functions": [
-    {
-      "name": "cleanGitEnv",
-      "export": true,
-      "doc": "Returns a sanitized environment object stripping all 15 canonical inherited git hook repository overrides.",
-      "params": [
-        [
-          "env?",
-          "Readonly<Record<string, string | undefined>>"
-        ]
-      ],
-      "returns": "NodeJS.ProcessEnv",
-      "runtimeOnly": true,
-      "body": [
-        "stripGitEnv",
-        "env"
-      ]
-    },
     {
       "name": "containsCredentialSecret",
       "export": true,

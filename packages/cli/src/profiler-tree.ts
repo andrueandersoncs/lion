@@ -117,12 +117,10 @@ export const renderFramedBox = (bodyLines: readonly string[], innerWidth: number
   const botBar = hasBottomPin ? `${ld}${hCh.repeat(leftSpan)}${bPin}${hCh.repeat(rightSpan)}${rd}` : `${ld}${hCh.repeat(totalSpan)}${rd}`;
   const out = [topBar] as string[];
   for (let idx = 0; idx < bodyLines.length; idx += 1) {
-    {
-      const clipped = clipToWidth((bodyLines[idx] ?? ""), innerWidth, ascii);
-      const padded = `${clipped}${(" ").repeat((innerWidth - clipped.length))}`;
-      const styled = (idx === 0) && (headerAnsi.length > 0) ? styleAnsi(padded, headerAnsi, color) : padded;
-      out.push(`${vCh} ${styled} ${vCh}`);
-    }
+    const clipped = clipToWidth((bodyLines[idx] ?? ""), innerWidth, ascii);
+    const padded = `${clipped}${(" ").repeat((innerWidth - clipped.length))}`;
+    const styled = (idx === 0) && (headerAnsi.length > 0) ? styleAnsi(padded, headerAnsi, color) : padded;
+    out.push(`${vCh} ${styled} ${vCh}`);
   }
   out.push(botBar);
   return out;
@@ -147,18 +145,16 @@ export const buildProfilerTreeSummary = (report: QueryStatsReport, options?: Pro
   const nodes = [] as ProfilerTreeNodeView[];
   let foldedCount = 0;
   for (let i = 0; i < clauses.length; i += 1) {
-    {
-      const cl = clauses[i] as ClauseStats;
-      const depth = i + 1;
-      const sharePct = denomMs > 0 ? ((cl.ms * 100) / denomMs) : (clauses.length > 0 ? (100 / clauses.length) : 0);
-      const heat = classifyTimingHeat(sharePct);
-      const folded = !(noFold) && shouldFoldProfilerNode(depth, maxDepth, sharePct, minSharePct);
-      if (folded) {
-        foldedCount += 1;
-      }
-      const warnMsg = warningByClause.get(cl.clause);
-      nodes.push({ "bindsIn": cl.bindsIn, "bindsOut": cl.bindsOut, "clause": cl.clause, depth, "expansion": cl.expansion, folded, heat, "id": `clause-${i}`, "ms": cl.ms, "operatorKind": classifyClauseOperator(cl.clause, cl.bindsIn.length), "rowsIn": cl.rowsIn, "rowsOut": cl.rowsOut, sharePct, "warning": (warnMsg as string | undefined) });
+    const cl = clauses[i] as ClauseStats;
+    const depth = i + 1;
+    const sharePct = denomMs > 0 ? ((cl.ms * 100) / denomMs) : (clauses.length > 0 ? (100 / clauses.length) : 0);
+    const heat = classifyTimingHeat(sharePct);
+    const folded = !(noFold) && shouldFoldProfilerNode(depth, maxDepth, sharePct, minSharePct);
+    if (folded) {
+      foldedCount += 1;
     }
+    const warnMsg = warningByClause.get(cl.clause);
+    nodes.push({ "bindsIn": cl.bindsIn, "bindsOut": cl.bindsOut, "clause": cl.clause, depth, "expansion": cl.expansion, folded, heat, "id": `clause-${i}`, "ms": cl.ms, "operatorKind": classifyClauseOperator(cl.clause, cl.bindsIn.length), "rowsIn": cl.rowsIn, "rowsOut": cl.rowsOut, sharePct, "warning": (warnMsg as string | undefined) });
   }
   return { "clauseCount": clauses.length, foldedCount, nodes, "resultCount": report.resultCount, "totalMs": report.totalMs, "warnings": report.warnings.map(((w) => w.message)) };
 };
@@ -184,20 +180,18 @@ export const renderQueryStatsTree = (report: QueryStatsReport, options?: Profile
   }
   const totalRenderedBoxes = visibleNodes.length + (summary.foldedCount > 0 ? 1 : 0);
   for (let idx = 0; idx < visibleNodes.length; idx += 1) {
-    {
-      const node = visibleNodes[idx];
-      if (node === undefined) {
-        continue;
-      }
-      const hasNext = (idx + 1) < totalRenderedBoxes;
-      lines.push(connLine);
-      const nodeLines = [`${node.operatorKind.toUpperCase()} [${node.heat} ${node.sharePct.toFixed(1)}%]`, node.clause, sepLine, `Time:  ${node.ms.toFixed(2)} ms`, `Rows:  ${node.rowsIn} -> ${node.rowsOut} (x${node.expansion.toFixed(2)})`, `Binds: [${node.bindsIn.join(", ")}] -> [${node.bindsOut.join(", ")}]`] as string[];
-      if (node.warning !== undefined) {
-        nodeLines.push(`WARN:  ${node.warning}`);
-      }
-      for (const bl of renderFramedBox(nodeLines, innerWidth, true, hasNext, ascii, heatAnsiCode(node.heat), color)) {
-        lines.push(bl);
-      }
+    const node = visibleNodes[idx];
+    if (node === undefined) {
+      continue;
+    }
+    const hasNext = (idx + 1) < totalRenderedBoxes;
+    lines.push(connLine);
+    const nodeLines = [`${node.operatorKind.toUpperCase()} [${node.heat} ${node.sharePct.toFixed(1)}%]`, node.clause, sepLine, `Time:  ${node.ms.toFixed(2)} ms`, `Rows:  ${node.rowsIn} -> ${node.rowsOut} (x${node.expansion.toFixed(2)})`, `Binds: [${node.bindsIn.join(", ")}] -> [${node.bindsOut.join(", ")}]`] as string[];
+    if (node.warning !== undefined) {
+      nodeLines.push(`WARN:  ${node.warning}`);
+    }
+    for (const bl of renderFramedBox(nodeLines, innerWidth, true, hasNext, ascii, heatAnsiCode(node.heat), color)) {
+      lines.push(bl);
     }
   }
   if (summary.foldedCount > 0) {

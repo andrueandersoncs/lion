@@ -86,19 +86,6 @@
         "isWorktreeDirty",
         "readWorktreeOwnerPid"
       ]
-    },
-    {
-      "from": "./project-db-collectors.ts",
-      "names": [
-        "resolveSharedProjectDbPath"
-      ]
-    },
-    {
-      "from": "./work-queue-sqlite.ts",
-      "names": [
-        "hasSqliteOperationalQueueBootstrapped",
-        "querySqliteQueueSnapshot"
-      ]
     }
   ],
   "interfaces": {
@@ -1127,299 +1114,6 @@
       ]
     },
     {
-      "name": "mergeOperationalRows",
-      "export": false,
-      "doc": "Merges authoritative SQLite lion_work_* operational queue rows with Datalog work/merge_item and work/task rows so recovery and post-merge dedup never miss fast-path SQLite worker branches.",
-      "params": [
-        [
-          "repoRoot",
-          "string"
-        ],
-        [
-          "storePath",
-          "string | undefined"
-        ],
-        [
-          "dlItems",
-          "readonly Record<string, unknown>[]"
-        ],
-        [
-          "dlTasks",
-          "readonly Record<string, unknown>[]"
-        ]
-      ],
-      "returns": "{ readonly itemRows: readonly Record<string, unknown>[]; readonly taskRows: readonly Record<string, unknown>[] }",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        [
-          "define",
-          "effStorePath",
-          [
-            "resolveSharedProjectDbPath",
-            "repoRoot",
-            "storePath"
-          ]
-        ],
-        [
-          "if",
-          [
-            "hasSqliteOperationalQueueBootstrapped",
-            "effStorePath"
-          ],
-          [
-            "block",
-            [
-              "define",
-              "sqSnap",
-              [
-                "querySqliteQueueSnapshot",
-                "effStorePath"
-              ]
-            ],
-            [
-              "define",
-              "seenM",
-              [
-                "new",
-                "Set<string>"
-              ]
-            ],
-            [
-              "define",
-              "mergedM",
-              [
-                "as",
-                [
-                  "array/make"
-                ],
-                "Record<string, unknown>[]"
-              ]
-            ],
-            [
-              "for-of",
-              "sm",
-              [
-                ".",
-                "sqSnap",
-                "mergeItems"
-              ],
-              [
-                "block",
-                [
-                  ".call",
-                  "seenM",
-                  "add",
-                  [
-                    "ts/call",
-                    [
-                      "global",
-                      "String"
-                    ],
-                    [
-                      "??",
-                      [
-                        ".",
-                        "sm",
-                        "id"
-                      ],
-                      [
-                        "quote",
-                        ""
-                      ]
-                    ]
-                  ]
-                ],
-                [
-                  ".call",
-                  "mergedM",
-                  "push",
-                  "sm"
-                ]
-              ]
-            ],
-            [
-              "for-of",
-              "dm",
-              "dlItems",
-              [
-                "if",
-                [
-                  "not",
-                  [
-                    ".call",
-                    "seenM",
-                    "has",
-                    [
-                      "ts/call",
-                      [
-                        "global",
-                        "String"
-                      ],
-                      [
-                        "??",
-                        [
-                          ".",
-                          "dm",
-                          "id"
-                        ],
-                        [
-                          "quote",
-                          ""
-                        ]
-                      ]
-                    ]
-                  ]
-                ],
-                [
-                  ".call",
-                  "mergedM",
-                  "push",
-                  "dm"
-                ]
-              ]
-            ],
-            [
-              "define",
-              "seenT",
-              [
-                "new",
-                "Set<string>"
-              ]
-            ],
-            [
-              "define",
-              "mergedT",
-              [
-                "as",
-                [
-                  "array/make"
-                ],
-                "Record<string, unknown>[]"
-              ]
-            ],
-            [
-              "for-of",
-              "st",
-              [
-                ".",
-                "sqSnap",
-                "tasks"
-              ],
-              [
-                "block",
-                [
-                  ".call",
-                  "seenT",
-                  "add",
-                  [
-                    "ts/call",
-                    [
-                      "global",
-                      "String"
-                    ],
-                    [
-                      "??",
-                      [
-                        ".",
-                        "st",
-                        "id"
-                      ],
-                      [
-                        "quote",
-                        ""
-                      ]
-                    ]
-                  ]
-                ],
-                [
-                  ".call",
-                  "mergedT",
-                  "push",
-                  {
-                    "created": [
-                      "??",
-                      [
-                        ".",
-                        "st",
-                        "created_at"
-                      ],
-                      0
-                    ],
-                    "id": [
-                      ".",
-                      "st",
-                      "id"
-                    ],
-                    "status": [
-                      ".",
-                      "st",
-                      "status"
-                    ]
-                  }
-                ]
-              ]
-            ],
-            [
-              "for-of",
-              "dt",
-              "dlTasks",
-              [
-                "if",
-                [
-                  "not",
-                  [
-                    ".call",
-                    "seenT",
-                    "has",
-                    [
-                      "ts/call",
-                      [
-                        "global",
-                        "String"
-                      ],
-                      [
-                        "??",
-                        [
-                          ".",
-                          "dt",
-                          "id"
-                        ],
-                        [
-                          "quote",
-                          ""
-                        ]
-                      ]
-                    ]
-                  ]
-                ],
-                [
-                  ".call",
-                  "mergedT",
-                  "push",
-                  "dt"
-                ]
-              ]
-            ],
-            [
-              "return",
-              {
-                "itemRows": "mergedM",
-                "taskRows": "mergedT"
-              }
-            ]
-          ]
-        ],
-        [
-          "return",
-          {
-            "itemRows": "dlItems",
-            "taskRows": "dlTasks"
-          }
-        ]
-      ]
-    },
-    {
       "name": "recoverStaleMergeQueueItems",
       "export": true,
       "async": true,
@@ -1753,35 +1447,6 @@
               "throw",
               "scanErr"
             ]
-          ]
-        ],
-        [
-          "define",
-          "opMerged",
-          [
-            "mergeOperationalRows",
-            "repoRoot",
-            "storePath",
-            "itemRows",
-            "taskRows"
-          ]
-        ],
-        [
-          "set!",
-          "itemRows",
-          [
-            ".",
-            "opMerged",
-            "itemRows"
-          ]
-        ],
-        [
-          "set!",
-          "taskRows",
-          [
-            ".",
-            "opMerged",
-            "taskRows"
           ]
         ],
         [
@@ -5634,7 +5299,7 @@
                 ],
                 [
                   "define",
-                  "dlMRows",
+                  "mRows",
                   [
                     "ts/await",
                     [
@@ -5687,7 +5352,7 @@
                 ],
                 [
                   "define",
-                  "dlTRows",
+                  "tRows",
                   [
                     "ts/await",
                     [
@@ -5732,35 +5397,6 @@
                         ]
                       ]
                     ]
-                  ]
-                ],
-                [
-                  "define",
-                  "opPost",
-                  [
-                    "mergeOperationalRows",
-                    "repoRoot",
-                    "storePath",
-                    "dlMRows",
-                    "dlTRows"
-                  ]
-                ],
-                [
-                  "define",
-                  "mRows",
-                  [
-                    ".",
-                    "opPost",
-                    "itemRows"
-                  ]
-                ],
-                [
-                  "define",
-                  "tRows",
-                  [
-                    ".",
-                    "opPost",
-                    "taskRows"
                   ]
                 ],
                 [
@@ -6464,7 +6100,7 @@
             "block",
             [
               "define",
-              "dlAllMergeRows",
+              "allMergeRows",
               [
                 "ts/await",
                 [
@@ -6519,23 +6155,6 @@
               ".call",
               "exHandle",
               "close"
-            ],
-            [
-              "define",
-              "allMergeRows",
-              [
-                ".",
-                [
-                  "mergeOperationalRows",
-                  "repoRoot",
-                  "storePath",
-                  "dlAllMergeRows",
-                  [
-                    "array/make"
-                  ]
-                ],
-                "itemRows"
-              ]
             ],
             [
               "for-of",
@@ -7013,6 +6632,14 @@
           ]
         ],
         [
+          "let",
+          "savedRuntimeInbox",
+          [
+            "undefined"
+          ],
+          "string | undefined"
+        ],
+        [
           "if",
           [
             "not",
@@ -7073,25 +6700,229 @@
                 ]
               ],
               [
-                "throw",
+                "block",
                 [
-                  "new",
-                  "Error",
+                  "define",
+                  "dirtyFiles",
                   [
-                    "template",
+                    ".call",
                     [
-                      "quote",
-                      "Refusing CAS update-ref for "
+                      ".call",
+                      [
+                        ".call",
+                        [
+                          ".call",
+                          [
+                            ".",
+                            "dirty",
+                            "stdout"
+                          ],
+                          "split",
+                          [
+                            "quote",
+                            "\n"
+                          ]
+                        ],
+                        "map",
+                        [
+                          "lambda",
+                          [
+                            [
+                              "l",
+                              "string"
+                            ]
+                          ],
+                          [
+                            ".call",
+                            "l",
+                            "trim"
+                          ]
+                        ]
+                      ],
+                      "filter",
+                      [
+                        "lambda",
+                        [
+                          [
+                            "l",
+                            "string"
+                          ]
+                        ],
+                        [
+                          "number/greaterThan",
+                          [
+                            ".",
+                            "l",
+                            "length"
+                          ],
+                          0
+                        ]
+                      ]
                     ],
-                    "ref",
+                    "map",
                     [
-                      "quote",
-                      ": checked-out worktree "
+                      "lambda",
+                      [
+                        [
+                          "l",
+                          "string"
+                        ]
+                      ],
+                      [
+                        ".call",
+                        [
+                          ".call",
+                          "l",
+                          "slice",
+                          2
+                        ],
+                        "trim"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "onlyInbox",
+                  [
+                    "and",
+                    [
+                      "number/greaterThan",
+                      [
+                        ".",
+                        "dirtyFiles",
+                        "length"
+                      ],
+                      0
                     ],
-                    "checkedOutWt",
+                    [
+                      ".call",
+                      "dirtyFiles",
+                      "every",
+                      [
+                        "lambda",
+                        [
+                          [
+                            "p",
+                            "string"
+                          ]
+                        ],
+                        [
+                          "=",
+                          "p",
+                          [
+                            "quote",
+                            "research/inbox.json"
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "inboxDiff",
+                  [
+                    "if",
+                    "onlyInbox",
+                    [
+                      ".",
+                      [
+                        "gitExec",
+                        "repoRoot",
+                        [
+                          "array/make",
+                          [
+                            "quote",
+                            "diff"
+                          ],
+                          [
+                            "quote",
+                            "--name-only"
+                          ],
+                          [
+                            "template",
+                            "expectedOldSha",
+                            [
+                              "quote",
+                              ".."
+                            ],
+                            "newSha"
+                          ],
+                          [
+                            "quote",
+                            "--"
+                          ],
+                          [
+                            "quote",
+                            "research/inbox.json"
+                          ]
+                        ]
+                      ],
+                      "stdout"
+                    ],
                     [
                       "quote",
-                      " has uncommitted changes."
+                      "skip"
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "and",
+                    "onlyInbox",
+                    [
+                      "=",
+                      [
+                        ".",
+                        "inboxDiff",
+                        "length"
+                      ],
+                      0
+                    ]
+                  ],
+                  [
+                    "set!",
+                    "savedRuntimeInbox",
+                    [
+                      "readFileSync",
+                      [
+                        "join",
+                        "checkedOutWt",
+                        [
+                          "quote",
+                          "research/inbox.json"
+                        ]
+                      ],
+                      [
+                        "quote",
+                        "utf8"
+                      ]
+                    ]
+                  ],
+                  [
+                    "throw",
+                    [
+                      "new",
+                      "Error",
+                      [
+                        "template",
+                        [
+                          "quote",
+                          "Refusing CAS update-ref for "
+                        ],
+                        "ref",
+                        [
+                          "quote",
+                          ": checked-out worktree "
+                        ],
+                        "checkedOutWt",
+                        [
+                          "quote",
+                          " has uncommitted changes."
+                        ]
+                      ]
                     ]
                   ]
                 ]
@@ -7165,21 +6996,50 @@
             ]
           ],
           [
-            "stmt",
+            "block",
             [
-              "gitExec",
-              "checkedOutWt",
+              "stmt",
               [
-                "array/make",
+                "gitExec",
+                "checkedOutWt",
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "reset"
+                  ],
+                  [
+                    "quote",
+                    "--hard"
+                  ],
+                  "newSha"
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "!=",
+                "savedRuntimeInbox",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "writeFileSync",
+                [
+                  "join",
+                  "checkedOutWt",
+                  [
+                    "quote",
+                    "research/inbox.json"
+                  ]
+                ],
+                "savedRuntimeInbox",
                 [
                   "quote",
-                  "reset"
-                ],
-                [
-                  "quote",
-                  "--hard"
-                ],
-                "newSha"
+                  "utf8"
+                ]
               ]
             ]
           ]
@@ -7239,6 +7099,11 @@
           [
             "undefined"
           ]
+        ],
+        [
+          "maxPrune",
+          "number",
+          0
         ]
       ],
       "returns": "{ readonly prunedBranches: readonly string[]; readonly prunedPaths: readonly string[] }",
@@ -7512,6 +7377,29 @@
           [
             "block",
             [
+              "if",
+              [
+                "and",
+                [
+                  "number/greaterThan",
+                  "maxPrune",
+                  0
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  [
+                    ".",
+                    "prunedPaths",
+                    "length"
+                  ],
+                  "maxPrune"
+                ]
+              ],
+              [
+                "break"
+              ]
+            ],
+            [
               "define",
               "dirExists",
               [
@@ -7678,6 +7566,32 @@
                     ]
                   ]
                 ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "not",
+                [
+                  "canPruneTempWorktree",
+                  [
+                    ".",
+                    "ent",
+                    "path"
+                  ],
+                  "tmpRoot",
+                  true,
+                  "hasActiveLease",
+                  0,
+                  true,
+                  "ageMs",
+                  "minAgeMs",
+                  "dirExists",
+                  false
+                ]
+              ],
+              [
+                "continue"
               ]
             ],
             [

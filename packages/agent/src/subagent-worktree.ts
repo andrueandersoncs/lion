@@ -52,14 +52,12 @@ export const createSubagentWorktree = (repoRoot: string, runId: string): Subagen
   const worktreeDir = mkdtempSync(join(tmpdir(), "lion-subagent-wt-"));
   const addRes = spawnSync("git", ["worktree", "add", "-b", branch, worktreeDir, headSha], { "cwd": topLevel, "encoding": "utf8", env });
   if (addRes.status !== 0) {
-    {
-      try {
-        rmSync(worktreeDir, { "force": true, "recursive": true });
-      } catch (_rmErr) {
-        undefined;
-      }
-      throw new Error(`git worktree add failed: ${((addRes.stderr ?? "")).trim()}`);
+    try {
+      rmSync(worktreeDir, { "force": true, "recursive": true });
+    } catch (_rmErr) {
+      undefined;
     }
+    throw new Error(`git worktree add failed: ${((addRes.stderr ?? "")).trim()}`);
   }
   return { branch, headSha, "repoRoot": topLevel, worktreeDir };
 };
@@ -69,19 +67,13 @@ export const cleanupSubagentWorktree = (handle: SubagentWorktreeHandle, options:
   const env = sanitizedGitEnv();
   let wipSaved = false;
   try {
-    {
-      if (options.saveWipOnDirty !== false) {
-        {
-          const stRes = spawnSync("git", ["status", "--porcelain", "-uall"], { "cwd": handle.worktreeDir, "encoding": "utf8", env });
-          if ((stRes.status === 0) && ((((stRes.stdout ?? "")).trim()).length > 0)) {
-            {
-              spawnSync("git", ["add", "-A"], { "cwd": handle.worktreeDir, "encoding": "utf8", env });
-              const commitRes = spawnSync("git", ["commit", "--no-verify", "-m", `wip(subagent): ${handle.branch} (${options.reason ?? "checkpoint"})`], { "cwd": handle.worktreeDir, "encoding": "utf8", env });
-              if (commitRes.status === 0) {
-                wipSaved = true;
-              }
-            }
-          }
+    if (options.saveWipOnDirty !== false) {
+      const stRes = spawnSync("git", ["status", "--porcelain", "-uall"], { "cwd": handle.worktreeDir, "encoding": "utf8", env });
+      if ((stRes.status === 0) && ((((stRes.stdout ?? "")).trim()).length > 0)) {
+        spawnSync("git", ["add", "-A"], { "cwd": handle.worktreeDir, "encoding": "utf8", env });
+        const commitRes = spawnSync("git", ["commit", "-m", `wip(subagent): ${handle.branch} (${options.reason ?? "checkpoint"})`], { "cwd": handle.worktreeDir, "encoding": "utf8", env });
+        if (commitRes.status === 0) {
+          wipSaved = true;
         }
       }
     }

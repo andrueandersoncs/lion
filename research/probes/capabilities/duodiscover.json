@@ -7,6 +7,7 @@
       "begin",
       ["define", "wFiles", ["repo/files", "packages/metrics/src/worker-cli.ts"]],
       ["define", "qFiles", ["repo/files", "packages/metrics/src/work-queue.ts"]],
+      ["define", "qkFiles", ["repo/files", "packages/metrics/src/work-queue-kernel.ts"]],
       ["define", "mFiles", ["repo/files", "packages/metrics/src/merge-queue.ts"]],
       ["define", "gFiles", ["repo/files", "packages/metrics/src/gepa-procedure.ts"]],
       ["define", "eFiles", ["repo/files", "packages/metrics/src/eval-gates.ts"]],
@@ -17,6 +18,7 @@
             "or",
             ["=", ["array/length", "wFiles"], 0],
             ["=", ["array/length", "qFiles"], 0],
+            ["=", ["array/length", "qkFiles"], 0],
             ["=", ["array/length", "mFiles"], 0],
             ["=", ["array/length", "gFiles"], 0],
             ["=", ["array/length", "eFiles"], 0]
@@ -29,13 +31,15 @@
             "begin",
             ["define", "wSrc", ["repo/read", "packages/metrics/src/worker-cli.ts"]],
             ["define", "qSrc", ["repo/read", "packages/metrics/src/work-queue.ts"]],
+            ["define", "qkSrc", ["repo/read", "packages/metrics/src/work-queue-kernel.ts"]],
             ["define", "mSrc", ["repo/read", "packages/metrics/src/merge-queue.ts"]],
             ["define", "gSrc", ["repo/read", "packages/metrics/src/gepa-procedure.ts"]],
             ["define", "eSrc", ["repo/read", "packages/metrics/src/eval-gates.ts"]],
             [
               "and",
               ["string/includes", "wSrc", "runGitSpeculativeMergeCycle"],
-              ["string/includes", "qSrc", "export const nextLeaseEpoch"],
+              ["string/includes", "qSrc", "nextLeaseEpoch"],
+              ["string/includes", "qkSrc", "export const nextLeaseEpoch"],
               ["string/includes", "mSrc", "export const selectDisjointBatch"],
               ["string/includes", "gSrc", "export const pinnedJudgeAllowsPromotion"],
               ["string/includes", "eSrc", "export const checkEvaluatorSanity"]

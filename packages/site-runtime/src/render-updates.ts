@@ -49,29 +49,23 @@ const truncateOneLine = (text: string, maxLen: number): string => {
 const loadResearchUpdates = (repoRoot: string): readonly UnifiedUpdateItem[] => {
   const runsDir = join(repoRoot, "research/runs");
   if (!(existsSync(runsDir))) {
-    {
-      return [];
-    }
+    return [];
   }
   const slugs = (((readdirSync(runsDir, { "withFileTypes": true })).filter(((d) => d.isDirectory()))).map(((d) => d.name))).sort();
   const out: UnifiedUpdateItem[] = [] as UnifiedUpdateItem[];
   for (const slug of slugs) {
-    {
-      const reportPath = join(runsDir, slug, "report.md");
-      if (!(existsSync(reportPath))) {
-        {
-          continue;
-        }
-      }
-      const raw = readFileSync(reportPath, "utf8");
-      const lines = raw.split("\n");
-      const headingLine = lines.find(((l) => l.startsWith("# ")));
-      const title = headingLine ? (headingLine.replace(/^#\s+/, "")).trim() : slug;
-      const dateMatch = raw.match(/\b(20\d{2}-\d{2}-\d{2})\b/);
-      const date = dateMatch?.[1] ?? "2026-12-01";
-      const summaryLine = lines.find(((l) => ((((l.trim()).length > 24) && !(l.startsWith("#"))) && !(l.startsWith("|"))) && !(l.startsWith("```")))) ?? `Research run ${slug} evaluated in Lion's logic database.`;
-      out.push({ date, "href": `research.html#run=${encodeURIComponent(slug)}`, "kind": "research", "meta": `research/runs/${slug}`, "sortKey": `${date}-r-${slug}`, "summary": truncateOneLine(summaryLine.replace(/^[-*>\s]+/, ""), 190), "tags": ["research", slug], title });
+    const reportPath = join(runsDir, slug, "report.md");
+    if (!(existsSync(reportPath))) {
+      continue;
     }
+    const raw = readFileSync(reportPath, "utf8");
+    const lines = raw.split("\n");
+    const headingLine = lines.find(((l) => l.startsWith("# ")));
+    const title = headingLine ? (headingLine.replace(/^#\s+/, "")).trim() : slug;
+    const dateMatch = raw.match(/\b(20\d{2}-\d{2}-\d{2})\b/);
+    const date = dateMatch?.[1] ?? "2026-12-01";
+    const summaryLine = lines.find(((l) => ((((l.trim()).length > 24) && !(l.startsWith("#"))) && !(l.startsWith("|"))) && !(l.startsWith("```")))) ?? `Research run ${slug} evaluated in Lion's logic database.`;
+    out.push({ date, "href": `research.html#run=${encodeURIComponent(slug)}`, "kind": "research", "meta": `research/runs/${slug}`, "sortKey": `${date}-r-${slug}`, "summary": truncateOneLine(summaryLine.replace(/^[-*>\s]+/, ""), 190), "tags": ["research", slug], title });
   }
   return out;
 };
@@ -79,34 +73,26 @@ const loadResearchUpdates = (repoRoot: string): readonly UnifiedUpdateItem[] => 
 const loadReleaseUpdates = (repoRoot: string): readonly UnifiedUpdateItem[] => {
   const relDir = join(repoRoot, "history/releases");
   if (!(existsSync(relDir))) {
-    {
-      return [];
-    }
+    return [];
   }
   const files = (((readdirSync(relDir)).filter(((f) => f.endsWith(".json")))).sort()).reverse();
   const out: UnifiedUpdateItem[] = [] as UnifiedUpdateItem[];
   for (const file of files) {
-    {
-      try {
-        {
-          const parsed = JSON.parse(readFileSync(join(relDir, file), "utf8")) as {
+    try {
+      const parsed = JSON.parse(readFileSync(join(relDir, file), "utf8")) as {
         readonly date?: string;
         readonly name?: string;
         readonly ships?: readonly string[];
         readonly summary?: string;
         readonly version?: string;
       };
-          const dateMatch = file.match(/^(\d{4}-\d{2}-\d{2})/);
-          const date = (parsed.date ?? dateMatch?.[1]) ?? "2026-01-01";
-          const label = parsed.name ? `${parsed.name}${parsed.version ? ` ${parsed.version}` : ""}` : file.replace(/\.json$/, "");
-          const shipCount = Array.isArray(parsed.ships) ? parsed.ships.length : 0;
-          out.push({ date, "href": "changelog.html", "kind": "changelog", "meta": (shipCount > 0 ? `${shipCount} shipped item(s)` : "Release"), "sortKey": `${date}-c-${file}`, "summary": truncateOneLine((parsed.summary ?? `Shipped release ${label}.`), 190), "tags": ["release", "changelog"], "title": `Release: ${label}` });
-        }
-      } catch (_err) {
-        {
+      const dateMatch = file.match(/^(\d{4}-\d{2}-\d{2})/);
+      const date = (parsed.date ?? dateMatch?.[1]) ?? "2026-01-01";
+      const label = parsed.name ? `${parsed.name}${parsed.version ? ` ${parsed.version}` : ""}` : file.replace(/\.json$/, "");
+      const shipCount = Array.isArray(parsed.ships) ? parsed.ships.length : 0;
+      out.push({ date, "href": "changelog.html", "kind": "changelog", "meta": (shipCount > 0 ? `${shipCount} shipped item(s)` : "Release"), "sortKey": `${date}-c-${file}`, "summary": truncateOneLine((parsed.summary ?? `Shipped release ${label}.`), 190), "tags": ["release", "changelog"], "title": `Release: ${label}` });
+    } catch (_err) {
 
-        }
-      }
     }
   }
   return out;
