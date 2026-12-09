@@ -1486,6 +1486,35 @@
                   "cond",
                   [
                     [
+                      "not",
+                      [
+                        "=",
+                        [
+                          "?.",
+                          "prev",
+                          "videoUrl"
+                        ],
+                        [
+                          "undefined"
+                        ]
+                      ]
+                    ],
+                    [
+                      "??",
+                      [
+                        "?.",
+                        "prev",
+                        "passed"
+                      ],
+                      [
+                        ".",
+                        "art",
+                        "passed"
+                      ]
+                    ]
+                  ],
+                  [
+                    [
                       "=",
                       [
                         ".",
@@ -1521,28 +1550,34 @@
                   ]
                 ],
                 "posterUrl": [
-                  "cond",
+                  "??",
                   [
-                    [
-                      "=",
-                      [
-                        ".",
-                        "art",
-                        "kind"
-                      ],
-                      [
-                        "quote",
-                        "poster"
-                      ]
-                    ],
-                    "url"
+                    "?.",
+                    "prev",
+                    "posterUrl"
                   ],
                   [
-                    "else",
+                    "cond",
                     [
-                      "?.",
-                      "prev",
-                      "posterUrl"
+                      [
+                        "=",
+                        [
+                          ".",
+                          "art",
+                          "kind"
+                        ],
+                        [
+                          "quote",
+                          "poster"
+                        ]
+                      ],
+                      "url"
+                    ],
+                    [
+                      "else",
+                      [
+                        "undefined"
+                      ]
                     ]
                   ]
                 ],
@@ -1551,13 +1586,13 @@
                   [
                     "or",
                     [
-                      ".",
-                      "art",
+                      "?.",
+                      "prev",
                       "summary"
                     ],
                     [
-                      "?.",
-                      "prev",
+                      ".",
+                      "art",
                       "summary"
                     ]
                   ],
@@ -1567,28 +1602,34 @@
                   ]
                 ],
                 "videoUrl": [
-                  "cond",
+                  "??",
                   [
-                    [
-                      "=",
-                      [
-                        ".",
-                        "art",
-                        "kind"
-                      ],
-                      [
-                        "quote",
-                        "video"
-                      ]
-                    ],
-                    "url"
+                    "?.",
+                    "prev",
+                    "videoUrl"
                   ],
                   [
-                    "else",
+                    "cond",
                     [
-                      "?.",
-                      "prev",
-                      "videoUrl"
+                      [
+                        "=",
+                        [
+                          ".",
+                          "art",
+                          "kind"
+                        ],
+                        [
+                          "quote",
+                          "video"
+                        ]
+                      ],
+                      "url"
+                    ],
+                    [
+                      "else",
+                      [
+                        "undefined"
+                      ]
                     ]
                   ]
                 ]

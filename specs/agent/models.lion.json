@@ -99,8 +99,197 @@
           ]
         ],
         [
+          "let",
+          "entries",
+          [
+            ".call",
+            [
+              "global",
+              "Object"
+            ],
+            "entries",
+            "base"
+          ]
+        ],
+        [
+          "if",
+          [
+            "!=",
+            [
+              ".",
+              "options",
+              "polynomialPositions"
+            ],
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "block",
+            [
+              "define",
+              "polySet",
+              [
+                "new",
+                "Set",
+                [
+                  ".",
+                  "options",
+                  "polynomialPositions"
+                ]
+              ]
+            ],
+            [
+              "set!",
+              "entries",
+              [
+                ".call",
+                "entries",
+                "filter",
+                [
+                  "lambda",
+                  [
+                    "pair"
+                  ],
+                  [
+                    ".call",
+                    "polySet",
+                    "has",
+                    [
+                      "index",
+                      "pair",
+                      0
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "!=",
+            [
+              ".",
+              "options",
+              "allowedTools"
+            ],
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "block",
+            [
+              "define",
+              "allowSet",
+              [
+                "new",
+                "Set",
+                [
+                  ".",
+                  "options",
+                  "allowedTools"
+                ]
+              ]
+            ],
+            [
+              "set!",
+              "entries",
+              [
+                ".call",
+                "entries",
+                "filter",
+                [
+                  "lambda",
+                  [
+                    "pair"
+                  ],
+                  [
+                    ".call",
+                    "allowSet",
+                    "has",
+                    [
+                      "index",
+                      "pair",
+                      0
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "!=",
+            [
+              ".",
+              "options",
+              "blockedTools"
+            ],
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "block",
+            [
+              "define",
+              "blockSet",
+              [
+                "new",
+                "Set",
+                [
+                  ".",
+                  "options",
+                  "blockedTools"
+                ]
+              ]
+            ],
+            [
+              "set!",
+              "entries",
+              [
+                ".call",
+                "entries",
+                "filter",
+                [
+                  "lambda",
+                  [
+                    "pair"
+                  ],
+                  [
+                    "not",
+                    [
+                      ".call",
+                      "blockSet",
+                      "has",
+                      [
+                        "index",
+                        "pair",
+                        0
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
           "return",
-          "base"
+          [
+            ".call",
+            [
+              "global",
+              "Object"
+            ],
+            "fromEntries",
+            "entries"
+          ]
         ]
       ],
       "export": true,
@@ -130,13 +319,90 @@
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "provider", ["??", [".", "options", "provider"], ["quote", "agy"]]],
-        ["define", "dialect", ["normalizeConstrainedSchemaDialect", ["??", [".", "options", "mode"], ["quote", "query"]]]],
-        ["define", "mode", ["resolveConstrainedLionSchemaMode", ["=", [".", "options", "enabled"], true], "provider"]],
+        [
+          "define",
+          "provider",
+          [
+            "??",
+            [
+              ".",
+              "options",
+              "provider"
+            ],
+            [
+              "quote",
+              "agy"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "dialect",
+          [
+            "normalizeConstrainedSchemaDialect",
+            [
+              "??",
+              [
+                ".",
+                "options",
+                "mode"
+              ],
+              [
+                "quote",
+                "query"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "mode",
+          [
+            "resolveConstrainedLionSchemaMode",
+            [
+              "=",
+              [
+                ".",
+                "options",
+                "enabled"
+              ],
+              true
+            ],
+            "provider"
+          ]
+        ],
         [
           "if",
-          ["or", ["not", ["=", "mode", ["quote", "enabled"]]], ["not", ["providerSupportsConstrainedLionSchema", "provider"]]],
-          ["return", { "dialect": "dialect", "enabled": false, "mode": "mode", "provider": "provider" }]
+          [
+            "or",
+            [
+              "not",
+              [
+                "=",
+                "mode",
+                [
+                  "quote",
+                  "enabled"
+                ]
+              ]
+            ],
+            [
+              "not",
+              [
+                "providerSupportsConstrainedLionSchema",
+                "provider"
+              ]
+            ]
+          ],
+          [
+            "return",
+            {
+              "dialect": "dialect",
+              "enabled": false,
+              "mode": "mode",
+              "provider": "provider"
+            }
+          ]
         ],
         [
           "define",
@@ -147,9 +413,28 @@
               "lionProgramJsonSchema",
               [
                 "object/spread",
-                ["prop", "mode", "dialect"],
-                ["prop", "strictCalls", true],
-                ["...", ["??", [".", "options", "schemaOptions"], {}]]
+                [
+                  "prop",
+                  "mode",
+                  "dialect"
+                ],
+                [
+                  "prop",
+                  "strictCalls",
+                  true
+                ],
+                [
+                  "...",
+                  [
+                    "??",
+                    [
+                      ".",
+                      "options",
+                      "schemaOptions"
+                    ],
+                    {}
+                  ]
+                ]
               ]
             ],
             "Readonly<Record<string, unknown>>"
@@ -163,7 +448,15 @@
             "mode": "mode",
             "provider": "provider",
             "schema": "schema",
-            "schemaJson": [".call", ["global", "JSON"], "stringify", "schema"]
+            "schemaJson": [
+              ".call",
+              [
+                "global",
+                "JSON"
+              ],
+              "stringify",
+              "schema"
+            ]
           }
         ]
       ]
@@ -6752,7 +7045,7 @@
   ],
   "interfaces": {
     "AgentTierProfile": "{\n  readonly autoCompactMode: AgentAutoCompactMode;\n  readonly compactThreshold: number;\n  readonly contextLimit: number;\n  readonly description: string;\n  readonly tier: AgentHarnessTier;\n}",
-    "BuildAgentToolSchemasOptions": "{\n  readonly enableShellExec?: boolean;\n  readonly tier?: AgentHarnessTier;\n}",
+    "BuildAgentToolSchemasOptions": "{\n  readonly allowedTools?: readonly string[];\n  readonly blockedTools?: readonly string[];\n  readonly enableShellExec?: boolean;\n  readonly polynomialPositions?: readonly string[];\n  readonly tier?: AgentHarnessTier;\n}",
     "ToModelMessagesOptions": "{\n  readonly provider?: AgentModelProvider;\n  readonly systemPrompt?: string;\n}",
     "AgentModelPrompt": "{\n  readonly instructions?: string;\n  readonly messages: ModelMessage[];\n}",
     "SubqModelAdapterOptions": "{\n  readonly apiKey?: string;\n  readonly baseRetryDelayMs?: number;\n  readonly baseURL?: string;\n  readonly constrainedLionSchema?: boolean;\n  readonly constrainedLionSchemaMode?: \"full\" | \"query\";\n  readonly enableShellExec?: boolean;\n  readonly fetch?: typeof fetch;\n  readonly maxConcurrentInputTokens?: number;\n  readonly maxConcurrentRequests?: number;\n  readonly maxOutputTokens?: number;\n  readonly maxRetries?: number;\n  readonly maxRetryDelayMs?: number;\n  readonly model?: LanguageModel;\n  readonly modelId?: string;\n  readonly random?: () => number;\n  readonly reasoningEffort?: SubqReasoningEffort;\n  readonly systemPrompt?: string;\n  readonly tier?: AgentHarnessTier;\n}",
@@ -7850,93 +8143,663 @@
         "lion-doc": [
           "tool",
           {
-            "description": ["??", ["index", "TOOL_CATALOG_DESCRIPTION_MAP", ["quote", "lion-doc"]], ["quote", "lion-doc"]],
-            "inputSchema": [".call", "z", "strictObject", {
-              "topic": [".call", [".call", [".call", "z", "string"], "nullable"], "describe", ["quote", "Lion stdlib/proof topic (e.g. proof/prove, array/map), or null to list all."]]
-            }]
+            "description": [
+              "??",
+              [
+                "index",
+                "TOOL_CATALOG_DESCRIPTION_MAP",
+                [
+                  "quote",
+                  "lion-doc"
+                ]
+              ],
+              [
+                "quote",
+                "lion-doc"
+              ]
+            ],
+            "inputSchema": [
+              ".call",
+              "z",
+              "strictObject",
+              {
+                "topic": [
+                  ".call",
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      "z",
+                      "string"
+                    ],
+                    "nullable"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Lion stdlib/proof topic (e.g. proof/prove, array/map), or null to list all."
+                  ]
+                ]
+              }
+            ]
           }
         ],
         "lion-edit": [
           "tool",
           {
-            "description": ["??", ["index", "TOOL_CATALOG_DESCRIPTION_MAP", ["quote", "lion-edit"]], ["quote", "lion-edit"]],
-            "inputSchema": [".call", "z", "strictObject", {
-              "formJson": [".call", [".call", [".call", "z", "string"], "nullable"], "describe", ["quote", "Replacement or new Lion JSON top-level form string, or null when removing."]],
-              "name": [".call", [".call", [".call", "z", "string"], "nullable"], "describe", ["quote", "Target definition name to replace, or null to infer from formJson."]],
-              "path": [".call", [".call", "z", "string"], "describe", ["quote", "Relative workspace path to a Lion JSON program file."]],
-              "pending": [".call", [".call", [".call", "z", "boolean"], "nullable"], "describe", ["quote", "Convert broken arity call sites to pending func/hole markers, or null/false."]],
-              "proofs": [".call", [".call", [".call", "z", "boolean"], "nullable"], "describe", ["quote", "Allow replacing hidden proof/* forms explicitly, or null/false."]],
-              "remove": [".call", [".call", [".call", "z", "string"], "nullable"], "describe", ["quote", "Definition name to remove instead of editing, or null."]]
-            }]
+            "description": [
+              "??",
+              [
+                "index",
+                "TOOL_CATALOG_DESCRIPTION_MAP",
+                [
+                  "quote",
+                  "lion-edit"
+                ]
+              ],
+              [
+                "quote",
+                "lion-edit"
+              ]
+            ],
+            "inputSchema": [
+              ".call",
+              "z",
+              "strictObject",
+              {
+                "formJson": [
+                  ".call",
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      "z",
+                      "string"
+                    ],
+                    "nullable"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Replacement or new Lion JSON top-level form string, or null when removing."
+                  ]
+                ],
+                "name": [
+                  ".call",
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      "z",
+                      "string"
+                    ],
+                    "nullable"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Target definition name to replace, or null to infer from formJson."
+                  ]
+                ],
+                "path": [
+                  ".call",
+                  [
+                    ".call",
+                    "z",
+                    "string"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Relative workspace path to a Lion JSON program file."
+                  ]
+                ],
+                "pending": [
+                  ".call",
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      "z",
+                      "boolean"
+                    ],
+                    "nullable"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Convert broken arity call sites to pending func/hole markers, or null/false."
+                  ]
+                ],
+                "proofs": [
+                  ".call",
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      "z",
+                      "boolean"
+                    ],
+                    "nullable"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Allow replacing hidden proof/* forms explicitly, or null/false."
+                  ]
+                ],
+                "remove": [
+                  ".call",
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      "z",
+                      "string"
+                    ],
+                    "nullable"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Definition name to remove instead of editing, or null."
+                  ]
+                ]
+              }
+            ]
           }
         ],
         "lion-find": [
           "tool",
           {
-            "description": ["??", ["index", "TOOL_CATALOG_DESCRIPTION_MAP", ["quote", "lion-find"]], ["quote", "lion-find"]],
-            "inputSchema": [".call", "z", "strictObject", {
-              "kind": [".call", [".call", [".call", "z", "string"], "nullable"], "describe", ["quote", "Optional definition kind filter (define|relation|schema|rule|invariant|fact), or null."]],
-              "path": [".call", [".call", [".call", "z", "string"], "nullable"], "describe", ["quote", "Optional single Lion JSON file path, or null."]],
-              "paths": [".call", [".call", [".call", "z", "array", [".call", "z", "string"]], "nullable"], "describe", ["quote", "Optional list of Lion JSON file paths, or null."]],
-              "pattern": [".call", [".call", [".call", "z", "string"], "nullable"], "describe", ["quote", "Optional workspace glob pattern when path/paths omitted, or null."]],
-              "query": [".call", [".call", "z", "string"], "describe", ["quote", "Substring or glob query over definition names."]]
-            }]
+            "description": [
+              "??",
+              [
+                "index",
+                "TOOL_CATALOG_DESCRIPTION_MAP",
+                [
+                  "quote",
+                  "lion-find"
+                ]
+              ],
+              [
+                "quote",
+                "lion-find"
+              ]
+            ],
+            "inputSchema": [
+              ".call",
+              "z",
+              "strictObject",
+              {
+                "kind": [
+                  ".call",
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      "z",
+                      "string"
+                    ],
+                    "nullable"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Optional definition kind filter (define|relation|schema|rule|invariant|fact), or null."
+                  ]
+                ],
+                "path": [
+                  ".call",
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      "z",
+                      "string"
+                    ],
+                    "nullable"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Optional single Lion JSON file path, or null."
+                  ]
+                ],
+                "paths": [
+                  ".call",
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      "z",
+                      "array",
+                      [
+                        ".call",
+                        "z",
+                        "string"
+                      ]
+                    ],
+                    "nullable"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Optional list of Lion JSON file paths, or null."
+                  ]
+                ],
+                "pattern": [
+                  ".call",
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      "z",
+                      "string"
+                    ],
+                    "nullable"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Optional workspace glob pattern when path/paths omitted, or null."
+                  ]
+                ],
+                "query": [
+                  ".call",
+                  [
+                    ".call",
+                    "z",
+                    "string"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Substring or glob query over definition names."
+                  ]
+                ]
+              }
+            ]
           }
         ],
         "lion-holes": [
           "tool",
           {
-            "description": ["??", ["index", "TOOL_CATALOG_DESCRIPTION_MAP", ["quote", "lion-holes"]], ["quote", "lion-holes"]],
-            "inputSchema": [".call", "z", "strictObject", {
-              "live": [".call", [".call", [".call", "z", "boolean"], "nullable"], "describe", ["quote", "Pass true to evaluate live incomplete membranes via runIncomplete, or null/false."]],
-              "path": [".call", [".call", "z", "string"], "describe", ["quote", "Relative workspace path to a Lion JSON program file."]]
-            }]
+            "description": [
+              "??",
+              [
+                "index",
+                "TOOL_CATALOG_DESCRIPTION_MAP",
+                [
+                  "quote",
+                  "lion-holes"
+                ]
+              ],
+              [
+                "quote",
+                "lion-holes"
+              ]
+            ],
+            "inputSchema": [
+              ".call",
+              "z",
+              "strictObject",
+              {
+                "live": [
+                  ".call",
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      "z",
+                      "boolean"
+                    ],
+                    "nullable"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Pass true to evaluate live incomplete membranes via runIncomplete, or null/false."
+                  ]
+                ],
+                "path": [
+                  ".call",
+                  [
+                    ".call",
+                    "z",
+                    "string"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Relative workspace path to a Lion JSON program file."
+                  ]
+                ]
+              }
+            ]
           }
         ],
         "lion-move": [
           "tool",
           {
-            "description": ["??", ["index", "TOOL_CATALOG_DESCRIPTION_MAP", ["quote", "lion-move"]], ["quote", "lion-move"]],
-            "inputSchema": [".call", "z", "strictObject", {
-              "dstPath": [".call", [".call", "z", "string"], "describe", ["quote", "Destination workspace Lion JSON file path."]],
-              "name": [".call", [".call", "z", "string"], "describe", ["quote", "Top-level definition name to move."]],
-              "srcPath": [".call", [".call", "z", "string"], "describe", ["quote", "Source workspace Lion JSON file path."]]
-            }]
+            "description": [
+              "??",
+              [
+                "index",
+                "TOOL_CATALOG_DESCRIPTION_MAP",
+                [
+                  "quote",
+                  "lion-move"
+                ]
+              ],
+              [
+                "quote",
+                "lion-move"
+              ]
+            ],
+            "inputSchema": [
+              ".call",
+              "z",
+              "strictObject",
+              {
+                "dstPath": [
+                  ".call",
+                  [
+                    ".call",
+                    "z",
+                    "string"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Destination workspace Lion JSON file path."
+                  ]
+                ],
+                "name": [
+                  ".call",
+                  [
+                    ".call",
+                    "z",
+                    "string"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Top-level definition name to move."
+                  ]
+                ],
+                "srcPath": [
+                  ".call",
+                  [
+                    ".call",
+                    "z",
+                    "string"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Source workspace Lion JSON file path."
+                  ]
+                ]
+              }
+            ]
           }
         ],
         "lion-refs": [
           "tool",
           {
-            "description": ["??", ["index", "TOOL_CATALOG_DESCRIPTION_MAP", ["quote", "lion-refs"]], ["quote", "lion-refs"]],
-            "inputSchema": [".call", "z", "strictObject", {
-              "name": [".call", [".call", "z", "string"], "describe", ["quote", "Symbol name to find definitions and references for."]],
-              "path": [".call", [".call", [".call", "z", "string"], "nullable"], "describe", ["quote", "Optional single Lion JSON file path, or null."]],
-              "paths": [".call", [".call", [".call", "z", "array", [".call", "z", "string"]], "nullable"], "describe", ["quote", "Optional list of Lion JSON file paths, or null."]],
-              "pattern": [".call", [".call", [".call", "z", "string"], "nullable"], "describe", ["quote", "Optional workspace glob pattern when path/paths omitted, or null."]]
-            }]
+            "description": [
+              "??",
+              [
+                "index",
+                "TOOL_CATALOG_DESCRIPTION_MAP",
+                [
+                  "quote",
+                  "lion-refs"
+                ]
+              ],
+              [
+                "quote",
+                "lion-refs"
+              ]
+            ],
+            "inputSchema": [
+              ".call",
+              "z",
+              "strictObject",
+              {
+                "name": [
+                  ".call",
+                  [
+                    ".call",
+                    "z",
+                    "string"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Symbol name to find definitions and references for."
+                  ]
+                ],
+                "path": [
+                  ".call",
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      "z",
+                      "string"
+                    ],
+                    "nullable"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Optional single Lion JSON file path, or null."
+                  ]
+                ],
+                "paths": [
+                  ".call",
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      "z",
+                      "array",
+                      [
+                        ".call",
+                        "z",
+                        "string"
+                      ]
+                    ],
+                    "nullable"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Optional list of Lion JSON file paths, or null."
+                  ]
+                ],
+                "pattern": [
+                  ".call",
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      "z",
+                      "string"
+                    ],
+                    "nullable"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Optional workspace glob pattern when path/paths omitted, or null."
+                  ]
+                ]
+              }
+            ]
           }
         ],
         "lion-rename": [
           "tool",
           {
-            "description": ["??", ["index", "TOOL_CATALOG_DESCRIPTION_MAP", ["quote", "lion-rename"]], ["quote", "lion-rename"]],
-            "inputSchema": [".call", "z", "strictObject", {
-              "newName": [".call", [".call", "z", "string"], "describe", ["quote", "Replacement symbol name."]],
-              "oldName": [".call", [".call", "z", "string"], "describe", ["quote", "Existing symbol name to rename."]],
-              "path": [".call", [".call", "z", "string"], "describe", ["quote", "Relative workspace path to a Lion JSON program file."]]
-            }]
+            "description": [
+              "??",
+              [
+                "index",
+                "TOOL_CATALOG_DESCRIPTION_MAP",
+                [
+                  "quote",
+                  "lion-rename"
+                ]
+              ],
+              [
+                "quote",
+                "lion-rename"
+              ]
+            ],
+            "inputSchema": [
+              ".call",
+              "z",
+              "strictObject",
+              {
+                "newName": [
+                  ".call",
+                  [
+                    ".call",
+                    "z",
+                    "string"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Replacement symbol name."
+                  ]
+                ],
+                "oldName": [
+                  ".call",
+                  [
+                    ".call",
+                    "z",
+                    "string"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Existing symbol name to rename."
+                  ]
+                ],
+                "path": [
+                  ".call",
+                  [
+                    ".call",
+                    "z",
+                    "string"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Relative workspace path to a Lion JSON program file."
+                  ]
+                ]
+              }
+            ]
           }
         ],
         "lion-view": [
           "tool",
           {
-            "description": ["??", ["index", "TOOL_CATALOG_DESCRIPTION_MAP", ["quote", "lion-view"]], ["quote", "lion-view"]],
-            "inputSchema": [".call", "z", "strictObject", {
-              "level": [".call", [".call", [".call", [".call", "z", "number"], "int"], "nullable"], "describe", ["quote", "Disclosure level: 0=outline map, 1=interfaces, 2=source (default 0), or null."]],
-              "path": [".call", [".call", "z", "string"], "describe", ["quote", "Relative workspace path to a Lion JSON program file."]],
-              "proofs": [".call", [".call", [".call", "z", "boolean"], "nullable"], "describe", ["quote", "Show proof/* forms in level 2 source view, or null/false."]],
-              "select": [".call", [".call", [".call", "z", "string"], "nullable"], "describe", ["quote", "Selector: name, prefix*, slice:Name, or comma-separated, or null."]]
-            }]
+            "description": [
+              "??",
+              [
+                "index",
+                "TOOL_CATALOG_DESCRIPTION_MAP",
+                [
+                  "quote",
+                  "lion-view"
+                ]
+              ],
+              [
+                "quote",
+                "lion-view"
+              ]
+            ],
+            "inputSchema": [
+              ".call",
+              "z",
+              "strictObject",
+              {
+                "level": [
+                  ".call",
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      [
+                        ".call",
+                        "z",
+                        "number"
+                      ],
+                      "int"
+                    ],
+                    "nullable"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Disclosure level: 0=outline map, 1=interfaces, 2=source (default 0), or null."
+                  ]
+                ],
+                "path": [
+                  ".call",
+                  [
+                    ".call",
+                    "z",
+                    "string"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Relative workspace path to a Lion JSON program file."
+                  ]
+                ],
+                "proofs": [
+                  ".call",
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      "z",
+                      "boolean"
+                    ],
+                    "nullable"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Show proof/* forms in level 2 source view, or null/false."
+                  ]
+                ],
+                "select": [
+                  ".call",
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      "z",
+                      "string"
+                    ],
+                    "nullable"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Selector: name, prefix*, slice:Name, or comma-separated, or null."
+                  ]
+                ]
+              }
+            ]
           }
         ],
         "lion-eval": [
@@ -8875,17 +9738,111 @@
         "lion-patch": [
           "tool",
           {
-            "description": ["??", ["index", "TOOL_CATALOG_DESCRIPTION_MAP", ["quote", "lion-patch"]], ["quote", "lion-patch"]],
+            "description": [
+              "??",
+              [
+                "index",
+                "TOOL_CATALOG_DESCRIPTION_MAP",
+                [
+                  "quote",
+                  "lion-patch"
+                ]
+              ],
+              [
+                "quote",
+                "lion-patch"
+              ]
+            ],
             "inputSchema": [
               ".call",
               "z",
               "strictObject",
               {
-                "dryRun": [".call", [".call", [".call", "z", "boolean"], "nullable"], "describe", ["quote", "Preview patch without writing, or null."]],
-                "maxItems": [".call", [".call", [".call", [".call", "z", "number"], "int"], "nullable"], "describe", ["quote", "Maximum outline entries when outline=true (default 250), or null."]],
-                "outline": [".call", [".call", [".call", "z", "boolean"], "nullable"], "describe", ["quote", "When true, return compact symbol/UI-node RFC 6902 outline without mutating file."]],
-                "patchJson": [".call", [".call", [".call", "z", "string"], "nullable"], "describe", ["quote", "StructuralPatchRequest JSON string (removeUiIds, replaceUi, setUiProps, specSetFunctions, specRemoveFunctions, specSetConstants, specRemoveConstants, specAddTheorems, specAddImports, ops), or null."]],
-                "path": [".call", [".call", "z", "string"], "describe", ["quote", "Relative path to the JSON or .lion.json file."]]
+                "dryRun": [
+                  ".call",
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      "z",
+                      "boolean"
+                    ],
+                    "nullable"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Preview patch without writing, or null."
+                  ]
+                ],
+                "maxItems": [
+                  ".call",
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      [
+                        ".call",
+                        "z",
+                        "number"
+                      ],
+                      "int"
+                    ],
+                    "nullable"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Maximum outline entries when outline=true (default 250), or null."
+                  ]
+                ],
+                "outline": [
+                  ".call",
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      "z",
+                      "boolean"
+                    ],
+                    "nullable"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "When true, return compact symbol/UI-node RFC 6902 outline without mutating file."
+                  ]
+                ],
+                "patchJson": [
+                  ".call",
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      "z",
+                      "string"
+                    ],
+                    "nullable"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "StructuralPatchRequest JSON string (removeUiIds, replaceUi, setUiProps, specSetFunctions, specRemoveFunctions, specSetConstants, specRemoveConstants, specAddTheorems, specAddImports, ops), or null."
+                  ]
+                ],
+                "path": [
+                  ".call",
+                  [
+                    ".call",
+                    "z",
+                    "string"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Relative path to the JSON or .lion.json file."
+                  ]
+                ]
               }
             ]
           }

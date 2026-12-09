@@ -1,0 +1,730 @@
+[
+  "begin",
+  [
+    "define",
+    "quot32_vs_fp64_ratio",
+    [
+      "proof/bounds",
+      ["number/divide", 8, "?slot_bytes"],
+      [
+        "and",
+        ["schema/fits?", "?slot_bytes", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?slot_bytes", 4],
+        ["number/lessThanOrEqualTo", "?slot_bytes", 8]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "quot32_ratio_valid",
+    ["proof/valid?", "quot32_vs_fp64_ratio", { "atLeast": 1, "atMost": 2 }]
+  ],
+  [
+    "define",
+    "lamport_slab_excess_bytes",
+    [
+      "proof/bounds",
+      ["number/subtract", ["number/multiply", "?states_m", 48], 11264],
+      [
+        "and",
+        ["schema/fits?", "?states_m", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?states_m", 561],
+        ["number/lessThanOrEqualTo", "?states_m", 562]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "lamport_slab_excess_valid",
+    ["proof/valid?", "lamport_slab_excess_bytes", { "atLeast": 15664, "atMost": 15712 }]
+  ],
+  [
+    "define",
+    "slc_dram_cliff_bounds",
+    [
+      "proof/bounds",
+      ["number/divide", "?slc_mops", 500],
+      [
+        "and",
+        ["schema/fits?", "?slc_mops", "value/number?"],
+        ["number/greaterThanOrEqualTo", "?slc_mops", 6450],
+        ["number/lessThanOrEqualTo", "?slc_mops", 6910]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "slc_dram_cliff_valid",
+    ["proof/valid?", "slc_dram_cliff_bounds", { "atLeast": 12.9, "atMost": 13.82 }]
+  ],
+  [
+    "define",
+    "warm_vc_cache_speedup_bounds",
+    [
+      "proof/bounds",
+      ["number/divide", "?cold_cs", "?warm_cs"],
+      [
+        "and",
+        ["schema/fits?", "?cold_cs", "value/integer?"],
+        ["schema/fits?", "?warm_cs", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?cold_cs", 12],
+        ["number/lessThanOrEqualTo", "?cold_cs", 36],
+        ["=", "?warm_cs", 1]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "warm_vc_cache_valid",
+    ["proof/valid?", "warm_vc_cache_speedup_bounds", { "atLeast": 12, "atMost": 36 }]
+  ],
+  [
+    "define",
+    "wd_two_stage_strengthening_sound",
+    [
+      "proof/invariant",
+      {
+        "vars": {
+          "pending": "value/integer?",
+          "stage1_proved": "value/integer?",
+          "stage2_proved": "value/integer?",
+          "fallback_calls": "value/integer?",
+          "sound_discharged": "value/integer?",
+          "unsafe_accepts": "value/integer?"
+        },
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "pending"], 0],
+            ["=", ["object/get", "s", "stage1_proved"], 0],
+            ["=", ["object/get", "s", "stage2_proved"], 0],
+            ["=", ["object/get", "s", "fallback_calls"], 0],
+            ["=", ["object/get", "s", "sound_discharged"], 0],
+            ["=", ["object/get", "s", "unsafe_accepts"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s1", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["number/greaterThan", ["object/get", "s1", "pending"], 0],
+              ["=", ["object/get", "s2", "pending"], ["number/subtract", ["object/get", "s1", "pending"], 1]],
+              ["=", ["object/get", "s2", "stage1_proved"], ["number/add", ["object/get", "s1", "stage1_proved"], 1]],
+              ["=", ["object/get", "s2", "stage2_proved"], ["object/get", "s1", "stage2_proved"]],
+              ["=", ["object/get", "s2", "fallback_calls"], ["object/get", "s1", "fallback_calls"]],
+              ["=", ["object/get", "s2", "sound_discharged"], ["number/add", ["object/get", "s1", "sound_discharged"], 1]],
+              ["=", ["object/get", "s2", "unsafe_accepts"], ["object/get", "s1", "unsafe_accepts"]]
+            ],
+            [
+              "and",
+              ["number/greaterThan", ["object/get", "s1", "pending"], 0],
+              ["=", ["object/get", "s2", "pending"], ["number/subtract", ["object/get", "s1", "pending"], 1]],
+              ["=", ["object/get", "s2", "stage1_proved"], ["object/get", "s1", "stage1_proved"]],
+              ["=", ["object/get", "s2", "stage2_proved"], ["number/add", ["object/get", "s1", "stage2_proved"], 1]],
+              ["=", ["object/get", "s2", "fallback_calls"], ["number/add", ["object/get", "s1", "fallback_calls"], 1]],
+              ["=", ["object/get", "s2", "sound_discharged"], ["number/add", ["object/get", "s1", "sound_discharged"], 1]],
+              ["=", ["object/get", "s2", "unsafe_accepts"], ["object/get", "s1", "unsafe_accepts"]]
+            ],
+            [
+              "and",
+              ["number/greaterThan", ["object/get", "s1", "pending"], 0],
+              ["=", ["object/get", "s2", "pending"], ["number/subtract", ["object/get", "s1", "pending"], 1]],
+              ["=", ["object/get", "s2", "stage1_proved"], ["object/get", "s1", "stage1_proved"]],
+              ["=", ["object/get", "s2", "stage2_proved"], ["object/get", "s1", "stage2_proved"]],
+              ["=", ["object/get", "s2", "fallback_calls"], ["number/add", ["object/get", "s1", "fallback_calls"], 1]],
+              ["=", ["object/get", "s2", "sound_discharged"], ["object/get", "s1", "sound_discharged"]],
+              ["=", ["object/get", "s2", "unsafe_accepts"], ["object/get", "s1", "unsafe_accepts"]]
+            ]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "pending"], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "stage1_proved"], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "stage2_proved"], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "fallback_calls"], ["object/get", "s", "stage2_proved"]],
+            ["=", ["number/add", ["object/get", "s", "stage1_proved"], ["object/get", "s", "stage2_proved"]], ["object/get", "s", "sound_discharged"]],
+            ["=", ["object/get", "s", "unsafe_accepts"], 0]
+          ]
+        ],
+        "actionProperty": [
+          "lambda",
+          ["s1", "s2"],
+          [
+            "and",
+            ["number/lessThanOrEqualTo", ["object/get", "s2", "pending"], ["object/get", "s1", "pending"]],
+            ["number/greaterThanOrEqualTo", ["object/get", "s2", "sound_discharged"], ["object/get", "s1", "sound_discharged"]]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "cti_triage_no_false_unreachable",
+    [
+      "proof/invariant",
+      {
+        "vars": {
+          "depth": "value/integer?",
+          "triage_limit": "value/integer?",
+          "bug_depth": "value/integer?",
+          "verdict": "value/integer?"
+        },
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "depth"], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "triage_limit"], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "bug_depth"], 0],
+            ["=", ["object/get", "s", "verdict"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s1", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s1", "verdict"], 0],
+              ["number/lessThanOrEqualTo", ["object/get", "s1", "depth"], ["object/get", "s1", "triage_limit"]],
+              ["=", ["object/get", "s1", "depth"], ["object/get", "s1", "bug_depth"]],
+              ["=", ["object/get", "s2", "depth"], ["object/get", "s1", "depth"]],
+              ["=", ["object/get", "s2", "triage_limit"], ["object/get", "s1", "triage_limit"]],
+              ["=", ["object/get", "s2", "bug_depth"], ["object/get", "s1", "bug_depth"]],
+              ["=", ["object/get", "s2", "verdict"], 1]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s1", "verdict"], 0],
+              ["number/lessThan", ["object/get", "s1", "depth"], ["object/get", "s1", "triage_limit"]],
+              ["not", ["=", ["object/get", "s1", "depth"], ["object/get", "s1", "bug_depth"]]],
+              ["=", ["object/get", "s2", "depth"], ["number/add", ["object/get", "s1", "depth"], 1]],
+              ["=", ["object/get", "s2", "triage_limit"], ["object/get", "s1", "triage_limit"]],
+              ["=", ["object/get", "s2", "bug_depth"], ["object/get", "s1", "bug_depth"]],
+              ["=", ["object/get", "s2", "verdict"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s1", "verdict"], 0],
+              ["=", ["object/get", "s1", "depth"], ["object/get", "s1", "triage_limit"]],
+              ["not", ["=", ["object/get", "s1", "depth"], ["object/get", "s1", "bug_depth"]]],
+              ["=", ["object/get", "s2", "depth"], ["object/get", "s1", "depth"]],
+              ["=", ["object/get", "s2", "triage_limit"], ["object/get", "s1", "triage_limit"]],
+              ["=", ["object/get", "s2", "bug_depth"], ["object/get", "s1", "bug_depth"]],
+              ["=", ["object/get", "s2", "verdict"], 0]
+            ]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "depth"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "depth"], ["object/get", "s", "triage_limit"]],
+            ["not", ["=", ["object/get", "s", "verdict"], 2]],
+            [
+              "or",
+              ["=", ["object/get", "s", "verdict"], 0],
+              [
+                "and",
+                ["=", ["object/get", "s", "verdict"], 1],
+                ["=", ["object/get", "s", "depth"], ["object/get", "s", "bug_depth"]],
+                ["number/lessThanOrEqualTo", ["object/get", "s", "bug_depth"], ["object/get", "s", "triage_limit"]]
+              ]
+            ]
+          ]
+        ],
+        "actionProperty": [
+          "lambda",
+          ["s1", "s2"],
+          ["number/greaterThanOrEqualTo", ["object/get", "s2", "depth"], ["object/get", "s1", "depth"]]
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "expectation_grading_no_false_pass_smt",
+    [
+      "proof/smt",
+      [
+        "quote",
+        [
+          "and",
+          [">=", "expect_viol", 0],
+          ["<=", "expect_viol", 1],
+          [">=", "init_fail", 0],
+          ["<=", "init_fail", 1],
+          [">=", "cons_cti", 0],
+          ["<=", "cons_cti", 1],
+          [">=", "triaged_reach", 0],
+          ["<=", "triaged_reach", 1],
+          [">=", "unknown_err", 0],
+          ["<=", "unknown_err", 1],
+          [">=", "suite_passed", 0],
+          ["<=", "suite_passed", 1],
+          ["or", ["=", "unknown_err", 0], ["=", "suite_passed", 0]],
+          [
+            "or",
+            ["=", "expect_viol", 0],
+            ["=", "unknown_err", 1],
+            ["=", "suite_passed", "init_fail"]
+          ],
+          [
+            "or",
+            ["=", "expect_viol", 1],
+            ["=", "unknown_err", 1],
+            [
+              "and",
+              ["=", "init_fail", 0],
+              ["=", "cons_cti", 0],
+              ["=", "suite_passed", 1]
+            ],
+            [
+              "and",
+              ["or", ["=", "init_fail", 1], ["=", "cons_cti", 1]],
+              ["=", "suite_passed", 0]
+            ]
+          ],
+          ["=", "suite_passed", 1],
+          [
+            "or",
+            ["=", "unknown_err", 1],
+            [
+              "and",
+              ["=", "expect_viol", 1],
+              ["=", "init_fail", 0],
+              ["=", "cons_cti", 1]
+            ],
+            [
+              "and",
+              ["=", "expect_viol", 0],
+              ["or", ["=", "init_fail", 1], ["=", "cons_cti", 1]]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "within_k_non_stuttering_progress_invariant",
+    [
+      "proof/invariant",
+      {
+        "vars": {
+          "changes": "value/integer?",
+          "stutters": "value/integer?",
+          "bound_k": "value/integer?",
+          "reached": "value/integer?"
+        },
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "changes"], 0],
+            ["=", ["object/get", "s", "stutters"], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "bound_k"], 0],
+            ["=", ["object/get", "s", "reached"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s1", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s1", "reached"], 0],
+              ["=", ["object/get", "s2", "changes"], ["object/get", "s1", "changes"]],
+              ["=", ["object/get", "s2", "stutters"], ["number/add", ["object/get", "s1", "stutters"], 1]],
+              ["=", ["object/get", "s2", "bound_k"], ["object/get", "s1", "bound_k"]],
+              ["=", ["object/get", "s2", "reached"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s1", "reached"], 0],
+              ["number/lessThan", ["object/get", "s1", "changes"], ["object/get", "s1", "bound_k"]],
+              ["=", ["object/get", "s2", "changes"], ["number/add", ["object/get", "s1", "changes"], 1]],
+              ["=", ["object/get", "s2", "stutters"], ["object/get", "s1", "stutters"]],
+              ["=", ["object/get", "s2", "bound_k"], ["object/get", "s1", "bound_k"]],
+              ["=", ["object/get", "s2", "reached"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s1", "reached"], 0],
+              ["number/lessThan", ["object/get", "s1", "changes"], ["object/get", "s1", "bound_k"]],
+              ["=", ["object/get", "s2", "changes"], ["number/add", ["object/get", "s1", "changes"], 1]],
+              ["=", ["object/get", "s2", "stutters"], ["object/get", "s1", "stutters"]],
+              ["=", ["object/get", "s2", "bound_k"], ["object/get", "s1", "bound_k"]],
+              ["=", ["object/get", "s2", "reached"], 1]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s1", "reached"], 0],
+              ["=", ["object/get", "s1", "changes"], 0],
+              ["=", ["object/get", "s2", "changes"], 0],
+              ["=", ["object/get", "s2", "stutters"], ["object/get", "s1", "stutters"]],
+              ["=", ["object/get", "s2", "bound_k"], ["object/get", "s1", "bound_k"]],
+              ["=", ["object/get", "s2", "reached"], 1]
+            ]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "changes"], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "stutters"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "changes"], ["object/get", "s", "bound_k"]]
+          ]
+        ],
+        "actionProperty": [
+          "lambda",
+          ["s1", "s2"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["object/get", "s2", "changes"], ["object/get", "s1", "changes"]],
+            ["number/greaterThanOrEqualTo", ["object/get", "s2", "stutters"], ["object/get", "s1", "stutters"]]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "trace_coverage_and_fail_fast_invariant",
+    [
+      "proof/invariant",
+      {
+        "vars": {
+          "matched": "value/integer?",
+          "stutters": "value/integer?",
+          "max_stutters": "value/integer?",
+          "covered_actions": "value/integer?",
+          "total_actions": "value/integer?",
+          "covered_fields": "value/integer?",
+          "total_fields": "value/integer?",
+          "malformed": "value/integer?",
+          "hint_mismatches": "value/integer?",
+          "accepted": "value/integer?"
+        },
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "matched"], 0],
+            ["=", ["object/get", "s", "stutters"], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "max_stutters"], 0],
+            ["=", ["object/get", "s", "covered_actions"], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "total_actions"], 1],
+            ["=", ["object/get", "s", "covered_fields"], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "total_fields"], 1],
+            ["=", ["object/get", "s", "malformed"], 0],
+            ["=", ["object/get", "s", "hint_mismatches"], 0],
+            ["=", ["object/get", "s", "accepted"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s1", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s1", "accepted"], 0],
+              ["=", ["object/get", "s1", "malformed"], 0],
+              ["=", ["object/get", "s1", "hint_mismatches"], 0],
+              ["=", ["object/get", "s2", "matched"], ["number/add", ["object/get", "s1", "matched"], 1]],
+              ["=", ["object/get", "s2", "stutters"], ["object/get", "s1", "stutters"]],
+              ["=", ["object/get", "s2", "max_stutters"], ["object/get", "s1", "max_stutters"]],
+              ["=", ["object/get", "s2", "covered_actions"], ["number/add", ["object/get", "s1", "covered_actions"], 1]],
+              ["=", ["object/get", "s2", "total_actions"], ["object/get", "s1", "total_actions"]],
+              ["=", ["object/get", "s2", "covered_fields"], ["number/add", ["object/get", "s1", "covered_fields"], 1]],
+              ["=", ["object/get", "s2", "total_fields"], ["object/get", "s1", "total_fields"]],
+              ["=", ["object/get", "s2", "malformed"], 0],
+              ["=", ["object/get", "s2", "hint_mismatches"], 0],
+              ["=", ["object/get", "s2", "accepted"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s1", "accepted"], 0],
+              ["=", ["object/get", "s1", "malformed"], 0],
+              ["=", ["object/get", "s1", "hint_mismatches"], 0],
+              ["=", ["object/get", "s2", "matched"], ["number/add", ["object/get", "s1", "matched"], 1]],
+              ["=", ["object/get", "s2", "stutters"], ["number/add", ["object/get", "s1", "stutters"], 1]],
+              ["=", ["object/get", "s2", "max_stutters"], ["object/get", "s1", "max_stutters"]],
+              ["=", ["object/get", "s2", "covered_actions"], ["object/get", "s1", "covered_actions"]],
+              ["=", ["object/get", "s2", "total_actions"], ["object/get", "s1", "total_actions"]],
+              ["=", ["object/get", "s2", "covered_fields"], ["object/get", "s1", "covered_fields"]],
+              ["=", ["object/get", "s2", "total_fields"], ["object/get", "s1", "total_fields"]],
+              ["=", ["object/get", "s2", "malformed"], 0],
+              ["=", ["object/get", "s2", "hint_mismatches"], 0],
+              ["=", ["object/get", "s2", "accepted"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s1", "accepted"], 0],
+              ["=", ["object/get", "s1", "malformed"], 0],
+              ["=", ["object/get", "s1", "hint_mismatches"], 0],
+              ["number/lessThanOrEqualTo", ["object/get", "s1", "stutters"], ["object/get", "s1", "max_stutters"]],
+              ["number/greaterThanOrEqualTo", ["object/get", "s1", "covered_actions"], ["object/get", "s1", "total_actions"]],
+              ["number/greaterThanOrEqualTo", ["object/get", "s1", "covered_fields"], ["object/get", "s1", "total_fields"]],
+              ["=", ["object/get", "s2", "matched"], ["object/get", "s1", "matched"]],
+              ["=", ["object/get", "s2", "stutters"], ["object/get", "s1", "stutters"]],
+              ["=", ["object/get", "s2", "max_stutters"], ["object/get", "s1", "max_stutters"]],
+              ["=", ["object/get", "s2", "covered_actions"], ["object/get", "s1", "covered_actions"]],
+              ["=", ["object/get", "s2", "total_actions"], ["object/get", "s1", "total_actions"]],
+              ["=", ["object/get", "s2", "covered_fields"], ["object/get", "s1", "covered_fields"]],
+              ["=", ["object/get", "s2", "total_fields"], ["object/get", "s1", "total_fields"]],
+              ["=", ["object/get", "s2", "malformed"], 0],
+              ["=", ["object/get", "s2", "hint_mismatches"], 0],
+              ["=", ["object/get", "s2", "accepted"], 1]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s1", "accepted"], 0],
+              ["=", ["object/get", "s2", "matched"], ["object/get", "s1", "matched"]],
+              ["=", ["object/get", "s2", "stutters"], ["object/get", "s1", "stutters"]],
+              ["=", ["object/get", "s2", "max_stutters"], ["object/get", "s1", "max_stutters"]],
+              ["=", ["object/get", "s2", "covered_actions"], ["object/get", "s1", "covered_actions"]],
+              ["=", ["object/get", "s2", "total_actions"], ["object/get", "s1", "total_actions"]],
+              ["=", ["object/get", "s2", "covered_fields"], ["object/get", "s1", "covered_fields"]],
+              ["=", ["object/get", "s2", "total_fields"], ["object/get", "s1", "total_fields"]],
+              ["=", ["object/get", "s2", "malformed"], ["number/add", ["object/get", "s1", "malformed"], 1]],
+              ["=", ["object/get", "s2", "hint_mismatches"], ["object/get", "s1", "hint_mismatches"]],
+              ["=", ["object/get", "s2", "accepted"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s1", "accepted"], 0],
+              ["=", ["object/get", "s2", "matched"], ["object/get", "s1", "matched"]],
+              ["=", ["object/get", "s2", "stutters"], ["object/get", "s1", "stutters"]],
+              ["=", ["object/get", "s2", "max_stutters"], ["object/get", "s1", "max_stutters"]],
+              ["=", ["object/get", "s2", "covered_actions"], ["object/get", "s1", "covered_actions"]],
+              ["=", ["object/get", "s2", "total_actions"], ["object/get", "s1", "total_actions"]],
+              ["=", ["object/get", "s2", "covered_fields"], ["object/get", "s1", "covered_fields"]],
+              ["=", ["object/get", "s2", "total_fields"], ["object/get", "s1", "total_fields"]],
+              ["=", ["object/get", "s2", "malformed"], ["object/get", "s1", "malformed"]],
+              ["=", ["object/get", "s2", "hint_mismatches"], ["number/add", ["object/get", "s1", "hint_mismatches"], 1]],
+              ["=", ["object/get", "s2", "accepted"], 0]
+            ]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "or",
+            ["=", ["object/get", "s", "accepted"], 0],
+            [
+              "and",
+              ["=", ["object/get", "s", "malformed"], 0],
+              ["=", ["object/get", "s", "hint_mismatches"], 0],
+              ["number/lessThanOrEqualTo", ["object/get", "s", "stutters"], ["object/get", "s", "max_stutters"]],
+              ["number/greaterThanOrEqualTo", ["object/get", "s", "covered_actions"], ["object/get", "s", "total_actions"]],
+              ["number/greaterThanOrEqualTo", ["object/get", "s", "covered_fields"], ["object/get", "s", "total_fields"]]
+            ]
+          ]
+        ],
+        "actionProperty": [
+          "lambda",
+          ["s1", "s2"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["object/get", "s2", "matched"], ["object/get", "s1", "matched"]],
+            ["number/greaterThanOrEqualTo", ["object/get", "s2", "covered_actions"], ["object/get", "s1", "covered_actions"]],
+            ["number/greaterThanOrEqualTo", ["object/get", "s2", "covered_fields"], ["object/get", "s1", "covered_fields"]]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "negative_bmc_naive_cti_expect_bug",
+    [
+      "proof/bmc",
+      {
+        "vars": {
+          "expect_viol": "value/integer?",
+          "init_fail": "value/integer?",
+          "cons_cti": "value/integer?",
+          "triaged_reach": "value/integer?",
+          "suite_passed": "value/integer?"
+        },
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "expect_viol"], 1],
+            ["=", ["object/get", "s", "init_fail"], 0],
+            ["=", ["object/get", "s", "cons_cti"], 0],
+            ["=", ["object/get", "s", "triaged_reach"], 0],
+            ["=", ["object/get", "s", "suite_passed"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s1", "s2"],
+          [
+            "and",
+            ["=", ["object/get", "s2", "expect_viol"], ["object/get", "s1", "expect_viol"]],
+            ["=", ["object/get", "s2", "init_fail"], 0],
+            ["=", ["object/get", "s2", "cons_cti"], 1],
+            ["=", ["object/get", "s2", "triaged_reach"], 1],
+            ["=", ["object/get", "s2", "suite_passed"], 1]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          [
+            "not",
+            [
+              "and",
+              ["=", ["object/get", "s", "expect_viol"], 1],
+              ["=", ["object/get", "s", "suite_passed"], 1],
+              ["=", ["object/get", "s", "init_fail"], 0]
+            ]
+          ]
+        ],
+        "depth": 2
+      }
+    ]
+  ],
+  [
+    "define",
+    "suite_runner_step",
+    [
+      "lambda",
+      ["s", "action"],
+      [
+        "cond",
+        [["boolean/and", ["=", "action", "check_ok"], ["=", "s", "idle"]], "raw_ok"],
+        [["boolean/and", ["=", "action", "check_viol"], ["=", "s", "idle"]], "raw_viol"],
+        [["boolean/and", ["=", "action", "check_cti"], ["=", "s", "idle"]], "raw_cti"],
+        [["boolean/and", ["=", "action", "triage_cti"], ["=", "s", "raw_cti"]], "triaged_cti"],
+        [["boolean/and", ["=", "action", "grade_ok"], ["=", "s", "raw_ok"]], "graded_ok"],
+        [["boolean/and", ["=", "action", "grade_viol"], ["=", "s", "raw_viol"]], "graded_viol"],
+        [["boolean/and", ["=", "action", "grade_cti"], ["=", "s", "triaged_cti"]], "graded_cti"],
+        [["boolean/and", ["=", "action", "emit_ok"], ["=", "s", "graded_ok"]], "idle"],
+        [["boolean/and", ["=", "action", "emit_viol"], ["=", "s", "graded_viol"]], "idle"],
+        [["boolean/and", ["=", "action", "emit_cti"], ["=", "s", "graded_cti"]], "idle"],
+        ["else", null]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "suite_runner_refines",
+    [
+      "proof/refines",
+      {
+        "abstract": {
+          "init": ["array/make", "ready"],
+          "step": [
+            "lambda",
+            ["a1", "a2"],
+            [
+              "or",
+              ["and", ["=", "a1", "ready"], ["=", "a2", "verdict_ok"]],
+              ["and", ["=", "a1", "ready"], ["=", "a2", "verdict_viol"]],
+              ["and", ["=", "a1", "ready"], ["=", "a2", "verdict_cti"]],
+              ["and", ["=", "a1", "verdict_ok"], ["=", "a2", "ready"]],
+              ["and", ["=", "a1", "verdict_viol"], ["=", "a2", "ready"]],
+              ["and", ["=", "a1", "verdict_cti"], ["=", "a2", "ready"]]
+            ]
+          ]
+        },
+        "concrete": {
+          "actions": [
+            "array/make",
+            "check_ok",
+            "check_viol",
+            "check_cti",
+            "triage_cti",
+            "grade_ok",
+            "grade_viol",
+            "grade_cti",
+            "emit_ok",
+            "emit_viol",
+            "emit_cti"
+          ],
+          "init": ["array/make", "idle"],
+          "step": "suite_runner_step"
+        },
+        "map": [
+          "lambda",
+          ["s"],
+          [
+            "cond",
+            [["=", "s", "idle"], "ready"],
+            [["or", ["=", "s", "raw_ok"], ["=", "s", "graded_ok"]], "verdict_ok"],
+            [["or", ["=", "s", "raw_viol"], ["=", "s", "graded_viol"]], "verdict_viol"],
+            ["else", "verdict_cti"]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "all_10_positive_proofs_valid",
+    [
+      "and",
+      "quot32_ratio_valid",
+      "lamport_slab_excess_valid",
+      "slc_dram_cliff_valid",
+      "warm_vc_cache_valid",
+      ["proof/valid?", "wd_two_stage_strengthening_sound"],
+      ["proof/valid?", "cti_triage_no_false_unreachable"],
+      ["proof/valid?", "expectation_grading_no_false_pass_smt"],
+      ["proof/valid?", "within_k_non_stuttering_progress_invariant"],
+      ["proof/valid?", "trace_coverage_and_fail_fast_invariant"],
+      ["proof/valid?", "suite_runner_refines"]
+    ]
+  ],
+  {
+    "all_10_positive_proofs_valid": "all_10_positive_proofs_valid",
+    "cti_triage_valid": ["proof/valid?", "cti_triage_no_false_unreachable"],
+    "expectation_smt_unsat": ["not", ["object/get", "expectation_grading_no_false_pass_smt", "satisfiable"]],
+    "expectation_smt_valid": ["proof/valid?", "expectation_grading_no_false_pass_smt"],
+    "lamport_slab_excess_max_mb": ["object/get", "lamport_slab_excess_bytes", "max"],
+    "lamport_slab_excess_min_mb": ["object/get", "lamport_slab_excess_bytes", "min"],
+    "lamport_slab_excess_valid": "lamport_slab_excess_valid",
+    "negative_bmc_bug_caught": ["not", ["object/get", "negative_bmc_naive_cti_expect_bug", "proved"]],
+    "negative_bmc_bug_depth": ["object/get", "negative_bmc_naive_cti_expect_bug", "depth"],
+    "quot32_memory_factor_max": ["object/get", "quot32_vs_fp64_ratio", "max"],
+    "quot32_memory_factor_min": ["object/get", "quot32_vs_fp64_ratio", "min"],
+    "quot32_ratio_valid": "quot32_ratio_valid",
+    "slc_dram_cliff_max": ["object/get", "slc_dram_cliff_bounds", "max"],
+    "slc_dram_cliff_min": ["object/get", "slc_dram_cliff_bounds", "min"],
+    "slc_dram_cliff_valid": "slc_dram_cliff_valid",
+    "suite_refines_valid": ["proof/valid?", "suite_runner_refines"],
+    "trace_invariant_valid": ["proof/valid?", "trace_coverage_and_fail_fast_invariant"],
+    "valid_positive_proofs_count": 10,
+    "warm_vc_cache_max": ["object/get", "warm_vc_cache_speedup_bounds", "max"],
+    "warm_vc_cache_min": ["object/get", "warm_vc_cache_speedup_bounds", "min"],
+    "warm_vc_cache_valid": "warm_vc_cache_valid",
+    "wd_two_stage_valid": ["proof/valid?", "wd_two_stage_strengthening_sound"],
+    "within_k_progress_valid": ["proof/valid?", "within_k_non_stuttering_progress_invariant"]
+  }
+]

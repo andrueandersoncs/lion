@@ -33,6 +33,37 @@
       "runtimeOnly": true
     },
     {
+      "name": "selectDefaultQaTargetUrl",
+      "export": true,
+      "doc": "Selects the default QA target for a task, returning opsBaseUrl for ops targets or a local docs target (rewritten under staticBaseUrl when provided, or served over ephemeral 127.0.0.1:0 HTTP during captureQaVideoForTask).",
+      "params": [
+        [
+          "repoRoot",
+          "string"
+        ],
+        [
+          "surface",
+          "string"
+        ],
+        [
+          "touchedSummary",
+          "string"
+        ],
+        [
+          "opsBaseUrl?",
+          "string | undefined"
+        ],
+        [
+          "taskId?",
+          "string | undefined"
+        ],
+        [
+          "staticBaseUrl?",
+          "string | undefined"
+        ]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
       "body": [
         "begin",
         [
@@ -50,6 +81,55 @@
               "touchedSummary"
             ],
             "toLowerCase"
+          ]
+        ],
+        [
+          "let",
+          "cleanStaticBase",
+          [
+            "??",
+            "staticBaseUrl",
+            [
+              "quote",
+              ""
+            ]
+          ],
+          "string"
+        ],
+        [
+          "while",
+          [
+            ".call",
+            "cleanStaticBase",
+            "endsWith",
+            [
+              "quote",
+              "/"
+            ]
+          ],
+          [
+            "set!",
+            "cleanStaticBase",
+            [
+              ".call",
+              "cleanStaticBase",
+              "slice",
+              0,
+              -1
+            ]
+          ]
+        ],
+        [
+          "define",
+          "hasStaticBase",
+          [
+            "number/greaterThan",
+            [
+              ".",
+              "cleanStaticBase",
+              "length"
+            ],
+            0
           ]
         ],
         [
@@ -89,115 +169,117 @@
         ],
         [
           "define",
-          "blogDir",
+          "companionBlog",
           [
-            "join",
+            "findCompanionBlogHtmlPath",
             "repoRoot",
             [
-              "quote",
-              "docs"
-            ],
-            [
-              "quote",
-              "blog"
+              "template",
+              [
+                "??",
+                "taskId",
+                [
+                  "quote",
+                  ""
+                ]
+              ],
+              [
+                "quote",
+                " "
+              ],
+              "touchedSummary"
             ]
           ]
         ],
         [
           "if",
           [
-            "existsSync",
-            "blogDir"
+            "not",
+            [
+              "=",
+              "companionBlog",
+              [
+                "undefined"
+              ]
+            ]
           ],
           [
             "block",
             [
-              "for-of",
-              "entry",
+              "if",
+              "hasStaticBase",
               [
-                ".call",
+                "block",
                 [
-                  "readdirSync",
-                  "blogDir"
-                ],
-                "sort"
-              ],
-              [
-                "if",
-                [
-                  ".call",
-                  "entry",
-                  "endsWith",
+                  "define",
+                  "relBlog",
                   [
-                    "quote",
-                    ".html"
-                  ]
-                ],
-                [
-                  "block",
-                  [
-                    "define",
-                    "slug",
+                    ".call",
                     [
                       ".call",
                       [
                         ".call",
-                        "entry",
-                        "slice",
-                        0,
                         [
-                          "number/subtract",
-                          [
-                            ".",
-                            "entry",
-                            "length"
-                          ],
-                          5
-                        ]
-                      ],
-                      "toLowerCase"
-                    ]
-                  ],
-                  [
-                    "if",
-                    [
-                      "and",
-                      [
-                        "number/greaterThan",
-                        [
-                          ".",
-                          "slug",
-                          "length"
-                        ],
-                        0
-                      ],
-                      [
-                        ".call",
-                        "lower",
-                        "includes",
-                        "slug"
-                      ]
-                    ],
-                    [
-                      "block",
-                      [
-                        "return",
-                        [
-                          "template",
-                          [
-                            "quote",
-                            "file://"
-                          ],
+                          "relative",
                           [
                             "join",
-                            "blogDir",
-                            "entry"
-                          ]
+                            "repoRoot",
+                            [
+                              "quote",
+                              "docs"
+                            ]
+                          ],
+                          "companionBlog"
+                        ],
+                        "split",
+                        "sep"
+                      ],
+                      "map",
+                      [
+                        "lambda",
+                        [
+                          "seg"
+                        ],
+                        [
+                          "ts/call",
+                          [
+                            "global",
+                            "encodeURIComponent"
+                          ],
+                          "seg"
                         ]
                       ]
+                    ],
+                    "join",
+                    [
+                      "quote",
+                      "/"
                     ]
                   ]
+                ],
+                [
+                  "return",
+                  [
+                    "template",
+                    "cleanStaticBase",
+                    [
+                      "quote",
+                      "/"
+                    ],
+                    "relBlog"
+                  ]
                 ]
+              ]
+            ],
+            [
+              "return",
+              [
+                "template",
+                [
+                  "quote",
+                  "file://"
+                ],
+                "companionBlog"
               ]
             ]
           ]
@@ -242,12 +324,24 @@
                 [
                   "return",
                   [
-                    "template",
+                    "if",
+                    "hasStaticBase",
                     [
-                      "quote",
-                      "file://"
+                      "template",
+                      "cleanStaticBase",
+                      [
+                        "quote",
+                        "/updates.html"
+                      ]
                     ],
-                    "updatesPath"
+                    [
+                      "template",
+                      [
+                        "quote",
+                        "file://"
+                      ],
+                      "updatesPath"
+                    ]
                   ]
                 ]
               ]
@@ -318,12 +412,24 @@
                 [
                   "return",
                   [
-                    "template",
+                    "if",
+                    "hasStaticBase",
                     [
-                      "quote",
-                      "file://"
+                      "template",
+                      "cleanStaticBase",
+                      [
+                        "quote",
+                        "/index.html"
+                      ]
                     ],
-                    "indexPath"
+                    [
+                      "template",
+                      [
+                        "quote",
+                        "file://"
+                      ],
+                      "indexPath"
+                    ]
                   ]
                 ]
               ]
@@ -380,12 +486,24 @@
             [
               "return",
               [
-                "template",
+                "if",
+                "hasStaticBase",
                 [
-                  "quote",
-                  "file://"
+                  "template",
+                  "cleanStaticBase",
+                  [
+                    "quote",
+                    "/index.html"
+                  ]
                 ],
-                "fallbackIndex"
+                [
+                  "template",
+                  [
+                    "quote",
+                    "file://"
+                  ],
+                  "fallbackIndex"
+                ]
               ]
             ]
           ]
@@ -397,29 +515,7 @@
             "about:blank"
           ]
         ]
-      ],
-      "export": true,
-      "name": "selectDefaultQaTargetUrl",
-      "params": [
-        [
-          "repoRoot",
-          "string"
-        ],
-        [
-          "surface",
-          "string"
-        ],
-        [
-          "touchedSummary",
-          "string"
-        ],
-        [
-          "opsBaseUrl?",
-          "string | undefined"
-        ]
-      ],
-      "returns": "string",
-      "runtimeOnly": true
+      ]
     },
     {
       "body": [
@@ -738,7 +834,7 @@
         ],
         [
           "define",
-          "targetUrl",
+          "rawTargetUrl",
           [
             "??",
             [
@@ -774,9 +870,24 @@
                 ".",
                 "options",
                 "opsBaseUrl"
+              ],
+              [
+                ".",
+                "options",
+                "taskId"
               ]
             ]
           ]
+        ],
+        [
+          "let",
+          "targetUrl",
+          "rawTargetUrl"
+        ],
+        [
+          "let-decl",
+          "staticServer",
+          "StaticQaServerHandle | undefined"
         ],
         [
           "define",
@@ -828,136 +939,87 @@
           "PlaywrightBrowserLike | undefined"
         ],
         [
-          "let-decl",
-          "staticServer",
-          "{ readonly close: () => Promise<void>; readonly url: string } | undefined"
-        ],
-        [
-          "let",
-          "navUrl",
-          "targetUrl"
-        ],
-        [
           "try",
           [
             "block",
             [
               "if",
               [
-                ".call",
-                "targetUrl",
-                "startsWith",
+                "or",
                 [
-                  "quote",
-                  "file://"
+                  ".call",
+                  "rawTargetUrl",
+                  "startsWith",
+                  [
+                    "quote",
+                    "file://"
+                  ]
+                ],
+                [
+                  "and",
+                  [
+                    "not",
+                    [
+                      ".call",
+                      "rawTargetUrl",
+                      "startsWith",
+                      [
+                        "quote",
+                        "http://"
+                      ]
+                    ]
+                  ],
+                  [
+                    "not",
+                    [
+                      ".call",
+                      "rawTargetUrl",
+                      "startsWith",
+                      [
+                        "quote",
+                        "https://"
+                      ]
+                    ]
+                  ],
+                  [
+                    "!=",
+                    "rawTargetUrl",
+                    [
+                      "quote",
+                      "about:blank"
+                    ]
+                  ],
+                  [
+                    "existsSync",
+                    "rawTargetUrl"
+                  ]
                 ]
               ],
               [
                 "block",
                 [
-                  "define",
-                  "localFile",
+                  "set!",
+                  "staticServer",
                   [
-                    "fileURLToPath",
-                    "targetUrl"
-                  ]
-                ],
-                [
-                  "define",
-                  "docsRoot",
-                  [
-                    "resolve",
+                    "ts/await",
                     [
-                      ".",
-                      "options",
-                      "repoRoot"
-                    ],
-                    [
-                      "quote",
-                      "docs"
-                    ]
-                  ]
-                ],
-                [
-                  "define",
-                  "relInDocs",
-                  [
-                    "relative",
-                    "docsRoot",
-                    "localFile"
-                  ]
-                ],
-                [
-                  "if",
-                  [
-                    "and",
-                    [
-                      "and",
-                      [
-                        "and",
-                        [
-                          "existsSync",
-                          "localFile"
-                        ],
-                        [
-                          "number/greaterThan",
-                          [
-                            ".",
-                            "relInDocs",
-                            "length"
-                          ],
-                          0
-                        ]
-                      ],
-                      [
-                        "not",
-                        [
-                          ".call",
-                          "relInDocs",
-                          "startsWith",
-                          [
-                            "quote",
-                            ".."
-                          ]
-                        ]
-                      ]
-                    ],
-                    [
-                      "not",
-                      [
-                        ".call",
-                        "relInDocs",
-                        "startsWith",
-                        [
-                          "quote",
-                          "/"
-                        ]
-                      ]
-                    ]
-                  ],
-                  [
-                    "block",
-                    [
-                      "set!",
-                      "staticServer",
-                      [
-                        "ts/await",
-                        [
-                          "startLocalStaticQaServer",
-                          "docsRoot",
-                          "relInDocs"
-                        ]
-                      ]
-                    ],
-                    [
-                      "set!",
-                      "navUrl",
+                      "startStaticQaServerForFileUrl",
+                      "rawTargetUrl",
                       [
                         ".",
-                        "staticServer",
-                        "url"
+                        "options",
+                        "repoRoot"
                       ]
                     ]
+                  ]
+                ],
+                [
+                  "set!",
+                  "targetUrl",
+                  [
+                    ".",
+                    "staticServer",
+                    "url"
                   ]
                 ]
               ]
@@ -1027,6 +1089,13 @@
                   "authToken"
                 ],
                 [
+                  "=",
+                  "staticServer",
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
                   ".call",
                   "targetUrl",
                   "startsWith",
@@ -1039,11 +1108,14 @@
               [
                 "block",
                 [
-                  "set-index!",
-                  "extraHeaders",
+                  "set!",
                   [
-                    "quote",
-                    "Authorization"
+                    "index",
+                    "extraHeaders",
+                    [
+                      "quote",
+                      "Authorization"
+                    ]
                   ],
                   [
                     "template",
@@ -1242,7 +1314,7 @@
                   ".call",
                   "page",
                   "goto",
-                  "navUrl",
+                  "targetUrl",
                   {
                     "timeout": 20000,
                     "waitUntil": [
@@ -1275,7 +1347,7 @@
                 "and",
                 [
                   ".call",
-                  "navUrl",
+                  "targetUrl",
                   "startsWith",
                   [
                     "quote",
@@ -1305,7 +1377,7 @@
                       "quote",
                       " loading "
                     ],
-                    "navUrl"
+                    "targetUrl"
                   ]
                 ]
               ]
@@ -2391,6 +2463,766 @@
         "begin",
         [
           "define",
+          "blogDir",
+          [
+            "join",
+            "repoRoot",
+            [
+              "quote",
+              "docs"
+            ],
+            [
+              "quote",
+              "blog"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              "existsSync",
+              "blogDir"
+            ]
+          ],
+          [
+            "return",
+            [
+              "undefined"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "entries",
+          [
+            ".call",
+            [
+              ".call",
+              [
+                "readdirSync",
+                "blogDir"
+              ],
+              "filter",
+              [
+                "lambda",
+                [
+                  "f"
+                ],
+                [
+                  ".call",
+                  "f",
+                  "endsWith",
+                  [
+                    "quote",
+                    ".html"
+                  ]
+                ]
+              ]
+            ],
+            "sort"
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            [
+              ".",
+              "entries",
+              "length"
+            ],
+            0
+          ],
+          [
+            "return",
+            [
+              "undefined"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "lower",
+          [
+            ".call",
+            "hintText",
+            "toLowerCase"
+          ]
+        ],
+        [
+          "for-of",
+          "f",
+          "entries",
+          [
+            "block",
+            [
+              "define",
+              "slug",
+              [
+                ".call",
+                [
+                  ".call",
+                  "f",
+                  "slice",
+                  0,
+                  [
+                    "number/subtract",
+                    [
+                      ".",
+                      "f",
+                      "length"
+                    ],
+                    5
+                  ]
+                ],
+                "toLowerCase"
+              ]
+            ],
+            [
+              "if",
+              [
+                "or",
+                [
+                  "or",
+                  [
+                    ".call",
+                    "lower",
+                    "includes",
+                    [
+                      "template",
+                      [
+                        "quote",
+                        "blog/"
+                      ],
+                      "f"
+                    ]
+                  ],
+                  [
+                    ".call",
+                    "lower",
+                    "includes",
+                    [
+                      "template",
+                      [
+                        "quote",
+                        "blog/"
+                      ],
+                      "slug",
+                      [
+                        "quote",
+                        ".json"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "and",
+                  [
+                    "number/greaterThan",
+                    [
+                      ".",
+                      "slug",
+                      "length"
+                    ],
+                    0
+                  ],
+                  [
+                    ".call",
+                    "lower",
+                    "includes",
+                    "slug"
+                  ]
+                ]
+              ],
+              [
+                "return",
+                [
+                  "join",
+                  "blogDir",
+                  "f"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "stopWords",
+          [
+            "new",
+            "Set",
+            [
+              "array/make",
+              [
+                "quote",
+                "verify"
+              ],
+              [
+                "quote",
+                "live"
+              ],
+              [
+                "quote",
+                "capture"
+              ],
+              [
+                "quote",
+                "walkthrough"
+              ],
+              [
+                "quote",
+                "video"
+              ],
+              [
+                "quote",
+                "branch"
+              ],
+              [
+                "quote",
+                "worker"
+              ],
+              [
+                "quote",
+                "task"
+              ],
+              [
+                "quote",
+                "auto"
+              ],
+              [
+                "quote",
+                "manual"
+              ],
+              [
+                "quote",
+                "docs"
+              ],
+              [
+                "quote",
+                "site"
+              ],
+              [
+                "quote",
+                "blog"
+              ],
+              [
+                "quote",
+                "index"
+              ],
+              [
+                "quote",
+                "updates"
+              ],
+              [
+                "quote",
+                "lion"
+              ],
+              [
+                "quote",
+                "page"
+              ],
+              [
+                "quote",
+                "html"
+              ],
+              [
+                "quote",
+                "json"
+              ],
+              [
+                "quote",
+                "from"
+              ],
+              [
+                "quote",
+                "with"
+              ],
+              [
+                "quote",
+                "that"
+              ],
+              [
+                "quote",
+                "this"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "rawTokens",
+          [
+            ".call",
+            "lower",
+            "split",
+            [
+              "new",
+              "RegExp",
+              [
+                "quote",
+                "[^a-z0-9]+"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "tokens",
+          [
+            ".call",
+            [
+              "global",
+              "Array"
+            ],
+            "from",
+            [
+              "new",
+              "Set",
+              [
+                ".call",
+                "rawTokens",
+                "filter",
+                [
+                  "lambda",
+                  [
+                    "t"
+                  ],
+                  [
+                    "and",
+                    [
+                      "number/greaterThanOrEqualTo",
+                      [
+                        ".",
+                        "t",
+                        "length"
+                      ],
+                      4
+                    ],
+                    [
+                      "not",
+                      [
+                        ".call",
+                        "stopWords",
+                        "has",
+                        "t"
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "number/lessThan",
+            [
+              ".",
+              "tokens",
+              "length"
+            ],
+            2
+          ],
+          [
+            "return",
+            [
+              "undefined"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "minRequired",
+          [
+            "if",
+            [
+              "number/greaterThanOrEqualTo",
+              [
+                ".",
+                "tokens",
+                "length"
+              ],
+              3
+            ],
+            3,
+            2
+          ]
+        ],
+        [
+          "let-decl",
+          "bestFile",
+          "string | undefined"
+        ],
+        [
+          "let",
+          "bestScore",
+          0
+        ],
+        [
+          "for-of",
+          "f",
+          "entries",
+          [
+            "block",
+            [
+              "define",
+              "slug",
+              [
+                ".call",
+                [
+                  ".call",
+                  "f",
+                  "slice",
+                  0,
+                  [
+                    "number/subtract",
+                    [
+                      ".",
+                      "f",
+                      "length"
+                    ],
+                    5
+                  ]
+                ],
+                "toLowerCase"
+              ]
+            ],
+            [
+              "let",
+              "score",
+              0
+            ],
+            [
+              "for-of",
+              "tok",
+              "tokens",
+              [
+                "if",
+                [
+                  ".call",
+                  "slug",
+                  "includes",
+                  "tok"
+                ],
+                [
+                  "set!",
+                  "score",
+                  [
+                    "number/add",
+                    "score",
+                    1
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "number/greaterThan",
+                "score",
+                "bestScore"
+              ],
+              [
+                "block",
+                [
+                  "set!",
+                  "bestScore",
+                  "score"
+                ],
+                [
+                  "set!",
+                  "bestFile",
+                  "f"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              "not",
+              [
+                "=",
+                "bestFile",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "bestScore",
+              "minRequired"
+            ]
+          ],
+          [
+            "return",
+            [
+              "join",
+              "blogDir",
+              "bestFile"
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "undefined"
+          ]
+        ]
+      ],
+      "export": true,
+      "name": "findCompanionBlogHtmlPath",
+      "params": [
+        [
+          "repoRoot",
+          "string"
+        ],
+        [
+          "hintText",
+          "string"
+        ]
+      ],
+      "returns": "string | undefined",
+      "runtimeOnly": true
+    },
+    {
+      "name": "startStaticQaServerForFileUrl",
+      "export": true,
+      "async": true,
+      "runtimeOnly": true,
+      "doc": "Serves a local file:// QA target or local filesystem path over an ephemeral loopback 127.0.0.1:0 HTTP server so ES modules and relative assets load without file:// CORS errors.",
+      "params": [
+        [
+          "fileUrl",
+          "string"
+        ],
+        [
+          "repoRoot",
+          "string"
+        ]
+      ],
+      "returns": "Promise<StaticQaServerHandle>",
+      "body": [
+        "begin",
+        [
+          "define",
+          "noQuery",
+          [
+            "??",
+            [
+              "index",
+              [
+                ".call",
+                "fileUrl",
+                "split",
+                [
+                  "quote",
+                  "?"
+                ]
+              ],
+              0
+            ],
+            "fileUrl"
+          ]
+        ],
+        [
+          "define",
+          "cleanUrl",
+          [
+            "??",
+            [
+              "index",
+              [
+                ".call",
+                "noQuery",
+                "split",
+                [
+                  "quote",
+                  "#"
+                ]
+              ],
+              0
+            ],
+            "noQuery"
+          ]
+        ],
+        [
+          "define",
+          "absFile",
+          [
+            "resolve",
+            [
+              "if",
+              [
+                ".call",
+                "cleanUrl",
+                "startsWith",
+                [
+                  "quote",
+                  "file:"
+                ]
+              ],
+              [
+                "fileURLToPath",
+                "cleanUrl"
+              ],
+              "cleanUrl"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "docsDir",
+          [
+            "resolve",
+            "repoRoot",
+            [
+              "quote",
+              "docs"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "docsPrefix",
+          [
+            "if",
+            [
+              ".call",
+              "docsDir",
+              "endsWith",
+              "sep"
+            ],
+            "docsDir",
+            [
+              "template",
+              "docsDir",
+              "sep"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "inDocs",
+          [
+            ".call",
+            "absFile",
+            "startsWith",
+            "docsPrefix"
+          ]
+        ],
+        [
+          "define",
+          "serveRoot",
+          [
+            "cond",
+            [
+              "inDocs",
+              "docsDir"
+            ],
+            [
+              "else",
+              [
+                "dirname",
+                "absFile"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "relTarget",
+          [
+            "cond",
+            [
+              "inDocs",
+              [
+                ".call",
+                [
+                  ".call",
+                  [
+                    "relative",
+                    "docsDir",
+                    "absFile"
+                  ],
+                  "split",
+                  "sep"
+                ],
+                "join",
+                [
+                  "quote",
+                  "/"
+                ]
+              ]
+            ],
+            [
+              "else",
+              [
+                "basename",
+                "absFile"
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "startEphemeralQaStaticServer",
+            "serveRoot",
+            "relTarget"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "resolveStaticQaContentType",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "filePath",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "begin",
+        [
+          "define",
+          "baseMime",
+          [
+            "mimeTypeForQaStaticPath",
+            [
+              ".call",
+              "filePath",
+              "toLowerCase"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "!=",
+            "baseMime",
+            [
+              "quote",
+              "application/octet-stream"
+            ]
+          ],
+          [
+            "return",
+            "baseMime"
+          ]
+        ],
+        [
+          "define",
           "ext",
           [
             ".call",
@@ -2408,17 +3240,14 @@
             "ext",
             [
               "quote",
-              ".html"
+              ".htm"
             ]
           ],
           [
-            "block",
+            "return",
             [
-              "return",
-              [
-                "quote",
-                "text/html; charset=utf-8"
-              ]
+              "quote",
+              "text/html; charset=utf-8"
             ]
           ]
         ],
@@ -2431,7 +3260,7 @@
               "ext",
               [
                 "quote",
-                ".js"
+                ".jpg"
               ]
             ],
             [
@@ -2439,18 +3268,15 @@
               "ext",
               [
                 "quote",
-                ".mjs"
+                ".jpeg"
               ]
             ]
           ],
           [
-            "block",
+            "return",
             [
-              "return",
-              [
-                "quote",
-                "application/javascript; charset=utf-8"
-              ]
+              "quote",
+              "image/jpeg"
             ]
           ]
         ],
@@ -2461,17 +3287,14 @@
             "ext",
             [
               "quote",
-              ".css"
+              ".ico"
             ]
           ],
           [
-            "block",
+            "return",
             [
-              "return",
-              [
-                "quote",
-                "text/css; charset=utf-8"
-              ]
+              "quote",
+              "image/x-icon"
             ]
           ]
         ],
@@ -2482,17 +3305,14 @@
             "ext",
             [
               "quote",
-              ".json"
+              ".wasm"
             ]
           ],
           [
-            "block",
+            "return",
             [
-              "return",
-              [
-                "quote",
-                "application/json; charset=utf-8"
-              ]
+              "quote",
+              "application/wasm"
             ]
           ]
         ],
@@ -2503,17 +3323,14 @@
             "ext",
             [
               "quote",
-              ".svg"
+              ".woff"
             ]
           ],
           [
-            "block",
+            "return",
             [
-              "return",
-              [
-                "quote",
-                "image/svg+xml"
-              ]
+              "quote",
+              "font/woff"
             ]
           ]
         ],
@@ -2524,59 +3341,14 @@
             "ext",
             [
               "quote",
-              ".png"
+              ".md"
             ]
           ],
           [
-            "block",
-            [
-              "return",
-              [
-                "quote",
-                "image/png"
-              ]
-            ]
-          ]
-        ],
-        [
-          "if",
-          [
-            "=",
-            "ext",
+            "return",
             [
               "quote",
-              ".webp"
-            ]
-          ],
-          [
-            "block",
-            [
-              "return",
-              [
-                "quote",
-                "image/webp"
-              ]
-            ]
-          ]
-        ],
-        [
-          "if",
-          [
-            "=",
-            "ext",
-            [
-              "quote",
-              ".woff2"
-            ]
-          ],
-          [
-            "block",
-            [
-              "return",
-              [
-                "quote",
-                "font/woff2"
-              ]
+              "text/plain; charset=utf-8"
             ]
           ]
         ],
@@ -2587,28 +3359,217 @@
             "application/octet-stream"
           ]
         ]
-      ],
-      "export": false,
-      "name": "staticQaMimeType",
+      ]
+    },
+    {
+      "name": "resolveLocalQaStaticTarget",
+      "export": true,
+      "runtimeOnly": true,
       "params": [
         [
-          "filePath",
+          "repoRoot",
+          "string"
+        ],
+        [
+          "fileUrl",
           "string"
         ]
       ],
-      "returns": "string",
-      "runtimeOnly": true
+      "returns": "{ readonly relEntry: string; readonly serveRoot: string } | undefined",
+      "body": [
+        "begin",
+        [
+          "let-decl",
+          "localPath",
+          "string"
+        ],
+        [
+          "try",
+          [
+            "block",
+            [
+              "set!",
+              "localPath",
+              [
+                "fileURLToPath",
+                "fileUrl"
+              ]
+            ]
+          ],
+          "_urlErr",
+          [
+            "block",
+            [
+              "return",
+              [
+                "undefined"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "absFile",
+          [
+            "resolve",
+            "localPath"
+          ]
+        ],
+        [
+          "if",
+          [
+            "or",
+            [
+              "not",
+              [
+                "existsSync",
+                "absFile"
+              ]
+            ],
+            [
+              ".call",
+              [
+                "statSync",
+                "absFile"
+              ],
+              "isDirectory"
+            ]
+          ],
+          [
+            "block",
+            [
+              "return",
+              [
+                "undefined"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "docsRoot",
+          [
+            "resolve",
+            "repoRoot",
+            [
+              "quote",
+              "docs"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "docsPrefix",
+          [
+            "template",
+            "docsRoot",
+            "sep"
+          ]
+        ],
+        [
+          "if",
+          [
+            ".call",
+            "absFile",
+            "startsWith",
+            "docsPrefix"
+          ],
+          [
+            "block",
+            [
+              "define",
+              "relEntry",
+              [
+                ".call",
+                [
+                  ".call",
+                  [
+                    "relative",
+                    "docsRoot",
+                    "absFile"
+                  ],
+                  "split",
+                  "sep"
+                ],
+                "join",
+                [
+                  "quote",
+                  "/"
+                ]
+              ]
+            ],
+            [
+              "return",
+              {
+                "relEntry": "relEntry",
+                "serveRoot": "docsRoot"
+              }
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "relEntry": [
+              "basename",
+              "absFile"
+            ],
+            "serveRoot": [
+              "dirname",
+              "absFile"
+            ]
+          }
+        ]
+      ]
     },
     {
+      "name": "startEphemeralQaStaticServer",
+      "export": true,
       "async": true,
+      "runtimeOnly": true,
+      "doc": "Starts a fail-closed ephemeral static HTTP server bound strictly to 127.0.0.1:0 with security headers, traversal guards, and clean connection teardown so Playwright QA captures load local docs/HTML assets over HTTP instead of file:// URLs.",
+      "params": [
+        [
+          "rootDir",
+          "string"
+        ],
+        [
+          "entryRelPath",
+          "string",
+          [
+            "quote",
+            "index.html"
+          ]
+        ]
+      ],
+      "returns": "Promise<StaticQaServerHandle>",
       "body": [
         "begin",
         [
           "define",
-          "absRoot",
+          "rootAbs",
           [
             "resolve",
             "rootDir"
+          ]
+        ],
+        [
+          "define",
+          "rootPrefix",
+          [
+            "if",
+            [
+              ".call",
+              "rootAbs",
+              "endsWith",
+              "sep"
+            ],
+            "rootAbs",
+            [
+              "template",
+              "rootAbs",
+              "sep"
+            ]
           ]
         ],
         [
@@ -2619,11 +3580,90 @@
             [
               "lambda",
               [
-                "req",
-                "res"
+                [
+                  "req",
+                  "IncomingMessage"
+                ],
+                [
+                  "res",
+                  "ServerResponse"
+                ]
               ],
               [
                 "begin",
+                [
+                  "define",
+                  "method",
+                  [
+                    "??",
+                    [
+                      ".",
+                      "req",
+                      "method"
+                    ],
+                    [
+                      "quote",
+                      "GET"
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "and",
+                    [
+                      "!=",
+                      "method",
+                      [
+                        "quote",
+                        "GET"
+                      ]
+                    ],
+                    [
+                      "!=",
+                      "method",
+                      [
+                        "quote",
+                        "HEAD"
+                      ]
+                    ]
+                  ],
+                  [
+                    "block",
+                    [
+                      ".call",
+                      "res",
+                      "writeHead",
+                      405,
+                      {
+                        "Connection": [
+                          "quote",
+                          "close"
+                        ],
+                        "Content-Type": [
+                          "quote",
+                          "text/plain; charset=utf-8"
+                        ],
+                        "X-Content-Type-Options": [
+                          "quote",
+                          "nosniff"
+                        ]
+                      }
+                    ],
+                    [
+                      ".call",
+                      "res",
+                      "end",
+                      [
+                        "quote",
+                        "Method Not Allowed"
+                      ]
+                    ],
+                    [
+                      "return"
+                    ]
+                  ]
+                ],
                 [
                   "define",
                   "rawUrl",
@@ -2642,7 +3682,7 @@
                 ],
                 [
                   "define",
-                  "pathOnly",
+                  "rawPath",
                   [
                     "??",
                     [
@@ -2666,8 +3706,930 @@
                 ],
                 [
                   "let",
+                  "decodedPath",
+                  [
+                    "quote",
+                    "/"
+                  ],
+                  "string"
+                ],
+                [
+                  "try",
+                  [
+                    "block",
+                    [
+                      "set!",
+                      "decodedPath",
+                      [
+                        "ts/call",
+                        [
+                          "global",
+                          "decodeURIComponent"
+                        ],
+                        "rawPath"
+                      ]
+                    ]
+                  ],
+                  "_decodeErr",
+                  [
+                    "block",
+                    [
+                      ".call",
+                      "res",
+                      "writeHead",
+                      400,
+                      {
+                        "Connection": [
+                          "quote",
+                          "close"
+                        ],
+                        "Content-Type": [
+                          "quote",
+                          "text/plain; charset=utf-8"
+                        ],
+                        "X-Content-Type-Options": [
+                          "quote",
+                          "nosniff"
+                        ]
+                      }
+                    ],
+                    [
+                      ".call",
+                      "res",
+                      "end",
+                      [
+                        "quote",
+                        "Bad Request"
+                      ]
+                    ],
+                    [
+                      "return"
+                    ]
+                  ]
+                ],
+                [
+                  "let",
+                  "rel",
+                  "decodedPath",
+                  "string"
+                ],
+                [
+                  "while",
+                  [
+                    ".call",
+                    "rel",
+                    "startsWith",
+                    [
+                      "quote",
+                      "/"
+                    ]
+                  ],
+                  [
+                    "set!",
+                    "rel",
+                    [
+                      ".call",
+                      "rel",
+                      "slice",
+                      1
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "=",
+                    [
+                      ".",
+                      "rel",
+                      "length"
+                    ],
+                    0
+                  ],
+                  [
+                    "set!",
+                    "rel",
+                    [
+                      "quote",
+                      "index.html"
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "not",
+                    [
+                      "isSafeQaStaticRelPath",
+                      "rel"
+                    ]
+                  ],
+                  [
+                    "block",
+                    [
+                      ".call",
+                      "res",
+                      "writeHead",
+                      403,
+                      {
+                        "Connection": [
+                          "quote",
+                          "close"
+                        ],
+                        "Content-Type": [
+                          "quote",
+                          "text/plain; charset=utf-8"
+                        ],
+                        "X-Content-Type-Options": [
+                          "quote",
+                          "nosniff"
+                        ]
+                      }
+                    ],
+                    [
+                      ".call",
+                      "res",
+                      "end",
+                      [
+                        "quote",
+                        "Forbidden"
+                      ]
+                    ],
+                    [
+                      "return"
+                    ]
+                  ]
+                ],
+                [
+                  "let",
+                  "candidatePath",
+                  [
+                    "resolve",
+                    "rootAbs",
+                    "rel"
+                  ],
+                  "string"
+                ],
+                [
+                  "if",
+                  [
+                    "and",
+                    [
+                      "!=",
+                      "candidatePath",
+                      "rootAbs"
+                    ],
+                    [
+                      "not",
+                      [
+                        ".call",
+                        "candidatePath",
+                        "startsWith",
+                        "rootPrefix"
+                      ]
+                    ]
+                  ],
+                  [
+                    "block",
+                    [
+                      ".call",
+                      "res",
+                      "writeHead",
+                      403,
+                      {
+                        "Connection": [
+                          "quote",
+                          "close"
+                        ],
+                        "Content-Type": [
+                          "quote",
+                          "text/plain; charset=utf-8"
+                        ],
+                        "X-Content-Type-Options": [
+                          "quote",
+                          "nosniff"
+                        ]
+                      }
+                    ],
+                    [
+                      ".call",
+                      "res",
+                      "end",
+                      [
+                        "quote",
+                        "Forbidden"
+                      ]
+                    ],
+                    [
+                      "return"
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "and",
+                    [
+                      "existsSync",
+                      "candidatePath"
+                    ],
+                    [
+                      ".call",
+                      [
+                        "statSync",
+                        "candidatePath"
+                      ],
+                      "isDirectory"
+                    ]
+                  ],
+                  [
+                    "set!",
+                    "candidatePath",
+                    [
+                      "join",
+                      "candidatePath",
+                      [
+                        "quote",
+                        "index.html"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "or",
+                    [
+                      "not",
+                      [
+                        "existsSync",
+                        "candidatePath"
+                      ]
+                    ],
+                    [
+                      "not",
+                      [
+                        ".call",
+                        [
+                          "statSync",
+                          "candidatePath"
+                        ],
+                        "isFile"
+                      ]
+                    ]
+                  ],
+                  [
+                    "block",
+                    [
+                      ".call",
+                      "res",
+                      "writeHead",
+                      404,
+                      {
+                        "Connection": [
+                          "quote",
+                          "close"
+                        ],
+                        "Content-Type": [
+                          "quote",
+                          "text/plain; charset=utf-8"
+                        ],
+                        "X-Content-Type-Options": [
+                          "quote",
+                          "nosniff"
+                        ]
+                      }
+                    ],
+                    [
+                      ".call",
+                      "res",
+                      "end",
+                      [
+                        "quote",
+                        "Not Found"
+                      ]
+                    ],
+                    [
+                      "return"
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "body",
+                  [
+                    "readFileSync",
+                    "candidatePath"
+                  ]
+                ],
+                [
+                  ".call",
+                  "res",
+                  "writeHead",
+                  200,
+                  {
+                    "Cache-Control": [
+                      "quote",
+                      "no-store"
+                    ],
+                    "Connection": [
+                      "quote",
+                      "close"
+                    ],
+                    "Content-Length": [
+                      "ts/call",
+                      [
+                        "global",
+                        "String"
+                      ],
+                      [
+                        ".",
+                        "body",
+                        "byteLength"
+                      ]
+                    ],
+                    "Content-Type": [
+                      "resolveStaticQaContentType",
+                      "candidatePath"
+                    ],
+                    "Referrer-Policy": [
+                      "quote",
+                      "no-referrer"
+                    ],
+                    "X-Content-Type-Options": [
+                      "quote",
+                      "nosniff"
+                    ]
+                  }
+                ],
+                [
+                  "if",
+                  [
+                    "=",
+                    "method",
+                    [
+                      "quote",
+                      "HEAD"
+                    ]
+                  ],
+                  [
+                    ".call",
+                    "res",
+                    "end"
+                  ],
+                  [
+                    ".call",
+                    "res",
+                    "end",
+                    "body"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "applyLoopbackHttpTimeouts",
+          "server"
+        ],
+        [
+          "ts/await",
+          [
+            "listenHttpServer",
+            "server",
+            0,
+            [
+              "quote",
+              "127.0.0.1"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "addr",
+          [
+            ".call",
+            "server",
+            "address"
+          ]
+        ],
+        [
+          "define",
+          "port",
+          [
+            "if",
+            [
+              "and",
+              [
+                "!=",
+                "addr",
+                [
+                  "null"
+                ]
+              ],
+              [
+                "=",
+                [
+                  "typeof",
+                  "addr"
+                ],
+                [
+                  "quote",
+                  "object"
+                ]
+              ]
+            ],
+            [
+              ".",
+              "addr",
+              "port"
+            ],
+            0
+          ]
+        ],
+        [
+          "define",
+          "baseUrl",
+          [
+            "template",
+            [
+              "quote",
+              "http://127.0.0.1:"
+            ],
+            "port"
+          ]
+        ],
+        [
+          "define",
+          "encodedEntry",
+          [
+            ".call",
+            [
+              ".call",
+              [
+                ".call",
+                "entryRelPath",
+                "split",
+                [
+                  "quote",
+                  "/"
+                ]
+              ],
+              "filter",
+              [
+                "lambda",
+                [
+                  "seg"
+                ],
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    "seg",
+                    "length"
+                  ],
+                  0
+                ]
+              ]
+            ],
+            "map",
+            [
+              "lambda",
+              [
+                "seg"
+              ],
+              [
+                "ts/call",
+                [
+                  "global",
+                  "encodeURIComponent"
+                ],
+                "seg"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "relUrl",
+          [
+            ".call",
+            "encodedEntry",
+            "join",
+            [
+              "quote",
+              "/"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "url",
+          [
+            "if",
+            [
+              "number/greaterThan",
+              [
+                ".",
+                "relUrl",
+                "length"
+              ],
+              0
+            ],
+            [
+              "template",
+              "baseUrl",
+              [
+                "quote",
+                "/"
+              ],
+              "relUrl"
+            ],
+            [
+              "template",
+              "baseUrl",
+              [
+                "quote",
+                "/index.html"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "close",
+          [
+            "lambda",
+            [],
+            [
+              "begin",
+              [
+                "if",
+                [
+                  "=",
+                  [
+                    "typeof",
+                    [
+                      ".",
+                      "server",
+                      "closeAllConnections"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    "function"
+                  ]
+                ],
+                [
+                  ".call",
+                  "server",
+                  "closeAllConnections"
+                ]
+              ],
+              [
+                "return",
+                [
+                  "new",
+                  "Promise<void>",
+                  [
+                    "lambda",
+                    [
+                      [
+                        "resolveClose",
+                        "() => void"
+                      ]
+                    ],
+                    [
+                      ".call",
+                      "server",
+                      "close",
+                      [
+                        "lambda",
+                        [],
+                        [
+                          "ts/call",
+                          "resolveClose"
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "baseUrl": "baseUrl",
+            "close": "close",
+            "port": "port",
+            "rootDir": "rootAbs",
+            "url": "url"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "startLocalQaStaticServer",
+      "export": true,
+      "async": true,
+      "runtimeOnly": true,
+      "doc": "Serves a local file:// QA target over an ephemeral 127.0.0.1 HTTP server (rooted at repoRoot/docs when inside docs/, else parent dir) so ES module scripts and relative assets load without file:// CORS errors.",
+      "params": [
+        [
+          "fileUrl",
+          "string"
+        ],
+        [
+          "repoRoot",
+          "string"
+        ]
+      ],
+      "returns": "Promise<LocalQaStaticServerHandle | undefined>",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "not",
+            [
+              ".call",
+              "fileUrl",
+              "startsWith",
+              [
+                "quote",
+                "file://"
+              ]
+            ]
+          ],
+          [
+            "block",
+            [
+              "return",
+              [
+                "undefined"
+              ]
+            ]
+          ]
+        ],
+        [
+          "let",
+          "localPath",
+          [
+            "quote",
+            ""
+          ]
+        ],
+        [
+          "try",
+          [
+            "block",
+            [
+              "set!",
+              "localPath",
+              [
+                "resolve",
+                [
+                  "fileURLToPath",
+                  "fileUrl"
+                ]
+              ]
+            ]
+          ],
+          "_urlErr",
+          [
+            "block",
+            [
+              "return",
+              [
+                "undefined"
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "or",
+            [
+              "not",
+              [
+                "existsSync",
+                "localPath"
+              ]
+            ],
+            [
+              "not",
+              [
+                ".call",
+                [
+                  "statSync",
+                  "localPath"
+                ],
+                "isFile"
+              ]
+            ]
+          ],
+          [
+            "block",
+            [
+              "return",
+              [
+                "undefined"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "docsRoot",
+          [
+            "resolve",
+            [
+              "join",
+              "repoRoot",
+              [
+                "quote",
+                "docs"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "insideDocs",
+          [
+            "isQaPathWithinRoot",
+            "docsRoot",
+            "localPath",
+            "sep"
+          ]
+        ],
+        [
+          "define",
+          "staticRoot",
+          [
+            "if",
+            "insideDocs",
+            "docsRoot",
+            [
+              "dirname",
+              "localPath"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "relSegments",
+          [
+            "if",
+            "insideDocs",
+            [
+              ".call",
+              [
+                "relative",
+                "docsRoot",
+                "localPath"
+              ],
+              "split",
+              "sep"
+            ],
+            [
+              "array/make",
+              [
+                "basename",
+                "localPath"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "relUrlPath",
+          [
+            "template",
+            [
+              "quote",
+              "/"
+            ],
+            [
+              ".call",
+              [
+                ".call",
+                "relSegments",
+                "map",
+                [
+                  "lambda",
+                  [
+                    [
+                      "seg",
+                      "string"
+                    ]
+                  ],
+                  [
+                    "ts/call",
+                    [
+                      "global",
+                      "encodeURIComponent"
+                    ],
+                    "seg"
+                  ]
+                ]
+              ],
+              "join",
+              [
+                "quote",
+                "/"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "server",
+          [
+            "createServer",
+            [
+              "lambda",
+              [
+                [
+                  "req",
+                  "IncomingMessage"
+                ],
+                [
+                  "res",
+                  "ServerResponse"
+                ]
+              ],
+              [
+                "begin",
+                [
+                  "define",
+                  "rawUrl",
+                  [
+                    "??",
+                    [
+                      "index",
+                      [
+                        ".call",
+                        [
+                          "??",
+                          [
+                            ".",
+                            "req",
+                            "url"
+                          ],
+                          [
+                            "quote",
+                            "/"
+                          ]
+                        ],
+                        "split",
+                        [
+                          "quote",
+                          "?"
+                        ]
+                      ],
+                      0
+                    ],
+                    [
+                      "quote",
+                      "/"
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "noHash",
+                  [
+                    "??",
+                    [
+                      "index",
+                      [
+                        ".call",
+                        "rawUrl",
+                        "split",
+                        [
+                          "quote",
+                          "#"
+                        ]
+                      ],
+                      0
+                    ],
+                    [
+                      "quote",
+                      "/"
+                    ]
+                  ]
+                ],
+                [
+                  "let",
                   "decoded",
-                  "pathOnly"
+                  [
+                    "quote",
+                    "/"
+                  ]
                 ],
                 [
                   "try",
@@ -2682,7 +4644,7 @@
                           "global",
                           "decodeURIComponent"
                         ],
-                        "pathOnly"
+                        "noHash"
                       ]
                     ]
                   ],
@@ -2690,54 +4652,90 @@
                   [
                     "block",
                     [
-                      "set!",
-                      "decoded",
-                      "pathOnly"
+                      ".call",
+                      "res",
+                      "writeHead",
+                      400
+                    ],
+                    [
+                      ".call",
+                      "res",
+                      "end",
+                      [
+                        "quote",
+                        "Bad Request"
+                      ]
+                    ],
+                    [
+                      "return",
+                      [
+                        "undefined"
+                      ]
                     ]
                   ]
                 ],
                 [
                   "define",
-                  "trimmed",
+                  "relReq",
                   [
-                    "if",
+                    ".call",
                     [
                       ".call",
-                      "decoded",
-                      "startsWith",
                       [
-                        "quote",
-                        "/"
+                        ".call",
+                        "decoded",
+                        "split",
+                        [
+                          "quote",
+                          "/"
+                        ]
+                      ],
+                      "filter",
+                      [
+                        "lambda",
+                        [
+                          [
+                            "seg",
+                            "string"
+                          ]
+                        ],
+                        [
+                          "number/greaterThan",
+                          [
+                            ".",
+                            "seg",
+                            "length"
+                          ],
+                          0
+                        ]
                       ]
                     ],
+                    "join",
                     [
-                      ".call",
-                      "decoded",
-                      "slice",
-                      1
-                    ],
-                    "decoded"
+                      "quote",
+                      "/"
+                    ]
                   ]
                 ],
                 [
                   "define",
-                  "relPath",
+                  "targetRel",
                   [
                     "if",
                     [
-                      "=",
+                      "number/greaterThan",
                       [
                         ".",
-                        "trimmed",
+                        "relReq",
                         "length"
                       ],
                       0
                     ],
+                    "relReq",
                     [
                       "quote",
                       "index.html"
-                    ],
-                    "trimmed"
+                    ]
                   ]
                 ],
                 [
@@ -2745,39 +4743,19 @@
                   "candidate",
                   [
                     "resolve",
-                    "absRoot",
-                    "relPath"
-                  ]
-                ],
-                [
-                  "define",
-                  "relCheck",
-                  [
-                    "relative",
-                    "absRoot",
-                    "candidate"
+                    "staticRoot",
+                    "targetRel"
                   ]
                 ],
                 [
                   "if",
                   [
-                    "or",
+                    "not",
                     [
-                      "=",
-                      "relCheck",
-                      [
-                        "quote",
-                        ".."
-                      ]
-                    ],
-                    [
-                      ".call",
-                      "relCheck",
-                      "startsWith",
-                      [
-                        "quote",
-                        "../"
-                      ]
+                      "isQaPathWithinRoot",
+                      "staticRoot",
+                      "candidate",
+                      "sep"
                     ]
                   ],
                   [
@@ -2798,7 +4776,10 @@
                       ]
                     ],
                     [
-                      "return"
+                      "return",
+                      [
+                        "undefined"
+                      ]
                     ]
                   ]
                 ],
@@ -2843,8 +4824,19 @@
                       ]
                     ],
                     [
-                      "return"
+                      "return",
+                      [
+                        "undefined"
+                      ]
                     ]
+                  ]
+                ],
+                [
+                  "define",
+                  "body",
+                  [
+                    "readFileSync",
+                    "candidate"
                   ]
                 ],
                 [
@@ -2853,9 +4845,17 @@
                   "writeHead",
                   200,
                   {
+                    "Cache-Control": [
+                      "quote",
+                      "no-store"
+                    ],
                     "Content-Type": [
-                      "staticQaMimeType",
-                      "candidate"
+                      "resolveQaStaticContentType",
+                      [
+                        ".call",
+                        "candidate",
+                        "toLowerCase"
+                      ]
                     ]
                   }
                 ],
@@ -2863,126 +4863,158 @@
                   ".call",
                   "res",
                   "end",
-                  [
-                    "readFileSync",
-                    "candidate"
-                  ]
+                  "body"
                 ]
               ]
             ]
-          ]
-        ],
-        [
-          "ts/await",
-          [
-            "new",
-            "Promise",
-            [
-              "lambda",
-              [
-                [
-                  "resolveListen",
-                  "(v: unknown) => void"
-                ]
-              ],
-              [
-                "begin",
-                [
-                  ".call",
-                  "server",
-                  "listen",
-                  0,
-                  [
-                    "quote",
-                    "127.0.0.1"
-                  ],
-                  [
-                    "lambda",
-                    [],
-                    [
-                      "begin",
-                      [
-                        "resolveListen",
-                        [
-                          "undefined"
-                        ]
-                      ]
-                    ]
-                  ]
-                ],
-                [
-                  "return"
-                ]
-              ]
-            ]
-          ]
-        ],
-        [
-          "define",
-          "addr",
-          [
-            ".call",
-            "server",
-            "address"
-          ]
+          ],
+          "Server"
         ],
         [
           "define",
           "port",
           [
-            "if",
+            "ts/await",
             [
-              "and",
+              "new",
+              "Promise",
               [
-                "not",
+                "lambda",
                 [
-                  "=",
-                  "addr",
                   [
-                    "null"
+                    "resolvePort",
+                    "(value: number) => void"
+                  ],
+                  [
+                    "rejectPort",
+                    "(reason?: unknown) => void"
                   ]
-                ]
-              ],
-              [
-                "=",
-                [
-                  "typeof",
-                  "addr"
                 ],
                 [
-                  "quote",
-                  "object"
+                  "begin",
+                  [
+                    ".call",
+                    "server",
+                    "once",
+                    [
+                      "quote",
+                      "error"
+                    ],
+                    [
+                      "lambda",
+                      [
+                        [
+                          "err",
+                          "unknown"
+                        ]
+                      ],
+                      [
+                        "rejectPort",
+                        "err"
+                      ]
+                    ]
+                  ],
+                  [
+                    ".call",
+                    "server",
+                    "listen",
+                    0,
+                    [
+                      "quote",
+                      "127.0.0.1"
+                    ],
+                    [
+                      "lambda",
+                      [],
+                      [
+                        "begin",
+                        [
+                          "define",
+                          "addr",
+                          [
+                            ".call",
+                            "server",
+                            "address"
+                          ]
+                        ],
+                        [
+                          "if",
+                          [
+                            "and",
+                            [
+                              "and",
+                              [
+                                "not",
+                                [
+                                  "=",
+                                  "addr",
+                                  [
+                                    "null"
+                                  ]
+                                ]
+                              ],
+                              [
+                                "=",
+                                [
+                                  "typeof",
+                                  "addr"
+                                ],
+                                [
+                                  "quote",
+                                  "object"
+                                ]
+                              ]
+                            ],
+                            [
+                              "=",
+                              [
+                                "typeof",
+                                [
+                                  ".",
+                                  "addr",
+                                  "port"
+                                ]
+                              ],
+                              [
+                                "quote",
+                                "number"
+                              ]
+                            ]
+                          ],
+                          [
+                            "block",
+                            [
+                              "resolvePort",
+                              [
+                                ".",
+                                "addr",
+                                "port"
+                              ]
+                            ]
+                          ],
+                          [
+                            "block",
+                            [
+                              "rejectPort",
+                              [
+                                "new",
+                                "Error",
+                                [
+                                  "quote",
+                                  "Failed to bind ephemeral loopback QA static server"
+                                ]
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
                 ]
               ]
-            ],
-            [
-              ".",
-              "addr",
-              "port"
-            ],
-            0
-          ]
-        ],
-        [
-          "define",
-          "cleanRel",
-          [
-            ".call",
-            [
-              ".call",
-              "entryRelPath",
-              "split",
-              [
-                "quote",
-                "\\"
-              ]
-            ],
-            "join",
-            [
-              "quote",
-              "/"
             ]
-          ]
+          ],
+          "number"
         ],
         [
           "return",
@@ -2991,52 +5023,26 @@
               "lambda",
               [],
               [
-                ".call",
-                [
-                  "new",
-                  "Promise",
-                  [
-                    "lambda",
-                    [
-                      [
-                        "resolveClose",
-                        "(v: unknown) => void"
-                      ]
-                    ],
-                    [
-                      "begin",
-                      [
-                        ".call",
-                        "server",
-                        "close",
-                        [
-                          "lambda",
-                          [],
-                          [
-                            "begin",
-                            [
-                              "resolveClose",
-                              [
-                                "undefined"
-                              ]
-                            ]
-                          ]
-                        ]
-                      ],
-                      [
-                        "return"
-                      ]
-                    ]
-                  ]
-                ],
-                "then",
+                "new",
+                "Promise",
                 [
                   "lambda",
-                  [],
                   [
-                    "begin",
                     [
-                      "return"
+                      "resolveClose",
+                      "() => void"
+                    ]
+                  ],
+                  [
+                    ".call",
+                    "server",
+                    "close",
+                    [
+                      "lambda",
+                      [],
+                      [
+                        "resolveClose"
+                      ]
                     ]
                   ]
                 ]
@@ -3049,29 +5055,11 @@
                 "http://127.0.0.1:"
               ],
               "port",
-              [
-                "quote",
-                "/"
-              ],
-              "cleanRel"
+              "relUrlPath"
             ]
           }
         ]
-      ],
-      "export": false,
-      "name": "startLocalStaticQaServer",
-      "params": [
-        [
-          "rootDir",
-          "string"
-        ],
-        [
-          "entryRelPath",
-          "string"
-        ]
-      ],
-      "returns": "Promise<{ readonly close: () => Promise<void>; readonly url: string }>",
-      "runtimeOnly": true
+      ]
     }
   ],
   "module": "metrics-qa-video-capture",
@@ -3095,16 +5083,23 @@
       "from": "node:http",
       "names": [
         "createServer"
+      ],
+      "typeNames": [
+        "IncomingMessage",
+        "Server",
+        "ServerResponse"
       ]
     },
     {
       "from": "node:path",
       "names": [
+        "basename",
         "dirname",
         "extname",
         "join",
         "relative",
-        "resolve"
+        "resolve",
+        "sep"
       ]
     },
     {
@@ -3121,6 +5116,10 @@
     },
     {
       "from": "@lionlang/cli/runtime",
+      "names": [
+        "applyLoopbackHttpTimeouts",
+        "listenHttpServer"
+      ],
       "typeNames": [
         "LionRuntimeSession"
       ]
@@ -3141,8 +5140,12 @@
       "from": "./qa-video-kernel.ts",
       "names": [
         "isQaMediaFilenameAllowed",
+        "isQaPathWithinRoot",
+        "isSafeQaStaticRelPath",
+        "mimeTypeForQaStaticPath",
         "QA_VIDEO_HEIGHT",
-        "QA_VIDEO_WIDTH"
+        "QA_VIDEO_WIDTH",
+        "resolveQaStaticContentType"
       ]
     },
     {
@@ -3166,6 +5169,8 @@
     "private:PlaywrightPageLike": "{\n  readonly close: () => Promise<void>;\n  readonly evaluate: <T>(fn: string | ((arg: unknown) => T)) => Promise<T>;\n  readonly goto: (url: string, opts?: Record<string, unknown>) => Promise<{ readonly status?: () => number } | null>;\n  readonly on: (event: string, cb: (arg: unknown) => void) => void;\n  readonly screenshot: (opts: { readonly fullPage?: boolean; readonly path: string }) => Promise<unknown>;\n  readonly video: () => { readonly path: () => Promise<string> } | null;\n  readonly waitForTimeout: (ms: number) => Promise<void>;\n}",
     "private:PlaywrightContextLike": "{\n  readonly close: () => Promise<void>;\n  readonly newPage: () => Promise<PlaywrightPageLike>;\n}",
     "private:PlaywrightBrowserLike": "{\n  readonly close: () => Promise<void>;\n  readonly newContext: (opts: Record<string, unknown>) => Promise<PlaywrightContextLike>;\n}",
-    "private:PlaywrightModuleLike": "{\n  readonly chromium: {\n    readonly launch: (opts: Record<string, unknown>) => Promise<PlaywrightBrowserLike>;\n  };\n}"
+    "private:PlaywrightModuleLike": "{\n  readonly chromium: {\n    readonly launch: (opts: Record<string, unknown>) => Promise<PlaywrightBrowserLike>;\n  };\n}",
+    "StaticQaServerHandle": "{\n  readonly baseUrl: string;\n  readonly close: () => Promise<void>;\n  readonly port: number;\n  readonly rootDir: string;\n  readonly url: string;\n}",
+    "LocalQaStaticServerHandle": "{\n  readonly close: () => Promise<void>;\n  readonly url: string;\n}"
   }
 }

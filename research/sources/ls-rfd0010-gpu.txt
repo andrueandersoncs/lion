@@ -1,0 +1,222 @@
+---
+authors: Leandro Ostera <leandro@ostera.io>
+state: draft
+---
+
+# RFD 0010 - Bit-Packed and GPU-Accelerated Exact-State Model Checking
+
+## Summary
+
+Compile eligible statically typed `spock_ir` models into a fixed-width bit-packed state
+representation (`[u32; W]`) and an action-mask transition kernel, executing level-synchronous
+breadth-first search directly on the GPU (starting with Apple Silicon Metal via in-process MSL
+JIT, followed by cross-platform `wgpu`/WGSL and NVIDIA CUDA) while preserving **100% exact states**
+(zero lossy 64-bit fingerprints) and exact verdict/state-count parity with `spock_engine`.
+
+## Motivation
+
+`spock_engine` already compiles `spock_ir` to native CPU machine code via Cranelift and sustains
+up to 17.9M generated states/s on an Apple M4 Pro with exact states. Even so, large distributed
+protocol models such as `ewd998` (`N = 4`, 248M distinct states), `lamport_mutex` (`N = 4`, 561M
+distinct states), and `paxos_commit` (`RM = 3`, 1.36B distinct states) remain memory-bandwidth and
+core-count bound on CPUs because:
+
+1. Dynamic compound values (sets, maps, nested structs) still intern into a hash-consed arena store
+   and chase pointers on every transition.
+2. Exploring hundreds of millions of states is embarrassingly data-parallel across BFS levels.
+
+Unlike untyped TLA+ tools (which must infer fixed shapes from `TypeOK` and shell out to `rustc` on
+every edit), `spock_ir` already carries first-class static types (`Bool`, `lo..=hi`, finite atom
+sorts, algebraic sums, structs, and 1D/2D total maps), and Apple Silicon provides unified memory
+between CPU and GPU (48 GB on M4 Pro, zero PCIe copy overhead) plus fast in-process Metal MSL (warm ~3–40 ms; cold ~0.25–2.6 s across corpus specs with loop+switch dispatch) and Linux NVIDIA CUDA/PTX (warm ~34–60 ms with content-addressed PTX disk cache; cold ~0.6–2.0 s) JIT compilation.
+
+## Core Design
+
+### 1. Fixed-Width Bit-Packed State Layout (`PackedLayout`)
+
+Given a concrete `spock_ir::Program` with evaluated constants, `PackedLayout` assigns every field
+of `State` an exact bit offset and bit width inside `[u32; W]`:
+
+| `spock_ir::Type` | Bit representation |
+|---|---|
+| `Bool` | 1 bit |
+| `Range { lo, hi }` | `bits(hi - lo + 1)` bits, zero-shifted by `lo`; writes range-checked |
+| `Atoms(k)` / unit `Variant(k)` | `bits(k)` bits (0-based index) |
+| `Variant` with payloads | `bits(k)` tag bits + `max_i payload_bits(i)` bits |
+| `Struct` / `Tuple` | Concatenated field bitfields |
+| `Set<FiniteT>` (`\|U\| <= 1024`) | `\|U\|`-bit bitset (membership `&`, union `\|`, diff `& ~`, `len` = `popcount`) |
+| Total `Map<FiniteK, PackedV>` | Flat array of `\|K\|` packed `PackedV` slots |
+| Partial `Map<FiniteK, PackedV>` | Flat array of `\|K\|` `(present: 1 bit, val: PackedV)` slots |
+| Unbounded `Int` field | Signed biased `B`-bit slot (default `B = 8`, i.e., `[-128, 127]`); runtime overflow sets `overflow_flag` |
+
+**Zero silent integer wraparound:** Every write to an unbounded `Int` slot checks
+`val < min_val || val > max_val`. If any transition overflows `B` bits, the GPU sets an atomic
+`overflow_flag`, aborts the pass cleanly, and the host automatically widens `B` (`8 -> 16 -> 32`)
+and retries (or falls back to Cranelift CPU if full `i64` range is required).
+
+### 2. Wait-Free 100%-Exact-State GPU Hash Table (32-Bit Atomics Only)
+
+Spock never trades soundness for lossy 64-bit fingerprints. Because Metal 3.2/4 and WGSL provide
+native 32-bit `atomic_uint` CAS (not 64-bit CAS), `spock_gpu` uses a wait-free, SIMT-deadlock-free
+3-kernel level-synchronous BFS protocol that stores **100% exact states** for any width `W >= 1`:
+
+1. **Kernel 1 (`expand_frontier`):**
+   - Each GPU thread `tid` reads `s = seen_slab[frontier_in[tid]]`.
+   - Computes `enabled_mask(s)` and iterates set action bits (`ctz` + `m &= m - 1`), calling a
+     shared `build_and_emit(s, k)` path to prevent GPU I-cache blowup across many action branches.
+   - Evaluates `step_properties`, `invariants`, `state_constraints`, `step_constraints`, and
+     deadlock (`gen_count == 0 && !terminal(s)`). Violations record `(violating_state, kind, id)`
+     atomically and stop further levels.
+   - Probes `seen_table` **read-only** (zero atomics, zero cache-line invalidation) and compares
+     exact `W` words against `seen_slab`. Roughly 80–90% of generated states are already visited
+     and dropped immediately.
+   - Surviving unseen successors are appended to `candidates[]` via `atomic_fetch_add`.
+2. **Kernel 2 (`claim_candidates`):**
+   - Because `candidates[]` is now globally immutable across the kernel barrier, every thread
+     `tid < cand_count` probes `seen_table` using 32-bit `atomic_compare_exchange_weak`:
+     - `0` = empty
+     - `1..=seen_count` = index into `seen_slab` (previous levels, immutable)
+     - `0x8000_0000 | cand_idx` = claimed candidate in `candidates[]` (current level, immutable)
+   - On CAS loss, the thread reads the winning entry and compares all `W` words directly from
+     immutable memory — **zero spin-wait, zero SIMT warp deadlock, zero memory fences**.
+   - On CAS win, the thread allocates `slot = atomic_fetch_add(&next_count, 1)`, copies its `W`
+     words into `seen_slab[seen_count + slot]`, and records `(table_slot, seen_count + slot)` in
+     `winners[slot]`.
+3. **Kernel 3 (`commit_winners`):**
+   - Over `slot < next_count`, rewrites `seen_table[table_slot] = new_id + 1` (clearing the
+     temporary candidate bit) and appends `new_id` to `frontier_out[slot]`.
+4. **Host-side dynamic growth between levels:**
+   - If `seen_count + next_count > table_cap * 0.65`, the host allocates a 2x `seen_table` and
+     dispatches a 10-line `rehash_table` GPU kernel in < 2 ms.
+   - `seen_slab` grows on demand if needed.
+
+### 3. Counterexample Replay Without Parent Pointers
+
+Storing parent pointers during billion-state BFS wastes memory and bandwidth. Neither the packed
+CPU runner nor the GPU kernels store parent pointers. When the GPU reports an invariant violation,
+step-property violation, or deadlock at depth `D`, the host replays a bounded CPU search (or
+invokes `spock_engine`) up to depth `D` to reconstruct Spock's exact shortest counterexample diff.
+
+### 4. Eligibility and Graceful Fallback
+
+GPU acceleration targets safety checking (`invariants`, `step_properties`, `deadlock`, `terminal`,
+`constraints`, `step_constraints`). Models with temporal `properties`/`fairness`, `symmetry`,
+`view`, unbounded `Seq`, variable-domain nested maps, or non-constant recursive functions report
+their exact reason for ineligibility, and `spock check --gpu` then falls back to the Cranelift CPU
+engine, saying why on stderr. A program that uses `Nat` (RFD0018) is ineligible, even in
+safety-only mode and before any seed state is evaluated, and packed lowering refuses it on its
+own: `Nat requires the CPU check: the GPU has no Nat boundary check yet`.
+
+### 5. Phased Implementation
+
+1. **Phase 1 (`crates/spock_gpu`, packed CPU oracle):** `PackedLayout`, flat action-mask lowering
+   from `spock_ir`, and a bit-packed CPU runner verified 1:1 against Cranelift across all eligible
+   models in `specs/` (exact same verdict, distinct states, generated states, and depth).
+2. **Phase 2 (Apple Silicon Metal backend):** In-process MSL codegen + `metal` crate JIT runner
+   implementing the 3-kernel wait-free exact-state BFS in Unified Memory, verified 1:1 against
+   Phase 1 and Cranelift across `specs/` + large-scale benchmarks (`ewd998 N=4`, `bakery`,
+   `paxos_commit`).
+3. **Phase 3 (CLI + cross-platform GPU):** Coordinate `--gpu` / `--backend` CLI flag with
+   front-end; add `wgpu` (WGSL) and/or CUDA (`nvrtc`) backends emitting from the same
+   `PackedProgram` IR.
+
+## Implemented Architecture & Empirical Results (Apple M4 Pro Metal 3.2)
+
+Empirical memory-hierarchy measurements (`crates/spock_gpu/tests/membench.rs`) on an Apple M4 Pro
+(16 GPU cores, 48 GiB Unified Memory, 24 MiB SLC) revealed a 10–13x random-access cliff between
+SLC-resident working sets (`<= 16 MiB`: 8.8B reads/s, 5.2B–6.4B CAS/s) and DRAM (`>= 1 GiB`:
+838M reads/s, 394M CAS/s), alongside 130–167 GB/s sequential streaming and 2.5B–6.5B items/s
+partitioned scatter.
+
+Driven by those measurements, `crates/spock_gpu` implements a **three-tier, 100% exact-state,
+radix-partitioned SLC-resident Metal 3.2 engine** (32-bit `atomic_uint` CAS only):
+
+1. **`QUOT32` (`<= 52` state bits):** 4-byte/slot exact bijective quotient table (`biject_b`) with
+   adaptive displacement width (`disp_bits` 6..=12), direct 4-way MLP probing when table `<= 32 MiB`,
+   and radix-partitioned 2 MiB SLC-resident slices (`expand_scatter` -> `insert_partitions`) at scale.
+2. **`INLINE62` (`53..=62` state bits):** 8-byte/slot `uint2` inline exact table with 2 MiB
+   SLC-resident radix partitions (`expand_scatter` -> `claim_partitions` -> `commit_winners`).
+3. **Paged `SLAB` (`> 62` state bits):** `P = 2048` radix partitions, compact 4-byte/slot
+   `seen_table` (`(h2_11 << 20) | (lid + 1)`), and per-partition paged exact-state slabs
+   (16K states/page allocated from pool buffers via GPU virtual addresses — zero copy-on-grow).
+
+Compiler & codegen highlights:
+- Dual auto-widening over unbounded `Int` widths (`[3/4, 6/8, 16, 32]`) and `BoundedSeq<T, cap>`
+  capacities (`3 -> 7 -> 15 -> 31`) with canonical zero-padding.
+- Multi-word `WideSet` (`65..=512` elements) with sound per-chunk `possible` bitmasks,
+  `{ m for m in S if static_pred(m) } -> S & mask` folding, and bitmask-collapsed quantifiers.
+- Bounded lowering (P1-V). A quantifier over a multi-word set of a linear domain lowers to one
+  runtime loop over the words (`QuantBits` with `words`), in ascending order, under the same
+  per-thread trip budget as `QuantRange`; it used to unroll one body per element, so nesting cost
+  `|domain|^depth` lowerings with no bound. A body that ignores its binder is lowered once, as
+  `nonempty(S) && B` or `nonempty(S) => B`, with every runtime word evaluated first. Whatever still
+  unrolls is charged against a program-wide budget of 4M expression nodes, a lowered program may
+  hold at most 1M nodes (the corpus peaks at 929K and 124K), and MSL/CUDA emission stops as soon as
+  the source passes 8 MiB instead of building it whole first. All three fall back to the CPU.
+- Bounded work per state (P1-W). One thread expands one state inside a single dispatch, so the
+  lowering bounds what that costs: every set loop, one-word ones included, shares the trip
+  budget (65,536), and `program_work` counts each expression node once per loop trip and rejects
+  a program over 4M evaluations per state (about 50 ms at 10–15 ns per node; the corpus peaks at
+  1.8M). A loop whose bounds are known only at runtime checks its span when it starts and faults
+  to the CPU past the budget (`LoopBudgetExceeded`, fault 10). Lowering itself is bounded by 2M
+  `lower_expr` visits, which also stops recursion that inlines a call per element (the corpus
+  peaks at 375K), and by 2,000 levels of nesting, on a 256 MiB lowering thread; a lowered
+  program may nest at most 2,000 deep, since the emitters and the packed evaluator recurse on
+  ordinary stacks (P1-Y; the corpus peaks at 66 and 115). Each limit falls back to the CPU.
+- Eager errors (P2-AU). Lowering is symbolic: a part of a literal, an operand or an argument is
+  emitted only where its value is used, so a projection, a comparison that stops at the first
+  differing field, an ignored argument or an `if` with equal branches used to drop a part that
+  fails, which the engine evaluates and reports. Binders (`let`, parameters, an action's `let`)
+  now run every part that can fail, and the consumers of a literal (projections, indexing,
+  updates, comparisons, `in`, `len`, `head`, `tail`, `slice`, `keys`) run the errors of the
+  parts they drop; only the live slots of a sequence count. `&&`, `||`, `=>` and `if` stay lazy,
+  as in the engine.
+- Checked writes only where a value can leave its field's type (P2-AV). Every state the GPU
+  holds is canonical, so the interval of a written value (`value_range`: reads give their
+  field's range, arithmetic is exact because overflow faults first) often proves it fits; such a
+  write has no range check and no early return after it, while an expression that can fail is
+  still checked before its write. A sequence's computed length (a `tail`'s, with its error on an
+  empty sequence, or a `push`'s) is bound once (`FieldWrite::Let`) instead of being copied into
+  each slot's write. Metal's back end compiles each early return into the kernel's control flow:
+  at capacity 15, three copies of push and tail took 50 s to compile, past the 20 s deadline, and
+  now take 0.3 s; the corpus has 23% fewer early returns and compiles 2–22% faster cold.
+- Shared lowering environments (P1-AC). A binder copies the environment of symbolic values, which
+  are now reference-counted: copying the values themselves took memory cubic in the depth of a
+  nested tuple pattern (one `let` per level), past 4 GB at 300 levels.
+- Every action outlined on Metal (P1-AD). Inlined into `run_actions`, in its loop and switch or
+  in a straight line, Metal's compiler turned an action that sets an error flag (a division by
+  zero after a map's `len() %` a divisor read from a map of structs) into code that dropped the
+  flag, so `--gpu` said ok where the engine reports the error. The MSL was right: outlined with
+  `noinline`, the same action reports it, and returning the flags by value doesn't. Outlining
+  costs nothing to compile and up to about 15% of BFS time on models of few small actions
+  (paxos_commit, lamport_mutex). CUDA still inlines below the outline rule.
+- The engine's limits where the lowering builds nothing (P2-AX). The engine builds a range to
+  count it, and a range of more than 2^24 elements is an error there (RFD0004, Errors). The
+  lowering folds `(lo..=hi).len()` to `hi - lo + 1`, so it now raises the error past
+  `spock_engine::MAX_ELEMENTS`, for constant bounds and at run time, and the CPU's replay
+  reports it. Membership in a range builds nothing on either side.
+- `PreStep::Let` common subexpression elimination, straight-line per-action `run_actions`
+  (eliminating `enabled_mask` + `switch(k)` warp divergence), constant-indexed `get_word`/`set_word`
+  switches (`w <= 16`) for Apple GPU LLVM SROA register promotion, automatic per-action `noinline`
+  outlining for large models (`tcp.spock`), and a fail-closed 8 MiB / 20 s compile cap that falls
+  back cleanly to `spock_engine`.
+
+### Verified Exact-State Benchmarks (Apple M4 Pro Metal & NVIDIA RTX 2080 Ti CUDA)
+
+On the same 12-core Apple M4 Pro (16 GPU cores, 48 GiB Unified Memory) against
+`warpspec` v0.1.0 Metal (BFS, 64-bit lossy fingerprints; separate sessions, not alternating runs) and TLC 1.8.0 (12 workers, total wall),
+plus Linux NVIDIA GeForce RTX 2080 Ti (68 SMs, 11 GiB GDDR6, `sm_75`, 616 GB/s):
+
+| Model | Tier | Distinct | TLC (12w total) | `warpspec` Metal (fp64 BFS) | `spock_gpu` M4 Pro Metal (exact) | `spock_gpu` RTX 2080 Ti CUDA (exact, 616 GB/s) |
+|---|---|---:|---:|---:|---:|---:|
+| `paxos_commit::two_rms` | `SLAB` (6w) | 1,321,761 | 22.88 s | 30.2 ms | 45.0 ms BFS (0.10 s warm CLI) | 22.4 ms BFS (0.40 s warm / 0.99 s cold CLI) |
+| `tcommit` (`RM = 14`) | `QUOT32` (28b) | 4,799,352 | — | — | 76.0 ms BFS (0.65 s cold) | 27.5–32.1 ms BFS (2.05–2.37 s cold) |
+| `ewd998` (`N = 4`, safety)* | `QUOT32` (49b) | 248,006,200 | 401.5 s* | 1.873 s (def) / 2.082 s (`--slots`) | 1.326 s BFS (2.2 s cold idle) | 0.702 s BFS (1.24 s warm / 2.01–2.45 s cold, 353M/s) |
+| `key_value_store` (`k2v2t4`, no sym) | `QUOT32` (40b) | 343,576,953 | — | — | 3.310 s BFS (4.0 s cold idle) | 1.916 s BFS (3.21 s cold, 179.3M/s) |
+| `lamport_mutex` (`N = 4, C = 5`) | `SLAB` (12w) | 561,679,480 | 1,824 s | 19.175 s (def) / 13.506 s (`2^31`) | 13.172 s BFS (42.6M/s) | OOM (>11 GiB VRAM) |
+
+The `spock_gpu` M4 Pro times are best of several runs on an idle machine; the `warpspec` times come from separate sessions on the same M4 Pro, not alternating runs. An independent re-measurement of EWD998 under desktop load 4–6.5 gave `spock_gpu` 1.85–2.84 s BFS, which spans `warpspec`'s 1.873 s, so this table claims no speed-up over `warpspec` until both are re-measured back to back. The RTX 2080 Ti CUDA column is a separate discrete 616 GB/s GDDR6 host. *TLC's `EWD998.cfg` checks temporal properties `Liveness` and `TDSpec`; GPU runs check safety only (`skip_liveness = true`). CUDA cold wall-clock clears `~/.cache/spock/cuda-ptx` while `~/.nv/ComputeCache` retains driver SASS.
+
+Corpus coverage: **100 / 184 (54.3%)** safety-eligible on Metal (0 parity failures; **41 / 41** `corpus_census` + 18-group strict adversarial regression verified with 0 mismatches on CUDA);
+**52 / 184** models run directly on GPU under default `spock check --gpu` on Metal (59 counting 7 init-decided models; temporal models fall back
+to CPU for Tarjan liveness; 0 JSON-output differences against CPU across all 179 models finishing within 30 s).

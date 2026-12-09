@@ -81,6 +81,14 @@
       "target": "packages/agent/src/models.ts"
     },
     {
+      "spec": "specs/agent/polynomial-tool-interface-kernel.lion.json",
+      "target": "packages/agent/src/polynomial-tool-interface-kernel.ts"
+    },
+    {
+      "spec": "specs/agent/polynomial-tool-interface.lion.json",
+      "target": "packages/agent/src/polynomial-tool-interface.ts"
+    },
+    {
       "spec": "specs/agent/protocol-and-consolidation.lion.json",
       "target": "packages/agent/src/protocol-and-consolidation.ts"
     },
@@ -3074,6 +3082,8 @@
     "packages/agent/src/meta-optimize.ts",
     "packages/agent/src/model-helpers.ts",
     "packages/agent/src/models.ts",
+    "packages/agent/src/polynomial-tool-interface-kernel.ts",
+    "packages/agent/src/polynomial-tool-interface.ts",
     "packages/agent/src/protocol-and-consolidation.ts",
     "packages/agent/src/replay.ts",
     "packages/agent/src/rex-shell-wiring.ts",

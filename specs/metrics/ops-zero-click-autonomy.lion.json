@@ -3776,7 +3776,20 @@
                                 "ui"
                               ]
                             ],
-                            "taskId": "tid"
+                            "taskId": "tid",
+                            "touchedSummary": [
+                              "or",
+                              [
+                                ".",
+                                "qi",
+                                "blogPath"
+                              ],
+                              [
+                                ".",
+                                "qi",
+                                "touchedSummary"
+                              ]
+                            ]
                           }
                         ]
                       ]

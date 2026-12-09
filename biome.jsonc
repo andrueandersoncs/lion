@@ -69,6 +69,8 @@
       "!packages/agent/src/meta-optimize.ts",
       "!packages/agent/src/model-helpers.ts",
       "!packages/agent/src/models.ts",
+      "!packages/agent/src/polynomial-tool-interface-kernel.ts",
+      "!packages/agent/src/polynomial-tool-interface.ts",
       "!packages/agent/src/protocol-and-consolidation.ts",
       "!packages/agent/src/replay.ts",
       "!packages/agent/src/rex-shell-wiring.ts",

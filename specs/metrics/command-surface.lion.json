@@ -6,11 +6,19 @@
   "imports": [
     {
       "from": "node:fs",
-      "names": ["existsSync", "readdirSync", "readFileSync"]
+      "names": [
+        "existsSync",
+        "readFileSync",
+        "readdirSync",
+        "statSync"
+      ]
     },
     {
       "from": "node:path",
-      "names": ["join", "resolve"]
+      "names": [
+        "join",
+        "resolve"
+      ]
     },
     {
       "from": "typescript",
@@ -28,7 +36,10 @@
         "ScriptKind",
         "ScriptTarget"
       ],
-      "typeNames": ["Expression", "Node"]
+      "typeNames": [
+        "Expression",
+        "Node"
+      ]
     },
     {
       "from": "./command-surface-kernel.ts",
@@ -57,10 +68,22 @@
       "runtimeOnly": true,
       "value": [
         "array/make",
-        ["quote", "packages/metrics/consolidator.ts"],
-        ["quote", "packages/metrics/scaling.ts"],
-        ["quote", "packages/metrics/efficacy.ts"],
-        ["quote", "packages/metrics/research-audit.ts"]
+        [
+          "quote",
+          "packages/metrics/consolidator.ts"
+        ],
+        [
+          "quote",
+          "packages/metrics/scaling.ts"
+        ],
+        [
+          "quote",
+          "packages/metrics/efficacy.ts"
+        ],
+        [
+          "quote",
+          "packages/metrics/research-audit.ts"
+        ]
       ]
     },
     {
@@ -70,10 +93,46 @@
       "runtimeOnly": true,
       "value": [
         "array/make",
-        { "label": ["quote", "ghost-holes-fill"], "needle": ["quote", "holes --fill"] },
-        { "label": ["quote", "wrong-ossie-export-out"], "needle": ["quote", "ossie export --out "] },
-        { "label": ["quote", "wrong-ossie-import-dir"], "needle": ["quote", "ossie import --dir"] },
-        { "label": ["quote", "wrong-schema-mode-eval"], "needle": ["quote", "--mode <eval|commit>"] }
+        {
+          "label": [
+            "quote",
+            "ghost-holes-fill"
+          ],
+          "needle": [
+            "quote",
+            "holes --fill"
+          ]
+        },
+        {
+          "label": [
+            "quote",
+            "wrong-ossie-export-out"
+          ],
+          "needle": [
+            "quote",
+            "ossie export --out "
+          ]
+        },
+        {
+          "label": [
+            "quote",
+            "wrong-ossie-import-dir"
+          ],
+          "needle": [
+            "quote",
+            "ossie import --dir"
+          ]
+        },
+        {
+          "label": [
+            "quote",
+            "wrong-schema-mode-eval"
+          ],
+          "needle": [
+            "quote",
+            "--mode <eval|commit>"
+          ]
+        }
       ]
     },
     {
@@ -81,21 +140,54 @@
       "export": false,
       "type": "RegExp",
       "runtimeOnly": true,
-      "value": ["new", "RegExp", ["quote", "Command\\.make\\(\"([^\"]+)\",\\s*\\{([\\s\\S]*?)\\},\\s*(?:\\(|Effect\\.)"], ["quote", "g"]]
+      "value": [
+        "new",
+        "RegExp",
+        [
+          "quote",
+          "Command\\.make\\(\"([^\"]+)\",\\s*\\{([\\s\\S]*?)\\},\\s*(?:\\(|Effect\\.)"
+        ],
+        [
+          "quote",
+          "g"
+        ]
+      ]
     },
     {
       "name": "ARG_CALL_RE",
       "export": false,
       "type": "RegExp",
       "runtimeOnly": true,
-      "value": ["new", "RegExp", ["quote", "Argument\\.(?:String|Int|Float|File|Directory|Choice)\\(\"([^\"]+)\"\\)\\)?(?:\\.pipe\\(([^)]*)\\))?"], ["quote", "g"]]
+      "value": [
+        "new",
+        "RegExp",
+        [
+          "quote",
+          "Argument\\.(?:String|Int|Float|File|Directory|Choice)\\(\"([^\"]+)\"\\)\\)?(?:\\.pipe\\(([^)]*)\\))?"
+        ],
+        [
+          "quote",
+          "g"
+        ]
+      ]
     },
     {
       "name": "BUN_SCRIPT_CMD_RE",
       "export": false,
       "type": "RegExp",
       "runtimeOnly": true,
-      "value": ["new", "RegExp", ["quote", "\\bbun\\s+(?:run\\s+)?([a-z][a-z0-9:_-]*)([^\\n\"'`;&|]*)"], ["quote", "g"]]
+      "value": [
+        "new",
+        "RegExp",
+        [
+          "quote",
+          "\\bbun\\s+(?:run\\s+)?([a-z][a-z0-9:_-]*)([^\\n\"'`;&|]*)"
+        ],
+        [
+          "quote",
+          "g"
+        ]
+      ]
     }
   ],
   "functions": [
@@ -103,46 +195,264 @@
       "name": "extractRegisteredCliSubcommands",
       "export": true,
       "doc": "Extracts sorted subcommand names declared in CLI_SUBCOMMAND_REGISTRY from packages/cli/src/index.ts using the TypeScript compiler AST.",
-      "params": [["sourceText", "string"]],
+      "params": [
+        [
+          "sourceText",
+          "string"
+        ]
+      ],
       "returns": "readonly string[]",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "sf", ["createSourceFile", ["quote", "packages/cli/src/index.ts"], "sourceText", [".", "ScriptTarget", "Latest"], true, [".", "ScriptKind", "TS"]]],
-        ["define", "names", ["new", "Set<string>"]],
-        ["define", "stack", ["as", ["array/make", "sf"], "Node[]"]],
+        [
+          "define",
+          "sf",
+          [
+            "createSourceFile",
+            [
+              "quote",
+              "packages/cli/src/index.ts"
+            ],
+            "sourceText",
+            [
+              ".",
+              "ScriptTarget",
+              "Latest"
+            ],
+            true,
+            [
+              ".",
+              "ScriptKind",
+              "TS"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "names",
+          [
+            "new",
+            "Set<string>"
+          ]
+        ],
+        [
+          "define",
+          "stack",
+          [
+            "as",
+            [
+              "array/make",
+              "sf"
+            ],
+            "Node[]"
+          ]
+        ],
         [
           "while",
-          ["number/greaterThan", ["array/length", "stack"], 0],
+          [
+            "number/greaterThan",
+            [
+              "array/length",
+              "stack"
+            ],
+            0
+          ],
           [
             "block",
-            ["define", "node", ["array/pop!", "stack"]],
-            ["if", ["value/undefined?", "node"], ["continue"]],
+            [
+              "define",
+              "node",
+              [
+                "array/pop!",
+                "stack"
+              ]
+            ],
             [
               "if",
-              ["and", ["isVariableDeclaration", "node"], ["isIdentifier", [".", "node", "name"]], ["=", [".", [".", "node", "name"], "text"], ["quote", "CLI_SUBCOMMAND_REGISTRY"]], ["not", ["value/undefined?", [".", "node", "initializer"]]]],
+              [
+                "value/undefined?",
+                "node"
+              ],
+              [
+                "continue"
+              ]
+            ],
+            [
+              "if",
+              [
+                "and",
+                [
+                  "isVariableDeclaration",
+                  "node"
+                ],
+                [
+                  "isIdentifier",
+                  [
+                    ".",
+                    "node",
+                    "name"
+                  ]
+                ],
+                [
+                  "=",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "node",
+                      "name"
+                    ],
+                    "text"
+                  ],
+                  [
+                    "quote",
+                    "CLI_SUBCOMMAND_REGISTRY"
+                  ]
+                ],
+                [
+                  "not",
+                  [
+                    "value/undefined?",
+                    [
+                      ".",
+                      "node",
+                      "initializer"
+                    ]
+                  ]
+                ]
+              ],
               [
                 "block",
-                ["let", "init", ["as", [".", "node", "initializer"], "Expression"]],
-                ["while", ["or", ["isAsExpression", "init"], ["isParenthesizedExpression", "init"]], ["set!", "init", [".", "init", "expression"]]],
+                [
+                  "let",
+                  "init",
+                  [
+                    "as",
+                    [
+                      ".",
+                      "node",
+                      "initializer"
+                    ],
+                    "Expression"
+                  ]
+                ],
+                [
+                  "while",
+                  [
+                    "or",
+                    [
+                      "isAsExpression",
+                      "init"
+                    ],
+                    [
+                      "isParenthesizedExpression",
+                      "init"
+                    ]
+                  ],
+                  [
+                    "set!",
+                    "init",
+                    [
+                      ".",
+                      "init",
+                      "expression"
+                    ]
+                  ]
+                ],
                 [
                   "if",
-                  ["isArrayLiteralExpression", "init"],
+                  [
+                    "isArrayLiteralExpression",
+                    "init"
+                  ],
                   [
                     "for-of",
                     "el",
-                    [".", "init", "elements"],
+                    [
+                      ".",
+                      "init",
+                      "elements"
+                    ],
                     [
                       "if",
-                      ["isObjectLiteralExpression", "el"],
+                      [
+                        "isObjectLiteralExpression",
+                        "el"
+                      ],
                       [
                         "for-of",
                         "prop",
-                        [".", "el", "properties"],
+                        [
+                          ".",
+                          "el",
+                          "properties"
+                        ],
                         [
                           "if",
-                          ["and", ["isPropertyAssignment", "prop"], ["or", ["isIdentifier", [".", "prop", "name"]], ["isStringLiteral", [".", "prop", "name"]]], ["=", [".", [".", "prop", "name"], "text"], ["quote", "name"]], ["isStringLiteral", [".", "prop", "initializer"]]],
-                          ["set/add!", "names", [".", [".", "prop", "initializer"], "text"]]
+                          [
+                            "and",
+                            [
+                              "isPropertyAssignment",
+                              "prop"
+                            ],
+                            [
+                              "or",
+                              [
+                                "isIdentifier",
+                                [
+                                  ".",
+                                  "prop",
+                                  "name"
+                                ]
+                              ],
+                              [
+                                "isStringLiteral",
+                                [
+                                  ".",
+                                  "prop",
+                                  "name"
+                                ]
+                              ]
+                            ],
+                            [
+                              "=",
+                              [
+                                ".",
+                                [
+                                  ".",
+                                  "prop",
+                                  "name"
+                                ],
+                                "text"
+                              ],
+                              [
+                                "quote",
+                                "name"
+                              ]
+                            ],
+                            [
+                              "isStringLiteral",
+                              [
+                                ".",
+                                "prop",
+                                "initializer"
+                              ]
+                            ]
+                          ],
+                          [
+                            "set/add!",
+                            "names",
+                            [
+                              ".",
+                              [
+                                ".",
+                                "prop",
+                                "initializer"
+                              ],
+                              "text"
+                            ]
+                          ]
                         ]
                       ]
                     ]
@@ -150,10 +460,47 @@
                 ]
               ]
             ],
-            ["forEachChild", "node", ["lambda", [["child", "Node"]], ["begin", ["array/push!", "stack", "child"], ["return"]]]]
+            [
+              "forEachChild",
+              "node",
+              [
+                "lambda",
+                [
+                  [
+                    "child",
+                    "Node"
+                  ]
+                ],
+                [
+                  "begin",
+                  [
+                    "array/push!",
+                    "stack",
+                    "child"
+                  ],
+                  [
+                    "return"
+                  ]
+                ]
+              ]
+            ]
           ]
         ],
-        ["return", [".call", ["ts/call", ["global", "Array.from"], "names"], "sort"]]
+        [
+          "return",
+          [
+            ".call",
+            [
+              "ts/call",
+              [
+                "global",
+                "Array.from"
+              ],
+              "names"
+            ],
+            "sort"
+          ]
+        ]
       ]
     },
     {
@@ -161,90 +508,439 @@
       "export": true,
       "doc": "Checks Command.make blocks in a CLI source file so no variadic Argument.atLeast precedes a required positional arg and semantic positional arg ordering holds.",
       "params": [
-        ["relPath", "string"],
-        ["sourceText", "string"]
+        [
+          "relPath",
+          "string"
+        ],
+        [
+          "sourceText",
+          "string"
+        ]
       ],
       "returns": "readonly CommandSurfaceDefect[]",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "defects", ["as", ["array/make"], "CommandSurfaceDefect[]"]],
-        ["define", "cmdRe", ["new", "RegExp", [".", "COMMAND_MAKE_POS_RE", "source"], ["quote", "g"]]],
-        ["let", "m", ["as", [".call", "cmdRe", "exec", "sourceText"], "RegExpExecArray | null"]],
         [
-          "while",
-          ["not", ["=", "m", ["null"]]],
+          "define",
+          "defects",
           [
-            "begin",
-            ["define", "cmdName", ["??", ["index", "m", 1], ""]],
-            ["define", "cfgBody", ["??", ["index", "m", 2], ""]],
-            ["define", "argRe", ["new", "RegExp", [".", "ARG_CALL_RE", "source"], ["quote", "g"]]],
-            ["define", "posNames", ["as", ["array/make"], "string[]"]],
-            ["let", "variadicIdx", ["as", -1, "number"]],
-            ["let", "am", ["as", [".call", "argRe", "exec", "cfgBody"], "RegExpExecArray | null"]],
+            "as",
             [
-              "while",
-              ["not", ["=", "am", ["null"]]],
-              [
-                "begin",
-                ["define", "argName", ["??", ["index", "am", 1], ""]],
-                ["define", "pipeBody", ["??", ["index", "am", 2], ""]],
-                ["define", "curIdx", [".", "posNames", "length"]],
-                [".call", "posNames", "push", "argName"],
-                [
-                  "if",
-                  ["and", ["=", "variadicIdx", -1], [".call", "pipeBody", "includes", ["quote", "Argument.atLeast"]]],
-                  ["set!", "variadicIdx", "curIdx"]
-                ],
-                ["set!", "am", [".call", "argRe", "exec", "cfgBody"]]
-              ]
+              "array/make"
             ],
-            [
-              "if",
-              ["hasVariadicBeforeRequiredArg", "variadicIdx", [".", "posNames", "length"]],
-              [
-                ".call",
-                "defects",
-                "push",
-                {
-                  "detail": ["template", ["quote", "Command \""], "cmdName", ["quote", "\" places variadic Argument.atLeast before required positional argument (order: ["], [".call", "posNames", "join", ["quote", ", "]], ["quote", "])"]],
-                  "kind": ["quote", "cli-positional-arg-order"],
-                  "subject": "relPath"
-                }
-              ]
-            ],
-            [
-              "if",
-              ["and", ["=", "cmdName", ["quote", "rename"]], ["not", ["=", [".call", "posNames", "join", ["quote", ","]], ["quote", "file,old,new"]]]],
-              [
-                ".call",
-                "defects",
-                "push",
-                {
-                  "detail": ["template", ["quote", "rename positional args must be <file> <old> <new>, got ["], [".call", "posNames", "join", ["quote", ", "]], ["quote", "]"]],
-                  "kind": ["quote", "cli-positional-arg-order"],
-                  "subject": "relPath"
-                }
-              ]
-            ],
-            [
-              "if",
-              ["and", ["=", "cmdName", ["quote", "move"]], ["not", ["=", [".call", "posNames", "join", ["quote", ","]], ["quote", "src,name,dst"]]]],
-              [
-                ".call",
-                "defects",
-                "push",
-                {
-                  "detail": ["template", ["quote", "move positional args must be <src> <name> <dst>, got ["], [".call", "posNames", "join", ["quote", ", "]], ["quote", "]"]],
-                  "kind": ["quote", "cli-positional-arg-order"],
-                  "subject": "relPath"
-                }
-              ]
-            ],
-            ["set!", "m", [".call", "cmdRe", "exec", "sourceText"]]
+            "CommandSurfaceDefect[]"
           ]
         ],
-        ["return", "defects"]
+        [
+          "define",
+          "cmdRe",
+          [
+            "new",
+            "RegExp",
+            [
+              ".",
+              "COMMAND_MAKE_POS_RE",
+              "source"
+            ],
+            [
+              "quote",
+              "g"
+            ]
+          ]
+        ],
+        [
+          "let",
+          "m",
+          [
+            "as",
+            [
+              ".call",
+              "cmdRe",
+              "exec",
+              "sourceText"
+            ],
+            "RegExpExecArray | null"
+          ]
+        ],
+        [
+          "while",
+          [
+            "not",
+            [
+              "=",
+              "m",
+              [
+                "null"
+              ]
+            ]
+          ],
+          [
+            "begin",
+            [
+              "define",
+              "cmdName",
+              [
+                "??",
+                [
+                  "index",
+                  "m",
+                  1
+                ],
+                ""
+              ]
+            ],
+            [
+              "define",
+              "cfgBody",
+              [
+                "??",
+                [
+                  "index",
+                  "m",
+                  2
+                ],
+                ""
+              ]
+            ],
+            [
+              "define",
+              "argRe",
+              [
+                "new",
+                "RegExp",
+                [
+                  ".",
+                  "ARG_CALL_RE",
+                  "source"
+                ],
+                [
+                  "quote",
+                  "g"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "posNames",
+              [
+                "as",
+                [
+                  "array/make"
+                ],
+                "string[]"
+              ]
+            ],
+            [
+              "let",
+              "variadicIdx",
+              [
+                "as",
+                -1,
+                "number"
+              ]
+            ],
+            [
+              "let",
+              "am",
+              [
+                "as",
+                [
+                  ".call",
+                  "argRe",
+                  "exec",
+                  "cfgBody"
+                ],
+                "RegExpExecArray | null"
+              ]
+            ],
+            [
+              "while",
+              [
+                "not",
+                [
+                  "=",
+                  "am",
+                  [
+                    "null"
+                  ]
+                ]
+              ],
+              [
+                "begin",
+                [
+                  "define",
+                  "argName",
+                  [
+                    "??",
+                    [
+                      "index",
+                      "am",
+                      1
+                    ],
+                    ""
+                  ]
+                ],
+                [
+                  "define",
+                  "pipeBody",
+                  [
+                    "??",
+                    [
+                      "index",
+                      "am",
+                      2
+                    ],
+                    ""
+                  ]
+                ],
+                [
+                  "define",
+                  "curIdx",
+                  [
+                    ".",
+                    "posNames",
+                    "length"
+                  ]
+                ],
+                [
+                  ".call",
+                  "posNames",
+                  "push",
+                  "argName"
+                ],
+                [
+                  "if",
+                  [
+                    "and",
+                    [
+                      "=",
+                      "variadicIdx",
+                      -1
+                    ],
+                    [
+                      ".call",
+                      "pipeBody",
+                      "includes",
+                      [
+                        "quote",
+                        "Argument.atLeast"
+                      ]
+                    ]
+                  ],
+                  [
+                    "set!",
+                    "variadicIdx",
+                    "curIdx"
+                  ]
+                ],
+                [
+                  "set!",
+                  "am",
+                  [
+                    ".call",
+                    "argRe",
+                    "exec",
+                    "cfgBody"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "hasVariadicBeforeRequiredArg",
+                "variadicIdx",
+                [
+                  ".",
+                  "posNames",
+                  "length"
+                ]
+              ],
+              [
+                ".call",
+                "defects",
+                "push",
+                {
+                  "detail": [
+                    "template",
+                    [
+                      "quote",
+                      "Command \""
+                    ],
+                    "cmdName",
+                    [
+                      "quote",
+                      "\" places variadic Argument.atLeast before required positional argument (order: ["
+                    ],
+                    [
+                      ".call",
+                      "posNames",
+                      "join",
+                      [
+                        "quote",
+                        ", "
+                      ]
+                    ],
+                    [
+                      "quote",
+                      "])"
+                    ]
+                  ],
+                  "kind": [
+                    "quote",
+                    "cli-positional-arg-order"
+                  ],
+                  "subject": "relPath"
+                }
+              ]
+            ],
+            [
+              "if",
+              [
+                "and",
+                [
+                  "=",
+                  "cmdName",
+                  [
+                    "quote",
+                    "rename"
+                  ]
+                ],
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      ".call",
+                      "posNames",
+                      "join",
+                      [
+                        "quote",
+                        ","
+                      ]
+                    ],
+                    [
+                      "quote",
+                      "file,old,new"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                ".call",
+                "defects",
+                "push",
+                {
+                  "detail": [
+                    "template",
+                    [
+                      "quote",
+                      "rename positional args must be <file> <old> <new>, got ["
+                    ],
+                    [
+                      ".call",
+                      "posNames",
+                      "join",
+                      [
+                        "quote",
+                        ", "
+                      ]
+                    ],
+                    [
+                      "quote",
+                      "]"
+                    ]
+                  ],
+                  "kind": [
+                    "quote",
+                    "cli-positional-arg-order"
+                  ],
+                  "subject": "relPath"
+                }
+              ]
+            ],
+            [
+              "if",
+              [
+                "and",
+                [
+                  "=",
+                  "cmdName",
+                  [
+                    "quote",
+                    "move"
+                  ]
+                ],
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      ".call",
+                      "posNames",
+                      "join",
+                      [
+                        "quote",
+                        ","
+                      ]
+                    ],
+                    [
+                      "quote",
+                      "src,name,dst"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                ".call",
+                "defects",
+                "push",
+                {
+                  "detail": [
+                    "template",
+                    [
+                      "quote",
+                      "move positional args must be <src> <name> <dst>, got ["
+                    ],
+                    [
+                      ".call",
+                      "posNames",
+                      "join",
+                      [
+                        "quote",
+                        ", "
+                      ]
+                    ],
+                    [
+                      "quote",
+                      "]"
+                    ]
+                  ],
+                  "kind": [
+                    "quote",
+                    "cli-positional-arg-order"
+                  ],
+                  "subject": "relPath"
+                }
+              ]
+            ],
+            [
+              "set!",
+              "m",
+              [
+                ".call",
+                "cmdRe",
+                "exec",
+                "sourceText"
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          "defects"
+        ]
       ]
     },
     {
@@ -252,58 +948,336 @@
       "export": true,
       "doc": "Verifies a hook shell command referencing bun <script> / bun run <script> resolves to an existing root script and never forwards extra flags into a &&-chained compound script.",
       "params": [
-        ["hookPath", "string"],
-        ["cmdText", "string"],
-        ["rootScripts", "Readonly<Record<string, string>>"]
+        [
+          "hookPath",
+          "string"
+        ],
+        [
+          "cmdText",
+          "string"
+        ],
+        [
+          "rootScripts",
+          "Readonly<Record<string, string>>"
+        ]
       ],
       "returns": "readonly CommandSurfaceDefect[]",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "defects", ["as", ["array/make"], "CommandSurfaceDefect[]"]],
-        ["define", "re", ["new", "RegExp", [".", "BUN_SCRIPT_CMD_RE", "source"], ["quote", "g"]]],
-        ["define", "skipTokens", ["new", "Set<string>", ["array/make", ["quote", "run"], ["quote", "install"], ["quote", "add"], ["quote", "remove"], ["quote", "update"], ["quote", "x"], ["quote", "bunx"], ["quote", "packages"], ["quote", "node"], ["quote", "sh"]]]],
-        ["let", "m", ["as", [".call", "re", "exec", "cmdText"], "RegExpExecArray | null"]],
+        [
+          "define",
+          "defects",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "CommandSurfaceDefect[]"
+          ]
+        ],
+        [
+          "define",
+          "re",
+          [
+            "new",
+            "RegExp",
+            [
+              ".",
+              "BUN_SCRIPT_CMD_RE",
+              "source"
+            ],
+            [
+              "quote",
+              "g"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "skipTokens",
+          [
+            "new",
+            "Set<string>",
+            [
+              "array/make",
+              [
+                "quote",
+                "run"
+              ],
+              [
+                "quote",
+                "install"
+              ],
+              [
+                "quote",
+                "add"
+              ],
+              [
+                "quote",
+                "remove"
+              ],
+              [
+                "quote",
+                "update"
+              ],
+              [
+                "quote",
+                "x"
+              ],
+              [
+                "quote",
+                "bunx"
+              ],
+              [
+                "quote",
+                "packages"
+              ],
+              [
+                "quote",
+                "node"
+              ],
+              [
+                "quote",
+                "sh"
+              ]
+            ]
+          ]
+        ],
+        [
+          "let",
+          "m",
+          [
+            "as",
+            [
+              ".call",
+              "re",
+              "exec",
+              "cmdText"
+            ],
+            "RegExpExecArray | null"
+          ]
+        ],
         [
           "while",
-          ["not", ["=", "m", ["null"]]],
+          [
+            "not",
+            [
+              "=",
+              "m",
+              [
+                "null"
+              ]
+            ]
+          ],
           [
             "begin",
-            ["define", "scriptName", ["??", ["index", "m", 1], ""]],
-            ["define", "tail", [".call", ["??", ["index", "m", 2], ""], "trim"]],
+            [
+              "define",
+              "scriptName",
+              [
+                "??",
+                [
+                  "index",
+                  "m",
+                  1
+                ],
+                ""
+              ]
+            ],
+            [
+              "define",
+              "tail",
+              [
+                ".call",
+                [
+                  "??",
+                  [
+                    "index",
+                    "m",
+                    2
+                  ],
+                  ""
+                ],
+                "trim"
+              ]
+            ],
             [
               "if",
-              ["and", ["not", [".call", "skipTokens", "has", "scriptName"]], ["not", [".call", "scriptName", "includes", ["quote", "/"]]], ["not", [".call", "scriptName", "endsWith", ["quote", ".ts"]]], ["not", [".call", "scriptName", "endsWith", ["quote", ".mjs"]]], ["not", [".call", "scriptName", "endsWith", ["quote", ".js"]]]],
+              [
+                "and",
+                [
+                  "not",
+                  [
+                    ".call",
+                    "skipTokens",
+                    "has",
+                    "scriptName"
+                  ]
+                ],
+                [
+                  "not",
+                  [
+                    ".call",
+                    "scriptName",
+                    "includes",
+                    [
+                      "quote",
+                      "/"
+                    ]
+                  ]
+                ],
+                [
+                  "not",
+                  [
+                    ".call",
+                    "scriptName",
+                    "endsWith",
+                    [
+                      "quote",
+                      ".ts"
+                    ]
+                  ]
+                ],
+                [
+                  "not",
+                  [
+                    ".call",
+                    "scriptName",
+                    "endsWith",
+                    [
+                      "quote",
+                      ".mjs"
+                    ]
+                  ]
+                ],
+                [
+                  "not",
+                  [
+                    ".call",
+                    "scriptName",
+                    "endsWith",
+                    [
+                      "quote",
+                      ".js"
+                    ]
+                  ]
+                ]
+              ],
               [
                 "begin",
-                ["define", "scriptBody", ["index", "rootScripts", "scriptName"]],
+                [
+                  "define",
+                  "scriptBody",
+                  [
+                    "index",
+                    "rootScripts",
+                    "scriptName"
+                  ]
+                ],
                 [
                   "if",
-                  ["=", "scriptBody", ["undefined"]],
+                  [
+                    "=",
+                    "scriptBody",
+                    [
+                      "undefined"
+                    ]
+                  ],
                   [
                     ".call",
                     "defects",
                     "push",
                     {
-                      "detail": ["template", ["quote", "Hook invokes missing root package.json script \""], "scriptName", ["quote", "\" in command: "], "cmdText"],
-                      "kind": ["quote", "hook-missing-script"],
+                      "detail": [
+                        "template",
+                        [
+                          "quote",
+                          "Hook invokes missing root package.json script \""
+                        ],
+                        "scriptName",
+                        [
+                          "quote",
+                          "\" in command: "
+                        ],
+                        "cmdText"
+                      ],
+                      "kind": [
+                        "quote",
+                        "hook-missing-script"
+                      ],
                       "subject": "hookPath"
                     }
                   ],
                   [
                     "begin",
-                    ["define", "hasChain", [".call", "scriptBody", "includes", ["quote", "&&"]]],
-                    ["define", "forwardsFlags", [".call", "tail", "includes", ["quote", "--"]]],
+                    [
+                      "define",
+                      "hasChain",
+                      [
+                        ".call",
+                        "scriptBody",
+                        "includes",
+                        [
+                          "quote",
+                          "&&"
+                        ]
+                      ]
+                    ],
+                    [
+                      "define",
+                      "forwardsFlags",
+                      [
+                        ".call",
+                        "tail",
+                        "includes",
+                        [
+                          "quote",
+                          "--"
+                        ]
+                      ]
+                    ],
                     [
                       "if",
-                      ["not", ["isCompoundScriptSafeForForwardedFlags", "hasChain", "forwardsFlags"]],
+                      [
+                        "not",
+                        [
+                          "isCompoundScriptSafeForForwardedFlags",
+                          "hasChain",
+                          "forwardsFlags"
+                        ]
+                      ],
                       [
                         ".call",
                         "defects",
                         "push",
                         {
-                          "detail": ["template", ["quote", "Hook forwards flags (\""], "tail", ["quote", "\") into &&-chained script \""], "scriptName", ["quote", "\" ("], "scriptBody", ["quote", ")"]],
-                          "kind": ["quote", "hook-compound-script-flags"],
+                          "detail": [
+                            "template",
+                            [
+                              "quote",
+                              "Hook forwards flags (\""
+                            ],
+                            "tail",
+                            [
+                              "quote",
+                              "\") into &&-chained script \""
+                            ],
+                            "scriptName",
+                            [
+                              "quote",
+                              "\" ("
+                            ],
+                            "scriptBody",
+                            [
+                              "quote",
+                              ")"
+                            ]
+                          ],
+                          "kind": [
+                            "quote",
+                            "hook-compound-script-flags"
+                          ],
                           "subject": "hookPath"
                         }
                       ]
@@ -312,27 +1286,257 @@
                 ]
               ]
             ],
-            ["set!", "m", [".call", "re", "exec", "cmdText"]]
+            [
+              "set!",
+              "m",
+              [
+                ".call",
+                "re",
+                "exec",
+                "cmdText"
+              ]
+            ]
           ]
         ],
-        ["return", "defects"]
+        [
+          "return",
+          "defects"
+        ]
+      ]
+    },
+    {
+      "name": "auditSpawnedBunRunScripts",
+      "export": true,
+      "runtimeOnly": true,
+      "doc": "Flags executable spawn argv literals of the form [\"run\", \"<script>\"] (bun run <script>) whose bare script name no longer exists in root package.json, so deleting or renaming a root script fails policy everywhere it is still invoked instead of breaking at runtime.",
+      "params": [
+        [
+          "relPath",
+          "string"
+        ],
+        [
+          "sourceText",
+          "string"
+        ],
+        [
+          "rootScripts",
+          "Readonly<Record<string, string>>"
+        ]
+      ],
+      "returns": "readonly CommandSurfaceDefect[]",
+      "body": [
+        "begin",
+        [
+          "define",
+          "defects",
+          [
+            "array/make"
+          ],
+          "CommandSurfaceDefect[]"
+        ],
+        [
+          "define",
+          "re",
+          [
+            "regex",
+            "\\[\\s*\"run\"\\s*,\\s*\"([a-z][a-z0-9:_-]*)\"",
+            "g"
+          ]
+        ],
+        [
+          "define",
+          "skipTokens",
+          [
+            "new",
+            "Set<string>",
+            [
+              "array/make",
+              [
+                "quote",
+                "install"
+              ],
+              [
+                "quote",
+                "add"
+              ],
+              [
+                "quote",
+                "remove"
+              ],
+              [
+                "quote",
+                "update"
+              ],
+              [
+                "quote",
+                "x"
+              ]
+            ]
+          ]
+        ],
+        [
+          "let",
+          "m",
+          [
+            "as",
+            [
+              ".call",
+              "re",
+              "exec",
+              "sourceText"
+            ],
+            "RegExpExecArray | null"
+          ]
+        ],
+        [
+          "while",
+          [
+            "!=",
+            "m",
+            [
+              "null"
+            ]
+          ],
+          [
+            "block",
+            [
+              "define",
+              "scriptName",
+              [
+                "??",
+                [
+                  "index",
+                  "m",
+                  1
+                ],
+                [
+                  "quote",
+                  ""
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "and",
+                [
+                  "not",
+                  [
+                    ".call",
+                    "skipTokens",
+                    "has",
+                    "scriptName"
+                  ]
+                ],
+                [
+                  "=",
+                  [
+                    "index",
+                    "rootScripts",
+                    "scriptName"
+                  ],
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
+              [
+                ".call",
+                "defects",
+                "push",
+                {
+                  "detail": [
+                    "template",
+                    [
+                      "quote",
+                      "Spawned bun run argv invokes missing root package.json script \""
+                    ],
+                    "scriptName",
+                    [
+                      "quote",
+                      "\" (use bun run packages/<pkg>/<entry>.ts or restore a justified script)"
+                    ]
+                  ],
+                  "kind": [
+                    "quote",
+                    "spawn-missing-script"
+                  ],
+                  "subject": "relPath"
+                }
+              ]
+            ],
+            [
+              "set!",
+              "m",
+              [
+                ".call",
+                "re",
+                "exec",
+                "sourceText"
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          "defects"
+        ]
       ]
     },
     {
       "name": "auditCommandSurface",
       "export": true,
       "doc": "Runs the complete live repository Command Surface Parsimony audit against policy/command-surface-manifest.json and all 7 structural defect classes.",
-      "params": [["repoRoot", "string"]],
+      "params": [
+        [
+          "repoRoot",
+          "string"
+        ]
+      ],
       "returns": "CommandSurfaceAuditReport",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "root", ["resolve", "repoRoot"]],
-        ["define", "defects", ["as", ["array/make"], "CommandSurfaceDefect[]"]],
-        ["define", "manifestPath", ["join", "root", ["quote", "policy/command-surface-manifest.json"]]],
+        [
+          "define",
+          "root",
+          [
+            "resolve",
+            "repoRoot"
+          ]
+        ],
+        [
+          "define",
+          "defects",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "CommandSurfaceDefect[]"
+          ]
+        ],
+        [
+          "define",
+          "manifestPath",
+          [
+            "join",
+            "root",
+            [
+              "quote",
+              "policy/command-surface-manifest.json"
+            ]
+          ]
+        ],
         [
           "if",
-          ["not", ["existsSync", "manifestPath"]],
+          [
+            "not",
+            [
+              "existsSync",
+              "manifestPath"
+            ]
+          ],
           [
             "return",
             {
@@ -340,7 +1544,23 @@
               "cliCommandsActual": 0,
               "cliCommandsExplicitlyNeeded": 0,
               "defectCount": 1,
-              "defects": ["array/make", { "detail": ["quote", "Missing policy/command-surface-manifest.json"], "kind": ["quote", "missing-manifest"], "subject": ["quote", "policy/command-surface-manifest.json"] }],
+              "defects": [
+                "array/make",
+                {
+                  "detail": [
+                    "quote",
+                    "Missing policy/command-surface-manifest.json"
+                  ],
+                  "kind": [
+                    "quote",
+                    "missing-manifest"
+                  ],
+                  "subject": [
+                    "quote",
+                    "policy/command-surface-manifest.json"
+                  ]
+                }
+              ],
               "parsimonyPct": 0,
               "problemClassesCount": 0,
               "problemInstancesCount": 0,
@@ -348,125 +1568,886 @@
               "rootScriptsExplicitlyNeeded": 0,
               "totalActualSurface": 0,
               "totalExplicitlyNeededSurface": 0,
-              "unjustifiedCliCommands": ["array/make"],
-              "unjustifiedRootScripts": ["array/make"],
+              "unjustifiedCliCommands": [
+                "array/make"
+              ],
+              "unjustifiedRootScripts": [
+                "array/make"
+              ],
               "unjustifiedTotalCount": 0,
-              "unjustifiedWorkspaceScripts": ["array/make"],
+              "unjustifiedWorkspaceScripts": [
+                "array/make"
+              ],
               "workspaceScriptsActual": 0,
               "workspaceScriptsExplicitlyNeeded": 0
             }
           ]
         ],
-        ["define", "manifest", ["as", [".call", ["global", "JSON"], "parse", ["readFileSync", "manifestPath", ["quote", "utf8"]]], "CommandSurfaceManifestFile"]],
-        ["define", "validNeedClasses", ["new", "Set<string>", [".", "manifest", "needClasses"]]],
-        ["define", "allowedRootSet", ["new", "Set<string>"]],
         [
-          "for-of",
-          "entry",
-          [".", "manifest", "rootScripts"],
+          "define",
+          "manifest",
           [
-            "begin",
-            [".call", "allowedRootSet", "add", [".", "entry", "name"]],
+            "as",
             [
-              "if",
-              ["or", ["not", [".call", "validNeedClasses", "has", [".", "entry", "needClass"]]], ["=", [".", [".call", [".", "entry", "provenanceRef"], "trim"], "length"], 0]],
-              [".call", "defects", "push", { "detail": ["template", ["quote", "Invalid needClass or empty provenanceRef for root script \""], [".", "entry", "name"], ["quote", "\""]], "kind": ["quote", "manifest-entry-invalid"], "subject": ["quote", "policy/command-surface-manifest.json"] }]
+              ".call",
+              [
+                "global",
+                "JSON"
+              ],
+              "parse",
+              [
+                "readFileSync",
+                "manifestPath",
+                [
+                  "quote",
+                  "utf8"
+                ]
+              ]
+            ],
+            "CommandSurfaceManifestFile"
+          ]
+        ],
+        [
+          "define",
+          "validNeedClasses",
+          [
+            "new",
+            "Set<string>",
+            [
+              ".",
+              "manifest",
+              "needClasses"
             ]
           ]
         ],
-        ["define", "allowedCliSet", ["new", "Set<string>"]],
+        [
+          "define",
+          "allowedRootSet",
+          [
+            "new",
+            "Set<string>"
+          ]
+        ],
         [
           "for-of",
           "entry",
-          [".", "manifest", "cliTopLevelCommands"],
+          [
+            ".",
+            "manifest",
+            "rootScripts"
+          ],
           [
             "begin",
-            [".call", "allowedCliSet", "add", [".", "entry", "name"]],
+            [
+              ".call",
+              "allowedRootSet",
+              "add",
+              [
+                ".",
+                "entry",
+                "name"
+              ]
+            ],
             [
               "if",
-              ["or", ["not", [".call", "validNeedClasses", "has", [".", "entry", "needClass"]]], ["=", [".", [".call", [".", "entry", "provenanceRef"], "trim"], "length"], 0]],
-              [".call", "defects", "push", { "detail": ["template", ["quote", "Invalid needClass or empty provenanceRef for CLI command \""], [".", "entry", "name"], ["quote", "\""]], "kind": ["quote", "manifest-entry-invalid"], "subject": ["quote", "policy/command-surface-manifest.json"] }]
+              [
+                "or",
+                [
+                  "not",
+                  [
+                    ".call",
+                    "validNeedClasses",
+                    "has",
+                    [
+                      ".",
+                      "entry",
+                      "needClass"
+                    ]
+                  ]
+                ],
+                [
+                  "=",
+                  [
+                    ".",
+                    [
+                      ".call",
+                      [
+                        ".",
+                        "entry",
+                        "provenanceRef"
+                      ],
+                      "trim"
+                    ],
+                    "length"
+                  ],
+                  0
+                ]
+              ],
+              [
+                ".call",
+                "defects",
+                "push",
+                {
+                  "detail": [
+                    "template",
+                    [
+                      "quote",
+                      "Invalid needClass or empty provenanceRef for root script \""
+                    ],
+                    [
+                      ".",
+                      "entry",
+                      "name"
+                    ],
+                    [
+                      "quote",
+                      "\""
+                    ]
+                  ],
+                  "kind": [
+                    "quote",
+                    "manifest-entry-invalid"
+                  ],
+                  "subject": [
+                    "quote",
+                    "policy/command-surface-manifest.json"
+                  ]
+                }
+              ]
             ]
           ]
         ],
-        ["define", "rootPkgPath", ["join", "root", ["quote", "package.json"]]],
-        ["define", "rootPkg", ["as", [".call", ["global", "JSON"], "parse", ["readFileSync", "rootPkgPath", ["quote", "utf8"]]], "{ readonly scripts?: Readonly<Record<string, string>> }"]],
-        ["define", "rootScriptsMap", ["??", [".", "rootPkg", "scripts"], {}]],
-        ["define", "rootScriptNames", [".call", [".call", ["global", "Object"], "keys", "rootScriptsMap"], "sort"]],
-        ["define", "unjustifiedRootScripts", ["as", ["array/make"], "string[]"]],
+        [
+          "define",
+          "allowedCliSet",
+          [
+            "new",
+            "Set<string>"
+          ]
+        ],
+        [
+          "for-of",
+          "entry",
+          [
+            ".",
+            "manifest",
+            "cliTopLevelCommands"
+          ],
+          [
+            "begin",
+            [
+              ".call",
+              "allowedCliSet",
+              "add",
+              [
+                ".",
+                "entry",
+                "name"
+              ]
+            ],
+            [
+              "if",
+              [
+                "or",
+                [
+                  "not",
+                  [
+                    ".call",
+                    "validNeedClasses",
+                    "has",
+                    [
+                      ".",
+                      "entry",
+                      "needClass"
+                    ]
+                  ]
+                ],
+                [
+                  "=",
+                  [
+                    ".",
+                    [
+                      ".call",
+                      [
+                        ".",
+                        "entry",
+                        "provenanceRef"
+                      ],
+                      "trim"
+                    ],
+                    "length"
+                  ],
+                  0
+                ]
+              ],
+              [
+                ".call",
+                "defects",
+                "push",
+                {
+                  "detail": [
+                    "template",
+                    [
+                      "quote",
+                      "Invalid needClass or empty provenanceRef for CLI command \""
+                    ],
+                    [
+                      ".",
+                      "entry",
+                      "name"
+                    ],
+                    [
+                      "quote",
+                      "\""
+                    ]
+                  ],
+                  "kind": [
+                    "quote",
+                    "manifest-entry-invalid"
+                  ],
+                  "subject": [
+                    "quote",
+                    "policy/command-surface-manifest.json"
+                  ]
+                }
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "rootPkgPath",
+          [
+            "join",
+            "root",
+            [
+              "quote",
+              "package.json"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "rootPkg",
+          [
+            "as",
+            [
+              ".call",
+              [
+                "global",
+                "JSON"
+              ],
+              "parse",
+              [
+                "readFileSync",
+                "rootPkgPath",
+                [
+                  "quote",
+                  "utf8"
+                ]
+              ]
+            ],
+            "{ readonly scripts?: Readonly<Record<string, string>> }"
+          ]
+        ],
+        [
+          "define",
+          "rootScriptsMap",
+          [
+            "??",
+            [
+              ".",
+              "rootPkg",
+              "scripts"
+            ],
+            {}
+          ]
+        ],
+        [
+          "define",
+          "rootScriptNames",
+          [
+            ".call",
+            [
+              ".call",
+              [
+                "global",
+                "Object"
+              ],
+              "keys",
+              "rootScriptsMap"
+            ],
+            "sort"
+          ]
+        ],
+        [
+          "define",
+          "unjustifiedRootScripts",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "string[]"
+          ]
+        ],
         [
           "for-of",
           "sName",
           "rootScriptNames",
           [
             "begin",
-            ["if", ["not", [".call", "allowedRootSet", "has", "sName"]], [".call", "unjustifiedRootScripts", "push", "sName"]],
-            ["define", "sBody", ["??", ["index", "rootScriptsMap", "sName"], ""]],
             [
               "if",
-              [".call", "sBody", "includes", ["quote", "--cwd packages/metrics"]],
-              [".call", "defects", "push", { "detail": ["template", ["quote", "Root script \""], "sName", ["quote", "\" uses redundant --cwd packages/metrics mirror indirection instead of bun run packages/metrics/<x>.ts"]], "kind": ["quote", "root-metrics-mirror-indirection"], "subject": ["quote", "package.json"] }]
+              [
+                "not",
+                [
+                  ".call",
+                  "allowedRootSet",
+                  "has",
+                  "sName"
+                ]
+              ],
+              [
+                ".call",
+                "unjustifiedRootScripts",
+                "push",
+                "sName"
+              ]
+            ],
+            [
+              "define",
+              "sBody",
+              [
+                "??",
+                [
+                  "index",
+                  "rootScriptsMap",
+                  "sName"
+                ],
+                ""
+              ]
+            ],
+            [
+              "if",
+              [
+                ".call",
+                "sBody",
+                "includes",
+                [
+                  "quote",
+                  "--cwd packages/metrics"
+                ]
+              ],
+              [
+                ".call",
+                "defects",
+                "push",
+                {
+                  "detail": [
+                    "template",
+                    [
+                      "quote",
+                      "Root script \""
+                    ],
+                    "sName",
+                    [
+                      "quote",
+                      "\" uses redundant --cwd packages/metrics mirror indirection instead of bun run packages/metrics/<x>.ts"
+                    ]
+                  ],
+                  "kind": [
+                    "quote",
+                    "root-metrics-mirror-indirection"
+                  ],
+                  "subject": [
+                    "quote",
+                    "package.json"
+                  ]
+                }
+              ]
             ]
           ]
         ],
         [
           "if",
-          ["shouldBlockSurfaceRegression", [".", "rootScriptNames", "length"], [".", [".", "manifest", "ceilings"], "maxRootPackageScripts"], [".", "unjustifiedRootScripts", "length"], 0],
+          [
+            "shouldBlockSurfaceRegression",
+            [
+              ".",
+              "rootScriptNames",
+              "length"
+            ],
+            [
+              ".",
+              [
+                ".",
+                "manifest",
+                "ceilings"
+              ],
+              "maxRootPackageScripts"
+            ],
+            [
+              ".",
+              "unjustifiedRootScripts",
+              "length"
+            ],
+            0
+          ],
           [
             "if",
-            ["number/greaterThan", [".", "rootScriptNames", "length"], [".", [".", "manifest", "ceilings"], "maxRootPackageScripts"]],
-            [".call", "defects", "push", { "detail": ["template", ["quote", "Root package.json scripts count "], [".", "rootScriptNames", "length"], ["quote", " exceeds shrink-only ceiling "], [".", [".", "manifest", "ceilings"], "maxRootPackageScripts"]], "kind": ["quote", "root-scripts-ceiling-exceeded"], "subject": ["quote", "package.json"] }]
+            [
+              "number/greaterThan",
+              [
+                ".",
+                "rootScriptNames",
+                "length"
+              ],
+              [
+                ".",
+                [
+                  ".",
+                  "manifest",
+                  "ceilings"
+                ],
+                "maxRootPackageScripts"
+              ]
+            ],
+            [
+              ".call",
+              "defects",
+              "push",
+              {
+                "detail": [
+                  "template",
+                  [
+                    "quote",
+                    "Root package.json scripts count "
+                  ],
+                  [
+                    ".",
+                    "rootScriptNames",
+                    "length"
+                  ],
+                  [
+                    "quote",
+                    " exceeds shrink-only ceiling "
+                  ],
+                  [
+                    ".",
+                    [
+                      ".",
+                      "manifest",
+                      "ceilings"
+                    ],
+                    "maxRootPackageScripts"
+                  ]
+                ],
+                "kind": [
+                  "quote",
+                  "root-scripts-ceiling-exceeded"
+                ],
+                "subject": [
+                  "quote",
+                  "package.json"
+                ]
+              }
+            ]
           ]
         ],
-        ["define", "packagesDir", ["join", "root", ["quote", "packages"]]],
-        ["let", "workspaceScriptsActual", ["as", 0, "number"]],
-        ["let", "workspaceScriptsExplicitlyNeeded", ["as", 0, "number"]],
-        ["define", "unjustifiedWorkspaceScripts", ["as", ["array/make"], "string[]"]],
+        [
+          "define",
+          "packagesDir",
+          [
+            "join",
+            "root",
+            [
+              "quote",
+              "packages"
+            ]
+          ]
+        ],
+        [
+          "let",
+          "workspaceScriptsActual",
+          [
+            "as",
+            0,
+            "number"
+          ]
+        ],
+        [
+          "let",
+          "workspaceScriptsExplicitlyNeeded",
+          [
+            "as",
+            0,
+            "number"
+          ]
+        ],
+        [
+          "define",
+          "unjustifiedWorkspaceScripts",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "string[]"
+          ]
+        ],
         [
           "for-of",
           "wsKey",
-          [".call", ["global", "Object"], "keys", [".", "manifest", "workspaceScripts"]],
-          ["set!", "workspaceScriptsExplicitlyNeeded", ["number/add", "workspaceScriptsExplicitlyNeeded", [".", ["??", ["index", [".", "manifest", "workspaceScripts"], "wsKey"], ["array/make"]], "length"]]]
+          [
+            ".call",
+            [
+              "global",
+              "Object"
+            ],
+            "keys",
+            [
+              ".",
+              "manifest",
+              "workspaceScripts"
+            ]
+          ],
+          [
+            "set!",
+            "workspaceScriptsExplicitlyNeeded",
+            [
+              "number/add",
+              "workspaceScriptsExplicitlyNeeded",
+              [
+                ".",
+                [
+                  "??",
+                  [
+                    "index",
+                    [
+                      ".",
+                      "manifest",
+                      "workspaceScripts"
+                    ],
+                    "wsKey"
+                  ],
+                  [
+                    "array/make"
+                  ]
+                ],
+                "length"
+              ]
+            ]
+          ]
         ],
         [
           "if",
-          ["existsSync", "packagesDir"],
+          [
+            "existsSync",
+            "packagesDir"
+          ],
           [
             "for-of",
             "entry",
-            ["readdirSync", "packagesDir", { "withFileTypes": true }],
+            [
+              "readdirSync",
+              "packagesDir",
+              {
+                "withFileTypes": true
+              }
+            ],
             [
               "if",
-              [".call", "entry", "isDirectory"],
+              [
+                ".call",
+                "entry",
+                "isDirectory"
+              ],
               [
                 "begin",
-                ["define", "pkgName", [".", "entry", "name"]],
-                ["define", "wsPkgPath", ["join", "packagesDir", "pkgName", ["quote", "package.json"]]],
+                [
+                  "define",
+                  "pkgName",
+                  [
+                    ".",
+                    "entry",
+                    "name"
+                  ]
+                ],
+                [
+                  "define",
+                  "wsPkgPath",
+                  [
+                    "join",
+                    "packagesDir",
+                    "pkgName",
+                    [
+                      "quote",
+                      "package.json"
+                    ]
+                  ]
+                ],
                 [
                   "if",
-                  ["existsSync", "wsPkgPath"],
+                  [
+                    "existsSync",
+                    "wsPkgPath"
+                  ],
                   [
                     "begin",
-                    ["define", "wsPkg", ["as", [".call", ["global", "JSON"], "parse", ["readFileSync", "wsPkgPath", ["quote", "utf8"]]], "{ readonly devDependencies?: Readonly<Record<string, string>>; readonly scripts?: Readonly<Record<string, string>> }"]],
-                    ["define", "wsScripts", ["??", [".", "wsPkg", "scripts"], {}]],
-                    ["define", "wsNames", [".call", [".call", ["global", "Object"], "keys", "wsScripts"], "sort"]],
-                    ["set!", "workspaceScriptsActual", ["number/add", "workspaceScriptsActual", [".", "wsNames", "length"]]],
-                    ["define", "allowedWs", ["new", "Set<string>", ["??", ["index", [".", "manifest", "workspaceScripts"], "pkgName"], ["array/make"]]]],
+                    [
+                      "define",
+                      "wsPkg",
+                      [
+                        "as",
+                        [
+                          ".call",
+                          [
+                            "global",
+                            "JSON"
+                          ],
+                          "parse",
+                          [
+                            "readFileSync",
+                            "wsPkgPath",
+                            [
+                              "quote",
+                              "utf8"
+                            ]
+                          ]
+                        ],
+                        "{ readonly devDependencies?: Readonly<Record<string, string>>; readonly scripts?: Readonly<Record<string, string>> }"
+                      ]
+                    ],
+                    [
+                      "define",
+                      "wsScripts",
+                      [
+                        "??",
+                        [
+                          ".",
+                          "wsPkg",
+                          "scripts"
+                        ],
+                        {}
+                      ]
+                    ],
+                    [
+                      "define",
+                      "wsNames",
+                      [
+                        ".call",
+                        [
+                          ".call",
+                          [
+                            "global",
+                            "Object"
+                          ],
+                          "keys",
+                          "wsScripts"
+                        ],
+                        "sort"
+                      ]
+                    ],
+                    [
+                      "set!",
+                      "workspaceScriptsActual",
+                      [
+                        "number/add",
+                        "workspaceScriptsActual",
+                        [
+                          ".",
+                          "wsNames",
+                          "length"
+                        ]
+                      ]
+                    ],
+                    [
+                      "define",
+                      "allowedWs",
+                      [
+                        "new",
+                        "Set<string>",
+                        [
+                          "??",
+                          [
+                            "index",
+                            [
+                              ".",
+                              "manifest",
+                              "workspaceScripts"
+                            ],
+                            "pkgName"
+                          ],
+                          [
+                            "array/make"
+                          ]
+                        ]
+                      ]
+                    ],
                     [
                       "for-of",
                       "sn",
                       "wsNames",
-                      ["if", ["not", [".call", "allowedWs", "has", "sn"]], [".call", "unjustifiedWorkspaceScripts", "push", ["template", "pkgName", ["quote", ":"], "sn"]]]
+                      [
+                        "if",
+                        [
+                          "not",
+                          [
+                            ".call",
+                            "allowedWs",
+                            "has",
+                            "sn"
+                          ]
+                        ],
+                        [
+                          ".call",
+                          "unjustifiedWorkspaceScripts",
+                          "push",
+                          [
+                            "template",
+                            "pkgName",
+                            [
+                              "quote",
+                              ":"
+                            ],
+                            "sn"
+                          ]
+                        ]
+                      ]
                     ],
                     [
                       "if",
-                      ["and", ["=", "pkgName", ["quote", "metrics"]], ["number/greaterThan", [".", "wsNames", "length"], [".", [".", "manifest", "ceilings"], "maxMetricsPackageScripts"]]],
-                      [".call", "defects", "push", { "detail": ["template", ["quote", "packages/metrics/package.json has "], [".", "wsNames", "length"], ["quote", " scripts (shrink-only ceiling: "], [".", [".", "manifest", "ceilings"], "maxMetricsPackageScripts"], ["quote", ", zero 1:1 mirrors allowed)"]], "kind": ["quote", "metrics-package-mirror-bloat"], "subject": ["quote", "packages/metrics/package.json"] }]
+                      [
+                        "and",
+                        [
+                          "=",
+                          "pkgName",
+                          [
+                            "quote",
+                            "metrics"
+                          ]
+                        ],
+                        [
+                          "number/greaterThan",
+                          [
+                            ".",
+                            "wsNames",
+                            "length"
+                          ],
+                          [
+                            ".",
+                            [
+                              ".",
+                              "manifest",
+                              "ceilings"
+                            ],
+                            "maxMetricsPackageScripts"
+                          ]
+                        ]
+                      ],
+                      [
+                        ".call",
+                        "defects",
+                        "push",
+                        {
+                          "detail": [
+                            "template",
+                            [
+                              "quote",
+                              "packages/metrics/package.json has "
+                            ],
+                            [
+                              ".",
+                              "wsNames",
+                              "length"
+                            ],
+                            [
+                              "quote",
+                              " scripts (shrink-only ceiling: "
+                            ],
+                            [
+                              ".",
+                              [
+                                ".",
+                                "manifest",
+                                "ceilings"
+                              ],
+                              "maxMetricsPackageScripts"
+                            ],
+                            [
+                              "quote",
+                              ", zero 1:1 mirrors allowed)"
+                            ]
+                          ],
+                          "kind": [
+                            "quote",
+                            "metrics-package-mirror-bloat"
+                          ],
+                          "subject": [
+                            "quote",
+                            "packages/metrics/package.json"
+                          ]
+                        }
+                      ]
                     ],
                     [
                       "if",
-                      ["and", ["=", "pkgName", ["quote", "repl"]], ["not", ["=", ["index", ["??", [".", "wsPkg", "devDependencies"], {}], ["quote", "@biomejs/biome"]], ["undefined"]]]],
-                      [".call", "defects", "push", { "detail": ["quote", "packages/repl/package.json duplicates @biomejs/biome already managed by root ultracite"], "kind": ["quote", "duplicate-repl-biome-dep"], "subject": ["quote", "packages/repl/package.json"] }]
+                      [
+                        "and",
+                        [
+                          "=",
+                          "pkgName",
+                          [
+                            "quote",
+                            "repl"
+                          ]
+                        ],
+                        [
+                          "not",
+                          [
+                            "=",
+                            [
+                              "index",
+                              [
+                                "??",
+                                [
+                                  ".",
+                                  "wsPkg",
+                                  "devDependencies"
+                                ],
+                                {}
+                              ],
+                              [
+                                "quote",
+                                "@biomejs/biome"
+                              ]
+                            ],
+                            [
+                              "undefined"
+                            ]
+                          ]
+                        ]
+                      ],
+                      [
+                        ".call",
+                        "defects",
+                        "push",
+                        {
+                          "detail": [
+                            "quote",
+                            "packages/repl/package.json duplicates @biomejs/biome already managed by root ultracite"
+                          ],
+                          "kind": [
+                            "quote",
+                            "duplicate-repl-biome-dep"
+                          ],
+                          "subject": [
+                            "quote",
+                            "packages/repl/package.json"
+                          ]
+                        }
+                      ]
                     ]
                   ]
                 ]
@@ -476,96 +2457,792 @@
         ],
         [
           "if",
-          ["number/greaterThan", "workspaceScriptsActual", [".", [".", "manifest", "ceilings"], "maxWorkspacePackageScriptsTotal"]],
-          [".call", "defects", "push", { "detail": ["template", ["quote", "Workspace package.json scripts count "], "workspaceScriptsActual", ["quote", " exceeds ceiling "], [".", [".", "manifest", "ceilings"], "maxWorkspacePackageScriptsTotal"]], "kind": ["quote", "workspace-scripts-ceiling-exceeded"], "subject": ["quote", "packages/*/package.json"] }]
+          [
+            "number/greaterThan",
+            "workspaceScriptsActual",
+            [
+              ".",
+              [
+                ".",
+                "manifest",
+                "ceilings"
+              ],
+              "maxWorkspacePackageScriptsTotal"
+            ]
+          ],
+          [
+            ".call",
+            "defects",
+            "push",
+            {
+              "detail": [
+                "template",
+                [
+                  "quote",
+                  "Workspace package.json scripts count "
+                ],
+                "workspaceScriptsActual",
+                [
+                  "quote",
+                  " exceeds ceiling "
+                ],
+                [
+                  ".",
+                  [
+                    ".",
+                    "manifest",
+                    "ceilings"
+                  ],
+                  "maxWorkspacePackageScriptsTotal"
+                ]
+              ],
+              "kind": [
+                "quote",
+                "workspace-scripts-ceiling-exceeded"
+              ],
+              "subject": [
+                "quote",
+                "packages/*/package.json"
+              ]
+            }
+          ]
         ],
-        ["define", "cliIndexPath", ["join", "root", ["quote", "packages/cli/src/index.ts"]]],
-        ["define", "cliSubcommands", ["cond", [["existsSync", "cliIndexPath"], ["extractRegisteredCliSubcommands", ["readFileSync", "cliIndexPath", ["quote", "utf8"]]]], ["else", ["as", ["array/make"], "readonly string[]"]]]],
-        ["define", "unjustifiedCliCommands", ["as", ["array/make"], "string[]"]],
+        [
+          "define",
+          "cliIndexPath",
+          [
+            "join",
+            "root",
+            [
+              "quote",
+              "packages/cli/src/index.ts"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "cliSubcommands",
+          [
+            "cond",
+            [
+              [
+                "existsSync",
+                "cliIndexPath"
+              ],
+              [
+                "extractRegisteredCliSubcommands",
+                [
+                  "readFileSync",
+                  "cliIndexPath",
+                  [
+                    "quote",
+                    "utf8"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "else",
+              [
+                "as",
+                [
+                  "array/make"
+                ],
+                "readonly string[]"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "unjustifiedCliCommands",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "string[]"
+          ]
+        ],
         [
           "for-of",
           "cmd",
           "cliSubcommands",
-          ["if", ["not", [".call", "allowedCliSet", "has", "cmd"]], [".call", "unjustifiedCliCommands", "push", "cmd"]]
+          [
+            "if",
+            [
+              "not",
+              [
+                ".call",
+                "allowedCliSet",
+                "has",
+                "cmd"
+              ]
+            ],
+            [
+              ".call",
+              "unjustifiedCliCommands",
+              "push",
+              "cmd"
+            ]
+          ]
         ],
         [
           "if",
-          ["number/greaterThan", [".", "cliSubcommands", "length"], [".", [".", "manifest", "ceilings"], "maxCliTopLevelCommands"]],
-          [".call", "defects", "push", { "detail": ["template", ["quote", "@lionlang/cli top-level subcommands "], [".", "cliSubcommands", "length"], ["quote", " exceeds ceiling "], [".", [".", "manifest", "ceilings"], "maxCliTopLevelCommands"]], "kind": ["quote", "cli-subcommand-ceiling-exceeded"], "subject": ["quote", "packages/cli/src/index.ts"] }]
+          [
+            "number/greaterThan",
+            [
+              ".",
+              "cliSubcommands",
+              "length"
+            ],
+            [
+              ".",
+              [
+                ".",
+                "manifest",
+                "ceilings"
+              ],
+              "maxCliTopLevelCommands"
+            ]
+          ],
+          [
+            ".call",
+            "defects",
+            "push",
+            {
+              "detail": [
+                "template",
+                [
+                  "quote",
+                  "@lionlang/cli top-level subcommands "
+                ],
+                [
+                  ".",
+                  "cliSubcommands",
+                  "length"
+                ],
+                [
+                  "quote",
+                  " exceeds ceiling "
+                ],
+                [
+                  ".",
+                  [
+                    ".",
+                    "manifest",
+                    "ceilings"
+                  ],
+                  "maxCliTopLevelCommands"
+                ]
+              ],
+              "kind": [
+                "quote",
+                "cli-subcommand-ceiling-exceeded"
+              ],
+              "subject": [
+                "quote",
+                "packages/cli/src/index.ts"
+              ]
+            }
+          ]
         ],
-        ["define", "cliSrcDir", ["join", "root", ["quote", "packages/cli/src"]]],
+        [
+          "define",
+          "cliSrcDir",
+          [
+            "join",
+            "root",
+            [
+              "quote",
+              "packages/cli/src"
+            ]
+          ]
+        ],
         [
           "if",
-          ["existsSync", "cliSrcDir"],
+          [
+            "existsSync",
+            "cliSrcDir"
+          ],
           [
             "for-of",
             "fn",
-            [".call", ["readdirSync", "cliSrcDir"], "sort"],
+            [
+              ".call",
+              [
+                "readdirSync",
+                "cliSrcDir"
+              ],
+              "sort"
+            ],
             [
               "if",
-              ["and", [".call", "fn", "endsWith", ["quote", ".ts"]], ["not", [".call", "fn", "endsWith", ["quote", ".test.ts"]]]],
+              [
+                "and",
+                [
+                  ".call",
+                  "fn",
+                  "endsWith",
+                  [
+                    "quote",
+                    ".ts"
+                  ]
+                ],
+                [
+                  "not",
+                  [
+                    ".call",
+                    "fn",
+                    "endsWith",
+                    [
+                      "quote",
+                      ".test.ts"
+                    ]
+                  ]
+                ]
+              ],
               [
                 "begin",
-                ["define", "rel", ["template", ["quote", "packages/cli/src/"], "fn"]],
-                ["define", "src", ["readFileSync", ["join", "cliSrcDir", "fn"], ["quote", "utf8"]]],
+                [
+                  "define",
+                  "rel",
+                  [
+                    "template",
+                    [
+                      "quote",
+                      "packages/cli/src/"
+                    ],
+                    "fn"
+                  ]
+                ],
+                [
+                  "define",
+                  "src",
+                  [
+                    "readFileSync",
+                    [
+                      "join",
+                      "cliSrcDir",
+                      "fn"
+                    ],
+                    [
+                      "quote",
+                      "utf8"
+                    ]
+                  ]
+                ],
                 [
                   "for-of",
                   "d",
-                  ["auditCliCommandSourcePositionalArgs", "rel", "src"],
-                  [".call", "defects", "push", "d"]
+                  [
+                    "auditCliCommandSourcePositionalArgs",
+                    "rel",
+                    "src"
+                  ],
+                  [
+                    ".call",
+                    "defects",
+                    "push",
+                    "d"
+                  ]
                 ]
               ]
             ]
           ]
         ],
-        ["define", "archCmdPath", ["join", "root", ["quote", "packages/cli/src/arch-commands.ts"]]],
         [
-          "if",
-          ["and", ["existsSync", "archCmdPath"], ["not", [".call", ["readFileSync", "archCmdPath", ["quote", "utf8"]], "includes", ["quote", "args.action"]]]],
-          [".call", "defects", "push", { "detail": ["quote", "lion anchor declares positional <action> without reading or validating args.action"], "kind": ["quote", "cli-ignored-action-arg"], "subject": ["quote", "packages/cli/src/arch-commands.ts"] }]
+          "define",
+          "archCmdPath",
+          [
+            "join",
+            "root",
+            [
+              "quote",
+              "packages/cli/src/arch-commands.ts"
+            ]
+          ]
         ],
-        ["define", "astCmdPath", ["join", "root", ["quote", "packages/cli/src/ast-commands.ts"]]],
         [
           "if",
-          ["and", ["existsSync", "astCmdPath"], ["not", [".call", ["readFileSync", "astCmdPath", ["quote", "utf8"]], "includes", ["quote", "args.action"]]]],
-          [".call", "defects", "push", { "detail": ["quote", "lion skill declares positional <action> without reading or validating args.action"], "kind": ["quote", "cli-ignored-action-arg"], "subject": ["quote", "packages/cli/src/ast-commands.ts"] }]
+          [
+            "and",
+            [
+              "existsSync",
+              "archCmdPath"
+            ],
+            [
+              "not",
+              [
+                ".call",
+                [
+                  "readFileSync",
+                  "archCmdPath",
+                  [
+                    "quote",
+                    "utf8"
+                  ]
+                ],
+                "includes",
+                [
+                  "quote",
+                  "args.action"
+                ]
+              ]
+            ]
+          ],
+          [
+            ".call",
+            "defects",
+            "push",
+            {
+              "detail": [
+                "quote",
+                "lion anchor declares positional <action> without reading or validating args.action"
+              ],
+              "kind": [
+                "quote",
+                "cli-ignored-action-arg"
+              ],
+              "subject": [
+                "quote",
+                "packages/cli/src/arch-commands.ts"
+              ]
+            }
+          ]
+        ],
+        [
+          "define",
+          "astCmdPath",
+          [
+            "join",
+            "root",
+            [
+              "quote",
+              "packages/cli/src/ast-commands.ts"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              "existsSync",
+              "astCmdPath"
+            ],
+            [
+              "not",
+              [
+                ".call",
+                [
+                  "readFileSync",
+                  "astCmdPath",
+                  [
+                    "quote",
+                    "utf8"
+                  ]
+                ],
+                "includes",
+                [
+                  "quote",
+                  "args.action"
+                ]
+              ]
+            ]
+          ],
+          [
+            ".call",
+            "defects",
+            "push",
+            {
+              "detail": [
+                "quote",
+                "lion skill declares positional <action> without reading or validating args.action"
+              ],
+              "kind": [
+                "quote",
+                "cli-ignored-action-arg"
+              ],
+              "subject": [
+                "quote",
+                "packages/cli/src/ast-commands.ts"
+              ]
+            }
+          ]
         ],
         [
           "for-of",
           "hookFile",
-          ["array/make", ["quote", ".claude/settings.json"], ["quote", ".cursor/hooks.json"]],
+          [
+            "array/make",
+            [
+              "quote",
+              ".claude/settings.json"
+            ],
+            [
+              "quote",
+              ".cursor/hooks.json"
+            ]
+          ],
           [
             "begin",
-            ["define", "hp", ["join", "root", "hookFile"]],
+            [
+              "define",
+              "hp",
+              [
+                "join",
+                "root",
+                "hookFile"
+              ]
+            ],
             [
               "if",
-              ["existsSync", "hp"],
+              [
+                "existsSync",
+                "hp"
+              ],
               [
                 "begin",
-                ["define", "rawHook", ["readFileSync", "hp", ["quote", "utf8"]]],
-                ["define", "cmdMatches", [".call", "rawHook", "match", ["new", "RegExp", ["quote", "\"command\":\\s*\"([^\"]+)\""], ["quote", "g"]]]],
+                [
+                  "define",
+                  "rawHook",
+                  [
+                    "readFileSync",
+                    "hp",
+                    [
+                      "quote",
+                      "utf8"
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "cmdMatches",
+                  [
+                    ".call",
+                    "rawHook",
+                    "match",
+                    [
+                      "new",
+                      "RegExp",
+                      [
+                        "quote",
+                        "\"command\":\\s*\"([^\"]+)\""
+                      ],
+                      [
+                        "quote",
+                        "g"
+                      ]
+                    ]
+                  ]
+                ],
                 [
                   "if",
-                  ["not", ["=", "cmdMatches", ["null"]]],
+                  [
+                    "not",
+                    [
+                      "=",
+                      "cmdMatches",
+                      [
+                        "null"
+                      ]
+                    ]
+                  ],
                   [
                     "for-of",
                     "cm",
                     "cmdMatches",
                     [
                       "begin",
-                      ["define", "qIdx", [".call", "cm", "indexOf", ["quote", "\":"]]],
-                      ["define", "inner", [".call", [".call", "cm", "slice", ["number/add", "qIdx", 2]], "trim"]],
-                      ["define", "unquoted", [".call", "inner", "slice", 1, -1]],
+                      [
+                        "define",
+                        "qIdx",
+                        [
+                          ".call",
+                          "cm",
+                          "indexOf",
+                          [
+                            "quote",
+                            "\":"
+                          ]
+                        ]
+                      ],
+                      [
+                        "define",
+                        "inner",
+                        [
+                          ".call",
+                          [
+                            ".call",
+                            "cm",
+                            "slice",
+                            [
+                              "number/add",
+                              "qIdx",
+                              2
+                            ]
+                          ],
+                          "trim"
+                        ]
+                      ],
+                      [
+                        "define",
+                        "unquoted",
+                        [
+                          ".call",
+                          "inner",
+                          "slice",
+                          1,
+                          -1
+                        ]
+                      ],
                       [
                         "if",
-                        ["not", [".call", "unquoted", "startsWith", ["quote", "sh -c"]]],
+                        [
+                          "not",
+                          [
+                            ".call",
+                            "unquoted",
+                            "startsWith",
+                            [
+                              "quote",
+                              "sh -c"
+                            ]
+                          ]
+                        ],
                         [
                           "for-of",
                           "hd",
-                          ["auditHookCommandString", "hookFile", "unquoted", "rootScriptsMap"],
-                          [".call", "defects", "push", "hd"]
+                          [
+                            "auditHookCommandString",
+                            "hookFile",
+                            "unquoted",
+                            "rootScriptsMap"
+                          ],
+                          [
+                            ".call",
+                            "defects",
+                            "push",
+                            "hd"
+                          ]
                         ]
                       ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "begin",
+          [
+            "define",
+            "spawnStack",
+            [
+              "array/make",
+              [
+                "join",
+                "root",
+                [
+                  "quote",
+                  "packages"
+                ]
+              ]
+            ],
+            "string[]"
+          ],
+          [
+            "while",
+            [
+              "number/greaterThan",
+              [
+                ".",
+                "spawnStack",
+                "length"
+              ],
+              0
+            ],
+            [
+              "block",
+              [
+                "define",
+                "dirPath",
+                [
+                  ".call",
+                  "spawnStack",
+                  "pop"
+                ]
+              ],
+              [
+                "if",
+                [
+                  "=",
+                  "dirPath",
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  "continue"
+                ]
+              ],
+              [
+                "for-of",
+                "ent",
+                [
+                  "readdirSync",
+                  "dirPath"
+                ],
+                [
+                  "block",
+                  [
+                    "if",
+                    [
+                      "or",
+                      [
+                        "=",
+                        "ent",
+                        [
+                          "quote",
+                          "node_modules"
+                        ]
+                      ],
+                      [
+                        "=",
+                        "ent",
+                        [
+                          "quote",
+                          "dist"
+                        ]
+                      ],
+                      [
+                        "=",
+                        "ent",
+                        [
+                          "quote",
+                          "tests"
+                        ]
+                      ],
+                      [
+                        ".call",
+                        "ent",
+                        "startsWith",
+                        [
+                          "quote",
+                          "."
+                        ]
+                      ]
+                    ],
+                    [
+                      "continue"
+                    ]
+                  ],
+                  [
+                    "define",
+                    "full",
+                    [
+                      "join",
+                      "dirPath",
+                      "ent"
+                    ]
+                  ],
+                  [
+                    "if",
+                    [
+                      ".call",
+                      [
+                        "statSync",
+                        "full"
+                      ],
+                      "isDirectory"
+                    ],
+                    [
+                      "block",
+                      [
+                        ".call",
+                        "spawnStack",
+                        "push",
+                        "full"
+                      ],
+                      [
+                        "continue"
+                      ]
+                    ]
+                  ],
+                  [
+                    "if",
+                    [
+                      "or",
+                      [
+                        "not",
+                        [
+                          ".call",
+                          "ent",
+                          "endsWith",
+                          [
+                            "quote",
+                            ".ts"
+                          ]
+                        ]
+                      ],
+                      [
+                        ".call",
+                        "ent",
+                        "endsWith",
+                        [
+                          "quote",
+                          ".test.ts"
+                        ]
+                      ],
+                      [
+                        "=",
+                        "ent",
+                        [
+                          "quote",
+                          "command-surface.ts"
+                        ]
+                      ]
+                    ],
+                    [
+                      "continue"
+                    ]
+                  ],
+                  [
+                    "for-of",
+                    "sd",
+                    [
+                      "auditSpawnedBunRunScripts",
+                      [
+                        ".call",
+                        "full",
+                        "slice",
+                        [
+                          "number/add",
+                          [
+                            ".",
+                            "root",
+                            "length"
+                          ],
+                          1
+                        ]
+                      ],
+                      [
+                        "readFileSync",
+                        "full",
+                        [
+                          "quote",
+                          "utf8"
+                        ]
+                      ],
+                      "rootScriptsMap"
+                    ],
+                    [
+                      ".call",
+                      "defects",
+                      "push",
+                      "sd"
                     ]
                   ]
                 ]
@@ -579,143 +3256,1045 @@
           "RETIRED_DEAD_METRICS_ENTRIES",
           [
             "if",
-            ["existsSync", ["join", "root", "retired"]],
-            [".call", "defects", "push", { "detail": ["template", ["quote", "Retired unused metrics CLI entrypoint must stay deleted: "], "retired"], "kind": ["quote", "retired-entrypoint-returned"], "subject": "retired" }]
+            [
+              "existsSync",
+              [
+                "join",
+                "root",
+                "retired"
+              ]
+            ],
+            [
+              ".call",
+              "defects",
+              "push",
+              {
+                "detail": [
+                  "template",
+                  [
+                    "quote",
+                    "Retired unused metrics CLI entrypoint must stay deleted: "
+                  ],
+                  "retired"
+                ],
+                "kind": [
+                  "quote",
+                  "retired-entrypoint-returned"
+                ],
+                "subject": "retired"
+              }
+            ]
           ]
         ],
-        ["define", "scoutPath", ["join", "root", ["quote", "packages/metrics/src/research-scout.ts"]]],
         [
-          "if",
-          ["and", ["existsSync", "scoutPath"], [".call", ["readFileSync", "scoutPath", ["quote", "utf8"]], "includes", ["quote", "\"semanticscholar\""]]],
-          [".call", "defects", "push", { "detail": ["quote", "research-scout DEFAULT_CHANNELS uses \"semanticscholar\" which mismatches \"s2\" handler"], "kind": ["quote", "scout-channel-mismatch"], "subject": ["quote", "packages/metrics/src/research-scout.ts"] }]
+          "define",
+          "scoutPath",
+          [
+            "join",
+            "root",
+            [
+              "quote",
+              "packages/metrics/src/research-scout.ts"
+            ]
+          ]
         ],
-        ["define", "opsEntryPath", ["join", "root", ["quote", "packages/metrics/ops.ts"]]],
         [
           "if",
-          ["and", ["existsSync", "opsEntryPath"], [".call", ["readFileSync", "opsEntryPath", ["quote", "utf8"]], "includes", ["quote", "\"autonomy\""]]],
-          [".call", "defects", "push", { "detail": ["quote", "packages/metrics/ops.ts still declares dead unused --autonomy flag"], "kind": ["quote", "dead-metrics-flag"], "subject": ["quote", "packages/metrics/ops.ts"] }]
+          [
+            "and",
+            [
+              "existsSync",
+              "scoutPath"
+            ],
+            [
+              ".call",
+              [
+                "readFileSync",
+                "scoutPath",
+                [
+                  "quote",
+                  "utf8"
+                ]
+              ],
+              "includes",
+              [
+                "quote",
+                "\"semanticscholar\""
+              ]
+            ]
+          ],
+          [
+            ".call",
+            "defects",
+            "push",
+            {
+              "detail": [
+                "quote",
+                "research-scout DEFAULT_CHANNELS uses \"semanticscholar\" which mismatches \"s2\" handler"
+              ],
+              "kind": [
+                "quote",
+                "scout-channel-mismatch"
+              ],
+              "subject": [
+                "quote",
+                "packages/metrics/src/research-scout.ts"
+              ]
+            }
+          ]
         ],
-        ["define", "qualEntryPath", ["join", "root", ["quote", "packages/metrics/quality.ts"]]],
         [
-          "if",
-          ["and", ["existsSync", "qualEntryPath"], [".call", ["readFileSync", "qualEntryPath", ["quote", "utf8"]], "includes", ["quote", "\"no-proof\", \"proof\""]]],
-          [".call", "defects", "push", { "detail": ["quote", "packages/metrics/quality.ts still declares dead no-op --proof flag"], "kind": ["quote", "dead-metrics-flag"], "subject": ["quote", "packages/metrics/quality.ts"] }]
+          "define",
+          "opsEntryPath",
+          [
+            "join",
+            "root",
+            [
+              "quote",
+              "packages/metrics/ops.ts"
+            ]
+          ]
         ],
-        ["define", "autofixPath", ["join", "root", ["quote", "packages/metrics/lion-autofix.ts"]]],
         [
           "if",
-          ["and", ["existsSync", "autofixPath"], [".call", ["readFileSync", "autofixPath", ["quote", "utf8"]], "includes", ["quote", "\"suggestFixes\""]]],
-          [".call", "defects", "push", { "detail": ["quote", "packages/metrics/lion-autofix.ts still declares dead no-op --suggestFixes flag"], "kind": ["quote", "dead-metrics-flag"], "subject": ["quote", "packages/metrics/lion-autofix.ts"] }]
+          [
+            "and",
+            [
+              "existsSync",
+              "opsEntryPath"
+            ],
+            [
+              ".call",
+              [
+                "readFileSync",
+                "opsEntryPath",
+                [
+                  "quote",
+                  "utf8"
+                ]
+              ],
+              "includes",
+              [
+                "quote",
+                "\"autonomy\""
+              ]
+            ]
+          ],
+          [
+            ".call",
+            "defects",
+            "push",
+            {
+              "detail": [
+                "quote",
+                "packages/metrics/ops.ts still declares dead unused --autonomy flag"
+              ],
+              "kind": [
+                "quote",
+                "dead-metrics-flag"
+              ],
+              "subject": [
+                "quote",
+                "packages/metrics/ops.ts"
+              ]
+            }
+          ]
         ],
-        ["define", "cliDocsPath", ["join", "root", ["quote", "docs-model/pages/reference/cli.json"]]],
+        [
+          "define",
+          "qualEntryPath",
+          [
+            "join",
+            "root",
+            [
+              "quote",
+              "packages/metrics/quality.ts"
+            ]
+          ]
+        ],
         [
           "if",
-          ["existsSync", "cliDocsPath"],
+          [
+            "and",
+            [
+              "existsSync",
+              "qualEntryPath"
+            ],
+            [
+              ".call",
+              [
+                "readFileSync",
+                "qualEntryPath",
+                [
+                  "quote",
+                  "utf8"
+                ]
+              ],
+              "includes",
+              [
+                "quote",
+                "\"no-proof\", \"proof\""
+              ]
+            ]
+          ],
+          [
+            ".call",
+            "defects",
+            "push",
+            {
+              "detail": [
+                "quote",
+                "packages/metrics/quality.ts still declares dead no-op --proof flag"
+              ],
+              "kind": [
+                "quote",
+                "dead-metrics-flag"
+              ],
+              "subject": [
+                "quote",
+                "packages/metrics/quality.ts"
+              ]
+            }
+          ]
+        ],
+        [
+          "define",
+          "autofixPath",
+          [
+            "join",
+            "root",
+            [
+              "quote",
+              "packages/metrics/lion-autofix.ts"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              "existsSync",
+              "autofixPath"
+            ],
+            [
+              ".call",
+              [
+                "readFileSync",
+                "autofixPath",
+                [
+                  "quote",
+                  "utf8"
+                ]
+              ],
+              "includes",
+              [
+                "quote",
+                "\"suggestFixes\""
+              ]
+            ]
+          ],
+          [
+            ".call",
+            "defects",
+            "push",
+            {
+              "detail": [
+                "quote",
+                "packages/metrics/lion-autofix.ts still declares dead no-op --suggestFixes flag"
+              ],
+              "kind": [
+                "quote",
+                "dead-metrics-flag"
+              ],
+              "subject": [
+                "quote",
+                "packages/metrics/lion-autofix.ts"
+              ]
+            }
+          ]
+        ],
+        [
+          "define",
+          "cliDocsPath",
+          [
+            "join",
+            "root",
+            [
+              "quote",
+              "docs-model/pages/reference/cli.json"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "existsSync",
+            "cliDocsPath"
+          ],
           [
             "begin",
-            ["define", "docsTxt", ["readFileSync", "cliDocsPath", ["quote", "utf8"]]],
+            [
+              "define",
+              "docsTxt",
+              [
+                "readFileSync",
+                "cliDocsPath",
+                [
+                  "quote",
+                  "utf8"
+                ]
+              ]
+            ],
             [
               "for-of",
               "gh",
               "FORBIDDEN_CLI_DOC_GHOSTS",
               [
                 "if",
-                [".call", "docsTxt", "includes", [".", "gh", "needle"]],
-                [".call", "defects", "push", { "detail": ["template", ["quote", "Ghost or wrong flag documented in cli.json: "], [".", "gh", "needle"]], "kind": ["quote", "cli-doc-ghost-flag"], "subject": ["quote", "docs-model/pages/reference/cli.json"] }]
+                [
+                  ".call",
+                  "docsTxt",
+                  "includes",
+                  [
+                    ".",
+                    "gh",
+                    "needle"
+                  ]
+                ],
+                [
+                  ".call",
+                  "defects",
+                  "push",
+                  {
+                    "detail": [
+                      "template",
+                      [
+                        "quote",
+                        "Ghost or wrong flag documented in cli.json: "
+                      ],
+                      [
+                        ".",
+                        "gh",
+                        "needle"
+                      ]
+                    ],
+                    "kind": [
+                      "quote",
+                      "cli-doc-ghost-flag"
+                    ],
+                    "subject": [
+                      "quote",
+                      "docs-model/pages/reference/cli.json"
+                    ]
+                  }
+                ]
               ]
             ]
           ]
         ],
-        ["define", "cliPkgPath", ["join", "root", ["quote", "packages/cli/package.json"]]],
+        [
+          "define",
+          "cliPkgPath",
+          [
+            "join",
+            "root",
+            [
+              "quote",
+              "packages/cli/package.json"
+            ]
+          ]
+        ],
         [
           "if",
-          ["existsSync", "cliPkgPath"],
+          [
+            "existsSync",
+            "cliPkgPath"
+          ],
           [
             "begin",
-            ["define", "cliVer", ["as", [".", [".call", ["global", "JSON"], "parse", ["readFileSync", "cliPkgPath", ["quote", "utf8"]]], "version"], "string"]],
-            ["define", "archVerPath", ["join", "root", ["quote", "skills/lion-arch/lion-version.txt"]]],
             [
-              "if",
-              ["and", ["existsSync", "archVerPath"], ["not", ["=", [".call", ["readFileSync", "archVerPath", ["quote", "utf8"]], "trim"], "cliVer"]]],
-              [".call", "defects", "push", { "detail": ["template", ["quote", "skills/lion-arch/lion-version.txt out of sync with @lionlang/cli "], "cliVer"], "kind": ["quote", "stale-version-pin"], "subject": ["quote", "skills/lion-arch/lion-version.txt"] }]
+              "define",
+              "cliVer",
+              [
+                "as",
+                [
+                  ".",
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "JSON"
+                    ],
+                    "parse",
+                    [
+                      "readFileSync",
+                      "cliPkgPath",
+                      [
+                        "quote",
+                        "utf8"
+                      ]
+                    ]
+                  ],
+                  "version"
+                ],
+                "string"
+              ]
             ],
-            ["define", "pluginPath", ["join", "root", ["quote", ".claude-plugin/plugin.json"]]],
+            [
+              "define",
+              "archVerPath",
+              [
+                "join",
+                "root",
+                [
+                  "quote",
+                  "skills/lion-arch/lion-version.txt"
+                ]
+              ]
+            ],
             [
               "if",
-              ["existsSync", "pluginPath"],
+              [
+                "and",
+                [
+                  "existsSync",
+                  "archVerPath"
+                ],
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      ".call",
+                      [
+                        "readFileSync",
+                        "archVerPath",
+                        [
+                          "quote",
+                          "utf8"
+                        ]
+                      ],
+                      "trim"
+                    ],
+                    "cliVer"
+                  ]
+                ]
+              ],
+              [
+                ".call",
+                "defects",
+                "push",
+                {
+                  "detail": [
+                    "template",
+                    [
+                      "quote",
+                      "skills/lion-arch/lion-version.txt out of sync with @lionlang/cli "
+                    ],
+                    "cliVer"
+                  ],
+                  "kind": [
+                    "quote",
+                    "stale-version-pin"
+                  ],
+                  "subject": [
+                    "quote",
+                    "skills/lion-arch/lion-version.txt"
+                  ]
+                }
+              ]
+            ],
+            [
+              "define",
+              "pluginPath",
+              [
+                "join",
+                "root",
+                [
+                  "quote",
+                  ".claude-plugin/plugin.json"
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "existsSync",
+                "pluginPath"
+              ],
               [
                 "begin",
-                ["define", "plugVer", ["as", [".", [".call", ["global", "JSON"], "parse", ["readFileSync", "pluginPath", ["quote", "utf8"]]], "version"], "string"]],
+                [
+                  "define",
+                  "plugVer",
+                  [
+                    "as",
+                    [
+                      ".",
+                      [
+                        ".call",
+                        [
+                          "global",
+                          "JSON"
+                        ],
+                        "parse",
+                        [
+                          "readFileSync",
+                          "pluginPath",
+                          [
+                            "quote",
+                            "utf8"
+                          ]
+                        ]
+                      ],
+                      "version"
+                    ],
+                    "string"
+                  ]
+                ],
                 [
                   "if",
-                  ["not", ["=", "plugVer", "cliVer"]],
-                  [".call", "defects", "push", { "detail": ["template", ["quote", ".claude-plugin/plugin.json version "], "plugVer", ["quote", " lags @lionlang/cli "], "cliVer"], "kind": ["quote", "stale-version-pin"], "subject": ["quote", ".claude-plugin/plugin.json"] }]
+                  [
+                    "not",
+                    [
+                      "=",
+                      "plugVer",
+                      "cliVer"
+                    ]
+                  ],
+                  [
+                    ".call",
+                    "defects",
+                    "push",
+                    {
+                      "detail": [
+                        "template",
+                        [
+                          "quote",
+                          ".claude-plugin/plugin.json version "
+                        ],
+                        "plugVer",
+                        [
+                          "quote",
+                          " lags @lionlang/cli "
+                        ],
+                        "cliVer"
+                      ],
+                      "kind": [
+                        "quote",
+                        "stale-version-pin"
+                      ],
+                      "subject": [
+                        "quote",
+                        ".claude-plugin/plugin.json"
+                      ]
+                    }
+                  ]
                 ]
               ]
             ]
           ]
         ],
-        ["define", "capManifestPath", ["join", "root", ["quote", "policy/capabilities-manifest.json"]]],
         [
-          "if",
-          ["and", ["existsSync", "capManifestPath"], [".call", ["readFileSync", "capManifestPath", ["quote", "utf8"]], "includes", ["quote", "packages/metrics/consolidator.ts"]]],
-          [".call", "defects", "push", { "detail": ["quote", "policy/capabilities-manifest.json must track real system capabilities (src/consolidator.ts), never unused CLI wrappers"], "kind": ["quote", "capability-locked-unused-wrapper"], "subject": ["quote", "policy/capabilities-manifest.json"] }]
+          "define",
+          "capManifestPath",
+          [
+            "join",
+            "root",
+            [
+              "quote",
+              "policy/capabilities-manifest.json"
+            ]
+          ]
         ],
-        ["define", "agentPkgPath", ["join", "root", ["quote", "packages/agent/package.json"]]],
         [
           "if",
-          ["existsSync", "agentPkgPath"],
+          [
+            "and",
+            [
+              "existsSync",
+              "capManifestPath"
+            ],
+            [
+              ".call",
+              [
+                "readFileSync",
+                "capManifestPath",
+                [
+                  "quote",
+                  "utf8"
+                ]
+              ],
+              "includes",
+              [
+                "quote",
+                "packages/metrics/consolidator.ts"
+              ]
+            ]
+          ],
+          [
+            ".call",
+            "defects",
+            "push",
+            {
+              "detail": [
+                "quote",
+                "policy/capabilities-manifest.json must track real system capabilities (src/consolidator.ts), never unused CLI wrappers"
+              ],
+              "kind": [
+                "quote",
+                "capability-locked-unused-wrapper"
+              ],
+              "subject": [
+                "quote",
+                "policy/capabilities-manifest.json"
+              ]
+            }
+          ]
+        ],
+        [
+          "define",
+          "agentPkgPath",
+          [
+            "join",
+            "root",
+            [
+              "quote",
+              "packages/agent/package.json"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "existsSync",
+            "agentPkgPath"
+          ],
           [
             "begin",
-            ["define", "agentPkg", ["as", [".call", ["global", "JSON"], "parse", ["readFileSync", "agentPkgPath", ["quote", "utf8"]]], "{ readonly bin?: Readonly<Record<string, string>> }"]],
-            ["define", "binRel", ["index", ["??", [".", "agentPkg", "bin"], {}], ["quote", "lion-agent"]]],
+            [
+              "define",
+              "agentPkg",
+              [
+                "as",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "JSON"
+                  ],
+                  "parse",
+                  [
+                    "readFileSync",
+                    "agentPkgPath",
+                    [
+                      "quote",
+                      "utf8"
+                    ]
+                  ]
+                ],
+                "{ readonly bin?: Readonly<Record<string, string>> }"
+              ]
+            ],
+            [
+              "define",
+              "binRel",
+              [
+                "index",
+                [
+                  "??",
+                  [
+                    ".",
+                    "agentPkg",
+                    "bin"
+                  ],
+                  {}
+                ],
+                [
+                  "quote",
+                  "lion-agent"
+                ]
+              ]
+            ],
             [
               "if",
-              ["not", ["=", "binRel", ["undefined"]]],
+              [
+                "not",
+                [
+                  "=",
+                  "binRel",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
               [
                 "begin",
-                ["define", "binAbs", ["join", "root", ["quote", "packages/agent"], "binRel"]],
+                [
+                  "define",
+                  "binAbs",
+                  [
+                    "join",
+                    "root",
+                    [
+                      "quote",
+                      "packages/agent"
+                    ],
+                    "binRel"
+                  ]
+                ],
                 [
                   "if",
-                  ["or", ["not", ["existsSync", "binAbs"]], ["not", [".call", ["readFileSync", "binAbs", ["quote", "utf8"]], "startsWith", ["quote", "#!/usr/bin/env bun"]]]],
-                  [".call", "defects", "push", { "detail": ["template", ["quote", "packages/agent bin target \""], "binRel", ["quote", "\" must exist and start with #!/usr/bin/env bun"]], "kind": ["quote", "missing-bin-shebang"], "subject": ["quote", "packages/agent/package.json"] }]
+                  [
+                    "or",
+                    [
+                      "not",
+                      [
+                        "existsSync",
+                        "binAbs"
+                      ]
+                    ],
+                    [
+                      "not",
+                      [
+                        ".call",
+                        [
+                          "readFileSync",
+                          "binAbs",
+                          [
+                            "quote",
+                            "utf8"
+                          ]
+                        ],
+                        "startsWith",
+                        [
+                          "quote",
+                          "#!/usr/bin/env bun"
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    ".call",
+                    "defects",
+                    "push",
+                    {
+                      "detail": [
+                        "template",
+                        [
+                          "quote",
+                          "packages/agent bin target \""
+                        ],
+                        "binRel",
+                        [
+                          "quote",
+                          "\" must exist and start with #!/usr/bin/env bun"
+                        ]
+                      ],
+                      "kind": [
+                        "quote",
+                        "missing-bin-shebang"
+                      ],
+                      "subject": [
+                        "quote",
+                        "packages/agent/package.json"
+                      ]
+                    }
+                  ]
                 ]
               ]
             ]
           ]
         ],
-        ["define", "agentHeadlessPath", ["join", "root", ["quote", "packages/agent/src/headless.ts"]]],
+        [
+          "define",
+          "agentHeadlessPath",
+          [
+            "join",
+            "root",
+            [
+              "quote",
+              "packages/agent/src/headless.ts"
+            ]
+          ]
+        ],
         [
           "if",
-          ["and", ["existsSync", "agentHeadlessPath"], [".call", ["readFileSync", "agentHeadlessPath", ["quote", "utf8"]], "includes", ["quote", "(default: 15)"]]],
-          [".call", "defects", "push", { "detail": ["quote", "packages/agent/src/headless.ts usage erroneously claims --max-budget-usd default: 15 (actually uncapped)"], "kind": ["quote", "stale-agent-usage"], "subject": ["quote", "packages/agent/src/headless.ts"] }]
+          [
+            "and",
+            [
+              "existsSync",
+              "agentHeadlessPath"
+            ],
+            [
+              ".call",
+              [
+                "readFileSync",
+                "agentHeadlessPath",
+                [
+                  "quote",
+                  "utf8"
+                ]
+              ],
+              "includes",
+              [
+                "quote",
+                "(default: 15)"
+              ]
+            ]
+          ],
+          [
+            ".call",
+            "defects",
+            "push",
+            {
+              "detail": [
+                "quote",
+                "packages/agent/src/headless.ts usage erroneously claims --max-budget-usd default: 15 (actually uncapped)"
+              ],
+              "kind": [
+                "quote",
+                "stale-agent-usage"
+              ],
+              "subject": [
+                "quote",
+                "packages/agent/src/headless.ts"
+              ]
+            }
+          ]
         ],
-        ["define", "qReaderPath", ["join", "root", ["quote", "skills/lion-research/scripts/quarantined-reader.mjs"]]],
+        [
+          "define",
+          "qReaderPath",
+          [
+            "join",
+            "root",
+            [
+              "quote",
+              "skills/lion-research/scripts/quarantined-reader.mjs"
+            ]
+          ]
+        ],
         [
           "if",
-          ["and", ["existsSync", "qReaderPath"], [".call", ["readFileSync", "qReaderPath", ["quote", "utf8"]], "startsWith", ["quote", "#!"]]],
-          [".call", "defects", "push", { "detail": ["quote", "Library-only quarantined-reader.mjs should not carry a bogus CLI shebang"], "kind": ["quote", "bogus-library-shebang"], "subject": ["quote", "skills/lion-research/scripts/quarantined-reader.mjs"] }]
+          [
+            "and",
+            [
+              "existsSync",
+              "qReaderPath"
+            ],
+            [
+              ".call",
+              [
+                "readFileSync",
+                "qReaderPath",
+                [
+                  "quote",
+                  "utf8"
+                ]
+              ],
+              "startsWith",
+              [
+                "quote",
+                "#!"
+              ]
+            ]
+          ],
+          [
+            ".call",
+            "defects",
+            "push",
+            {
+              "detail": [
+                "quote",
+                "Library-only quarantined-reader.mjs should not carry a bogus CLI shebang"
+              ],
+              "kind": [
+                "quote",
+                "bogus-library-shebang"
+              ],
+              "subject": [
+                "quote",
+                "skills/lion-research/scripts/quarantined-reader.mjs"
+              ]
+            }
+          ]
         ],
-        ["define", "rootNeeded", [".", [".", "manifest", "rootScripts"], "length"]],
-        ["define", "cliNeeded", [".", [".", "manifest", "cliTopLevelCommands"], "length"]],
-        ["define", "totalNeeded", ["number/add", "rootNeeded", "workspaceScriptsExplicitlyNeeded", "cliNeeded"]],
-        ["define", "totalActual", ["number/add", [".", "rootScriptNames", "length"], "workspaceScriptsActual", [".", "cliSubcommands", "length"]]],
-        ["define", "unjustifiedTotalCount", ["number/add", [".", "unjustifiedRootScripts", "length"], [".", "unjustifiedWorkspaceScripts", "length"], [".", "unjustifiedCliCommands", "length"]]],
-        ["define", "effectiveActual", ["number/add", "totalNeeded", ["number/max", ["computeUnjustifiedExcess", "totalActual", "totalNeeded"], "unjustifiedTotalCount"]]],
-        ["define", "parsimonyPct", ["computeSurfaceParsimonyPct", "totalNeeded", "effectiveActual", [".", "defects", "length"]]],
-        ["define", "clean", ["isSurfaceAuditClean", [".", "unjustifiedRootScripts", "length"], [".", "unjustifiedWorkspaceScripts", "length"], [".", "unjustifiedCliCommands", "length"], [".", "defects", "length"]]],
+        [
+          "define",
+          "rootNeeded",
+          [
+            ".",
+            [
+              ".",
+              "manifest",
+              "rootScripts"
+            ],
+            "length"
+          ]
+        ],
+        [
+          "define",
+          "cliNeeded",
+          [
+            ".",
+            [
+              ".",
+              "manifest",
+              "cliTopLevelCommands"
+            ],
+            "length"
+          ]
+        ],
+        [
+          "define",
+          "totalNeeded",
+          [
+            "number/add",
+            "rootNeeded",
+            "workspaceScriptsExplicitlyNeeded",
+            "cliNeeded"
+          ]
+        ],
+        [
+          "define",
+          "totalActual",
+          [
+            "number/add",
+            [
+              ".",
+              "rootScriptNames",
+              "length"
+            ],
+            "workspaceScriptsActual",
+            [
+              ".",
+              "cliSubcommands",
+              "length"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "unjustifiedTotalCount",
+          [
+            "number/add",
+            [
+              ".",
+              "unjustifiedRootScripts",
+              "length"
+            ],
+            [
+              ".",
+              "unjustifiedWorkspaceScripts",
+              "length"
+            ],
+            [
+              ".",
+              "unjustifiedCliCommands",
+              "length"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "effectiveActual",
+          [
+            "number/add",
+            "totalNeeded",
+            [
+              "number/max",
+              [
+                "computeUnjustifiedExcess",
+                "totalActual",
+                "totalNeeded"
+              ],
+              "unjustifiedTotalCount"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "parsimonyPct",
+          [
+            "computeSurfaceParsimonyPct",
+            "totalNeeded",
+            "effectiveActual",
+            [
+              ".",
+              "defects",
+              "length"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "clean",
+          [
+            "isSurfaceAuditClean",
+            [
+              ".",
+              "unjustifiedRootScripts",
+              "length"
+            ],
+            [
+              ".",
+              "unjustifiedWorkspaceScripts",
+              "length"
+            ],
+            [
+              ".",
+              "unjustifiedCliCommands",
+              "length"
+            ],
+            [
+              ".",
+              "defects",
+              "length"
+            ]
+          ]
+        ],
         [
           "return",
           {
             "clean": "clean",
-            "cliCommandsActual": [".", "cliSubcommands", "length"],
+            "cliCommandsActual": [
+              ".",
+              "cliSubcommands",
+              "length"
+            ],
             "cliCommandsExplicitlyNeeded": "cliNeeded",
-            "defectCount": [".", "defects", "length"],
+            "defectCount": [
+              ".",
+              "defects",
+              "length"
+            ],
             "defects": "defects",
             "parsimonyPct": "parsimonyPct",
-            "problemClassesCount": [".", [".", "manifest", "problemClasses"], "length"],
-            "problemInstancesCount": [".", [".", "manifest", "problemInstances"], "length"],
-            "rootScriptsActual": [".", "rootScriptNames", "length"],
+            "problemClassesCount": [
+              ".",
+              [
+                ".",
+                "manifest",
+                "problemClasses"
+              ],
+              "length"
+            ],
+            "problemInstancesCount": [
+              ".",
+              [
+                ".",
+                "manifest",
+                "problemInstances"
+              ],
+              "length"
+            ],
+            "rootScriptsActual": [
+              ".",
+              "rootScriptNames",
+              "length"
+            ],
             "rootScriptsExplicitlyNeeded": "rootNeeded",
             "totalActualSurface": "totalActual",
             "totalExplicitlyNeededSurface": "totalNeeded",
