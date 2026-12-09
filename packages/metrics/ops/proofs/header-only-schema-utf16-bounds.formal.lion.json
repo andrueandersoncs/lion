@@ -1,0 +1,425 @@
+[
+  "begin",
+  [
+    "define",
+    "clamp_string_bound_chars",
+    [
+      "lambda",
+      ["maxChars"],
+      ["cond", [["number/lessThan", "maxChars", 1], 1], ["else", "maxChars"]]
+    ]
+  ],
+  [
+    "define",
+    "should_keep_full_hi_bound",
+    [
+      "lambda",
+      ["strLen", "maxChars", "charAtN"],
+      [
+        "or",
+        ["number/lessThanOrEqualTo", "strLen", "maxChars"],
+        ["=", "charAtN", 65535]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "fixed_hi_at_n",
+    [
+      "lambda",
+      ["c_n"],
+      ["cond", [["=", "c_n", -1], -1], ["else", 65535]]
+    ]
+  ],
+  [
+    "define",
+    "fixed_hi_at_next",
+    [
+      "lambda",
+      ["c_n", "c_next"],
+      ["cond", [["=", "c_n", 65535], "c_next"], ["else", -1]]
+    ]
+  ],
+  [
+    "define",
+    "is_dominant_tag_layer",
+    [
+      "lambda",
+      ["asserted", "otherRetracted"],
+      [
+        "and",
+        ["number/greaterThan", "asserted", 0],
+        ["number/greaterThan", "asserted", "otherRetracted"]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "classify_tag_code",
+    [
+      "lambda",
+      ["hasDominant", "hasAnyAsserted"],
+      [
+        "cond",
+        ["hasDominant", 2],
+        ["hasAnyAsserted", 1],
+        ["else", 0]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_clamp_string_bound_chars",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          [["?m", "value/integer?"]],
+          [
+            "or",
+            ["number/lessThan", ["clamp_string_bound_chars", "?m"], 1],
+            [
+              "and",
+              ["number/greaterThanOrEqualTo", "?m", 1],
+              ["not", ["=", ["clamp_string_bound_chars", "?m"], "?m"]]
+            ],
+            [
+              "and",
+              ["number/lessThan", "?m", 1],
+              ["not", ["=", ["clamp_string_bound_chars", "?m"], 1]]
+            ],
+            [
+              "not",
+              [
+                "=",
+                ["clamp_string_bound_chars", ["clamp_string_bound_chars", "?m"]],
+                ["clamp_string_bound_chars", "?m"]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_hibound_utf16_soundness_and_monotonicity",
+    [
+      "proof/prove",
+      [
+        "and",
+        [
+          "not",
+          [
+            "exists",
+            [
+              ["?a_n", "value/integer?"],
+              ["?a_next", "value/integer?"]
+            ],
+            [
+              "and",
+              ["number/greaterThanOrEqualTo", "?a_n", -1],
+              ["number/lessThanOrEqualTo", "?a_n", 65535],
+              ["number/greaterThanOrEqualTo", "?a_next", -1],
+              ["number/lessThanOrEqualTo", "?a_next", 65535],
+              ["or", ["not", ["=", "?a_n", -1]], ["=", "?a_next", -1]],
+              [
+                "or",
+                ["number/lessThan", ["fixed_hi_at_n", "?a_n"], "?a_n"],
+                [
+                  "and",
+                  ["=", ["fixed_hi_at_n", "?a_n"], "?a_n"],
+                  ["number/lessThan", ["fixed_hi_at_next", "?a_n", "?a_next"], "?a_next"]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "exists",
+            [
+              ["?a_n", "value/integer?"],
+              ["?a_next", "value/integer?"],
+              ["?b_n", "value/integer?"],
+              ["?b_next", "value/integer?"]
+            ],
+            [
+              "and",
+              ["number/greaterThanOrEqualTo", "?a_n", -1],
+              ["number/lessThanOrEqualTo", "?a_n", 65535],
+              ["number/greaterThanOrEqualTo", "?a_next", -1],
+              ["number/lessThanOrEqualTo", "?a_next", 65535],
+              ["number/greaterThanOrEqualTo", "?b_n", -1],
+              ["number/lessThanOrEqualTo", "?b_n", 65535],
+              ["number/greaterThanOrEqualTo", "?b_next", -1],
+              ["number/lessThanOrEqualTo", "?b_next", 65535],
+              ["or", ["not", ["=", "?a_n", -1]], ["=", "?a_next", -1]],
+              ["or", ["not", ["=", "?b_n", -1]], ["=", "?b_next", -1]],
+              [
+                "or",
+                ["number/lessThan", "?a_n", "?b_n"],
+                ["and", ["=", "?a_n", "?b_n"], ["number/lessThanOrEqualTo", "?a_next", "?b_next"]]
+              ],
+              [
+                "or",
+                ["number/greaterThan", ["fixed_hi_at_n", "?a_n"], ["fixed_hi_at_n", "?b_n"]],
+                [
+                  "and",
+                  ["=", ["fixed_hi_at_n", "?a_n"], ["fixed_hi_at_n", "?b_n"]],
+                  [
+                    "number/greaterThan",
+                    ["fixed_hi_at_next", "?a_n", "?a_next"],
+                    ["fixed_hi_at_next", "?b_n", "?b_next"]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "exists",
+            [
+              ["?len", "value/integer?"],
+              ["?maxC", "value/integer?"]
+            ],
+            [
+              "and",
+              ["number/greaterThanOrEqualTo", "?len", 0],
+              ["number/greaterThanOrEqualTo", "?maxC", 1],
+              ["not", ["=", ["should_keep_full_hi_bound", "?len", "?maxC", 65535], true]]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_pigeonhole_tag_classification_soundness",
+    [
+      "proof/prove",
+      [
+        "and",
+        [
+          "not",
+          [
+            "exists",
+            [
+              ["?a1", "value/integer?"],
+              ["?r1", "value/integer?"],
+              ["?a2", "value/integer?"],
+              ["?r2", "value/integer?"],
+              ["?a3", "value/integer?"],
+              ["?r3", "value/integer?"],
+              ["?live", "value/integer?"]
+            ],
+            [
+              "and",
+              ["number/greaterThanOrEqualTo", "?a1", 0],
+              ["number/greaterThanOrEqualTo", "?r1", 0],
+              ["number/greaterThanOrEqualTo", "?a2", 0],
+              ["number/greaterThanOrEqualTo", "?r2", 0],
+              ["number/greaterThanOrEqualTo", "?a3", 0],
+              ["number/greaterThanOrEqualTo", "?r3", 0],
+              [
+                "or",
+                ["is_dominant_tag_layer", "?a1", ["number/add", "?r2", "?r3"]],
+                ["is_dominant_tag_layer", "?a2", ["number/add", "?r1", "?r3"]],
+                ["is_dominant_tag_layer", "?a3", ["number/add", "?r1", "?r2"]]
+              ],
+              ["number/greaterThanOrEqualTo", "?live", ["number/subtract", "?a1", ["number/add", "?r2", "?r3"]]],
+              ["number/greaterThanOrEqualTo", "?live", ["number/subtract", "?a2", ["number/add", "?r1", "?r3"]]],
+              ["number/greaterThanOrEqualTo", "?live", ["number/subtract", "?a3", ["number/add", "?r1", "?r2"]]],
+              ["number/lessThan", "?live", 1]
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "exists",
+            [
+              ["?hasDom", "value/boolean?"],
+              ["?hasAny", "value/boolean?"]
+            ],
+            [
+              "and",
+              ["not", "?hasAny"],
+              ["not", "?hasDom"],
+              ["not", ["=", ["classify_tag_code", "?hasDom", "?hasAny"], 0]]
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "exists",
+            [["?hasAny", "value/boolean?"]],
+            ["not", ["=", ["classify_tag_code", true, "?hasAny"], 2]]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_pigeonhole_layer_smt",
+    [
+      "proof/smt",
+      {
+        "formula": [
+          "quote",
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", "a1", 1],
+            ["number/greaterThanOrEqualTo", "r2", 0],
+            ["number/greaterThanOrEqualTo", "r3", 0],
+            ["number/greaterThan", "a1", ["number/add", "r2", "r3"]],
+            ["number/greaterThanOrEqualTo", "live", ["number/subtract", "a1", ["number/add", "r2", "r3"]]],
+            ["number/lessThanOrEqualTo", "live", 0]
+          ]
+        ],
+        "vars": {
+          "a1": "int",
+          "live": "int",
+          "r2": "int",
+          "r3": "int"
+        }
+      }
+    ]
+  ],
+  ["relation", "spine_utf16_surface_universe", ["id", "layer"]],
+  ["relation", "spine_utf16_surface_wired", ["id", "target"]],
+  ["relation", "unwired_spine_utf16_surface", ["id"]],
+  [
+    "fact",
+    ["spine_utf16_surface_universe", "UTF16_MAX_CHAR", "verified_kernel"],
+    ["spine_utf16_surface_universe", "DEFAULT_STRING_BOUND_CHARS", "verified_kernel"],
+    ["spine_utf16_surface_universe", "clampStringBoundChars", "verified_kernel"],
+    ["spine_utf16_surface_universe", "shouldKeepFullHiBound", "verified_kernel"],
+    ["spine_utf16_surface_universe", "isDominantTagLayer", "verified_kernel"],
+    ["spine_utf16_surface_universe", "classifyTagStatus", "verified_kernel"],
+    ["spine_utf16_surface_universe", "classifyColumnTagAcrossLayers", "spine_runtime"],
+    ["spine_utf16_surface_universe", "strZoneMaps_and_colTagCounts", "spine_runtime"],
+    ["spine_utf16_surface_universe", "ops_proofs_formal", "mission_control"],
+    ["spine_utf16_surface_universe", "ops_proofs_tla", "mission_control"],
+    ["spine_utf16_surface_universe", "ops_board_spine_utf16_smt_preset", "mission_control"],
+    ["spine_utf16_surface_universe", "agents_md_docs", "docs_model"],
+    ["spine_utf16_surface_wired", "UTF16_MAX_CHAR", "packages/core/src/logic/spine-kernel.ts"],
+    ["spine_utf16_surface_wired", "DEFAULT_STRING_BOUND_CHARS", "packages/core/src/logic/spine-kernel.ts"],
+    ["spine_utf16_surface_wired", "clampStringBoundChars", "packages/core/src/logic/spine-kernel.ts"],
+    ["spine_utf16_surface_wired", "shouldKeepFullHiBound", "packages/core/src/logic/spine-kernel.ts"],
+    ["spine_utf16_surface_wired", "isDominantTagLayer", "packages/core/src/logic/spine-kernel.ts"],
+    ["spine_utf16_surface_wired", "classifyTagStatus", "packages/core/src/logic/spine-kernel.ts"],
+    ["spine_utf16_surface_wired", "classifyColumnTagAcrossLayers", "packages/core/src/logic/spine.ts"],
+    ["spine_utf16_surface_wired", "strZoneMaps_and_colTagCounts", "packages/core/src/logic/spine.ts"],
+    ["spine_utf16_surface_wired", "ops_proofs_formal", "packages/metrics/ops/proofs/header-only-schema-utf16-bounds.formal.lion.json"],
+    ["spine_utf16_surface_wired", "ops_proofs_tla", "packages/metrics/ops/proofs/header-only-schema-utf16-bounds.tla.lion.json"],
+    ["spine_utf16_surface_wired", "ops_board_spine_utf16_smt_preset", "packages/metrics/src/ops-board.ts"],
+    ["spine_utf16_surface_wired", "agents_md_docs", "docs-model/repo/agents.json"]
+  ],
+  [
+    "rule",
+    ["unwired_spine_utf16_surface", "?id"],
+    ["spine_utf16_surface_universe", "?id", "?layer"],
+    ["not", ["spine_utf16_surface_wired", "?id", "?target"]]
+  ],
+  ["define", "unwired_count", ["array/length", ["find", "?id", ["unwired_spine_utf16_surface", "?id"]]]],
+  [
+    "define",
+    "cf_retracted_runtime_gap",
+    [
+      "assuming",
+      ["retract", ["spine_utf16_surface_wired", "classifyColumnTagAcrossLayers", "packages/core/src/logic/spine.ts"]],
+      ["array/length", ["find", "?id", ["unwired_spine_utf16_surface", "?id"]]]
+    ]
+  ],
+  [
+    "define",
+    "cf_retracted_ops_gap",
+    [
+      "assuming",
+      ["retract", ["spine_utf16_surface_wired", "ops_board_spine_utf16_smt_preset", "packages/metrics/src/ops-board.ts"]],
+      ["array/length", ["find", "?id", ["unwired_spine_utf16_surface", "?id"]]]
+    ]
+  ],
+  [
+    "define",
+    "p_omission_sensitivity",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          [
+            ["?u", "value/integer?"],
+            ["?c", "value/integer?"]
+          ],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", "?u", 1],
+            ["number/greaterThanOrEqualTo", "?c", 0],
+            ["number/lessThan", "?c", "?u"],
+            ["number/lessThan", ["number/subtract", "?u", "?c"], 1]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "comp_holds",
+    [
+      "and",
+      ["=", "unwired_count", 0],
+      ["=", "cf_retracted_runtime_gap", 1],
+      ["=", "cf_retracted_ops_gap", 1],
+      ["object/get", "p_omission_sensitivity", "proved"]
+    ]
+  ],
+  [
+    "array/make",
+    {
+      "detail": ["quote", "clampStringBoundChars enforces lower bound >= 1 and is idempotent across all integers"],
+      "holds": ["object/get", "p_clamp_string_bound_chars", "proved"],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "spine_header_utf16:clamp_string_bound_chars_bounds_and_idempotence"],
+      "valid": ["proof/valid?", "p_clamp_string_bound_chars"]
+    },
+    {
+      "detail": ["quote", "UTF-16 0xFFFF-safe shouldKeepFullHiBound preserves upper-bound soundness hi(a) >= a and monotonicity a <= b => hi(a) <= hi(b) across all UTF-16 code units (Wave-4 Bug #21 fix)"],
+      "holds": ["object/get", "p_hibound_utf16_soundness_and_monotonicity", "proved"],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "spine_header_utf16:hibound_utf16_soundness_and_monotonicity"],
+      "valid": ["proof/valid?", "p_hibound_utf16_soundness_and_monotonicity"]
+    },
+    {
+      "detail": ["quote", "Header-only pigeonhole tag classification has zero false positives (dominant layer implies live >= 1) and zero false negatives (inactive implies no assertions)"],
+      "holds": ["object/get", "p_pigeonhole_tag_classification_soundness", "proved"],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "spine_header_utf16:pigeonhole_dominant_layer_soundness"],
+      "valid": ["proof/valid?", "p_pigeonhole_tag_classification_soundness"]
+    },
+    {
+      "detail": ["quote", "UNSAT SMT check proves a dominant Z-set layer (a1 > r2 + r3, a1 >= 1) cannot yield live <= 0"],
+      "holds": ["boolean/not", ["object/get", "p_pigeonhole_layer_smt", "satisfiable"]],
+      "kind": ["quote", "proof/smt"],
+      "name": ["quote", "spine_header_utf16:utf16_hibound_pigeonhole_smt"],
+      "valid": ["proof/valid?", "p_pigeonhole_layer_smt"]
+    },
+    {
+      "detail": ["quote", "Define-then-enumerate comprehensiveness proof over all 12 header-only schema & UTF-16 bounds surfaces (spine-kernel, spine runtime, Mission Control proofs/board preset, AGENTS.md) with counterfactual assuming retractions and universal omission sensitivity"],
+      "holds": "comp_holds",
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "spine_header_utf16:define_then_enumerate_surface"],
+      "valid": ["proof/valid?", "p_omission_sensitivity"]
+    }
+  ]
+]

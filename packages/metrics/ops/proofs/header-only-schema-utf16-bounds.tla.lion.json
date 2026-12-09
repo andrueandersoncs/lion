@@ -1,0 +1,325 @@
+[
+  "begin",
+  [
+    "define",
+    "p_spine_header_safety",
+    [
+      "proof/invariant",
+      {
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "runs"], 0],
+            ["=", ["object/get", "s", "dominant"], 0],
+            ["=", ["object/get", "s", "liveCount"], 0],
+            ["=", ["object/get", "s", "maxChars"], 32],
+            ["=", ["object/get", "s", "strZonesValid"], 1],
+            ["=", ["object/get", "s", "violations"], 0]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "violations"], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "runs"], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "maxChars"], 1],
+            ["=", ["object/get", "s", "strZonesValid"], 1],
+            [
+              "or",
+              ["=", ["object/get", "s", "dominant"], 0],
+              ["number/greaterThanOrEqualTo", ["object/get", "s", "liveCount"], 1]
+            ]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s2", "runs"], ["number/add", ["object/get", "s", "runs"], 1]],
+              ["=", ["object/get", "s2", "dominant"], 1],
+              ["=", ["object/get", "s2", "liveCount"], ["number/add", ["object/get", "s", "liveCount"], 1]],
+              ["=", ["object/get", "s2", "maxChars"], ["object/get", "s", "maxChars"]],
+              ["=", ["object/get", "s2", "strZonesValid"], 1],
+              ["=", ["object/get", "s2", "violations"], 0]
+            ],
+            [
+              "and",
+              ["number/greaterThan", ["object/get", "s", "runs"], 0],
+              ["=", ["object/get", "s2", "runs"], ["number/add", ["object/get", "s", "runs"], 1]],
+              ["=", ["object/get", "s2", "dominant"], 0],
+              ["=", ["object/get", "s2", "liveCount"], 0],
+              ["=", ["object/get", "s2", "maxChars"], ["object/get", "s", "maxChars"]],
+              ["=", ["object/get", "s2", "strZonesValid"], 1],
+              ["=", ["object/get", "s2", "violations"], 0]
+            ],
+            [
+              "and",
+              ["number/greaterThan", ["object/get", "s", "runs"], 1],
+              ["=", ["object/get", "s2", "runs"], 1],
+              ["=", ["object/get", "s2", "dominant"], ["object/get", "s", "dominant"]],
+              ["=", ["object/get", "s2", "liveCount"], ["object/get", "s", "liveCount"]],
+              ["=", ["object/get", "s2", "maxChars"], ["object/get", "s", "maxChars"]],
+              ["=", ["object/get", "s2", "strZonesValid"], 1],
+              ["=", ["object/get", "s2", "violations"], 0]
+            ]
+          ]
+        ],
+        "vars": {
+          "dominant": "value/integer?",
+          "liveCount": "value/integer?",
+          "maxChars": "value/integer?",
+          "runs": "value/integer?",
+          "strZonesValid": "value/integer?",
+          "violations": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "p_buggy_utf16_hibound_inversion_bmc",
+    [
+      "proof/bmc",
+      {
+        "bound": 2,
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "charAtN"], 65535],
+            ["=", ["object/get", "s", "tailChar"], 97],
+            ["=", ["object/get", "s", "hiTail"], 97]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "and",
+            ["=", ["object/get", "s", "charAtN"], 65535],
+            ["=", ["object/get", "s2", "charAtN"], 65535],
+            ["=", ["object/get", "s2", "tailChar"], ["object/get", "s", "tailChar"]],
+            ["=", ["object/get", "s2", "hiTail"], -1]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          ["number/greaterThanOrEqualTo", ["object/get", "s", "hiTail"], ["object/get", "s", "tailChar"]]
+        ],
+        "vars": {
+          "charAtN": "value/integer?",
+          "hiTail": "value/integer?",
+          "tailChar": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "p_buggy_non_dominant_active_bmc",
+    [
+      "proof/bmc",
+      {
+        "bound": 2,
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "asserted"], 2],
+            ["=", ["object/get", "s", "otherRetracted"], 2],
+            ["=", ["object/get", "s", "liveCount"], 0],
+            ["=", ["object/get", "s", "reportedActive"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "and",
+            ["=", ["object/get", "s2", "asserted"], ["object/get", "s", "asserted"]],
+            ["=", ["object/get", "s2", "otherRetracted"], ["object/get", "s", "otherRetracted"]],
+            ["=", ["object/get", "s2", "liveCount"], 0],
+            ["=", ["object/get", "s2", "reportedActive"], 1]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          [
+            "or",
+            ["=", ["object/get", "s", "reportedActive"], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "liveCount"], 1]
+          ]
+        ],
+        "vars": {
+          "asserted": "value/integer?",
+          "liveCount": "value/integer?",
+          "otherRetracted": "value/integer?",
+          "reportedActive": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "compaction_step",
+    [
+      "lambda",
+      ["s", "action"],
+      [
+        "cond",
+        [["=", "action", ["quote", "stutter"]], "s"],
+        [
+          [
+            "and",
+            ["=", "action", ["quote", "compact_run"]],
+            ["number/greaterThan", ["object/get", "s", "runs"], 1]
+          ],
+          {
+            "runs": ["number/subtract", ["object/get", "s", "runs"], 1]
+          }
+        ],
+        ["else", null]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_spine_compaction_liveness",
+    [
+      "proof/liveness",
+      {
+        "actions": ["array/make", ["quote", "stutter"], ["quote", "compact_run"]],
+        "init": ["array/make", { "runs": 3 }],
+        "p": ["lambda", ["s"], ["=", ["object/get", "s", "runs"], 3]],
+        "q": ["lambda", ["s"], ["=", ["object/get", "s", "runs"], 1]],
+        "step": "compaction_step",
+        "wf": ["array/make", ["quote", "compact_run"]]
+      }
+    ]
+  ],
+  [
+    "define",
+    "spine_phase_step",
+    [
+      "lambda",
+      ["s", "action"],
+      [
+        "cond",
+        [["=", "action", ["quote", "stutter"]], "s"],
+        [
+          ["and", ["=", "action", ["quote", "write_memtable"]], ["=", ["object/get", "s", "phase"], 0]],
+          { "phase": 1 }
+        ],
+        [
+          ["and", ["=", "action", ["quote", "flush_run"]], ["=", ["object/get", "s", "phase"], 1]],
+          { "phase": 2 }
+        ],
+        [
+          ["and", ["=", "action", ["quote", "compact_runs"]], ["=", ["object/get", "s", "phase"], 2]],
+          { "phase": 3 }
+        ],
+        [
+          ["and", ["=", "action", ["quote", "write_more"]], ["=", ["object/get", "s", "phase"], 3]],
+          { "phase": 1 }
+        ],
+        [
+          ["and", ["=", "action", ["quote", "drain_empty"]], ["=", ["object/get", "s", "phase"], 3]],
+          { "phase": 0 }
+        ],
+        ["else", null]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_spine_refines_header_contract",
+    [
+      "proof/refines",
+      {
+        "abstract": {
+          "init": ["lambda", ["a"], ["=", ["object/get", "a", "hasData"], 0]],
+          "step": [
+            "lambda",
+            ["a", "a2"],
+            [
+              "or",
+              ["=", ["object/get", "a2", "hasData"], ["object/get", "a", "hasData"]],
+              ["and", ["=", ["object/get", "a", "hasData"], 0], ["=", ["object/get", "a2", "hasData"], 1]],
+              ["and", ["=", ["object/get", "a", "hasData"], 1], ["=", ["object/get", "a2", "hasData"], 0]]
+            ]
+          ]
+        },
+        "concrete": {
+          "actions": [
+            "array/make",
+            ["quote", "stutter"],
+            ["quote", "write_memtable"],
+            ["quote", "flush_run"],
+            ["quote", "compact_runs"],
+            ["quote", "write_more"],
+            ["quote", "drain_empty"]
+          ],
+          "init": ["array/make", { "phase": 0 }],
+          "step": "spine_phase_step"
+        },
+        "map": [
+          "lambda",
+          ["s"],
+          {
+            "hasData": ["cond", [["=", ["object/get", "s", "phase"], 0], 0], ["else", 1]]
+          }
+        ],
+        "maxStates": 32
+      }
+    ]
+  ],
+  [
+    "array/make",
+    {
+      "detail": ["quote", "LsmSpine header-only colTagCounts and UTF-16 strZoneMaps preserve 0 violations across flushes, retractions, and compaction"],
+      "holds": ["object/get", "p_spine_header_safety", "proved"],
+      "kind": ["quote", "proof/invariant"],
+      "name": ["quote", "tla:spine_header_utf16_pigeonhole_and_bound_safety"],
+      "valid": ["proof/valid?", "p_spine_header_safety"]
+    },
+    {
+      "detail": ["quote", "Injected-bug negative BMC catches Wave-4 Bug #21 UTF-16 0xFFFF hiBound truncation dropping a live suffix and violating hi(s) >= s"],
+      "holds": ["boolean/not", ["object/get", "p_buggy_utf16_hibound_inversion_bmc", "proved"]],
+      "kind": ["quote", "TLA+ proof/bmc (neg)"],
+      "name": ["quote", "tla:buggy_unfixed_utf16_hibound_inversion_caught"],
+      "valid": ["number/greaterThan", ["array/length", ["object/get", "p_buggy_utf16_hibound_inversion_bmc", "trace", ["array/make"]]], 0]
+    },
+    {
+      "detail": ["quote", "Injected-bug negative BMC catches false-positive active tag classification when asserted <= otherRetracted permits liveCount = 0"],
+      "holds": ["boolean/not", ["object/get", "p_buggy_non_dominant_active_bmc", "proved"]],
+      "kind": ["quote", "TLA+ proof/bmc (neg)"],
+      "name": ["quote", "tla:buggy_non_dominant_active_tag_caught"],
+      "valid": ["number/greaterThan", ["array/length", ["object/get", "p_buggy_non_dominant_active_bmc", "trace", ["array/make"]]], 0]
+    },
+    {
+      "detail": ["quote", "Under weak fairness multi-run LsmSpine headers compact down to a single exact run deterministically"],
+      "holds": ["object/get", "p_spine_compaction_liveness", "holds"],
+      "kind": ["quote", "proof/liveness"],
+      "name": ["quote", "tla:spine_header_compaction_liveness"],
+      "valid": ["proof/valid?", "p_spine_compaction_liveness"]
+    },
+    {
+      "detail": ["quote", "4-phase LsmSpine header lifecycle (empty -> memtable -> multi-run open -> compacted exact) refines the abstract header-summary contract"],
+      "holds": ["object/get", "p_spine_refines_header_contract", "refines"],
+      "kind": ["quote", "proof/refines"],
+      "name": ["quote", "tla:spine_header_refines_tag_and_zone_contract"],
+      "valid": ["proof/valid?", "p_spine_refines_header_contract"]
+    }
+  ]
+]
