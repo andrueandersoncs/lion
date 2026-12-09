@@ -2,61 +2,315 @@
   "module": "metrics-extract-bootstrap-kernel",
   "target": "packages/metrics/src/extract-bootstrap-kernel.ts",
   "tier": "verified-kernel",
-  "description": "Verified decision kernel governing Stage-1 compiler self-refresh during extract --bootstrap and 3-stage fixed-point pass criteria.",
+  "description": "Verified decision kernel governing Stage-1 compiler self-refresh during extract --bootstrap, 3-stage fixed-point pass criteria, and content-addressed per-spec verification cache with Salsa-style early-cutoff backdating.",
   "functions": [
     {
       "name": "needsBootstrapCompilerRefresh",
       "doc": "Returns true iff on-disk lion-compiler.ts differs from verified Stage-0 output and --check (read-only mode) was not requested.",
       "params": [
-        ["onDiskMatchesVerifiedStage0", "boolean"],
-        ["checkOnly", "boolean"]
+        [
+          "onDiskMatchesVerifiedStage0",
+          "boolean"
+        ],
+        [
+          "checkOnly",
+          "boolean"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "and",
-        ["not", "onDiskMatchesVerifiedStage0"],
-        ["not", "checkOnly"]
+        [
+          "not",
+          "onDiskMatchesVerifiedStage0"
+        ],
+        [
+          "not",
+          "checkOnly"
+        ]
       ]
     },
     {
       "name": "bootstrapPassed",
       "doc": "Returns true iff Stage 1 === Stage 2, every spec matches Stage 0, and at least one spec was verified.",
       "params": [
-        ["selfFixedPoint", "boolean"],
-        ["allSpecsMatchStage0", "boolean"],
-        ["specCount", "number"]
+        [
+          "selfFixedPoint",
+          "boolean"
+        ],
+        [
+          "allSpecsMatchStage0",
+          "boolean"
+        ],
+        [
+          "specCount",
+          "number"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "and",
         "selfFixedPoint",
         "allSpecsMatchStage0",
-        ["number/greaterThan", "specCount", 0]
+        [
+          "number/greaterThan",
+          "specCount",
+          0
+        ]
       ]
     },
     {
       "name": "isBootstrapTargetPath",
       "doc": "Returns true iff a spec target lives under @lionlang/core or @lionlang/metrics and is therefore imported during Stage-1 extraction.",
-      "params": [["targetPath", "string"]],
+      "params": [
+        [
+          "targetPath",
+          "string"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "or",
-        ["string/startsWith", "targetPath", ["quote", "packages/core/"]],
-        ["string/startsWith", "targetPath", ["quote", "packages/metrics/"]]
+        [
+          "string/startsWith",
+          "targetPath",
+          [
+            "quote",
+            "packages/core/"
+          ]
+        ],
+        [
+          "string/startsWith",
+          "targetPath",
+          [
+            "quote",
+            "packages/metrics/"
+          ]
+        ]
       ]
     },
     {
       "name": "canAttemptStage0Recovery",
       "doc": "Returns true iff extract.ts may write Stage-0 bootstrap recovery outputs on an ESM import error (never under read-only --check and at most once per invocation).",
       "params": [
-        ["checkOnly", "boolean"],
-        ["alreadyRecovered", "boolean"]
+        [
+          "checkOnly",
+          "boolean"
+        ],
+        [
+          "alreadyRecovered",
+          "boolean"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "and",
-        ["not", "checkOnly"],
-        ["not", "alreadyRecovered"]
+        [
+          "not",
+          "checkOnly"
+        ],
+        [
+          "not",
+          "alreadyRecovered"
+        ]
+      ]
+    },
+    {
+      "name": "shouldBypassExtractVerifyCache",
+      "doc": "Returns true iff the per-spec verification cache must be bypassed unconditionally (--no-cache, --bootstrap, or LION_EXTRACT_NO_CACHE=1).",
+      "params": [
+        [
+          "noCache",
+          "boolean"
+        ],
+        [
+          "isBootstrap",
+          "boolean"
+        ],
+        [
+          "envNoCache",
+          "boolean"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "or",
+        "noCache",
+        "isBootstrap",
+        "envNoCache"
+      ]
+    },
+    {
+      "name": "classifyExtractVerifyCacheLookup",
+      "doc": "Classifies a per-spec verification cache lookup into bypass, exact hit, emitter-only early-cutoff candidate, or miss. Never returns hit or early_cutoff_candidate when bypassed, invalid, or when AST, transitive deps, or verifier/prover digest changed.",
+      "params": [
+        [
+          "bypass",
+          "boolean"
+        ],
+        [
+          "entryValid",
+          "boolean"
+        ],
+        [
+          "astSame",
+          "boolean"
+        ],
+        [
+          "depsSame",
+          "boolean"
+        ],
+        [
+          "verifierSame",
+          "boolean"
+        ],
+        [
+          "compilerSame",
+          "boolean"
+        ],
+        [
+          "isCompilerSelfSpec",
+          "boolean"
+        ]
+      ],
+      "returns": "\"bypass\" | \"early_cutoff_candidate\" | \"hit\" | \"miss\"",
+      "body": [
+        "cond",
+        [
+          "bypass",
+          [
+            "quote",
+            "bypass"
+          ]
+        ],
+        [
+          [
+            "and",
+            "entryValid",
+            "astSame",
+            "depsSame",
+            "verifierSame",
+            "compilerSame"
+          ],
+          [
+            "quote",
+            "hit"
+          ]
+        ],
+        [
+          [
+            "and",
+            "entryValid",
+            "astSame",
+            "depsSame",
+            "verifierSame",
+            [
+              "not",
+              "compilerSame"
+            ],
+            [
+              "not",
+              "isCompilerSelfSpec"
+            ]
+          ],
+          [
+            "quote",
+            "early_cutoff_candidate"
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            "miss"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "canSkipVerificationViaEarlyCutoff",
+      "doc": "Returns true iff Lion theorem verification may be skipped via exact cache hit or Salsa early-cutoff backdating (requires identical emitted output and Stage-0 parity for early-cutoff candidates).",
+      "params": [
+        [
+          "lookupKind",
+          "string"
+        ],
+        [
+          "emittedSame",
+          "boolean"
+        ],
+        [
+          "stage0ParityOk",
+          "boolean"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "or",
+        [
+          "=",
+          "lookupKind",
+          [
+            "quote",
+            "hit"
+          ]
+        ],
+        [
+          "and",
+          [
+            "=",
+            "lookupKind",
+            [
+              "quote",
+              "early_cutoff_candidate"
+            ]
+          ],
+          "emittedSame",
+          "stage0ParityOk"
+        ]
+      ]
+    },
+    {
+      "name": "resolveBackdatedChangedRevision",
+      "doc": "Computes Salsa-style backdated changedRevision: preserves a positive prior changedRevision iff a valid prior entry exists and emitted output hash is unchanged; otherwise advances to currentRevision.",
+      "params": [
+        [
+          "prevChangedRevision",
+          "number"
+        ],
+        [
+          "currentRevision",
+          "number"
+        ],
+        [
+          "hasPrevEntry",
+          "boolean"
+        ],
+        [
+          "emittedSame",
+          "boolean"
+        ]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [
+          [
+            "and",
+            "hasPrevEntry",
+            "emittedSame",
+            [
+              "number/greaterThan",
+              "prevChangedRevision",
+              0
+            ]
+          ],
+          "prevChangedRevision"
+        ],
+        [
+          "else",
+          "currentRevision"
+        ]
       ]
     }
   ],
@@ -67,11 +321,31 @@
         "not",
         [
           "exists",
-          ["?matches"],
+          [
+            "?matches"
+          ],
           [
             "and",
-            ["in", "?matches", ["quote", [true, false]]],
-            ["=", ["needsBootstrapCompilerRefresh", "?matches", true], true]
+            [
+              "in",
+              "?matches",
+              [
+                "quote",
+                [
+                  true,
+                  false
+                ]
+              ]
+            ],
+            [
+              "=",
+              [
+                "needsBootstrapCompilerRefresh",
+                "?matches",
+                true
+              ],
+              true
+            ]
           ]
         ]
       ]
@@ -80,28 +354,120 @@
       "name": "write mode refreshes lion-compiler.ts iff on-disk content differs from verified Stage-0 output",
       "goal": [
         "and",
-        ["=", ["needsBootstrapCompilerRefresh", false, false], true],
-        ["=", ["needsBootstrapCompilerRefresh", true, false], false]
+        [
+          "=",
+          [
+            "needsBootstrapCompilerRefresh",
+            false,
+            false
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "needsBootstrapCompilerRefresh",
+            true,
+            false
+          ],
+          false
+        ]
       ]
     },
     {
       "name": "bootstrapPassed requires selfFixedPoint, allSpecsMatchStage0, and positive specCount",
       "goal": [
         "and",
-        ["=", ["bootstrapPassed", true, true, 1], true],
-        ["=", ["bootstrapPassed", true, true, 0], false],
-        ["=", ["bootstrapPassed", false, true, 10], false],
-        ["=", ["bootstrapPassed", true, false, 10], false]
+        [
+          "=",
+          [
+            "bootstrapPassed",
+            true,
+            true,
+            1
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "bootstrapPassed",
+            true,
+            true,
+            0
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "bootstrapPassed",
+            false,
+            true,
+            10
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "bootstrapPassed",
+            true,
+            false,
+            10
+          ],
+          false
+        ]
       ]
     },
     {
       "name": "isBootstrapTargetPath includes @lionlang/core and @lionlang/metrics targets and excludes outer packages",
       "goal": [
         "and",
-        ["=", ["isBootstrapTargetPath", ["quote", "packages/core/src/logic/terms.ts"]], true],
-        ["=", ["isBootstrapTargetPath", ["quote", "packages/metrics/src/lion-compiler.ts"]], true],
-        ["=", ["isBootstrapTargetPath", ["quote", "packages/ui/src/circuit-scene.ts"]], false],
-        ["=", ["isBootstrapTargetPath", ["quote", "packages/cli/src/ossie.ts"]], false]
+        [
+          "=",
+          [
+            "isBootstrapTargetPath",
+            [
+              "quote",
+              "packages/core/src/logic/terms.ts"
+            ]
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isBootstrapTargetPath",
+            [
+              "quote",
+              "packages/metrics/src/lion-compiler.ts"
+            ]
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isBootstrapTargetPath",
+            [
+              "quote",
+              "packages/ui/src/circuit-scene.ts"
+            ]
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "isBootstrapTargetPath",
+            [
+              "quote",
+              "packages/cli/src/ossie.ts"
+            ]
+          ],
+          false
+        ]
       ]
     },
     {
@@ -110,13 +476,490 @@
         "not",
         [
           "exists",
-          ["?check", "?recovered"],
+          [
+            "?check",
+            "?recovered"
+          ],
           [
             "and",
-            ["in", "?check", ["quote", [true, false]]],
-            ["in", "?recovered", ["quote", [true, false]]],
-            ["or", ["=", "?check", true], ["=", "?recovered", true]],
-            ["=", ["canAttemptStage0Recovery", "?check", "?recovered"], true]
+            [
+              "in",
+              "?check",
+              [
+                "quote",
+                [
+                  true,
+                  false
+                ]
+              ]
+            ],
+            [
+              "in",
+              "?recovered",
+              [
+                "quote",
+                [
+                  true,
+                  false
+                ]
+              ]
+            ],
+            [
+              "or",
+              [
+                "=",
+                "?check",
+                true
+              ],
+              [
+                "=",
+                "?recovered",
+                true
+              ]
+            ],
+            [
+              "=",
+              [
+                "canAttemptStage0Recovery",
+                "?check",
+                "?recovered"
+              ],
+              true
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldBypassExtractVerifyCache bypasses iff noCache, isBootstrap, or envNoCache holds",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            "?noCache",
+            "?isBootstrap",
+            "?envNoCache"
+          ],
+          [
+            "and",
+            [
+              "schema/fits?",
+              "?noCache",
+              "value/boolean?"
+            ],
+            [
+              "schema/fits?",
+              "?isBootstrap",
+              "value/boolean?"
+            ],
+            [
+              "schema/fits?",
+              "?envNoCache",
+              "value/boolean?"
+            ],
+            [
+              "!=",
+              [
+                "shouldBypassExtractVerifyCache",
+                "?noCache",
+                "?isBootstrap",
+                "?envNoCache"
+              ],
+              [
+                "or",
+                "?noCache",
+                "?isBootstrap",
+                "?envNoCache"
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "classifyExtractVerifyCacheLookup never returns hit or early_cutoff_candidate on bypass, invalid entry, or AST/deps/verifier mismatch",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            "?bypass",
+            "?valid",
+            "?ast",
+            "?deps",
+            "?verifier",
+            "?compiler",
+            "?selfSpec",
+            "?kind"
+          ],
+          [
+            "and",
+            [
+              "schema/fits?",
+              "?bypass",
+              "value/boolean?"
+            ],
+            [
+              "schema/fits?",
+              "?valid",
+              "value/boolean?"
+            ],
+            [
+              "schema/fits?",
+              "?ast",
+              "value/boolean?"
+            ],
+            [
+              "schema/fits?",
+              "?deps",
+              "value/boolean?"
+            ],
+            [
+              "schema/fits?",
+              "?verifier",
+              "value/boolean?"
+            ],
+            [
+              "schema/fits?",
+              "?compiler",
+              "value/boolean?"
+            ],
+            [
+              "schema/fits?",
+              "?selfSpec",
+              "value/boolean?"
+            ],
+            [
+              "=",
+              "?kind",
+              [
+                "classifyExtractVerifyCacheLookup",
+                "?bypass",
+                "?valid",
+                "?ast",
+                "?deps",
+                "?verifier",
+                "?compiler",
+                "?selfSpec"
+              ]
+            ],
+            [
+              "or",
+              [
+                "and",
+                "?bypass",
+                [
+                  "!=",
+                  "?kind",
+                  [
+                    "quote",
+                    "bypass"
+                  ]
+                ]
+              ],
+              [
+                "and",
+                [
+                  "or",
+                  [
+                    "not",
+                    "?valid"
+                  ],
+                  [
+                    "not",
+                    "?ast"
+                  ],
+                  [
+                    "not",
+                    "?deps"
+                  ],
+                  [
+                    "not",
+                    "?verifier"
+                  ]
+                ],
+                [
+                  "or",
+                  [
+                    "=",
+                    "?kind",
+                    [
+                      "quote",
+                      "hit"
+                    ]
+                  ],
+                  [
+                    "=",
+                    "?kind",
+                    [
+                      "quote",
+                      "early_cutoff_candidate"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "and",
+                "?selfSpec",
+                [
+                  "not",
+                  "?compiler"
+                ],
+                [
+                  "=",
+                  "?kind",
+                  [
+                    "quote",
+                    "early_cutoff_candidate"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "early-cutoff verification skip preserves soundness across all lookup and emission states",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            "?bypass",
+            "?valid",
+            "?ast",
+            "?deps",
+            "?verifier",
+            "?compiler",
+            "?selfSpec",
+            "?emittedSame",
+            "?parityOk",
+            "?skip"
+          ],
+          [
+            "and",
+            [
+              "schema/fits?",
+              "?bypass",
+              "value/boolean?"
+            ],
+            [
+              "schema/fits?",
+              "?valid",
+              "value/boolean?"
+            ],
+            [
+              "schema/fits?",
+              "?ast",
+              "value/boolean?"
+            ],
+            [
+              "schema/fits?",
+              "?deps",
+              "value/boolean?"
+            ],
+            [
+              "schema/fits?",
+              "?verifier",
+              "value/boolean?"
+            ],
+            [
+              "schema/fits?",
+              "?compiler",
+              "value/boolean?"
+            ],
+            [
+              "schema/fits?",
+              "?selfSpec",
+              "value/boolean?"
+            ],
+            [
+              "schema/fits?",
+              "?emittedSame",
+              "value/boolean?"
+            ],
+            [
+              "schema/fits?",
+              "?parityOk",
+              "value/boolean?"
+            ],
+            [
+              "schema/fits?",
+              "?skip",
+              "value/boolean?"
+            ],
+            [
+              "=",
+              "?skip",
+              [
+                "canSkipVerificationViaEarlyCutoff",
+                [
+                  "classifyExtractVerifyCacheLookup",
+                  "?bypass",
+                  "?valid",
+                  "?ast",
+                  "?deps",
+                  "?verifier",
+                  "?compiler",
+                  "?selfSpec"
+                ],
+                "?emittedSame",
+                "?parityOk"
+              ]
+            ],
+            [
+              "=",
+              "?skip",
+              true
+            ],
+            [
+              "or",
+              "?bypass",
+              [
+                "not",
+                "?valid"
+              ],
+              [
+                "not",
+                "?ast"
+              ],
+              [
+                "not",
+                "?deps"
+              ],
+              [
+                "not",
+                "?verifier"
+              ],
+              [
+                "and",
+                [
+                  "not",
+                  "?compiler"
+                ],
+                [
+                  "or",
+                  [
+                    "not",
+                    "?emittedSame"
+                  ],
+                  [
+                    "not",
+                    "?parityOk"
+                  ],
+                  "?selfSpec"
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "resolveBackdatedChangedRevision preserves positive prior revision on unchanged output and advances otherwise while staying bounded",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            "?prev",
+            "?cur",
+            "?hasPrev",
+            "?same",
+            "?res"
+          ],
+          [
+            "and",
+            [
+              "schema/fits?",
+              "?prev",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?cur",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?hasPrev",
+              "value/boolean?"
+            ],
+            [
+              "schema/fits?",
+              "?same",
+              "value/boolean?"
+            ],
+            [
+              "schema/fits?",
+              "?res",
+              "value/integer?"
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "?prev",
+              1
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "?cur",
+              "?prev"
+            ],
+            [
+              "=",
+              "?res",
+              [
+                "resolveBackdatedChangedRevision",
+                "?prev",
+                "?cur",
+                "?hasPrev",
+                "?same"
+              ]
+            ],
+            [
+              "or",
+              [
+                "number/lessThan",
+                "?res",
+                1
+              ],
+              [
+                "number/greaterThan",
+                "?res",
+                "?cur"
+              ],
+              [
+                "and",
+                "?hasPrev",
+                "?same",
+                [
+                  "!=",
+                  "?res",
+                  "?prev"
+                ]
+              ],
+              [
+                "and",
+                [
+                  "or",
+                  [
+                    "not",
+                    "?hasPrev"
+                  ],
+                  [
+                    "not",
+                    "?same"
+                  ]
+                ],
+                [
+                  "!=",
+                  "?res",
+                  "?cur"
+                ]
+              ]
+            ]
           ]
         ]
       ]

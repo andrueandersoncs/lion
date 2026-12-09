@@ -4,6 +4,7 @@
 //   bun run extract --check           verify all specs/*.lion.json and fail if any generated .ts drifted
 //   bun run extract --changed         verify and extract only specs affected by working-tree changes
 //   bun run extract --changed --check check only specs affected by working-tree changes
+//   bun run extract --no-cache        bypass .cache/extract-verify per-spec verification cache
 //   bun run extract --spec <path>     verify and extract specific spec file(s) (repeatable)
 //   bun run extract --stage0          emit extractor specs via Stage-0 only (zero generated imports)
 //   bun run extract --bootstrap       prove Stage-1 === Stage-2 self-hosting compiler fixed point
@@ -391,7 +392,14 @@ const reportExtractionResults = (
   results: readonly ExtractionResult[],
   drift: readonly string[],
   checkOnly: boolean,
-  ok: boolean
+  ok: boolean,
+  cacheStats?: {
+    readonly backdated: number;
+    readonly bypassed: boolean;
+    readonly exactHits: number;
+    readonly misses: number;
+    readonly total: number;
+  }
 ): void => {
   let totalTheorems = 0;
   for (const res of results) {
@@ -404,8 +412,14 @@ const reportExtractionResults = (
     );
   }
   if (ok) {
+    const cacheSuffix =
+      cacheStats !== undefined &&
+      !cacheStats.bypassed &&
+      (cacheStats.exactHits > 0 || cacheStats.backdated > 0)
+        ? ` [cache: ${cacheStats.exactHits} hit, ${cacheStats.backdated} backdated, ${cacheStats.misses} verified]`
+        : "";
     console.log(
-      `Lion verified extraction ${checkOnly ? "CHECK PASSED" : "SUCCEEDED"} (${results.length} specs, ${totalTheorems} kernel-checked theorems)`
+      `Lion verified extraction ${checkOnly ? "CHECK PASSED" : "SUCCEEDED"} (${results.length} specs, ${totalTheorems} kernel-checked theorems)${cacheSuffix}`
     );
   } else {
     process.exitCode = 1;
@@ -798,6 +812,7 @@ const main = Effect.gen(function* () {
   const bootstrap = argv.includes("--bootstrap");
   const checkOnly = argv.includes("--check");
   const changedOnly = argv.includes("--changed");
+  const noCache = argv.includes("--no-cache");
   const preSynced =
     checkOnly || bootstrap
       ? { emittedTargets: [], syncedSpecPaths: [] }
@@ -851,12 +866,14 @@ const main = Effect.gen(function* () {
     return;
   }
 
-  const { drift, ok, results } = yield* stage1.batch.runAllExtractions(
-    lion,
-    REPOSITORY,
-    checkOnly,
-    selectedSpecs
-  );
+  const { cacheStats, drift, ok, results } =
+    yield* stage1.batch.runAllExtractions(
+      lion,
+      REPOSITORY,
+      checkOnly,
+      selectedSpecs,
+      { noCache }
+    );
   const combinedDrift = [...drift];
   if (selectedSpecs !== undefined && ok && changedOnly) {
     const manifestSync = syncSpecTargetManifest(REPOSITORY, checkOnly);
@@ -867,7 +884,8 @@ const main = Effect.gen(function* () {
     results,
     combinedDrift,
     checkOnly,
-    ok && combinedDrift.length === 0
+    ok && combinedDrift.length === 0,
+    cacheStats
   );
 });
 
