@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 741 questions have been decided, 472 records explain them, and of what the records assert, 2345 hold when Lion is run, 6 are broken, 932 are stated but not checked by running Lion, and 65 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 742 questions have been decided, 473 records explain them, and of what the records assert, 2345 hold when Lion is run, 8 are broken, 933 are stated but not checked by running Lion, and 65 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -747,6 +747,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-09 | [`remove-manual-qa-gate-design`](#remove-manual-qa-gate-design) | `automated-qa-gate-with-optional-operator-flags` | [Remove the blocking manual QA gate; automated QA gates, humans flag](#remove-manual-qa-gate) |
 | 2026-12-09 | [`policy-schema-form-reconcile-design`](#policy-schema-form-reconcile-design) | `manifest-diff-reconcile-on-writer-open` | [Policy rule and invariant edits reach the stored Project DB](#policy-schema-form-reconcile) |
 | 2026-12-09 | [`merge-queue-fair-bounded-drain-design`](#merge-queue-fair-bounded-drain-design) | `attempts-first-ordering-with-bounded-drain` | [Merge queue drains fairly within a time budget](#merge-queue-fair-bounded-drain) |
+| 2026-12-09 | [`time-travel-assuming-design`](#time-travel-assuming-design) | `history-ask-at-commit` | [Ask a probe about an older commit, and since when it has held](#time-travel-assuming) |
 
 <a id="program-representation"></a>
 
@@ -19327,3 +19328,35 @@ Recorded 2026-12-09 in `history/notes/merge-queue-fair-bounded-drain.json`.
 - Stated, not checked by running Lion: decided `merge-queue-fair-bounded-drain-design`: `attempts-first-ordering-with-bounded-drain`. "ranks merge candidates by fewest prior attempts before commits behind, and drains batches until a ten-minute budget elapses"
 - Holds when Lion is run: rule `merge-queue-fair-bounded-drain-invariant` holds. "ranks merge candidates by fewest prior attempts before commits behind, and drains batches until a ten-minute budget elapses"
 - Holds when Lion is run: `merge-queue-fair-bounded-drain` is `supported`. "ranks merge candidates by fewest prior attempts before commits behind, and drains batches until a ten-minute budget elapses"
+
+<a id="time-travel-assuming-design"></a>
+
+## time-travel-assuming-design
+
+Now: `history-ask-at-commit`.
+
+- 2026-12-09 `time-travel-assuming-design`: `history-ask-at-commit` over `assuming-switches-commit`, `git-object-readers`: "evaluate a quoted program as a probe with the repository checked out at a commit through a private index" (`time-travel-assuming.json`)
+
+<a id="time-travel-assuming"></a>
+
+### Ask a probe about an older commit, and since when it has held
+
+Recorded 2026-12-09 in `history/notes/time-travel-assuming.json`.
+
+**Context.** HIGH-GENIUS-REVIEW.md #6 asks for time-travel `assuming`: would this rule have held at commit X, and since when has it held? Probes already read the repository through `repo/read`, `repo/json` and `repo/files`, but only the working tree, and `bun run history ask` gave a program the standard library alone.
+
+**Decision.** We give `bun run history ask` `repo/at` and `repo/since`, which evaluate a quoted program as a probe with the repository checked out at a commit through a private index, and walk first parents re-evaluating only where a file the program read changed.
+
+**Consequences.** `bun run history ask` is given the functions a probe is given (`repo/*` over the working tree) and two more: `["repo/at", rev, ["quote", program]]` evaluates the program as a probe at commit `rev`, and `["repo/since", ["quote", program]]` (optionally with a revision) gives `{value, since, until, evaluations}` and, when it changed, `broke` and `broke_value`. Code lives in specs/history/time-travel.lion.json; @lionlang/core is unchanged. Each evaluation at a commit checks it out into a temporary folder (about a second for this repository); `repo/run` is an error at a commit; paths a program reads through a symbolic link or another case are recorded by their real path too. The functions are not given to probes, so a probe's value still depends only on the working tree.
+
+**Alternatives considered.**
+
+- Let `assuming` switch the commit the repository is read at. `assuming` changes the facts and rules of a logic database; which files `repo/*` reads is the host's environment, not the database, so this would mean a change to @lionlang/core and a second meaning for `assuming`. A program at a commit needs no new form: it is a probe evaluated with other `repo/*` functions.
+- Read each file with `git show <commit>:<path>` behind the same `repo/*` names. `repo/exports` and `repo/read-closure` follow imports through the file system, and a reader of git objects would be a second implementation of every `repo/*` function that can drift from the first. A checkout through a private index is read by the same functions, so a program at a commit gives what it gives in a checkout by construction.
+- Evaluate a program at every first-parent commit to find since when it held. A checkout costs about a second and main has thousands of commits. Evaluating again only where a git object for a path the program read changed gives the same answer, since evaluation is in memory and reads nothing else.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `time-travel-assuming-design`: `history-ask-at-commit`. "evaluate a quoted program as a probe with the repository checked out at a commit through a private index"
+- Holds when Lion is run: rule `time-travel-assuming-invariant` holds. "evaluate a quoted program as a probe with the repository checked out at a commit through a private index"
+- Holds when Lion is run: `history-ask-at-commit` is `supported`. "evaluate a quoted program as a probe with the repository checked out at a commit through a private index"

@@ -1,5 +1,5 @@
 {
-  "description": "The command line of the model of Lion's development. bun run history write build the model and write every page history/outputs.json names bun run history check build the model, and fail when a check finds something or a page is out of date bun run history plan <topic> evaluate a plan note's Lion assertions and probes to check completion bun run history new-note <topic> [--friction] scaffold a schema-valid plan note + starter probe (and optional friction ledger) bun run history at-risk [ref] evaluate existing probes reading files changed since <ref> (default HEAD) bun run history unclaimed [ref] list feat/fix commits in <ref>..HEAD (default main) lacking a history claim bun run history merge-probes <ref> fold legacy probes.json from <ref> into probes/*.json bun run history ask <lion> evaluate a Lion expression, or a file holding one, against the model",
+  "description": "The command line of the model of Lion's development. bun run history write build the model and write every page history/outputs.json names bun run history check build the model, and fail when a check finds something or a page is out of date bun run history plan <topic> evaluate a plan note's Lion assertions and probes to check completion bun run history new-note <topic> [--friction] scaffold a schema-valid plan note + starter probe (and optional friction ledger) bun run history at-risk [ref] evaluate existing probes reading files changed since <ref> (default HEAD) bun run history unclaimed [ref] list feat/fix commits in <ref>..HEAD (default main) lacking a history claim bun run history merge-probes <ref> fold legacy probes.json from <ref> into probes/*.json bun run history ask <lion> evaluate a Lion expression, or a file holding one, against the model, with the probe functions `repo/*` and the history functions `repo/at` (a program at a commit) and `repo/since` (since when a program has given what it gives now)",
   "functions": [
     {
       "body": [
@@ -1981,6 +1981,12 @@
       "names": [
         "RESEARCH"
       ]
+    },
+    {
+      "from": "./src/time-travel.ts",
+      "names": [
+        "askEnvironment"
+      ]
     }
   ],
   "interfaces": {
@@ -2139,7 +2145,7 @@
                             "execExpr",
                             "never"
                           ],
-                          "stdlib",
+                          ["as", ["askEnvironment", "REPOSITORY"], "never"],
                           {
                             "database": "database"
                           }

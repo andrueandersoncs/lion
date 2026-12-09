@@ -381,6 +381,7 @@ packages/history/src/probes.ts merge=lion-generated
 packages/history/src/record.ts merge=lion-generated
 packages/history/src/repo.ts merge=lion-generated
 packages/history/src/research.ts merge=lion-generated
+packages/history/src/time-travel.ts merge=lion-generated
 packages/history/src/ts-closure.ts merge=lion-generated
 packages/metrics/affected.ts merge=lion-generated
 packages/metrics/bench.ts merge=lion-generated

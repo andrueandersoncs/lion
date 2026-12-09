@@ -385,6 +385,7 @@
 - every landed task goes straight to done, automated QA capture stays the only QA gate (`manual-qa-gate-removed` is `supported`)
 - every writer open retracts policy rule and invariant forms the schema files dropped and asserts the ones they added (`policy-schema-edits-reach-stored-db` is `supported`)
 - ranks merge candidates by fewest prior attempts before commits behind, and drains batches until a ten-minute budget elapses (`merge-queue-fair-bounded-drain` is `supported`)
+- evaluate a quoted program as a probe with the repository checked out at a commit through a private index (`history-ask-at-commit` is `supported`)
 
 ### Documentation
 
@@ -601,6 +602,7 @@
 - every landed task goes straight to done, automated QA capture stays the only QA gate (`remove-manual-qa-gate-design`: `automated-qa-gate-with-optional-operator-flags` over `blocking-manual-qa-gate`, `manual-qa-only-for-ambiguous-intent`)
 - every writer open retracts policy rule and invariant forms the schema files dropped and asserts the ones they added (`policy-schema-form-reconcile-design`: `manifest-diff-reconcile-on-writer-open` over `manual-retraction-per-policy-edit`, `schema-rebuild-on-open`)
 - ranks merge candidates by fewest prior attempts before commits behind, and drains batches until a ten-minute budget elapses (`merge-queue-fair-bounded-drain-design`: `attempts-first-ordering-with-bounded-drain` over `unbounded-drain-all`, `persisted-rejection-counter`)
+- evaluate a quoted program as a probe with the repository checked out at a commit through a private index (`time-travel-assuming-design`: `history-ask-at-commit` over `assuming-switches-commit`, `git-object-readers`)
 
 ### Rules
 
@@ -839,6 +841,7 @@
 - every landed task goes straight to done, automated QA capture stays the only QA gate (rule `remove-manual-qa-gate-invariant`)
 - every writer open retracts policy rule and invariant forms the schema files dropped and asserts the ones they added (rule `policy-schema-form-reconcile-invariant`)
 - ranks merge candidates by fewest prior attempts before commits behind, and drains batches until a ten-minute budget elapses (rule `merge-queue-fair-bounded-drain-invariant`)
+- evaluate a quoted program as a probe with the repository checked out at a commit through a private index (rule `time-travel-assuming-invariant`)
 
 ## 2026-12-04 — @lionlang/core 0.27.0, @lionlang/cli 0.27.0, @lionlang/typesafe-ai 0.2.0
 
