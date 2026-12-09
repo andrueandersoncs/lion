@@ -371,7 +371,7 @@ describe("rolling-window proc-eval regression detector and M-task bounce elimina
   );
 
   it.prop(
-    "buildWorkerPrompt places bun run fix before DEFAULT_MERGE_VALIDATE_CMD and injects Spec DSL guardrails for M/L/P-N tasks",
+    "strict-procedure buildWorkerPrompt places bun run fix before the full DEFAULT_MERGE_VALIDATE_CMD quality bar for every magnitude",
     [slugArb, intBetween(1, 5), Schema.Literals(["S", "M", "L", "P-N"])],
     ([slug, epoch, mag]) => {
       const prompt = buildWorkerPrompt(
@@ -380,7 +380,13 @@ describe("rolling-window proc-eval regression detector and M-task bounce elimina
         "worker-1",
         epoch,
         `worker/task-${slug}-e${epoch}`,
-        mag
+        mag,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        true
       );
       expect(prompt).toContain(DEFAULT_MERGE_VALIDATE_CMD);
       expect(prompt).toContain(
@@ -390,10 +396,6 @@ describe("rolling-window proc-eval regression detector and M-task bounce elimina
       const checkIdx = prompt.indexOf("bun run check");
       expect(fixIdx).toBeGreaterThan(-1);
       expect(checkIdx).toBeGreaterThan(fixIdx);
-      if (mag === "M" || mag === "L" || mag === "P-N") {
-        expect(prompt).toContain("Spec DSL & lint guardrails");
-        expect(prompt).toContain("cyclomatic complexity <= 14");
-      }
     }
   );
 

@@ -1,14 +1,23 @@
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "@effect/vitest";
 import { appendCoordIterationTimingsBatch } from "@lionlang/cli/runtime";
+import { BROWSER_SNAPSHOT_SCRIPT } from "@lionlang/ui/oracle";
 import { Effect, Schema } from "effect";
 import { cleanGitEnv } from "../git-env.ts";
 import { readIterationSpeedSummary } from "../iteration-speed-telemetry.ts";
 import { loadOpsAppProgram } from "../ops-app-loader.ts";
+import { startOpsServer } from "../ops-server.ts";
 import { collectOpsSnapshot } from "../ops-snapshot.ts";
 import { runOpsFormalVerification } from "../ops-ui.ts";
 import {
@@ -33,16 +42,49 @@ import {
   enqueueVelocityBottleneckTasksOnSession,
   shouldAutoRequeueVelocityBottleneck,
 } from "../post-landing-closure.ts";
+import {
+  buildQaMediaStem,
+  captureQaVideoForTask,
+  resolveSharedQaMediaDir,
+  selectDefaultQaTargetUrl,
+} from "../qa-video-capture.ts";
+import { isQaMediaFilenameAllowed } from "../qa-video-kernel.ts";
 import { openSharedQueueSession } from "../queue-cli.ts";
+import {
+  parseScenarioSpec,
+  type ScenarioCheckRecord,
+  validateScenarioResult,
+} from "../scenario-qa.ts";
 import { queryTaskProvenance } from "../work-provenance.ts";
 import {
   enqueueMergeItem,
   ensureDefaultAutonomyGoals,
   queryRows,
+  queryWorkQaArtifacts,
 } from "../work-queue.ts";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(__dirname, "../../../..");
+const ZERO_CLICK_COMMIT_SHA = "ec0af544866b8f03aac1b8b4ca01602e0bc131e2";
+const WEBM_EXT_RE = /\.webm$/;
+const PNG_EXT_RE = /\.png$/;
+const FORBIDDEN_RENDERED_CHORE_LABELS = new Set([
+  "Optimize",
+  "Hill-Climb",
+  "Capture QA Video",
+  "Reset & Resume",
+  "Compact DB",
+  "Run Self-Eval Now",
+  "Prune Closed",
+  "Drain Queue",
+  "Harvest Feeds",
+  "Research Now",
+  "Start Worker",
+  "Run Merge Queue",
+  "Run Research Cycle",
+  "Run Research Digest",
+  "Auto-Resolve",
+]);
 
 const intBetween = (min: number, max: number) =>
   Schema.Number.check(
@@ -447,5 +489,433 @@ describe("Zero-Click Autonomous Mission Control: zero chore buttons & 100% auton
 
     // Zero policy violations
     expect(collectZeroClickAutonomyAtoms(REPO_ROOT)).toEqual([]);
+  });
+
+  it("verifies live Zero-Click Mission Control UI, blog page, zero chore buttons in headless Chromium, auto QA video capture, HTTP 206 playback, and QA scenario validation (ec0af544)", async () => {
+    const tmp = mkdtempSync(join(tmpdir(), "lion-zc-live-qa-"));
+    const storePath = join(tmp, "lion-project.sqlite");
+    const checks: ScenarioCheckRecord[] = [];
+    let blogVideoFile = "";
+    let opsVideoFile = "";
+
+    try {
+      const stem = buildQaMediaStem(
+        "branch-zero-click-autonomy",
+        1,
+        ZERO_CLICK_COMMIT_SHA
+      );
+      expect(isQaMediaFilenameAllowed(`${stem}.webm`)).toBe(true);
+      expect(isQaMediaFilenameAllowed(`${stem}.png`)).toBe(true);
+      expect(collectZeroClickAutonomyAtoms(REPO_ROOT)).toEqual([]);
+      checks.push({
+        evidence: `0 zero-click policy violations; stem=${stem}`,
+        id: "policy-zero-click-and-qa-stem-valid",
+        status: "pass",
+      });
+
+      const mediaDir = resolveSharedQaMediaDir(REPO_ROOT, storePath);
+
+      // 1. Live Playwright walkthrough video + oracle check on the zero-click blog post
+      const blogUrl = selectDefaultQaTargetUrl(
+        REPO_ROOT,
+        "docs",
+        "docs/blog/zero-click-autonomous-mission-control.html"
+      );
+      expect(blogUrl).toBe(
+        `file://${join(REPO_ROOT, "docs", "blog", "zero-click-autonomous-mission-control.html")}`
+      );
+
+      const seedH = await openSharedQueueSession(REPO_ROOT, storePath);
+      try {
+        await ensureDefaultAutonomyGoals(seedH.session);
+        // Seed an awaiting_qa task so the live #queue QA Inspector displays the captured QA video
+        await Effect.runPromise(
+          seedH.session.commit([
+            "begin",
+            [
+              "fact",
+              [
+                "work/task",
+                ["quote", "branch-zero-click-autonomy"],
+                [
+                  "quote",
+                  "Zero-click autonomous Mission Control eliminating all 25 operational-chore button classes",
+                ],
+                ["quote", "L"],
+                ["quote", "awaiting_qa"],
+                Date.now(),
+              ],
+            ],
+            [
+              "fact",
+              [
+                "work/merge_item",
+                ["quote", "mq-branch-zero-click-autonomy"],
+                ["quote", "branch-zero-click-autonomy"],
+                ["quote", "main"],
+                ["quote", ZERO_CLICK_COMMIT_SHA],
+                1,
+                ["quote", "merged"],
+              ],
+            ],
+          ])
+        );
+
+        const blogQa = await captureQaVideoForTask(seedH.session, {
+          commitSha: ZERO_CLICK_COMMIT_SHA,
+          epoch: 1,
+          repoRoot: REPO_ROOT,
+          storePath,
+          surface: "docs",
+          targetUrl: blogUrl,
+          taskId: "branch-zero-click-autonomy-blog",
+        });
+        expect(blogQa.passed).toBe(true);
+        expect(blogQa.oraclePassed).toBe(true);
+        expect(blogQa.oracleViolations).toBe(0);
+        expect(blogQa.consoleErrors).toEqual([]);
+        expect(blogQa.pageErrors).toEqual([]);
+        expect(blogQa.videoFile).toMatch(WEBM_EXT_RE);
+        expect(blogQa.posterFile).toMatch(PNG_EXT_RE);
+        const blogVidPath = join(mediaDir, blogQa.videoFile as string);
+        const blogPosterPath = join(mediaDir, blogQa.posterFile as string);
+        expect(existsSync(blogVidPath)).toBe(true);
+        expect(statSync(blogVidPath).size).toBeGreaterThan(0);
+        expect(existsSync(blogPosterPath)).toBe(true);
+        expect(statSync(blogPosterPath).size).toBeGreaterThan(0);
+        blogVideoFile = blogQa.videoFile as string;
+        checks.push({
+          evidence: `${blogQa.summary}; video=${blogVideoFile} (${statSync(blogVidPath).size}B), poster=${blogQa.posterFile} (${statSync(blogPosterPath).size}B)`,
+          id: "blog-zero-click-playwright-clean",
+          status: "pass",
+        });
+      } finally {
+        seedH.close();
+      }
+
+      // 2. Boot real live Mission Control server & capture QA video + verify HTTP 206 playback
+      const srv = await startOpsServer({
+        authToken: "zc-live-qa-token",
+        autoDrainWorkers: false,
+        autoLandBranches: false,
+        autoPushMain: false,
+        autoUpgradeOnCodeChange: false,
+        includeInitialRoadmap: false,
+        passiveMirror: true,
+        pollIntervalMs: 0,
+        port: 0,
+        repoRoot: REPO_ROOT,
+        researchIntervalMin: 0,
+        storePath,
+        tokenPath: join(tmp, "ops.token"),
+      });
+      try {
+        const qaH = await openSharedQueueSession(REPO_ROOT, storePath);
+        try {
+          const opsQa = await captureQaVideoForTask(qaH.session, {
+            authToken: srv.authToken,
+            commitSha: ZERO_CLICK_COMMIT_SHA,
+            epoch: 1,
+            opsBaseUrl: srv.url,
+            repoRoot: REPO_ROOT,
+            storePath,
+            surface: "ops",
+            targetUrl: `${srv.url}/#overview`,
+            taskId: "branch-zero-click-autonomy",
+            touchedSummary:
+              "packages/metrics/ops/app.lion.json packages/metrics/src/ops-zero-click-autonomy.ts",
+          });
+          expect(opsQa.passed).toBe(true);
+          expect(opsQa.oraclePassed).toBe(true);
+          expect(opsQa.oracleViolations).toBe(0);
+          expect(opsQa.consoleErrors).toEqual([]);
+          expect(opsQa.pageErrors).toEqual([]);
+          expect(opsQa.videoFile).toMatch(WEBM_EXT_RE);
+          expect(opsQa.posterFile).toMatch(PNG_EXT_RE);
+          const opsVidPath = join(mediaDir, opsQa.videoFile as string);
+          const opsPosterPath = join(mediaDir, opsQa.posterFile as string);
+          expect(existsSync(opsVidPath)).toBe(true);
+          expect(statSync(opsVidPath).size).toBeGreaterThan(0);
+          expect(existsSync(opsPosterPath)).toBe(true);
+          expect(statSync(opsPosterPath).size).toBeGreaterThan(0);
+          opsVideoFile = opsQa.videoFile as string;
+
+          const arts = await queryWorkQaArtifacts(qaH.session);
+          expect(
+            arts.some(
+              (a) =>
+                a.taskId === "branch-zero-click-autonomy" &&
+                a.kind === "video" &&
+                a.passed
+            )
+          ).toBe(true);
+          expect(
+            arts.some(
+              (a) =>
+                a.taskId === "branch-zero-click-autonomy" &&
+                a.kind === "poster" &&
+                a.passed
+            )
+          ).toBe(true);
+
+          const mediaResp = await fetch(
+            `${srv.url}/api/ops/qa-media/${encodeURIComponent(opsVideoFile)}`,
+            {
+              headers: {
+                Authorization: `Bearer ${srv.authToken}`,
+                Range: "bytes=0-1023",
+              },
+            }
+          );
+          expect(mediaResp.status).toBe(206);
+          expect(mediaResp.headers.get("content-range")).toContain("bytes 0-");
+
+          checks.push({
+            evidence: `${opsQa.summary}; video=${opsVideoFile} (${statSync(opsVidPath).size}B), poster=${opsQa.posterFile} (${statSync(opsPosterPath).size}B), HTTP 206 range verified`,
+            id: "ops-server-qa-video-and-http206",
+            status: "pass",
+          });
+        } finally {
+          qaH.close();
+        }
+
+        // 3. Live headless Chromium walkthrough across Mission Control tabs verifying 0 chore buttons & @lionlang/ui/oracle cleanliness
+        const pw = await import("playwright");
+        const browser = await pw.chromium.launch({ headless: true });
+        try {
+          const ctx = await browser.newContext({
+            extraHTTPHeaders: { Authorization: `Bearer ${srv.authToken}` },
+            viewport: { height: 720, width: 1280 },
+          });
+          const page = await ctx.newPage();
+          const consoleErrors: string[] = [];
+          const pageErrors: string[] = [];
+          page.on("console", (msg) => {
+            if (msg.type() === "error") {
+              consoleErrors.push(msg.text());
+            }
+          });
+          page.on("pageerror", (err) => {
+            pageErrors.push(String(err));
+          });
+
+          const tabs = [
+            {
+              id: "overview",
+              label: "Overview",
+              waitSelector: '[data-ui-key="ops-tabs"]',
+            },
+            {
+              id: "queue",
+              label: "Queue",
+              waitSelector: '[data-ui-key="ops-tasks-card"]',
+            },
+            {
+              id: "workers",
+              label: "Workers",
+              waitSelector: '[data-ui-key="ops-tabs"]',
+            },
+            {
+              id: "researchers",
+              label: "Researchers",
+              waitSelector: '[data-ui-key="ops-tabs"]',
+            },
+            {
+              id: "proofs",
+              label: "Proofs",
+              waitSelector: '[data-ui-key="ops-tabs"]',
+            },
+          ] as const;
+          const tabEvidence: string[] = [];
+          const initResp = await page.goto(`${srv.url}/#overview`, {
+            waitUntil: "domcontentloaded",
+          });
+          expect(initResp?.status() ?? 200).toBeLessThan(400);
+          await page.waitForSelector('[data-ui-key="ops-tabs"]', {
+            timeout: 10_000,
+          });
+
+          for (const tab of tabs) {
+            if (tab.id !== "overview") {
+              await page
+                .locator('[data-ui-key="ops-tabs"] button')
+                .filter({ hasText: tab.label })
+                .first()
+                .click();
+            }
+            await page.waitForSelector(tab.waitSelector, { timeout: 10_000 });
+            await page.waitForTimeout(300);
+
+            const buttonLabels = (await page.evaluate(`(() =>
+              Array.from(document.querySelectorAll("button"))
+                .map((b) => (b.textContent || "").trim())
+                .filter((s) => s.length > 0)
+            )()`)) as readonly string[];
+            for (const lbl of buttonLabels) {
+              expect(
+                FORBIDDEN_RENDERED_CHORE_LABELS.has(lbl),
+                `Forbidden operational-chore button "${lbl}" rendered on tab=${tab.id}`
+              ).toBe(false);
+            }
+
+            if (tab.id === "overview") {
+              const bodyText = await page.locator("body").innerText();
+              expect(bodyText).toContain("Autonomous Trace Memory");
+              expect(bodyText).toContain("Auto-evaluating");
+            } else if (tab.id === "queue") {
+              const bodyText = await page.locator("body").innerText();
+              expect(bodyText).toContain("Auto-landing");
+              expect(bodyText).toContain("Automated QA Video: PASS");
+            }
+
+            const uiSnap = (await page.evaluate(
+              `(${BROWSER_SNAPSHOT_SCRIPT})("qa-zero-click-${tab.id}")`
+            )) as {
+              readonly horizontalOverflow?: boolean;
+              readonly nodes?: readonly {
+                readonly box?: {
+                  readonly height: number;
+                  readonly width: number;
+                };
+                readonly occluded?: boolean;
+                readonly overflowsContainer?: boolean;
+                readonly tag?: string;
+                readonly visible?: boolean;
+              }[];
+            };
+            const hiddenToggleCount = (await page.evaluate(`(() =>
+              Array.from(document.querySelectorAll("input.lion-ui-toggle-input")).filter((el) => {
+                const cs = getComputedStyle(el);
+                const r = el.getBoundingClientRect();
+                return cs.opacity === "0" && cs.pointerEvents === "none" && r.width <= 1 && r.height <= 1;
+              }).length
+            )()`)) as number;
+            const badNodes = (uiSnap.nodes ?? []).filter((n) => {
+              if (n.visible !== true) {
+                return false;
+              }
+              if (n.overflowsContainer === true) {
+                return true;
+              }
+              if (n.occluded === true) {
+                const isSrOnlyToggleInput =
+                  n.tag === "input" &&
+                  (n.box?.width ?? 0) <= 1 &&
+                  (n.box?.height ?? 0) <= 1 &&
+                  hiddenToggleCount > 0;
+                return !isSrOnlyToggleInput;
+              }
+              return false;
+            });
+            expect(uiSnap.horizontalOverflow).toBe(false);
+            expect(badNodes).toEqual([]);
+            tabEvidence.push(
+              `${tab.id}(buttons=${buttonLabels.length},oracle=0)`
+            );
+          }
+
+          expect(consoleErrors).toEqual([]);
+          expect(pageErrors).toEqual([]);
+          checks.push({
+            evidence: `Chromium verified 5 tabs with 0 console/page errors, 0 chore buttons, 0 oracle violations: ${tabEvidence.join(", ")}`,
+            id: "ops-live-chromium-zero-chore-buttons-and-oracle",
+            status: "pass",
+          });
+          await ctx.close();
+        } finally {
+          await browser.close();
+        }
+      } finally {
+        await srv.close();
+      }
+
+      // 4. Verify zero-click Conductor auto-captures QA video for an awaiting_qa item missing media
+      const snap = await collectOpsSnapshot({ repoRoot: REPO_ROOT, storePath });
+      if (!snap.alignment) {
+        throw new Error("Expected snap.alignment to be populated");
+      }
+      const pendingProbeId = "qa-auto-conductor-probe";
+      const snapWithPendingQa = {
+        ...snap,
+        alignment: {
+          ...snap.alignment,
+          pendingQaItems: [
+            {
+              changedFiles: [
+                "docs/blog/zero-click-autonomous-mission-control.html",
+              ],
+              commitSha: ZERO_CLICK_COMMIT_SHA,
+              commitSubject:
+                "feat(metrics): zero-click autonomous Mission Control",
+              diffPreview: "",
+              diffStat: "1 file changed",
+              epoch: 1,
+              fileStat: "docs/blog/zero-click-autonomous-mission-control.html",
+              landedMs: Date.now(),
+              surface: "docs",
+              taskId: pendingProbeId,
+              title: "Zero-click conductor auto QA video probe",
+              touchedSummary:
+                "docs/blog/zero-click-autonomous-mission-control.html",
+              verifyTarget:
+                "docs/blog/zero-click-autonomous-mission-control.html",
+            },
+          ],
+        },
+        autonomyData: snap.autonomyData
+          ? {
+              ...snap.autonomyData,
+              qaMediaByTask: {},
+            }
+          : undefined,
+      };
+      const autoTick = await reconcileOpsZeroClickAutonomyTick(
+        REPO_ROOT,
+        storePath,
+        snapWithPendingQa,
+        Date.now(),
+        true
+      );
+      expect(autoTick.capturedQaVideos).toContain(pendingProbeId);
+      const verifyQaH = await openSharedQueueSession(REPO_ROOT, storePath, {
+        readOnly: true,
+      });
+      try {
+        const artsAfter = await queryWorkQaArtifacts(verifyQaH.session);
+        expect(
+          artsAfter.some(
+            (a) => a.taskId === pendingProbeId && a.kind === "video" && a.passed
+          )
+        ).toBe(true);
+      } finally {
+        verifyQaH.close();
+      }
+      checks.push({
+        evidence: `reconcileOpsZeroClickAutonomyTick auto-captured QA video for ${pendingProbeId} with 0 clicks`,
+        id: "zero-click-conductor-auto-qa-capture",
+        status: "pass",
+      });
+
+      // 5. Validate all recorded checks and metadata against qa/zero-click-autonomy.md
+      const scenarioMd = readFileSync(
+        join(REPO_ROOT, "qa", "zero-click-autonomy.md"),
+        "utf8"
+      );
+      const spec = parseScenarioSpec(scenarioMd);
+      const validation = validateScenarioResult(spec, {
+        checks,
+        recorded: {
+          "blog-video-file": blogVideoFile,
+          "commit-sha": ZERO_CLICK_COMMIT_SHA,
+          "ops-video-file": opsVideoFile,
+        },
+      });
+      expect(validation.problems).toEqual([]);
+      expect(validation.missingExpectIds).toEqual([]);
+      expect(validation.missingRecordIds).toEqual([]);
+      expect(validation.ok).toBe(true);
+    } finally {
+      rmSync(tmp, { force: true, recursive: true });
+    }
   });
 });

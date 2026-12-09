@@ -1,0 +1,45 @@
+# Lion Categorical Cybernetics & Polynomial Functors host audit (commit ba6a5ac58, @lionlang/core 0.27.0)
+
+1. AGENT TOOL INTERFACE & POLYNOMIAL TREE AUDIT
+default_tool_catalog_count=32
+default_tool_catalog_total_chars=8335
+default_tool_catalog_avg_chars=260
+default_tool_catalog_est_tokens_per_tool=65
+frontier_minimal_static_tier_tools_count=24
+tool_schema_relation_arity=3
+tool_catalog_has_output_direction_schemas=false
+tool_schema_seeded_statically_at_bootstrap=true
+has_state_indexed_tool_interface_tree=false
+contract_refinement_source_states_count=7
+contract_refinement_source_actions_count=26
+
+2. WORKFLOW COMPOSITION & PARA(OPTIC) AUDIT
+declarative_workflow_combinators_count=4
+workflow_has_forward_return_schema=true
+workflow_compiler_has_node_output_schema=true
+workflow_compiler_has_coplay_or_reparam=false
+workflow_has_bidirectional_coplay_channel=false
+harness_has_para_reparametrization_port=false
+
+3. PROTOCOL REFINEMENT, SECURITY BLIND SPOT & EQUILIBRIUM AUDIT
+subagent_has_flat_fork_blocklist=true
+harness_has_positive_tool_allowlist=false
+fork_blocklist_leaks_non_catalog_tools=true
+build_agent_tool_schemas_filters_allowed_tools=false
+has_polytr_protocol_refinement_verifier=false
+has_selection_relation_equilibrium_auditor=false
+
+4. CLI / REX MCP / UI & CORE BOUNDARY AUDIT
+cli_mcp_tools_count=23
+cli_mcp_protocol_version=2024-11-05
+cli_mcp_has_output_schemas=false
+cli_mcp_declares_list_changed=false
+rex_mcp_tools_count=3
+has_mcp_list_changed_epoch_handler=false
+has_rex_canvas_element=true
+has_ui_session=true
+has_effect_reconciler_and_preview_acts=true
+has_harness_contract_refinement=true
+has_verified_permission_precedence=true
+core_non_test_ts_files=187
+core_bicategory_or_live_optic_files=0

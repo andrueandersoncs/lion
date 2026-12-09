@@ -4638,7 +4638,7 @@
         ],
         [
           "req",
-          "{ readonly agentId: string; readonly epoch: number; readonly reason: string; readonly taskId: string }"
+          "{ readonly agentId: string; readonly epoch: number; readonly reason: string; readonly recordFriction?: boolean | undefined; readonly taskId: string }"
         ]
       ],
       "returns": "Promise<{ readonly revision: number; readonly rotatedCreatedAt: number }>",
@@ -4938,7 +4938,25 @@
                 "leaseEpoch"
               ],
               0
+            ]
+          ],
+          "unknown[]"
+        ],
+        [
+          "if",
+          [
+            "!=",
+            [
+              ".",
+              "req",
+              "recordFriction"
             ],
+            false
+          ],
+          [
+            ".call",
+            "facts",
+            "push",
             [
               "array/make",
               [
@@ -5001,8 +5019,7 @@
                 "epoch"
               ]
             ]
-          ],
-          "unknown[]"
+          ]
         ],
         [
           "define",
@@ -6991,7 +7008,8 @@
         "recordWorkMetricSample",
         "recordWorkQaArtifact",
         "upsertWorkGoal",
-        "validateTaskProvenance"
+        "validateTaskProvenance",
+        "backfillMissingTaskProvenance"
       ],
       "typeNames": [
         "WorkFeatureWiringInput",
@@ -7010,7 +7028,8 @@
         "WorkQaArtifactRow",
         "WorkTaskOriginKind",
         "WorkTaskProvenanceInput",
-        "WorkTaskProvenanceRow"
+        "WorkTaskProvenanceRow",
+        "WorkProvenanceBackfillReport"
       ]
     },
     {

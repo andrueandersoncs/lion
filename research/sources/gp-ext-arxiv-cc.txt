@@ -1,0 +1,156 @@
+Skip to main content
+Search
+Submit
+Donate
+Log in
+Search arXiv
+Press Enter to search &middot; Advanced search
+Computer Science > Programming Languages
+arXiv:2105.11896 (cs)
+[Submitted on 25 May 2021]
+Title: Tracking Captured Variables in Types
+Authors: Aleksander Boruch-Gruszecki , Jonathan Immanuel Brachthäuser , Edward Lee , Ondřej Lhoták , Martin Odersky
+View a PDF of the paper titled Tracking Captured Variables in Types, by Aleksander Boruch-Gruszecki and 4 other authors
+View PDF
+HTML (experimental)
+Abstract: Type systems usually characterize the shape of values but not their free variables. However, there are many desirable safety properties one could guarantee if one could track how references can escape. For example, one may implement algebraic effect handlers using capabilities -- a value which permits one to perform the effect -- safely if one can guarantee that the capability itself does not escape the scope bound by the effect handler. To this end, we study the $\textrm{CF}_{<:}$ calculus, a conservative and lightweight extension of $\textrm{System F}_{<:}$, to track how values and their references can be captured and escape. We show that existing terms in $\textrm{System F}_{<:}$ embed naturally in our calculus, and that many natural problems can be expressed in a system that tracks variable references like we do in $\textrm{CF}_{<:}$. We also give mechanized proofs of the soundness properties of $\textrm{CF}_{<:}$ in Coq. The type system presented in $\textrm{CF}_{<:}$ is powerful enough to reason about safety in the context of many natural extensions of $\textrm{CF}_{<:}$ such as region-based memory-management, non-local returns, and effect handlers.
+Comments:
+23 pages, 11 figures
+Subjects:
+Programming Languages (cs.PL)
+MSC classes:
+68N15
+ACM classes:
+D.3.1
+Cite as:
+arXiv:2105.11896 [cs.PL]
+(or
+arXiv:2105.11896v1 [cs.PL] for this version)
+https://doi.org/10.48550/arXiv.2105.11896
+Focus to learn more
+arXiv-issued DOI via DataCite
+Submission history
+From: Aleksander Boruch-Gruszecki [ view email ]
+[v1]
+Tue, 25 May 2021 13:08:09 UTC (181 KB)
+Full-text links:
+Access Paper:
+View a PDF of the paper titled Tracking Captured Variables in Types, by Aleksander Boruch-Gruszecki and 4 other authors
+View PDF
+HTML (experimental)
+TeX Source
+view license
+Ancillary-file links:
+Ancillary files ( details ) :
+AdditionalTactics.v
+Atom.v
+CFsub_CvFacts.v
+CFsub_Definitions.v
+CFsub_Examples.v
+CFsub_Hints.v
+CFsub_Infrastructure.v
+CFsub_Lemmas.v
+CFsub_Soundness.v
+CaptureSets.v
+Environment.v
+FSetDecide.v
+FSetNotin.v
+FiniteSets.v
+ListFacts.v
+Makefile
+Makefile.conf
+Metatheory.v
+README.md
+Tactics.v
+TaktikZ.v
+_CoqProject
+(17 additional files not shown)
+Additional Features
+Audio Summary
+Current browse context:
+cs.PL
+< prev
+|
+next >
+new
+|
+recent
+| 2021-05
+Change to browse by:
+cs
+References & Citations
+SciX
+Google Scholar
+Semantic Scholar
+DBLP - CS Bibliography
+listing | bibtex
+Edward Lee
+Ondrej Lhoták
+Martin Odersky
+export BibTeX citation
+Loading...
+BibTeX formatted citation
+&times;
+loading...
+Data provided by:
+Bookmark
+Bibliographic Tools
+Bibliographic and Citation Tools
+Bibliographic Explorer Toggle
+Bibliographic Explorer ( What is the Explorer? )
+Connected Papers Toggle
+Connected Papers ( What is Connected Papers? )
+Litmaps Toggle
+Litmaps ( What is Litmaps? )
+scite.ai Toggle
+scite Smart Citations ( What are Smart Citations? )
+Code, Data, Media
+Code, Data and Media Associated with this Article
+alphaXiv Toggle
+alphaXiv ( What is alphaXiv? )
+Links to Code Toggle
+CatalyzeX Code Finder for Papers ( What is CatalyzeX? )
+DagsHub Toggle
+DagsHub ( What is DagsHub? )
+GotitPub Toggle
+Gotit.pub ( What is GotitPub? )
+Huggingface Toggle
+Hugging Face ( What is Huggingface? )
+ScienceCast Toggle
+ScienceCast ( What is ScienceCast? )
+Demos
+Demos
+Replicate Toggle
+Replicate ( What is Replicate? )
+Spaces Toggle
+Hugging Face Spaces ( What is Spaces? )
+Spaces Toggle
+TXYZ.AI ( What is TXYZ.AI? )
+Related Papers
+Recommenders and Search Tools
+Link to Influence Flower
+Influence Flower ( What are Influence Flowers? )
+Core recommender toggle
+CORE Recommender ( What is CORE? )
+Author
+Venue
+Institution
+Topic
+About arXivLabs
+arXivLabs: experimental projects with community collaborators
+arXivLabs is a framework that allows collaborators to develop and share new arXiv features directly on our website.
+Both individuals and organizations that work with arXivLabs have embraced and accepted our values of openness, community, excellence, and user data privacy. arXiv is committed to these values and only works with partners that adhere to them.
+Have an idea for a project that will add value for arXiv's community? Learn more about arXivLabs .
+Which authors of this paper are endorsers? |
+Disable MathJax ( What is MathJax? )
+We gratefully acknowledge support from our major funders ,
+member institutions , ,
+and all contributors.
+About &middot;
+Help &middot;
+Contact &middot;
+Subscribe &middot;
+Copyright &middot;
+Privacy &middot;
+Accessibility &middot;
+Operational Status (opens in new tab)

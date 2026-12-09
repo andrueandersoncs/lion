@@ -1,0 +1,962 @@
+{
+  "description": "HTTP `/v1/projections` route dispatcher and `LionRuntimeSession` source adapter for watermark-gated durable projections in `@lionlang/cli`.",
+  "functions": [
+    {
+      "body": [
+        "cond",
+        [
+          [
+            ".call",
+            [
+              "global",
+              "Array"
+            ],
+            "isArray",
+            [
+              ".",
+              "body",
+              "deliveryIds"
+            ]
+          ],
+          [
+            ".call",
+            [
+              ".",
+              "body",
+              "deliveryIds"
+            ],
+            "filter",
+            [
+              "lambda",
+              [
+                "v"
+              ],
+              [
+                "=",
+                [
+                  "typeof",
+                  "v"
+                ],
+                [
+                  "quote",
+                  "string"
+                ]
+              ],
+              "v is string"
+            ]
+          ]
+        ],
+        [
+          "else",
+          [
+            "undefined"
+          ]
+        ]
+      ],
+      "export": false,
+      "name": "extractDeliveryIds",
+      "params": [
+        [
+          "body",
+          "Record<string, unknown>"
+        ]
+      ],
+      "returns": "readonly string[] | undefined",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "=",
+            "method",
+            [
+              "quote",
+              "GET"
+            ]
+          ],
+          [
+            "block",
+            [
+              "if",
+              [
+                "=",
+                "action",
+                [
+                  "quote",
+                  ""
+                ]
+              ],
+              [
+                "block",
+                [
+                  "return",
+                  {
+                    "body": [
+                      "ts/await",
+                      [
+                        ".call",
+                        "manager",
+                        "getProjectionStatus",
+                        "name"
+                      ]
+                    ],
+                    "status": 200
+                  }
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "=",
+                "action",
+                [
+                  "quote",
+                  "/dead-letters"
+                ]
+              ],
+              [
+                "block",
+                [
+                  "return",
+                  {
+                    "body": {
+                      "deadLetters": [
+                        ".call",
+                        "manager",
+                        "listDeadLetters",
+                        "name"
+                      ],
+                      "name": "name"
+                    },
+                    "status": 200
+                  }
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "method",
+            [
+              "quote",
+              "POST"
+            ]
+          ],
+          [
+            "block",
+            [
+              "switch",
+              "action",
+              [
+                "case",
+                [
+                  [
+                    "quote",
+                    "/start"
+                  ]
+                ],
+                [
+                  "return",
+                  {
+                    "body": [
+                      "ts/await",
+                      [
+                        ".call",
+                        "manager",
+                        "start",
+                        "name"
+                      ]
+                    ],
+                    "status": 200
+                  }
+                ]
+              ],
+              [
+                "case",
+                [
+                  [
+                    "quote",
+                    "/stop"
+                  ]
+                ],
+                [
+                  "return",
+                  {
+                    "body": [
+                      "ts/await",
+                      [
+                        ".call",
+                        "manager",
+                        "stop",
+                        "name"
+                      ]
+                    ],
+                    "status": 200
+                  }
+                ]
+              ],
+              [
+                "case",
+                [
+                  [
+                    "quote",
+                    "/backfill"
+                  ]
+                ],
+                [
+                  "return",
+                  {
+                    "body": [
+                      "ts/await",
+                      [
+                        ".call",
+                        "manager",
+                        "backfill",
+                        "name"
+                      ]
+                    ],
+                    "status": 200
+                  }
+                ]
+              ],
+              [
+                "case",
+                [
+                  [
+                    "quote",
+                    "/tick"
+                  ]
+                ],
+                [
+                  "return",
+                  {
+                    "body": [
+                      "??",
+                      [
+                        "index",
+                        [
+                          "ts/await",
+                          [
+                            ".call",
+                            "manager",
+                            "tick",
+                            "name"
+                          ]
+                        ],
+                        0
+                      ],
+                      {
+                        "name": "name"
+                      }
+                    ],
+                    "status": 200
+                  }
+                ]
+              ],
+              [
+                "case",
+                [
+                  [
+                    "quote",
+                    "/replay"
+                  ]
+                ],
+                [
+                  "block",
+                  [
+                    "define",
+                    "body",
+                    [
+                      "ts/await",
+                      [
+                        "readBodyJson"
+                      ]
+                    ]
+                  ],
+                  [
+                    "if",
+                    [
+                      "=",
+                      [
+                        ".",
+                        "body",
+                        "mode"
+                      ],
+                      [
+                        "quote",
+                        "from-start"
+                      ]
+                    ],
+                    [
+                      "block",
+                      [
+                        "return",
+                        {
+                          "body": [
+                            "ts/await",
+                            [
+                              ".call",
+                              "manager",
+                              "replayFromStart",
+                              "name"
+                            ]
+                          ],
+                          "status": 200
+                        }
+                      ]
+                    ]
+                  ],
+                  [
+                    "return",
+                    {
+                      "body": [
+                        "ts/await",
+                        [
+                          ".call",
+                          "manager",
+                          "replayDeadLetters",
+                          "name",
+                          [
+                            "extractDeliveryIds",
+                            "body"
+                          ]
+                        ]
+                      ],
+                      "status": 200
+                    }
+                  ]
+                ]
+              ],
+              [
+                "case",
+                [
+                  [
+                    "quote",
+                    "/dead-letters/discard"
+                  ]
+                ],
+                [
+                  "block",
+                  [
+                    "define",
+                    "body",
+                    [
+                      "ts/await",
+                      [
+                        "readBodyJson"
+                      ]
+                    ]
+                  ],
+                  [
+                    "return",
+                    {
+                      "body": [
+                        "ts/await",
+                        [
+                          ".call",
+                          "manager",
+                          "discardDeadLetters",
+                          "name",
+                          [
+                            "extractDeliveryIds",
+                            "body"
+                          ]
+                        ]
+                      ],
+                      "status": 200
+                    }
+                  ]
+                ]
+              ],
+              [
+                "default",
+                [
+                  "break"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "body": {
+              "message": [
+                "template",
+                [
+                  "quote",
+                  "Unknown projection action: "
+                ],
+                "method",
+                [
+                  "quote",
+                  " "
+                ],
+                "pathname"
+              ]
+            },
+            "errorCode": [
+              "quote",
+              "not_found"
+            ],
+            "status": 404
+          }
+        ]
+      ],
+      "export": false,
+      "name": "dispatchNamedProjectionAction",
+      "params": [
+        [
+          "manager",
+          "ProjectionManager"
+        ],
+        [
+          "method",
+          "string"
+        ],
+        [
+          "name",
+          "string"
+        ],
+        [
+          "action",
+          "string"
+        ],
+        [
+          "pathname",
+          "string"
+        ],
+        [
+          "readBodyJson",
+          "() => Promise<Record<string, unknown>>"
+        ]
+      ],
+      "returns": "Promise<ProjectionHttpDispatchResult>",
+      "runtimeOnly": true,
+      "async": true
+    },
+    {
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "and",
+            [
+              "not",
+              [
+                "=",
+                "pathname",
+                [
+                  "quote",
+                  "/v1/projections"
+                ]
+              ]
+            ],
+            [
+              "not",
+              [
+                ".call",
+                "pathname",
+                "startsWith",
+                [
+                  "quote",
+                  "/v1/projections/"
+                ]
+              ]
+            ]
+          ],
+          [
+            "block",
+            [
+              "return",
+              [
+                "undefined"
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "manager",
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "block",
+            [
+              "return",
+              {
+                "body": {
+                  "message": [
+                    "quote",
+                    "No durable projections configured on this Lion server."
+                  ]
+                },
+                "errorCode": [
+                  "quote",
+                  "not_found"
+                ],
+                "status": 404
+              }
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              "=",
+              "method",
+              [
+                "quote",
+                "GET"
+              ]
+            ],
+            [
+              "=",
+              "pathname",
+              [
+                "quote",
+                "/v1/projections"
+              ]
+            ]
+          ],
+          [
+            "block",
+            [
+              "return",
+              {
+                "body": {
+                  "projections": [
+                    "ts/await",
+                    [
+                      ".call",
+                      "manager",
+                      "listProjections"
+                    ]
+                  ]
+                },
+                "status": 200
+              }
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              "=",
+              "method",
+              [
+                "quote",
+                "POST"
+              ]
+            ],
+            [
+              "=",
+              "pathname",
+              [
+                "quote",
+                "/v1/projections/tick"
+              ]
+            ]
+          ],
+          [
+            "block",
+            [
+              "return",
+              {
+                "body": {
+                  "results": [
+                    "ts/await",
+                    [
+                      ".call",
+                      "manager",
+                      "tick"
+                    ]
+                  ]
+                },
+                "status": 200
+              }
+            ]
+          ]
+        ],
+        [
+          "define",
+          "rest",
+          [
+            ".call",
+            "pathname",
+            "slice",
+            [
+              ".",
+              [
+                "quote",
+                "/v1/projections/"
+              ],
+              "length"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "slash",
+          [
+            ".call",
+            "rest",
+            "indexOf",
+            [
+              "quote",
+              "/"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "name",
+          [
+            "ts/call",
+            [
+              "global",
+              "decodeURIComponent"
+            ],
+            [
+              "cond",
+              [
+                [
+                  "number/greaterThanOrEqualTo",
+                  "slash",
+                  0
+                ],
+                [
+                  ".call",
+                  "rest",
+                  "slice",
+                  0,
+                  "slash"
+                ]
+              ],
+              [
+                "else",
+                "rest"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "action",
+          [
+            "cond",
+            [
+              [
+                "number/greaterThanOrEqualTo",
+                "slash",
+                0
+              ],
+              [
+                ".call",
+                "rest",
+                "slice",
+                "slash"
+              ]
+            ],
+            [
+              "else",
+              [
+                "quote",
+                ""
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              ".call",
+              "manager",
+              "hasProjection",
+              "name"
+            ]
+          ],
+          [
+            "block",
+            [
+              "return",
+              {
+                "body": {
+                  "message": [
+                    "template",
+                    [
+                      "quote",
+                      "Unknown projection \""
+                    ],
+                    "name",
+                    [
+                      "quote",
+                      "\"."
+                    ]
+                  ]
+                },
+                "errorCode": [
+                  "quote",
+                  "not_found"
+                ],
+                "status": 404
+              }
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "dispatchNamedProjectionAction",
+            "manager",
+            "method",
+            "name",
+            "action",
+            "pathname",
+            "readBodyJson"
+          ]
+        ]
+      ],
+      "export": true,
+      "name": "dispatchProjectionHttpRequest",
+      "params": [
+        [
+          "manager",
+          "ProjectionManager | undefined"
+        ],
+        [
+          "method",
+          "string"
+        ],
+        [
+          "pathname",
+          "string"
+        ],
+        [
+          "readBodyJson",
+          "() => Promise<Record<string, unknown>>"
+        ]
+      ],
+      "returns": "Promise<ProjectionHttpDispatchResult | undefined>",
+      "runtimeOnly": true,
+      "async": true
+    },
+    {
+      "body": [
+        "begin",
+        [
+          "define",
+          "journalStore",
+          [
+            "??",
+            [
+              "??",
+              [
+                ".",
+                "session",
+                "objectStoreJournal"
+              ],
+              [
+                "?.",
+                [
+                  ".",
+                  "session",
+                  "journal"
+                ],
+                "store"
+              ]
+            ],
+            [
+              "?.",
+              [
+                ".",
+                "session",
+                "replica"
+              ],
+              "store"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "journalStore",
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "block",
+            [
+              "throw",
+              [
+                "new",
+                "LogicError",
+                {
+                  "message": [
+                    "quote",
+                    "Cannot attach ProjectionManager: session has no backing JournalStore."
+                  ]
+                }
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "object/spread",
+            [
+              "getter",
+              "database",
+              [
+                "begin",
+                [
+                  "return",
+                  [
+                    ".",
+                    "session",
+                    "database"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "prop",
+              "environment",
+              [
+                ".",
+                "session",
+                "environment"
+              ]
+            ],
+            [
+              "prop",
+              "journalStore",
+              "journalStore"
+            ],
+            [
+              "...",
+              [
+                "cond",
+                [
+                  [
+                    "=",
+                    [
+                      ".",
+                      "session",
+                      "objectStoreJournal"
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  {}
+                ],
+                [
+                  "else",
+                  {
+                    "objectStoreJournal": [
+                      ".",
+                      "session",
+                      "objectStoreJournal"
+                    ]
+                  }
+                ]
+              ]
+            ],
+            [
+              "getter",
+              "revision",
+              [
+                "begin",
+                [
+                  "return",
+                  [
+                    ".",
+                    "session",
+                    "revision"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ],
+      "export": true,
+      "name": "createSessionProjectionSource",
+      "params": [
+        [
+          "session",
+          "{\n  readonly database: LogicDatabase;\n  readonly environment: Record<string, unknown>;\n  readonly journal?: { readonly store: JournalStore } | undefined;\n  readonly objectStoreJournal?: ObjectStoreJournalStore | undefined;\n  readonly replica?: { readonly store: JournalStore } | undefined;\n  readonly revision: number;\n}"
+        ]
+      ],
+      "returns": "ProjectionSource",
+      "runtimeOnly": true
+    }
+  ],
+  "module": "cli-projections-http",
+  "target": "packages/cli/src/projections-http.ts",
+  "theorems": [],
+  "tier": "compiled-module",
+  "imports": [
+    {
+      "from": "@lionlang/core/errors/evaluation",
+      "names": [
+        "LogicError"
+      ]
+    },
+    {
+      "from": "@lionlang/core/logic/database",
+      "typeNames": [
+        "LogicDatabase"
+      ]
+    },
+    {
+      "from": "@lionlang/core/logic/journal",
+      "typeNames": [
+        "JournalStore"
+      ]
+    },
+    {
+      "from": "@lionlang/core/logic/object-store",
+      "typeNames": [
+        "ObjectStoreJournalStore"
+      ]
+    },
+    {
+      "from": "./projections.ts",
+      "typeNames": [
+        "ProjectionManager"
+      ]
+    },
+    {
+      "from": "./projections-selectors.ts",
+      "typeNames": [
+        "ProjectionSource"
+      ]
+    }
+  ],
+  "interfaces": {
+    "ProjectionHttpDispatchResult": "{\n  readonly body: unknown;\n  readonly errorCode?: \"bad_request\" | \"not_found\";\n  readonly status: number;\n}"
+  }
+}

@@ -1,0 +1,86 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "blog_post",
+      "claude-code-in-mission-control",
+      "2026-12-09",
+      "Run Lion Mission Control on Claude Code",
+      "Mission Control workers and researchers can now use Claude Code (Opus, Sonnet, Haiku) as the Lion Agent's reasoning model through your local `claude` login, picked from the same Model dropdown as Gemini.",
+      [
+        "quote",
+        [
+          "mission-control",
+          "agent",
+          "claude-code",
+          "models"
+        ]
+      ],
+      [
+        "quote",
+        [
+          {
+            "kind": "prose",
+            "text": [
+              "Lion Mission Control always runs workers through the Lion Agent harness. Until now the only local model behind that harness was Antigravity (`agy`) with Gemini. Lion now also supports **Claude Code** as a model backend: pick **Claude Opus (High)**, **Claude Sonnet (Medium)**, or **Claude Haiku (Low)** in the Workers **Model** or Researchers **Research Model** dropdown, and every auto-drain worker wave and research run uses `claude -p` as its reasoning model. The Lion Agent still owns the tools, so lion-patch, board-post, ATIF trajectories, and budget and turn limits work the same as before."
+            ]
+          },
+          {
+            "kind": "metrics",
+            "items": [
+              {
+                "label": "New Claude model choices",
+                "value": "6",
+                "note": "Opus High/XHigh/Medium, Sonnet High/Medium, Haiku Low"
+              },
+              {
+                "label": "Property tests",
+                "value": "6 / 6",
+                "note": "packages/agent/src/tests/claude-code.test.ts"
+              },
+              {
+                "label": "Smoke task on Claude Sonnet",
+                "value": "3 turns",
+                "note": "read-file + write-file, $0.033, 4.1s"
+              },
+              {
+                "label": "API keys needed",
+                "value": "0",
+                "note": "uses the local Claude Code subscription login"
+              }
+            ]
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "One routing rule"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "Every entry point now picks a provider with one shared function, `resolveAgentProviderChoice`: an explicit provider wins, then any model id starting with `claude` selects Claude Code, then SUBQ or Fireworks API keys, and otherwise local agy. The headless CLI, the dogfood worker runner, environment resolution, and Mission Control all use this function. A Mission Control id like `claude-opus-high` becomes `claude --model opus --effort high`. Full ids such as `claude-opus-5-5` are passed through unchanged."
+            ]
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "One transport, one envelope"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "Claude Code runs as a persistent stream-json session with no built-in tools (`--tools \"\"`), no settings, hooks, or MCP servers, and `--json-schema` for Lion's turn protocol. Its events are converted into the same envelope agy uses, so the existing subprocess transport (resume, timeouts, stale-child guards) is reused as is. The transport has two new options: `normalizeEvent`, and per-turn usage accounting, because Claude reports token usage per turn instead of as a running total."
+            ]
+          },
+          {
+            "kind": "code",
+            "label": "Try it from the CLI",
+            "lang": "bash",
+            "code": "bun packages/agent/src/headless.ts -p \"Read note.txt and write upper.txt in uppercase\" --model claude-sonnet-low\nbun run packages/metrics/worker.ts --runner lion --model claude-opus-high --once"
+          }
+        ]
+      ]
+    ]
+  ]
+]

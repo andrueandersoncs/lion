@@ -619,6 +619,190 @@
     { "assert": "none" }
   ],
   [
+    "relation",
+    "board/selection_game",
+    ["game_id", "agent1", "agent2", "description", "max_actions_per_agent"],
+    {
+      "certified": true,
+      "description": "Offline finite-domain 2-agent selection-relation protocol audit game (bounded strictly to <= 16 abstract actions per agent)",
+      "key": ["game_id"]
+    }
+  ],
+  [
+    "relation",
+    "board/selection_payoff",
+    ["game_id", "m1", "m2", "u1", "u2"],
+    {
+      "certified": true,
+      "description": "Finite payoff cell (u1, u2) for abstract action profile (m1, m2) in a selection-relation game",
+      "key": ["game_id", "m1", "m2"],
+      "references": {
+        "game_id": ["board/selection_game", "game_id"]
+      }
+    }
+  ],
+  [
+    "relation",
+    "board/selection_p1_can_improve",
+    ["game_id", "m1", "m2"],
+    {
+      "certified": true,
+      "description": "Derived witness that agent 1 has a profitable unilateral deviation from (m1, m2)"
+    }
+  ],
+  [
+    "rule",
+    ["board/selection_p1_can_improve", "?g", "?m1", "?m2"],
+    ["board/selection_payoff", "?g", "?m1", "?m2", "?u1", "?_u2"],
+    ["board/selection_payoff", "?g", "?alt", "?m2", "?u1alt", "?_u2alt"],
+    ["number/greaterThan", "?u1alt", "?u1"]
+  ],
+  [
+    "relation",
+    "board/selection_p2_can_improve",
+    ["game_id", "m1", "m2"],
+    {
+      "certified": true,
+      "description": "Derived witness that agent 2 has a profitable unilateral deviation from (m1, m2)"
+    }
+  ],
+  [
+    "rule",
+    ["board/selection_p2_can_improve", "?g", "?m1", "?m2"],
+    ["board/selection_payoff", "?g", "?m1", "?m2", "?_u1", "?u2"],
+    ["board/selection_payoff", "?g", "?m1", "?alt", "?_u1alt", "?u2alt"],
+    ["number/greaterThan", "?u2alt", "?u2"]
+  ],
+  [
+    "relation",
+    "board/nash_equilibrium",
+    ["game_id", "m1", "m2", "welfare"],
+    {
+      "certified": true,
+      "description": "Derived pure-strategy Nash-product equilibrium (epsilon_1 boxtimes epsilon_2) where neither independent agent can unilaterally improve"
+    }
+  ],
+  [
+    "rule",
+    ["board/nash_equilibrium", "?g", "?m1", "?m2", ["number/add", "?u1", "?u2"]],
+    ["board/selection_payoff", "?g", "?m1", "?m2", "?u1", "?u2"],
+    ["not", ["board/selection_p1_can_improve", "?g", "?m1", "?m2"]],
+    ["not", ["board/selection_p2_can_improve", "?g", "?m1", "?m2"]]
+  ],
+  [
+    "relation",
+    "board/hicks_dominated",
+    ["game_id", "m1", "m2"],
+    {
+      "certified": true,
+      "description": "Derived witness that another finite profile achieves strictly higher joint welfare u1 + u2 than (m1, m2)"
+    }
+  ],
+  [
+    "rule",
+    ["board/hicks_dominated", "?g", "?m1", "?m2"],
+    ["board/selection_payoff", "?g", "?m1", "?m2", "?u1", "?u2"],
+    ["board/selection_payoff", "?g", "?a1", "?a2", "?v1", "?v2"],
+    [
+      "number/greaterThan",
+      ["number/add", "?v1", "?v2"],
+      ["number/add", "?u1", "?u2"]
+    ]
+  ],
+  [
+    "relation",
+    "board/hicks_optimal",
+    ["game_id", "m1", "m2", "welfare"],
+    {
+      "certified": true,
+      "description": "Derived Hicks-optimal shared-player profile maximizing total welfare u1 + u2"
+    }
+  ],
+  [
+    "rule",
+    ["board/hicks_optimal", "?g", "?m1", "?m2", ["number/add", "?u1", "?u2"]],
+    ["board/selection_payoff", "?g", "?m1", "?m2", "?u1", "?u2"],
+    ["not", ["board/hicks_dominated", "?g", "?m1", "?m2"]]
+  ],
+  [
+    "relation",
+    "board/nash_hicks_aligned",
+    ["game_id", "m1", "m2", "welfare"],
+    {
+      "certified": true,
+      "description": "Derived pure Nash equilibrium that is also Hicks-optimal under shared coordination"
+    }
+  ],
+  [
+    "rule",
+    ["board/nash_hicks_aligned", "?g", "?m1", "?m2", "?w"],
+    ["board/nash_equilibrium", "?g", "?m1", "?m2", "?w"],
+    ["board/hicks_optimal", "?g", "?m1", "?m2", "?w"]
+  ],
+  [
+    "relation",
+    "board/nash_hicks_misaligned",
+    ["game_id", "m1", "m2", "welfare"],
+    {
+      "certified": true,
+      "description": "Derived pure Nash equilibrium that is strictly suboptimal compared to Hicks-optimal joint welfare"
+    }
+  ],
+  [
+    "rule",
+    ["board/nash_hicks_misaligned", "?g", "?m1", "?m2", "?w"],
+    ["board/nash_equilibrium", "?g", "?m1", "?m2", "?w"],
+    ["not", ["board/hicks_optimal", "?g", "?m1", "?m2", "?_hw"]]
+  ],
+  [
+    "relation",
+    "board/selection_game_has_nash",
+    ["game_id"],
+    {
+      "certified": true,
+      "description": "Derived witness that a selection-relation game admits at least one pure-strategy Nash equilibrium"
+    }
+  ],
+  [
+    "rule",
+    ["board/selection_game_has_nash", "?g"],
+    ["board/nash_equilibrium", "?g", "?_m1", "?_m2", "?_w"]
+  ],
+  [
+    "relation",
+    "board/selection_game_oscillation",
+    ["game_id"],
+    {
+      "certified": true,
+      "description": "Derived flag identifying a non-empty finite selection-relation game with zero pure-strategy Nash equilibria (oscillation/contention)"
+    }
+  ],
+  [
+    "rule",
+    ["board/selection_game_oscillation", "?g"],
+    ["board/selection_game", "?g", "?_a1", "?_a2", "?_desc", "?_cap"],
+    ["board/selection_payoff", "?g", "?_m1", "?_m2", "?_u1", "?_u2"],
+    ["not", ["board/selection_game_has_nash", "?g"]]
+  ],
+  [
+    "invariant",
+    [
+      "and",
+      ["board/selection_payoff", "?g", "?_m1", "?_m2", "?_u1", "?_u2"],
+      ["not", ["board/selection_game", "?g", "?_a1", "?_a2", "?_desc", "?_cap"]]
+    ],
+    { "assert": "none" }
+  ],
+  [
+    "invariant",
+    [
+      "and",
+      ["board/selection_game", "?g", "?_a1", "?_a2", "?_desc", "?cap"],
+      ["or", ["number/lessThan", "?cap", 1], ["number/greaterThan", "?cap", 16]]
+    ],
+    { "assert": "none" }
+  ],
+  [
     "fact",
     [
       "board/channel",

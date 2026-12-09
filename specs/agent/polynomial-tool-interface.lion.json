@@ -1,0 +1,3049 @@
+{
+  "module": "agent-polynomial-tool-interface",
+  "target": "packages/agent/src/polynomial-tool-interface.ts",
+  "tier": "compiled-module",
+  "description": "Finite-state JSON polynomial tool-interface trees (PolyTr-inspired) pairing state-indexed tool positions with per-tool typed output direction schemas, strict epoch-gated reshaping at idle boundaries, calibrated schema token reduction, and declarative harness fact builders.",
+  "imports": [
+    {
+      "from": "@lionlang/core/logic/reconcile",
+      "names": [
+        "quoteData"
+      ]
+    },
+    {
+      "from": "./polynomial-tool-interface-kernel.ts",
+      "names": [
+        "canCommitEpochReshape",
+        "computeEpochReshapeNextEpoch",
+        "estimateCatalogSchemaTokens",
+        "isActiveSchemaEpochSafe",
+        "isFiniteTreeDepthWithinBound"
+      ]
+    }
+  ],
+  "interfaces": {
+    "ToolDirectionSchema": "{\n  readonly description?: string;\n  readonly outcomeKinds: readonly string[];\n  readonly schema: Readonly<Record<string, unknown>>;\n}",
+    "PolynomialToolPosition": "{\n  readonly directionSchema: ToolDirectionSchema;\n  readonly name: string;\n  readonly requiresApproval?: boolean;\n  readonly transitions?: Readonly<Record<string, string>>;\n}",
+    "PolynomialInterfaceState": "{\n  readonly description: string;\n  readonly id: string;\n  readonly positions: readonly PolynomialToolPosition[];\n  readonly terminal?: boolean;\n}",
+    "PolynomialToolInterfaceTree": "{\n  readonly id: string;\n  readonly initialState: string;\n  readonly maxDepth: number;\n  readonly states: Readonly<Record<string, PolynomialInterfaceState>>;\n}",
+    "PolynomialEpochRuntimeState": "{\n  readonly activeSchemaEpoch: number;\n  readonly activeState: string;\n  readonly approved: boolean;\n  readonly approvedEpoch: number;\n  readonly depth: number;\n  readonly epoch: number;\n  readonly inFlight: boolean;\n  readonly pendingNextState: string | null;\n  readonly pendingReason: string | null;\n  readonly pendingReshape: boolean;\n  readonly systemPromptEpoch: number;\n  readonly turnStartEpoch: number;\n}",
+    "PolynomialTreeValidationResult": "{\n  readonly errors: readonly string[];\n  readonly maxBranching: number;\n  readonly ok: boolean;\n  readonly stateCount: number;\n}",
+    "PolynomialDirectionCheckResult": "{\n  readonly error?: string;\n  readonly nextState: string;\n  readonly ok: boolean;\n}",
+    "PolynomialReshapeOutcome": "{\n  readonly committed: boolean;\n  readonly reason?: string;\n  readonly state: PolynomialEpochRuntimeState;\n}",
+    "PolynomialTokenSavings": "{\n  readonly activeTokens: number;\n  readonly fullTokens: number;\n  readonly reductionPercent: number;\n  readonly savedTokensPerTurn: number;\n}",
+    "PolynomialInterfaceFacade": "{\n  readonly approveReshape: () => { readonly error?: string; readonly ok: boolean; readonly state: PolynomialEpochRuntimeState };\n  readonly beginTurn: () => PolynomialEpochRuntimeState;\n  readonly commitReshape: () => PolynomialReshapeOutcome;\n  readonly finishTurn: () => PolynomialEpochRuntimeState;\n  readonly getActiveToolNames: () => readonly string[];\n  readonly getState: () => PolynomialEpochRuntimeState;\n  readonly getTokenSavings: (fullCatalogSize?: number, tokensPerTool?: number) => PolynomialTokenSavings;\n  readonly stageReshape: (targetState: string, reason?: string) => { readonly error?: string; readonly ok: boolean; readonly state: PolynomialEpochRuntimeState };\n  readonly tree: PolynomialToolInterfaceTree;\n  readonly validateToolOutput: (toolName: string, outcomeKind: string, output: unknown) => PolynomialDirectionCheckResult;\n}"
+  },
+  "constants": [
+    {
+      "name": "DEFAULT_TOKENS_PER_TOOL_SCHEMA",
+      "export": true,
+      "type": "number",
+      "runtimeOnly": true,
+      "value": 65
+    },
+    {
+      "name": "DEFAULT_AGENT_POLYNOMIAL_TREE",
+      "export": true,
+      "type": "PolynomialToolInterfaceTree",
+      "runtimeOnly": true,
+      "value": [
+        "quote",
+        {
+          "id": "lion-agent-default-polytr",
+          "initialState": "explore",
+          "maxDepth": 16,
+          "states": {
+            "done": {
+              "description": "Terminal constant leaf (y^0): no further tool calls exposed.",
+              "id": "done",
+              "positions": [],
+              "terminal": true
+            },
+            "edit": {
+              "description": "Focused mutation phase exposing structural Lion AST and workspace edit tools.",
+              "id": "edit",
+              "positions": [
+                {
+                  "directionSchema": {
+                    "description": "File slice string or truncated spill envelope.",
+                    "outcomeKinds": [
+                      "ok",
+                      "error"
+                    ],
+                    "schema": {
+                      "type": "string"
+                    }
+                  },
+                  "name": "read-file",
+                  "transitions": {
+                    "*": "edit"
+                  }
+                },
+                {
+                  "directionSchema": {
+                    "description": "Updated file content string or error.",
+                    "outcomeKinds": [
+                      "edited",
+                      "error"
+                    ],
+                    "schema": {
+                      "type": "string"
+                    }
+                  },
+                  "name": "edit-file",
+                  "requiresApproval": true,
+                  "transitions": {
+                    "edited": "verify",
+                    "error": "edit"
+                  }
+                },
+                {
+                  "directionSchema": {
+                    "description": "Atomic multi-edit summary string or error.",
+                    "outcomeKinds": [
+                      "edited",
+                      "error"
+                    ],
+                    "schema": {
+                      "type": "string"
+                    }
+                  },
+                  "name": "multi-edit",
+                  "requiresApproval": true,
+                  "transitions": {
+                    "edited": "verify",
+                    "error": "edit"
+                  }
+                },
+                {
+                  "directionSchema": {
+                    "description": "Byte-count write receipt string or error.",
+                    "outcomeKinds": [
+                      "edited",
+                      "error"
+                    ],
+                    "schema": {
+                      "type": "string"
+                    }
+                  },
+                  "name": "write-file",
+                  "requiresApproval": true,
+                  "transitions": {
+                    "edited": "verify",
+                    "error": "edit"
+                  }
+                },
+                {
+                  "directionSchema": {
+                    "description": "Structured AST outline or applied patch summary.",
+                    "outcomeKinds": [
+                      "edited",
+                      "outline",
+                      "error"
+                    ],
+                    "schema": {
+                      "type": "object"
+                    }
+                  },
+                  "name": "lion-patch",
+                  "requiresApproval": true,
+                  "transitions": {
+                    "edited": "verify",
+                    "outline": "edit",
+                    "error": "edit"
+                  }
+                },
+                {
+                  "directionSchema": {
+                    "description": "Checked Lion definition edit result.",
+                    "outcomeKinds": [
+                      "edited",
+                      "error"
+                    ],
+                    "schema": {
+                      "type": "object"
+                    }
+                  },
+                  "name": "lion-edit",
+                  "requiresApproval": true,
+                  "transitions": {
+                    "edited": "verify",
+                    "error": "edit"
+                  }
+                },
+                {
+                  "directionSchema": {
+                    "description": "Static Lion analysis and lint check result.",
+                    "outcomeKinds": [
+                      "passed",
+                      "failed"
+                    ],
+                    "schema": {
+                      "required": [
+                        "ok"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "name": "lion-check",
+                  "transitions": {
+                    "passed": "verify",
+                    "failed": "edit"
+                  }
+                }
+              ]
+            },
+            "explore": {
+              "description": "Read-only reconnaissance phase exposing 8 inspection tools without mutating workspace state.",
+              "id": "explore",
+              "positions": [
+                {
+                  "directionSchema": {
+                    "description": "File slice string or truncated spill envelope.",
+                    "outcomeKinds": [
+                      "ok",
+                      "ready_to_edit",
+                      "error"
+                    ],
+                    "schema": {
+                      "type": "string"
+                    }
+                  },
+                  "name": "read-file",
+                  "transitions": {
+                    "ready_to_edit": "edit",
+                    "*": "explore"
+                  }
+                },
+                {
+                  "directionSchema": {
+                    "description": "Sorted directory entry names.",
+                    "outcomeKinds": [
+                      "ok",
+                      "error"
+                    ],
+                    "schema": {
+                      "type": "array"
+                    }
+                  },
+                  "name": "read-directory",
+                  "transitions": {
+                    "*": "explore"
+                  }
+                },
+                {
+                  "directionSchema": {
+                    "description": "Matching relative file paths.",
+                    "outcomeKinds": [
+                      "ok",
+                      "error"
+                    ],
+                    "schema": {
+                      "type": "array"
+                    }
+                  },
+                  "name": "glob-files",
+                  "transitions": {
+                    "*": "explore"
+                  }
+                },
+                {
+                  "directionSchema": {
+                    "description": "Bounded path:line grep hit lines.",
+                    "outcomeKinds": [
+                      "ok",
+                      "ready_to_edit",
+                      "error"
+                    ],
+                    "schema": {
+                      "type": "string"
+                    }
+                  },
+                  "name": "grep-files",
+                  "transitions": {
+                    "ready_to_edit": "edit",
+                    "*": "explore"
+                  }
+                },
+                {
+                  "directionSchema": {
+                    "description": "Progressive disclosure AST view payload.",
+                    "outcomeKinds": [
+                      "ok",
+                      "ready_to_edit",
+                      "error"
+                    ],
+                    "schema": {
+                      "type": "object"
+                    }
+                  },
+                  "name": "lion-view",
+                  "transitions": {
+                    "ready_to_edit": "edit",
+                    "*": "explore"
+                  }
+                },
+                {
+                  "directionSchema": {
+                    "description": "Semantic Lion symbol search results.",
+                    "outcomeKinds": [
+                      "ok",
+                      "error"
+                    ],
+                    "schema": {
+                      "type": "object"
+                    }
+                  },
+                  "name": "lion-find",
+                  "transitions": {
+                    "*": "explore"
+                  }
+                },
+                {
+                  "directionSchema": {
+                    "description": "Semantic symbol definitions and references.",
+                    "outcomeKinds": [
+                      "ok",
+                      "error"
+                    ],
+                    "schema": {
+                      "type": "object"
+                    }
+                  },
+                  "name": "lion-refs",
+                  "transitions": {
+                    "*": "explore"
+                  }
+                },
+                {
+                  "directionSchema": {
+                    "description": "Read-only journal evaluation summary.",
+                    "outcomeKinds": [
+                      "ok",
+                      "ready_to_edit",
+                      "done",
+                      "error"
+                    ],
+                    "schema": {
+                      "required": [
+                        "ok"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "name": "lion-eval",
+                  "transitions": {
+                    "ready_to_edit": "edit",
+                    "done": "done",
+                    "*": "explore"
+                  }
+                }
+              ]
+            },
+            "verify": {
+              "description": "Verification and reporting phase checking Lion invariants, holes, and board status.",
+              "id": "verify",
+              "positions": [
+                {
+                  "directionSchema": {
+                    "description": "Static analysis verification outcome.",
+                    "outcomeKinds": [
+                      "passed",
+                      "failed"
+                    ],
+                    "schema": {
+                      "required": [
+                        "ok"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "name": "lion-check",
+                  "transitions": {
+                    "passed": "done",
+                    "failed": "edit"
+                  }
+                },
+                {
+                  "directionSchema": {
+                    "description": "Typed-hole and merge-conflict audit outcome.",
+                    "outcomeKinds": [
+                      "passed",
+                      "failed"
+                    ],
+                    "schema": {
+                      "type": "object"
+                    }
+                  },
+                  "name": "lion-holes",
+                  "transitions": {
+                    "passed": "verify",
+                    "failed": "edit"
+                  }
+                },
+                {
+                  "directionSchema": {
+                    "description": "Read-only proof/query verification outcome.",
+                    "outcomeKinds": [
+                      "passed",
+                      "failed"
+                    ],
+                    "schema": {
+                      "required": [
+                        "ok"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "name": "lion-eval",
+                  "transitions": {
+                    "passed": "done",
+                    "failed": "edit"
+                  }
+                },
+                {
+                  "directionSchema": {
+                    "description": "Board handoff/report receipt.",
+                    "outcomeKinds": [
+                      "ok",
+                      "error"
+                    ],
+                    "schema": {
+                      "required": [
+                        "ok"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "name": "board-post",
+                  "transitions": {
+                    "ok": "done",
+                    "error": "verify"
+                  }
+                },
+                {
+                  "directionSchema": {
+                    "description": "Read-only verification inspection.",
+                    "outcomeKinds": [
+                      "ok",
+                      "error"
+                    ],
+                    "schema": {
+                      "type": "string"
+                    }
+                  },
+                  "name": "read-file",
+                  "transitions": {
+                    "*": "verify"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "name": "validatePolynomialInterfaceTree",
+      "export": true,
+      "doc": "Validates a finite-state JSON polynomial tool-interface tree: checks initial state existence, positive finite truncation maxDepth, per-position directionSchema integrity, and closed transition targets.",
+      "params": [
+        [
+          "tree",
+          "PolynomialToolInterfaceTree"
+        ]
+      ],
+      "returns": "PolynomialTreeValidationResult",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "errors",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "string[]"
+          ]
+        ],
+        [
+          "define",
+          "stateEntries",
+          [
+            ".call",
+            [
+              "global",
+              "Object"
+            ],
+            "entries",
+            [
+              ".",
+              "tree",
+              "states"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            [
+              ".",
+              "stateEntries",
+              "length"
+            ],
+            0
+          ],
+          [
+            "stmt",
+            [
+              ".call",
+              "errors",
+              "push",
+              [
+                "quote",
+                "Polynomial interface tree must declare at least one state."
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              "isFiniteTreeDepthWithinBound",
+              0,
+              [
+                ".",
+                "tree",
+                "maxDepth"
+              ]
+            ]
+          ],
+          [
+            "stmt",
+            [
+              ".call",
+              "errors",
+              "push",
+              [
+                "quote",
+                "Polynomial interface tree maxDepth must be a finite integer >= 1."
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            [
+              "index",
+              [
+                ".",
+                "tree",
+                "states"
+              ],
+              [
+                ".",
+                "tree",
+                "initialState"
+              ]
+            ],
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "stmt",
+            [
+              ".call",
+              "errors",
+              "push",
+              [
+                "string/concat",
+                [
+                  "quote",
+                  "Initial state not found in tree.states: "
+                ],
+                [
+                  ".",
+                  "tree",
+                  "initialState"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "let",
+          "maxBranching",
+          0
+        ],
+        [
+          "for-of",
+          "pair",
+          "stateEntries",
+          [
+            "block",
+            [
+              "define",
+              "stateKey",
+              [
+                "index",
+                "pair",
+                0
+              ]
+            ],
+            [
+              "define",
+              "st",
+              [
+                "index",
+                "pair",
+                1
+              ]
+            ],
+            [
+              "if",
+              [
+                "!=",
+                [
+                  ".",
+                  "st",
+                  "id"
+                ],
+                "stateKey"
+              ],
+              [
+                "stmt",
+                [
+                  ".call",
+                  "errors",
+                  "push",
+                  [
+                    "string/concat",
+                    [
+                      "quote",
+                      "State key mismatch: "
+                    ],
+                    "stateKey",
+                    [
+                      "quote",
+                      " != "
+                    ],
+                    [
+                      ".",
+                      "st",
+                      "id"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "number/greaterThan",
+                [
+                  ".",
+                  [
+                    ".",
+                    "st",
+                    "positions"
+                  ],
+                  "length"
+                ],
+                "maxBranching"
+              ],
+              [
+                "set!",
+                "maxBranching",
+                [
+                  ".",
+                  [
+                    ".",
+                    "st",
+                    "positions"
+                  ],
+                  "length"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "seenTools",
+              [
+                "new",
+                "Set"
+              ]
+            ],
+            [
+              "for-of",
+              "pos",
+              [
+                ".",
+                "st",
+                "positions"
+              ],
+              [
+                "block",
+                [
+                  "if",
+                  [
+                    "=",
+                    [
+                      ".",
+                      [
+                        ".call",
+                        [
+                          ".",
+                          "pos",
+                          "name"
+                        ],
+                        "trim"
+                      ],
+                      "length"
+                    ],
+                    0
+                  ],
+                  [
+                    "stmt",
+                    [
+                      ".call",
+                      "errors",
+                      "push",
+                      [
+                        "string/concat",
+                        [
+                          "quote",
+                          "Empty tool position name in state: "
+                        ],
+                        "stateKey"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    ".call",
+                    "seenTools",
+                    "has",
+                    [
+                      ".",
+                      "pos",
+                      "name"
+                    ]
+                  ],
+                  [
+                    "stmt",
+                    [
+                      ".call",
+                      "errors",
+                      "push",
+                      [
+                        "string/concat",
+                        [
+                          "quote",
+                          "Duplicate tool position in state "
+                        ],
+                        "stateKey",
+                        [
+                          "quote",
+                          ": "
+                        ],
+                        [
+                          ".",
+                          "pos",
+                          "name"
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "stmt",
+                  [
+                    ".call",
+                    "seenTools",
+                    "add",
+                    [
+                      ".",
+                      "pos",
+                      "name"
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "=",
+                    [
+                      ".",
+                      [
+                        ".",
+                        [
+                          ".",
+                          "pos",
+                          "directionSchema"
+                        ],
+                        "outcomeKinds"
+                      ],
+                      "length"
+                    ],
+                    0
+                  ],
+                  [
+                    "stmt",
+                    [
+                      ".call",
+                      "errors",
+                      "push",
+                      [
+                        "string/concat",
+                        [
+                          "quote",
+                          "Direction schema must list at least one outcomeKind for "
+                        ],
+                        "stateKey",
+                        [
+                          "quote",
+                          "."
+                        ],
+                        [
+                          ".",
+                          "pos",
+                          "name"
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "!=",
+                    [
+                      ".",
+                      "pos",
+                      "transitions"
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    "for-of",
+                    "tr",
+                    [
+                      ".call",
+                      [
+                        "global",
+                        "Object"
+                      ],
+                      "entries",
+                      [
+                        ".",
+                        "pos",
+                        "transitions"
+                      ]
+                    ],
+                    [
+                      "block",
+                      [
+                        "define",
+                        "targetId",
+                        [
+                          "index",
+                          "tr",
+                          1
+                        ]
+                      ],
+                      [
+                        "if",
+                        [
+                          "=",
+                          [
+                            "index",
+                            [
+                              ".",
+                              "tree",
+                              "states"
+                            ],
+                            "targetId"
+                          ],
+                          [
+                            "undefined"
+                          ]
+                        ],
+                        [
+                          "stmt",
+                          [
+                            ".call",
+                            "errors",
+                            "push",
+                            [
+                              "string/concat",
+                              [
+                                "quote",
+                                "Transition target state does not exist: "
+                              ],
+                              "targetId"
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "errors": "errors",
+            "maxBranching": "maxBranching",
+            "ok": [
+              "=",
+              [
+                ".",
+                "errors",
+                "length"
+              ],
+              0
+            ],
+            "stateCount": [
+              ".",
+              "stateEntries",
+              "length"
+            ]
+          }
+        ]
+      ]
+    },
+    {
+      "name": "createInitialPolynomialEpochState",
+      "export": true,
+      "doc": "Creates the initial idle epoch-1 polynomial interface runtime state anchored to tree.initialState and static systemPromptEpoch.",
+      "params": [
+        [
+          "tree",
+          "PolynomialToolInterfaceTree"
+        ],
+        [
+          "systemPromptEpoch",
+          "number",
+          0
+        ]
+      ],
+      "returns": "PolynomialEpochRuntimeState",
+      "runtimeOnly": true,
+      "body": [
+        "return",
+        {
+          "activeSchemaEpoch": 1,
+          "activeState": [
+            ".",
+            "tree",
+            "initialState"
+          ],
+          "approved": false,
+          "approvedEpoch": 1,
+          "depth": 0,
+          "epoch": 1,
+          "inFlight": false,
+          "pendingNextState": null,
+          "pendingReason": null,
+          "pendingReshape": false,
+          "systemPromptEpoch": "systemPromptEpoch",
+          "turnStartEpoch": 1
+        }
+      ]
+    },
+    {
+      "name": "getActivePolynomialPositions",
+      "export": true,
+      "doc": "Returns the active tool positions p(1) indexed by stateId (empty array for unknown or terminal y^0 states).",
+      "params": [
+        [
+          "tree",
+          "PolynomialToolInterfaceTree"
+        ],
+        [
+          "stateId",
+          "string"
+        ]
+      ],
+      "returns": "readonly PolynomialToolPosition[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "st",
+          [
+            "index",
+            [
+              ".",
+              "tree",
+              "states"
+            ],
+            "stateId"
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "st",
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "return",
+            [
+              "array/make"
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            ".",
+            "st",
+            "positions"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "getActivePolynomialToolNames",
+      "export": true,
+      "doc": "Returns the tool position names exposed in stateId.",
+      "params": [
+        [
+          "tree",
+          "PolynomialToolInterfaceTree"
+        ],
+        [
+          "stateId",
+          "string"
+        ]
+      ],
+      "returns": "readonly string[]",
+      "runtimeOnly": true,
+      "body": [
+        "return",
+        [
+          ".call",
+          [
+            "getActivePolynomialPositions",
+            "tree",
+            "stateId"
+          ],
+          "map",
+          [
+            "lambda",
+            [
+              "p"
+            ],
+            [
+              ".",
+              "p",
+              "name"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "checkPolynomialEpochSafety",
+      "export": true,
+      "doc": "Verifies active schema epoch immutability and approval bounds via the formally verified polynomial-tool-interface-kernel.",
+      "params": [
+        [
+          "state",
+          "PolynomialEpochRuntimeState"
+        ]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "return",
+        [
+          "isActiveSchemaEpochSafe",
+          [
+            "cond",
+            [
+              [
+                ".",
+                "state",
+                "inFlight"
+              ],
+              1
+            ],
+            [
+              "else",
+              0
+            ]
+          ],
+          [
+            ".",
+            "state",
+            "activeSchemaEpoch"
+          ],
+          [
+            ".",
+            "state",
+            "turnStartEpoch"
+          ],
+          [
+            ".",
+            "state",
+            "epoch"
+          ],
+          [
+            ".",
+            "state",
+            "approvedEpoch"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "validateToolOutputAgainstDirection",
+      "export": true,
+      "doc": "Validates a tool response against the active state's dependent directionSchema p[i] and resolves the next finite polynomial state.",
+      "params": [
+        [
+          "tree",
+          "PolynomialToolInterfaceTree"
+        ],
+        [
+          "stateId",
+          "string"
+        ],
+        [
+          "toolName",
+          "string"
+        ],
+        [
+          "outcomeKind",
+          "string"
+        ],
+        [
+          "output",
+          "unknown"
+        ]
+      ],
+      "returns": "PolynomialDirectionCheckResult",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "positions",
+          [
+            "getActivePolynomialPositions",
+            "tree",
+            "stateId"
+          ]
+        ],
+        [
+          "define",
+          "pos",
+          [
+            ".call",
+            "positions",
+            "find",
+            [
+              "lambda",
+              [
+                "p"
+              ],
+              [
+                "=",
+                [
+                  ".",
+                  "p",
+                  "name"
+                ],
+                "toolName"
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "pos",
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "return",
+            {
+              "error": [
+                "string/concat",
+                [
+                  "quote",
+                  "Tool \""
+                ],
+                "toolName",
+                [
+                  "quote",
+                  "\" is not exposed in polynomial state \""
+                ],
+                "stateId",
+                [
+                  "quote",
+                  "\"."
+                ]
+              ],
+              "nextState": "stateId",
+              "ok": false
+            }
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              ".call",
+              [
+                ".",
+                [
+                  ".",
+                  "pos",
+                  "directionSchema"
+                ],
+                "outcomeKinds"
+              ],
+              "includes",
+              "outcomeKind"
+            ]
+          ],
+          [
+            "return",
+            {
+              "error": [
+                "string/concat",
+                [
+                  "quote",
+                  "Outcome \""
+                ],
+                "outcomeKind",
+                [
+                  "quote",
+                  "\" is not a declared direction for "
+                ],
+                "stateId",
+                [
+                  "quote",
+                  "."
+                ],
+                "toolName"
+              ],
+              "nextState": "stateId",
+              "ok": false
+            }
+          ]
+        ],
+        [
+          "define",
+          "schema",
+          [
+            ".",
+            [
+              ".",
+              "pos",
+              "directionSchema"
+            ],
+            "schema"
+          ]
+        ],
+        [
+          "define",
+          "expectedType",
+          [
+            "index",
+            "schema",
+            [
+              "quote",
+              "type"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              "=",
+              "expectedType",
+              [
+                "quote",
+                "string"
+              ]
+            ],
+            [
+              "!=",
+              [
+                "typeof",
+                "output"
+              ],
+              [
+                "quote",
+                "string"
+              ]
+            ]
+          ],
+          [
+            "return",
+            {
+              "error": [
+                "string/concat",
+                [
+                  "quote",
+                  "Direction schema for "
+                ],
+                "toolName",
+                [
+                  "quote",
+                  " expects string output."
+                ]
+              ],
+              "nextState": "stateId",
+              "ok": false
+            }
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              "=",
+              "expectedType",
+              [
+                "quote",
+                "array"
+              ]
+            ],
+            [
+              "not",
+              [
+                ".call",
+                [
+                  "global",
+                  "Array"
+                ],
+                "isArray",
+                "output"
+              ]
+            ]
+          ],
+          [
+            "return",
+            {
+              "error": [
+                "string/concat",
+                [
+                  "quote",
+                  "Direction schema for "
+                ],
+                "toolName",
+                [
+                  "quote",
+                  " expects array output."
+                ]
+              ],
+              "nextState": "stateId",
+              "ok": false
+            }
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              "=",
+              "expectedType",
+              [
+                "quote",
+                "object"
+              ]
+            ],
+            [
+              "or",
+              [
+                "=",
+                "output",
+                null
+              ],
+              [
+                "!=",
+                [
+                  "typeof",
+                  "output"
+                ],
+                [
+                  "quote",
+                  "object"
+                ]
+              ],
+              [
+                ".call",
+                [
+                  "global",
+                  "Array"
+                ],
+                "isArray",
+                "output"
+              ]
+            ]
+          ],
+          [
+            "return",
+            {
+              "error": [
+                "string/concat",
+                [
+                  "quote",
+                  "Direction schema for "
+                ],
+                "toolName",
+                [
+                  "quote",
+                  " expects object output."
+                ]
+              ],
+              "nextState": "stateId",
+              "ok": false
+            }
+          ]
+        ],
+        [
+          "define",
+          "requiredKeys",
+          [
+            "index",
+            "schema",
+            [
+              "quote",
+              "required"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              ".call",
+              [
+                "global",
+                "Array"
+              ],
+              "isArray",
+              "requiredKeys"
+            ],
+            [
+              "!=",
+              "output",
+              null
+            ],
+            [
+              "=",
+              [
+                "typeof",
+                "output"
+              ],
+              [
+                "quote",
+                "object"
+              ]
+            ]
+          ],
+          [
+            "block",
+            [
+              "define",
+              "recordOut",
+              [
+                "as",
+                "output",
+                "Record<string, unknown>"
+              ]
+            ],
+            [
+              "for-of",
+              "reqKey",
+              "requiredKeys",
+              [
+                "if",
+                [
+                  "and",
+                  [
+                    "=",
+                    [
+                      "typeof",
+                      "reqKey"
+                    ],
+                    [
+                      "quote",
+                      "string"
+                    ]
+                  ],
+                  [
+                    "=",
+                    [
+                      "index",
+                      "recordOut",
+                      "reqKey"
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
+                [
+                  "return",
+                  {
+                    "error": [
+                      "string/concat",
+                      [
+                        "quote",
+                        "Direction schema for "
+                      ],
+                      "toolName",
+                      [
+                        "quote",
+                        " missing required output key \""
+                      ],
+                      "reqKey",
+                      [
+                        "quote",
+                        "\"."
+                      ]
+                    ],
+                    "nextState": "stateId",
+                    "ok": false
+                  }
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "transitions",
+          [
+            ".",
+            "pos",
+            "transitions"
+          ]
+        ],
+        [
+          "define",
+          "nextState",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "transitions",
+                [
+                  "undefined"
+                ]
+              ],
+              "stateId"
+            ],
+            [
+              "else",
+              [
+                "??",
+                [
+                  "??",
+                  [
+                    "index",
+                    "transitions",
+                    "outcomeKind"
+                  ],
+                  [
+                    "index",
+                    "transitions",
+                    [
+                      "quote",
+                      "*"
+                    ]
+                  ]
+                ],
+                "stateId"
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "nextState": "nextState",
+            "ok": true
+          }
+        ]
+      ]
+    },
+    {
+      "name": "beginPolynomialTurn",
+      "export": true,
+      "doc": "Pins turnStartEpoch to the current epoch and marks the turn in flight so activeSchemaEpoch stays immutable until finishPolynomialTurn.",
+      "params": [
+        [
+          "state",
+          "PolynomialEpochRuntimeState"
+        ]
+      ],
+      "returns": "PolynomialEpochRuntimeState",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            ".",
+            "state",
+            "inFlight"
+          ],
+          [
+            "return",
+            "state"
+          ]
+        ],
+        [
+          "return",
+          [
+            "object/spread",
+            [
+              "...",
+              "state"
+            ],
+            [
+              "prop",
+              "inFlight",
+              true
+            ],
+            [
+              "prop",
+              "turnStartEpoch",
+              [
+                ".",
+                "state",
+                "epoch"
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "finishPolynomialTurn",
+      "export": true,
+      "doc": "Clears the in-flight flag at turn completion without mutating activeSchemaEpoch or dropping staged pending reshapes.",
+      "params": [
+        [
+          "state",
+          "PolynomialEpochRuntimeState"
+        ]
+      ],
+      "returns": "PolynomialEpochRuntimeState",
+      "runtimeOnly": true,
+      "body": [
+        "return",
+        [
+          "object/spread",
+          [
+            "...",
+            "state"
+          ],
+          [
+            "prop",
+            "inFlight",
+            false
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "stagePolynomialReshape",
+      "export": true,
+      "doc": "Stages a pending interface-tree transition without mutating activeSchemaEpoch (safe even while a turn is in flight); resets prior approval until re-approved for the staged target.",
+      "params": [
+        [
+          "tree",
+          "PolynomialToolInterfaceTree"
+        ],
+        [
+          "state",
+          "PolynomialEpochRuntimeState"
+        ],
+        [
+          "targetState",
+          "string"
+        ],
+        [
+          "reason",
+          "string",
+          [
+            "quote",
+            "phase_transition"
+          ]
+        ]
+      ],
+      "returns": "{ readonly error?: string; readonly ok: boolean; readonly state: PolynomialEpochRuntimeState }",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "=",
+            [
+              "index",
+              [
+                ".",
+                "tree",
+                "states"
+              ],
+              "targetState"
+            ],
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "return",
+            {
+              "error": [
+                "string/concat",
+                [
+                  "quote",
+                  "Unknown polynomial interface target state: "
+                ],
+                "targetState"
+              ],
+              "ok": false,
+              "state": "state"
+            }
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              "isFiniteTreeDepthWithinBound",
+              [
+                "number/add",
+                [
+                  ".",
+                  "state",
+                  "depth"
+                ],
+                1
+              ],
+              [
+                ".",
+                "tree",
+                "maxDepth"
+              ]
+            ]
+          ],
+          [
+            "return",
+            {
+              "error": [
+                "string/concat",
+                [
+                  "quote",
+                  "Polynomial interface tree depth bound exceeded (maxDepth="
+                ],
+                [
+                  ".call",
+                  [
+                    ".",
+                    "tree",
+                    "maxDepth"
+                  ],
+                  "toString"
+                ],
+                [
+                  "quote",
+                  ")."
+                ]
+              ],
+              "ok": false,
+              "state": "state"
+            }
+          ]
+        ],
+        [
+          "return",
+          {
+            "ok": true,
+            "state": [
+              "object/spread",
+              [
+                "...",
+                "state"
+              ],
+              [
+                "prop",
+                "approved",
+                false
+              ],
+              [
+                "prop",
+                "pendingNextState",
+                "targetState"
+              ],
+              [
+                "prop",
+                "pendingReason",
+                "reason"
+              ],
+              [
+                "prop",
+                "pendingReshape",
+                true
+              ]
+            ]
+          }
+        ]
+      ]
+    },
+    {
+      "name": "approvePolynomialReshape",
+      "export": true,
+      "doc": "Records explicit approval for the currently staged interface reshape (approvedEpoch = epoch + 1) without mutating activeSchemaEpoch while in flight.",
+      "params": [
+        [
+          "state",
+          "PolynomialEpochRuntimeState"
+        ]
+      ],
+      "returns": "{ readonly error?: string; readonly ok: boolean; readonly state: PolynomialEpochRuntimeState }",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "or",
+            [
+              "not",
+              [
+                ".",
+                "state",
+                "pendingReshape"
+              ]
+            ],
+            [
+              "=",
+              [
+                ".",
+                "state",
+                "pendingNextState"
+              ],
+              null
+            ]
+          ],
+          [
+            "return",
+            {
+              "error": [
+                "quote",
+                "Cannot approve polynomial reshape: no pending reshape is staged."
+              ],
+              "ok": false,
+              "state": "state"
+            }
+          ]
+        ],
+        [
+          "return",
+          {
+            "ok": true,
+            "state": [
+              "object/spread",
+              [
+                "...",
+                "state"
+              ],
+              [
+                "prop",
+                "approved",
+                true
+              ],
+              [
+                "prop",
+                "approvedEpoch",
+                [
+                  "number/add",
+                  [
+                    ".",
+                    "state",
+                    "epoch"
+                  ],
+                  1
+                ]
+              ]
+            ]
+          }
+        ]
+      ]
+    },
+    {
+      "name": "commitEpochGatedReshape",
+      "export": true,
+      "doc": "Commits a staged and approved polynomial interface-tree reshape strictly at an idle epoch boundary (inFlight=0, pendingReshape=1, approved=1, approvedEpoch=epoch+1) while keeping systemPromptEpoch immutable.",
+      "params": [
+        [
+          "tree",
+          "PolynomialToolInterfaceTree"
+        ],
+        [
+          "state",
+          "PolynomialEpochRuntimeState"
+        ]
+      ],
+      "returns": "PolynomialReshapeOutcome",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "inFlightInt",
+          [
+            "cond",
+            [
+              [
+                ".",
+                "state",
+                "inFlight"
+              ],
+              1
+            ],
+            [
+              "else",
+              0
+            ]
+          ]
+        ],
+        [
+          "define",
+          "pendingInt",
+          [
+            "cond",
+            [
+              [
+                ".",
+                "state",
+                "pendingReshape"
+              ],
+              1
+            ],
+            [
+              "else",
+              0
+            ]
+          ]
+        ],
+        [
+          "define",
+          "approvedInt",
+          [
+            "cond",
+            [
+              [
+                ".",
+                "state",
+                "approved"
+              ],
+              1
+            ],
+            [
+              "else",
+              0
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              "canCommitEpochReshape",
+              "inFlightInt",
+              "pendingInt",
+              "approvedInt",
+              [
+                ".",
+                "state",
+                "epoch"
+              ],
+              [
+                ".",
+                "state",
+                "approvedEpoch"
+              ]
+            ]
+          ],
+          [
+            "return",
+            {
+              "committed": false,
+              "reason": [
+                "cond",
+                [
+                  [
+                    ".",
+                    "state",
+                    "inFlight"
+                  ],
+                  [
+                    "quote",
+                    "Epoch barrier: cannot commit interface reshape while a turn is in flight."
+                  ]
+                ],
+                [
+                  [
+                    "not",
+                    [
+                      ".",
+                      "state",
+                      "pendingReshape"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    "No pending polynomial interface reshape staged."
+                  ]
+                ],
+                [
+                  [
+                    "not",
+                    [
+                      ".",
+                      "state",
+                      "approved"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    "Pending polynomial interface reshape is not approved."
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "quote",
+                    "Approved epoch does not match epoch + 1."
+                  ]
+                ]
+              ],
+              "state": "state"
+            }
+          ]
+        ],
+        [
+          "define",
+          "targetState",
+          [
+            ".",
+            "state",
+            "pendingNextState"
+          ]
+        ],
+        [
+          "if",
+          [
+            "or",
+            [
+              "=",
+              "targetState",
+              null
+            ],
+            [
+              "=",
+              [
+                "index",
+                [
+                  ".",
+                  "tree",
+                  "states"
+                ],
+                "targetState"
+              ],
+              [
+                "undefined"
+              ]
+            ]
+          ],
+          [
+            "return",
+            {
+              "committed": false,
+              "reason": [
+                "quote",
+                "Staged target state is missing from polynomial interface tree."
+              ],
+              "state": "state"
+            }
+          ]
+        ],
+        [
+          "define",
+          "nextDepth",
+          [
+            "number/add",
+            [
+              ".",
+              "state",
+              "depth"
+            ],
+            1
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              "isFiniteTreeDepthWithinBound",
+              "nextDepth",
+              [
+                ".",
+                "tree",
+                "maxDepth"
+              ]
+            ]
+          ],
+          [
+            "return",
+            {
+              "committed": false,
+              "reason": [
+                "quote",
+                "Polynomial interface tree finite depth bound exceeded."
+              ],
+              "state": "state"
+            }
+          ]
+        ],
+        [
+          "define",
+          "nextEpoch",
+          [
+            "computeEpochReshapeNextEpoch",
+            "inFlightInt",
+            "pendingInt",
+            "approvedInt",
+            [
+              ".",
+              "state",
+              "epoch"
+            ],
+            [
+              ".",
+              "state",
+              "approvedEpoch"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "nextState",
+          {
+            "activeSchemaEpoch": "nextEpoch",
+            "activeState": "targetState",
+            "approved": false,
+            "approvedEpoch": [
+              ".",
+              "state",
+              "approvedEpoch"
+            ],
+            "depth": "nextDepth",
+            "epoch": "nextEpoch",
+            "inFlight": false,
+            "pendingNextState": null,
+            "pendingReason": null,
+            "pendingReshape": false,
+            "systemPromptEpoch": [
+              ".",
+              "state",
+              "systemPromptEpoch"
+            ],
+            "turnStartEpoch": [
+              ".",
+              "state",
+              "turnStartEpoch"
+            ]
+          }
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              "checkPolynomialEpochSafety",
+              "nextState"
+            ]
+          ],
+          [
+            "return",
+            {
+              "committed": false,
+              "reason": [
+                "quote",
+                "Kernel epoch safety check failed for candidate state."
+              ],
+              "state": "state"
+            }
+          ]
+        ],
+        [
+          "return",
+          {
+            "committed": true,
+            "state": "nextState"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "computePolynomialTokenSavings",
+      "export": true,
+      "doc": "Computes calibrated schema token savings when narrowing a full tool catalog to the active polynomial state's positions.",
+      "params": [
+        [
+          "fullCatalogSize",
+          "number"
+        ],
+        [
+          "activePositionCount",
+          "number"
+        ],
+        [
+          "tokensPerTool",
+          "number",
+          65
+        ]
+      ],
+      "returns": "PolynomialTokenSavings",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "fullTokens",
+          [
+            "estimateCatalogSchemaTokens",
+            "fullCatalogSize",
+            "tokensPerTool"
+          ]
+        ],
+        [
+          "define",
+          "activeTokens",
+          [
+            "estimateCatalogSchemaTokens",
+            "activePositionCount",
+            "tokensPerTool"
+          ]
+        ],
+        [
+          "define",
+          "savedTokensPerTurn",
+          [
+            ".call",
+            [
+              "global",
+              "Math"
+            ],
+            "max",
+            0,
+            [
+              "number/subtract",
+              "fullTokens",
+              "activeTokens"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "reductionPercent",
+          [
+            "cond",
+            [
+              [
+                "number/lessThanOrEqualTo",
+                "fullTokens",
+                0
+              ],
+              0
+            ],
+            [
+              "else",
+              [
+                "number/divide",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Math"
+                  ],
+                  "round",
+                  [
+                    "number/multiply",
+                    [
+                      "number/divide",
+                      "savedTokensPerTurn",
+                      "fullTokens"
+                    ],
+                    1000
+                  ]
+                ],
+                10
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "activeTokens": "activeTokens",
+            "fullTokens": "fullTokens",
+            "reductionPercent": "reductionPercent",
+            "savedTokensPerTurn": "savedTokensPerTurn"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "buildPolynomialStateFactAtom",
+      "export": true,
+      "doc": "Builds a canonical 9-column polynomial_interface_state Lion fact atom for harness.json.",
+      "params": [
+        [
+          "runtimeState",
+          "PolynomialEpochRuntimeState"
+        ]
+      ],
+      "returns": "readonly unknown[]",
+      "runtimeOnly": true,
+      "body": [
+        "return",
+        [
+          "array/make",
+          [
+            "quote",
+            "polynomial_interface_state"
+          ],
+          [
+            "quoteData",
+            [
+              ".",
+              "runtimeState",
+              "activeState"
+            ]
+          ],
+          [
+            ".",
+            "runtimeState",
+            "epoch"
+          ],
+          [
+            ".",
+            "runtimeState",
+            "activeSchemaEpoch"
+          ],
+          [
+            ".",
+            "runtimeState",
+            "turnStartEpoch"
+          ],
+          [
+            ".",
+            "runtimeState",
+            "approvedEpoch"
+          ],
+          [
+            "cond",
+            [
+              [
+                ".",
+                "runtimeState",
+                "inFlight"
+              ],
+              1
+            ],
+            [
+              "else",
+              0
+            ]
+          ],
+          [
+            "cond",
+            [
+              [
+                ".",
+                "runtimeState",
+                "pendingReshape"
+              ],
+              1
+            ],
+            [
+              "else",
+              0
+            ]
+          ],
+          [
+            "cond",
+            [
+              [
+                ".",
+                "runtimeState",
+                "approved"
+              ],
+              1
+            ],
+            [
+              "else",
+              0
+            ]
+          ],
+          [
+            ".",
+            "runtimeState",
+            "systemPromptEpoch"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "buildPolynomialInterfaceFacts",
+      "export": true,
+      "doc": "Builds bootstrap polynomial_interface_state, polynomial_state_position, and polynomial_state_transition fact atoms for harness.json.",
+      "params": [
+        [
+          "tree",
+          "PolynomialToolInterfaceTree"
+        ],
+        [
+          "runtimeState",
+          "PolynomialEpochRuntimeState"
+        ]
+      ],
+      "returns": "readonly unknown[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "facts",
+          [
+            "as",
+            [
+              "array/make",
+              [
+                "buildPolynomialStateFactAtom",
+                "runtimeState"
+              ]
+            ],
+            "unknown[]"
+          ]
+        ],
+        [
+          "for-of",
+          "pair",
+          [
+            ".call",
+            [
+              "global",
+              "Object"
+            ],
+            "entries",
+            [
+              ".",
+              "tree",
+              "states"
+            ]
+          ],
+          [
+            "block",
+            [
+              "define",
+              "stateId",
+              [
+                "index",
+                "pair",
+                0
+              ]
+            ],
+            [
+              "define",
+              "st",
+              [
+                "index",
+                "pair",
+                1
+              ]
+            ],
+            [
+              "for-of",
+              "pos",
+              [
+                ".",
+                "st",
+                "positions"
+              ],
+              [
+                "block",
+                [
+                  "stmt",
+                  [
+                    ".call",
+                    "facts",
+                    "push",
+                    [
+                      "array/make",
+                      [
+                        "quote",
+                        "polynomial_state_position"
+                      ],
+                      [
+                        "quoteData",
+                        "stateId"
+                      ],
+                      [
+                        "quoteData",
+                        [
+                          ".",
+                          "pos",
+                          "name"
+                        ]
+                      ],
+                      [
+                        "quoteData",
+                        [
+                          ".call",
+                          [
+                            "global",
+                            "JSON"
+                          ],
+                          "stringify",
+                          [
+                            ".",
+                            "pos",
+                            "directionSchema"
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "!=",
+                    [
+                      ".",
+                      "pos",
+                      "transitions"
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    "for-of",
+                    "tr",
+                    [
+                      ".call",
+                      [
+                        "global",
+                        "Object"
+                      ],
+                      "entries",
+                      [
+                        ".",
+                        "pos",
+                        "transitions"
+                      ]
+                    ],
+                    [
+                      "stmt",
+                      [
+                        ".call",
+                        "facts",
+                        "push",
+                        [
+                          "array/make",
+                          [
+                            "quote",
+                            "polynomial_state_transition"
+                          ],
+                          [
+                            "quoteData",
+                            "stateId"
+                          ],
+                          [
+                            "quoteData",
+                            [
+                              ".",
+                              "pos",
+                              "name"
+                            ]
+                          ],
+                          [
+                            "quoteData",
+                            [
+                              "index",
+                              "tr",
+                              0
+                            ]
+                          ],
+                          [
+                            "quoteData",
+                            [
+                              "index",
+                              "tr",
+                              1
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          "facts"
+        ]
+      ]
+    },
+    {
+      "body": [
+        "begin",
+        [
+          "define",
+          "check",
+          [
+            "validatePolynomialInterfaceTree",
+            "tree"
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              ".",
+              "check",
+              "ok"
+            ]
+          ],
+          [
+            "throw",
+            [
+              "new",
+              "Error",
+              [
+                "string/concat",
+                [
+                  "quote",
+                  "Invalid polynomialInterfaceTree: "
+                ],
+                [
+                  ".call",
+                  [
+                    ".",
+                    "check",
+                    "errors"
+                  ],
+                  "join",
+                  [
+                    "quote",
+                    "; "
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "let",
+          "currentState",
+          [
+            "createInitialPolynomialEpochState",
+            "tree",
+            "systemPromptEpoch"
+          ]
+        ],
+        [
+          "define",
+          "persistState",
+          [
+            "lambda",
+            [
+              [
+                "nextState",
+                "PolynomialEpochRuntimeState"
+              ]
+            ],
+            [
+              "block",
+              [
+                "set!",
+                "currentState",
+                "nextState"
+              ],
+              [
+                "if",
+                [
+                  "!=",
+                  "onStateChange",
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  "stmt",
+                  [
+                    "onStateChange",
+                    [
+                      "buildPolynomialStateFactAtom",
+                      "nextState"
+                    ],
+                    "nextState"
+                  ]
+                ]
+              ],
+              [
+                "return",
+                "nextState"
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "approveReshape": [
+              "lambda",
+              [],
+              [
+                "begin",
+                [
+                  "define",
+                  "res",
+                  [
+                    "approvePolynomialReshape",
+                    "currentState"
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    ".",
+                    "res",
+                    "ok"
+                  ],
+                  [
+                    "stmt",
+                    [
+                      "persistState",
+                      [
+                        ".",
+                        "res",
+                        "state"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "return",
+                  "res"
+                ]
+              ]
+            ],
+            "beginTurn": [
+              "lambda",
+              [],
+              [
+                "return",
+                [
+                  "persistState",
+                  [
+                    "beginPolynomialTurn",
+                    "currentState"
+                  ]
+                ]
+              ]
+            ],
+            "commitReshape": [
+              "lambda",
+              [],
+              [
+                "begin",
+                [
+                  "define",
+                  "res",
+                  [
+                    "commitEpochGatedReshape",
+                    "tree",
+                    "currentState"
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    ".",
+                    "res",
+                    "committed"
+                  ],
+                  [
+                    "stmt",
+                    [
+                      "persistState",
+                      [
+                        ".",
+                        "res",
+                        "state"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "return",
+                  "res"
+                ]
+              ]
+            ],
+            "finishTurn": [
+              "lambda",
+              [],
+              [
+                "return",
+                [
+                  "persistState",
+                  [
+                    "finishPolynomialTurn",
+                    "currentState"
+                  ]
+                ]
+              ]
+            ],
+            "getActiveToolNames": [
+              "lambda",
+              [],
+              [
+                "return",
+                [
+                  "getActivePolynomialToolNames",
+                  "tree",
+                  [
+                    ".",
+                    "currentState",
+                    "activeState"
+                  ]
+                ]
+              ]
+            ],
+            "getState": [
+              "lambda",
+              [],
+              [
+                "return",
+                "currentState"
+              ]
+            ],
+            "getTokenSavings": [
+              "lambda",
+              [
+                [
+                  "fullCatalogSize",
+                  "number | undefined"
+                ],
+                [
+                  "tokensPerTool",
+                  "number | undefined"
+                ]
+              ],
+              [
+                "return",
+                [
+                  "computePolynomialTokenSavings",
+                  [
+                    "??",
+                    "fullCatalogSize",
+                    32
+                  ],
+                  [
+                    ".",
+                    [
+                      "getActivePolynomialToolNames",
+                      "tree",
+                      [
+                        ".",
+                        "currentState",
+                        "activeState"
+                      ]
+                    ],
+                    "length"
+                  ],
+                  [
+                    "??",
+                    "tokensPerTool",
+                    "DEFAULT_TOKENS_PER_TOOL_SCHEMA"
+                  ]
+                ]
+              ]
+            ],
+            "stageReshape": [
+              "lambda",
+              [
+                [
+                  "targetState",
+                  "string"
+                ],
+                [
+                  "reason",
+                  "string | undefined"
+                ]
+              ],
+              [
+                "begin",
+                [
+                  "define",
+                  "res",
+                  [
+                    "stagePolynomialReshape",
+                    "tree",
+                    "currentState",
+                    "targetState",
+                    [
+                      "??",
+                      "reason",
+                      [
+                        "quote",
+                        "phase_transition"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    ".",
+                    "res",
+                    "ok"
+                  ],
+                  [
+                    "stmt",
+                    [
+                      "persistState",
+                      [
+                        ".",
+                        "res",
+                        "state"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "return",
+                  "res"
+                ]
+              ]
+            ],
+            "tree": "tree",
+            "validateToolOutput": [
+              "lambda",
+              [
+                [
+                  "toolName",
+                  "string"
+                ],
+                [
+                  "outcomeKind",
+                  "string"
+                ],
+                [
+                  "output",
+                  "unknown"
+                ]
+              ],
+              [
+                "return",
+                [
+                  "validateToolOutputAgainstDirection",
+                  "tree",
+                  [
+                    ".",
+                    "currentState",
+                    "activeState"
+                  ],
+                  "toolName",
+                  "outcomeKind",
+                  "output"
+                ]
+              ]
+            ]
+          }
+        ]
+      ],
+      "doc": "Creates a stateful epoch-gated PolynomialInterfaceFacade around a validated PolynomialToolInterfaceTree with optional journal persistence callback.",
+      "export": true,
+      "name": "createPolynomialInterfaceFacade",
+      "params": [
+        [
+          "tree",
+          "PolynomialToolInterfaceTree"
+        ],
+        [
+          "onStateChange",
+          "((factAtom: readonly unknown[], state: PolynomialEpochRuntimeState) => void) | undefined",
+          [
+            "undefined"
+          ]
+        ],
+        [
+          "systemPromptEpoch",
+          "number",
+          0
+        ]
+      ],
+      "returns": "PolynomialInterfaceFacade",
+      "runtimeOnly": true
+    }
+  ],
+  "theorems": []
+}

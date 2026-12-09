@@ -1,0 +1,21 @@
+{
+  "verdict": "approved",
+  "reviewerModel": "Gemini 4 Neon",
+  "depthScore": 94,
+  "checkedAxes": {
+    "primarySourceDepth": true,
+    "hostAuditSharpness": true,
+    "formalProofNonTrivial": true,
+    "caveatsExamined": true,
+    "queueDeduplicated": true
+  },
+  "blockingFindings": [],
+  "improvementsApplied": [
+    "Resolved stale probe snapshots and uncompiled gp-lion step by regenerating research/sources/lion-host-gp-20261208.txt and research/sources/lion-probes-gp-20261208.txt, recording 63 quote-verified claims in research/notes/20261208-150002-gp-lion.json, and recompiling research/steps/20261208-150002-gp-lion.json via record.mjs so all 4 gp-ob-* formal proof obligations close mechanically (openObs = 0).",
+    "Deepened primary-source failure-mode audit of Rollback.scala, EventSourcing.scala, and RwstBench.scala: uncovered PureLogic's second silent-omission bug under two write-only StateWriters (Scala 3 NotGiven[StateWriter[Nothing]] succeeds on ambiguous search), documented EventSourcing.replayEvents per-transition-only (non-batch-atomic) rollback, and corrected the catsRwst 10k speedup rounding (35.66x).",
+    "Sharpened Lion host audit in research/probes/ghostdogpr-purelogic/run.mjs with live verification that ExecutionMeter wraps ResourceLimitError in steers(...) (uncatchable by isCatchable), establishing that Lion transactional recover must pair Effect.catchIf(..., isCatchable, ...) with Effect.onExit rollback so sandbox exhaustion rolls back dirty mutations without letting user handlers suppress sandbox limits.",
+    "Upgraded research/probes/gp-formal-proofs.json so purelogicRollbackSynthesizes faithfully models Scala 3 NotGiven ambiguity and emits both purelogic_state_plus_statewriter_silent_omission_witness = true and purelogic_two_statewriters_notgiven_ambiguity_witness = true while lionSafeRollbackSynthesizes proves rejection for all nStateWriterOnly >= 1 (7/7 safety/SMT/inductive/Datalog proofs valid, 3/3 proof/bounds valid, proof/bmc depth-2 desync catch, 3 assuming counterfactuals).",
+    "Grounded every numeric token in research/runs/ghostdogpr-purelogic/report.md against research/model.json (eliminating all 46 ungrounded numbers from check-report.mjs --facts -> ok: true, ungroundedNumbers: [], judgingWords: []), rebuilt model.json (replay.mjs --no-cache), explorer.html, and site-runtime artifacts, and verified check-quotes.mjs (5034/5034), ultracite check, and bun run policy (33294 facts, 0 violations)."
+  ],
+  "summary": "Approved for automatic landing and staged work/task creation: all 12 mechanical quality gates pass with 0 violations, all 4 formal proof obligations close cleanly, primary-source Scala 3 failure modes and Lion sandbox/TCB boundaries are verified live and formally proved, and all 4 recommended candidates are deduplicated against open work/task items and prior runs."
+}

@@ -1,0 +1,528 @@
+[
+  "begin",
+  [
+    "define",
+    "purelogicRollbackSynthesizes",
+    [
+      "lambda",
+      ["nES", "nState", "nStateWriterOnly", "nWriter"],
+      [
+        "cond",
+        [["number/greaterThan", "nES", 1], 0],
+        [["number/greaterThan", "nState", 1], 0],
+        [["number/greaterThan", "nWriter", 1], 0],
+        [["and", ["=", "nState", 0], ["=", "nStateWriterOnly", 1]], 0],
+        ["else", 1]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "lionSafeRollbackSynthesizes",
+    [
+      "lambda",
+      ["nES", "nState", "nStateWriterOnly", "nWriter"],
+      [
+        "cond",
+        [["number/greaterThan", "nStateWriterOnly", 0], 0],
+        [["number/greaterThan", "nES", 1], 0],
+        [["number/greaterThan", "nState", 1], 0],
+        [["number/greaterThan", "nWriter", 1], 0],
+        ["else", 1]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "alloc_saved_per_10k_kb_bounds",
+    [
+      "proof/bounds",
+      ["number/subtract", "?monad_kb", 498],
+      [
+        "and",
+        ["schema/fits?", "?monad_kb", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?monad_kb", 4521],
+        ["number/lessThanOrEqualTo", "?monad_kb", 25537]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "alloc_saved_per_10k_kb_valid",
+    ["proof/valid?", "alloc_saved_per_10k_kb_bounds", { "atLeast": 4023, "atMost": 25039 }]
+  ],
+  [
+    "define",
+    "copy_on_snapshot_saved_copies_bounds",
+    [
+      "proof/bounds",
+      ["number/multiply", ["number/subtract", "?k", 1], 1000],
+      [
+        "and",
+        ["schema/fits?", "?k", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?k", 10],
+        ["number/lessThanOrEqualTo", "?k", 20]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "copy_on_snapshot_saved_copies_valid",
+    ["proof/valid?", "copy_on_snapshot_saved_copies_bounds", { "atLeast": 9000, "atMost": 19000 }]
+  ],
+  [
+    "define",
+    "tcb_pure_surface_pct_bounds",
+    [
+      "proof/bounds",
+      ["number/subtract", 100, "?assume_safe_pct"],
+      [
+        "and",
+        ["schema/fits?", "?assume_safe_pct", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?assume_safe_pct", 5],
+        ["number/lessThanOrEqualTo", "?assume_safe_pct", 34]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "tcb_pure_surface_pct_valid",
+    ["proof/valid?", "tcb_pure_surface_pct_bounds", { "atLeast": 66, "atMost": 95 }]
+  ],
+  [
+    "define",
+    "rollback_rejects_write_only_state_safety",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?nes", "?ns", "?nswo", "?nw"],
+          [
+            "and",
+            ["schema/fits?", "?nes", "value/integer?"],
+            ["schema/fits?", "?ns", "value/integer?"],
+            ["schema/fits?", "?nswo", "value/integer?"],
+            ["schema/fits?", "?nw", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?nes", 0],
+            ["number/lessThanOrEqualTo", "?nes", 4],
+            ["number/greaterThanOrEqualTo", "?ns", 0],
+            ["number/lessThanOrEqualTo", "?ns", 4],
+            ["number/greaterThanOrEqualTo", "?nswo", 1],
+            ["number/lessThanOrEqualTo", "?nswo", 4],
+            ["number/greaterThanOrEqualTo", "?nw", 0],
+            ["number/lessThanOrEqualTo", "?nw", 4],
+            ["=", ["lionSafeRollbackSynthesizes", "?nes", "?ns", "?nswo", "?nw"], 1]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "rollback_rejects_ambiguity_safety",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?nes", "?ns", "?nswo", "?nw"],
+          [
+            "and",
+            ["schema/fits?", "?nes", "value/integer?"],
+            ["schema/fits?", "?ns", "value/integer?"],
+            ["schema/fits?", "?nswo", "value/integer?"],
+            ["schema/fits?", "?nw", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?nes", 0],
+            ["number/lessThanOrEqualTo", "?nes", 4],
+            ["number/greaterThanOrEqualTo", "?ns", 0],
+            ["number/lessThanOrEqualTo", "?ns", 4],
+            ["number/greaterThanOrEqualTo", "?nswo", 0],
+            ["number/lessThanOrEqualTo", "?nswo", 4],
+            ["number/greaterThanOrEqualTo", "?nw", 0],
+            ["number/lessThanOrEqualTo", "?nw", 4],
+            [
+              "or",
+              ["number/greaterThanOrEqualTo", "?nes", 2],
+              ["number/greaterThanOrEqualTo", "?ns", 2],
+              ["number/greaterThanOrEqualTo", "?nw", 2]
+            ],
+            ["=", ["lionSafeRollbackSynthesizes", "?nes", "?ns", "?nswo", "?nw"], 1]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "purelogic_state_plus_statewriter_silent_omission_witness",
+    [
+      "and",
+      ["=", ["purelogicRollbackSynthesizes", 0, 1, 1, 0], 1],
+      ["=", ["lionSafeRollbackSynthesizes", 0, 1, 1, 0], 0]
+    ]
+  ],
+  [
+    "define",
+    "purelogic_two_statewriters_notgiven_ambiguity_witness",
+    [
+      "and",
+      ["=", ["purelogicRollbackSynthesizes", 0, 0, 2, 0], 1],
+      ["=", ["lionSafeRollbackSynthesizes", 0, 0, 2, 0], 0]
+    ]
+  ],
+  [
+    "define",
+    "recover_some_unmatched_preserves_failed_state_smt",
+    [
+      "proof/smt",
+      [
+        "quote",
+        [
+          "and",
+          ["=", "s1", ["+", "s0", "ds"]],
+          ["=", "l1", ["+", "l0", "dl"]],
+          ["=", "fail_s", "s1"],
+          ["=", "fail_l", "l1"],
+          ["or", ["=", "keep_log", 0], ["=", "keep_log", 1]],
+          ["=", "guard_s", "s0"],
+          [
+            "or",
+            ["and", ["=", "keep_log", 0], ["=", "guard_l", "l0"]],
+            ["and", ["=", "keep_log", 1], ["=", "guard_l", "l1"]]
+          ],
+          [
+            "or",
+            [
+              "and",
+              ["=", "matched", 1],
+              ["=", "final_s", ["+", "guard_s", "hs"]],
+              ["=", "final_l", ["+", "guard_l", "hl"]]
+            ],
+            [
+              "and",
+              ["=", "matched", 0],
+              ["=", "final_s", "fail_s"],
+              ["=", "final_l", "fail_l"]
+            ]
+          ],
+          ["=", "matched", 0],
+          [
+            "or",
+            ["not", ["=", "final_s", ["+", "s0", "ds"]]],
+            ["not", ["=", "final_l", ["+", "l0", "dl"]]]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "recover_some_matched_guard_state_smt",
+    [
+      "proof/smt",
+      [
+        "quote",
+        [
+          "and",
+          ["=", "s1", ["+", "s0", "ds"]],
+          ["=", "l1", ["+", "l0", "dl"]],
+          ["or", ["=", "keep_log", 0], ["=", "keep_log", 1]],
+          ["=", "guard_s", "s0"],
+          [
+            "or",
+            ["and", ["=", "keep_log", 0], ["=", "guard_l", "l0"]],
+            ["and", ["=", "keep_log", 1], ["=", "guard_l", "l1"]]
+          ],
+          ["=", "matched", 1],
+          ["=", "final_s", ["+", "guard_s", "hs"]],
+          ["=", "final_l", ["+", "guard_l", "hl"]],
+          [
+            "or",
+            ["not", ["=", "final_s", ["+", "s0", "hs"]]],
+            [
+              "and",
+              ["=", "keep_log", 0],
+              ["not", ["=", "final_l", ["+", "l0", "hl"]]]
+            ],
+            [
+              "and",
+              ["=", "keep_log", 1],
+              ["not", ["=", "final_l", ["+", ["+", "l0", "dl"], "hl"]]]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "event_sourcing_state_equals_log_invariant",
+    [
+      "proof/invariant",
+      {
+        "vars": {
+          "state": "value/integer?",
+          "event_sum": "value/integer?",
+          "saved_state": "value/integer?",
+          "saved_event_sum": "value/integer?",
+          "events_written": "value/integer?",
+          "saved_events_written": "value/integer?"
+        },
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "state"], 0],
+            ["=", ["object/get", "s", "event_sum"], 0],
+            ["=", ["object/get", "s", "saved_state"], 0],
+            ["=", ["object/get", "s", "saved_event_sum"], 0],
+            ["=", ["object/get", "s", "events_written"], 0],
+            ["=", ["object/get", "s", "saved_events_written"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s1", "s2"],
+          [
+            "or",
+            [
+              "and",
+              [
+                "=",
+                ["number/subtract", ["object/get", "s2", "state"], ["object/get", "s1", "state"]],
+                ["number/subtract", ["object/get", "s2", "event_sum"], ["object/get", "s1", "event_sum"]]
+              ],
+              ["=", ["object/get", "s2", "saved_state"], ["object/get", "s1", "saved_state"]],
+              ["=", ["object/get", "s2", "saved_event_sum"], ["object/get", "s1", "saved_event_sum"]],
+              ["=", ["object/get", "s2", "events_written"], ["number/add", ["object/get", "s1", "events_written"], 1]],
+              ["=", ["object/get", "s2", "saved_events_written"], ["object/get", "s1", "saved_events_written"]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s2", "state"], ["object/get", "s1", "state"]],
+              ["=", ["object/get", "s2", "event_sum"], ["object/get", "s1", "event_sum"]],
+              ["=", ["object/get", "s2", "saved_state"], ["object/get", "s1", "saved_state"]],
+              ["=", ["object/get", "s2", "saved_event_sum"], ["object/get", "s1", "saved_event_sum"]],
+              ["=", ["object/get", "s2", "events_written"], ["object/get", "s1", "events_written"]],
+              ["=", ["object/get", "s2", "saved_events_written"], ["object/get", "s1", "saved_events_written"]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s2", "state"], ["object/get", "s1", "state"]],
+              ["=", ["object/get", "s2", "event_sum"], ["object/get", "s1", "event_sum"]],
+              ["=", ["object/get", "s2", "saved_state"], ["object/get", "s1", "state"]],
+              ["=", ["object/get", "s2", "saved_event_sum"], ["object/get", "s1", "event_sum"]],
+              ["=", ["object/get", "s2", "events_written"], ["object/get", "s1", "events_written"]],
+              ["=", ["object/get", "s2", "saved_events_written"], ["object/get", "s1", "events_written"]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s2", "state"], ["object/get", "s1", "saved_state"]],
+              ["=", ["object/get", "s2", "event_sum"], ["object/get", "s1", "saved_event_sum"]],
+              ["=", ["object/get", "s2", "saved_state"], ["object/get", "s1", "saved_state"]],
+              ["=", ["object/get", "s2", "saved_event_sum"], ["object/get", "s1", "saved_event_sum"]],
+              ["=", ["object/get", "s2", "events_written"], ["object/get", "s1", "saved_events_written"]],
+              ["=", ["object/get", "s2", "saved_events_written"], ["object/get", "s1", "saved_events_written"]]
+            ]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "state"], ["object/get", "s", "event_sum"]],
+            ["=", ["object/get", "s", "saved_state"], ["object/get", "s", "saved_event_sum"]],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "events_written"], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "saved_events_written"], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "events_written"], ["object/get", "s", "saved_events_written"]]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "bmc_naive_keep_log_desync_bug",
+    [
+      "proof/bmc",
+      {
+        "vars": {
+          "state": "value/integer?",
+          "event_sum": "value/integer?",
+          "saved_state": "value/integer?"
+        },
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "state"], 0],
+            ["=", ["object/get", "s", "event_sum"], 0],
+            ["=", ["object/get", "s", "saved_state"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s1", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s1", "state"], 0],
+              ["=", ["object/get", "s2", "state"], ["number/add", ["object/get", "s1", "state"], 10]],
+              ["=", ["object/get", "s2", "event_sum"], ["number/add", ["object/get", "s1", "event_sum"], 10]],
+              ["=", ["object/get", "s2", "saved_state"], ["object/get", "s1", "saved_state"]]
+            ],
+            [
+              "and",
+              ["number/greaterThan", ["object/get", "s1", "event_sum"], 0],
+              ["=", ["object/get", "s2", "state"], ["object/get", "s1", "saved_state"]],
+              ["=", ["object/get", "s2", "event_sum"], ["object/get", "s1", "event_sum"]],
+              ["=", ["object/get", "s2", "saved_state"], ["object/get", "s1", "saved_state"]]
+            ]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          ["=", ["object/get", "s", "state"], ["object/get", "s", "event_sum"]]
+        ],
+        "depth": 3
+      }
+    ]
+  ],
+  ["relation", "scoped_cap", ["scope", "cap"]],
+  ["relation", "returned_val", ["scope", "val", "kind"]],
+  ["relation", "val_captures", ["val", "cap"]],
+  ["relation", "val_holds", ["outer", "inner"]],
+  ["relation", "val_reaches_cap", ["val", "cap"]],
+  ["rule", ["val_reaches_cap", "?v", "?c"], ["val_captures", "?v", "?c"]],
+  ["rule", ["val_reaches_cap", "?v1", "?c"], ["val_holds", "?v1", "?v2"], ["val_reaches_cap", "?v2", "?c"]],
+  ["relation", "rule_op", ["rule_id", "op"]],
+  ["relation", "linear_op", ["op"]],
+  ["relation", "escaped_capability", ["scope", "val", "cap"]],
+  ["rule", ["escaped_capability", "?s", "?v", "?c"],
+    ["scoped_cap", "?s", "?c"],
+    ["returned_val", "?s", "?v", "?k"],
+    ["in", "?k", ["quote", ["closure", "lazy_iterator", "delay"]]],
+    ["val_reaches_cap", "?v", "?c"]],
+  ["relation", "rule_order_violation", ["rule_id", "op"]],
+  ["rule", ["rule_order_violation", "?r", "?op"],
+    ["rule_op", "?r", "?op"],
+    ["linear_op", "?op"]],
+  [
+    "fact",
+    ["scoped_cap", "writer_scope_1", "writer_log"],
+    ["scoped_cap", "state_scope_1", "state_cell"],
+    ["returned_val", "writer_scope_1", "csv_vector", "materialized_vector"],
+    ["val_captures", "csv_vector", "none"],
+    ["linear_op", ["quote", "set!"]],
+    ["linear_op", "writer_write"],
+    ["rule_op", "r_balance", ["quote", "number/add"]]
+  ],
+  [
+    "define",
+    "datalog_escape_clean_safety",
+    ["proof/prove", ["not", ["escaped_capability", "?s", "?v", "?c"]]]
+  ],
+  [
+    "define",
+    "datalog_rule_order_clean_safety",
+    ["proof/prove", ["not", ["rule_order_violation", "?r", "?op"]]]
+  ],
+  [
+    "define",
+    "proto_injected_lazy_iterator_escapes",
+    [
+      "assuming",
+      [
+        "fact",
+        ["returned_val", "writer_scope_1", "csv_iter", "lazy_iterator"],
+        ["val_captures", "csv_iter", "writer_log"]
+      ],
+      ["array/length", ["find", ["array/make", "?s", "?v", "?c"], ["escaped_capability", "?s", "?v", "?c"]]]
+    ]
+  ],
+  [
+    "define",
+    "proto_injected_transitive_delay_escapes",
+    [
+      "assuming",
+      [
+        "fact",
+        ["returned_val", "state_scope_1", "delayed_export", "delay"],
+        ["val_holds", "delayed_export", "inner_closure"],
+        ["val_captures", "inner_closure", "state_cell"]
+      ],
+      ["array/length", ["find", ["array/make", "?s", "?v", "?c"], ["escaped_capability", "?s", "?v", "?c"]]]
+    ]
+  ],
+  [
+    "define",
+    "proto_injected_rule_mutation_violations",
+    [
+      "assuming",
+      ["fact", ["rule_op", "r_balance", ["quote", "set!"]]],
+      ["array/length", ["find", ["array/make", "?r", "?op"], ["rule_order_violation", "?r", "?op"]]]
+    ]
+  ],
+  [
+    "define",
+    "valid_safety_proofs_count",
+    [
+      "number/add",
+      ["cond", [["proof/valid?", "rollback_rejects_write_only_state_safety"], 1], ["else", 0]],
+      [
+        "number/add",
+        ["cond", [["proof/valid?", "rollback_rejects_ambiguity_safety"], 1], ["else", 0]],
+        [
+          "number/add",
+          ["cond", [["proof/valid?", "recover_some_unmatched_preserves_failed_state_smt"], 1], ["else", 0]],
+          [
+            "number/add",
+            ["cond", [["proof/valid?", "recover_some_matched_guard_state_smt"], 1], ["else", 0]],
+            [
+              "number/add",
+              ["cond", [["proof/valid?", "event_sourcing_state_equals_log_invariant"], 1], ["else", 0]],
+              [
+                "number/add",
+                ["cond", [["proof/valid?", "datalog_escape_clean_safety"], 1], ["else", 0]],
+                ["cond", [["proof/valid?", "datalog_rule_order_clean_safety"], 1], ["else", 0]]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  {
+    "alloc_saved_per_10k_kb_min": ["object/get", "alloc_saved_per_10k_kb_bounds", "min"],
+    "alloc_saved_per_10k_kb_max": ["object/get", "alloc_saved_per_10k_kb_bounds", "max"],
+    "alloc_saved_per_10k_kb_valid": "alloc_saved_per_10k_kb_valid",
+    "copy_on_snapshot_saved_copies_min": ["object/get", "copy_on_snapshot_saved_copies_bounds", "min"],
+    "copy_on_snapshot_saved_copies_max": ["object/get", "copy_on_snapshot_saved_copies_bounds", "max"],
+    "copy_on_snapshot_saved_copies_valid": "copy_on_snapshot_saved_copies_valid",
+    "tcb_pure_surface_pct_min": ["object/get", "tcb_pure_surface_pct_bounds", "min"],
+    "tcb_pure_surface_pct_max": ["object/get", "tcb_pure_surface_pct_bounds", "max"],
+    "tcb_pure_surface_pct_valid": "tcb_pure_surface_pct_valid",
+    "rollback_rejects_write_only_valid": ["proof/valid?", "rollback_rejects_write_only_state_safety"],
+    "rollback_rejects_ambiguity_valid": ["proof/valid?", "rollback_rejects_ambiguity_safety"],
+    "purelogic_state_plus_statewriter_silent_omission_witness": "purelogic_state_plus_statewriter_silent_omission_witness",
+    "purelogic_two_statewriters_notgiven_ambiguity_witness": "purelogic_two_statewriters_notgiven_ambiguity_witness",
+    "recover_some_unmatched_smt_valid": ["proof/valid?", "recover_some_unmatched_preserves_failed_state_smt"],
+    "recover_some_matched_guard_smt_valid": ["proof/valid?", "recover_some_matched_guard_state_smt"],
+    "event_sourcing_invariant_valid": ["proof/valid?", "event_sourcing_state_equals_log_invariant"],
+    "datalog_escape_clean_valid": ["proof/valid?", "datalog_escape_clean_safety"],
+    "datalog_rule_order_clean_valid": ["proof/valid?", "datalog_rule_order_clean_safety"],
+    "valid_safety_proofs_count": "valid_safety_proofs_count",
+    "bmc_naive_keep_log_result": "bmc_naive_keep_log_desync_bug",
+    "proto_injected_lazy_iterator_escapes": "proto_injected_lazy_iterator_escapes",
+    "proto_injected_transitive_delay_escapes": "proto_injected_transitive_delay_escapes",
+    "proto_injected_rule_mutation_violations": "proto_injected_rule_mutation_violations"
+  }
+]

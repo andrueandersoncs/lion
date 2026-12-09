@@ -207,8 +207,9 @@
       "type": "string",
       "value": [
         "quote",
-        "Usage: lion-agent -p <prompt> [options]\n\nOptions:\n  -p, --prompt <text>           Task prompt to execute headlessly (required unless --help)\n  --cwd <path>                  Confined workspace directory (default: process.cwd())\n  --provider <agy|subq|fireworks> Model backend provider (default: auto/agy)\n  --model <id>                  Model identifier\n  --effort <level>              Reasoning effort (low|medium|high|xhigh|max)\n  --max-turns <n>               Maximum tool steps (1..100, default: 30)\n  --max-budget-usd <usd>        Maximum USD budget cap (0.01..50, default: uncapped)\n  --output-format <json|stream-json|text> Output format (default: json)\n  --no-shell                    Disable shell-exec tool\n  --quarantined                 Zero-tool quarantined mode (no filesystem, shell, or write tools)\n  --allowed-tools <csv>         Comma-separated tool allowlist\n  --blocked-tools <csv>         Comma-separated tool blocklist\n  --system-prompt <text>        Custom system prompt override\n  --agent-id <id>               Agent identifier\n  --board-store <path>          Shared Lion board SQLite path\n  -h, --help                    Show this help message"
-      ]
+        "Usage: lion-agent -p <prompt> [options]\n\nOptions:\n  -p, --prompt <text>           Task prompt to execute headlessly (required unless --help)\n  --cwd <path>                  Confined workspace directory (default: process.cwd())\n  --provider <agy|claude|subq|fireworks> Model backend provider (default: auto; claude* model ids select Claude Code, else agy)\n  --model <id>                  Model identifier (e.g. gemini-4-neon-high, claude-opus-high, claude-sonnet-medium)\n  --effort <level>              Reasoning effort (low|medium|high|xhigh|max)\n  --max-turns <n>               Maximum tool steps (1..100, default: 30)\n  --max-budget-usd <usd>        Maximum USD budget cap (0.01..50, default: uncapped)\n  --output-format <json|stream-json|text> Output format (default: json)\n  --no-shell                    Disable shell-exec tool\n  --quarantined                 Zero-tool quarantined mode (no filesystem, shell, or write tools)\n  --allowed-tools <csv>         Comma-separated tool allowlist\n  --blocked-tools <csv>         Comma-separated tool blocklist\n  --system-prompt <text>        Custom system prompt override\n  --agent-id <id>               Agent identifier\n  --board-store <path>          Shared Lion board SQLite path\n  -h, --help                    Show this help message"
+      ],
+      "runtimeOnly": true
     }
   ],
   "functions": [
@@ -675,13 +676,29 @@
           ]
         ],
         [
-          "for-range",
-          "i",
-          0,
+          "for",
           [
-            ".",
-            "argv",
-            "length"
+            "let",
+            "i",
+            0
+          ],
+          [
+            "number/lessThan",
+            "i",
+            [
+              ".",
+              "argv",
+              "length"
+            ]
+          ],
+          [
+            "set!",
+            "i",
+            [
+              "number/add",
+              "i",
+              1
+            ]
           ],
           [
             "block",
@@ -736,9 +753,12 @@
                 ]
               ],
               [
-                "set!",
-                "help",
-                true
+                "block",
+                [
+                  "set!",
+                  "help",
+                  true
+                ]
               ],
               [
                 "if",
@@ -751,9 +771,12 @@
                   ]
                 ],
                 [
-                  "set!",
-                  "enableShellExec",
-                  false
+                  "block",
+                  [
+                    "set!",
+                    "enableShellExec",
+                    false
+                  ]
                 ],
                 [
                   "if",
@@ -789,7 +812,10 @@
                       ]
                     ],
                     [
-                      "undefined"
+                      "block",
+                      [
+                        "undefined"
+                      ]
                     ],
                     [
                       "if",
@@ -815,10 +841,13 @@
                           ]
                         ],
                         [
-                          "!=",
-                          "next",
+                          "not",
                           [
-                            "undefined"
+                            "=",
+                            "next",
+                            [
+                              "undefined"
+                            ]
                           ]
                         ]
                       ],
@@ -852,10 +881,13 @@
                             ]
                           ],
                           [
-                            "!=",
-                            "next",
+                            "not",
                             [
-                              "undefined"
+                              "=",
+                              "next",
+                              [
+                                "undefined"
+                              ]
                             ]
                           ]
                         ],
@@ -889,10 +921,13 @@
                               ]
                             ],
                             [
-                              "!=",
-                              "next",
+                              "not",
                               [
-                                "undefined"
+                                "=",
+                                "next",
+                                [
+                                  "undefined"
+                                ]
                               ]
                             ]
                           ],
@@ -903,19 +938,33 @@
                               [
                                 "or",
                                 [
-                                  "=",
-                                  "next",
+                                  "or",
                                   [
-                                    "quote",
-                                    "agy"
-                                  ]
-                                ],
-                                [
-                                  "=",
-                                  "next",
+                                    "or",
+                                    [
+                                      "=",
+                                      "next",
+                                      [
+                                        "quote",
+                                        "agy"
+                                      ]
+                                    ],
+                                    [
+                                      "=",
+                                      "next",
+                                      [
+                                        "quote",
+                                        "claude"
+                                      ]
+                                    ]
+                                  ],
                                   [
-                                    "quote",
-                                    "fireworks"
+                                    "=",
+                                    "next",
+                                    [
+                                      "quote",
+                                      "fireworks"
+                                    ]
                                   ]
                                 ],
                                 [
@@ -928,12 +977,15 @@
                                 ]
                               ],
                               [
-                                "set!",
-                                "provider",
+                                "block",
                                 [
-                                  "as",
-                                  "next",
-                                  "AgentModelProvider"
+                                  "set!",
+                                  "provider",
+                                  [
+                                    "as",
+                                    "next",
+                                    "AgentModelProvider"
+                                  ]
                                 ]
                               ]
                             ],
@@ -960,10 +1012,13 @@
                                 ]
                               ],
                               [
-                                "!=",
-                                "next",
+                                "not",
                                 [
-                                  "undefined"
+                                  "=",
+                                  "next",
+                                  [
+                                    "undefined"
+                                  ]
                                 ]
                               ]
                             ],
@@ -997,10 +1052,13 @@
                                   ]
                                 ],
                                 [
-                                  "!=",
-                                  "next",
+                                  "not",
                                   [
-                                    "undefined"
+                                    "=",
+                                    "next",
+                                    [
+                                      "undefined"
+                                    ]
                                   ]
                                 ]
                               ],
@@ -1034,10 +1092,13 @@
                                     ]
                                   ],
                                   [
-                                    "!=",
-                                    "next",
+                                    "not",
                                     [
-                                      "undefined"
+                                      "=",
+                                      "next",
+                                      [
+                                        "undefined"
+                                      ]
                                     ]
                                   ]
                                 ],
@@ -1089,10 +1150,13 @@
                                       ]
                                     ],
                                     [
-                                      "!=",
-                                      "next",
+                                      "not",
                                       [
-                                        "undefined"
+                                        "=",
+                                        "next",
+                                        [
+                                          "undefined"
+                                        ]
                                       ]
                                     ]
                                   ],
@@ -1152,10 +1216,13 @@
                                         ]
                                       ],
                                       [
-                                        "!=",
-                                        "next",
+                                        "not",
                                         [
-                                          "undefined"
+                                          "=",
+                                          "next",
+                                          [
+                                            "undefined"
+                                          ]
                                         ]
                                       ]
                                     ],
@@ -1166,19 +1233,22 @@
                                         [
                                           "or",
                                           [
-                                            "=",
-                                            "next",
+                                            "or",
                                             [
-                                              "quote",
-                                              "json"
-                                            ]
-                                          ],
-                                          [
-                                            "=",
-                                            "next",
+                                              "=",
+                                              "next",
+                                              [
+                                                "quote",
+                                                "json"
+                                              ]
+                                            ],
                                             [
-                                              "quote",
-                                              "stream-json"
+                                              "=",
+                                              "next",
+                                              [
+                                                "quote",
+                                                "stream-json"
+                                              ]
                                             ]
                                           ],
                                           [
@@ -1191,12 +1261,15 @@
                                           ]
                                         ],
                                         [
-                                          "set!",
-                                          "outputFormat",
+                                          "block",
                                           [
-                                            "as",
-                                            "next",
-                                            "HeadlessOutputFormat"
+                                            "set!",
+                                            "outputFormat",
+                                            [
+                                              "as",
+                                              "next",
+                                              "HeadlessOutputFormat"
+                                            ]
                                           ]
                                         ]
                                       ],
@@ -1223,10 +1296,13 @@
                                           ]
                                         ],
                                         [
-                                          "!=",
-                                          "next",
+                                          "not",
                                           [
-                                            "undefined"
+                                            "=",
+                                            "next",
+                                            [
+                                              "undefined"
+                                            ]
                                           ]
                                         ]
                                       ],
@@ -1302,10 +1378,13 @@
                                             ]
                                           ],
                                           [
-                                            "!=",
-                                            "next",
+                                            "not",
                                             [
-                                              "undefined"
+                                              "=",
+                                              "next",
+                                              [
+                                                "undefined"
+                                              ]
                                             ]
                                           ]
                                         ],
@@ -1381,10 +1460,13 @@
                                               ]
                                             ],
                                             [
-                                              "!=",
-                                              "next",
+                                              "not",
                                               [
-                                                "undefined"
+                                                "=",
+                                                "next",
+                                                [
+                                                  "undefined"
+                                                ]
                                               ]
                                             ]
                                           ],
@@ -1418,10 +1500,13 @@
                                                 ]
                                               ],
                                               [
-                                                "!=",
-                                                "next",
+                                                "not",
                                                 [
-                                                  "undefined"
+                                                  "=",
+                                                  "next",
+                                                  [
+                                                    "undefined"
+                                                  ]
                                                 ]
                                               ]
                                             ],
@@ -1455,10 +1540,13 @@
                                                   ]
                                                 ],
                                                 [
-                                                  "!=",
-                                                  "next",
+                                                  "not",
                                                   [
-                                                    "undefined"
+                                                    "=",
+                                                    "next",
+                                                    [
+                                                      "undefined"
+                                                    ]
                                                   ]
                                                 ]
                                               ],
@@ -1503,52 +1591,104 @@
           [
             "object/spread",
             [
-              "when",
+              "...",
               [
-                "!=",
-                "agentId",
+                "cond",
                 [
-                  "undefined"
+                  [
+                    "not",
+                    [
+                      "=",
+                      "agentId",
+                      [
+                        "undefined"
+                      ]
+                    ]
+                  ],
+                  {
+                    "agentId": "agentId"
+                  }
+                ],
+                [
+                  "else",
+                  {}
                 ]
-              ],
-              "agentId",
-              "agentId"
+              ]
             ],
             [
-              "when",
+              "...",
               [
-                "!=",
-                "allowedTools",
+                "cond",
                 [
-                  "undefined"
+                  [
+                    "not",
+                    [
+                      "=",
+                      "allowedTools",
+                      [
+                        "undefined"
+                      ]
+                    ]
+                  ],
+                  {
+                    "allowedTools": "allowedTools"
+                  }
+                ],
+                [
+                  "else",
+                  {}
                 ]
-              ],
-              "allowedTools",
-              "allowedTools"
+              ]
             ],
             [
-              "when",
+              "...",
               [
-                "!=",
-                "blockedTools",
+                "cond",
                 [
-                  "undefined"
+                  [
+                    "not",
+                    [
+                      "=",
+                      "blockedTools",
+                      [
+                        "undefined"
+                      ]
+                    ]
+                  ],
+                  {
+                    "blockedTools": "blockedTools"
+                  }
+                ],
+                [
+                  "else",
+                  {}
                 ]
-              ],
-              "blockedTools",
-              "blockedTools"
+              ]
             ],
             [
-              "when",
+              "...",
               [
-                "!=",
-                "boardStorePath",
+                "cond",
                 [
-                  "undefined"
+                  [
+                    "not",
+                    [
+                      "=",
+                      "boardStorePath",
+                      [
+                        "undefined"
+                      ]
+                    ]
+                  ],
+                  {
+                    "boardStorePath": "boardStorePath"
+                  }
+                ],
+                [
+                  "else",
+                  {}
                 ]
-              ],
-              "boardStorePath",
-              "boardStorePath"
+              ]
             ],
             [
               "prop",
@@ -1556,16 +1696,29 @@
               "cwd"
             ],
             [
-              "when",
+              "...",
               [
-                "!=",
-                "effort",
+                "cond",
                 [
-                  "undefined"
+                  [
+                    "not",
+                    [
+                      "=",
+                      "effort",
+                      [
+                        "undefined"
+                      ]
+                    ]
+                  ],
+                  {
+                    "effort": "effort"
+                  }
+                ],
+                [
+                  "else",
+                  {}
                 ]
-              ],
-              "effort",
-              "effort"
+              ]
             ],
             [
               "prop",
@@ -1578,40 +1731,79 @@
               "help"
             ],
             [
-              "when",
+              "...",
               [
-                "!=",
-                "maxBudgetUsd",
+                "cond",
                 [
-                  "undefined"
+                  [
+                    "not",
+                    [
+                      "=",
+                      "maxBudgetUsd",
+                      [
+                        "undefined"
+                      ]
+                    ]
+                  ],
+                  {
+                    "maxBudgetUsd": "maxBudgetUsd"
+                  }
+                ],
+                [
+                  "else",
+                  {}
                 ]
-              ],
-              "maxBudgetUsd",
-              "maxBudgetUsd"
+              ]
             ],
             [
-              "when",
+              "...",
               [
-                "!=",
-                "maxTurns",
+                "cond",
                 [
-                  "undefined"
+                  [
+                    "not",
+                    [
+                      "=",
+                      "maxTurns",
+                      [
+                        "undefined"
+                      ]
+                    ]
+                  ],
+                  {
+                    "maxTurns": "maxTurns"
+                  }
+                ],
+                [
+                  "else",
+                  {}
                 ]
-              ],
-              "maxTurns",
-              "maxTurns"
+              ]
             ],
             [
-              "when",
+              "...",
               [
-                "!=",
-                "modelId",
+                "cond",
                 [
-                  "undefined"
+                  [
+                    "not",
+                    [
+                      "=",
+                      "modelId",
+                      [
+                        "undefined"
+                      ]
+                    ]
+                  ],
+                  {
+                    "modelId": "modelId"
+                  }
+                ],
+                [
+                  "else",
+                  {}
                 ]
-              ],
-              "modelId",
-              "modelId"
+              ]
             ],
             [
               "prop",
@@ -1624,16 +1816,29 @@
               "prompt"
             ],
             [
-              "when",
+              "...",
               [
-                "!=",
-                "provider",
+                "cond",
                 [
-                  "undefined"
+                  [
+                    "not",
+                    [
+                      "=",
+                      "provider",
+                      [
+                        "undefined"
+                      ]
+                    ]
+                  ],
+                  {
+                    "provider": "provider"
+                  }
+                ],
+                [
+                  "else",
+                  {}
                 ]
-              ],
-              "provider",
-              "provider"
+              ]
             ],
             [
               "prop",
@@ -1641,16 +1846,29 @@
               "quarantined"
             ],
             [
-              "when",
+              "...",
               [
-                "!=",
-                "systemPrompt",
+                "cond",
                 [
-                  "undefined"
+                  [
+                    "not",
+                    [
+                      "=",
+                      "systemPrompt",
+                      [
+                        "undefined"
+                      ]
+                    ]
+                  ],
+                  {
+                    "systemPrompt": "systemPrompt"
+                  }
+                ],
+                [
+                  "else",
+                  {}
                 ]
-              ],
-              "systemPrompt",
-              "systemPrompt"
+              ]
             ]
           ]
         ]

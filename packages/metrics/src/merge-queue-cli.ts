@@ -30,7 +30,7 @@ import { dedupeMergeItemsByBranch, enqueueMergeItem, enqueueWorkTask, extractTas
 import { type AgentRunnerKind, clampWorkerConcurrency as clampMergeWindow } from "./agent-runner.ts";
 import { canEnqueueReconcile } from "./worker-procedure-kernel.ts";
 import { checkMergeCandidateVerificationGate } from "./worker-verifier.ts";
-import { batchKey, cleanupDetachedWorktree, emitMergeQueueProgress, formatMergeQueueProgressLine, type GitMergeCycleOptions, isExternalMergeQueueLockActive, listBranchTouchedPaths, refreshResearchProbesAfterMerge, resolveGitSha, validateBatchInWorktree } from "./merge-queue-cli-helpers.ts";
+import { batchKey, cleanupDetachedWorktree, compareMergeCandidatePriority, emitMergeQueueProgress, formatMergeQueueProgressLine, type GitMergeCycleOptions, isExternalMergeQueueLockActive, listBranchTouchedPaths, refreshResearchProbesAfterMerge, resolveGitSha, validateBatchInWorktree } from "./merge-queue-cli-helpers.ts";
 import { readIterationSpeedSummary } from "./iteration-speed-telemetry.ts";
 import { classifyQaSurfaceFromPath, mergeQaSurfaces, type OpsQaSurface, taskRequiresManualQa } from "./ops-kernel.ts";
 import { enqueueVelocityBottleneckTasksOnSession, resolvePostLandingParentTaskId, runPostLandingClosureOnSession, shouldRunPostLandingClosureForLanding } from "./post-landing-closure.ts";
@@ -91,7 +91,8 @@ export interface MergeQueueCliOptions {
   readonly window: number;
 }
 
-export const DEFAULT_MERGE_VALIDATE_CMD: string = "bun run extract --changed --check && bun run typecheck && bun run check";
+/** Default merge-queue batch validation: fast targeted extract/typecheck/lint plus a Lion-native policy ratchet (bun run policy --new-only, ~7s) that rejects any batch introducing violations absent from the base checkout, so stale branches cannot land banned artifacts or test-determinism regressions while a red main never deadlocks unrelated landings; the full suite still runs asynchronously in Mission Control verification sweeps. */
+export const DEFAULT_MERGE_VALIDATE_CMD: string = "bun run extract --changed --check && bun run typecheck && bun run check && bun run policy --new-only";
 
 export const DEFAULT_MERGE_REGEN_CMD: string = "bun run extract --changed && bun run docs && bun run --cwd packages/site-runtime artifacts && bun run history write";
 
@@ -298,6 +299,15 @@ const runGitSpeculativeMergeCycleBody = async (options: GitMergeCycleOptions, re
   }
   const validatedShas = new Map<string, { readonly expectedBase: string; readonly mergedSha: string }>();
   const resolveStats = { "attemptsByBranch": new Map<string, number>(), "conflictedFilesByBranch": new Map<string, readonly string[]>(), "count": 0 };
+  {
+    const behindByBranch = new Map<string, number>();
+    for (const cand of candidates) {
+      const behindRes = gitExec(repoRoot, ["rev-list", "--count", `${cand.branch}..${targetBranch}`]);
+      const behindN = behindRes.ok ? Number.parseInt(behindRes.stdout.trim(), 10) : 0;
+      behindByBranch.set(cand.branch, (Number.isFinite(behindN) ? behindN : 0));
+    }
+    candidates.sort(((a: MergeQueueCandidate, b: MergeQueueCandidate) => compareMergeCandidatePriority(a.branch.startsWith("research/"), (behindByBranch.get(a.branch) ?? 0), a.id, b.branch.startsWith("research/"), (behindByBranch.get(b.branch) ?? 0), b.id)));
+  }
   if (candidates.length > 0) {
     emitMergeQueueProgress(options, formatMergeQueueProgressLine("cycle", `${candidates.length} candidate(s) targeting ${targetBranch}`, 0, 0, "running", -1));
   }

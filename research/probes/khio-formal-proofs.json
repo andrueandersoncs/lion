@@ -1,0 +1,791 @@
+[
+  "begin",
+  ["relation", "q_pos", ["state", "pos", "mutating"]],
+  ["relation", "q_dir", ["state", "pos", "dir", "next_state"]],
+  ["relation", "p_pos", ["state", "pos"]],
+  ["relation", "p_dir", ["state", "pos", "dir", "next_state"]],
+  ["relation", "phi_pos", ["state", "p_op", "q_op"]],
+  ["relation", "phi_dir", ["state", "p_op", "q_dir", "p_dir"]],
+  ["relation", "reachable_state", ["state"]],
+  ["relation", "unmapped_position", ["state", "pos"]],
+  ["relation", "ambiguous_position_map", ["state", "pos"]],
+  ["relation", "ambiguous_direction_map", ["state", "p_op", "q_dir"]],
+  ["relation", "unhandled_direction", ["state", "p_op", "q_dir"]],
+  ["relation", "mutating_position_exposed", ["state", "p_op"]],
+
+  [
+    "fact",
+    ["reachable_state", "unauth"],
+
+    ["q_pos", "unauth", "login", 0],
+    ["q_pos", "unauth", "quit", 0],
+    ["q_pos", "auth", "query", 0],
+    ["q_pos", "auth", "set", 1],
+    ["q_pos", "auth", "logout", 0],
+
+    ["q_dir", "unauth", "login", "success", "auth"],
+    ["q_dir", "unauth", "login", "failure", "unauth"],
+    ["q_dir", "auth", "query", "str_res", "auth"],
+    ["q_dir", "auth", "set", "int_status", "auth"],
+
+    ["p_pos", "unauth", "login"],
+    ["p_pos", "unauth", "quit"],
+    ["p_pos", "auth", "query"],
+    ["p_pos", "auth", "logout"],
+
+    ["p_dir", "unauth", "login", "success", "auth"],
+    ["p_dir", "unauth", "login", "failure", "unauth"],
+    ["p_dir", "auth", "query", "str_res", "auth"],
+
+    ["phi_pos", "unauth", "login", "login"],
+    ["phi_pos", "unauth", "quit", "quit"],
+    ["phi_pos", "auth", "query", "query"],
+    ["phi_pos", "auth", "logout", "logout"],
+
+    ["phi_dir", "unauth", "login", "success", "success"],
+    ["phi_dir", "unauth", "login", "failure", "failure"],
+    ["phi_dir", "auth", "query", "str_res", "str_res"]
+  ],
+
+  [
+    "rule",
+    ["reachable_state", "?next"],
+    ["reachable_state", "?st"],
+    ["p_pos", "?st", "?op"],
+    ["p_dir", "?st", "?op", "?_", "?next"]
+  ],
+  [
+    "rule",
+    ["unmapped_position", "?st", "?op"],
+    ["reachable_state", "?st"],
+    ["p_pos", "?st", "?op"],
+    ["not", ["and", ["phi_pos", "?st", "?op", "?qop"], ["q_pos", "?st", "?qop", "?_"]]]
+  ],
+  [
+    "rule",
+    ["ambiguous_position_map", "?st", "?op"],
+    ["reachable_state", "?st"],
+    ["phi_pos", "?st", "?op", "?q1"],
+    ["phi_pos", "?st", "?op", "?q2"],
+    ["not", ["=", "?q1", "?q2"]]
+  ],
+  [
+    "rule",
+    ["ambiguous_direction_map", "?st", "?op", "?qd"],
+    ["reachable_state", "?st"],
+    ["phi_dir", "?st", "?op", "?qd", "?pd1"],
+    ["phi_dir", "?st", "?op", "?qd", "?pd2"],
+    ["not", ["=", "?pd1", "?pd2"]]
+  ],
+  [
+    "rule",
+    ["unhandled_direction", "?st", "?op", "?qd"],
+    ["reachable_state", "?st"],
+    ["p_pos", "?st", "?op"],
+    ["phi_pos", "?st", "?op", "?qop"],
+    ["q_dir", "?st", "?qop", "?qd", "?qnext"],
+    ["not", ["and", ["phi_dir", "?st", "?op", "?qd", "?pd"], ["p_dir", "?st", "?op", "?pd", "?qnext"]]]
+  ],
+  [
+    "rule",
+    ["mutating_position_exposed", "?st", "?op"],
+    ["reachable_state", "?st"],
+    ["p_pos", "?st", "?op"],
+    ["phi_pos", "?st", "?op", "?qop"],
+    ["q_pos", "?st", "?qop", 1]
+  ],
+
+  ["relation", "static_catalog_tool", ["tool"]],
+  ["relation", "live_tool", ["tool", "mutating"]],
+  ["relation", "fork_allowed", ["tool"]],
+  ["relation", "static_blocklist_entry", ["tool"]],
+  ["relation", "static_blocklist_leak", ["tool"]],
+  ["relation", "positive_polytr_leak", ["tool"]],
+
+  [
+    "fact",
+    ["static_catalog_tool", "read-file"],
+    ["static_catalog_tool", "write-file"],
+    ["live_tool", "read-file", 0],
+    ["live_tool", "write-file", 1],
+    ["live_tool", "mcp_prod_drop_table", 1],
+    ["fork_allowed", "read-file"]
+  ],
+  [
+    "rule",
+    ["static_blocklist_entry", "?t"],
+    ["static_catalog_tool", "?t"],
+    ["not", ["fork_allowed", "?t"]]
+  ],
+  [
+    "rule",
+    ["static_blocklist_leak", "?t"],
+    ["live_tool", "?t", 1],
+    ["not", ["static_blocklist_entry", "?t"]]
+  ],
+  [
+    "rule",
+    ["positive_polytr_leak", "?t"],
+    ["live_tool", "?t", 1],
+    ["fork_allowed", "?t"]
+  ],
+
+  ["define", "p1_polytr_unmapped_zero", ["proof/prove", ["not", ["unmapped_position", "?st", "?op"]]]],
+  ["define", "p1_polytr_pos_functional", ["proof/prove", ["not", ["ambiguous_position_map", "?st", "?op"]]]],
+  ["define", "p1_polytr_dir_functional", ["proof/prove", ["not", ["ambiguous_direction_map", "?st", "?op", "?qd"]]]],
+  ["define", "p1_polytr_unhandled_dir_zero", ["proof/prove", ["not", ["unhandled_direction", "?st", "?op", "?qd"]]]],
+  ["define", "p1_polytr_readonly_safe", ["proof/prove", ["not", ["mutating_position_exposed", "?st", "?op"]]]],
+  ["define", "p1_positive_polytr_blocks_custom_mcp_tool", ["proof/prove", ["not", ["positive_polytr_leak", "?t"]]]],
+
+  [
+    "define",
+    "cf_dropped_failure_direction_caught",
+    [
+      "assuming",
+      ["retract", ["phi_dir", "unauth", "login", "failure", "failure"]],
+      ["array/length", ["find", "?qd", ["unhandled_direction", "unauth", "login", "?qd"]]]
+    ]
+  ],
+  [
+    "define",
+    "cf_leaked_mutation_caught",
+    [
+      "assuming",
+      ["fact", ["p_pos", "auth", "set"], ["phi_pos", "auth", "set", "set"]],
+      ["array/length", ["find", "?op", ["mutating_position_exposed", "auth", "?op"]]]
+    ]
+  ],
+  [
+    "define",
+    "static_blocklist_leaked_custom_mcp_tools",
+    ["array/length", ["find", "?t", ["static_blocklist_leak", "?t"]]]
+  ],
+
+  ["relation", "pd_payoff", ["m1", "m2", "u1", "u2"]],
+  ["relation", "p1_can_improve", ["m1", "m2"]],
+  ["relation", "p2_can_improve", ["m1", "m2"]],
+  ["relation", "nash_eq", ["m1", "m2", "welfare"]],
+  ["relation", "hicks_dominated", ["m1", "m2"]],
+  ["relation", "hicks_opt", ["m1", "m2", "welfare"]],
+  ["relation", "nash_hicks_overlap", ["m1", "m2"]],
+
+  ["relation", "mp_payoff", ["m1", "m2", "u1", "u2"]],
+  ["relation", "mp_p1_improve", ["m1", "m2"]],
+  ["relation", "mp_p2_improve", ["m1", "m2"]],
+  ["relation", "mp_nash_eq", ["m1", "m2"]],
+
+  [
+    "fact",
+    ["pd_payoff", "C", "C", 3, 3],
+    ["pd_payoff", "C", "D", 0, 5],
+    ["pd_payoff", "D", "C", 5, 0],
+    ["pd_payoff", "D", "D", 1, 1],
+
+    ["mp_payoff", "H", "H", 1, -1],
+    ["mp_payoff", "H", "T", -1, 1],
+    ["mp_payoff", "T", "H", -1, 1],
+    ["mp_payoff", "T", "T", 1, -1]
+  ],
+  [
+    "rule",
+    ["p1_can_improve", "?m1", "?m2"],
+    ["pd_payoff", "?m1", "?m2", "?u1", "?_"],
+    ["pd_payoff", "?alt", "?m2", "?u1alt", "?_"],
+    ["number/greaterThan", "?u1alt", "?u1"]
+  ],
+  [
+    "rule",
+    ["p2_can_improve", "?m1", "?m2"],
+    ["pd_payoff", "?m1", "?m2", "?_", "?u2"],
+    ["pd_payoff", "?m1", "?alt", "?_", "?u2alt"],
+    ["number/greaterThan", "?u2alt", "?u2"]
+  ],
+  [
+    "rule",
+    ["nash_eq", "?m1", "?m2", ["number/add", "?u1", "?u2"]],
+    ["pd_payoff", "?m1", "?m2", "?u1", "?u2"],
+    ["not", ["p1_can_improve", "?m1", "?m2"]],
+    ["not", ["p2_can_improve", "?m1", "?m2"]]
+  ],
+  [
+    "rule",
+    ["hicks_dominated", "?m1", "?m2"],
+    ["pd_payoff", "?m1", "?m2", "?u1", "?u2"],
+    ["pd_payoff", "?a1", "?a2", "?v1", "?v2"],
+    ["number/greaterThan", ["number/add", "?v1", "?v2"], ["number/add", "?u1", "?u2"]]
+  ],
+  [
+    "rule",
+    ["hicks_opt", "?m1", "?m2", ["number/add", "?u1", "?u2"]],
+    ["pd_payoff", "?m1", "?m2", "?u1", "?u2"],
+    ["not", ["hicks_dominated", "?m1", "?m2"]]
+  ],
+  [
+    "rule",
+    ["nash_hicks_overlap", "?m1", "?m2"],
+    ["nash_eq", "?m1", "?m2", "?_"],
+    ["hicks_opt", "?m1", "?m2", "?_"]
+  ],
+
+  [
+    "rule",
+    ["mp_p1_improve", "?m1", "?m2"],
+    ["mp_payoff", "?m1", "?m2", "?u1", "?_"],
+    ["mp_payoff", "?alt", "?m2", "?u1alt", "?_"],
+    ["number/greaterThan", "?u1alt", "?u1"]
+  ],
+  [
+    "rule",
+    ["mp_p2_improve", "?m1", "?m2"],
+    ["mp_payoff", "?m1", "?m2", "?_", "?u2"],
+    ["mp_payoff", "?m1", "?alt", "?_", "?u2alt"],
+    ["number/greaterThan", "?u2alt", "?u2"]
+  ],
+  [
+    "rule",
+    ["mp_nash_eq", "?m1", "?m2"],
+    ["mp_payoff", "?m1", "?m2", "?_", "?_"],
+    ["not", ["mp_p1_improve", "?m1", "?m2"]],
+    ["not", ["mp_p2_improve", "?m1", "?m2"]]
+  ],
+
+  ["define", "p2_nash_hicks_disjoint", ["proof/prove", ["not", ["nash_hicks_overlap", "?m1", "?m2"]]]],
+  ["define", "p2b_matching_pennies_no_pure_nash", ["proof/prove", ["not", ["mp_nash_eq", "?m1", "?m2"]]]],
+
+  ["define", "r1_play", ["lambda", ["p"], ["number/add", ["number/multiply", 3, "p"], 1]]],
+  ["define", "r1_coplay", ["lambda", ["dp"], ["number/multiply", 3, "dp"]]],
+  ["define", "r2_play", ["lambda", ["p"], ["number/add", ["number/multiply", 2, "p"], 5]]],
+  ["define", "r2_coplay", ["lambda", ["dp"], ["number/multiply", 2, "dp"]]],
+  ["define", "r12_play", ["lambda", ["p"], ["number/add", ["number/multiply", 6, "p"], 7]]],
+  ["define", "r12_coplay", ["lambda", ["dp"], ["number/multiply", 6, "dp"]]],
+
+  ["define", "phi_play", ["lambda", ["p", "x"], ["number/add", ["number/multiply", 4, "p"], "x"]]],
+  ["define", "phi_coplay_p", ["lambda", ["p", "x", "dy"], ["number/multiply", 4, ["number/subtract", "dy", "x"]]]],
+  ["define", "phi_coplay_x", ["lambda", ["p", "x", "dy"], ["number/add", "p", "dy"]]],
+
+  [
+    "define",
+    "p3_para_reparam_functorial",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?p", "?x", "?dy"],
+          [
+            "and",
+            ["schema/fits?", "?p", "value/integer?"],
+            ["schema/fits?", "?x", "value/integer?"],
+            ["schema/fits?", "?dy", "value/integer?"],
+            [
+              "or",
+              [
+                "not",
+                [
+                  "=",
+                  ["phi_play", ["r2_play", ["r1_play", "?p"]], "?x"],
+                  ["phi_play", ["r12_play", "?p"], "?x"]
+                ]
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  ["r1_coplay", ["r2_coplay", ["phi_coplay_p", ["r2_play", ["r1_play", "?p"]], "?x", "?dy"]]],
+                  ["r12_coplay", ["phi_coplay_p", ["r12_play", "?p"], "?x", "?dy"]]
+                ]
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  ["phi_coplay_x", ["r2_play", ["r1_play", "?p"]], "?x", "?dy"],
+                  ["phi_coplay_x", ["r12_play", "?p"], "?x", "?dy"]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+
+  ["define", "f_play", ["lambda", ["p1", "x"], ["number/add", ["number/multiply", 2, "x"], "p1"]]],
+  ["define", "f_coplay_x", ["lambda", ["p1", "x", "dy"], ["number/add", ["number/multiply", 2, "dy"], "p1"]]],
+  ["define", "g_play", ["lambda", ["p2", "y"], ["number/add", ["number/multiply", 3, "y"], "p2"]]],
+  ["define", "g_coplay_y", ["lambda", ["p2", "y", "dz"], ["number/add", ["number/multiply", 3, "dz"], "p2"]]],
+  ["define", "h_play", ["lambda", ["p3", "z"], ["number/add", "z", ["number/multiply", 5, "p3"]]]],
+  ["define", "h_coplay_z", ["lambda", ["p3", "z", "dw"], ["number/subtract", "dw", "p3"]]],
+
+  ["define", "fg_play", ["lambda", ["p1", "p2", "x"], ["g_play", "p2", ["f_play", "p1", "x"]]]],
+  ["define", "fg_coplay_x", ["lambda", ["p1", "p2", "x", "dz"], ["f_coplay_x", "p1", "x", ["g_coplay_y", "p2", ["f_play", "p1", "x"], "dz"]]]],
+  ["define", "gh_play", ["lambda", ["p2", "p3", "y"], ["h_play", "p3", ["g_play", "p2", "y"]]]],
+  ["define", "gh_coplay_y", ["lambda", ["p2", "p3", "y", "dw"], ["g_coplay_y", "p2", "y", ["h_coplay_z", "p3", ["g_play", "p2", "y"], "dw"]]]],
+
+  [
+    "define",
+    "p3c_para_optic_seq_associative",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?p1", "?p2", "?p3", "?x", "?dw"],
+          [
+            "and",
+            ["schema/fits?", "?p1", "value/integer?"],
+            ["schema/fits?", "?p2", "value/integer?"],
+            ["schema/fits?", "?p3", "value/integer?"],
+            ["schema/fits?", "?x", "value/integer?"],
+            ["schema/fits?", "?dw", "value/integer?"],
+            [
+              "or",
+              [
+                "not",
+                [
+                  "=",
+                  ["h_play", "?p3", ["fg_play", "?p1", "?p2", "?x"]],
+                  ["gh_play", "?p2", "?p3", ["f_play", "?p1", "?x"]]
+                ]
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  ["fg_coplay_x", "?p1", "?p2", "?x", ["h_coplay_z", "?p3", ["fg_play", "?p1", "?p2", "?x"], "?dw"]],
+                  ["f_coplay_x", "?p1", "?x", ["gh_coplay_y", "?p2", "?p3", ["f_play", "?p1", "?x"], "?dw"]]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+
+  ["define", "affine_get", ["lambda", ["a", "b", "k"], ["number/add", "a", "k"]]],
+  ["define", "affine_put_a", ["lambda", ["a", "b", "k", "v"], ["number/subtract", "v", "k"]]],
+  ["define", "affine_put_b", ["lambda", ["a", "b", "k", "v"], "b"]],
+  [
+    "define",
+    "p3b_optic_lens_getput_putget_putput",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?a", "?b", "?k", "?v1", "?v2"],
+          [
+            "and",
+            ["schema/fits?", "?a", "value/integer?"],
+            ["schema/fits?", "?b", "value/integer?"],
+            ["schema/fits?", "?k", "value/integer?"],
+            ["schema/fits?", "?v1", "value/integer?"],
+            ["schema/fits?", "?v2", "value/integer?"],
+            [
+              "or",
+              ["not", ["=", ["affine_put_a", "?a", "?b", "?k", ["affine_get", "?a", "?b", "?k"]], "?a"]],
+              ["not", ["=", ["affine_put_b", "?a", "?b", "?k", ["affine_get", "?a", "?b", "?k"]], "?b"]],
+              ["not", ["=", ["affine_get", ["affine_put_a", "?a", "?b", "?k", "?v1"], ["affine_put_b", "?a", "?b", "?k", "?v1"], "?k"], "?v1"]],
+              ["not", ["=", ["affine_put_a", ["affine_put_a", "?a", "?b", "?k", "?v1"], ["affine_put_b", "?a", "?b", "?k", "?v1"], "?k", "?v2"], ["affine_put_a", "?a", "?b", "?k", "?v2"]]]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+
+  [
+    "define",
+    "p4_chu_padding_waste_smt",
+    [
+      "proof/smt",
+      [
+        "quote",
+        [
+          "and",
+          [">=", "d", 0],
+          [">=", "d", 1],
+          [">=", "d", 2],
+          [">=", "d", 5],
+          ["=", "poly_exact_dirs", 8],
+          ["=", "chu_total_dirs", ["*", 4, "d"]],
+          ["=", "chu_spurious_waste", ["-", "chu_total_dirs", "poly_exact_dirs"]],
+          ["<", "chu_spurious_waste", 12]
+        ]
+      ]
+    ]
+  ],
+
+  [
+    "define",
+    "p4b_chu_general_heterogeneous_waste_smt",
+    [
+      "proof/smt",
+      [
+        "quote",
+        [
+          "and",
+          [">=", "a1", 0],
+          [">=", "a2", "a1"],
+          [">=", "a3", "a2"],
+          [">=", "a4", "a3"],
+          [">", "a4", "a1"],
+          [">=", "d", "a4"],
+          ["=", "poly_total", ["+", ["+", "a1", "a2"], ["+", "a3", "a4"]]],
+          ["=", "chu_total", ["*", 4, "d"]],
+          ["=", "waste", ["-", "chu_total", "poly_total"]],
+          ["<=", "waste", 0]
+        ]
+      ]
+    ]
+  ],
+
+  [
+    "define",
+    "p5_epoch_barrier_invariant",
+    [
+      "proof/invariant",
+      {
+        "vars": {
+          "epoch": "value/integer?",
+          "active_schema_epoch": "value/integer?",
+          "turn_start_epoch": "value/integer?",
+          "approved_epoch": "value/integer?",
+          "in_flight": "value/integer?",
+          "pending_reshape": "value/integer?",
+          "approved": "value/integer?"
+        },
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "epoch"], 1],
+            ["=", ["object/get", "s", "active_schema_epoch"], 1],
+            ["=", ["object/get", "s", "turn_start_epoch"], 1],
+            ["=", ["object/get", "s", "approved_epoch"], 1],
+            ["=", ["object/get", "s", "in_flight"], 0],
+            ["=", ["object/get", "s", "pending_reshape"], 0],
+            ["=", ["object/get", "s", "approved"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s1", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s1", "in_flight"], 0],
+              ["=", ["object/get", "s2", "epoch"], ["object/get", "s1", "epoch"]],
+              ["=", ["object/get", "s2", "active_schema_epoch"], ["object/get", "s1", "active_schema_epoch"]],
+              ["=", ["object/get", "s2", "turn_start_epoch"], ["object/get", "s1", "epoch"]],
+              ["=", ["object/get", "s2", "approved_epoch"], ["object/get", "s1", "approved_epoch"]],
+              ["=", ["object/get", "s2", "in_flight"], 1],
+              ["=", ["object/get", "s2", "pending_reshape"], ["object/get", "s1", "pending_reshape"]],
+              ["=", ["object/get", "s2", "approved"], ["object/get", "s1", "approved"]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s2", "epoch"], ["object/get", "s1", "epoch"]],
+              ["=", ["object/get", "s2", "active_schema_epoch"], ["object/get", "s1", "active_schema_epoch"]],
+              ["=", ["object/get", "s2", "turn_start_epoch"], ["object/get", "s1", "turn_start_epoch"]],
+              ["=", ["object/get", "s2", "approved_epoch"], ["object/get", "s1", "approved_epoch"]],
+              ["=", ["object/get", "s2", "in_flight"], ["object/get", "s1", "in_flight"]],
+              ["=", ["object/get", "s2", "pending_reshape"], 1],
+              ["=", ["object/get", "s2", "approved"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s1", "pending_reshape"], 1],
+              ["=", ["object/get", "s2", "epoch"], ["object/get", "s1", "epoch"]],
+              ["=", ["object/get", "s2", "active_schema_epoch"], ["object/get", "s1", "active_schema_epoch"]],
+              ["=", ["object/get", "s2", "turn_start_epoch"], ["object/get", "s1", "turn_start_epoch"]],
+              ["=", ["object/get", "s2", "approved_epoch"], ["number/add", ["object/get", "s1", "epoch"], 1]],
+              ["=", ["object/get", "s2", "in_flight"], ["object/get", "s1", "in_flight"]],
+              ["=", ["object/get", "s2", "pending_reshape"], 1],
+              ["=", ["object/get", "s2", "approved"], 1]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s1", "in_flight"], 1],
+              ["=", ["object/get", "s2", "epoch"], ["object/get", "s1", "epoch"]],
+              ["=", ["object/get", "s2", "active_schema_epoch"], ["object/get", "s1", "active_schema_epoch"]],
+              ["=", ["object/get", "s2", "turn_start_epoch"], ["object/get", "s1", "turn_start_epoch"]],
+              ["=", ["object/get", "s2", "approved_epoch"], ["object/get", "s1", "approved_epoch"]],
+              ["=", ["object/get", "s2", "in_flight"], 0],
+              ["=", ["object/get", "s2", "pending_reshape"], ["object/get", "s1", "pending_reshape"]],
+              ["=", ["object/get", "s2", "approved"], ["object/get", "s1", "approved"]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s1", "in_flight"], 0],
+              ["=", ["object/get", "s1", "pending_reshape"], 1],
+              ["=", ["object/get", "s1", "approved"], 1],
+              ["=", ["object/get", "s1", "approved_epoch"], ["number/add", ["object/get", "s1", "epoch"], 1]],
+              ["=", ["object/get", "s2", "epoch"], ["number/add", ["object/get", "s1", "epoch"], 1]],
+              ["=", ["object/get", "s2", "active_schema_epoch"], ["number/add", ["object/get", "s1", "active_schema_epoch"], 1]],
+              ["=", ["object/get", "s2", "turn_start_epoch"], ["object/get", "s1", "turn_start_epoch"]],
+              ["=", ["object/get", "s2", "approved_epoch"], ["object/get", "s1", "approved_epoch"]],
+              ["=", ["object/get", "s2", "in_flight"], 0],
+              ["=", ["object/get", "s2", "pending_reshape"], 0],
+              ["=", ["object/get", "s2", "approved"], 0]
+            ]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "epoch"], 1],
+            ["=", ["object/get", "s", "active_schema_epoch"], ["object/get", "s", "epoch"]],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "active_schema_epoch"], ["object/get", "s", "approved_epoch"]],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "in_flight"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "in_flight"], 1],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "pending_reshape"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "pending_reshape"], 1],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "approved"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "approved"], 1],
+            [
+              "or",
+              ["=", ["object/get", "s", "in_flight"], 0],
+              ["=", ["object/get", "s", "active_schema_epoch"], ["object/get", "s", "turn_start_epoch"]]
+            ]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "active_schema_epoch"], ["object/get", "s", "epoch"]],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "active_schema_epoch"], ["object/get", "s", "approved_epoch"]],
+            [
+              "or",
+              ["=", ["object/get", "s", "in_flight"], 0],
+              ["=", ["object/get", "s", "active_schema_epoch"], ["object/get", "s", "turn_start_epoch"]]
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+
+  [
+    "define",
+    "p6_unguarded_midturn_reshape_bmc",
+    [
+      "proof/bmc",
+      {
+        "depth": 3,
+        "vars": {
+          "epoch": "value/integer?",
+          "active_schema_epoch": "value/integer?",
+          "turn_start_epoch": "value/integer?",
+          "in_flight": "value/integer?",
+          "pending_reshape": "value/integer?"
+        },
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "epoch"], 1],
+            ["=", ["object/get", "s", "active_schema_epoch"], 1],
+            ["=", ["object/get", "s", "turn_start_epoch"], 1],
+            ["=", ["object/get", "s", "in_flight"], 0],
+            ["=", ["object/get", "s", "pending_reshape"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s1", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s1", "in_flight"], 0],
+              ["=", ["object/get", "s2", "epoch"], ["object/get", "s1", "epoch"]],
+              ["=", ["object/get", "s2", "active_schema_epoch"], ["object/get", "s1", "active_schema_epoch"]],
+              ["=", ["object/get", "s2", "turn_start_epoch"], ["object/get", "s1", "epoch"]],
+              ["=", ["object/get", "s2", "in_flight"], 1],
+              ["=", ["object/get", "s2", "pending_reshape"], ["object/get", "s1", "pending_reshape"]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s2", "epoch"], ["object/get", "s1", "epoch"]],
+              ["=", ["object/get", "s2", "active_schema_epoch"], ["object/get", "s1", "active_schema_epoch"]],
+              ["=", ["object/get", "s2", "turn_start_epoch"], ["object/get", "s1", "turn_start_epoch"]],
+              ["=", ["object/get", "s2", "in_flight"], ["object/get", "s1", "in_flight"]],
+              ["=", ["object/get", "s2", "pending_reshape"], 1]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s1", "pending_reshape"], 1],
+              ["=", ["object/get", "s2", "epoch"], ["number/add", ["object/get", "s1", "epoch"], 1]],
+              ["=", ["object/get", "s2", "active_schema_epoch"], ["number/add", ["object/get", "s1", "active_schema_epoch"], 1]],
+              ["=", ["object/get", "s2", "turn_start_epoch"], ["object/get", "s1", "turn_start_epoch"]],
+              ["=", ["object/get", "s2", "in_flight"], ["object/get", "s1", "in_flight"]],
+              ["=", ["object/get", "s2", "pending_reshape"], 0]
+            ]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          [
+            "or",
+            ["=", ["object/get", "s", "in_flight"], 0],
+            ["=", ["object/get", "s", "active_schema_epoch"], ["object/get", "s", "turn_start_epoch"]]
+          ]
+        ]
+      }
+    ]
+  ],
+
+  [
+    "define",
+    "p7_narrowed_schema_tokens_saved_per_turn",
+    [
+      "proof/bounds",
+      ["number/multiply", ["number/subtract", 32, "?k"], 65],
+      [
+        "and",
+        ["schema/fits?", "?k", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?k", 4],
+        ["number/lessThanOrEqualTo", "?k", 12]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p7_saved_per_turn_valid",
+    ["proof/valid?", "p7_narrowed_schema_tokens_saved_per_turn", { "atLeast": 1300, "atMost": 1820 }]
+  ],
+
+  [
+    "define",
+    "p8_narrowed_schema_tokens_saved_25turn",
+    [
+      "proof/bounds",
+      ["number/multiply", 1625, ["number/subtract", 32, "?k"]],
+      [
+        "and",
+        ["schema/fits?", "?k", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?k", 4],
+        ["number/lessThanOrEqualTo", "?k", 12]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p8_saved_25turn_valid",
+    ["proof/valid?", "p8_narrowed_schema_tokens_saved_25turn", { "atLeast": 32500, "atMost": 45500 }]
+  ],
+
+  [
+    "define",
+    "p8b_narrowed_schema_pct_reduction",
+    [
+      "proof/bounds",
+      ["number/multiply", 100, ["number/divide", ["number/subtract", 32, "?k"], 32]],
+      [
+        "and",
+        ["schema/fits?", "?k", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?k", 4],
+        ["number/lessThanOrEqualTo", "?k", 12]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p8b_pct_reduction_valid",
+    ["proof/valid?", "p8b_narrowed_schema_pct_reduction", { "atLeast": 62.5, "atMost": 87.5 }]
+  ],
+
+  [
+    "define",
+    "p9_optic_coplay_replay_savings_smt",
+    [
+      "proof/smt",
+      [
+        "quote",
+        [
+          "and",
+          [">=", "k", 2],
+          ["<=", "k", 8],
+          [">=", "fail_stage", 2],
+          ["<=", "fail_stage", "k"],
+          [">=", "r_cost", 0],
+          ["<", "r_cost", ["*", 100, ["-", "fail_stage", 1]]],
+          ["=", "blind_cost", ["*", 100, "k"]],
+          ["=", "optic_cost", ["+", ["*", 100, ["+", ["-", "k", "fail_stage"], 1]], "r_cost"]],
+          [">=", "optic_cost", "blind_cost"]
+        ]
+      ]
+    ]
+  ],
+
+  [
+    "define",
+    "proof_valid_flags",
+    [
+      "array/make",
+      ["proof/valid?", "p1_polytr_unmapped_zero"],
+      ["proof/valid?", "p1_polytr_pos_functional"],
+      ["proof/valid?", "p1_polytr_dir_functional"],
+      ["proof/valid?", "p1_polytr_unhandled_dir_zero"],
+      ["proof/valid?", "p1_polytr_readonly_safe"],
+      ["proof/valid?", "p1_positive_polytr_blocks_custom_mcp_tool"],
+      ["proof/valid?", "p2_nash_hicks_disjoint"],
+      ["proof/valid?", "p2b_matching_pennies_no_pure_nash"],
+      ["proof/valid?", "p3_para_reparam_functorial"],
+      ["proof/valid?", "p3b_optic_lens_getput_putget_putput"],
+      ["proof/valid?", "p3c_para_optic_seq_associative"],
+      ["proof/valid?", "p4_chu_padding_waste_smt"],
+      ["proof/valid?", "p4b_chu_general_heterogeneous_waste_smt"],
+      ["proof/valid?", "p5_epoch_barrier_invariant"],
+      "p7_saved_per_turn_valid",
+      "p8_saved_25turn_valid",
+      "p8b_pct_reduction_valid",
+      ["proof/valid?", "p9_optic_coplay_replay_savings_smt"]
+    ]
+  ],
+  [
+    "define",
+    "kernel_valid_proofs_count",
+    ["array/length", ["array/filter", "proof_valid_flags", ["lambda", ["v"], ["=", "v", true]]]]
+  ],
+
+  {
+    "bmc_unguarded_midturn_depth": ["object/get", "p6_unguarded_midturn_reshape_bmc", "depth"],
+    "bmc_unguarded_midturn_proved": ["object/get", "p6_unguarded_midturn_reshape_bmc", "proved"],
+    "cf_dropped_failure_direction_caught": "cf_dropped_failure_direction_caught",
+    "cf_leaked_mutation_caught": "cf_leaked_mutation_caught",
+    "chu_general_waste_smt_proved": ["object/get", "p4b_chu_general_heterogeneous_waste_smt", "proved"],
+    "chu_general_waste_smt_satisfiable": ["object/get", "p4b_chu_general_heterogeneous_waste_smt", "satisfiable"],
+    "chu_padding_waste_smt_proved": ["object/get", "p4_chu_padding_waste_smt", "proved"],
+    "chu_padding_waste_smt_satisfiable": ["object/get", "p4_chu_padding_waste_smt", "satisfiable"],
+    "hicks_opt_rows": ["query", ["hicks_opt", "?m1", "?m2", "?welfare"]],
+    "hicks_opt_welfare": ["object/get", ["array/at", ["query", ["hicks_opt", "?m1", "?m2", "?welfare"]], 0], "welfare"],
+    "kernel_valid_proofs_count": "kernel_valid_proofs_count",
+    "matching_pennies_pure_nash_count": ["array/length", ["find", "?m1", ["mp_nash_eq", "?m1", "?_"]]],
+    "nash_eq_rows": ["query", ["nash_eq", "?m1", "?m2", "?welfare"]],
+    "nash_eq_welfare": ["object/get", ["array/at", ["query", ["nash_eq", "?m1", "?m2", "?welfare"]], 0], "welfare"],
+    "optic_coplay_smt_proved": ["object/get", "p9_optic_coplay_replay_savings_smt", "proved"],
+    "optic_coplay_smt_satisfiable": ["object/get", "p9_optic_coplay_replay_savings_smt", "satisfiable"],
+    "saved_pct_per_turn_max": ["object/get", "p8b_narrowed_schema_pct_reduction", "max"],
+    "saved_pct_per_turn_min": ["object/get", "p8b_narrowed_schema_pct_reduction", "min"],
+    "saved_tokens_25turn_max": ["object/get", "p8_narrowed_schema_tokens_saved_25turn", "max"],
+    "saved_tokens_25turn_min": ["object/get", "p8_narrowed_schema_tokens_saved_25turn", "min"],
+    "saved_tokens_per_turn_max": ["object/get", "p7_narrowed_schema_tokens_saved_per_turn", "max"],
+    "saved_tokens_per_turn_min": ["object/get", "p7_narrowed_schema_tokens_saved_per_turn", "min"],
+    "static_blocklist_leaked_custom_mcp_tools": "static_blocklist_leaked_custom_mcp_tools",
+    "total_formal_proofs_checked": ["array/length", "proof_valid_flags"]
+  }
+]

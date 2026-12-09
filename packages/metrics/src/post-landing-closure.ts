@@ -9,6 +9,8 @@
  * - [prove] shouldAutoEnqueueVelocityBottleneck fires for every novel below-SLA bottleneck (proved: true, proof/valid?: true)
  * - [prove] shouldAutoRequeueVelocityBottleneck never duplicates active tasks or stale pre-fix samples (proved: true, proof/valid?: true)
  * - [prove] shouldAutoRequeueVelocityBottleneck automatically re-triggers after completion on fresh slow samples (proved: true, proof/valid?: true)
+ * - [prove] isRuntimeFeatureCodePath accepts runtime specs and packages while excluding internal metrics/history/site-runtime/examples specs and tests (proved: true, proof/valid?: true)
+ * - [prove] isMaintenanceParentTaskId suppresses wire_up for ceiling-split, repair, and consolidation tasks while preserving feature tasks (proved: true, proof/valid?: true)
  */
 
 import type { LionRuntimeSession } from "@lionlang/cli/runtime";
@@ -72,14 +74,29 @@ export const resolvePostLandingParentTaskId = (branch: string, extractedTaskId: 
   return `branch-${slug}`;
 };
 
+/** Returns true iff filePath is a non-test runtime feature spec or runtime package source file (excluding internal tooling specs under specs/metrics, specs/history, specs/site-runtime, and specs/examples). */
+export const isRuntimeFeatureCodePath = (filePath: string): boolean => {
+  const isInternalSpec = (filePath).startsWith("specs/metrics/") || (filePath).startsWith("specs/history/") || (filePath).startsWith("specs/site-runtime/") || (filePath).startsWith("specs/examples/");
+  const isRuntimeSource = ((filePath).startsWith("specs/") && !(isInternalSpec)) || (filePath).startsWith("packages/core/src/") || (filePath).startsWith("packages/cli/src/") || (filePath).startsWith("packages/repl/src/") || (filePath).startsWith("packages/agent/src/") || (filePath).startsWith("packages/ui/src/");
+  return isRuntimeSource && !((filePath).includes("/tests/")) && !((filePath).endsWith(".test.ts"));
+};
+
+/** Returns true iff parentTaskId belongs to an internal ceiling-split, consolidation, or automated repair workflow that should not trigger Mission Control / AGENTS.md wire_up churn. */
+export const isMaintenanceParentTaskId = (taskId: string): boolean => {
+  const low = ((taskId).trim()).toLowerCase();
+  const stripped = (low).startsWith("branch-") ? (low).slice(7) : low;
+  return (stripped).startsWith("fix-ceiling-") || (stripped).startsWith("fix-eval-") || (stripped).startsWith("fix-self-eval-") || (stripped).startsWith("self-eval-") || (stripped).startsWith("fix-main-") || (stripped).startsWith("fix-async-verify-") || (stripped).startsWith("async-verify-") || (stripped).startsWith("fix-alignment-") || (stripped).startsWith("consolidate-");
+};
+
 export const inspectLandedDiffForClosure = (input: PostLandingClosureInput): readonly PostLandingCandidateTask[] => {
   const out: PostLandingCandidateTask[] = [] as PostLandingCandidateTask[];
   const seg = (normalizeBranchSlug(input.parentTaskId)).slice(0, 32);
   const sha = (normalizeBranchSlug(input.commitSha)).slice(0, 8) || "head";
-  const hasFeatureCode = input.changedFiles.some(((f) => ((((((f.startsWith("specs/") || f.startsWith("packages/core/src/")) || f.startsWith("packages/cli/src/")) || f.startsWith("packages/repl/src/")) || f.startsWith("packages/agent/src/")) || f.startsWith("packages/ui/src/")) && !(f.includes("/tests/"))) && !(f.endsWith(".test.ts"))));
+  const hasFeatureCode = input.changedFiles.some(((f) => isRuntimeFeatureCodePath(f)));
+  const isMaintenanceTask = isMaintenanceParentTaskId(input.parentTaskId);
   const touchedOps = input.changedFiles.some(((f) => f.includes("ops-") || f.includes("packages/metrics/ops/")));
   const touchedAgentsDoc = input.changedFiles.some(((f) => ((f === "AGENTS.md") || (f === "docs-model/repo/agents.json")) || (f === "docs-model/repo/guidelines.json")));
-  if ((hasFeatureCode && !(touchedOps)) && !(touchedAgentsDoc)) {
+  if (((hasFeatureCode && !(isMaintenanceTask)) && !(touchedOps)) && !(touchedAgentsDoc)) {
     out.push({ "goalId": "zero-prompt-closure-100", "id": `wire-${seg}-${sha}`, "magnitude": "S", "originKind": "wire_up", "rationale": `Landed feature task ${input.parentTaskId} (${sha}) touched runtime specs without wiring Mission Control or AGENTS.md`, "title": `Wire & dogfood ${input.parentTaskId} into Mission Control and AGENTS.md [qa:auto]` });
   }
   if (input.diffText && TODO_ADDED_RE.test(input.diffText)) {

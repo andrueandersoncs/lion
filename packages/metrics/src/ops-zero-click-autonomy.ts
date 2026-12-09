@@ -29,6 +29,7 @@ import { drainPendingSessionBottlenecksOnSession } from "./session-bottleneck.ts
 import { drainConsolidationOpportunitiesOnSession } from "./consolidator.ts";
 import { backfillMissingTaskProvenanceOnSession, queryTaskProvenance } from "./work-provenance.ts";
 import { enqueueMergeItem, enqueueWorkTask, queryRows } from "./work-queue.ts";
+import { computeZeroPromptClosurePct } from "./ops-autonomy-kernel.ts";
 
 export interface OpsZeroClickTickReport {
   readonly backfilledProvenanceTasks?: readonly string[] | undefined;
@@ -112,7 +113,7 @@ export const classifyOpsButtonActionType = (actionType: string): "autonomous_cho
 };
 
 /** Runs all zero-click autonomous Conductor duties in one throttled cycle: velocity re-triggering, lagging goal hill-climbing, orphan branch queueing/pruning, closed rejected merge-item cleanup, and automatic Playwright QA video capture. */
-export const reconcileOpsZeroClickAutonomyTick = async (repoRoot: string, storePath: string | undefined, snap: OpsSnapshot, nowMs: number = Date.now(), force = false): Promise<OpsZeroClickTickReport> => {
+export const reconcileOpsZeroClickAutonomyTick = async (repoRoot: string, storePath: string | undefined, snap: OpsSnapshot, nowMs: number = Date.now(), force = false, opsBaseUrl: string | undefined = undefined, authToken: string | undefined = undefined): Promise<OpsZeroClickTickReport> => {
   const effectiveStorePath = storePath ?? resolveSharedProjectDbPath(repoRoot);
   const lastTick = ZERO_CLICK_LAST_TICK_BY_STORE.get(effectiveStorePath) ?? 0;
   if (!(force) && ((nowMs - lastTick) < DEFAULT_ZERO_CLICK_TICK_COOLDOWN_MS)) {
@@ -188,7 +189,7 @@ export const reconcileOpsZeroClickAutonomyTick = async (repoRoot: string, storeP
     if ((g.goalId === "iteration-speed-fast") || (g.goalId === "iteration-landing-latency-sla") || (g.goalId === "power-density-100") || (g.goalId === "zero-dead-surface") || (g.goalId === "command-surface-parsimony-100") || (g.goalId === "zero-unjustified-scripts")) {
       continue;
     }
-    const cur = g.currentValue === null ? -1 : g.currentValue;
+    const cur = (g.metricName === "zero_prompt_closure_pct") && (backfilledProvenanceTasks.length > 0) ? computeZeroPromptClosurePct(allTasks.length, provs.length) : (g.currentValue === null ? -1 : g.currentValue);
     const dirCode = g.direction === "down" ? -1 : 1;
     const slug = (normalizeBranchSlug(g.goalId)).slice(0, 28);
     const hillPrefix = `hill-${slug}`;
@@ -339,7 +340,7 @@ export const reconcileOpsZeroClickAutonomyTick = async (repoRoot: string, storeP
         continue;
       }
       ZERO_CLICK_QA_ATTEMPTED_KEYS.add(key);
-      await withSharedQueueRetry(repoRoot, effectiveStorePath, (async (h: SharedQueueSessionHandle) => await captureQaVideoForTask(h.session, { "commitSha": (qi.commitSha ?? "HEAD"), "epoch": (qi.epoch ?? 1), repoRoot, "storePath": effectiveStorePath, "surface": (qi.surface ?? "ui"), "taskId": tid })));
+      await withSharedQueueRetry(repoRoot, effectiveStorePath, (async (h: SharedQueueSessionHandle) => await captureQaVideoForTask(h.session, { authToken, "commitSha": (qi.commitSha ?? "HEAD"), "epoch": (qi.epoch ?? 1), opsBaseUrl, repoRoot, "storePath": effectiveStorePath, "surface": (qi.surface ?? "ui"), "taskId": tid, "touchedSummary": ((qi.blogPath || qi.touchedSummary) ?? "") })));
       capturedQaVideos.push(tid);
       break;
     }
