@@ -77,7 +77,6 @@ packages/examples/capability-atlas.json merge=lion-generated
 # BEGIN LION-SPEC-TARGETS (managed by `bun run extract` from policy/spec-targets.json)
 .gitattributes merge=lion-generated
 biome.jsonc merge=lion-generated
-policy/spec-targets.json merge=lion-generated
 packages/agent/src/agy-session-kernel.ts merge=lion-generated
 packages/agent/src/agy-transport.ts merge=lion-generated
 packages/agent/src/board-kernel.ts merge=lion-generated
@@ -88,6 +87,8 @@ packages/agent/src/context-helpers.ts merge=lion-generated
 packages/agent/src/declarative-workflow.ts merge=lion-generated
 packages/agent/src/diagnostics.ts merge=lion-generated
 packages/agent/src/dogfood-runner.ts merge=lion-generated
+packages/agent/src/equilibrium-auditor-kernel.ts merge=lion-generated
+packages/agent/src/equilibrium-auditor.ts merge=lion-generated
 packages/agent/src/governance-kernel.ts merge=lion-generated
 packages/agent/src/governance.ts merge=lion-generated
 packages/agent/src/grounding.ts merge=lion-generated
@@ -850,4 +851,5 @@ packages/ui/src/verify.ts merge=lion-generated
 packages/ui/src/viewport-controller.ts merge=lion-generated
 packages/ui/src/viewport-kernel.ts merge=lion-generated
 packages/ui/src/worker-rpc.ts merge=lion-generated
+policy/spec-targets.json merge=lion-generated
 # END LION-SPEC-TARGETS

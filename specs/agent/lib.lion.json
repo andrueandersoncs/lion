@@ -239,6 +239,50 @@
         "shouldRouteOpticCoplay",
         "shouldUseSpillResidualRef"
       ]
+    },
+    {
+      "from": "./equilibrium-auditor-kernel.ts",
+      "names": [
+        "DEFAULT_EQUILIBRIUM_AUDIT_MAX_STEPS",
+        "HARD_EQUILIBRIUM_AUDIT_MAX_STEPS",
+        "MAX_SELECTION_ACTIONS_PER_AGENT",
+        "MAX_SELECTION_PROFILES",
+        "clampAuditExecutionSteps",
+        "classifyEquilibriumAlignment",
+        "computeHicksWelfareGap",
+        "isSelectionDomainWithinBound",
+        "isSelectionProfileCountWithinBound",
+        "shouldBlockProtocolDeployment"
+      ],
+      "typeNames": [
+        "EquilibriumAlignmentStatus"
+      ]
+    },
+    {
+      "from": "./equilibrium-auditor.ts",
+      "names": [
+        "DEFAULT_EQUILIBRIUM_AUDIT_LIMITS",
+        "EQUILIBRIUM_AUDIT_SCOPE_LIMITATIONS",
+        "MATCHING_PENNIES_GAME",
+        "PRISONERS_DILEMMA_GAME",
+        "STAG_HUNT_GAME",
+        "auditBoardSelectionGame",
+        "auditEquilibriumWithReparametrization",
+        "auditSelectionEquilibrium",
+        "auditWorkflowOpticEquilibrium",
+        "buildBoardSelectionGameProgram",
+        "buildSelectionEquilibriumProgram"
+      ],
+      "typeNames": [
+        "EquilibriumProfile",
+        "EquilibriumProofCertificate",
+        "EquilibriumReparametrizationComparison",
+        "SelectionEquilibriumAuditOptions",
+        "SelectionEquilibriumAuditResult",
+        "SelectionPayoffCell",
+        "SelectionRelationGame",
+        "WorkflowOpticEquilibriumSpec"
+      ]
     }
   ],
   "functions": [],
