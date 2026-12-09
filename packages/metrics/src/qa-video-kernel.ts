@@ -6,6 +6,8 @@
  * - [prove] isSafeQaMediaCharCode strictly rejects slash (47), backslash (92), and NUL (0) (proved: true, proof/valid?: true)
  * - [prove] isQaMediaFilenameAllowed rejects traversal, slashes, hidden files, and executable scripts (proved: true, proof/valid?: true)
  * - [prove] clampHttpByteRangeStart and clampHttpByteRangeEnd always form a valid in-bounds inclusive byte range for non-empty files (proved: true, proof/valid?: true)
+ * - [prove] isQaPathWithinRoot allows root and descendants while rejecting sibling-prefix escapes (proved: true, proof/valid?: true)
+ * - [prove] resolveQaStaticContentType serves ES modules, HTML, CSS, and unknown fallbacks safely (proved: true, proof/valid?: true)
  * - [prove] isSafeQaStaticRelPath rejects traversal/absolute paths and mimeTypeForQaStaticPath serves HTML, JS modules, and CSS with exact MIME types (proved: true, proof/valid?: true)
  */
 
@@ -56,6 +58,48 @@ export const clampHttpByteRangeEnd = (start: number, end: number, totalBytes: nu
     return last;
   }
   return end;
+};
+
+/** Fail-closed confinement check: returns true iff candidatePath equals rootDir or starts with rootDir + pathSep. */
+export const isQaPathWithinRoot = (rootDir: string, candidatePath: string, pathSep: string): boolean =>
+  ((rootDir).length > 0) && ((pathSep).length > 0) && ((candidatePath === rootDir) || (candidatePath).startsWith(`${rootDir}${pathSep}`));
+
+/** Maps a lowercased static file path to its HTTP Content-Type header for ephemeral loopback QA static serving. */
+export const resolveQaStaticContentType = (pathname: string): string => {
+  if ((pathname).endsWith(".html") || (pathname).endsWith(".htm")) {
+    return "text/html; charset=utf-8";
+  }
+  if ((pathname).endsWith(".js") || (pathname).endsWith(".mjs")) {
+    return "text/javascript; charset=utf-8";
+  }
+  if ((pathname).endsWith(".css")) {
+    return "text/css; charset=utf-8";
+  }
+  if ((pathname).endsWith(".json")) {
+    return "application/json; charset=utf-8";
+  }
+  if ((pathname).endsWith(".svg")) {
+    return "image/svg+xml";
+  }
+  if ((pathname).endsWith(".png")) {
+    return "image/png";
+  }
+  if ((pathname).endsWith(".webp")) {
+    return "image/webp";
+  }
+  if ((pathname).endsWith(".jpg") || (pathname).endsWith(".jpeg")) {
+    return "image/jpeg";
+  }
+  if ((pathname).endsWith(".woff2")) {
+    return "font/woff2";
+  }
+  if ((pathname).endsWith(".wasm")) {
+    return "application/wasm";
+  }
+  if ((pathname).endsWith(".txt") || (pathname).endsWith(".md")) {
+    return "text/plain; charset=utf-8";
+  }
+  return "application/octet-stream";
 };
 
 /** Fail-closed guard for loopback static QA file server paths: rejects empty paths, traversal (..), backslashes, and leading slashes. */
