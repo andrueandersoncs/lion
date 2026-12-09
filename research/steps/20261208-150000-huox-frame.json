@@ -1,0 +1,337 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "candidate",
+      "existing-refines-bmc-delay-and-euf-spine",
+      "Existing Lion v0.27.0 spine: one-way proof/refines (finite BFS + symbolic SMT), proof/bmc, proof/invariant (k-induction + PDR), memoized delay/value/force, EUF congruence closure, proof/simp, and stratified LFP Datalog + schemas"
+    ],
+    [
+      "candidate",
+      "datalog-duality-finite-bisimulation-library",
+      "Pure-Lion outer library computing exact finite-state greatest fixed point (~ = nu Phi) via 2-stratum Datalog De Morgan duality (not_bisim LFP -> bisim = not not_bisim) plus reusable CoFix<F> fmap/zip/every/eq_upto helpers over tagged JSON layers and pure delay thunks (0 @lionlang/core LOC)"
+    ],
+    [
+      "candidate",
+      "symbolic-and-finite-proof-bisim",
+      "First-class proof/bisim verifying relational bisimulation (R subset Phi(R)) and single-step coalgebra morphisms in finite-state and symbolic SMT modes, reusing transition-spec.ts, dischargeObligation, and zero-solver proof/valid? kernel verification to close one-way proof/refines stuttering blindness"
+    ],
+    [
+      "candidate",
+      "bounded-eq-upto-refuter-paired-with-coinduction",
+      "Graduated coinductive verification pairing bounded eq_upto(k) observational refutation (semi-deciding non-bisimilarity) with 1-step coinduction proofs while strictly preventing bounded checks from ever receiving a proven verdict"
+    ],
+    [
+      "candidate",
+      "bisimulation-upto-congruence-and-transport",
+      "Sound bisimulation up-to techniques (up-to equivalence, up-to ~, and up-to EUF congruence closure) plus proof/transport extension lifting observational and branching-time properties across verified bisimulation quotients"
+    ],
+    [
+      "candidate",
+      "coinductive-eta-and-closure-equality",
+      "Extending structural equality (=) to decide coinductive eta-equality and observational bisimilarity over arbitrary delay thunks and closures"
+    ],
+    [
+      "candidate",
+      "positive-cofix-type-system-in-core",
+      "Adding positive constructor-guarded CoInductive datatypes, syntactic guardedness checking, and sized types directly into @lionlang/core"
+    ],
+    [
+      "candidate",
+      "impure-unfold-thunks-in-proofs",
+      "Allowing mutable (set!) or host-IO-backed CoFix unfold() closures inside coinductive bisimulation proofs and Datalog rules"
+    ],
+
+    ["weighed_in", "existing-refines-bmc-delay-and-euf-spine", "haniel-ulises-on-x"],
+    ["weighed_in", "datalog-duality-finite-bisimulation-library", "haniel-ulises-on-x"],
+    ["weighed_in", "symbolic-and-finite-proof-bisim", "haniel-ulises-on-x"],
+    ["weighed_in", "bounded-eq-upto-refuter-paired-with-coinduction", "haniel-ulises-on-x"],
+    ["weighed_in", "bisimulation-upto-congruence-and-transport", "haniel-ulises-on-x"],
+    ["weighed_in", "coinductive-eta-and-closure-equality", "haniel-ulises-on-x"],
+    ["weighed_in", "positive-cofix-type-system-in-core", "haniel-ulises-on-x"],
+    ["weighed_in", "impure-unfold-thunks-in-proofs", "haniel-ulises-on-x"],
+
+    [
+      "uses",
+      "existing-refines-bmc-delay-and-euf-spine",
+      "one-way refinement, bounded model checking, inductive invariants, memoized delay promises, EUF congruence closure, and stratified LFP Datalog"
+    ],
+    [
+      "uses",
+      "datalog-duality-finite-bisimulation-library",
+      "De Morgan complement duality over stratified LFP Datalog paired with functor-parametric CoFix fmap/zip/every helpers"
+    ],
+    [
+      "uses",
+      "symbolic-and-finite-proof-bisim",
+      "relational coinduction (R subset Phi(R)) and single-step coalgebra morphism verification"
+    ],
+    [
+      "uses",
+      "bounded-eq-upto-refuter-paired-with-coinduction",
+      "bounded finite-approximant eq_upto refutation paired with graduated coinductive verification"
+    ],
+    [
+      "uses",
+      "bisimulation-upto-congruence-and-transport",
+      "compatible bisimulation up-to congruence closure and bisimulation-quotient proof transport"
+    ],
+    [
+      "uses",
+      "coinductive-eta-and-closure-equality",
+      "extensional eta-equality and bisimilarity inside structural equality (=) on closures"
+    ],
+    [
+      "uses",
+      "positive-cofix-type-system-in-core",
+      "positive constructor-guarded CoInductive datatype system and syntactic guardedness checker"
+    ],
+    [
+      "uses",
+      "impure-unfold-thunks-in-proofs",
+      "effectful or host-IO-backed CoFix unfold closures inside coinductive proof checking"
+    ],
+
+    [
+      "offers",
+      "existing-refines-bmc-delay-and-euf-spine",
+      "one-way proof/refines, proof/bmc, proof/invariant, memoized delay/force, EUF congruence closure, and stratified LFP Datalog"
+    ],
+    [
+      "offers",
+      "datalog-duality-finite-bisimulation-library",
+      "reusable pure-Lion Datalog complement-duality finite bisimulation and CoFix fmap/zip/every library"
+    ],
+    [
+      "offers",
+      "symbolic-and-finite-proof-bisim",
+      "relational bisimulation verification (R subset Phi(R)) with zero-solver kernel certificate"
+    ],
+    [
+      "offers",
+      "symbolic-and-finite-proof-bisim",
+      "single-step coalgebra-morphism proof shorthand catching stuttering-refinement blindness"
+    ],
+    [
+      "offers",
+      "bounded-eq-upto-refuter-paired-with-coinduction",
+      "graduated bounded eq_upto observational refuter paired with coinduction without premature proven promotion"
+    ],
+    [
+      "offers",
+      "bisimulation-upto-congruence-and-transport",
+      "sound bisimulation up-to equivalence and EUF congruence closure combinators"
+    ],
+    [
+      "offers",
+      "bisimulation-upto-congruence-and-transport",
+      "proof/transport lifting observational properties across verified bisimulation quotients"
+    ],
+    [
+      "offers",
+      "coinductive-eta-and-closure-equality",
+      "structural equality (=) deciding coinductive eta-equality and bisimilarity on arbitrary delay thunks"
+    ],
+    [
+      "offers",
+      "positive-cofix-type-system-in-core",
+      "positive constructor-guarded CoInductive datatype system and syntactic productivity checker in core"
+    ],
+    [
+      "offers",
+      "impure-unfold-thunks-in-proofs",
+      "effectful or host-IO CoFix unfold thunks inside proof and Datalog bisimulation checks"
+    ],
+
+    [
+      "on",
+      "bisimulation-upto-congruence-and-transport",
+      "relational bisimulation verification (R subset Phi(R)) with zero-solver kernel certificate"
+    ],
+
+    ["concern", "huox-c-quadratic-pair-table-and-transfinite-functors"],
+    ["concern", "huox-c-bisim-relation-discovery-and-undecidability"],
+    ["concern", "huox-c-core-proof-surface-budget"],
+    ["concern", "huox-c-bounded-eq-upto-false-confidence"],
+    ["concern", "huox-c-unsound-upto-compatibility-requirement"],
+    ["concern", "huox-c-coinductive-eta-breaks-decidable-equality-and-subject-reduction"],
+    ["concern", "huox-c-positive-cofix-breaks-subject-reduction-and-rejects-productive-code"],
+    ["concern", "huox-c-impure-unfold-destroys-reflexivity-and-in-memory-purity"],
+
+    ["concern_meta", "huox-c-quadratic-pair-table-and-transfinite-functors", "gateable_tradeoff", "always_on"],
+    ["concern_meta", "huox-c-bisim-relation-discovery-and-undecidability", "inherent_limit", "always_on"],
+    ["concern_meta", "huox-c-core-proof-surface-budget", "gateable_tradeoff", "always_on"],
+    ["concern_meta", "huox-c-bounded-eq-upto-false-confidence", "gateable_tradeoff", "always_on"],
+    ["concern_meta", "huox-c-unsound-upto-compatibility-requirement", "gateable_tradeoff", "always_on"],
+    ["concern_meta", "huox-c-coinductive-eta-breaks-decidable-equality-and-subject-reduction", "composability_break", "always_on"],
+    ["concern_meta", "huox-c-positive-cofix-breaks-subject-reduction-and-rejects-productive-code", "complexity_cost", "always_on"],
+    ["concern_meta", "huox-c-impure-unfold-destroys-reflexivity-and-in-memory-purity", "composability_break", "always_on"],
+
+    [
+      "mitigation",
+      "huox-c-quadratic-pair-table-and-transfinite-functors",
+      "Restrict Datalog pair materialization to finite polynomial-functor systems (|S| <= 500) where final sequences converge at stage omega, and hand larger systems to symbolic proof/bisim or outer partition refinement"
+    ],
+    [
+      "mitigation",
+      "huox-c-core-proof-surface-budget",
+      "Place proof/bisim in a dedicated cohesive packages/core/src/logic/bisim.ts + verified bisim-kernel.ts (<= 180 LOC combined, avoiding 911-LOC temporal.ts which sits near the 1000-line ceiling), reusing transition-spec.ts, bmc.ts dischargeObligation, and proof-kernel.ts dispatch with zero new solver backends and strict IMPURE_FORMS rejection"
+    ],
+    [
+      "mitigation",
+      "huox-c-bounded-eq-upto-false-confidence",
+      "Enforce strict graduated verdict separation matching verify-kernel.ts (failed=0, incomplete=1, assumed=2, fuzzed=3, proven=4): eq_upto(k) passing emits only fuzzed (3) and can never satisfy meetsRequireProven (with allowAssumed=false) without a kernel-verified 1-step coinduction certificate"
+    ],
+    [
+      "mitigation",
+      "huox-c-unsound-upto-compatibility-requirement",
+      "Restrict built-in up-to combinators strictly to proven compatible operators (reflexive-symmetric-transitive closure, euf.ts congruence closure, and kernel-verified ~ lemmas) closed under composition and union"
+    ],
+
+    [
+      "alternative_in_lion",
+      "coinductive-eta-and-closure-equality",
+      "Keep structural equality (=) strictly decidable on JSON h-sets and prove observational equivalence explicitly via proof/bisim and proof/transport"
+    ],
+    [
+      "alternative_in_lion",
+      "positive-cofix-type-system-in-core",
+      "Represent coinductive observations negatively via existing memoized delay/value/force thunks, tagged JSON functor layers, and transition-spec.ts coalgebras verified by proof/bisim"
+    ],
+    [
+      "alternative_in_lion",
+      "impure-unfold-thunks-in-proofs",
+      "Enforce strict purity on unfold thunks (rejecting IMPURE_FORMS including set! and host IO) so reflexivity x ~ x and deterministic in-memory proof/valid? kernel checks always hold"
+    ],
+
+    [
+      "assumption",
+      "huox-a-refines-prevents-stutter-blindness",
+      "Lion's existing proof/refines already rejects a dead stuttering concrete machine against a live alternating abstract machine"
+    ],
+    [
+      "assumption",
+      "huox-a-core-has-bisim-or-coinduction",
+      "Lion's 20 proof/* primitives already include relational bisimulation verification or a coinduction proof basis"
+    ],
+    [
+      "assumption",
+      "huox-a-datalog-cannot-compute-gfp",
+      "Lion's stratified least-fixed-point Datalog engine cannot compute finite-state greatest fixed point bisimilarity without @lionlang/core changes"
+    ],
+    [
+      "assumption",
+      "huox-a-all-five-formal-proofs-verify",
+      "All 6 non-tautological coinduction soundness, counterexample universality, coalgebra morphism, mirror involution, graduated verdict safety, and EUF congruence closure proofs verify in Lion's kernel (proof/valid? = true)"
+    ],
+
+    ["expects", "huox-a-refines-prevents-stutter-blindness", { "counted": "huox stutter refines live abstract steps" }, 1],
+    [
+      "expects",
+      "huox-a-core-has-bisim-or-coinduction",
+      { "lion has": "relational bisimulation verification (R subset Phi(R)) with zero-solver kernel certificate" },
+      true
+    ],
+    ["expects", "huox-a-datalog-cannot-compute-gfp", { "counted": "huox datalog bisim pairs count" }, 0],
+    ["expects", "huox-a-all-five-formal-proofs-verify", { "counted": "huox valid core proofs count" }, 6],
+
+    [
+      "obligation",
+      "huox-ob-host-audit-and-gaps",
+      "Audit Lion's @lionlang/core proof surface, delay/force promises, terms/symbols equality, verify-kernel verdict lattice, temporal.ts LOC ceiling (911 LOC), EUF congruence closure, and transport modules live at HEAD to quantify exact capabilities (20 proof/* primitives, 18 kinded verifiers, 4 induction bases) and gaps (0 coinduction bases, 0 bisimulation files, delay listed in 14 IMPURE_FORMS)"
+    ],
+    [
+      "obligation",
+      "huox-ob-datalog-duality-and-cofix-bounds",
+      "Execute pure-Lion Datalog De Morgan duality computing exact finite-state nu Phi bisimilarity (15 bisim / 34 dist pairs with 0 core changes), execute pure-Lion delay CoFix eq_upto across Const/Add/Mul and cut_chain(1, 4), verify (= (delay 1) (delay 1)) = false, and prove exact proof/bounds intervals ([0, 9] cut_chain agreeing depths, [3, 101] spine unfold calls, [4, 10] quotient compression) with proof/valid? = true"
+    ],
+    [
+      "obligation",
+      "huox-ob-soundness-counterexample-and-safety-proofs",
+      "Certify all 6 non-tautological kernel proofs (coupled coinduction depth induction, cut_chain non-existence of universal k over cutChainAgreesAt, coalgebra morphism single-step square comparing branching vs algebraic steps, mirror involution single-step over Const/Add/Mul, graduated 5-state verdict gate, and live EUF congruence closure SMT) with proof/valid? = true, demonstrate proof/refines stutter-blindness (0 abstract steps, 1 stutter step), and verify non-vacuous proof/bmc catches both non-bisimulation divergence at depth 1 and premature bounded promotion at depth 2"
+    ],
+    [
+      "obligation",
+      "huox-ob-composability-complexity-and-purity-guardrails",
+      "Derive mechanically that 0 candidates are unexamined_adoption, existing spine derives Lion does this already, 3 Stage-1 candidates derive worth adopting, up-to congruence + bisimulation transport derives worth adopting in part at Stage 2, coinductive eta-equality defers (breaks composability), positive CoFix in core defers (high complexity), and impure unfold thunks conflict with Lion guarantees"
+    ],
+
+    [
+      "comprehensiveness_proof",
+      "haniel-ulises-on-x",
+      34,
+      34,
+      "research/probes/huox-comprehensiveness-proof.json"
+    ]
+  ],
+
+  [
+    "rule",
+    [
+      "closed_obligation",
+      "huox-ob-host-audit-and-gaps",
+      "proved",
+      "Live host audit at HEAD (176 core non-test TS files, temporal.ts at 911 LOC) confirms 20 proof/* primitives, 18 kinded proof verifiers, 4 induction bases (schema/list/integer/rules), 0 coinduction bases, 0 core bisimulation files, delay listed among 14 IMPURE_FORMS in induction.ts, Delayed.toJSON() returning undefined with Object.is equality, and 0 reusable Datalog bisimulation or CoFix functor libraries"
+    ],
+    ["stated", { "counted": "huox proof primitives count" }, 20],
+    ["stated", { "counted": "huox induction bases count" }, 4],
+    ["stated", { "counted": "huox coinduction bases count" }, 0],
+    ["stated", { "counted": "huox core bisim files count" }, 0],
+    ["stated", { "counted": "huox temporal ts loc" }, 911],
+    ["stated", { "lion has": "relational bisimulation verification (R subset Phi(R)) with zero-solver kernel certificate" }, false],
+    ["stated", { "lion has": "reusable pure-Lion Datalog complement-duality finite bisimulation and CoFix fmap/zip/every library" }, false]
+  ],
+  [
+    "rule",
+    [
+      "closed_obligation",
+      "huox-ob-datalog-duality-and-cofix-bounds",
+      "bounded",
+      "Pure-Lion 2-stratum Datalog De Morgan duality derives 15 bisimilar and 34 distinguishing pairs (exact 49-pair partition unifying 1-cycle n0 with 2-cycle n1/n2 while separating depth-2 cutoff d0) with 0 core changes; live delay CoFix reproduces cut_chain(1, 4) agreeing at k=3 and failing at k=4; exact proof/bounds (proof/valid? = true) certify [0, 9] agreeing depths for m=10, [3, 101] spine unfold calls for k in [1, 50] vs 2 symbolic coinduction cases, and [4, 10]x quotient compression"
+    ],
+    ["stated", { "counted": "huox datalog bisim pairs count" }, 15],
+    ["stated", { "counted": "huox datalog dist pairs count" }, 34],
+    ["stated", { "counted": "huox cut chain agree max" }, 9],
+    ["stated", { "counted": "huox spine unfold cost max" }, 101],
+    ["stated", { "counted": "huox quotient compression max" }, 10]
+  ],
+  [
+    "rule",
+    [
+      "closed_obligation",
+      "huox-ob-soundness-counterexample-and-safety-proofs",
+      "proved",
+      "All 6 non-tautological kernel proofs (coupled coinduction_depth_induction, cut_chain_no_universal_k over cutChainAgreesAt, coalgebra_morphism_single_step comparing branching vs algebraic transitions, mirror_involution_single_step over Const/Add/Mul, bounded_never_promoted_proven over 5-state classifyCoindVerdict, and live EUF euf_upto_congruence_smt) pass proof/valid? = true; proof/refines empirically accepts a dead stuttering machine against a live abstract system (1 stuttering step, 0 abstract steps); and non-vacuous proof/bmc catches both non-bisimulation divergence at depth 1 and unguarded premature bounded promotion at depth 2"
+    ],
+    ["stated", { "counted": "huox valid core proofs count" }, 6],
+    ["stated", { "counted": "huox stutter refines live abstract steps" }, 0],
+    ["stated", { "counted": "huox bmc non bisim breaks approx depth" }, 1],
+    ["stated", { "counted": "huox bmc premature promotion depth" }, 2]
+  ],
+  [
+    "rule",
+    [
+      "closed_obligation",
+      "huox-ob-composability-complexity-and-purity-guardrails",
+      "proved",
+      "All 8 candidates derive exact verdicts with 0 unexamined_adoption: existing spine -> Lion does this already; 3 Stage-1 adoptions -> worth adopting; bisimulation-upto-congruence-and-transport -> worth adopting in part (Stage 2 building on symbolic-and-finite-proof-bisim); coinductive-eta-and-closure-equality -> defer (breaks composability); positive-cofix-type-system-in-core -> defer (high complexity); impure-unfold-thunks-in-proofs -> conflicts with what Lion guarantees"
+    ],
+    ["not", ["and", ["weighed_in", "?c", "haniel-ulises-on-x"], ["unexamined_adoption", "?c"]]],
+    ["verdict", "existing-refines-bmc-delay-and-euf-spine", "Lion does this already"],
+    ["verdict", "datalog-duality-finite-bisimulation-library", "worth adopting"],
+    ["verdict", "symbolic-and-finite-proof-bisim", "worth adopting"],
+    ["verdict", "bounded-eq-upto-refuter-paired-with-coinduction", "worth adopting"],
+    ["verdict", "bisimulation-upto-congruence-and-transport", "worth adopting in part"],
+    ["verdict", "coinductive-eta-and-closure-equality", "defer (breaks composability)"],
+    ["verdict", "positive-cofix-type-system-in-core", "defer (high complexity)"],
+    ["verdict", "impure-unfold-thunks-in-proofs", "conflicts with what Lion guarantees"]
+  ],
+
+  [
+    "invariant",
+    ["and", ["weighed_in", "?c", ["quote", "haniel-ulises-on-x"]], ["unexamined_adoption", "?c"]],
+    { "assert": "none" }
+  ],
+  "huox-framed"
+]

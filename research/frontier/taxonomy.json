@@ -655,21 +655,15 @@
     ],
     [
       "explored_run",
-      "research-lead",
-      "pl_compilers",
-      "system"
-    ],
-    [
-      "explored_run",
-      "what-ergodis-is-for-ergodis",
-      "ai_agents_neurosymbolic",
-      "system"
-    ],
-    [
-      "explored_run",
       "ghostdogpr-purelogic",
       "ai_agents_neurosymbolic",
       "system"
+    ],
+    [
+      "explored_run",
+      "haniel-ulises-on-x",
+      "formal_methods",
+      "paradigm"
     ],
     [
       "explored_run",
@@ -680,6 +674,18 @@
     [
       "explored_run",
       "leostera-spock",
+      "ai_agents_neurosymbolic",
+      "system"
+    ],
+    [
+      "explored_run",
+      "research-lead",
+      "pl_compilers",
+      "system"
+    ],
+    [
+      "explored_run",
+      "what-ergodis-is-for-ergodis",
       "ai_agents_neurosymbolic",
       "system"
     ]
