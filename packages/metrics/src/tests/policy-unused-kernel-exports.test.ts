@@ -2,12 +2,19 @@
  * Property-based tests and TLA+ behavioral model for the `unused-kernel-exports`
  * modular policy invariant and verified kernel `unused-kernel-exports-kernel.ts`.
  */
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
 import { evaluate, load, newDatabase } from "../lion.ts";
+import { runOpsFormalVerification } from "../ops-ui.ts";
 import {
   collectUnusedKernelExportAtoms,
   extractInternalCallEdges,
@@ -448,4 +455,38 @@ describe("unused-kernel-exports modular policy invariant", () => {
       }),
     { arbitrary: { runs: 2 } }
   );
+
+  it("wires unused-kernel-exports formal & TLA+ proof shards into Mission Control #proofs and docs-model", () => {
+    const checks = runOpsFormalVerification(REPOSITORY, false);
+    for (const reqName of [
+      "unused_kernel_exports:reachability_and_grandfather_gate",
+      "unused_kernel_exports:barrel_and_test_non_interference",
+      "unused_kernel_exports:maintenance_closure_no_wire_churn",
+      "unused_kernel_exports:smt_shrink_only_ratchet_monotonicity",
+      "tla:unused_kernel_exports_shrink_only_safety",
+      "tla:buggy_new_dead_kernel_export_caught",
+      "tla:buggy_grandfather_widening_caught",
+      "tla:unused_kernel_exports_wave_liveness",
+      "tla:unused_kernel_exports_wave_refines",
+    ]) {
+      expect(checks.some((c) => c.name === reqName && c.holds && c.valid)).toBe(
+        true
+      );
+    }
+
+    const agentsModel = readFileSync(
+      join(REPOSITORY, "docs-model/repo/agents.json"),
+      "utf8"
+    );
+    const guidelinesModel = readFileSync(
+      join(REPOSITORY, "docs-model/repo/guidelines.json"),
+      "utf8"
+    );
+    expect(agentsModel).toContain(
+      "policy/invariants/unused-kernel-exports.json"
+    );
+    expect(guidelinesModel).toContain(
+      "packages/metrics/ops/proofs/unused-kernel-exports.{formal,tla}.lion.json"
+    );
+  });
 });
