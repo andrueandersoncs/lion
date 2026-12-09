@@ -12,6 +12,7 @@
     {
       "name": "classifyChangelogLine",
       "doc": "Classifies a single CHANGELOG.md line into release, section, item, prose, or ignore.",
+      "export": false,
       "params": [["line", "string"]],
       "returns": "\"ignore\" | \"item\" | \"prose\" | \"release\" | \"section\"",
       "body": [

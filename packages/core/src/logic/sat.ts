@@ -7,7 +7,7 @@
 
 import { Effect } from "effect";
 import { logicError } from "@/errors/evaluation";
-import { classifyClauseStatus, isCnfMatrix, isValidHints, isValidRupShape } from "@/logic/sat-kernel";
+import { classifyClauseStatus, isCnfMatrix, isValidHints, isValidRupShape, litSign, litVar } from "@/logic/sat-kernel";
 import { getOrSet, isPlainObject, pushMap, show } from "@/logic/terms";
 import type { EvaluationError } from "@/types/evaluation";
 import { proofSpecMsg } from "@/logic/solver";
@@ -169,8 +169,8 @@ export const emitBinaryBoolClauses = (op: "iff" | "implies" | "xor", a: number, 
 };
 
 const litValue = (assignment: Int8Array, lit: number): number => {
-  const v = assignment[Math.abs(lit)] ?? 0;
-  return lit > 0 ? v : -(v);
+  const v = assignment[litVar(lit)] ?? 0;
+  return litSign(lit) > 0 ? v : -(v);
 };
 
 const enqueueLit = (state: CdclState, lit: number, reasonClause: number): boolean => {
@@ -181,8 +181,8 @@ const enqueueLit = (state: CdclState, lit: number, reasonClause: number): boolea
   if (cur === -1) {
     return false;
   }
-  const v = Math.abs(lit);
-  const val = lit > 0 ? 1 : -1;
+  const v = litVar(lit);
+  const val = litSign(lit);
   state.assignment[v] = val;
   state.savedPhase[v] = val;
   state.level[v] = state.trailLim.length;

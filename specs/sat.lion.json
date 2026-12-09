@@ -23,7 +23,9 @@
         "classifyClauseStatus",
         "isCnfMatrix",
         "isValidHints",
-        "isValidRupShape"
+        "isValidRupShape",
+        "litSign",
+        "litVar"
       ]
     },
     {
@@ -1351,12 +1353,7 @@
               "index",
               "assignment",
               [
-                ".call",
-                [
-                  "global",
-                  "Math"
-                ],
-                "abs",
+                "litVar",
                 "lit"
               ]
             ],
@@ -1370,7 +1367,10 @@
             [
               [
                 "number/greaterThan",
-                "lit",
+                [
+                  "litSign",
+                  "lit"
+                ],
                 0
               ],
               "v"
@@ -1454,12 +1454,7 @@
           "define",
           "v",
           [
-            ".call",
-            [
-              "global",
-              "Math"
-            ],
-            "abs",
+            "litVar",
             "lit"
           ]
         ],
@@ -1467,19 +1462,8 @@
           "define",
           "val",
           [
-            "cond",
-            [
-              [
-                "number/greaterThan",
-                "lit",
-                0
-              ],
-              1
-            ],
-            [
-              "else",
-              -1
-            ]
+            "litSign",
+            "lit"
           ]
         ],
         [
