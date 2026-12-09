@@ -340,7 +340,7 @@ export const reconcileOpsZeroClickAutonomyTick = async (repoRoot: string, storeP
         continue;
       }
       ZERO_CLICK_QA_ATTEMPTED_KEYS.add(key);
-      await withSharedQueueRetry(repoRoot, effectiveStorePath, (async (h: SharedQueueSessionHandle) => await captureQaVideoForTask(h.session, { "commitSha": (qi.commitSha ?? "HEAD"), "epoch": (qi.epoch ?? 1), repoRoot, "storePath": effectiveStorePath, "surface": (qi.surface ?? "ui"), "taskId": tid })));
+      await withSharedQueueRetry(repoRoot, effectiveStorePath, (async (h: SharedQueueSessionHandle) => await captureQaVideoForTask(h.session, { "commitSha": (qi.commitSha ?? "HEAD"), "epoch": (qi.epoch ?? 1), repoRoot, "storePath": effectiveStorePath, "surface": (qi.surface ?? "ui"), "taskId": tid, "touchedSummary": (qi.blogPath || qi.touchedSummary) })));
       capturedQaVideos.push(tid);
       break;
     }
