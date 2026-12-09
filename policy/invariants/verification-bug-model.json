@@ -1,0 +1,33 @@
+[
+  "begin",
+  [
+    "relation",
+    "state_machine_bug_model_audit",
+    ["spec", "positive_models", "bmc_models", "negative_bug_models"],
+    {
+      "certified": true,
+      "description": "Audit of formal state-machine and TLA+ protocol specifications (.lion.json using proof/invariant, proof/liveness, or proof/refines) requiring each spec to pair its safety/liveness checks with at least one failing negative bug-model counterexample",
+      "key": ["spec"]
+    }
+  ],
+  [
+    "fact",
+    [
+      "policy_hint",
+      "state-machine-missing-bug-model",
+      "add at least one failing negative bug-model counterexample (e.g. proof/bmc asserting proved = false or non-empty trace, negative proof/smt satisfiable = true, or negative proof/liveness cycle) to `{subject}` ({detail}) so the spec proves its invariants catch regressions"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "state-machine-missing-bug-model",
+      "?spec",
+      "formal state-machine spec declares safety/liveness checks without a failing negative bug-model counterexample"
+    ],
+    ["state_machine_bug_model_audit", "?spec", "?pos", "?_", "?neg"],
+    ["number/greaterThan", "?pos", 0],
+    ["=", "?neg", 0]
+  ]
+]

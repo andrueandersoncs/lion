@@ -284,17 +284,158 @@
       "runtimeOnly": true
     },
     {
+      "name": "writeCommitSources",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "repository",
+          "string"
+        ],
+        [
+          "folder",
+          "string",
+          "RESEARCH"
+        ],
+        [
+          "keep?",
+          "Sources[\"keep\"]"
+        ],
+        [
+          "preloaded?",
+          "WriteCommitSourcesPreloaded"
+        ]
+      ],
+      "returns": "",
       "body": [
         "begin",
         [
           "define",
           "history",
           [
-            "readHistory",
-            "repository",
+            "cond",
             [
-              "quote",
-              "history"
+              [
+                "and",
+                [
+                  "not",
+                  [
+                    "=",
+                    "preloaded",
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      ".",
+                      "preloaded",
+                      "history"
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                ".",
+                "preloaded",
+                "history"
+              ]
+            ],
+            [
+              "else",
+              [
+                "readHistory",
+                "repository",
+                [
+                  "quote",
+                  "history"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "entries",
+          [
+            "cond",
+            [
+              [
+                "and",
+                [
+                  "not",
+                  [
+                    "=",
+                    "preloaded",
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      ".",
+                      "preloaded",
+                      "entries"
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                ".",
+                "preloaded",
+                "entries"
+              ]
+            ],
+            [
+              "else",
+              [
+                "readEntries",
+                "repository",
+                [
+                  "quote",
+                  "history"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "skipNoteSourceFiles",
+          [
+            "and",
+            [
+              "not",
+              [
+                "=",
+                "preloaded",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "=",
+              [
+                ".",
+                "preloaded",
+                "skipNoteSourceFiles"
+              ],
+              true
             ]
           ]
         ],
@@ -343,14 +484,8 @@
           ]
         ],
         [
-          "mkdirSync",
-          "sources",
-          {
-            "recursive": true
-          }
-        ],
-        [
-          "mkdirSync",
+          "define",
+          "notesDir",
           [
             "join",
             "repository",
@@ -359,7 +494,18 @@
               "quote",
               "notes"
             ]
-          ],
+          ]
+        ],
+        [
+          "mkdirSync",
+          "sources",
+          {
+            "recursive": true
+          }
+        ],
+        [
+          "mkdirSync",
+          "notesDir",
           {
             "recursive": true
           }
@@ -384,17 +530,74 @@
               "rmSync",
               [
                 "join",
-                "repository",
-                "folder",
-                [
-                  "quote",
-                  "notes"
-                ],
+                "notesDir",
                 "old"
               ],
               {
                 "force": true
               }
+            ]
+          ]
+        ],
+        [
+          "define",
+          "referenced",
+          [
+            "collectReferencedSourceIds",
+            "entries",
+            "notesDir"
+          ]
+        ],
+        [
+          "define",
+          "sharedDir",
+          [
+            "cond",
+            [
+              [
+                "isHistoryCacheDisabled"
+              ],
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "else",
+              [
+                "sharedHistoryCacheDir",
+                "repository",
+                "folder"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "sharedCommitsDir",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "sharedDir",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "else",
+              [
+                "join",
+                "sharedDir",
+                [
+                  "quote",
+                  "commits-v1"
+                ]
+              ]
             ]
           ]
         ],
@@ -406,20 +609,43 @@
             "block",
             [
               "define",
+              "id",
+              [
+                "sourceId",
+                [
+                  ".",
+                  "commit",
+                  "hash"
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "not",
+                [
+                  ".call",
+                  "referenced",
+                  "has",
+                  "id"
+                ]
+              ],
+              [
+                "block",
+                [
+                  "continue"
+                ]
+              ]
+            ],
+            [
+              "define",
               "outPath",
               [
                 "join",
                 "sources",
                 [
                   "template",
-                  [
-                    "sourceId",
-                    [
-                      ".",
-                      "commit",
-                      "hash"
-                    ]
-                  ],
+                  "id",
                   [
                     "quote",
                     ".txt"
@@ -442,13 +668,14 @@
                   "writeHistoryFileAtomic",
                   "outPath",
                   [
-                    "commitText",
+                    "readOrComputeCommitText",
                     "repository",
                     [
                       ".",
                       "commit",
                       "hash"
-                    ]
+                    ],
+                    "sharedCommitsDir"
                   ]
                 ]
               ]
@@ -456,173 +683,176 @@
           ]
         ],
         [
-          "mkdirSync",
+          "if",
           [
-            "join",
-            "sources",
-            [
-              "quote",
-              "notes"
-            ]
-          ],
-          {
-            "recursive": true
-          }
-        ],
-        [
-          "for-of",
-          "entry",
-          [
-            "readEntries",
-            "repository",
-            [
-              "quote",
-              "history"
-            ]
+            "not",
+            "skipNoteSourceFiles"
           ],
           [
             "block",
             [
-              "if",
+              "mkdirSync",
               [
-                ".call",
-                [
-                  ".",
-                  "entry",
-                  "path"
-                ],
-                "startsWith",
+                "join",
+                "sources",
                 [
                   "quote",
-                  "history/notes/"
+                  "notes"
                 ]
               ],
+              {
+                "recursive": true
+              }
+            ],
+            [
+              "for-of",
+              "entry",
+              "entries",
               [
                 "block",
                 [
-                  "define",
-                  "text",
+                  "if",
                   [
-                    "notesText",
-                    [
-                      "as",
-                      [
-                        ".",
-                        "entry",
-                        "data"
-                      ],
-                      "Notes"
-                    ]
-                  ]
-                ],
-                [
-                  "for-of",
-                  "claim",
-                  [
-                    "claimsOf",
+                    ".call",
                     [
                       ".",
                       "entry",
                       "path"
                     ],
+                    "startsWith",
                     [
-                      "as",
-                      [
-                        ".",
-                        "entry",
-                        "data"
-                      ],
-                      "Notes"
+                      "quote",
+                      "history/notes/"
                     ]
                   ],
                   [
                     "block",
                     [
-                      "if",
+                      "define",
+                      "text",
                       [
-                        "=",
+                        "notesText",
                         [
-                          ".",
-                          "claim",
-                          "source"
-                        ],
-                        [
-                          "claimSource",
+                          "as",
                           [
                             ".",
-                            "claim",
-                            "id"
-                          ]
+                            "entry",
+                            "data"
+                          ],
+                          "Notes"
+                        ]
+                      ]
+                    ],
+                    [
+                      "for-of",
+                      "claim",
+                      [
+                        "claimsOf",
+                        [
+                          ".",
+                          "entry",
+                          "path"
+                        ],
+                        [
+                          "as",
+                          [
+                            ".",
+                            "entry",
+                            "data"
+                          ],
+                          "Notes"
                         ]
                       ],
                       [
                         "block",
                         [
-                          "writeHistoryFileAtomic",
+                          "if",
                           [
-                            "join",
-                            "sources",
+                            "=",
                             [
-                              "template",
+                              ".",
+                              "claim",
+                              "source"
+                            ],
+                            [
+                              "claimSource",
                               [
                                 ".",
                                 "claim",
-                                "source"
-                              ],
-                              [
-                                "quote",
-                                ".txt"
+                                "id"
                               ]
                             ]
                           ],
-                          "text"
+                          [
+                            "block",
+                            [
+                              "writeHistoryFileAtomic",
+                              [
+                                "join",
+                                "sources",
+                                [
+                                  "template",
+                                  [
+                                    ".",
+                                    "claim",
+                                    "source"
+                                  ],
+                                  [
+                                    "quote",
+                                    ".txt"
+                                  ]
+                                ]
+                              ],
+                              "text"
+                            ]
+                          ]
                         ]
                       ]
                     ]
                   ]
                 ]
               ]
-            ]
-          ]
-        ],
-        [
-          "for-of",
-          "doc",
-          "DOCS",
-          [
-            "block",
+            ],
             [
-              "writeHistoryFileAtomic",
+              "for-of",
+              "doc",
+              "DOCS",
               [
-                "join",
-                "sources",
+                "block",
                 [
-                  "template",
+                  "writeHistoryFileAtomic",
                   [
-                    ".",
-                    "doc",
-                    "id"
+                    "join",
+                    "sources",
+                    [
+                      "template",
+                      [
+                        ".",
+                        "doc",
+                        "id"
+                      ],
+                      [
+                        "quote",
+                        ".txt"
+                      ]
+                    ]
                   ],
                   [
-                    "quote",
-                    ".txt"
+                    "readFileSync",
+                    [
+                      "join",
+                      "repository",
+                      [
+                        ".",
+                        "doc",
+                        "path"
+                      ]
+                    ],
+                    [
+                      "quote",
+                      "utf8"
+                    ]
                   ]
-                ]
-              ],
-              [
-                "readFileSync",
-                [
-                  "join",
-                  "repository",
-                  [
-                    ".",
-                    "doc",
-                    "path"
-                  ]
-                ],
-                [
-                  "quote",
-                  "utf8"
                 ]
               ]
             ]
@@ -642,6 +872,70 @@
           {
             "recursive": true
           }
+        ],
+        [
+          "define",
+          "rules",
+          [
+            "formsOf",
+            [
+              ".call",
+              [
+                "global",
+                "JSON"
+              ],
+              "parse",
+              [
+                "readFileSync",
+                [
+                  "join",
+                  "repository",
+                  [
+                    "quote",
+                    "history"
+                  ],
+                  [
+                    "quote",
+                    "core.json"
+                  ]
+                ],
+                [
+                  "quote",
+                  "utf8"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "recordSources",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "keep",
+                [
+                  "undefined"
+                ]
+              ],
+              {
+                "entries": "entries",
+                "history": "history",
+                "rules": "rules"
+              }
+            ],
+            [
+              "else",
+              {
+                "entries": "entries",
+                "history": "history",
+                "keep": "keep",
+                "rules": "rules"
+              }
+            ]
+          ]
         ],
         [
           "writeHistoryFileAtomic",
@@ -669,17 +963,7 @@
               "stringify",
               [
                 "programOf",
-                [
-                  "readSources",
-                  "repository",
-                  [
-                    "undefined"
-                  ],
-                  [
-                    "undefined"
-                  ],
-                  "keep"
-                ],
+                "recordSources",
                 [
                   "quote",
                   "record"
@@ -700,26 +984,7 @@
             "length"
           ]
         ]
-      ],
-      "export": true,
-      "name": "writeCommitSources",
-      "params": [
-        [
-          "repository",
-          "string"
-        ],
-        [
-          "folder",
-          "string",
-          "RESEARCH"
-        ],
-        [
-          "keep?",
-          "Sources[\"keep\"]"
-        ]
-      ],
-      "returns": "",
-      "runtimeOnly": true
+      ]
     },
     {
       "body": [
@@ -861,6 +1126,374 @@
       "returns": "Promise<SkillScripts>",
       "runtimeOnly": true,
       "async": true
+    },
+    {
+      "name": "collectReferencedSourceIds",
+      "export": true,
+      "runtimeOnly": true,
+      "doc": "Collects every source identifier referenced by claims in history/notes/*.json and <folder>/notes/*.json (excluding generated 20-runs.json) so commit text materialization skips unreferenced commits.",
+      "params": [
+        [
+          "entries",
+          "readonly Entry[]"
+        ],
+        [
+          "notesDir",
+          "string"
+        ]
+      ],
+      "returns": "ReadonlySet<string>",
+      "body": [
+        "begin",
+        [
+          "define",
+          "referenced",
+          [
+            "new",
+            "Set<string>"
+          ]
+        ],
+        [
+          "for-of",
+          "entry",
+          "entries",
+          [
+            "block",
+            [
+              "if",
+              [
+                ".call",
+                [
+                  ".",
+                  "entry",
+                  "path"
+                ],
+                "startsWith",
+                [
+                  "quote",
+                  "history/notes/"
+                ]
+              ],
+              [
+                "block",
+                [
+                  "for-of",
+                  "claim",
+                  [
+                    "claimsOf",
+                    [
+                      ".",
+                      "entry",
+                      "path"
+                    ],
+                    [
+                      "as",
+                      [
+                        ".",
+                        "entry",
+                        "data"
+                      ],
+                      "Notes"
+                    ]
+                  ],
+                  [
+                    "block",
+                    [
+                      ".call",
+                      "referenced",
+                      "add",
+                      [
+                        ".",
+                        "claim",
+                        "source"
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "existsSync",
+            "notesDir"
+          ],
+          [
+            "block",
+            [
+              "for-of",
+              "name",
+              [
+                "readdirSync",
+                "notesDir"
+              ],
+              [
+                "block",
+                [
+                  "if",
+                  [
+                    "or",
+                    [
+                      "not",
+                      [
+                        ".call",
+                        "name",
+                        "endsWith",
+                        [
+                          "quote",
+                          ".json"
+                        ]
+                      ]
+                    ],
+                    [
+                      "=",
+                      "name",
+                      [
+                        "quote",
+                        "20-runs.json"
+                      ]
+                    ]
+                  ],
+                  [
+                    "block",
+                    [
+                      "continue"
+                    ]
+                  ]
+                ],
+                [
+                  "try",
+                  [
+                    "block",
+                    [
+                      "define",
+                      "parsed",
+                      [
+                        "as",
+                        [
+                          ".call",
+                          [
+                            "global",
+                            "JSON"
+                          ],
+                          "parse",
+                          [
+                            "readFileSync",
+                            [
+                              "join",
+                              "notesDir",
+                              "name"
+                            ],
+                            [
+                              "quote",
+                              "utf8"
+                            ]
+                          ]
+                        ],
+                        "{ readonly claims?: readonly { readonly source?: unknown }[] }"
+                      ]
+                    ],
+                    [
+                      "if",
+                      [
+                        ".call",
+                        [
+                          "global",
+                          "Array"
+                        ],
+                        "isArray",
+                        [
+                          ".",
+                          "parsed",
+                          "claims"
+                        ]
+                      ],
+                      [
+                        "block",
+                        [
+                          "for-of",
+                          "claim",
+                          [
+                            ".",
+                            "parsed",
+                            "claims"
+                          ],
+                          [
+                            "block",
+                            [
+                              "if",
+                              [
+                                "=",
+                                [
+                                  "typeof",
+                                  [
+                                    ".",
+                                    "claim",
+                                    "source"
+                                  ]
+                                ],
+                                [
+                                  "quote",
+                                  "string"
+                                ]
+                              ],
+                              [
+                                "block",
+                                [
+                                  ".call",
+                                  "referenced",
+                                  "add",
+                                  [
+                                    ".",
+                                    "claim",
+                                    "source"
+                                  ]
+                                ]
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ],
+                  "_err",
+                  [
+                    "block"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          "referenced"
+        ]
+      ]
+    },
+    {
+      "name": "readOrComputeCommitText",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "repository",
+          "string"
+        ],
+        [
+          "hash",
+          "string"
+        ],
+        [
+          "sharedCommitsDir",
+          "string | undefined"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "not",
+            [
+              "=",
+              "sharedCommitsDir",
+              [
+                "undefined"
+              ]
+            ]
+          ],
+          [
+            "block",
+            [
+              "define",
+              "cachedPath",
+              [
+                "join",
+                "sharedCommitsDir",
+                [
+                  "template",
+                  "hash",
+                  [
+                    "quote",
+                    ".txt"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "existsSync",
+                "cachedPath"
+              ],
+              [
+                "block",
+                [
+                  "try",
+                  [
+                    "block",
+                    [
+                      "return",
+                      [
+                        "readFileSync",
+                        "cachedPath",
+                        [
+                          "quote",
+                          "utf8"
+                        ]
+                      ]
+                    ]
+                  ],
+                  "_readErr",
+                  [
+                    "block"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "computed",
+              [
+                "commitText",
+                "repository",
+                "hash"
+              ]
+            ],
+            [
+              "try",
+              [
+                "block",
+                [
+                  "writeHistoryFileAtomic",
+                  "cachedPath",
+                  "computed"
+                ]
+              ],
+              "_writeErr",
+              [
+                "block"
+              ]
+            ],
+            [
+              "return",
+              "computed"
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "commitText",
+            "repository",
+            "hash"
+          ]
+        ]
+      ]
     }
   ],
   "module": "history-research",
@@ -879,6 +1512,7 @@
       "names": [
         "existsSync",
         "mkdirSync",
+        "readdirSync",
         "readFileSync",
         "rmSync"
       ]
@@ -892,6 +1526,8 @@
     {
       "from": "./cache.ts",
       "names": [
+        "isHistoryCacheDisabled",
+        "sharedHistoryCacheDir",
         "writeHistoryFileAtomic"
       ]
     },
@@ -901,6 +1537,9 @@
         "ownEnvironment",
         "readHistory",
         "WORKING_TREE"
+      ],
+      "typeNames": [
+        "History"
       ]
     },
     {
@@ -909,19 +1548,21 @@
         "claimSource",
         "claimsOf",
         "DOCS",
+        "formsOf",
         "notesText",
         "programOf",
-        "readEntries",
-        "readSources"
+        "readEntries"
       ],
       "typeNames": [
+        "Entry",
         "Notes",
         "Sources"
       ]
     }
   ],
   "interfaces": {
-    "private:SkillScripts": "{\n  readonly expanded: (\n    program: unknown,\n    helpers: Record<string, unknown>\n  ) => unknown;\n  readonly legacyUtcShims?: Readonly<Record<string, unknown>> | undefined;\n  readonly problemsOf: (\n    notes: unknown,\n    textOf: (source: string) => string | undefined\n  ) => string[];\n  readonly stepOf: (notes: unknown) => unknown;\n}"
+    "private:SkillScripts": "{\n  readonly expanded: (\n    program: unknown,\n    helpers: Record<string, unknown>\n  ) => unknown;\n  readonly legacyUtcShims?: Readonly<Record<string, unknown>> | undefined;\n  readonly problemsOf: (\n    notes: unknown,\n    textOf: (source: string) => string | undefined\n  ) => string[];\n  readonly stepOf: (notes: unknown) => unknown;\n}",
+    "WriteCommitSourcesPreloaded": "{\n  readonly entries?: readonly Entry[] | undefined;\n  readonly history?: History | undefined;\n  readonly skipNoteSourceFiles?: boolean | undefined;\n}"
   },
   "constants": [
     {

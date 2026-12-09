@@ -1139,6 +1139,67 @@
         ],
         [
           "define",
+          "polynomialInterface",
+          [
+            "cond",
+            [
+              [
+                "=",
+                [
+                  ".",
+                  "options",
+                  "polynomialInterfaceTree"
+                ],
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "else",
+              [
+                "createPolynomialInterfaceFacade",
+                [
+                  ".",
+                  "options",
+                  "polynomialInterfaceTree"
+                ],
+                [
+                  "lambda",
+                  [
+                    "factAtom"
+                  ],
+                  [
+                    "block",
+                    [
+                      "stmt",
+                      [
+                        "hostCommit",
+                        [
+                          "array/make",
+                          [
+                            "quote",
+                            "fact"
+                          ],
+                          "factAtom"
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "readLatestSystemPromptEpoch",
+                  "journal"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
           "commitMemoryRestricted",
           [
             "lambda",
@@ -8929,6 +8990,50 @@
                       ]
                     ],
                     [
+                      "...",
+                      [
+                        "cond",
+                        [
+                          [
+                            "=",
+                            "polynomialInterface",
+                            [
+                              "undefined"
+                            ]
+                          ],
+                          {}
+                        ],
+                        [
+                          "else",
+                          {
+                            "activePolynomialState": [
+                              ".",
+                              [
+                                ".call",
+                                "polynomialInterface",
+                                "getState"
+                              ],
+                              "activeState"
+                            ],
+                            "activePolynomialTools": [
+                              ".call",
+                              "polynomialInterface",
+                              "getActiveToolNames"
+                            ],
+                            "activeSchemaEpoch": [
+                              ".",
+                              [
+                                ".call",
+                                "polynomialInterface",
+                                "getState"
+                              ],
+                              "activeSchemaEpoch"
+                            ]
+                          }
+                        ]
+                      ]
+                    ],
+                    [
                       "prop",
                       "turnSeq",
                       "turnSeq"
@@ -10304,26 +10409,105 @@
                 ]
               ],
               [
-                "define",
-                "runResult",
+                "if",
                 [
-                  "ts/await",
+                  "!=",
+                  "polynomialInterface",
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  "stmt",
                   [
                     ".call",
-                    "Effect",
-                    "runPromise",
+                    "polynomialInterface",
+                    "beginTurn"
+                  ]
+                ]
+              ],
+              [
+                "let",
+                "runResult",
+                [
+                  "as",
+                  [
+                    "undefined"
+                  ],
+                  "any"
+                ]
+              ],
+              [
+                "try",
+                [
+                  "block",
+                  [
+                    "set!",
+                    "runResult",
                     [
-                      "reconcileWithParallelReads",
+                      "ts/await",
                       [
-                        "??",
+                        ".call",
+                        "Effect",
+                        "runPromise",
                         [
-                          ".",
-                          "submitOptions",
-                          "maxSteps"
-                        ],
-                        16
+                          "reconcileWithParallelReads",
+                          [
+                            "??",
+                            [
+                              ".",
+                              "submitOptions",
+                              "maxSteps"
+                            ],
+                            16
+                          ]
+                        ]
                       ]
                     ]
+                  ]
+                ],
+                "turnErr",
+                [
+                  "block",
+                  [
+                    "if",
+                    [
+                      "!=",
+                      "polynomialInterface",
+                      [
+                        "undefined"
+                      ]
+                    ],
+                    [
+                      "stmt",
+                      [
+                        ".call",
+                        "polynomialInterface",
+                        "finishTurn"
+                      ]
+                    ]
+                  ],
+                  [
+                    "throw",
+                    "turnErr"
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "!=",
+                  "polynomialInterface",
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  "stmt",
+                  [
+                    ".call",
+                    "polynomialInterface",
+                    "finishTurn"
                   ]
                 ]
               ],
@@ -13646,6 +13830,7 @@
             "mergeSubagent": "mergeSubagent",
             "metaOptimize": "metaOptimize",
             "pause": "pause",
+            "polynomialInterface": "polynomialInterface",
             "previewAssuming": "previewAssuming",
             "previewNextActs": "previewNextActs",
             "proposalQueue": "proposalQueue",
@@ -13786,6 +13971,11 @@
                 ".",
                 "opts",
                 "osc7577Resume"
+              ],
+              "polynomialInterfaceTree": [
+                ".",
+                "opts",
+                "polynomialInterfaceTree"
               ],
               "pricingPerMillionTokens": [
                 ".",
@@ -14690,6 +14880,16 @@
         "ToolCatalogEntry",
         "WorkspaceAdapter"
       ]
+    },
+    {
+      "from": "./polynomial-tool-interface.ts",
+      "names": [
+        "createPolynomialInterfaceFacade"
+      ],
+      "typeNames": [
+        "PolynomialInterfaceFacade",
+        "PolynomialToolInterfaceTree"
+      ]
     }
   ],
   "reExports": [
@@ -14803,19 +15003,51 @@
       "from": "./declarative-workflow.ts",
       "names": [
         "agentStep",
+        "canonicalizeParamRecord",
         "checkWorkflowReturnSchema",
+        "composeReparametrizations",
+        "composeWorkflowOptics",
+        "DEFAULT_OPTIC_INLINE_RESIDUAL_MAX_CHARS",
+        "DEFAULT_OPTIC_MAX_COPLAY_DEPTH",
+        "DEFAULT_OPTIC_STAGE_COST_ESTIMATE",
+        "identityReparametrization",
         "makeWorkflowBindings",
+        "mergeParamRecords",
         "parallel",
+        "parallelWorkflowOptics",
         "phase",
         "pipeline",
-        "runDeclarativeWorkflow"
+        "recordOpticResidualRef",
+        "reparametrization2Cell",
+        "reparametrizeWorkflowOptic",
+        "resolveOpticResidualPayload",
+        "runDeclarativeWorkflow",
+        "runWorkflowOptic",
+        "runWorkflowOpticFeedbackLoop",
+        "workflowOptic"
       ],
       "typeNames": [
         "DeclarativeWorkflowResult",
         "WorkflowAgentStepSpec",
+        "WorkflowCoplayContext",
+        "WorkflowCoplayHandler",
+        "WorkflowCoplayOutput",
+        "WorkflowCoplaySignal",
+        "WorkflowOpticCoplayTraceEntry",
+        "WorkflowOpticFeedbackLoopOptions",
+        "WorkflowOpticFeedbackLoopResult",
+        "WorkflowOpticLeafSpec",
+        "WorkflowOpticNode",
+        "WorkflowOpticParSpec",
+        "WorkflowOpticResidualRef",
+        "WorkflowOpticResult",
+        "WorkflowOpticRunOptions",
+        "WorkflowOpticSeqSpec",
         "WorkflowParallelStepSpec",
+        "WorkflowParamRecord",
         "WorkflowPhaseStepSpec",
         "WorkflowPipelineStepSpec",
+        "WorkflowReparametrization2Cell",
         "WorkflowStepSpec"
       ]
     },
@@ -14899,12 +15131,56 @@
         "isReadOnlyParallelTool",
         "isReadOnlyShellCommand"
       ]
+    },
+    {
+      "from": "./polynomial-tool-interface-kernel.ts",
+      "names": [
+        "canCommitEpochReshape",
+        "computeEpochReshapeNextEpoch",
+        "estimateCatalogSchemaTokens",
+        "isActiveSchemaEpochSafe",
+        "isFiniteTreeDepthWithinBound"
+      ]
+    },
+    {
+      "from": "./polynomial-tool-interface.ts",
+      "names": [
+        "DEFAULT_AGENT_POLYNOMIAL_TREE",
+        "DEFAULT_TOKENS_PER_TOOL_SCHEMA",
+        "approvePolynomialReshape",
+        "beginPolynomialTurn",
+        "buildPolynomialInterfaceFacts",
+        "buildPolynomialStateFactAtom",
+        "checkPolynomialEpochSafety",
+        "commitEpochGatedReshape",
+        "computePolynomialTokenSavings",
+        "createInitialPolynomialEpochState",
+        "createPolynomialInterfaceFacade",
+        "finishPolynomialTurn",
+        "getActivePolynomialPositions",
+        "getActivePolynomialToolNames",
+        "stagePolynomialReshape",
+        "validatePolynomialInterfaceTree",
+        "validateToolOutputAgainstDirection"
+      ],
+      "typeNames": [
+        "PolynomialDirectionCheckResult",
+        "PolynomialEpochRuntimeState",
+        "PolynomialInterfaceFacade",
+        "PolynomialInterfaceState",
+        "PolynomialReshapeOutcome",
+        "PolynomialTokenSavings",
+        "PolynomialToolInterfaceTree",
+        "PolynomialToolPosition",
+        "PolynomialTreeValidationResult",
+        "ToolDirectionSchema"
+      ]
     }
   ],
   "interfaces": {
-    "AgentHostOptions": "{\n  readonly agentId?: string;\n  readonly board?: AgentBoardAdapter;\n  readonly approvalMode?: AgentApprovalMode;\n  readonly attestationSecretKey?: Buffer;\n  readonly autoCompactMode?: AgentAutoCompactMode;\n  readonly budgetPool?: BudgetPool;\n  readonly codelet?: CodeletAdapter;\n  readonly compactThreshold?: number;\n  readonly contextLimit?: number;\n  readonly contextWindow?: number;\n  readonly contextWindowWarnFraction?: number;\n  readonly contextWindowWarningText?: string;\n  readonly dailyUsdCap?: WorkloadDailyCapsUsd;\n  readonly depth?: number;\n  readonly hooks?: readonly AgentHook[];\n  readonly l0MaxChars?: number;\n  readonly l0MaxEntries?: number;\n  readonly maxConcurrency?: number;\n  readonly maxDepth?: number;\n  readonly maxRetrievalRows?: number;\n  readonly maxReturnValidationRetries?: number;\n  readonly maxSpillBytes?: number;\n  readonly maxSpillEntries?: number;\n  readonly maxToolOutputChars?: number;\n  readonly maxToolSteps?: number;\n  readonly model?: ModelAdapter;\n  readonly nowMs?: () => number;\n  readonly onPendingApproval?: (event: ChildPendingApprovalEvent) => void;\n  readonly osc7501?: boolean;\n  readonly osc7577Resume?: {\n    readonly argv: readonly string[];\n    readonly cwd?: string;\n  };\n  readonly pricingPerMillionTokens?: AgentModelPricing;\n  readonly queryLimits?: ExecutionLimits;\n  readonly rejectFinishOnUnobservedOutput?: boolean;\n  readonly returnSchema?: unknown;\n  readonly shell?: ShellAdapter;\n  readonly store?: JournalStore;\n  readonly systemPrompt?: string;\n  readonly toolCatalog?: readonly ToolCatalogEntry[];\n  readonly validateReturn?: (\n    parsed: unknown,\n    rawText: string\n  ) => string | undefined;\n  readonly workspace?: WorkspaceAdapter;\n  readonly workspaceRoot?: string;\n}",
-    "AgentHost": "{\n  readonly agentId: string;\n  readonly commitBoard: (\n    programOrJson: unknown,\n    options?: {\n      readonly expectedRevision?: number;\n      readonly idempotencyKey?: string;\n    }\n  ) => Promise<BoardCommitResult>;\n  readonly evalBoard: (programOrJson: unknown) => Promise<BoardEvalResult>;\n  readonly getBoard: () => Promise<AgentBoardAdapter>;\n  readonly getBoardSnapshot: (\n    options?: BoardSnapshotOptions\n  ) => Promise<BoardSnapshot>;\n  readonly postBoardMessage: (\n    req: Omit<BoardPostRequest, \"author\"> & { readonly author?: string }\n  ) => Promise<BoardPostResult>;\n  readonly auditSentenceGrounding: (\n    markdown: string,\n    options?: GroundingAuditOptions\n  ) => Promise<GroundingAuditResult>;\n  readonly checkLion: (\n    programOrJson: unknown,\n    applyFixes?: boolean\n  ) => AgentCheckResult;\n  readonly clearPermissionRule: (\n    kind: PermissionRuleKind,\n    tool: string,\n    matchMode: PermissionMatchMode,\n    pattern: string\n  ) => {\n    readonly ok: boolean;\n    readonly revision: number;\n  };\n  readonly commitMemory: (\n    programOrJson: unknown,\n    idempotencyKey?: string\n  ) => {\n    readonly deduplicated?: boolean;\n    readonly error?: string;\n    readonly ok: boolean;\n    readonly revision: number;\n    readonly value?: unknown;\n  };\n  readonly compileTraceWorkflow: (\n    req: CompileWorkflowRequest\n  ) => Promise<CompileWorkflowResult>;\n  readonly consolidateMemory: (request: {\n    readonly budgetPool?: BudgetPool;\n    readonly heldOutCheckpoints: readonly ConsolidationCheckpoint[];\n    readonly promote?: boolean;\n    readonly trainCheckpoints: readonly ConsolidationCheckpoint[];\n    readonly variants: readonly ConsolidationVariant[];\n  }) => Promise<ConsolidationResult>;\n  readonly curateContext: (\n    request: ContextCurationRequest\n  ) => ContextCurationResult;\n  readonly decideApproval: (\n    callId: string,\n    action: AgentApprovalAction,\n    options?: {\n      readonly editedArgs?: Readonly<Record<string, unknown>>;\n      readonly maxSteps?: number;\n      readonly note?: string;\n      readonly reconcile?: boolean;\n    }\n  ) => Promise<{\n    readonly error?: string;\n    readonly ok: boolean;\n    readonly phase: string;\n    readonly revision: number;\n    readonly steps: number;\n  }>;\n  readonly decideChildApproval: (\n    childRunId: string,\n    callId: string,\n    action: AgentApprovalAction,\n    options?: {\n      readonly editedArgs?: Readonly<Record<string, unknown>>;\n      readonly maxSteps?: number;\n      readonly note?: string;\n      readonly reconcile?: boolean;\n    }\n  ) => Promise<{\n    readonly error?: string;\n    readonly ok: boolean;\n    readonly phase: string;\n    readonly revision: number;\n    readonly steps: number;\n  }>;\n  readonly dispatchCompiledWorkflow: (\n    req: HostDispatchWorkflowRequest\n  ) => Promise<DispatchWorkflowResult>;\n  readonly exportAtif: () => AtifTrajectoryExport;\n  readonly exportDiagnosticBundle: (\n    options?: ExportDiagnosticBundleOptions\n  ) => DiagnosticBundle;\n  readonly exportReplayTurns: () => readonly RecordedModelTurn[];\n  readonly forkSubagent: (\n    nameOrOptions?: string | SubagentForkOptions,\n    forkOptions?: ForkSubagentOptions\n  ) => Promise<{\n    readonly branch: Branch;\n    readonly host: AgentHost;\n  }>;\n  readonly getContext: (limit?: number) => {\n    readonly compactionSummary?: string;\n    readonly messages: readonly AgentContextMessage[];\n  };\n  readonly getL0Context: () => {\n    readonly entries: readonly AgentL0Entry[];\n    readonly evictedCount: number;\n  };\n  readonly getResourceMeter: () => AgentResourceMeter;\n  readonly getStatus: () => AgentStatus;\n  readonly getUsageSummary: () => AgentUsageSummary;\n  readonly invokeSubagent: (\n    request: SubagentInvokeRequest\n  ) => Promise<SubagentInvokeResult>;\n  readonly invokeSubagentsParallel: (\n    requests: readonly SubagentInvokeRequest[],\n    options?: { readonly maxConcurrency?: number }\n  ) => Promise<readonly SubagentInvokeResult[]>;\n  readonly journal: JournaledDatabase;\n  readonly listPersistedHelpers: () => readonly PersistedHelperInfo[];\n  readonly mergeSubagent: (\n    branch: Branch,\n    options?: {\n      readonly idempotencyKey?: string;\n      readonly requireBaseRevision?: boolean;\n    }\n  ) => Promise<{\n    readonly changed: boolean;\n    readonly revision: number;\n  }>;\n  readonly metaOptimize: (\n    request: MetaOptimizeRequest\n  ) => Promise<MetaOptimizeResult>;\n  readonly pause: (reason?: string) => {\n    readonly ok: boolean;\n    readonly phase: string;\n    readonly revision: number;\n  };\n  readonly previewAssuming: (\n    changesOrJson: unknown,\n    goalOrJson: unknown\n  ) => {\n    readonly error?: string;\n    readonly ok: boolean;\n    readonly revision: number;\n    readonly value?: unknown;\n  };\n  readonly previewNextActs: (candidateProgram: unknown) => Promise<ActPreview>;\n  readonly proposalQueue: ReturnType<\n    typeof createWorkloadGovernanceFacade\n  >[\"proposalQueue\"];\n  readonly queryMemory: (programOrJson: unknown) => {\n    readonly error?: string;\n    readonly ok: boolean;\n    readonly revision: number;\n    readonly value?: unknown;\n  };\n  readonly requestOverflowCompaction: (upTo?: number) => {\n    readonly ok: boolean;\n    readonly revision: number;\n    readonly upTo: number;\n  };\n  readonly resume: (options?: {\n    readonly maxSteps?: number;\n    readonly reconcile?: boolean;\n  }) => Promise<{\n    readonly ok: boolean;\n    readonly phase: string;\n    readonly revision: number;\n    readonly steps: number;\n  }>;\n  readonly setApprovalMode: (mode: AgentApprovalMode) => {\n    readonly mode: AgentApprovalMode;\n    readonly ok: boolean;\n    readonly revision: number;\n  };\n  readonly setPermissionRule: (\n    kind: PermissionRuleKind,\n    tool: string,\n    matchMode: PermissionMatchMode,\n    pattern: string,\n    reason?: string\n  ) => {\n    readonly ok: boolean;\n    readonly revision: number;\n  };\n  readonly signUserSteer: (text: string) => string;\n  readonly steer: (\n    text: string,\n    options?: { readonly idempotencyKey?: string; readonly maxSteps?: number }\n  ) => Promise<AgentTurnResult>;\n  readonly submitUserMessage: (\n    text: string,\n    options?: { readonly idempotencyKey?: string; readonly maxSteps?: number }\n  ) => Promise<AgentTurnResult>;\n  readonly traceMemory: TraceMemoryFacade;\n  readonly verifyContract: () => AgentContractVerification;\n  readonly verifySignedSteer: (framedText: string) => {\n    readonly ok: boolean;\n    readonly text?: string;\n  };\n  readonly waitForAgentEvent: (\n    predicate: (status: AgentStatus) => boolean,\n    timeoutMs?: number\n  ) => Promise<AgentStatus>;\n  readonly watchStatus: (onUpdate: (status: AgentStatus) => void) => {\n    readonly status: AgentStatus;\n    readonly stop: () => void;\n  };\n  readonly workloadBudget: ReturnType<\n    typeof createWorkloadGovernanceFacade\n  >[\"workloadBudget\"];\n}",
-    "private:ResolvedHostBuildOptions": "{\n  readonly agentId: string;\n  readonly boardSlot: SharedBoardSlot;\n  readonly attestationSecretKey?: Buffer;\n  readonly bubbleApproval?: (event: ChildPendingApprovalEvent) => void;\n  readonly budgetPool?: BudgetPool;\n  readonly codelet?: CodeletAdapter;\n  readonly concurrencySemaphore: Semaphore.Semaphore;\n  readonly contextLimit: number;\n  readonly contextWindow?: number;\n  readonly contextWindowWarnFraction?: number;\n  readonly contextWindowWarningText?: string;\n  readonly dailyUsdCap?: WorkloadDailyCapsUsd;\n  readonly depth: number;\n  readonly hooks: readonly AgentHook[];\n  readonly l0MaxChars: number;\n  readonly l0MaxEntries: number;\n  readonly maxDepth: number;\n  readonly maxRetrievalRows: number;\n  readonly maxReturnValidationRetries: number;\n  readonly maxSpillBytes: number;\n  readonly maxSpillEntries: number;\n  readonly maxToolOutputChars: number;\n  readonly maxToolSteps?: number;\n  readonly model: ModelAdapter;\n  readonly nowMs: () => number;\n  readonly onPendingApproval?: (event: ChildPendingApprovalEvent) => void;\n  readonly osc7501?: boolean;\n  readonly osc7577Resume?: {\n    readonly argv: readonly string[];\n    readonly cwd?: string;\n  };\n  readonly pricingPerMillionTokens?: AgentModelPricing;\n  readonly queryLimits: ExecutionLimits;\n  readonly rejectFinishOnUnobservedOutput: boolean;\n  readonly returnSchema?: unknown;\n  readonly shell?: ShellAdapter;\n  readonly subagentRunId?: string;\n  readonly systemPrompt?: string;\n  readonly validateReturn?: (\n    parsed: unknown,\n    rawText: string\n  ) => string | undefined;\n  readonly workspace: WorkspaceAdapter;\n  readonly workspaceRoot?: string;\n}",
+    "AgentHostOptions": "{\n  readonly agentId?: string;\n  readonly board?: AgentBoardAdapter;\n  readonly approvalMode?: AgentApprovalMode;\n  readonly attestationSecretKey?: Buffer;\n  readonly autoCompactMode?: AgentAutoCompactMode;\n  readonly budgetPool?: BudgetPool;\n  readonly codelet?: CodeletAdapter;\n  readonly compactThreshold?: number;\n  readonly contextLimit?: number;\n  readonly contextWindow?: number;\n  readonly contextWindowWarnFraction?: number;\n  readonly contextWindowWarningText?: string;\n  readonly dailyUsdCap?: WorkloadDailyCapsUsd;\n  readonly depth?: number;\n  readonly hooks?: readonly AgentHook[];\n  readonly l0MaxChars?: number;\n  readonly l0MaxEntries?: number;\n  readonly maxConcurrency?: number;\n  readonly maxDepth?: number;\n  readonly maxRetrievalRows?: number;\n  readonly maxReturnValidationRetries?: number;\n  readonly maxSpillBytes?: number;\n  readonly maxSpillEntries?: number;\n  readonly maxToolOutputChars?: number;\n  readonly maxToolSteps?: number;\n  readonly model?: ModelAdapter;\n  readonly nowMs?: () => number;\n  readonly onPendingApproval?: (event: ChildPendingApprovalEvent) => void;\n  readonly osc7501?: boolean;\n  readonly osc7577Resume?: {\n    readonly argv: readonly string[];\n    readonly cwd?: string;\n  };\n  readonly polynomialInterfaceTree?: PolynomialToolInterfaceTree;\n  readonly pricingPerMillionTokens?: AgentModelPricing;\n  readonly queryLimits?: ExecutionLimits;\n  readonly rejectFinishOnUnobservedOutput?: boolean;\n  readonly returnSchema?: unknown;\n  readonly shell?: ShellAdapter;\n  readonly store?: JournalStore;\n  readonly systemPrompt?: string;\n  readonly toolCatalog?: readonly ToolCatalogEntry[];\n  readonly validateReturn?: (\n    parsed: unknown,\n    rawText: string\n  ) => string | undefined;\n  readonly workspace?: WorkspaceAdapter;\n  readonly workspaceRoot?: string;\n}",
+    "AgentHost": "{\n  readonly agentId: string;\n  readonly commitBoard: (\n    programOrJson: unknown,\n    options?: {\n      readonly expectedRevision?: number;\n      readonly idempotencyKey?: string;\n    }\n  ) => Promise<BoardCommitResult>;\n  readonly evalBoard: (programOrJson: unknown) => Promise<BoardEvalResult>;\n  readonly getBoard: () => Promise<AgentBoardAdapter>;\n  readonly getBoardSnapshot: (\n    options?: BoardSnapshotOptions\n  ) => Promise<BoardSnapshot>;\n  readonly postBoardMessage: (\n    req: Omit<BoardPostRequest, \"author\"> & { readonly author?: string }\n  ) => Promise<BoardPostResult>;\n  readonly auditSentenceGrounding: (\n    markdown: string,\n    options?: GroundingAuditOptions\n  ) => Promise<GroundingAuditResult>;\n  readonly checkLion: (\n    programOrJson: unknown,\n    applyFixes?: boolean\n  ) => AgentCheckResult;\n  readonly clearPermissionRule: (\n    kind: PermissionRuleKind,\n    tool: string,\n    matchMode: PermissionMatchMode,\n    pattern: string\n  ) => {\n    readonly ok: boolean;\n    readonly revision: number;\n  };\n  readonly commitMemory: (\n    programOrJson: unknown,\n    idempotencyKey?: string\n  ) => {\n    readonly deduplicated?: boolean;\n    readonly error?: string;\n    readonly ok: boolean;\n    readonly revision: number;\n    readonly value?: unknown;\n  };\n  readonly compileTraceWorkflow: (\n    req: CompileWorkflowRequest\n  ) => Promise<CompileWorkflowResult>;\n  readonly consolidateMemory: (request: {\n    readonly budgetPool?: BudgetPool;\n    readonly heldOutCheckpoints: readonly ConsolidationCheckpoint[];\n    readonly promote?: boolean;\n    readonly trainCheckpoints: readonly ConsolidationCheckpoint[];\n    readonly variants: readonly ConsolidationVariant[];\n  }) => Promise<ConsolidationResult>;\n  readonly curateContext: (\n    request: ContextCurationRequest\n  ) => ContextCurationResult;\n  readonly decideApproval: (\n    callId: string,\n    action: AgentApprovalAction,\n    options?: {\n      readonly editedArgs?: Readonly<Record<string, unknown>>;\n      readonly maxSteps?: number;\n      readonly note?: string;\n      readonly reconcile?: boolean;\n    }\n  ) => Promise<{\n    readonly error?: string;\n    readonly ok: boolean;\n    readonly phase: string;\n    readonly revision: number;\n    readonly steps: number;\n  }>;\n  readonly decideChildApproval: (\n    childRunId: string,\n    callId: string,\n    action: AgentApprovalAction,\n    options?: {\n      readonly editedArgs?: Readonly<Record<string, unknown>>;\n      readonly maxSteps?: number;\n      readonly note?: string;\n      readonly reconcile?: boolean;\n    }\n  ) => Promise<{\n    readonly error?: string;\n    readonly ok: boolean;\n    readonly phase: string;\n    readonly revision: number;\n    readonly steps: number;\n  }>;\n  readonly dispatchCompiledWorkflow: (\n    req: HostDispatchWorkflowRequest\n  ) => Promise<DispatchWorkflowResult>;\n  readonly exportAtif: () => AtifTrajectoryExport;\n  readonly exportDiagnosticBundle: (\n    options?: ExportDiagnosticBundleOptions\n  ) => DiagnosticBundle;\n  readonly exportReplayTurns: () => readonly RecordedModelTurn[];\n  readonly forkSubagent: (\n    nameOrOptions?: string | SubagentForkOptions,\n    forkOptions?: ForkSubagentOptions\n  ) => Promise<{\n    readonly branch: Branch;\n    readonly host: AgentHost;\n  }>;\n  readonly getContext: (limit?: number) => {\n    readonly compactionSummary?: string;\n    readonly messages: readonly AgentContextMessage[];\n  };\n  readonly getL0Context: () => {\n    readonly entries: readonly AgentL0Entry[];\n    readonly evictedCount: number;\n  };\n  readonly getResourceMeter: () => AgentResourceMeter;\n  readonly getStatus: () => AgentStatus;\n  readonly getUsageSummary: () => AgentUsageSummary;\n  readonly invokeSubagent: (\n    request: SubagentInvokeRequest\n  ) => Promise<SubagentInvokeResult>;\n  readonly invokeSubagentsParallel: (\n    requests: readonly SubagentInvokeRequest[],\n    options?: { readonly maxConcurrency?: number }\n  ) => Promise<readonly SubagentInvokeResult[]>;\n  readonly journal: JournaledDatabase;\n  readonly listPersistedHelpers: () => readonly PersistedHelperInfo[];\n  readonly mergeSubagent: (\n    branch: Branch,\n    options?: {\n      readonly idempotencyKey?: string;\n      readonly requireBaseRevision?: boolean;\n    }\n  ) => Promise<{\n    readonly changed: boolean;\n    readonly revision: number;\n  }>;\n  readonly metaOptimize: (\n    request: MetaOptimizeRequest\n  ) => Promise<MetaOptimizeResult>;\n  readonly pause: (reason?: string) => {\n    readonly ok: boolean;\n    readonly phase: string;\n    readonly revision: number;\n  };\n  readonly polynomialInterface?: PolynomialInterfaceFacade | undefined;\n  readonly previewAssuming: (\n    changesOrJson: unknown,\n    goalOrJson: unknown\n  ) => {\n    readonly error?: string;\n    readonly ok: boolean;\n    readonly revision: number;\n    readonly value?: unknown;\n  };\n  readonly previewNextActs: (candidateProgram: unknown) => Promise<ActPreview>;\n  readonly proposalQueue: ReturnType<\n    typeof createWorkloadGovernanceFacade\n  >[\"proposalQueue\"];\n  readonly queryMemory: (programOrJson: unknown) => {\n    readonly error?: string;\n    readonly ok: boolean;\n    readonly revision: number;\n    readonly value?: unknown;\n  };\n  readonly requestOverflowCompaction: (upTo?: number) => {\n    readonly ok: boolean;\n    readonly revision: number;\n    readonly upTo: number;\n  };\n  readonly resume: (options?: {\n    readonly maxSteps?: number;\n    readonly reconcile?: boolean;\n  }) => Promise<{\n    readonly ok: boolean;\n    readonly phase: string;\n    readonly revision: number;\n    readonly steps: number;\n  }>;\n  readonly setApprovalMode: (mode: AgentApprovalMode) => {\n    readonly mode: AgentApprovalMode;\n    readonly ok: boolean;\n    readonly revision: number;\n  };\n  readonly setPermissionRule: (\n    kind: PermissionRuleKind,\n    tool: string,\n    matchMode: PermissionMatchMode,\n    pattern: string,\n    reason?: string\n  ) => {\n    readonly ok: boolean;\n    readonly revision: number;\n  };\n  readonly signUserSteer: (text: string) => string;\n  readonly steer: (\n    text: string,\n    options?: { readonly idempotencyKey?: string; readonly maxSteps?: number }\n  ) => Promise<AgentTurnResult>;\n  readonly submitUserMessage: (\n    text: string,\n    options?: { readonly idempotencyKey?: string; readonly maxSteps?: number }\n  ) => Promise<AgentTurnResult>;\n  readonly traceMemory: TraceMemoryFacade;\n  readonly verifyContract: () => AgentContractVerification;\n  readonly verifySignedSteer: (framedText: string) => {\n    readonly ok: boolean;\n    readonly text?: string;\n  };\n  readonly waitForAgentEvent: (\n    predicate: (status: AgentStatus) => boolean,\n    timeoutMs?: number\n  ) => Promise<AgentStatus>;\n  readonly watchStatus: (onUpdate: (status: AgentStatus) => void) => {\n    readonly status: AgentStatus;\n    readonly stop: () => void;\n  };\n  readonly workloadBudget: ReturnType<\n    typeof createWorkloadGovernanceFacade\n  >[\"workloadBudget\"];\n}",
+    "private:ResolvedHostBuildOptions": "{\n  readonly agentId: string;\n  readonly boardSlot: SharedBoardSlot;\n  readonly attestationSecretKey?: Buffer;\n  readonly bubbleApproval?: (event: ChildPendingApprovalEvent) => void;\n  readonly budgetPool?: BudgetPool;\n  readonly codelet?: CodeletAdapter;\n  readonly concurrencySemaphore: Semaphore.Semaphore;\n  readonly contextLimit: number;\n  readonly contextWindow?: number;\n  readonly contextWindowWarnFraction?: number;\n  readonly contextWindowWarningText?: string;\n  readonly dailyUsdCap?: WorkloadDailyCapsUsd;\n  readonly depth: number;\n  readonly hooks: readonly AgentHook[];\n  readonly l0MaxChars: number;\n  readonly l0MaxEntries: number;\n  readonly maxDepth: number;\n  readonly maxRetrievalRows: number;\n  readonly maxReturnValidationRetries: number;\n  readonly maxSpillBytes: number;\n  readonly maxSpillEntries: number;\n  readonly maxToolOutputChars: number;\n  readonly maxToolSteps?: number;\n  readonly model: ModelAdapter;\n  readonly nowMs: () => number;\n  readonly onPendingApproval?: (event: ChildPendingApprovalEvent) => void;\n  readonly osc7501?: boolean;\n  readonly osc7577Resume?: {\n    readonly argv: readonly string[];\n    readonly cwd?: string;\n  };\n  readonly polynomialInterfaceTree?: PolynomialToolInterfaceTree;\n  readonly pricingPerMillionTokens?: AgentModelPricing;\n  readonly queryLimits: ExecutionLimits;\n  readonly rejectFinishOnUnobservedOutput: boolean;\n  readonly returnSchema?: unknown;\n  readonly shell?: ShellAdapter;\n  readonly subagentRunId?: string;\n  readonly systemPrompt?: string;\n  readonly validateReturn?: (\n    parsed: unknown,\n    rawText: string\n  ) => string | undefined;\n  readonly workspace: WorkspaceAdapter;\n  readonly workspaceRoot?: string;\n}",
     "private:InferHandlerResult": "extends AgentModelResponse {\n  readonly __returnValidationRetryFeedback?: string;\n}"
   },
   "types": {},
@@ -14964,6 +15240,30 @@
         [
           "quote",
           "workflow/run"
+        ],
+        [
+          "quote",
+          "workflow/optic"
+        ],
+        [
+          "quote",
+          "workflow/composeOptics"
+        ],
+        [
+          "quote",
+          "workflow/parallelOptics"
+        ],
+        [
+          "quote",
+          "workflow/reparametrize"
+        ],
+        [
+          "quote",
+          "workflow/runOptic"
+        ],
+        [
+          "quote",
+          "workflow/runOpticLoop"
         ]
       ]
     },
