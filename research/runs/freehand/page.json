@@ -4,7 +4,7 @@
     "string/concat",
     "Weighing ",
     ["words/count", ["array/length", ["ours"]], "architectural option", "architectural options"],
-    " from Freehand: The Bitter Lesson Comes to Agent Harnesses (arXiv:2612.02442), corroborated across 5 independent external publishers (Microsoft Research, Rich Sutton, Anthropic, Terminal-Bench Authors, OSWorld Authors) and audited live against Lion HEAD 7544428df (@lionlang/core 0.27.0): Lion already ships the Stage-1 declarative Freehand substrate (context_omit/context_replace, overflow_only compaction, OS-sandboxed env-scrubbed shell-exec, middle truncation with spill, and ",
+    " from Freehand: The Bitter Lesson Comes to Agent Harnesses (arXiv:2612.02442), corroborated across 5 independent external publishers (Microsoft Research, Rich Sutton, Anthropic, Terminal-Bench Authors, OSWorld Authors) and audited live against Lion HEAD c4b69e852 (@lionlang/core 0.27.0): Lion already ships the Stage-1 declarative Freehand substrate (context_omit/context_replace, overflow_only compaction, OS-sandboxed env-scrubbed shell-exec, middle truncation with spill, and ",
     ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "fre shipped harness stats functions"}, "?n"]]]],
     " harness-stats.ts functions with 0 core shell imports), while live host probes expose ",
     ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "fre guided with shell tool count"}, "?n"]]]],
@@ -26,7 +26,7 @@
     ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "fre anthropic 4tier prune25 min k"}, "?n"]]]],
     " (25% prune), while all ",
     ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "fre valid formal proofs count"}, "?n"]]]],
-    "/12 formal proofs, 26/26 comprehensiveness proofs, and minCutSize = ",
+    "/14 formal proofs, 28/28 comprehensiveness proofs, and minCutSize = ",
     ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "fre corroboration min cut size"}, "?n"]]]],
     " corroboration resilience pass. The model recommends ",
     ["words/count", ["array/length", ["find", "?c", ["and", ["weighed_in", "?c", ["quote", "freehand"]], ["to_build", "?c"]]]], "outer-package adoption", "outer-package adoptions"],
@@ -106,11 +106,11 @@
               "value": [
                 "string/concat",
                 ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "fre valid formal proofs count"}, "?n"]]]],
-                " / 12 valid"
+                " / 14 valid"
               ],
               "note": [
                 "string/concat",
-                "Plus 26/26 scope comprehensiveness (6/6 valid, 2 counterfactuals caught); corroboration minCutSize = ",
+                "Plus 28/28 scope comprehensiveness (6/6 valid, 2 counterfactuals caught); corroboration minCutSize = ",
                 ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "fre corroboration min cut size"}, "?n"]]]],
                 "; ",
                 ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "fre agent files with multimodal image support"}, "?n"]]]],

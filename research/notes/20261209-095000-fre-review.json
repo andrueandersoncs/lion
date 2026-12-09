@@ -1,0 +1,109 @@
+{
+  "sources": [
+    {
+      "id": "lion-host-fre-20261209-r2",
+      "url": "https://github.com/andrueandersoncs/lion/blob/main/research/probes/freehand/run.mjs",
+      "title": "Freehand adversarial review Lion host audit at HEAD c4b69e852 (2026-12-09)",
+      "publisher": "Lion probes",
+      "kind": "primary",
+      "published": 20261209095000
+    },
+    {
+      "id": "lion-probes-fre-20261209-r2",
+      "url": "https://github.com/andrueandersoncs/lion/blob/main/research/probes/fre-formal-proofs.json",
+      "title": "Freehand adversarial review 14/14 formal proof suite and 28/28 comprehensiveness proof (2026-12-09)",
+      "publisher": "Lion probes",
+      "kind": "primary",
+      "published": 20261209095100
+    }
+  ],
+  "claims": [
+    {
+      "id": "fre-l40",
+      "source": "lion-host-fre-20261209-r2",
+      "quote": "\"persistentSessionIgnoresReplaceCuration\": true",
+      "says": {
+        "covers": "fre-c-provider-telemetry-schema-drift",
+        "by": "unified inclusive-and-exclusive multi-provider token accounting with 4-tier cache-write pricing and KV-cache breakeven advisory",
+        "is": false
+      },
+      "where": "run.mjs"
+    },
+    {
+      "id": "fre-l41",
+      "source": "lion-host-fre-20261209-r2",
+      "quote": "\"dogfoodRunnerDoubleCountsInclusiveTokens\": true",
+      "says": {
+        "covers": "fre-c-provider-telemetry-schema-drift",
+        "by": "unified inclusive-and-exclusive multi-provider token accounting with 4-tier cache-write pricing and KV-cache breakeven advisory",
+        "is": false
+      },
+      "where": "run.mjs"
+    },
+    {
+      "id": "fre-l42",
+      "source": "lion-host-fre-20261209-r2",
+      "quote": "\"dogfoodCustomAdapterSilentlyUsesAgyPricing\": true",
+      "says": {
+        "covers": "fre-c-provider-telemetry-schema-drift",
+        "by": "unified inclusive-and-exclusive multi-provider token accounting with 4-tier cache-write pricing and KV-cache breakeven advisory",
+        "is": false
+      },
+      "where": "run.mjs"
+    },
+    {
+      "id": "fre-l43",
+      "source": "lion-host-fre-20261209-r2",
+      "quote": "\"linuxUnshareHasZeroFsIsolation\": true",
+      "says": {
+        "covers": "fre-c-shell-profile-requires-sandbox-confinement",
+        "by": "minimal general-purpose shell and introspection tool surface with strict prefix-token budgeting",
+        "is": false
+      },
+      "where": "run.mjs"
+    },
+    {
+      "id": "fre-l44",
+      "source": "lion-host-fre-20261209-r2",
+      "quote": "\"agyAdapterIgnoresAllowedBlockedTools\": true",
+      "says": {
+        "covers": "fre-c-shell-profile-requires-sandbox-confinement",
+        "by": "minimal general-purpose shell and introspection tool surface with strict prefix-token budgeting",
+        "is": false
+      },
+      "where": "run.mjs"
+    },
+    {
+      "id": "fre-l45",
+      "source": "lion-probes-fre-20261209-r2",
+      "quote": "\"valid_proofs_count\": 14",
+      "says": {
+        "counted": "fre valid formal proofs count",
+        "n": 14
+      },
+      "where": "fre-formal-proofs.json"
+    },
+    {
+      "id": "fre-l46",
+      "source": "lion-probes-fre-20261209-r2",
+      "quote": "\"token_convention_contradiction_valid\": true",
+      "says": {
+        "covers": "unified inclusive/exclusive provider token accounting with cacheWriteTokens pricing and bounded 0-100% cacheHitPercent",
+        "by": "unified inclusive-and-exclusive multi-provider token accounting with 4-tier cache-write pricing and KV-cache breakeven advisory",
+        "is": true
+      },
+      "where": "fre-formal-proofs.json"
+    },
+    {
+      "id": "fre-l47",
+      "source": "lion-probes-fre-20261209-r2",
+      "quote": "\"persistent_curate_noop_bypass_valid\": true",
+      "says": {
+        "covers": "KV-cache breakeven horizon advisory integrated into context-curate",
+        "by": "unified inclusive-and-exclusive multi-provider token accounting with 4-tier cache-write pricing and KV-cache breakeven advisory",
+        "is": true
+      },
+      "where": "fre-formal-proofs.json"
+    }
+  ]
+}

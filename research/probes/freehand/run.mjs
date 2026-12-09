@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { Effect } from "effect";
+import { selectAgySessionAction } from "../../../packages/agent/src/agy-session-kernel.ts";
 import {
   CLAUDE_CODE_PRICING_PER_MILLION,
   normalizeClaudeCodeStreamEvent,
@@ -169,6 +170,12 @@ const agyAdapterIgnoresTierOption =
   agyAdapterBody.length > 0 &&
   !agyAdapterBody.includes("options.tier") &&
   !agyAdapterBody.includes("buildAgentToolSchemas");
+const agyAdapterIgnoresAllowedBlockedTools =
+  agyAdapterBody.length > 0 &&
+  !agyAdapterBody.includes("allowedTools") &&
+  !agyAdapterBody.includes("blockedTools");
+const persistentSessionIgnoresReplaceCuration =
+  selectAgySessionAction(true, true, 10, 10, true) === "continue";
 
 // 2. Live multi-provider cache-hit >100%, cost underbilling, & cache-write drop audit
 const opusPricing = { cachedInput: 0.2, input: 4.0, output: 20.0 };
@@ -301,6 +308,12 @@ const claudePricingHasCacheWrite = Object.hasOwn(
   "cacheWrite"
 );
 const extractUsageDropsCacheWrite = !CACHE_WRITE_RE.test(modelHelpersSource);
+const dogfoodRunnerDoubleCountsInclusiveTokens = dogfoodRunnerSource.includes(
+  "snap.promptTokens + snap.completionTokens + snap.cachedTokens"
+);
+const dogfoodCustomAdapterSilentlyUsesAgyPricing = dogfoodRunnerSource.includes(
+  "options.pricingPerMillionTokens ?? AGY_NEON_PRICING_PER_MILLION"
+);
 
 const hasCacheWritePricingField =
   CACHE_WRITE_RE.test(runtimeHelpersSource) ||
@@ -396,11 +409,22 @@ const linuxSandbox = resolveOsSandboxSpawnArgs(
   "echo ok",
   "/tmp/ws"
 );
+const unshareSandbox = resolveOsSandboxSpawnArgs(
+  "unshare",
+  "linux",
+  "/bin/sh",
+  "echo ok",
+  "/tmp/ws"
+);
 const darwinSandboxDeniesHomeRead = darwinSandbox.args
   .join(" ")
   .includes("deny file-read*");
 const linuxSandboxMountsRootReadOnly =
   linuxSandbox.args.includes("--ro-bind") && linuxSandbox.args.includes("/");
+const linuxUnshareHasZeroFsIsolation =
+  unshareSandbox.command === "unshare" &&
+  !unshareSandbox.args.includes("--ro-bind") &&
+  !unshareSandbox.args.includes("--mount");
 const forkedShellOmitsOsSandbox = runtimeSource.includes(
   "createNodeShellAdapter({ cwd })"
 );
@@ -445,6 +469,7 @@ const coreZeroIoImports = coreIoImportCount === 0;
 
 const payload = {
   agentFilesWithMultimodalImageSupport,
+  agyAdapterIgnoresAllowedBlockedTools,
   agyAdapterIgnoresTierOption,
   cacheHitExceeds100: meterUnderExclusiveUsage.cacheHitPercent > 100,
   claudeNormalizerDropsCacheWrite,
@@ -459,6 +484,8 @@ const payload = {
   defaultOsSandboxMode: defaultSandbox.sandbox,
   defaultSystemPromptTokens,
   defaultSystemPromptWords,
+  dogfoodCustomAdapterSilentlyUsesAgyPricing,
+  dogfoodRunnerDoubleCountsInclusiveTokens,
   dogfoodRunnerOmitsOsSandbox,
   envSecretsScrubbed,
   expectedExclusiveCostUsd,
@@ -484,6 +511,8 @@ const payload = {
   hasStrongestBaselineComparison,
   linuxOsSandboxCommand: linuxSandbox.command,
   linuxSandboxMountsRootReadOnly,
+  linuxUnshareHasZeroFsIsolation,
+  persistentSessionIgnoresReplaceCuration,
   policyBlockedUnsafeCallsCount: turn.unsafeTools.length,
   queryMemoryBlocksWrites: !rogueWrite.ok,
   readFileCapped,
