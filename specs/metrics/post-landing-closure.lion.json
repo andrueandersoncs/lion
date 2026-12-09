@@ -7,20 +7,45 @@
       "type": "readonly string[]",
       "value": [
         "array/make",
-        ["quote", "followup-"],
-        ["quote", "reconcile-"],
-        ["quote", "cleanup-"],
-        ["quote", "wire-"],
-        ["quote", "qa-capture-"],
-        ["quote", "qa-fix-"],
-        ["quote", "speed-"]
+        [
+          "quote",
+          "followup-"
+        ],
+        [
+          "quote",
+          "reconcile-"
+        ],
+        [
+          "quote",
+          "cleanup-"
+        ],
+        [
+          "quote",
+          "wire-"
+        ],
+        [
+          "quote",
+          "qa-capture-"
+        ],
+        [
+          "quote",
+          "qa-fix-"
+        ],
+        [
+          "quote",
+          "speed-"
+        ]
       ]
     },
     {
       "export": false,
       "name": "TODO_ADDED_RE",
       "runtimeOnly": true,
-      "value": ["regex", "^\\+[^+].*\\b(?:TODO|FIXME|XXX)\\b", "m"]
+      "value": [
+        "regex",
+        "^\\+[^+].*\\b(?:TODO|FIXME|XXX)\\b",
+        "m"
+      ]
     },
     {
       "export": true,
@@ -34,71 +59,180 @@
     {
       "body": [
         "and",
-        ["not", "dryRun"],
-        ["number/greaterThan", "mergedCount", 0]
+        [
+          "not",
+          "dryRun"
+        ],
+        [
+          "number/greaterThan",
+          "mergedCount",
+          0
+        ]
       ],
       "doc": "Returns true iff a non-dry-run merge cycle landed at least one branch (independent of useDb or branch naming).",
       "export": true,
       "name": "shouldRunPostLandingClosureForLanding",
       "params": [
-        ["dryRun", "boolean"],
-        ["mergedCount", "number"]
+        [
+          "dryRun",
+          "boolean"
+        ],
+        [
+          "mergedCount",
+          "number"
+        ]
       ],
       "returns": "boolean"
     },
     {
       "body": [
         "and",
-        ["not", "alreadyExists"],
-        ["number/greaterThanOrEqualTo", "loopScorePct", 0],
-        ["number/lessThan", "loopScorePct", 85],
-        ["number/greaterThanOrEqualTo", "phaseSharePct", 25],
-        ["number/greaterThanOrEqualTo", "phaseP50Ms", 10000]
+        [
+          "not",
+          "alreadyExists"
+        ],
+        [
+          "number/greaterThanOrEqualTo",
+          "loopScorePct",
+          0
+        ],
+        [
+          "number/lessThan",
+          "loopScorePct",
+          85
+        ],
+        [
+          "number/greaterThanOrEqualTo",
+          "phaseSharePct",
+          25
+        ],
+        [
+          "number/greaterThanOrEqualTo",
+          "phaseP50Ms",
+          10000
+        ]
       ],
       "doc": "Returns true iff a slow iteration bottleneck should auto-enqueue a deduplicated metric_hill_climb task.",
       "export": true,
       "name": "shouldAutoEnqueueVelocityBottleneck",
       "params": [
-        ["loopScorePct", "number"],
-        ["phaseSharePct", "number"],
-        ["phaseP50Ms", "number"],
-        ["alreadyExists", "boolean"]
+        [
+          "loopScorePct",
+          "number"
+        ],
+        [
+          "phaseSharePct",
+          "number"
+        ],
+        [
+          "phaseP50Ms",
+          "number"
+        ],
+        [
+          "alreadyExists",
+          "boolean"
+        ]
       ],
       "returns": "boolean"
     },
     {
       "body": [
         "and",
-        ["not", "hasActiveTask"],
+        [
+          "not",
+          "hasActiveTask"
+        ],
         "hasFreshPostDoneSample",
-        ["number/greaterThanOrEqualTo", "loopScorePct", 0],
-        ["number/lessThan", "loopScorePct", 85],
-        ["number/greaterThanOrEqualTo", "phaseSharePct", 25],
-        ["number/greaterThanOrEqualTo", "phaseP50Ms", 10000]
+        [
+          "number/greaterThanOrEqualTo",
+          "loopScorePct",
+          0
+        ],
+        [
+          "number/lessThan",
+          "loopScorePct",
+          85
+        ],
+        [
+          "number/greaterThanOrEqualTo",
+          "phaseSharePct",
+          25
+        ],
+        [
+          "number/greaterThanOrEqualTo",
+          "phaseP50Ms",
+          10000
+        ]
       ],
       "doc": "Zero-click velocity re-trigger predicate: spawns when no active task exists and fresh telemetry after any prior completed fix still violates SLA (never requires a manual button click).",
       "export": true,
       "name": "shouldAutoRequeueVelocityBottleneck",
       "params": [
-        ["loopScorePct", "number"],
-        ["phaseSharePct", "number"],
-        ["phaseP50Ms", "number"],
-        ["hasActiveTask", "boolean"],
-        ["hasFreshPostDoneSample", "boolean"]
+        [
+          "loopScorePct",
+          "number"
+        ],
+        [
+          "phaseSharePct",
+          "number"
+        ],
+        [
+          "phaseP50Ms",
+          "number"
+        ],
+        [
+          "hasActiveTask",
+          "boolean"
+        ],
+        [
+          "hasFreshPostDoneSample",
+          "boolean"
+        ]
       ],
       "returns": "boolean"
     },
     {
       "body": [
         "begin",
-        ["define", "low", [".call", [".call", "taskId", "trim"], "toLowerCase"]],
+        [
+          "define",
+          "low",
+          [
+            ".call",
+            [
+              ".call",
+              "taskId",
+              "trim"
+            ],
+            "toLowerCase"
+          ]
+        ],
         [
           "define",
           "stripped",
           [
             "cond",
-            [[".call", "low", "startsWith", ["quote", "branch-"]], [".call", "low", "slice", 7]],
-            ["else", "low"]
+            [
+              [
+                ".call",
+                "low",
+                "startsWith",
+                [
+                  "quote",
+                  "branch-"
+                ]
+              ],
+              [
+                ".call",
+                "low",
+                "slice",
+                7
+              ]
+            ],
+            [
+              "else",
+              "low"
+            ]
           ]
         ],
         [
@@ -109,11 +243,23 @@
             "some",
             [
               "lambda",
-              ["prefix"],
+              [
+                "prefix"
+              ],
               [
                 "or",
-                [".call", "low", "startsWith", "prefix"],
-                [".call", "stripped", "startsWith", "prefix"]
+                [
+                  ".call",
+                  "low",
+                  "startsWith",
+                  "prefix"
+                ],
+                [
+                  ".call",
+                  "stripped",
+                  "startsWith",
+                  "prefix"
+                ]
               ]
             ]
           ]
@@ -121,7 +267,12 @@
       ],
       "export": true,
       "name": "isDerivedPostLandingTaskId",
-      "params": [["taskId", "string"]],
+      "params": [
+        [
+          "taskId",
+          "string"
+        ]
+      ],
       "returns": "boolean",
       "runtimeOnly": true
     },
@@ -132,20 +283,84 @@
           "if",
           [
             "and",
-            ["!=", "extractedTaskId", ["undefined"]],
-            ["number/greaterThan", [".", [".call", "extractedTaskId", "trim"], "length"], 0]
+            [
+              "!=",
+              "extractedTaskId",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "number/greaterThan",
+              [
+                ".",
+                [
+                  ".call",
+                  "extractedTaskId",
+                  "trim"
+                ],
+                "length"
+              ],
+              0
+            ]
           ],
-          ["return", [".call", "extractedTaskId", "trim"]]
+          [
+            "return",
+            [
+              ".call",
+              "extractedTaskId",
+              "trim"
+            ]
+          ]
         ],
-        ["define", "slug", ["or", [".call", ["normalizeBranchSlug", "branch"], "slice", 0, 40], ["quote", "main"]]],
-        ["return", ["template", ["quote", "branch-"], "slug"]]
+        [
+          "define",
+          "slug",
+          [
+            "or",
+            [
+              ".call",
+              [
+                "normalizeBranchSlug",
+                "branch"
+              ],
+              "slice",
+              0,
+              40
+            ],
+            [
+              "quote",
+              "main"
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "template",
+            [
+              "quote",
+              "branch-"
+            ],
+            "slug"
+          ]
+        ]
       ],
       "doc": "Resolves the parent task id for any landed branch, synthesizing branch-<slug> for interactive/non-worker branches so closure never silently skips them.",
       "export": true,
       "name": "resolvePostLandingParentTaskId",
       "params": [
-        ["branch", "string"],
-        ["extractedTaskId", "string | undefined", ["undefined"]]
+        [
+          "branch",
+          "string"
+        ],
+        [
+          "extractedTaskId",
+          "string | undefined",
+          [
+            "undefined"
+          ]
+        ]
       ],
       "returns": "string",
       "runtimeOnly": true
@@ -153,48 +368,362 @@
     {
       "body": [
         "begin",
-        ["define", "out", ["as", ["array/make"], "PostLandingCandidateTask[]"], "PostLandingCandidateTask[]"],
-        ["define", "seg", [".call", ["normalizeBranchSlug", [".", "input", "parentTaskId"]], "slice", 0, 32]],
-        ["define", "sha", ["or", [".call", ["normalizeBranchSlug", [".", "input", "commitSha"]], "slice", 0, 8], ["quote", "head"]]],
+        [
+          "define",
+          "isInternalSpec",
+          [
+            "or",
+            [
+              "string/startsWith",
+              "filePath",
+              [
+                "quote",
+                "specs/metrics/"
+              ]
+            ],
+            [
+              "string/startsWith",
+              "filePath",
+              [
+                "quote",
+                "specs/history/"
+              ]
+            ],
+            [
+              "string/startsWith",
+              "filePath",
+              [
+                "quote",
+                "specs/site-runtime/"
+              ]
+            ],
+            [
+              "string/startsWith",
+              "filePath",
+              [
+                "quote",
+                "specs/examples/"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "isRuntimeSource",
+          [
+            "or",
+            [
+              "and",
+              [
+                "string/startsWith",
+                "filePath",
+                [
+                  "quote",
+                  "specs/"
+                ]
+              ],
+              [
+                "not",
+                "isInternalSpec"
+              ]
+            ],
+            [
+              "string/startsWith",
+              "filePath",
+              [
+                "quote",
+                "packages/core/src/"
+              ]
+            ],
+            [
+              "string/startsWith",
+              "filePath",
+              [
+                "quote",
+                "packages/cli/src/"
+              ]
+            ],
+            [
+              "string/startsWith",
+              "filePath",
+              [
+                "quote",
+                "packages/repl/src/"
+              ]
+            ],
+            [
+              "string/startsWith",
+              "filePath",
+              [
+                "quote",
+                "packages/agent/src/"
+              ]
+            ],
+            [
+              "string/startsWith",
+              "filePath",
+              [
+                "quote",
+                "packages/ui/src/"
+              ]
+            ]
+          ]
+        ],
+        [
+          "and",
+          "isRuntimeSource",
+          [
+            "not",
+            [
+              "string/includes",
+              "filePath",
+              [
+                "quote",
+                "/tests/"
+              ]
+            ]
+          ],
+          [
+            "not",
+            [
+              "string/endsWith",
+              "filePath",
+              [
+                "quote",
+                ".test.ts"
+              ]
+            ]
+          ]
+        ]
+      ],
+      "doc": "Returns true iff filePath is a non-test runtime feature spec or runtime package source file (excluding internal tooling specs under specs/metrics, specs/history, specs/site-runtime, and specs/examples).",
+      "export": true,
+      "name": "isRuntimeFeatureCodePath",
+      "params": [
+        [
+          "filePath",
+          "string"
+        ]
+      ],
+      "returns": "boolean"
+    },
+    {
+      "body": [
+        "begin",
+        [
+          "define",
+          "low",
+          [
+            "string/toLowerCase",
+            [
+              "string/trim",
+              "taskId"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "stripped",
+          [
+            "cond",
+            [
+              [
+                "string/startsWith",
+                "low",
+                [
+                  "quote",
+                  "branch-"
+                ]
+              ],
+              [
+                "string/slice",
+                "low",
+                7
+              ]
+            ],
+            [
+              "else",
+              "low"
+            ]
+          ]
+        ],
+        [
+          "or",
+          [
+            "string/startsWith",
+            "stripped",
+            [
+              "quote",
+              "fix-ceiling-"
+            ]
+          ],
+          [
+            "string/startsWith",
+            "stripped",
+            [
+              "quote",
+              "fix-eval-"
+            ]
+          ],
+          [
+            "string/startsWith",
+            "stripped",
+            [
+              "quote",
+              "fix-self-eval-"
+            ]
+          ],
+          [
+            "string/startsWith",
+            "stripped",
+            [
+              "quote",
+              "self-eval-"
+            ]
+          ],
+          [
+            "string/startsWith",
+            "stripped",
+            [
+              "quote",
+              "fix-main-"
+            ]
+          ],
+          [
+            "string/startsWith",
+            "stripped",
+            [
+              "quote",
+              "fix-async-verify-"
+            ]
+          ],
+          [
+            "string/startsWith",
+            "stripped",
+            [
+              "quote",
+              "async-verify-"
+            ]
+          ],
+          [
+            "string/startsWith",
+            "stripped",
+            [
+              "quote",
+              "fix-alignment-"
+            ]
+          ],
+          [
+            "string/startsWith",
+            "stripped",
+            [
+              "quote",
+              "consolidate-"
+            ]
+          ]
+        ]
+      ],
+      "doc": "Returns true iff parentTaskId belongs to an internal ceiling-split, consolidation, or automated repair workflow that should not trigger Mission Control / AGENTS.md wire_up churn.",
+      "export": true,
+      "name": "isMaintenanceParentTaskId",
+      "params": [
+        [
+          "taskId",
+          "string"
+        ]
+      ],
+      "returns": "boolean"
+    },
+    {
+      "body": [
+        "begin",
+        [
+          "define",
+          "out",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "PostLandingCandidateTask[]"
+          ],
+          "PostLandingCandidateTask[]"
+        ],
+        [
+          "define",
+          "seg",
+          [
+            ".call",
+            [
+              "normalizeBranchSlug",
+              [
+                ".",
+                "input",
+                "parentTaskId"
+              ]
+            ],
+            "slice",
+            0,
+            32
+          ]
+        ],
+        [
+          "define",
+          "sha",
+          [
+            "or",
+            [
+              ".call",
+              [
+                "normalizeBranchSlug",
+                [
+                  ".",
+                  "input",
+                  "commitSha"
+                ]
+              ],
+              "slice",
+              0,
+              8
+            ],
+            [
+              "quote",
+              "head"
+            ]
+          ]
+        ],
         [
           "define",
           "hasFeatureCode",
           [
             ".call",
-            [".", "input", "changedFiles"],
+            [
+              ".",
+              "input",
+              "changedFiles"
+            ],
             "some",
             [
               "lambda",
-              ["f"],
               [
-                "and",
-                [
-                  "and",
-                  [
-                    "or",
-                    [
-                      "or",
-                      [
-                        "or",
-                        [
-                          "or",
-                          [
-                            "or",
-                            [".call", "f", "startsWith", ["quote", "specs/"]],
-                            [".call", "f", "startsWith", ["quote", "packages/core/src/"]]
-                          ],
-                          [".call", "f", "startsWith", ["quote", "packages/cli/src/"]]
-                        ],
-                        [".call", "f", "startsWith", ["quote", "packages/repl/src/"]]
-                      ],
-                      [".call", "f", "startsWith", ["quote", "packages/agent/src/"]]
-                    ],
-                    [".call", "f", "startsWith", ["quote", "packages/ui/src/"]]
-                  ],
-                  ["not", [".call", "f", "includes", ["quote", "/tests/"]]]
-                ],
-                ["not", [".call", "f", "endsWith", ["quote", ".test.ts"]]]
+                "f"
+              ],
+              [
+                "isRuntimeFeatureCodePath",
+                "f"
               ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "isMaintenanceTask",
+          [
+            "isMaintenanceParentTaskId",
+            [
+              ".",
+              "input",
+              "parentTaskId"
             ]
           ]
         ],
@@ -203,15 +732,37 @@
           "touchedOps",
           [
             ".call",
-            [".", "input", "changedFiles"],
+            [
+              ".",
+              "input",
+              "changedFiles"
+            ],
             "some",
             [
               "lambda",
-              ["f"],
+              [
+                "f"
+              ],
               [
                 "or",
-                [".call", "f", "includes", ["quote", "ops-"]],
-                [".call", "f", "includes", ["quote", "packages/metrics/ops/"]]
+                [
+                  ".call",
+                  "f",
+                  "includes",
+                  [
+                    "quote",
+                    "ops-"
+                  ]
+                ],
+                [
+                  ".call",
+                  "f",
+                  "includes",
+                  [
+                    "quote",
+                    "packages/metrics/ops/"
+                  ]
+                ]
               ]
             ]
           ]
@@ -221,22 +772,74 @@
           "touchedAgentsDoc",
           [
             ".call",
-            [".", "input", "changedFiles"],
+            [
+              ".",
+              "input",
+              "changedFiles"
+            ],
             "some",
             [
               "lambda",
-              ["f"],
+              [
+                "f"
+              ],
               [
                 "or",
-                ["or", ["=", "f", ["quote", "AGENTS.md"]], ["=", "f", ["quote", "docs-model/repo/agents.json"]]],
-                ["=", "f", ["quote", "docs-model/repo/guidelines.json"]]
+                [
+                  "or",
+                  [
+                    "=",
+                    "f",
+                    [
+                      "quote",
+                      "AGENTS.md"
+                    ]
+                  ],
+                  [
+                    "=",
+                    "f",
+                    [
+                      "quote",
+                      "docs-model/repo/agents.json"
+                    ]
+                  ]
+                ],
+                [
+                  "=",
+                  "f",
+                  [
+                    "quote",
+                    "docs-model/repo/guidelines.json"
+                  ]
+                ]
               ]
             ]
           ]
         ],
         [
           "if",
-          ["and", ["and", "hasFeatureCode", ["not", "touchedOps"]], ["not", "touchedAgentsDoc"]],
+          [
+            "and",
+            [
+              "and",
+              [
+                "and",
+                "hasFeatureCode",
+                [
+                  "not",
+                  "isMaintenanceTask"
+                ]
+              ],
+              [
+                "not",
+                "touchedOps"
+              ]
+            ],
+            [
+              "not",
+              "touchedAgentsDoc"
+            ]
+          ],
           [
             "block",
             [
@@ -244,23 +847,67 @@
               "out",
               "push",
               {
-                "goalId": ["quote", "zero-prompt-closure-100"],
-                "id": ["template", ["quote", "wire-"], "seg", ["quote", "-"], "sha"],
-                "magnitude": ["quote", "S"],
-                "originKind": ["quote", "wire_up"],
+                "goalId": [
+                  "quote",
+                  "zero-prompt-closure-100"
+                ],
+                "id": [
+                  "template",
+                  [
+                    "quote",
+                    "wire-"
+                  ],
+                  "seg",
+                  [
+                    "quote",
+                    "-"
+                  ],
+                  "sha"
+                ],
+                "magnitude": [
+                  "quote",
+                  "S"
+                ],
+                "originKind": [
+                  "quote",
+                  "wire_up"
+                ],
                 "rationale": [
                   "template",
-                  ["quote", "Landed feature task "],
-                  [".", "input", "parentTaskId"],
-                  ["quote", " ("],
+                  [
+                    "quote",
+                    "Landed feature task "
+                  ],
+                  [
+                    ".",
+                    "input",
+                    "parentTaskId"
+                  ],
+                  [
+                    "quote",
+                    " ("
+                  ],
                   "sha",
-                  ["quote", ") touched runtime specs without wiring Mission Control or AGENTS.md"]
+                  [
+                    "quote",
+                    ") touched runtime specs without wiring Mission Control or AGENTS.md"
+                  ]
                 ],
                 "title": [
                   "template",
-                  ["quote", "Wire & dogfood "],
-                  [".", "input", "parentTaskId"],
-                  ["quote", " into Mission Control and AGENTS.md [qa:auto]"]
+                  [
+                    "quote",
+                    "Wire & dogfood "
+                  ],
+                  [
+                    ".",
+                    "input",
+                    "parentTaskId"
+                  ],
+                  [
+                    "quote",
+                    " into Mission Control and AGENTS.md [qa:auto]"
+                  ]
                 ]
               }
             ]
@@ -268,7 +915,24 @@
         ],
         [
           "if",
-          ["and", [".", "input", "diffText"], [".call", "TODO_ADDED_RE", "test", [".", "input", "diffText"]]],
+          [
+            "and",
+            [
+              ".",
+              "input",
+              "diffText"
+            ],
+            [
+              ".call",
+              "TODO_ADDED_RE",
+              "test",
+              [
+                ".",
+                "input",
+                "diffText"
+              ]
+            ]
+          ],
           [
             "block",
             [
@@ -276,25 +940,72 @@
               "out",
               "push",
               {
-                "goalId": ["quote", "zero-prompt-closure-100"],
-                "id": ["template", ["quote", "cleanup-"], "seg", ["quote", "-"], "sha"],
-                "magnitude": ["quote", "S"],
-                "originKind": ["quote", "cleanup"],
+                "goalId": [
+                  "quote",
+                  "zero-prompt-closure-100"
+                ],
+                "id": [
+                  "template",
+                  [
+                    "quote",
+                    "cleanup-"
+                  ],
+                  "seg",
+                  [
+                    "quote",
+                    "-"
+                  ],
+                  "sha"
+                ],
+                "magnitude": [
+                  "quote",
+                  "S"
+                ],
+                "originKind": [
+                  "quote",
+                  "cleanup"
+                ],
                 "rationale": [
                   "template",
-                  ["quote", "Landed diff for "],
-                  [".", "input", "parentTaskId"],
-                  ["quote", " ("],
+                  [
+                    "quote",
+                    "Landed diff for "
+                  ],
+                  [
+                    ".",
+                    "input",
+                    "parentTaskId"
+                  ],
+                  [
+                    "quote",
+                    " ("
+                  ],
                   "sha",
-                  ["quote", ") left residual TODO/FIXME markers"]
+                  [
+                    "quote",
+                    ") left residual TODO/FIXME markers"
+                  ]
                 ],
                 "title": [
                   "template",
-                  ["quote", "Resolve residual TODO/FIXME cleanup from "],
-                  [".", "input", "parentTaskId"],
-                  ["quote", " ("],
+                  [
+                    "quote",
+                    "Resolve residual TODO/FIXME cleanup from "
+                  ],
+                  [
+                    ".",
+                    "input",
+                    "parentTaskId"
+                  ],
+                  [
+                    "quote",
+                    " ("
+                  ],
                   "sha",
-                  ["quote", ") [qa:auto]"]
+                  [
+                    "quote",
+                    ") [qa:auto]"
+                  ]
                 ]
               }
             ]
@@ -302,7 +1013,11 @@
         ],
         [
           "if",
-          [".", "input", "requiresManualQa"],
+          [
+            ".",
+            "input",
+            "requiresManualQa"
+          ],
           [
             "block",
             [
@@ -310,116 +1025,402 @@
               "out",
               "push",
               {
-                "goalId": ["quote", "first-pass-qa-100"],
-                "id": ["template", ["quote", "qa-capture-"], "seg", ["quote", "-"], "sha"],
-                "magnitude": ["quote", "S"],
-                "originKind": ["quote", "qa_capture"],
+                "goalId": [
+                  "quote",
+                  "first-pass-qa-100"
+                ],
+                "id": [
+                  "template",
+                  [
+                    "quote",
+                    "qa-capture-"
+                  ],
+                  "seg",
+                  [
+                    "quote",
+                    "-"
+                  ],
+                  "sha"
+                ],
+                "magnitude": [
+                  "quote",
+                  "S"
+                ],
+                "originKind": [
+                  "quote",
+                  "qa_capture"
+                ],
                 "rationale": [
                   "template",
-                  ["quote", "Landed change "],
-                  [".", "input", "parentTaskId"],
-                  ["quote", " ("],
+                  [
+                    "quote",
+                    "Landed change "
+                  ],
+                  [
+                    ".",
+                    "input",
+                    "parentTaskId"
+                  ],
+                  [
+                    "quote",
+                    " ("
+                  ],
                   "sha",
-                  ["quote", ") touched user-facing UI/CLI surface requiring automated Playwright QA verification and video"]
+                  [
+                    "quote",
+                    ") touched user-facing UI/CLI surface requiring automated Playwright QA verification and video"
+                  ]
                 ],
                 "title": [
                   "template",
-                  ["quote", "Verify live UI/CLI & capture QA walkthrough video for "],
-                  [".", "input", "parentTaskId"],
-                  ["quote", " ("],
+                  [
+                    "quote",
+                    "Verify live UI/CLI & capture QA walkthrough video for "
+                  ],
+                  [
+                    ".",
+                    "input",
+                    "parentTaskId"
+                  ],
+                  [
+                    "quote",
+                    " ("
+                  ],
                   "sha",
-                  ["quote", ") [qa:auto]"]
+                  [
+                    "quote",
+                    ") [qa:auto]"
+                  ]
                 ]
               }
             ]
           ]
         ],
-        ["return", "out"]
+        [
+          "return",
+          "out"
+        ]
       ],
       "export": true,
       "name": "inspectLandedDiffForClosure",
-      "params": [["input", "PostLandingClosureInput"]],
+      "params": [
+        [
+          "input",
+          "PostLandingClosureInput"
+        ]
+      ],
       "returns": "readonly PostLandingCandidateTask[]",
       "runtimeOnly": true
     },
     {
       "body": [
         "begin",
-        ["define", "out", ["as", ["array/make"], "PostLandingCandidateTask[]"], "PostLandingCandidateTask[]"],
+        [
+          "define",
+          "out",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "PostLandingCandidateTask[]"
+          ],
+          "PostLandingCandidateTask[]"
+        ],
         [
           "if",
           [
             "and",
-            ["not", [".", "summary", "regressionTriggered"]],
-            ["or", ["number/lessThan", [".", "summary", "speedIndexPct"], 0], ["number/greaterThanOrEqualTo", [".", "summary", "speedIndexPct"], 85]]
+            [
+              "not",
+              [
+                ".",
+                "summary",
+                "regressionTriggered"
+              ]
+            ],
+            [
+              "or",
+              [
+                "number/lessThan",
+                [
+                  ".",
+                  "summary",
+                  "speedIndexPct"
+                ],
+                0
+              ],
+              [
+                "number/greaterThanOrEqualTo",
+                [
+                  ".",
+                  "summary",
+                  "speedIndexPct"
+                ],
+                85
+              ]
+            ]
           ],
-          ["return", "out"]
+          [
+            "return",
+            "out"
+          ]
         ],
-        ["define", "scoreByLoop", ["new", "Map<string, number>"]],
+        [
+          "define",
+          "scoreByLoop",
+          [
+            "new",
+            "Map<string, number>"
+          ]
+        ],
         [
           "for-of",
           "lp",
-          [".", "summary", "loops"],
-          [".call", "scoreByLoop", "set", [".", "lp", "loopKind"], [".", "lp", "scorePct"]]
+          [
+            ".",
+            "summary",
+            "loops"
+          ],
+          [
+            ".call",
+            "scoreByLoop",
+            "set",
+            [
+              ".",
+              "lp",
+              "loopKind"
+            ],
+            [
+              ".",
+              "lp",
+              "scorePct"
+            ]
+          ]
         ],
         [
           "for-of",
           "bn",
-          [".", "summary", "bottlenecks"],
+          [
+            ".",
+            "summary",
+            "bottlenecks"
+          ],
           [
             "block",
-            ["if", ["number/greaterThanOrEqualTo", [".", "out", "length"], "MAX_AUTO_VELOCITY_TASKS_PER_CYCLE"], ["break"]],
-            ["define", "loopScore", ["??", [".call", "scoreByLoop", "get", [".", "bn", "loopKind"]], -1]],
             [
               "if",
-              ["not", ["shouldAutoEnqueueVelocityBottleneck", "loopScore", [".", "bn", "loopSharePct"], [".", "bn", "p50Ms"], false]],
-              ["continue"]
+              [
+                "number/greaterThanOrEqualTo",
+                [
+                  ".",
+                  "out",
+                  "length"
+                ],
+                "MAX_AUTO_VELOCITY_TASKS_PER_CYCLE"
+              ],
+              [
+                "break"
+              ]
             ],
-            ["define", "slug", [".call", ["normalizeBranchSlug", [".", "bn", "id"]], "slice", 0, 36]],
-            ["define", "sec", [".call", ["global", "Math"], "round", ["number/divide", [".", "bn", "p50Ms"], 1000]]],
+            [
+              "define",
+              "loopScore",
+              [
+                "??",
+                [
+                  ".call",
+                  "scoreByLoop",
+                  "get",
+                  [
+                    ".",
+                    "bn",
+                    "loopKind"
+                  ]
+                ],
+                -1
+              ]
+            ],
+            [
+              "if",
+              [
+                "not",
+                [
+                  "shouldAutoEnqueueVelocityBottleneck",
+                  "loopScore",
+                  [
+                    ".",
+                    "bn",
+                    "loopSharePct"
+                  ],
+                  [
+                    ".",
+                    "bn",
+                    "p50Ms"
+                  ],
+                  false
+                ]
+              ],
+              [
+                "continue"
+              ]
+            ],
+            [
+              "define",
+              "slug",
+              [
+                ".call",
+                [
+                  "normalizeBranchSlug",
+                  [
+                    ".",
+                    "bn",
+                    "id"
+                  ]
+                ],
+                "slice",
+                0,
+                36
+              ]
+            ],
+            [
+              "define",
+              "sec",
+              [
+                ".call",
+                [
+                  "global",
+                  "Math"
+                ],
+                "round",
+                [
+                  "number/divide",
+                  [
+                    ".",
+                    "bn",
+                    "p50Ms"
+                  ],
+                  1000
+                ]
+              ]
+            ],
             [
               ".call",
               "out",
               "push",
               {
-                "goalId": ["quote", "iteration-speed-fast"],
-                "id": ["template", ["quote", "speed-"], "slug"],
-                "magnitude": ["quote", "M"],
-                "originKind": ["quote", "metric_hill_climb"],
+                "goalId": [
+                  "quote",
+                  "iteration-speed-fast"
+                ],
+                "id": [
+                  "template",
+                  [
+                    "quote",
+                    "speed-"
+                  ],
+                  "slug"
+                ],
+                "magnitude": [
+                  "quote",
+                  "M"
+                ],
+                "originKind": [
+                  "quote",
+                  "metric_hill_climb"
+                ],
                 "rationale": [
                   "template",
-                  ["quote", "Live iteration telemetry measured "],
-                  [".", "bn", "id"],
-                  ["quote", " at p50 "],
+                  [
+                    "quote",
+                    "Live iteration telemetry measured "
+                  ],
+                  [
+                    ".",
+                    "bn",
+                    "id"
+                  ],
+                  [
+                    "quote",
+                    " at p50 "
+                  ],
                   "sec",
-                  ["quote", "s ("],
-                  [".", "bn", "loopSharePct"],
-                  ["quote", "% share, loop score "],
+                  [
+                    "quote",
+                    "s ("
+                  ],
+                  [
+                    ".",
+                    "bn",
+                    "loopSharePct"
+                  ],
+                  [
+                    "quote",
+                    "% share, loop score "
+                  ],
                   "loopScore",
-                  ["quote", "%, speed index "],
-                  [".", "summary", "speedIndexPct"],
-                  ["quote", "%)"]
+                  [
+                    "quote",
+                    "%, speed index "
+                  ],
+                  [
+                    ".",
+                    "summary",
+                    "speedIndexPct"
+                  ],
+                  [
+                    "quote",
+                    "%)"
+                  ]
                 ],
                 "title": [
                   "template",
-                  ["quote", "Optimize "],
-                  [".", "bn", "id"],
-                  ["quote", " iteration latency (p50 "],
+                  [
+                    "quote",
+                    "Optimize "
+                  ],
+                  [
+                    ".",
+                    "bn",
+                    "id"
+                  ],
+                  [
+                    "quote",
+                    " iteration latency (p50 "
+                  ],
                   "sec",
-                  ["quote", "s, "],
-                  [".", "bn", "loopSharePct"],
-                  ["quote", "% of loop) [qa:auto]"]
+                  [
+                    "quote",
+                    "s, "
+                  ],
+                  [
+                    ".",
+                    "bn",
+                    "loopSharePct"
+                  ],
+                  [
+                    "quote",
+                    "% of loop) [qa:auto]"
+                  ]
                 ]
               }
             ]
           ]
         ],
-        ["return", "out"]
+        [
+          "return",
+          "out"
+        ]
       ],
       "doc": "Plans up to MAX_AUTO_VELOCITY_TASKS_PER_CYCLE deduplicated metric_hill_climb tasks targeting the slowest below-SLA iteration bottlenecks.",
       "export": true,
       "name": "planVelocityBottleneckTasks",
-      "params": [["summary", "OpsIterationSpeedSummary"]],
+      "params": [
+        [
+          "summary",
+          "OpsIterationSpeedSummary"
+        ]
+      ],
       "returns": "readonly PostLandingCandidateTask[]",
       "runtimeOnly": true
     },
@@ -437,15 +1438,44 @@
               "session",
               [
                 "array/make",
-                ["quote", "query"],
+                [
+                  "quote",
+                  "query"
+                ],
                 [
                   "array/make",
-                  ["quote", "work/task"],
-                  ["array/make", ["quote", "quote"], [".", "cand", "id"]],
-                  ["quote", "?_t"],
-                  ["quote", "?_m"],
-                  ["quote", "?_s"],
-                  ["quote", "?_c"]
+                  [
+                    "quote",
+                    "work/task"
+                  ],
+                  [
+                    "array/make",
+                    [
+                      "quote",
+                      "quote"
+                    ],
+                    [
+                      ".",
+                      "cand",
+                      "id"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    "?_t"
+                  ],
+                  [
+                    "quote",
+                    "?_m"
+                  ],
+                  [
+                    "quote",
+                    "?_s"
+                  ],
+                  [
+                    "quote",
+                    "?_c"
+                  ]
                 ]
               ]
             ]
@@ -453,8 +1483,26 @@
         ],
         [
           "if",
-          ["not", ["canSpawnPostLandingTask", "derivedParent", ["number/greaterThan", [".", "existing", "length"], 0]]],
-          ["return", false]
+          [
+            "not",
+            [
+              "canSpawnPostLandingTask",
+              "derivedParent",
+              [
+                "number/greaterThan",
+                [
+                  ".",
+                  "existing",
+                  "length"
+                ],
+                0
+              ]
+            ]
+          ],
+          [
+            "return",
+            false
+          ]
         ],
         [
           "ts/await",
@@ -462,30 +1510,79 @@
             "enqueueWorkTask",
             "session",
             {
-              "createdAtMs": [".call", ["global", "Date"], "now"],
-              "id": [".", "cand", "id"],
-              "magnitude": [".", "cand", "magnitude"],
+              "createdAtMs": [
+                ".call",
+                [
+                  "global",
+                  "Date"
+                ],
+                "now"
+              ],
+              "id": [
+                ".",
+                "cand",
+                "id"
+              ],
+              "magnitude": [
+                ".",
+                "cand",
+                "magnitude"
+              ],
               "provenance": {
                 "enqueuedBy": "enqueuedBy",
-                "goalId": [".", "cand", "goalId"],
-                "originKind": [".", "cand", "originKind"],
+                "goalId": [
+                  ".",
+                  "cand",
+                  "goalId"
+                ],
+                "originKind": [
+                  ".",
+                  "cand",
+                  "originKind"
+                ],
                 "originRef": "originRef",
-                "rationale": [".", "cand", "rationale"]
+                "rationale": [
+                  ".",
+                  "cand",
+                  "rationale"
+                ]
               },
-              "title": [".", "cand", "title"]
+              "title": [
+                ".",
+                "cand",
+                "title"
+              ]
             }
           ]
         ],
-        ["return", true]
+        [
+          "return",
+          true
+        ]
       ],
       "export": false,
       "name": "enqueueClosureCandidateIfNew",
       "params": [
-        ["session", "LionRuntimeSession"],
-        ["cand", "PostLandingCandidateTask"],
-        ["derivedParent", "boolean"],
-        ["enqueuedBy", "string"],
-        ["originRef", "string"]
+        [
+          "session",
+          "LionRuntimeSession"
+        ],
+        [
+          "cand",
+          "PostLandingCandidateTask"
+        ],
+        [
+          "derivedParent",
+          "boolean"
+        ],
+        [
+          "enqueuedBy",
+          "string"
+        ],
+        [
+          "originRef",
+          "string"
+        ]
       ],
       "returns": "Promise<boolean>",
       "runtimeOnly": true
@@ -494,25 +1591,79 @@
       "async": true,
       "body": [
         "begin",
-        ["define", "derivedParent", ["isDerivedPostLandingTaskId", [".", "input", "parentTaskId"]]],
+        [
+          "define",
+          "derivedParent",
+          [
+            "isDerivedPostLandingTaskId",
+            [
+              ".",
+              "input",
+              "parentTaskId"
+            ]
+          ]
+        ],
         [
           "if",
           "derivedParent",
           [
             "block",
-            ["return", { "enqueuedTaskIds": ["array/make"], "skippedDerived": true }]
+            [
+              "return",
+              {
+                "enqueuedTaskIds": [
+                  "array/make"
+                ],
+                "skippedDerived": true
+              }
+            ]
           ]
         ],
-        ["define", "candidates", ["inspectLandedDiffForClosure", "input"]],
-        ["define", "enqueuedTaskIds", ["as", ["array/make"], "string[]"], "string[]"],
+        [
+          "define",
+          "candidates",
+          [
+            "inspectLandedDiffForClosure",
+            "input"
+          ]
+        ],
+        [
+          "define",
+          "enqueuedTaskIds",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "string[]"
+          ],
+          "string[]"
+        ],
         [
           "define",
           "originRef",
           [
             "template",
-            [".", "input", "parentTaskId"],
-            ["quote", "@"],
-            [".call", [".", "input", "commitSha"], "slice", 0, 8]
+            [
+              ".",
+              "input",
+              "parentTaskId"
+            ],
+            [
+              "quote",
+              "@"
+            ],
+            [
+              ".call",
+              [
+                ".",
+                "input",
+                "commitSha"
+              ],
+              "slice",
+              0,
+              8
+            ]
           ]
         ],
         [
@@ -521,17 +1672,51 @@
           "candidates",
           [
             "if",
-            ["ts/await", ["enqueueClosureCandidateIfNew", "session", "cand", "derivedParent", ["quote", "post-landing-conductor"], "originRef"]],
-            [".call", "enqueuedTaskIds", "push", [".", "cand", "id"]]
+            [
+              "ts/await",
+              [
+                "enqueueClosureCandidateIfNew",
+                "session",
+                "cand",
+                "derivedParent",
+                [
+                  "quote",
+                  "post-landing-conductor"
+                ],
+                "originRef"
+              ]
+            ],
+            [
+              ".call",
+              "enqueuedTaskIds",
+              "push",
+              [
+                ".",
+                "cand",
+                "id"
+              ]
+            ]
           ]
         ],
-        ["return", { "enqueuedTaskIds": "enqueuedTaskIds", "skippedDerived": false }]
+        [
+          "return",
+          {
+            "enqueuedTaskIds": "enqueuedTaskIds",
+            "skippedDerived": false
+          }
+        ]
       ],
       "export": true,
       "name": "runPostLandingClosureOnSession",
       "params": [
-        ["session", "LionRuntimeSession"],
-        ["input", "PostLandingClosureInput"]
+        [
+          "session",
+          "LionRuntimeSession"
+        ],
+        [
+          "input",
+          "PostLandingClosureInput"
+        ]
       ],
       "returns": "Promise<PostLandingClosureReport>",
       "runtimeOnly": true
@@ -540,9 +1725,42 @@
       "async": true,
       "body": [
         "begin",
-        ["define", "candidates", ["planVelocityBottleneckTasks", "summary"]],
-        ["define", "enqueuedTaskIds", ["as", ["array/make"], "string[]"], "string[]"],
-        ["if", ["=", [".", "candidates", "length"], 0], ["return", "enqueuedTaskIds"]],
+        [
+          "define",
+          "candidates",
+          [
+            "planVelocityBottleneckTasks",
+            "summary"
+          ]
+        ],
+        [
+          "define",
+          "enqueuedTaskIds",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "string[]"
+          ],
+          "string[]"
+        ],
+        [
+          "if",
+          [
+            "=",
+            [
+              ".",
+              "candidates",
+              "length"
+            ],
+            0
+          ],
+          [
+            "return",
+            "enqueuedTaskIds"
+          ]
+        ],
         [
           "define",
           "allTasks",
@@ -553,42 +1771,135 @@
               "session",
               [
                 "array/make",
-                ["quote", "query"],
+                [
+                  "quote",
+                  "query"
+                ],
                 [
                   "array/make",
-                  ["quote", "work/task"],
-                  ["quote", "?id"],
-                  ["quote", "?_t"],
-                  ["quote", "?_m"],
-                  ["quote", "?status"],
-                  ["quote", "?at"]
+                  [
+                    "quote",
+                    "work/task"
+                  ],
+                  [
+                    "quote",
+                    "?id"
+                  ],
+                  [
+                    "quote",
+                    "?_t"
+                  ],
+                  [
+                    "quote",
+                    "?_m"
+                  ],
+                  [
+                    "quote",
+                    "?status"
+                  ],
+                  [
+                    "quote",
+                    "?at"
+                  ]
                 ]
               ]
             ]
           ]
         ],
-        ["define", "scoreByLoop", ["new", "Map<string, number>"]],
+        [
+          "define",
+          "scoreByLoop",
+          [
+            "new",
+            "Map<string, number>"
+          ]
+        ],
         [
           "for-of",
           "lp",
-          [".", "summary", "loops"],
-          [".call", "scoreByLoop", "set", [".", "lp", "loopKind"], [".", "lp", "scorePct"]]
+          [
+            ".",
+            "summary",
+            "loops"
+          ],
+          [
+            ".call",
+            "scoreByLoop",
+            "set",
+            [
+              ".",
+              "lp",
+              "loopKind"
+            ],
+            [
+              ".",
+              "lp",
+              "scorePct"
+            ]
+          ]
         ],
-        ["define", "bnById", ["new", "Map<string, { readonly latestRecordedAtMs: number; readonly loopKind: string; readonly loopSharePct: number; readonly p50Ms: number }>"]],
+        [
+          "define",
+          "bnById",
+          [
+            "new",
+            "Map<string, { readonly latestRecordedAtMs: number; readonly loopKind: string; readonly loopSharePct: number; readonly p50Ms: number }>"
+          ]
+        ],
         [
           "for-of",
           "bn",
-          [".", "summary", "bottlenecks"],
+          [
+            ".",
+            "summary",
+            "bottlenecks"
+          ],
           [
             ".call",
             "bnById",
             "set",
-            ["template", ["quote", "speed-"], [".call", ["normalizeBranchSlug", [".", "bn", "id"]], "slice", 0, 36]],
+            [
+              "template",
+              [
+                "quote",
+                "speed-"
+              ],
+              [
+                ".call",
+                [
+                  "normalizeBranchSlug",
+                  [
+                    ".",
+                    "bn",
+                    "id"
+                  ]
+                ],
+                "slice",
+                0,
+                36
+              ]
+            ],
             {
-              "latestRecordedAtMs": [".", "bn", "latestRecordedAtMs"],
-              "loopKind": [".", "bn", "loopKind"],
-              "loopSharePct": [".", "bn", "loopSharePct"],
-              "p50Ms": [".", "bn", "p50Ms"]
+              "latestRecordedAtMs": [
+                ".",
+                "bn",
+                "latestRecordedAtMs"
+              ],
+              "loopKind": [
+                ".",
+                "bn",
+                "loopKind"
+              ],
+              "loopSharePct": [
+                ".",
+                "bn",
+                "loopSharePct"
+              ],
+              "p50Ms": [
+                ".",
+                "bn",
+                "p50Ms"
+              ]
             }
           ]
         ],
@@ -598,76 +1909,450 @@
           "candidates",
           [
             "block",
-            ["define", "baseId", [".", "cand", "id"]],
-            ["define", "revPrefix", ["template", "baseId", ["quote", "-r"]]],
-            ["let", "hasActive", false, "boolean"],
-            ["let", "doneCount", 0, "number"],
-            ["let", "latestDoneAtMs", 0, "number"],
+            [
+              "define",
+              "baseId",
+              [
+                ".",
+                "cand",
+                "id"
+              ]
+            ],
+            [
+              "define",
+              "revPrefix",
+              [
+                "template",
+                "baseId",
+                [
+                  "quote",
+                  "-r"
+                ]
+              ]
+            ],
+            [
+              "let",
+              "hasActive",
+              false,
+              "boolean"
+            ],
+            [
+              "let",
+              "doneCount",
+              0,
+              "number"
+            ],
+            [
+              "let",
+              "latestDoneAtMs",
+              0,
+              "number"
+            ],
             [
               "for-of",
               "row",
               "allTasks",
               [
                 "block",
-                ["define", "rid", ["ts/call", ["global", "String"], ["??", ["index", "row", ["quote", "id"]], ["quote", ""]]]],
                 [
-                  "if",
-                  ["and", ["!=", "rid", "baseId"], ["not", [".call", "rid", "startsWith", "revPrefix"]]],
-                  ["continue"]
+                  "define",
+                  "rid",
+                  [
+                    "ts/call",
+                    [
+                      "global",
+                      "String"
+                    ],
+                    [
+                      "??",
+                      [
+                        "index",
+                        "row",
+                        [
+                          "quote",
+                          "id"
+                        ]
+                      ],
+                      [
+                        "quote",
+                        ""
+                      ]
+                    ]
+                  ]
                 ],
-                ["define", "st", ["ts/call", ["global", "String"], ["??", ["index", "row", ["quote", "status"]], ["quote", ""]]]],
-                ["define", "atMs", ["ts/call", ["global", "Number"], ["??", ["index", "row", ["quote", "at"]], 0]]],
                 [
                   "if",
-                  ["=", "st", ["quote", "done"]],
+                  [
+                    "and",
+                    [
+                      "!=",
+                      "rid",
+                      "baseId"
+                    ],
+                    [
+                      "not",
+                      [
+                        ".call",
+                        "rid",
+                        "startsWith",
+                        "revPrefix"
+                      ]
+                    ]
+                  ],
+                  [
+                    "continue"
+                  ]
+                ],
+                [
+                  "define",
+                  "st",
+                  [
+                    "ts/call",
+                    [
+                      "global",
+                      "String"
+                    ],
+                    [
+                      "??",
+                      [
+                        "index",
+                        "row",
+                        [
+                          "quote",
+                          "status"
+                        ]
+                      ],
+                      [
+                        "quote",
+                        ""
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "atMs",
+                  [
+                    "ts/call",
+                    [
+                      "global",
+                      "Number"
+                    ],
+                    [
+                      "??",
+                      [
+                        "index",
+                        "row",
+                        [
+                          "quote",
+                          "at"
+                        ]
+                      ],
+                      0
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "=",
+                    "st",
+                    [
+                      "quote",
+                      "done"
+                    ]
+                  ],
                   [
                     "block",
-                    ["set!", "doneCount", ["number/add", "doneCount", 1]],
-                    ["if", ["number/greaterThan", "atMs", "latestDoneAtMs"], ["set!", "latestDoneAtMs", "atMs"]]
+                    [
+                      "set!",
+                      "doneCount",
+                      [
+                        "number/add",
+                        "doneCount",
+                        1
+                      ]
+                    ],
+                    [
+                      "if",
+                      [
+                        "number/greaterThan",
+                        "atMs",
+                        "latestDoneAtMs"
+                      ],
+                      [
+                        "set!",
+                        "latestDoneAtMs",
+                        "atMs"
+                      ]
+                    ]
                   ],
-                  ["set!", "hasActive", true]
+                  [
+                    "set!",
+                    "hasActive",
+                    true
+                  ]
                 ]
               ]
             ],
-            ["define", "bnMeta", [".call", "bnById", "get", "baseId"]],
-            ["define", "loopScore", ["cond", [["!=", "bnMeta", ["undefined"]], ["??", [".call", "scoreByLoop", "get", [".", "bnMeta", "loopKind"]], -1]], ["else", 0]]],
-            ["define", "sharePct", ["cond", [["!=", "bnMeta", ["undefined"]], [".", "bnMeta", "loopSharePct"]], ["else", 50]]],
-            ["define", "p50Ms", ["cond", [["!=", "bnMeta", ["undefined"]], [".", "bnMeta", "p50Ms"]], ["else", 20000]]],
-            ["define", "latestRecMs", ["cond", [["!=", "bnMeta", ["undefined"]], [".", "bnMeta", "latestRecordedAtMs"]], ["else", 0]]],
-            ["define", "hasFreshSample", ["or", ["=", "doneCount", 0], ["number/greaterThan", "latestRecMs", "latestDoneAtMs"]]],
+            [
+              "define",
+              "bnMeta",
+              [
+                ".call",
+                "bnById",
+                "get",
+                "baseId"
+              ]
+            ],
+            [
+              "define",
+              "loopScore",
+              [
+                "cond",
+                [
+                  [
+                    "!=",
+                    "bnMeta",
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    "??",
+                    [
+                      ".call",
+                      "scoreByLoop",
+                      "get",
+                      [
+                        ".",
+                        "bnMeta",
+                        "loopKind"
+                      ]
+                    ],
+                    -1
+                  ]
+                ],
+                [
+                  "else",
+                  0
+                ]
+              ]
+            ],
+            [
+              "define",
+              "sharePct",
+              [
+                "cond",
+                [
+                  [
+                    "!=",
+                    "bnMeta",
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    ".",
+                    "bnMeta",
+                    "loopSharePct"
+                  ]
+                ],
+                [
+                  "else",
+                  50
+                ]
+              ]
+            ],
+            [
+              "define",
+              "p50Ms",
+              [
+                "cond",
+                [
+                  [
+                    "!=",
+                    "bnMeta",
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    ".",
+                    "bnMeta",
+                    "p50Ms"
+                  ]
+                ],
+                [
+                  "else",
+                  20000
+                ]
+              ]
+            ],
+            [
+              "define",
+              "latestRecMs",
+              [
+                "cond",
+                [
+                  [
+                    "!=",
+                    "bnMeta",
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    ".",
+                    "bnMeta",
+                    "latestRecordedAtMs"
+                  ]
+                ],
+                [
+                  "else",
+                  0
+                ]
+              ]
+            ],
+            [
+              "define",
+              "hasFreshSample",
+              [
+                "or",
+                [
+                  "=",
+                  "doneCount",
+                  0
+                ],
+                [
+                  "number/greaterThan",
+                  "latestRecMs",
+                  "latestDoneAtMs"
+                ]
+              ]
+            ],
             [
               "if",
-              ["not", ["shouldAutoRequeueVelocityBottleneck", "loopScore", "sharePct", "p50Ms", "hasActive", "hasFreshSample"]],
-              ["continue"]
+              [
+                "not",
+                [
+                  "shouldAutoRequeueVelocityBottleneck",
+                  "loopScore",
+                  "sharePct",
+                  "p50Ms",
+                  "hasActive",
+                  "hasFreshSample"
+                ]
+              ],
+              [
+                "continue"
+              ]
             ],
-            ["define", "nextId", ["cond", [["=", "doneCount", 0], "baseId"], ["else", ["template", "baseId", ["quote", "-r"], ["number/add", "doneCount", 1]]]]],
+            [
+              "define",
+              "nextId",
+              [
+                "cond",
+                [
+                  [
+                    "=",
+                    "doneCount",
+                    0
+                  ],
+                  "baseId"
+                ],
+                [
+                  "else",
+                  [
+                    "template",
+                    "baseId",
+                    [
+                      "quote",
+                      "-r"
+                    ],
+                    [
+                      "number/add",
+                      "doneCount",
+                      1
+                    ]
+                  ]
+                ]
+              ]
+            ],
             [
               "define",
               "revCand",
               {
-                "goalId": [".", "cand", "goalId"],
+                "goalId": [
+                  ".",
+                  "cand",
+                  "goalId"
+                ],
                 "id": "nextId",
-                "magnitude": [".", "cand", "magnitude"],
-                "originKind": [".", "cand", "originKind"],
-                "rationale": [".", "cand", "rationale"],
-                "title": [".", "cand", "title"]
+                "magnitude": [
+                  ".",
+                  "cand",
+                  "magnitude"
+                ],
+                "originKind": [
+                  ".",
+                  "cand",
+                  "originKind"
+                ],
+                "rationale": [
+                  ".",
+                  "cand",
+                  "rationale"
+                ],
+                "title": [
+                  ".",
+                  "cand",
+                  "title"
+                ]
               }
             ],
             [
               "if",
-              ["ts/await", ["enqueueClosureCandidateIfNew", "session", "revCand", false, ["quote", "merge-queue-velocity-guard"], "nextId"]],
-              [".call", "enqueuedTaskIds", "push", "nextId"]
+              [
+                "ts/await",
+                [
+                  "enqueueClosureCandidateIfNew",
+                  "session",
+                  "revCand",
+                  false,
+                  [
+                    "quote",
+                    "merge-queue-velocity-guard"
+                  ],
+                  "nextId"
+                ]
+              ],
+              [
+                ".call",
+                "enqueuedTaskIds",
+                "push",
+                "nextId"
+              ]
             ]
           ]
         ],
-        ["return", "enqueuedTaskIds"]
+        [
+          "return",
+          "enqueuedTaskIds"
+        ]
       ],
       "doc": "Zero-click idempotent velocity bottleneck enqueuer: keeps <= 1 active task per bottleneck and automatically spawns -r<N> revisions when fresh post-completion telemetry still violates SLA.",
       "export": true,
       "name": "enqueueVelocityBottleneckTasksOnSession",
       "params": [
-        ["session", "LionRuntimeSession"],
-        ["summary", "OpsIterationSpeedSummary"]
+        [
+          "session",
+          "LionRuntimeSession"
+        ],
+        [
+          "summary",
+          "OpsIterationSpeedSummary"
+        ]
       ],
       "returns": "Promise<readonly string[]>",
       "runtimeOnly": true
@@ -676,28 +2361,41 @@
   "imports": [
     {
       "from": "@lionlang/cli/runtime",
-      "typeNames": ["LionRuntimeSession"]
+      "typeNames": [
+        "LionRuntimeSession"
+      ]
     },
     {
       "from": "./iteration-speed-telemetry.ts",
       "fromSpec": "specs/metrics/iteration-speed-telemetry.lion.json",
-      "typeNames": ["OpsIterationSpeedSummary"]
+      "typeNames": [
+        "OpsIterationSpeedSummary"
+      ]
     },
     {
       "from": "./ops-autonomy-kernel.ts",
       "fromSpec": "specs/metrics/ops-autonomy-kernel.lion.json",
-      "names": ["canSpawnPostLandingTask"]
+      "names": [
+        "canSpawnPostLandingTask"
+      ]
     },
     {
       "from": "./work-queue.ts",
       "fromSpec": "specs/metrics/work-queue.lion.json",
-      "names": ["enqueueWorkTask", "queryRows"],
-      "typeNames": ["WorkTaskOriginKind"]
+      "names": [
+        "enqueueWorkTask",
+        "queryRows"
+      ],
+      "typeNames": [
+        "WorkTaskOriginKind"
+      ]
     },
     {
       "from": "./merge-queue-recovery.ts",
       "fromSpec": "specs/metrics/merge-queue-recovery.lion.json",
-      "names": ["normalizeBranchSlug"]
+      "names": [
+        "normalizeBranchSlug"
+      ]
     }
   ],
   "interfaces": {
@@ -713,13 +2411,37 @@
         "not",
         [
           "exists",
-          [["?dry", "value/boolean?"], ["?n", "value/integer?"]],
+          [
+            [
+              "?dry",
+              "value/boolean?"
+            ],
+            [
+              "?n",
+              "value/integer?"
+            ]
+          ],
           [
             "not",
             [
               "=",
-              ["shouldRunPostLandingClosureForLanding", "?dry", "?n"],
-              ["and", ["not", "?dry"], ["number/greaterThan", "?n", 0]]
+              [
+                "shouldRunPostLandingClosureForLanding",
+                "?dry",
+                "?n"
+              ],
+              [
+                "and",
+                [
+                  "not",
+                  "?dry"
+                ],
+                [
+                  "number/greaterThan",
+                  "?n",
+                  0
+                ]
+              ]
             ]
           ]
         ]
@@ -732,8 +2454,27 @@
         "not",
         [
           "exists",
-          [["?score", "value/integer?"], ["?share", "value/integer?"], ["?p50", "value/integer?"]],
-          ["shouldAutoEnqueueVelocityBottleneck", "?score", "?share", "?p50", true]
+          [
+            [
+              "?score",
+              "value/integer?"
+            ],
+            [
+              "?share",
+              "value/integer?"
+            ],
+            [
+              "?p50",
+              "value/integer?"
+            ]
+          ],
+          [
+            "shouldAutoEnqueueVelocityBottleneck",
+            "?score",
+            "?share",
+            "?p50",
+            true
+          ]
         ]
       ],
       "kind": "prove",
@@ -744,17 +2485,52 @@
         "not",
         [
           "exists",
-          [["?score", "value/integer?"], ["?share", "value/integer?"], ["?p50", "value/integer?"]],
+          [
+            [
+              "?score",
+              "value/integer?"
+            ],
+            [
+              "?share",
+              "value/integer?"
+            ],
+            [
+              "?p50",
+              "value/integer?"
+            ]
+          ],
           [
             "and",
             [
               "or",
-              ["number/lessThan", "?score", 0],
-              ["number/greaterThanOrEqualTo", "?score", 85],
-              ["number/lessThan", "?share", 25],
-              ["number/lessThan", "?p50", 10000]
+              [
+                "number/lessThan",
+                "?score",
+                0
+              ],
+              [
+                "number/greaterThanOrEqualTo",
+                "?score",
+                85
+              ],
+              [
+                "number/lessThan",
+                "?share",
+                25
+              ],
+              [
+                "number/lessThan",
+                "?p50",
+                10000
+              ]
             ],
-            ["shouldAutoEnqueueVelocityBottleneck", "?score", "?share", "?p50", false]
+            [
+              "shouldAutoEnqueueVelocityBottleneck",
+              "?score",
+              "?share",
+              "?p50",
+              false
+            ]
           ]
         ]
       ],
@@ -766,14 +2542,52 @@
         "not",
         [
           "exists",
-          [["?score", "value/integer?"], ["?share", "value/integer?"], ["?p50", "value/integer?"]],
+          [
+            [
+              "?score",
+              "value/integer?"
+            ],
+            [
+              "?share",
+              "value/integer?"
+            ],
+            [
+              "?p50",
+              "value/integer?"
+            ]
+          ],
           [
             "and",
-            ["number/greaterThanOrEqualTo", "?score", 0],
-            ["number/lessThan", "?score", 85],
-            ["number/greaterThanOrEqualTo", "?share", 25],
-            ["number/greaterThanOrEqualTo", "?p50", 10000],
-            ["not", ["shouldAutoEnqueueVelocityBottleneck", "?score", "?share", "?p50", false]]
+            [
+              "number/greaterThanOrEqualTo",
+              "?score",
+              0
+            ],
+            [
+              "number/lessThan",
+              "?score",
+              85
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "?share",
+              25
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "?p50",
+              10000
+            ],
+            [
+              "not",
+              [
+                "shouldAutoEnqueueVelocityBottleneck",
+                "?score",
+                "?share",
+                "?p50",
+                false
+              ]
+            ]
           ]
         ]
       ],
@@ -785,11 +2599,46 @@
         "not",
         [
           "exists",
-          [["?score", "value/integer?"], ["?share", "value/integer?"], ["?p50", "value/integer?"], ["?active", "value/boolean?"], ["?fresh", "value/boolean?"]],
+          [
+            [
+              "?score",
+              "value/integer?"
+            ],
+            [
+              "?share",
+              "value/integer?"
+            ],
+            [
+              "?p50",
+              "value/integer?"
+            ],
+            [
+              "?active",
+              "value/boolean?"
+            ],
+            [
+              "?fresh",
+              "value/boolean?"
+            ]
+          ],
           [
             "and",
-            ["or", "?active", ["not", "?fresh"]],
-            ["shouldAutoRequeueVelocityBottleneck", "?score", "?share", "?p50", "?active", "?fresh"]
+            [
+              "or",
+              "?active",
+              [
+                "not",
+                "?fresh"
+              ]
+            ],
+            [
+              "shouldAutoRequeueVelocityBottleneck",
+              "?score",
+              "?share",
+              "?p50",
+              "?active",
+              "?fresh"
+            ]
           ]
         ]
       ],
@@ -801,19 +2650,242 @@
         "not",
         [
           "exists",
-          [["?score", "value/integer?"], ["?share", "value/integer?"], ["?p50", "value/integer?"]],
+          [
+            [
+              "?score",
+              "value/integer?"
+            ],
+            [
+              "?share",
+              "value/integer?"
+            ],
+            [
+              "?p50",
+              "value/integer?"
+            ]
+          ],
           [
             "and",
-            ["number/greaterThanOrEqualTo", "?score", 0],
-            ["number/lessThan", "?score", 85],
-            ["number/greaterThanOrEqualTo", "?share", 25],
-            ["number/greaterThanOrEqualTo", "?p50", 10000],
-            ["not", ["shouldAutoRequeueVelocityBottleneck", "?score", "?share", "?p50", false, true]]
+            [
+              "number/greaterThanOrEqualTo",
+              "?score",
+              0
+            ],
+            [
+              "number/lessThan",
+              "?score",
+              85
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "?share",
+              25
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "?p50",
+              10000
+            ],
+            [
+              "not",
+              [
+                "shouldAutoRequeueVelocityBottleneck",
+                "?score",
+                "?share",
+                "?p50",
+                false,
+                true
+              ]
+            ]
           ]
         ]
       ],
       "kind": "prove",
       "name": "shouldAutoRequeueVelocityBottleneck automatically re-triggers after completion on fresh slow samples"
+    },
+    {
+      "goal": [
+        "and",
+        [
+          "isRuntimeFeatureCodePath",
+          [
+            "quote",
+            "specs/asof-join.lion.json"
+          ]
+        ],
+        [
+          "isRuntimeFeatureCodePath",
+          [
+            "quote",
+            "specs/cli/commands.lion.json"
+          ]
+        ],
+        [
+          "isRuntimeFeatureCodePath",
+          [
+            "quote",
+            "packages/core/src/eval.ts"
+          ]
+        ],
+        [
+          "isRuntimeFeatureCodePath",
+          [
+            "quote",
+            "packages/repl/src/view.ts"
+          ]
+        ],
+        [
+          "not",
+          [
+            "isRuntimeFeatureCodePath",
+            [
+              "quote",
+              "specs/metrics/policy.lion.json"
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "isRuntimeFeatureCodePath",
+            [
+              "quote",
+              "specs/metrics/policy-collectors.lion.json"
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "isRuntimeFeatureCodePath",
+            [
+              "quote",
+              "specs/history/plan.lion.json"
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "isRuntimeFeatureCodePath",
+            [
+              "quote",
+              "specs/site-runtime/docs.lion.json"
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "isRuntimeFeatureCodePath",
+            [
+              "quote",
+              "specs/examples/demo.lion.json"
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "isRuntimeFeatureCodePath",
+            [
+              "quote",
+              "packages/metrics/src/policy.ts"
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "isRuntimeFeatureCodePath",
+            [
+              "quote",
+              "packages/core/src/tests/eval.test.ts"
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "isRuntimeFeatureCodePath",
+            [
+              "quote",
+              "packages/ui/src/btn.test.ts"
+            ]
+          ]
+        ]
+      ],
+      "kind": "prove",
+      "name": "isRuntimeFeatureCodePath accepts runtime specs and packages while excluding internal metrics/history/site-runtime/examples specs and tests"
+    },
+    {
+      "goal": [
+        "and",
+        [
+          "isMaintenanceParentTaskId",
+          [
+            "quote",
+            "fix-ceiling-metrics-policy-ts"
+          ]
+        ],
+        [
+          "isMaintenanceParentTaskId",
+          [
+            "quote",
+            "branch-fix-ceiling-metrics-policy-ts"
+          ]
+        ],
+        [
+          "isMaintenanceParentTaskId",
+          [
+            "quote",
+            "fix-eval-regression-e465959e"
+          ]
+        ],
+        [
+          "isMaintenanceParentTaskId",
+          [
+            "quote",
+            "fix-main-policy"
+          ]
+        ],
+        [
+          "isMaintenanceParentTaskId",
+          [
+            "quote",
+            "fix-alignment-a1"
+          ]
+        ],
+        [
+          "isMaintenanceParentTaskId",
+          [
+            "quote",
+            "consolidate-dead-code"
+          ]
+        ],
+        [
+          "not",
+          [
+            "isMaintenanceParentTaskId",
+            [
+              "quote",
+              "res-asof-joins"
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "isMaintenanceParentTaskId",
+            [
+              "quote",
+              "branch-feat-dashboard"
+            ]
+          ]
+        ]
+      ],
+      "kind": "prove",
+      "name": "isMaintenanceParentTaskId suppresses wire_up for ceiling-split, repair, and consolidation tasks while preserving feature tasks"
     }
   ],
   "tier": "compiled-module"

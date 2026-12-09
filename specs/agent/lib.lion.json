@@ -135,6 +135,110 @@
         "shouldAutoFlagDemotion",
         "shouldDistillContrastiveBounce"
       ]
+    },
+    {
+      "from": "./context-helpers.ts",
+      "names": [
+        "getToolDirectionSchema"
+      ]
+    },
+    {
+      "from": "./declarative-workflow.ts",
+      "names": [
+        "agentStep",
+        "canonicalizeParamRecord",
+        "checkWorkflowReturnSchema",
+        "composeReparametrizations",
+        "composeWorkflowOptics",
+        "identityReparametrization",
+        "makeWorkflowBindings",
+        "mergeParamRecords",
+        "parallel",
+        "parallelWorkflowOptics",
+        "phase",
+        "pipeline",
+        "recordOpticResidualRef",
+        "reparametrization2Cell",
+        "reparametrizeWorkflowOptic",
+        "resolveOpticResidualPayload",
+        "runDeclarativeWorkflow",
+        "runWorkflowOptic",
+        "runWorkflowOpticFeedbackLoop",
+        "workflowOptic"
+      ],
+      "typeNames": [
+        "DeclarativeWorkflowResult",
+        "WorkflowCoplayContext",
+        "WorkflowCoplayHandler",
+        "WorkflowCoplayOutput",
+        "WorkflowCoplaySignal",
+        "WorkflowOpticCoplayTraceEntry",
+        "WorkflowOpticFeedbackLoopOptions",
+        "WorkflowOpticFeedbackLoopResult",
+        "WorkflowOpticLeafSpec",
+        "WorkflowOpticNode",
+        "WorkflowOpticParSpec",
+        "WorkflowOpticResidualRef",
+        "WorkflowOpticResult",
+        "WorkflowOpticRunOptions",
+        "WorkflowOpticSeqSpec",
+        "WorkflowParamRecord",
+        "WorkflowReparametrization2Cell",
+        "WorkflowStepSpec"
+      ]
+    },
+    {
+      "from": "./polynomial-tool-interface-kernel.ts",
+      "names": [
+        "canCommitEpochReshape",
+        "computeEpochReshapeNextEpoch",
+        "estimateCatalogSchemaTokens",
+        "isActiveSchemaEpochSafe",
+        "isFiniteTreeDepthWithinBound"
+      ]
+    },
+    {
+      "from": "./polynomial-tool-interface.ts",
+      "names": [
+        "DEFAULT_AGENT_POLYNOMIAL_TREE",
+        "DEFAULT_TOKENS_PER_TOOL_SCHEMA",
+        "approvePolynomialReshape",
+        "beginPolynomialTurn",
+        "buildPolynomialInterfaceFacts",
+        "buildPolynomialStateFactAtom",
+        "checkPolynomialEpochSafety",
+        "commitEpochGatedReshape",
+        "computePolynomialTokenSavings",
+        "createInitialPolynomialEpochState",
+        "createPolynomialInterfaceFacade",
+        "finishPolynomialTurn",
+        "getActivePolynomialPositions",
+        "getActivePolynomialToolNames",
+        "stagePolynomialReshape",
+        "validatePolynomialInterfaceTree",
+        "validateToolOutputAgainstDirection"
+      ],
+      "typeNames": [
+        "PolynomialDirectionCheckResult",
+        "PolynomialEpochRuntimeState",
+        "PolynomialInterfaceFacade",
+        "PolynomialInterfaceState",
+        "PolynomialReshapeOutcome",
+        "PolynomialTokenSavings",
+        "PolynomialToolInterfaceTree",
+        "PolynomialToolPosition",
+        "PolynomialTreeValidationResult",
+        "ToolDirectionSchema"
+      ]
+    },
+    {
+      "from": "./workflow-optics-kernel.ts",
+      "names": [
+        "clampOpticFeedbackIterations",
+        "isOpticCoplayCheaperThanFullReplay",
+        "shouldRouteOpticCoplay",
+        "shouldUseSpillResidualRef"
+      ]
     }
   ],
   "functions": [],

@@ -3782,9 +3782,17 @@
                             "touchedSummary": [
                               "??",
                               [
-                                ".",
-                                "qi",
-                                "touchedSummary"
+                                "or",
+                                [
+                                  ".",
+                                  "qi",
+                                  "blogPath"
+                                ],
+                                [
+                                  ".",
+                                  "qi",
+                                  "touchedSummary"
+                                ]
                               ],
                               [
                                 "quote",

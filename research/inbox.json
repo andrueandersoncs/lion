@@ -7,13 +7,14 @@
       "id": "inbox-1796680921247",
       "level": "system",
       "notes": "",
-      "status": "retrying",
+      "status": "landed",
       "title": "fatedb — a cloudflare-native graph database for agentic scale",
       "url": "https://fatedb.leostera.dev/",
       "branchName": "research/auto/20261207-fatedb-a-cloudflare-native-graph-dat",
-      "qualityScore": "6/12",
+      "qualityScore": "12/12",
       "runId": "fatedb-a-cloudflare-native-graph-dat",
-      "retryCount": 1
+      "retryCount": 1,
+      "lastAttemptAt": "2026-12-09T01:47:42.921Z"
     },
     {
       "addedAt": "2026-12-07T22:06:36.140Z",
@@ -25,9 +26,11 @@
       "title": "Alysson on X: &quot;How Refinement Types and Design by Contract Bring Formal Verification to the Real World&quot; / X",
       "url": "https://x.com/leastsquared_/status/2129933712129146892?s=46",
       "branchName": "research/auto/20261207-alysson-on-x",
-      "qualityScore": "11/12",
+      "qualityScore": "0/12",
       "runId": "alysson-on-x",
-      "retryCount": 1
+      "retryCount": 2,
+      "lastAttemptAt": "2026-12-09T02:04:40.710Z",
+      "lastError": "quality-gates-failed (0/12): quotes-verbatim, model-replay, zero-unquoted-numbers, zero-misquoted-claims, zero-unexamined-adoptions, obligations-closed, report-substantive, page-explorer-valid, corroborated-multi-publisher, host-and-formal-"
     },
     {
       "addedAt": "2026-12-07T22:06:47.956Z",
@@ -35,13 +38,14 @@
       "id": "inbox-1796681207956",
       "level": "system",
       "notes": "",
-      "status": "retrying",
+      "status": "running",
       "title": "Freehand: The Bitter Lesson Comes to Agent Harnesses",
       "url": "https://arxiv.org/abs/2612.02442",
       "branchName": "research/auto/20261208-freehand",
-      "qualityScore": "9/12",
+      "qualityScore": "0/12",
       "runId": "freehand",
-      "retryCount": 1
+      "retryCount": 1,
+      "lastAttemptAt": "2026-12-09T02:04:50.398Z"
     },
     {
       "addedAt": "2026-12-07T22:06:59.932Z",
@@ -49,9 +53,14 @@
       "id": "inbox-1796681219932",
       "level": "system",
       "notes": "",
-      "status": "queued",
+      "status": "queued_merge",
       "title": "leostera/spock: modern end-to-end formal specification language for agentic development",
-      "url": "https://github.com/leostera/spock"
+      "url": "https://github.com/leostera/spock",
+      "branchName": "research/auto/20261208-leostera-spock",
+      "lastAttemptAt": "2026-12-08T23:18:41.626Z",
+      "qualityScore": "12/12",
+      "retryCount": 0,
+      "runId": "leostera-spock"
     },
     {
       "addedAt": "2026-12-07T22:07:10.806Z",
@@ -59,9 +68,14 @@
       "id": "inbox-1796681230806",
       "level": "system",
       "notes": "",
-      "status": "queued",
+      "status": "queued_merge",
       "title": "What Ergodis is for · Ergodis",
-      "url": "https://tavisrudd.github.io/ergodis/"
+      "url": "https://tavisrudd.github.io/ergodis/",
+      "branchName": "research/auto/20261208-what-ergodis-is-for-ergodis",
+      "lastAttemptAt": "2026-12-08T23:20:00.793Z",
+      "qualityScore": "12/12",
+      "retryCount": 0,
+      "runId": "what-ergodis-is-for-ergodis"
     },
     {
       "addedAt": "2026-12-07T22:07:27.214Z",
@@ -69,9 +83,14 @@
       "id": "inbox-1796681247214",
       "level": "system",
       "notes": "",
-      "status": "queued",
+      "status": "queued_merge",
       "title": "https://dl.acm.org/doi/pdf/10.1145/224164.224195",
-      "url": "https://dl.acm.org/doi/pdf/10.1145/224164.224195"
+      "url": "https://dl.acm.org/doi/pdf/10.1145/224164.224195",
+      "branchName": "research/auto/20261208-research-lead",
+      "lastAttemptAt": "2026-12-08T23:21:59.064Z",
+      "qualityScore": "12/12",
+      "retryCount": 0,
+      "runId": "research-lead"
     },
     {
       "addedAt": "2026-12-07T22:07:52.845Z",
@@ -79,9 +98,14 @@
       "id": "inbox-1796681272845",
       "level": "system",
       "notes": "",
-      "status": "queued",
+      "status": "staged",
       "title": "birep/bb865b2799d3f86d55fde62d7911afbb",
-      "url": "https://github.com/birep/bb865b2799d3f86d55fde62d7911afbb"
+      "url": "https://github.com/birep/bb865b2799d3f86d55fde62d7911afbb",
+      "branchName": "research/auto/20261208-birep-bb865b2799d3f86d55fde62d7911af",
+      "lastAttemptAt": "2026-12-08T22:43:39.438Z",
+      "qualityScore": "12/12",
+      "retryCount": 0,
+      "runId": "birep-bb865b2799d3f86d55fde62d7911af"
     },
     {
       "addedAt": "2026-12-07T22:08:26.699Z",
@@ -89,9 +113,14 @@
       "id": "inbox-1796681306699",
       "level": "system",
       "notes": "",
-      "status": "queued",
+      "status": "queued_merge",
       "title": "Haniel Ulises on X: &quot;Coinduction as a proof technique: bisimulation on greatest fixed points&quot; / X",
-      "url": "https://x.com/haniel_ulises/status/2129481394883621226?s=46"
+      "url": "https://x.com/haniel_ulises/status/2129481394883621226?s=46",
+      "branchName": "research/auto/20261208-haniel-ulises-on-x",
+      "lastAttemptAt": "2026-12-08T23:19:53.354Z",
+      "qualityScore": "12/12",
+      "retryCount": 0,
+      "runId": "haniel-ulises-on-x"
     },
     {
       "addedAt": "2026-12-07T22:08:44.390Z",
@@ -99,9 +128,14 @@
       "id": "inbox-1796681324390",
       "level": "system",
       "notes": "",
-      "status": "queued",
+      "status": "queued_merge",
       "title": "ghostdogpr/purelogic: Direct-style pure domain logic for Scala",
-      "url": "https://github.com/ghostdogpr/purelogic"
+      "url": "https://github.com/ghostdogpr/purelogic",
+      "branchName": "research/auto/20261208-ghostdogpr-purelogic",
+      "lastAttemptAt": "2026-12-09T00:12:05.472Z",
+      "qualityScore": "12/12",
+      "retryCount": 0,
+      "runId": "ghostdogpr-purelogic"
     },
     {
       "addedAt": "2026-12-07T22:09:01.040Z",
@@ -109,9 +143,14 @@
       "id": "inbox-1796681341040",
       "level": "system",
       "notes": "",
-      "status": "queued",
+      "status": "queued_merge",
       "title": "k h ô i on X: &quot;Categorical cybernetics Polynomial functors https://t.co/YE17GIfnNg https://t.co/jCnFwL1W3I&quot; / X",
-      "url": "https://x.com/khoiiiind/status/2129445566577020996?s=46"
+      "url": "https://x.com/khoiiiind/status/2129445566577020996?s=46",
+      "branchName": "research/auto/20261209-k-h-i-on-x",
+      "lastAttemptAt": "2026-12-09T01:11:10.872Z",
+      "qualityScore": "12/12",
+      "retryCount": 0,
+      "runId": "k-h-i-on-x"
     }
   ],
   "version": 1

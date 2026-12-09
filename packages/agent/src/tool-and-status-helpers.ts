@@ -17,6 +17,7 @@ import { buildCurationForms } from "./protocol-and-consolidation.ts";
 import { applyMultiEditOperations, globMemoryFiles, grepMemoryFiles, listMemoryEntries, type MultiEditOperation } from "./runtime-helpers.ts";
 import { estimateTokenCountFromLength, shouldEmitContextWindowWarning } from "./runtime-kernel.ts";
 import type { AgentApprovalAction, AgentContextMessage, AgentHostOptions, AgentModelPricing, AgentModelResponse, AgentPendingApproval, AgentResourceMeter, AgentStatus, AgentUsageSummary, ContextCurationRequest, ContextCurationResult, ExportDiagnosticBundleOptions, ShellAdapter, WorkspaceAdapter } from "./runtime.ts";
+import { buildPolynomialInterfaceFacts, createInitialPolynomialEpochState, validatePolynomialInterfaceTree } from "./polynomial-tool-interface.ts";
 
 export interface AgentCommitSummary {
   readonly error?: string;
@@ -307,7 +308,7 @@ export const assembleAgentDiagnosticBundle = (params: AssembleDiagnosticBundlePa
   return buildDiagnosticBundle({ ...(omitUndefined({ "env": exportOptions.env, "homeDir": exportOptions.homeDir, "outputPath": exportOptions.outputPath })), "extraSecrets": [params.steeringNonce, ...((exportOptions.extraSecrets ?? []))], "metadata": { "activeTokens": status.activeTokens, ...((params.budgetPool === undefined ? {  } : { "budgetSnapshot": params.budgetPool.getSnapshot() })), "compactionCutoff": status.compactionCutoff, "heldActions": status.heldActions, "paused": status.paused, "pauseReasons": status.pauseReasons, "pendingApprovals": status.pendingApprovals.map(((p) => ({ "id": p.id, "tool": p.tool, "turnSeq": p.turnSeq }))), "persistedHelperCount": (params.listHelpers()).length, "phase": status.phase, "revision": status.revision, subagentRuns, "systemPromptEpoch": readLatestSystemPromptEpoch(journal), "toolSchemaCount": toolSchemaRows.length, "unsafeTools": status.unsafeTools, "usage": params.getUsageSummary() }, "transcript": { messages, toolRequests, toolResults } });
 };
 
-/** Builds initial bootstrap config, system_prompt, and tool_schema facts for a fresh AgentHost journal. */
+/** Builds initial bootstrap config, system_prompt, tool_schema, tool_direction_schema, and optional polynomial tool-interface tree facts for a fresh AgentHost journal. */
 export const buildInitialAgentConfigFacts = (opts: AgentHostOptions): unknown[] => {
   const facts = [] as unknown[];
   if (opts.compactThreshold !== undefined) {
@@ -327,6 +328,19 @@ export const buildInitialAgentConfigFacts = (opts: AgentHostOptions): unknown[] 
   const catalog = opts.toolCatalog ?? DEFAULT_TOOL_CATALOG;
   for (const entry of catalog) {
     facts.push(["tool_schema", quoteData(entry.name), quoteData(entry.description), quoteData(entry.parametersJson)]);
+    if (entry.directionSchema !== undefined) {
+      facts.push(["tool_direction_schema", quoteData(entry.name), quoteData(JSON.stringify(entry.directionSchema))]);
+    }
+  }
+  if (opts.polynomialInterfaceTree !== undefined) {
+    const check = validatePolynomialInterfaceTree(opts.polynomialInterfaceTree);
+    if (!(check.ok)) {
+      throw new Error(`${"Invalid polynomialInterfaceTree: "}${check.errors.join("; ")}`);
+    }
+    const initialPolyState = createInitialPolynomialEpochState(opts.polynomialInterfaceTree, 0);
+    for (const polyFact of buildPolynomialInterfaceFacts(opts.polynomialInterfaceTree, initialPolyState)) {
+      facts.push(polyFact);
+    }
   }
   return facts;
 };
