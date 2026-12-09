@@ -440,7 +440,10 @@
       ["quote", "tooling_default_line_ceiling"],
       1
     ],
+    ["locked_policy_relation_arity", ["quote", "schema_form_reconcile_problem"], 3],
     ["locked_policy_relation_arity", ["quote", "tooling_file_lines"], 4],
+    ["locked_policy_relation_arity", ["quote", "tooling_overhead"], 2],
+    ["locked_policy_relation_arity", ["quote", "tooling_overhead_ceiling"], 2],
     ["locked_policy_relation_arity", ["quote", "tooling_symbol_def"], 2],
     ["locked_policy_relation_arity", ["quote", "topic_size"], 3],
     ["locked_policy_relation_arity", ["quote", "tsdown_asset_export"], 3],
