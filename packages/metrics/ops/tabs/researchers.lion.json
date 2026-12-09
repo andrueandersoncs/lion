@@ -1173,22 +1173,66 @@
               ]
             },
             [
-              "ui/link",
-              {
-                "className": [
-                  "quote",
-                  "ops-btn-link"
-                ],
-                "external": true,
-                "href": "srr_url",
-                "id": [
-                  "quote",
-                  "ops-rr-src-link"
-                ]
-              },
+              "cond",
               [
-                "source_link_label",
-                "srr_url"
+                [
+                  "or",
+                  [
+                    "string/startsWith",
+                    "srr_url",
+                    [
+                      "quote",
+                      "http://"
+                    ]
+                  ],
+                  [
+                    "string/startsWith",
+                    "srr_url",
+                    [
+                      "quote",
+                      "https://"
+                    ]
+                  ]
+                ],
+                [
+                  "ui/link",
+                  {
+                    "className": [
+                      "quote",
+                      "ops-btn-link"
+                    ],
+                    "external": true,
+                    "href": "srr_url",
+                    "id": [
+                      "quote",
+                      "ops-rr-src-link"
+                    ]
+                  },
+                  [
+                    "source_link_label",
+                    "srr_url"
+                  ]
+                ]
+              ],
+              [
+                "else",
+                [
+                  "ui/text",
+                  {
+                    "className": [
+                      "quote",
+                      "ops-muted-inline"
+                    ],
+                    "id": [
+                      "quote",
+                      "ops-rr-src-internal"
+                    ]
+                  },
+                  [
+                    "quote",
+                    "Internal Repo Audit"
+                  ]
+                ]
               ]
             ],
             [

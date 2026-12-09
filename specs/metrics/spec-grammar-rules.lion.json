@@ -385,6 +385,30 @@
         "~": [
           "quote",
           "use [\"bit/not\", x]"
+        ],
+        "?.call": [
+          "quote",
+          "use [\"ts/opt-mcall\", obj, \"method\", ...]"
+        ],
+        "ts/as": [
+          "quote",
+          "use [\"as\", expr, \"Type\"]"
+        ],
+        "ts/index": [
+          "quote",
+          "use [\"index\", target, key]"
+        ],
+        "ts/mcall": [
+          "quote",
+          "use [\".call\", obj, \"method\", ...]"
+        ],
+        "ts/null": [
+          "quote",
+          "use [\"null\"]"
+        ],
+        "ts/undefined": [
+          "quote",
+          "use [\"undefined\"]"
         ]
       }
     },
@@ -485,6 +509,62 @@
         "WeakSet": [
           "quote",
           "use [\"new\", \"WeakSet\", ...]"
+        ],
+        "AbortController": [
+          "quote",
+          "use [\"new\", \"AbortController\"]"
+        ],
+        "AbortSignal": [
+          "quote",
+          "use [\".call\", [\"global\", \"AbortSignal\"], ...]"
+        ],
+        "Intl": [
+          "quote",
+          "use [\".call\", [\"global\", \"Intl\"], ...]"
+        ],
+        "ReferenceError": [
+          "quote",
+          "use [\"new\", \"ReferenceError\", ...]"
+        ],
+        "Reflect": [
+          "quote",
+          "use [\".call\", [\"global\", \"Reflect\"], ...]"
+        ],
+        "SyntaxError": [
+          "quote",
+          "use [\"new\", \"SyntaxError\", ...]"
+        ],
+        "URIError": [
+          "quote",
+          "use [\"new\", \"URIError\", ...]"
+        ],
+        "URL": [
+          "quote",
+          "use [\"new\", \"URL\", ...] or [\".call\", [\"global\", \"URL\"], ...]"
+        ],
+        "URLSearchParams": [
+          "quote",
+          "use [\"new\", \"URLSearchParams\", ...]"
+        ],
+        "console": [
+          "quote",
+          "use [\".call\", [\"global\", \"console\"], ...]"
+        ],
+        "crypto": [
+          "quote",
+          "use [\".call\", [\"global\", \"crypto\"], ...]"
+        ],
+        "globalThis": [
+          "quote",
+          "use [\".\", [\"global\", \"globalThis\"], ...]"
+        ],
+        "performance": [
+          "quote",
+          "use [\".call\", [\"global\", \"performance\"], ...]"
+        ],
+        "process": [
+          "quote",
+          "use [\".\", [\"global\", \"process\"], ...] or [\".call\", [\"global\", \"process\"], ...]"
         ]
       }
     },
@@ -7103,11 +7183,22 @@
           [
             "and",
             [
-              "value/equals?",
-              "head",
+              "or",
               [
-                "quote",
-                "ts/call"
+                "value/equals?",
+                "head",
+                [
+                  "quote",
+                  "ts/call"
+                ]
+              ],
+              [
+                "value/equals?",
+                "head",
+                [
+                  "quote",
+                  "ts/opt-call"
+                ]
               ]
             ],
             [
@@ -10012,6 +10103,97 @@
         ],
         [
           "for-of",
+          "thm",
+          [
+            "??",
+            [
+              ".",
+              "spec",
+              "theorems"
+            ],
+            [
+              "array/make"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "define",
+              "tWhere",
+              [
+                "template",
+                [
+                  "quote",
+                  "theorem "
+                ],
+                [
+                  "??",
+                  [
+                    ".",
+                    "thm",
+                    "name"
+                  ],
+                  [
+                    "quote",
+                    "unnamed"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "!=",
+                [
+                  ".",
+                  "thm",
+                  "goal"
+                ],
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "walkTheoremTypos",
+                [
+                  ".",
+                  "thm",
+                  "goal"
+                ],
+                "tWhere",
+                "declaredNames",
+                "errors"
+              ]
+            ],
+            [
+              "if",
+              [
+                "!=",
+                [
+                  ".",
+                  "thm",
+                  "spec"
+                ],
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "walkTheoremTypos",
+                [
+                  ".",
+                  "thm",
+                  "spec"
+                ],
+                "tWhere",
+                "declaredNames",
+                "errors"
+              ]
+            ]
+          ]
+        ],
+        [
+          "for-of",
           "unused",
           [
             "findUnusedSpecSymbols",
@@ -10047,6 +10229,791 @@
         [
           "return",
           "errors"
+        ]
+      ]
+    },
+    {
+      "name": "walkTheoremTypos",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "expr",
+          "unknown"
+        ],
+        [
+          "where",
+          "string"
+        ],
+        [
+          "declaredNames",
+          "ReadonlySet<string>"
+        ],
+        [
+          "errors",
+          "string[]"
+        ]
+      ],
+      "returns": "void",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "not",
+            [
+              ".call",
+              [
+                "global",
+                "Array"
+              ],
+              "isArray",
+              "expr"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "if",
+              [
+                "and",
+                [
+                  "!=",
+                  "expr",
+                  [
+                    "null"
+                  ]
+                ],
+                [
+                  "value/equals?",
+                  [
+                    "typeof",
+                    "expr"
+                  ],
+                  [
+                    "quote",
+                    "object"
+                  ]
+                ]
+              ],
+              [
+                "for-of",
+                "v",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Object"
+                  ],
+                  "values",
+                  "expr"
+                ],
+                [
+                  "walkTheoremTypos",
+                  "v",
+                  "where",
+                  "declaredNames",
+                  "errors"
+                ]
+              ]
+            ],
+            [
+              "return"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "value/equals?",
+            [
+              ".",
+              "expr",
+              "length"
+            ],
+            0
+          ],
+          [
+            "return"
+          ]
+        ],
+        [
+          "define",
+          "head",
+          [
+            "index",
+            "expr",
+            0
+          ]
+        ],
+        [
+          "if",
+          [
+            "value/equals?",
+            [
+              "typeof",
+              "head"
+            ],
+            [
+              "quote",
+              "string"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "if",
+              [
+                ".call",
+                "SKIP_SPEC_HEADS",
+                "has",
+                "head"
+              ],
+              [
+                "return"
+              ]
+            ],
+            [
+              "if",
+              [
+                "or",
+                [
+                  "value/equals?",
+                  "head",
+                  [
+                    "quote",
+                    "ts/as"
+                  ]
+                ],
+                [
+                  "value/equals?",
+                  "head",
+                  [
+                    "quote",
+                    "||"
+                  ]
+                ],
+                [
+                  "value/equals?",
+                  "head",
+                  [
+                    "quote",
+                    "&&"
+                  ]
+                ],
+                [
+                  "value/equals?",
+                  "head",
+                  [
+                    "quote",
+                    "==="
+                  ]
+                ],
+                [
+                  "value/equals?",
+                  "head",
+                  [
+                    "quote",
+                    "!=="
+                  ]
+                ],
+                [
+                  "value/equals?",
+                  "head",
+                  [
+                    "quote",
+                    "?.call"
+                  ]
+                ],
+                [
+                  "value/equals?",
+                  "head",
+                  [
+                    "quote",
+                    "ts/new"
+                  ]
+                ],
+                [
+                  "value/equals?",
+                  "head",
+                  [
+                    "quote",
+                    "ts/typeof"
+                  ]
+                ],
+                [
+                  "value/equals?",
+                  "head",
+                  [
+                    "quote",
+                    "ts/instanceof"
+                  ]
+                ]
+              ],
+              [
+                ".call",
+                "errors",
+                "push",
+                [
+                  "template",
+                  "where",
+                  [
+                    "quote",
+                    ": invalid Lion spec operator \""
+                  ],
+                  "head",
+                  [
+                    "quote",
+                    "\" ("
+                  ],
+                  [
+                    "index",
+                    "INVALID_OPERATOR_HINTS",
+                    "head"
+                  ],
+                  [
+                    "quote",
+                    ")"
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "value/equals?",
+                  "head",
+                  [
+                    "quote",
+                    "number/greaterThanOrEqual"
+                  ]
+                ],
+                [
+                  ".call",
+                  "errors",
+                  "push",
+                  [
+                    "template",
+                    "where",
+                    [
+                      "quote",
+                      ": invalid Lion spec operator \"number/greaterThanOrEqual\" (use [\"number/greaterThanOrEqualTo\", a, b])"
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "value/equals?",
+                    "head",
+                    [
+                      "quote",
+                      "number/lessThanOrEqual"
+                    ]
+                  ],
+                  [
+                    ".call",
+                    "errors",
+                    "push",
+                    [
+                      "template",
+                      "where",
+                      [
+                        "quote",
+                        ": invalid Lion spec operator \"number/lessThanOrEqual\" (use [\"number/lessThanOrEqualTo\", a, b])"
+                      ]
+                    ]
+                  ],
+                  [
+                    "if",
+                    [
+                      "and",
+                      [
+                        "number/greaterThan",
+                        [
+                          ".",
+                          "expr",
+                          "length"
+                        ],
+                        1
+                      ],
+                      [
+                        "or",
+                        [
+                          "value/equals?",
+                          "head",
+                          [
+                            "quote",
+                            ".call"
+                          ]
+                        ],
+                        [
+                          "value/equals?",
+                          "head",
+                          [
+                            "quote",
+                            "."
+                          ]
+                        ],
+                        [
+                          "value/equals?",
+                          "head",
+                          [
+                            "quote",
+                            "?."
+                          ]
+                        ],
+                        [
+                          "value/equals?",
+                          "head",
+                          [
+                            "quote",
+                            "ts/opt-mcall"
+                          ]
+                        ],
+                        [
+                          "value/equals?",
+                          "head",
+                          [
+                            "quote",
+                            "ts/call"
+                          ]
+                        ],
+                        [
+                          "value/equals?",
+                          "head",
+                          [
+                            "quote",
+                            "ts/opt-call"
+                          ]
+                        ],
+                        [
+                          "value/equals?",
+                          "head",
+                          [
+                            "quote",
+                            "ts/call-t"
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "begin",
+                      [
+                        "define",
+                        "recv",
+                        [
+                          "index",
+                          "expr",
+                          1
+                        ]
+                      ],
+                      [
+                        "if",
+                        [
+                          "and",
+                          [
+                            "value/equals?",
+                            [
+                              "typeof",
+                              "recv"
+                            ],
+                            [
+                              "quote",
+                              "string"
+                            ]
+                          ],
+                          [
+                            ".call",
+                            [
+                              "global",
+                              "Object"
+                            ],
+                            "hasOwn",
+                            "BARE_GLOBAL_HINTS",
+                            [
+                              "as",
+                              "recv",
+                              "string"
+                            ]
+                          ],
+                          [
+                            "not",
+                            [
+                              ".call",
+                              "declaredNames",
+                              "has",
+                              [
+                                "as",
+                                "recv",
+                                "string"
+                              ]
+                            ]
+                          ]
+                        ],
+                        [
+                          ".call",
+                          "errors",
+                          "push",
+                          [
+                            "template",
+                            "where",
+                            [
+                              "quote",
+                              ": bare global \""
+                            ],
+                            [
+                              "as",
+                              "recv",
+                              "string"
+                            ],
+                            [
+                              "quote",
+                              "\" in \""
+                            ],
+                            "head",
+                            [
+                              "quote",
+                              "\" emits a string literal — wrap it as [\"global\", \""
+                            ],
+                            [
+                              "as",
+                              "recv",
+                              "string"
+                            ],
+                            [
+                              "quote",
+                              "\"]"
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "for-range",
+          "i",
+          1,
+          [
+            ".",
+            "expr",
+            "length"
+          ],
+          [
+            "walkTheoremTypos",
+            [
+              "index",
+              "expr",
+              "i"
+            ],
+            "where",
+            "declaredNames",
+            "errors"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "precheckSpecJsonText",
+      "export": true,
+      "runtimeOnly": true,
+      "doc": "Fast pre-extract JSON and Lion spec DSL linter (zero Lion core load, zero theorem proving) that catches invalid JSON and common spec operator typos (ts/as, ||, bare global in .call, schema/AST errors) before full extraction.",
+      "params": [
+        [
+          "rawText",
+          "string"
+        ],
+        [
+          "specRelPath",
+          "string"
+        ]
+      ],
+      "returns": "readonly string[]",
+      "body": [
+        "begin",
+        [
+          "let-decl",
+          "parsed",
+          "unknown"
+        ],
+        [
+          "try",
+          [
+            "set!",
+            "parsed",
+            [
+              ".call",
+              [
+                "global",
+                "JSON"
+              ],
+              "parse",
+              "rawText"
+            ]
+          ],
+          "err",
+          [
+            "begin",
+            [
+              "define",
+              "msg",
+              [
+                "cond",
+                [
+                  [
+                    "instanceof",
+                    "err",
+                    "Error"
+                  ],
+                  [
+                    ".",
+                    "err",
+                    "message"
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "ts/call",
+                    [
+                      "global",
+                      "String"
+                    ],
+                    "err"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "return",
+              [
+                "array/make",
+                [
+                  "template",
+                  "specRelPath",
+                  [
+                    "quote",
+                    ": invalid JSON ("
+                  ],
+                  "msg",
+                  [
+                    "quote",
+                    ") — fix JSON syntax before running `bun run extract`"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "or",
+            [
+              "value/equals?",
+              "parsed",
+              [
+                "null"
+              ]
+            ],
+            [
+              "!=",
+              [
+                "typeof",
+                "parsed"
+              ],
+              [
+                "quote",
+                "object"
+              ]
+            ],
+            [
+              ".call",
+              [
+                "global",
+                "Array"
+              ],
+              "isArray",
+              "parsed"
+            ]
+          ],
+          [
+            "return",
+            [
+              "array/make",
+              [
+                "template",
+                "specRelPath",
+                [
+                  "quote",
+                  ": spec root must be a JSON object"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "rec",
+          [
+            "as",
+            "parsed",
+            "Record<string, unknown>"
+          ]
+        ],
+        [
+          "define",
+          "normalized",
+          [
+            "as",
+            [
+              "as",
+              [
+                "object/spread",
+                [
+                  "...",
+                  "rec"
+                ],
+                [
+                  "kv",
+                  "functions",
+                  [
+                    "cond",
+                    [
+                      [
+                        ".call",
+                        [
+                          "global",
+                          "Array"
+                        ],
+                        "isArray",
+                        [
+                          ".",
+                          "rec",
+                          "functions"
+                        ]
+                      ],
+                      [
+                        ".",
+                        "rec",
+                        "functions"
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        "array/make"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "kv",
+                  "theorems",
+                  [
+                    "cond",
+                    [
+                      [
+                        ".call",
+                        [
+                          "global",
+                          "Array"
+                        ],
+                        "isArray",
+                        [
+                          ".",
+                          "rec",
+                          "theorems"
+                        ]
+                      ],
+                      [
+                        ".",
+                        "rec",
+                        "theorems"
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        "array/make"
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              "unknown"
+            ],
+            "LionModuleSpec"
+          ]
+        ],
+        [
+          "define",
+          "errors",
+          [
+            "validateSpecAst",
+            "normalized",
+            [
+              "map/new",
+              "string, ArityRange"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "prefix",
+          [
+            "template",
+            "specRelPath",
+            [
+              "quote",
+              ":"
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            ".call",
+            "errors",
+            "map",
+            [
+              "lambda",
+              [
+                [
+                  "e",
+                  "string"
+                ]
+              ],
+              [
+                "cond",
+                [
+                  [
+                    ".call",
+                    "e",
+                    "startsWith",
+                    "prefix"
+                  ],
+                  "e"
+                ],
+                [
+                  "else",
+                  [
+                    "template",
+                    "specRelPath",
+                    [
+                      "quote",
+                      ": "
+                    ],
+                    "e"
+                  ]
+                ]
+              ]
+            ]
+          ]
         ]
       ]
     }

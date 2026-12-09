@@ -19,7 +19,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../styles.css?v=f5025d4124">
+    <link rel="stylesheet" href="../styles.css?v=5c05eb7a99">
     <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns=&#39;http://www.w3.org/2000/svg&#39; viewBox=&#39;0 0 100 100&#39;&gt;&lt;text y=&#39;.9em&#39; font-size=&#39;90&#39;&gt;🦁&lt;/text&gt;&lt;/svg&gt;">
     <style>
 .blog-page { min-height: 100vh; display: flex; flex-direction: column; }
@@ -88,7 +88,7 @@
   .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
 }
     </style>
-    <script type="module" src="../script.js?v=f5025d4124"></script>
+    <script type="module" src="../script.js?v=5c05eb7a99"></script>
   </head>
   <body class="blog-page">
     <!-- Generated from Lion docs-model/blog/lazy-disequality-dpll-t-and-cdcl-first-proofs.json by `bun run docs`. Edit the Lion source, not this file. -->
@@ -148,7 +148,7 @@
 <div class="blog-code-wrap"><div class="blog-code-label">20 simultaneous disequalities over [1, 20] proved UNSAT with kernel-checked proof/valid? = true</div><div class="code-block"><pre><code data-highlight="lion">[
   &quot;begin&quot;,
   [&quot;define&quot;, &quot;r&quot;, [&quot;proof/smt&quot;, [&quot;and&quot;, [&quot;not&quot;, [&quot;=&quot;, &quot;?x&quot;, 1]], [&quot;not&quot;, [&quot;=&quot;, &quot;?x&quot;, 2]], [&quot;not&quot;, [&quot;=&quot;, &quot;?x&quot;, 3]], [&quot;not&quot;, [&quot;=&quot;, &quot;?x&quot;, 4]], [&quot;not&quot;, [&quot;=&quot;, &quot;?x&quot;, 5]], [&quot;not&quot;, [&quot;=&quot;, &quot;?x&quot;, 6]], [&quot;not&quot;, [&quot;=&quot;, &quot;?x&quot;, 7]], [&quot;not&quot;, [&quot;=&quot;, &quot;?x&quot;, 8]], [&quot;not&quot;, [&quot;=&quot;, &quot;?x&quot;, 9]], [&quot;not&quot;, [&quot;=&quot;, &quot;?x&quot;, 10]], [&quot;not&quot;, [&quot;=&quot;, &quot;?x&quot;, 11]], [&quot;not&quot;, [&quot;=&quot;, &quot;?x&quot;, 12]], [&quot;not&quot;, [&quot;=&quot;, &quot;?x&quot;, 13]], [&quot;not&quot;, [&quot;=&quot;, &quot;?x&quot;, 14]], [&quot;not&quot;, [&quot;=&quot;, &quot;?x&quot;, 15]], [&quot;not&quot;, [&quot;=&quot;, &quot;?x&quot;, 16]], [&quot;not&quot;, [&quot;=&quot;, &quot;?x&quot;, 17]], [&quot;not&quot;, [&quot;=&quot;, &quot;?x&quot;, 18]], [&quot;not&quot;, [&quot;=&quot;, &quot;?x&quot;, 19]], [&quot;not&quot;, [&quot;=&quot;, &quot;?x&quot;, 20]], [&quot;number/greaterThanOrEqualTo&quot;, &quot;?x&quot;, 1], [&quot;number/lessThanOrEqualTo&quot;, &quot;?x&quot;, 20]], [[&quot;?x&quot;, &quot;value/integer?&quot;]]]],
-  {&quot;status&quot;: [&quot;get&quot;, &quot;r&quot;, &quot;status&quot;], &quot;valid&quot;: [&quot;proof/valid?&quot;, [&quot;get&quot;, &quot;r&quot;, &quot;proof&quot;]]}
+  {&quot;status&quot;: [&quot;object/get&quot;, &quot;r&quot;, &quot;status&quot;], &quot;valid&quot;: [&quot;proof/valid?&quot;, [&quot;object/get&quot;, &quot;r&quot;, &quot;proof&quot;]]}
 ]</code></pre></div></div>
 <h2 id="2-cdcl-first-obligation-discharge-exact-soundness-boundary">2. CDCL-First Obligation Discharge &amp; Exact Soundness Boundary</h2>
 <div data-ui-key="" data-ui-kind="prose"><p><code>specs/smt.lion.json</code> now exports a single shared <code>buildSmtInputFromGuards</code> helper consumed by both <code>specs/bmc.lion.json</code> (<code>dischargeObligation</code>) and <code>specs/proof.lion.json</code> (<code>tryProveViaSmtFallback</code>). In <code>dischargeObligation</code>, CDCL <code>solveSmt</code> runs first: an UNSAT result with a kernel-verified proof discharges the obligation immediately (even when custom refined schemas exist, because relaxing custom schemas preserves UNSAT soundness). A SAT result returns directly only when <code>exactPureSmt</code> holds (plain <code>value/integer?</code>/<code>value/number?</code> guards and purely interpreted arithmetic/boolean operators), falling back cleanly to <code>proveWithRegisteredProver</code> whenever Datalog relations or custom schemas need full symbolic reasoning.</p><p>Tradeoffs measured honestly against <code>main</code>: <code>@lionlang/core</code> grew by <code>+167</code> code lines (<code>+0.3%</code>, <code>48,063 -&gt; 48,230</code>), <code>+18</code> functions (<code>+0.3%</code>), <code>+80</code> paths (<code>+0.4%</code>), and <code>0</code> semantic exceptions or error kinds (including native <code>iff</code>/<code>xor</code> encoding for compound boolean equalities <code>(= &lt;bool&gt; &lt;bool&gt;)</code> and strict linear-sort purity); all 21 core benchmarks and 40 scale workloads remained within <code>0.90x–1.12x</code> parity; and <code>symbolic.ts</code> remains intentionally in place for Datalog rules, algebraic data, and higher-order symbolic goals. Enforced permanently by <code>policy/invariants/unified-smt-proof-spine.json</code> and 9 live formal/TLA+ proofs in Mission Control (<code>#proofs</code>).</p></div>

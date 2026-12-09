@@ -91,36 +91,32 @@ export const collectDirectImportsOf = (repoRoot: string, relPaths: readonly stri
   const importsOf = {  } as Record<string, readonly string[]>;
   let edgeCount: number = 0;
   for (const rp of relPaths) {
-    {
-      const abs = join(repoRoot, rp);
-      if (!(existsSync(abs))) {
+    const abs = join(repoRoot, rp);
+    if (!(existsSync(abs))) {
+      continue;
+    }
+    const text = readFileSync(abs, "utf8");
+    const dir = posix.dirname(rp);
+    const targets = new Set<string>();
+    const matches = text.matchAll(DIRECT_IMPORT_RE);
+    for (const m of matches) {
+      const spec = m[1] ?? "";
+      if (!(((spec).startsWith("./") || (spec).startsWith("../")))) {
         continue;
       }
-      const text = readFileSync(abs, "utf8");
-      const dir = posix.dirname(rp);
-      const targets = new Set<string>();
-      const matches = text.matchAll(DIRECT_IMPORT_RE);
-      for (const m of matches) {
-        {
-          const spec = m[1] ?? "";
-          if (!(((spec).startsWith("./") || (spec).startsWith("../")))) {
-            continue;
-          }
-          const base = posix.normalize(posix.join(dir, spec));
-          const cands = [base, `${base}.ts`, `${base}.tsx`, `${base}/index.ts`];
-          for (const c of cands) {
-            if (knownSet.has(c) && (c !== rp)) {
-              targets.add(c);
-              break;
-            }
-          }
+      const base = posix.normalize(posix.join(dir, spec));
+      const cands = [base, `${base}.ts`, `${base}.tsx`, `${base}/index.ts`];
+      for (const c of cands) {
+        if (knownSet.has(c) && (c !== rp)) {
+          targets.add(c);
+          break;
         }
       }
-      if (targets.size > 0) {
-        const sorted = ([...(targets)]).sort();
-        importsOf[rp] = sorted;
-        edgeCount += sorted.length;
-      }
+    }
+    if (targets.size > 0) {
+      const sorted = ([...(targets)]).sort();
+      importsOf[rp] = sorted;
+      edgeCount += sorted.length;
     }
   }
   return { edgeCount, importsOf };
@@ -141,21 +137,17 @@ export const buildAdviceSnapshot = (repoRoot: string = REPOSITORY, maxCommits: n
   const restatements = [] as AdviceRestatementEntry[];
   const items = [] as AdviceFastItem[];
   for (const r of restatementReport.allRestatements) {
-    {
-      if (!(isVerifiedAdviceClass(r.adviceClass))) {
-        continue;
-      }
-      const msg = formatRestatementMessage(r);
-      restatements.push({ "adviceClass": r.adviceClass, "bits": r.bits, "canonicalHome": r.canonicalHome, "family": r.family, "files": r.files, "members": r.members, "message": msg });
-      items.push({ "adviceClass": r.adviceClass, "family": r.family, "files": r.files, "message": msg });
+    if (!(isVerifiedAdviceClass(r.adviceClass))) {
+      continue;
     }
+    const msg = formatRestatementMessage(r);
+    restatements.push({ "adviceClass": r.adviceClass, "bits": r.bits, "canonicalHome": r.canonicalHome, "family": r.family, "files": r.files, "members": r.members, "message": msg });
+    items.push({ "adviceClass": r.adviceClass, "family": r.family, "files": r.files, "message": msg });
   }
   for (const a of arrows) {
-    {
-      const label = migrationArrowLabel(a);
-      const family = `migration:${a.from}->${a.to}`;
-      items.push({ "adviceClass": "migration-arrow", family, "message": `Mirrors [migration-arrow]: ${label}; prefer importing ${a.to} instead of retired ${a.from}.`, "retiredImport": a.from, "scope": a.scope });
-    }
+    const label = migrationArrowLabel(a);
+    const family = `migration:${a.from}->${a.to}`;
+    items.push({ "adviceClass": "migration-arrow", family, "message": `Mirrors [migration-arrow]: ${label}; prefer importing ${a.to} instead of retired ${a.from}.`, "retiredImport": a.from, "scope": a.scope });
   }
   return { arrows, "generatedAt": (new Date()).toISOString(), head, "importsOf": graph.importsOf, items, restatements, "stats": { "arrowCount": arrows.length, "directImportEdgeCount": graph.edgeCount, "directImportNodeCount": (Object.keys(graph.importsOf)).length, "exactRuleCount": restatementReport.exactRules.length, "excludedDerivedFiles": restatementReport.excludedDerivedFiles, "excludedTestFiles": restatementReport.excludedTestFiles, "handListCount": restatementReport.handLists.length, "jsonParserCount": restatementReport.jsonParsers.length, "scannedFiles": restatementReport.scannedFiles, "structuredScalarCount": restatementReport.structuredScalars.length }, "version": MIRRORS_ADVICE_VERSION };
 };

@@ -24,12 +24,10 @@ export const probeGlobBaseDir = (pattern: string): string => {
   }
   const base = [] as string[];
   for (const part of cleaned.split("/")) {
-    {
-      if (HAS_GLOB.test(part)) {
-        break;
-      }
-      base.push(part);
+    if (HAS_GLOB.test(part)) {
+      break;
     }
+    base.push(part);
   }
   return base.length === 0 ? "." : base.join("/");
 };

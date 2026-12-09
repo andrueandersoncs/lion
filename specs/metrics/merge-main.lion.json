@@ -4467,6 +4467,10 @@
           ],
           [
             "quote",
+            "packages/metrics/src/extract-ts-stmts.ts"
+          ],
+          [
+            "quote",
             "packages/metrics/src/extract-ts.ts"
           ],
           [

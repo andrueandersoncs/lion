@@ -66,10 +66,8 @@ export const packageReadme = (readme: string): string => {
   for (const line of linesOf(readme)) {
     const title = sectionOf(line);
     if (title !== undefined) {
-      {
-        keeping = LANGUAGE.includes(title);
-        left.push(...((keeping ? [] : [title])));
-      }
+      keeping = LANGUAGE.includes(title);
+      left.push(...((keeping ? [] : [title])));
     }
     kept.push(...((keeping ? [line] : [])));
   }

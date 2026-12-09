@@ -24,12 +24,10 @@ export const auditWalRelationArityEvolution = (repoRoot: string): WalRelationAri
   const mcpRel = "packages/metrics/src/mcp-repo.ts";
   const mcpPath = join(repoRoot, mcpRel);
   if (existsSync(mcpPath)) {
-    {
-      const mcpText = readFileSync(mcpPath, "utf8");
-      for (const tok of REQUIRED_MCP_REPO_ARITY_GUARD_TOKENS) {
-        if (!(mcpText.includes(tok))) {
-          issues.push({ "detail": `mcp-repo must guard shared SQLite WAL sessions against relation arity evolution (missing: ${tok})`, "subject": mcpRel });
-        }
+    const mcpText = readFileSync(mcpPath, "utf8");
+    for (const tok of REQUIRED_MCP_REPO_ARITY_GUARD_TOKENS) {
+      if (!(mcpText.includes(tok))) {
+        issues.push({ "detail": `mcp-repo must guard shared SQLite WAL sessions against relation arity evolution (missing: ${tok})`, "subject": mcpRel });
       }
     }
   }

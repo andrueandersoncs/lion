@@ -101,9 +101,7 @@ const literalText = (node: Node): string | undefined => {
 const collect = (node: Node, found: Set<string>): void => {
   const text = literalText(node);
   if ((text !== undefined) && isMessage(text)) {
-    {
-      found.add(text);
-    }
+    found.add(text);
   }
   forEachChild(node, ((child) => collect(child, found)));
 };
@@ -143,15 +141,13 @@ const lineContainsPhrase = (lowerLine: string, lowerPhrase: string): boolean => 
   }
   let pos = lowerLine.indexOf(lowerPhrase);
   while (pos >= 0) {
-    {
-      const beforeOk = (pos === 0) || !(isAsciiAlphaNumCode(lowerLine.charCodeAt((pos - 1))));
-      const endPos = pos + lowerPhrase.length;
-      const afterOk = (endPos === lowerLine.length) || !(isAsciiAlphaNumCode(lowerLine.charCodeAt(endPos)));
-      if (beforeOk && afterOk) {
-        return true;
-      }
-      pos = lowerLine.indexOf(lowerPhrase, (pos + 1));
+    const beforeOk = (pos === 0) || !(isAsciiAlphaNumCode(lowerLine.charCodeAt((pos - 1))));
+    const endPos = pos + lowerPhrase.length;
+    const afterOk = (endPos === lowerLine.length) || !(isAsciiAlphaNumCode(lowerLine.charCodeAt(endPos)));
+    if (beforeOk && afterOk) {
+      return true;
     }
+    pos = lowerLine.indexOf(lowerPhrase, (pos + 1));
   }
   return false;
 };
@@ -167,19 +163,15 @@ const identifierMatchesRejected = (ident: string, rejectedKey: string, rejectedS
   }
   const limit = (segs.length - wantLen) + 1;
   for (let i = 0; i < limit; i += 1) {
-    {
-      let matched = true;
-      for (let j = 0; j < wantLen; j += 1) {
-        if (segs[(i + j)] !== rejectedSegments[j]) {
-          {
-            matched = false;
-            break;
-          }
-        }
+    let matched = true;
+    for (let j = 0; j < wantLen; j += 1) {
+      if (segs[(i + j)] !== rejectedSegments[j]) {
+        matched = false;
+        break;
       }
-      if (matched) {
-        return true;
-      }
+    }
+    if (matched) {
+      return true;
     }
   }
   return false;
@@ -190,14 +182,12 @@ export const mergeProjectLexicon = (lexicon: ProjectLexicon): MergedLexiconResul
   const mergedTerms = [] as LexiconTerm[];
   const projectKeys = new Set<string>();
   for (const term of lexicon.terms) {
-    {
-      const key = normalizeLexiconKey(term.name);
-      if (key.length === 0) {
-        continue;
-      }
-      projectKeys.add(key);
-      mergedTerms.push({ "definition": term.definition, "lastNamedAt": (term.lastNamedAt ?? 0), "name": term.name, "protected": (term.protected === true), "rejected": term.rejected, "source": "project" });
+    const key = normalizeLexiconKey(term.name);
+    if (key.length === 0) {
+      continue;
     }
+    projectKeys.add(key);
+    mergedTerms.push({ "definition": term.definition, "lastNamedAt": (term.lastNamedAt ?? 0), "name": term.name, "protected": (term.protected === true), "rejected": term.rejected, "source": "project" });
   }
   const silencedSet = new Set<string>();
   for (const name of lexicon.silencedToolDefaults ?? []) {
@@ -207,38 +197,28 @@ export const mergeProjectLexicon = (lexicon: ProjectLexicon): MergedLexiconResul
   const includeToolDefaults = lexicon.includeToolDefaults === true;
   const silencedToolDefaults = [] as string[];
   for (const toolTerm of lexicon.toolDefaults ?? []) {
-    {
-      const key = normalizeLexiconKey(toolTerm.name);
-      if (key.length === 0) {
-        continue;
-      }
-      if (shouldSilenceToolDefault(projectKeys.has(key), silencedSet.has(key), hasProjectTerms, includeToolDefaults)) {
-        {
-          silencedToolDefaults.push(toolTerm.name);
-          continue;
-        }
-      }
-      mergedTerms.push({ "definition": toolTerm.definition, "lastNamedAt": (toolTerm.lastNamedAt ?? 0), "name": toolTerm.name, "protected": (toolTerm.protected === true), "rejected": toolTerm.rejected, "source": "tool" });
+    const key = normalizeLexiconKey(toolTerm.name);
+    if (key.length === 0) {
+      continue;
     }
+    if (shouldSilenceToolDefault(projectKeys.has(key), silencedSet.has(key), hasProjectTerms, includeToolDefaults)) {
+      silencedToolDefaults.push(toolTerm.name);
+      continue;
+    }
+    mergedTerms.push({ "definition": toolTerm.definition, "lastNamedAt": (toolTerm.lastNamedAt ?? 0), "name": toolTerm.name, "protected": (toolTerm.protected === true), "rejected": toolTerm.rejected, "source": "tool" });
   }
   const activeLifts = new Map<string, string>();
   const ignoredUncitedLifts = [] as string[];
   for (const lift of lexicon.liftedRejections ?? []) {
-    {
-      const key = normalizeLexiconKey(lift.rejected);
-      if (key.length === 0) {
-        continue;
-      }
-      const citation = ((lift.decision ?? "")).trim();
-      if (canLiftLexiconRejection((citation.length > 0))) {
-        {
-          activeLifts.set(key, citation);
-        }
-      } else {
-        {
-          ignoredUncitedLifts.push(lift.rejected);
-        }
-      }
+    const key = normalizeLexiconKey(lift.rejected);
+    if (key.length === 0) {
+      continue;
+    }
+    const citation = ((lift.decision ?? "")).trim();
+    if (canLiftLexiconRejection((citation.length > 0))) {
+      activeLifts.set(key, citation);
+    } else {
+      ignoredUncitedLifts.push(lift.rejected);
     }
   }
   mergedTerms.sort(((a, b) => compareLexiconPriority((a.protected === true), (a.lastNamedAt ?? 0), (b.protected === true), (b.lastNamedAt ?? 0)) || a.name.localeCompare(b.name)));
@@ -254,14 +234,12 @@ export const checkRejectedNames = (lexicon: ProjectLexicon, sources: readonly So
   const seenRule = new Set<string>();
   for (const term of merged.terms) {
     for (const rej of term.rejected ?? []) {
-      {
-        const key = normalizeLexiconKey(rej);
-        if ((key.length === 0) || merged.activeLifts.has(key) || seenRule.has(key)) {
-          continue;
-        }
-        seenRule.add(key);
-        rules.push({ key, "preferred": term.name, "raw": rej, "segments": splitIdentifierSegments(rej) });
+      const key = normalizeLexiconKey(rej);
+      if ((key.length === 0) || merged.activeLifts.has(key) || seenRule.has(key)) {
+        continue;
       }
+      seenRule.add(key);
+      rules.push({ key, "preferred": term.name, "raw": rej, "segments": splitIdentifierSegments(rej) });
     }
   }
   const hits = [] as RejectedNameHit[];
@@ -269,78 +247,60 @@ export const checkRejectedNames = (lexicon: ProjectLexicon, sources: readonly So
   const pushHit = (hit: RejectedNameHit) => {
   const sig = `${hit.path}:${hit.line}:${hit.kind}:${normalizeLexiconKey(hit.term)}`;
   if (!(dedup.has(sig))) {
-    {
-      dedup.add(sig);
-      hits.push(hit);
-    }
+    dedup.add(sig);
+    hits.push(hit);
   }
 };
   for (const source of sources) {
-    {
-      const lines = source.text.split(/\r?\n/);
-      if (isCodeSourcePath(source.path)) {
-        {
-          const sf = createSourceFile(source.path, source.text, ScriptTarget.Latest, true);
-          const visit = (node: Node) => {
+    const lines = source.text.split(/\r?\n/);
+    if (isCodeSourcePath(source.path)) {
+      const sf = createSourceFile(source.path, source.text, ScriptTarget.Latest, true);
+      const visit = (node: Node) => {
   if (isIdentifier(node)) {
-    {
-      const ident = node.text;
-      const lineNum = (sf.getLineAndCharacterOfPosition(node.getStart(sf))).line + 1;
-      const excerpt = ((lines[(lineNum - 1)] ?? "")).trim();
-      for (const rule of rules) {
-        if (identifierMatchesRejected(ident, rule.key, rule.segments)) {
-          pushHit({ excerpt, "kind": "identifier", "line": lineNum, "path": source.path, "preferred": rule.preferred, "term": rule.raw });
-        }
+    const ident = node.text;
+    const lineNum = (sf.getLineAndCharacterOfPosition(node.getStart(sf))).line + 1;
+    const excerpt = ((lines[(lineNum - 1)] ?? "")).trim();
+    for (const rule of rules) {
+      if (identifierMatchesRejected(ident, rule.key, rule.segments)) {
+        pushHit({ excerpt, "kind": "identifier", "line": lineNum, "path": source.path, "preferred": rule.preferred, "term": rule.raw });
       }
     }
   }
   if (isStringLiteral(node) || isNoSubstitutionTemplateLiteral(node)) {
-    {
-      const lowerLit = node.text.toLowerCase();
-      const lineNum = (sf.getLineAndCharacterOfPosition(node.getStart(sf))).line + 1;
-      const excerpt = ((lines[(lineNum - 1)] ?? "")).trim();
-      for (const rule of rules) {
-        if (lineContainsPhrase(lowerLit, rule.key)) {
-          pushHit({ excerpt, "kind": "prose", "line": lineNum, "path": source.path, "preferred": rule.preferred, "term": rule.raw });
-        }
+    const lowerLit = node.text.toLowerCase();
+    const lineNum = (sf.getLineAndCharacterOfPosition(node.getStart(sf))).line + 1;
+    const excerpt = ((lines[(lineNum - 1)] ?? "")).trim();
+    for (const rule of rules) {
+      if (lineContainsPhrase(lowerLit, rule.key)) {
+        pushHit({ excerpt, "kind": "prose", "line": lineNum, "path": source.path, "preferred": rule.preferred, "term": rule.raw });
       }
     }
   }
   forEachChild(node, visit);
 };
-          visit(sf);
-          for (let idx = 0; idx < lines.length; idx += 1) {
-            {
-              const rawLine = lines[idx] ?? "";
-              const trimmed = rawLine.trim();
-              if (trimmed.startsWith("//") || trimmed.startsWith("/*") || trimmed.startsWith("*")) {
-                {
-                  const lowerLine = trimmed.toLowerCase();
-                  for (const rule of rules) {
-                    if (lineContainsPhrase(lowerLine, rule.key)) {
-                      pushHit({ "excerpt": trimmed, "kind": "prose", "line": (idx + 1), "path": source.path, "preferred": rule.preferred, "term": rule.raw });
-                    }
-                  }
-                }
-              }
+      visit(sf);
+      for (let idx = 0; idx < lines.length; idx += 1) {
+        const rawLine = lines[idx] ?? "";
+        const trimmed = rawLine.trim();
+        if (trimmed.startsWith("//") || trimmed.startsWith("/*") || trimmed.startsWith("*")) {
+          const lowerLine = trimmed.toLowerCase();
+          for (const rule of rules) {
+            if (lineContainsPhrase(lowerLine, rule.key)) {
+              pushHit({ "excerpt": trimmed, "kind": "prose", "line": (idx + 1), "path": source.path, "preferred": rule.preferred, "term": rule.raw });
             }
           }
         }
-      } else {
-        {
-          for (let idx = 0; idx < lines.length; idx += 1) {
-            {
-              const trimmed = ((lines[idx] ?? "")).trim();
-              if (trimmed.length === 0) {
-                continue;
-              }
-              const lowerLine = trimmed.toLowerCase();
-              for (const rule of rules) {
-                if (lineContainsPhrase(lowerLine, rule.key)) {
-                  pushHit({ "excerpt": trimmed, "kind": "prose", "line": (idx + 1), "path": source.path, "preferred": rule.preferred, "term": rule.raw });
-                }
-              }
-            }
+      }
+    } else {
+      for (let idx = 0; idx < lines.length; idx += 1) {
+        const trimmed = ((lines[idx] ?? "")).trim();
+        if (trimmed.length === 0) {
+          continue;
+        }
+        const lowerLine = trimmed.toLowerCase();
+        for (const rule of rules) {
+          if (lineContainsPhrase(lowerLine, rule.key)) {
+            pushHit({ "excerpt": trimmed, "kind": "prose", "line": (idx + 1), "path": source.path, "preferred": rule.preferred, "term": rule.raw });
           }
         }
       }
@@ -371,16 +331,14 @@ export const renderCompactWithin = (lexicon: ProjectLexicon, maxTokens: number =
   const buildText = () => {
   const lines = [] as string[];
   for (let i = 0; i < terms.length; i += 1) {
-    {
-      const t = terms[i];
-      const tr = tiers[i];
-      if ((t === undefined) || (tr === undefined)) {
-        continue;
-      }
-      const line = formatLexiconEntry(t, tr);
-      if (line.length > 0) {
-        lines.push(line);
-      }
+    const t = terms[i];
+    const tr = tiers[i];
+    if ((t === undefined) || (tr === undefined)) {
+      continue;
+    }
+    const line = formatLexiconEntry(t, tr);
+    if (line.length > 0) {
+      lines.push(line);
     }
   }
   return lines.join("\n");
@@ -388,70 +346,56 @@ export const renderCompactWithin = (lexicon: ProjectLexicon, maxTokens: number =
   let text = buildText();
   let tokens = estimateLexiconTokens(text.length);
   while (!(fitsLexiconBudget(tokens, budget))) {
-    {
-      let degraded = false;
-      const passes = [{ "prot": false, "want": "full" }, { "prot": false, "want": "name" }, { "prot": true, "want": "full" }, { "prot": true, "want": "name" }] as readonly { readonly prot: boolean; readonly want: LexiconRenderTier }[];
-      for (const pass of passes) {
-        {
-          if (degraded) {
-            break;
-          }
-          let idx = terms.length - 1;
-          while (idx >= 0) {
-            {
-              const term = terms[idx];
-              const curTier = tiers[idx];
-              if ((term === undefined) || (curTier === undefined)) {
-                {
-                  idx -= 1;
-                  continue;
-                }
-              }
-              const isProt = term.protected === true;
-              if ((isProt === pass.prot) && (curTier === pass.want)) {
-                {
-                  tiers[idx] = nextDegradedLexiconTier(curTier);
-                  degraded = true;
-                  break;
-                }
-              }
-              idx -= 1;
-            }
-          }
-        }
-      }
-      if (!(degraded)) {
+    let degraded = false;
+    const passes = [{ "prot": false, "want": "full" }, { "prot": false, "want": "name" }, { "prot": true, "want": "full" }, { "prot": true, "want": "name" }] as readonly { readonly prot: boolean; readonly want: LexiconRenderTier }[];
+    for (const pass of passes) {
+      if (degraded) {
         break;
       }
-      text = buildText();
-      tokens = estimateLexiconTokens(text.length);
+      let idx = terms.length - 1;
+      while (idx >= 0) {
+        const term = terms[idx];
+        const curTier = tiers[idx];
+        if ((term === undefined) || (curTier === undefined)) {
+          idx -= 1;
+          continue;
+        }
+        const isProt = term.protected === true;
+        if ((isProt === pass.prot) && (curTier === pass.want)) {
+          tiers[idx] = nextDegradedLexiconTier(curTier);
+          degraded = true;
+          break;
+        }
+        idx -= 1;
+      }
     }
+    if (!(degraded)) {
+      break;
+    }
+    text = buildText();
+    tokens = estimateLexiconTokens(text.length);
   }
   if (!(fitsLexiconBudget(tokens, budget))) {
-    {
-      const maxChars = budget * LEXICON_CHARS_PER_TOKEN;
-      text = text.slice(0, maxChars);
-      tokens = estimateLexiconTokens(text.length);
-    }
+    const maxChars = budget * LEXICON_CHARS_PER_TOKEN;
+    text = text.slice(0, maxChars);
+    tokens = estimateLexiconTokens(text.length);
   }
   const fullNames = [] as string[];
   const nameOnlyNames = [] as string[];
   const droppedNames = [] as string[];
   for (let i = 0; i < terms.length; i += 1) {
-    {
-      const term = terms[i];
-      const tier = tiers[i];
-      if ((term === undefined) || (tier === undefined)) {
-        continue;
-      }
-      const termName = term.name;
-      if (tier === "full") {
-        fullNames.push(termName);
-      } else if (tier === "name") {
-        nameOnlyNames.push(termName);
-      } else {
-        droppedNames.push(termName);
-      }
+    const term = terms[i];
+    const tier = tiers[i];
+    if ((term === undefined) || (tier === undefined)) {
+      continue;
+    }
+    const termName = term.name;
+    if (tier === "full") {
+      fullNames.push(termName);
+    } else if (tier === "name") {
+      nameOnlyNames.push(termName);
+    } else {
+      droppedNames.push(termName);
     }
   }
   return { droppedNames, fullNames, "maxTokens": budget, nameOnlyNames, "silencedToolCount": merged.silencedToolDefaults.length, text, tokens };
@@ -464,11 +408,9 @@ export const loadProjectLexicon = (repoRoot: string): ProjectLexicon => {
     return { "terms": [] };
   }
   try {
-    {
-      const parsed = JSON.parse(readFileSync(lexPath, "utf8")) as Partial<ProjectLexicon>;
-      const terms = Array.isArray(parsed.terms) ? parsed.terms : [];
-      return { "includeToolDefaults": parsed.includeToolDefaults, "liftedRejections": parsed.liftedRejections, "silencedToolDefaults": parsed.silencedToolDefaults, terms, "toolDefaults": parsed.toolDefaults };
-    }
+    const parsed = JSON.parse(readFileSync(lexPath, "utf8")) as Partial<ProjectLexicon>;
+    const terms = Array.isArray(parsed.terms) ? parsed.terms : [];
+    return { "includeToolDefaults": parsed.includeToolDefaults, "liftedRejections": parsed.liftedRejections, "silencedToolDefaults": parsed.silencedToolDefaults, terms, "toolDefaults": parsed.toolDefaults };
   } catch (err) {
     return { "terms": [] };
   }

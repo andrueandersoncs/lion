@@ -1,6 +1,9 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Schema } from "effect";
-import { SKIP_SPEC_HEADS } from "../spec-grammar-helpers.ts";
+import {
+  findBareUndefinedOrNullStrings as findBareNullishDirect,
+  SKIP_SPEC_HEADS,
+} from "../spec-grammar-helpers.ts";
 import { findBareUndefinedOrNullStrings } from "../spec-grammar-rules.ts";
 import { safeIdentArb } from "./policy-test-helpers.ts";
 
@@ -8,6 +11,10 @@ const OPTIONS = { arbitrary: { runs: 40 } };
 
 const bareNullishArb = Arbitrary.schema(
   Schema.Literals(["undefined", "null"] as const)
+);
+
+const collectionFromHeadArb = Arbitrary.schema(
+  Schema.Literals(["map/from", "set/from"] as const)
 );
 
 const exprTypeSlotHeadArb = Arbitrary.schema(
@@ -116,6 +123,131 @@ describe("findBareUndefinedOrNullStrings trailing type/Constructor slot skipping
           where
         )
       ).toEqual([expectedOtherDiag]);
+    },
+    OPTIONS
+  );
+
+  it.prop(
+    "handles nested map/from and set/from compositions, multi-diagnostic node[1], explicit safe nullish values, union type-args, container forms, and direct helper export parity",
+    {
+      bareNullish: bareNullishArb,
+      innerHead: collectionFromHeadArb,
+      outerHead: collectionFromHeadArb,
+      varSlug: safeIdentArb,
+      whereSlug: safeIdentArb,
+    },
+    ({ bareNullish, innerHead, outerHead, varSlug, whereSlug }) => {
+      const otherNullish = bareNullish === "undefined" ? "null" : "undefined";
+      const valName = `v_${varSlug}`;
+      const where = `probe_${whereSlug}`;
+      const expectedDiag = `${where}: bare string "${bareNullish}" compiles as a string literal (use ["${bareNullish}"] or ["quote", "${bareNullish}"])`;
+      const expectedOtherDiag = `${where}: bare string "${otherNullish}" compiles as a string literal (use ["${otherNullish}"] or ["quote", "${otherNullish}"])`;
+      const unionTypeArg =
+        outerHead === "map/from"
+          ? `string, number | ${bareNullish}`
+          : `string | ${bareNullish}`;
+
+      // Direct export from spec-grammar-helpers matches re-export from spec-grammar-rules
+      expect(findBareNullishDirect).toBe(findBareUndefinedOrNullStrings);
+
+      // 1. Nested map/from and set/from skip both outer and inner node[2] type-arg slots while validating inner node[1]
+      expect(
+        findBareNullishDirect(
+          [outerHead, [innerHead, valName, otherNullish], bareNullish],
+          where
+        )
+      ).toEqual([]);
+      expect(
+        findBareNullishDirect(
+          [outerHead, [innerHead, bareNullish, otherNullish], unionTypeArg],
+          where
+        )
+      ).toEqual([expectedDiag]);
+
+      // 2. Explicit safe nullish values and quoted nullish strings inside node[1] are accepted alongside bare/union node[2] type args
+      expect(
+        findBareNullishDirect(
+          [
+            outerHead,
+            ["array/make", [bareNullish], ["quote", otherNullish]],
+            bareNullish,
+          ],
+          where
+        )
+      ).toEqual([]);
+      expect(
+        findBareNullishDirect(
+          [
+            outerHead,
+            ["array/make", ["array/make", valName, [otherNullish]]],
+            unionTypeArg,
+          ],
+          where
+        )
+      ).toEqual([]);
+
+      // 3. Multiple bare nullish strings inside node[1] are all reported in order while node[2] is skipped
+      expect(
+        findBareNullishDirect(
+          [outerHead, ["array/make", bareNullish, otherNullish], bareNullish],
+          where
+        )
+      ).toEqual([expectedDiag, expectedOtherDiag]);
+
+      // 4. Clean and invalid forms inside cond, set-prop!, define-destr, new, ts/call-t, and for-of containers
+      expect(
+        findBareNullishDirect(
+          [
+            "begin",
+            [
+              "cond",
+              [
+                [outerHead, valName, bareNullish],
+                [innerHead, valName, otherNullish],
+              ],
+              ["else", [outerHead, valName, unionTypeArg]],
+            ],
+            [
+              "set-prop!",
+              valName,
+              bareNullish,
+              [outerHead, valName, bareNullish],
+            ],
+            [
+              "define-destr",
+              `{ ${valName}_a }`,
+              [`${valName}_a`],
+              [outerHead, valName, bareNullish],
+              otherNullish,
+            ],
+            ["new", bareNullish, [outerHead, valName, bareNullish]],
+            [
+              "ts/call-t",
+              valName,
+              bareNullish,
+              [outerHead, valName, otherNullish],
+            ],
+            [
+              "for-of",
+              `${valName}_item`,
+              [outerHead, valName, bareNullish],
+              ["return", [innerHead, `${valName}_item`, otherNullish]],
+            ],
+          ],
+          where
+        )
+      ).toEqual([]);
+      expect(
+        findBareNullishDirect(
+          [
+            "set-prop!",
+            valName,
+            otherNullish,
+            [outerHead, bareNullish, otherNullish],
+          ],
+          where
+        )
+      ).toEqual([expectedDiag]);
     },
     OPTIONS
   );

@@ -91,6 +91,7 @@
         {
           "description": "Report cited facts added since a revision (facts_since_written), detect invalidated/retracted/superseded citations, and compute whether cooldown-bypassing refresh is required.",
           "inputSchema": {
+            "additionalProperties": false,
             "properties": {
               "branch": { "type": "string" },
               "citedFactIds": {

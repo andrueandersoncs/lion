@@ -1,0 +1,32 @@
+Lion live host audit for research-lead (System O overloading) — HEAD b3417cc8 (@lionlang/core@0.27.0), 2026-12-08
+
+== Lion Dispatch, Schema & Overloading Surface Audit
+workspace_packages_total: 11
+workspace_packages: agent, cli, core, examples, history, metrics, repl, rex, site-runtime, typesafe-ai, ui
+core_special_forms_total: 29
+core_overload_special_forms: 0
+stdlib_namespaces_total: 16
+stdlib_split_add_concat_ops: 4 (number/add, quantity/add, string/concat, array/concat)
+stdlib_modules_exporting_toString: 1 (number.ts)
+match_closed_pattern_list_only: true
+open_world_dispatch_in_core_stdlib: false
+reusable_dictionary_bundle_in_core_stdlib: false
+static_overload_disjointness_lint_in_checks: false
+ast_site_dictionary_specialization_in_elision_kernel: false
+custom_aci_relation_merge_in_core: true
+specs_lion_json_total: 723
+specs_files_with_closed_match: 8
+specs_closed_match_occurrences: 14
+specs_cond_occurrences: 6585
+specs_schema_open_occurrences: 5
+
+== Live Lion CLI Verification of Polymorphic Open Records, Inductive Elim, and Scalarset Barrier
+{
+  "cpointDistSq": 25,
+  "cpointSubOpenPoint": true,
+  "natElimTwo": 2,
+  "openPointSubCPoint": false,
+  "pointDistSq": 25,
+  "scalarsetEqSelf": true,
+  "scalarsetOrderBlocked": "Scalarset values support equality (=) only, not ordering."
+}

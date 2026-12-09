@@ -70,10 +70,8 @@ export const buildSafeRexRunArgs = (params: {
 }): readonly string[] => {
   const args = ["run", "-s", params.sessionLabel, "--label", params.label, "--shell=none", "--json"] as string[];
   if (params.cwd) {
-    {
-      args.push("-c");
-      args.push(params.cwd);
-    }
+    args.push("-c");
+    args.push(params.cwd);
   }
   if (params.focus === false) {
     args.push("--focus=false");
@@ -105,10 +103,8 @@ export const createRexShellAdapter = (options: RexShellAdapterOptions = {  }): R
   }
   const newArgs = ["new", sessionLabel] as string[];
   if (options.cwd) {
-    {
-      newArgs.push("-c");
-      newArgs.push(options.cwd);
-    }
+    newArgs.push("-c");
+    newArgs.push(options.cwd);
   }
   newArgs.push("--json");
   await client.runCommand(newArgs);
@@ -121,9 +117,7 @@ export const createRexShellAdapter = (options: RexShellAdapterOptions = {  }): R
   try {
     await client.callApi("block.close", { "block_id": handle.blockId, "session_id": handle.sessionId });
   } catch (err) {
-    {
 
-    }
   }
   activePanes.delete(blockId);
   return true;
@@ -163,9 +157,7 @@ export const createRexShellAdapter = (options: RexShellAdapterOptions = {  }): R
     try {
       output = await client.captureTerminalFormat(sessionId, blockId, "text");
     } catch (err) {
-      {
 
-      }
     }
   }
   const exitCode = parsed && ((typeof parsed.exit_code) === "number") ? (parsed.exit_code as number) : res.exitCode;

@@ -1,0 +1,1520 @@
+[
+ "begin",
+ [
+  "fact",
+  [
+   "source",
+   [
+    "quote",
+    "bb-llm-ui-smells"
+   ],
+   [
+    "quote",
+    "https://gist.github.com/birep/bb865b2799d3f86d55fde62d7911afbb"
+   ],
+   [
+    "quote",
+    "LLM UI Smells & How to Avoid Them (birep/bb865b2799d3f86d55fde62d7911afbb, LLM_UI_SMELLS.md)"
+   ],
+   [
+    "quote",
+    "birep"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261208000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "bb-gist-comments"
+   ],
+   [
+    "quote",
+    "https://gist.github.com/birep/bb865b2799d3f86d55fde62d7911afbb#comments"
+   ],
+   [
+    "quote",
+    "Public Community Discussion on birep/LLM_UI_SMELLS.md (27 GitHub Gist comments)"
+   ],
+   [
+    "quote",
+    "GitHub Gist Community (birep/LLM_UI_SMELLS)"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261207000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "bb-anthropic-frontend-skills"
+   ],
+   [
+    "quote",
+    "https://www.claude.com/blog/improving-frontend-design-through-skills"
+   ],
+   [
+    "quote",
+    "Improving frontend design through Skills (Anthropic Applied AI)"
+   ],
+   [
+    "quote",
+    "Anthropic"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20251112000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "bb-w3c-pause-stop-hide"
+   ],
+   [
+    "quote",
+    "https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html"
+   ],
+   [
+    "quote",
+    "Understanding SC 2.2.2: Pause, Stop, Hide (Level A) — WCAG 2.2"
+   ],
+   [
+    "quote",
+    "W3C WAI"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20241212000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "bb-uswds-principles"
+   ],
+   [
+    "quote",
+    "https://designsystem.digital.gov/design-principles/"
+   ],
+   [
+    "quote",
+    "U.S. Web Design System (USWDS) Design Principles"
+   ],
+   [
+    "quote",
+    "U.S. Web Design System (GSA)"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20260101000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "bb-arxiv-lc-alpacaeval"
+   ],
+   [
+    "quote",
+    "https://arxiv.org/abs/2404.04475"
+   ],
+   [
+    "quote",
+    "Length-Controlled AlpacaEval: A Simple Way to Debias Automatic Evaluators (Dubois, Galambosi, Liang, Hashimoto; COLM 2024)"
+   ],
+   [
+    "quote",
+    "arXiv / Stanford (Dubois et al.)"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20250310000000
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-s1"
+   ],
+   [
+    "quote",
+    "bb-llm-ui-smells"
+   ],
+   [
+    "quote",
+    "Badges are for **exceptional state changes** (e.g., `DISCONNECTED`, `ERROR`, `SYNCING (3 items left)`). If a state is normal and perpetual, do not display a badge. Never animate a badge unless it represents an in-flight background process."
+   ],
+   [
+    "quote",
+    {
+     "covers": "structural CSS and token anti-slop verification for infinite pulse telemetry, gradient text, blur blobs, and generic purple monoculture",
+     "by": "structural CSS and token anti-slop verification rules",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-s1"
+   ],
+   [
+    "quote",
+    "Section 3: Smell 3 (Pulsing Badges & Fake Telemetry)"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-s2"
+   ],
+   [
+    "quote",
+    "bb-llm-ui-smells"
+   ],
+   [
+    "quote",
+    "An unprovoked `#6366f1` / `#8b5cf6` indigo/violet primary button, 135° diagonal gradients, and giant blurry gradient \"aurora\" blobs in the background."
+   ],
+   [
+    "quote",
+    {
+     "defines": "generic purple and aurora UI monoculture"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-s2"
+   ],
+   [
+    "quote",
+    "Section 3: Smell 4 (The Generic Purple / Aurora Monoculture)"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-s3"
+   ],
+   [
+    "quote",
+    "bb-llm-ui-smells"
+   ],
+   [
+    "quote",
+    "Cards featuring a curved notch or colored pill tab sticking out of the top edge (\"fingernails\"), or nesting cards inside cards inside cards inside a `repeat(auto-fit, minmax(280px, 1fr))` grid."
+   ],
+   [
+    "quote",
+    {
+     "covers": "structural Datalog detection of nested card inception and homogeneous card-grid monoculture",
+     "by": "recursive Datalog card-inception and homogeneous-grid rules",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-s3"
+   ],
+   [
+    "quote",
+    "Section 3: Smell 5 (Fingernail Cards & Card Inception)"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-s4"
+   ],
+   [
+    "quote",
+    "bb-llm-ui-smells"
+   ],
+   [
+    "quote",
+    "Remove the eyebrow. If the header alone (`Project Settings`) communicates what the section is, you don't need `// 02 — CONFIGURATION MODULE`."
+   ],
+   [
+    "quote",
+    {
+     "covers": "waivable Datalog copy-hygiene checks for tactical monospace eyebrows, marketing buzzwords, and backend context leakage",
+     "by": "waivable Datalog copy-hygiene, eyebrow, and leakage rules",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-s4"
+   ],
+   [
+    "quote",
+    "Section 3: Smell 1 (Monospace Eyebrows & Tactical Furniture)"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-s5"
+   ],
+   [
+    "quote",
+    "bb-llm-ui-smells"
+   ],
+   [
+    "quote",
+    "Audit every string through the user's eyes. Does the person using this tool care about your build tool or architectural constraints? If not, delete it."
+   ],
+   [
+    "quote",
+    {
+     "defines": "UI context leakage from agent prompt and backend stack"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-s5"
+   ],
+   [
+    "quote",
+    "Section 3: Smell 2 (Context Leakage in Copy & Headers)"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-s6"
+   ],
+   [
+    "quote",
+    "bb-llm-ui-smells"
+   ],
+   [
+    "quote",
+    "Ban emojis in UI controls and headings entirely. If an action or navigation item needs an icon, use a consistent, single-weight icon set (e.g., Lucide, Phosphor, Heroicons) and ensure the icon adds clarity, not just color."
+   ],
+   [
+    "quote",
+    {
+     "covers": "formal Datalog emoji-as-UI-icon blocking, cliché display-font checks, GPU compositor-only motion, and post-lowering VDOM ARIA verification",
+     "by": "existing @lionlang/ui Datalog craft, motion, and VDOM ARIA verification",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-s6"
+   ],
+   [
+    "quote",
+    "Section 3: Smell 6 (Emoji & Icon Over-Decoration)"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-s7"
+   ],
+   [
+    "quote",
+    "bb-llm-ui-smells"
+   ],
+   [
+    "quote",
+    "The counter-trend to slop has itself become a statistical average."
+   ],
+   [
+    "quote",
+    {
+     "covers": "bb-c-second-order-convergence-drift",
+     "by": "progressive-disclosure lion-ui Agent Skill and second-order palette audit",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-s7"
+   ],
+   [
+    "quote",
+    "Section 3: Smell 8 (The Second-Order Tasteful AI Trap)"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-s8"
+   ],
+   [
+    "quote",
+    "bb-llm-ui-smells"
+   ],
+   [
+    "quote",
+    "Before shipping any UI screen or component, run it through this audit:"
+   ],
+   [
+    "quote",
+    {
+     "covers": "progressive-disclosure lion-ui Agent Skill with Filmmaker 7-check audit and second-order palette monoculture guidance",
+     "by": "progressive-disclosure lion-ui Agent Skill and second-order palette audit",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-s8"
+   ],
+   [
+    "quote",
+    "Section 4: The Filmmaker's Rulebook"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-s9"
+   ],
+   [
+    "quote",
+    "bb-llm-ui-smells"
+   ],
+   [
+    "quote",
+    "In UI/UX design, visual flourish and layout exist solely to **orient the user, communicate state, and reduce cognitive friction**."
+   ],
+   [
+    "quote",
+    {
+     "covers": "remediated lionlang.dev landing and UI defaults free of unmotivated pulse-dot, ambient-glow, infinite gradient-text shine, and section-badge eyebrows",
+     "by": "site-runtime and UI stylesheet anti-slop remediation and CI gate",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-s9"
+   ],
+   [
+    "quote",
+    "Section 1: The Core Philosophy"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-s10"
+   ],
+   [
+    "quote",
+    "bb-llm-ui-smells"
+   ],
+   [
+    "quote",
+    "Monospace tags and numbers are only used for genuine terminal output or serial numbers."
+   ],
+   [
+    "quote",
+    {
+     "covers": "bb-c-technical-domain-copy-false-positives",
+     "by": "waivable Datalog copy-hygiene, eyebrow, and leakage rules",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-s10"
+   ],
+   [
+    "quote",
+    "Section 4: The Filmmaker's Rulebook (Eyebrows)"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-s11"
+   ],
+   [
+    "quote",
+    "bb-llm-ui-smells"
+   ],
+   [
+    "quote",
+    "When an LLM is prompted with implementation details, instructions, or goals, it frequently bleeds that internal prompt context into user-facing copy and decorative headers."
+   ],
+   [
+    "quote",
+    {
+     "covers": "bb-c-semantic-context-leakage-undetectable",
+     "by": "waivable Datalog copy-hygiene, eyebrow, and leakage rules",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-s11"
+   ],
+   [
+    "quote",
+    "Section 3: Smell 2 (Context Leakage examples)"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-s12"
+   ],
+   [
+    "quote",
+    "bb-llm-ui-smells"
+   ],
+   [
+    "quote",
+    "Evaluators rating responses quickly tend to reward output that *looks* high-effort, flashy, and complete at a glance."
+   ],
+   [
+    "quote",
+    {
+     "covers": "bb-c-nondeterministic-verbosity-biased-dual-gate",
+     "by": "uncalibrated LLM prose checklist as sole blocking CI UI gate",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-s12"
+   ],
+   [
+    "quote",
+    "Section 2: Why LLMs Emit Slop (RLHF Flamboyance Trap)"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-s13"
+   ],
+   [
+    "quote",
+    "bb-llm-ui-smells"
+   ],
+   [
+    "quote",
+    "Separate content with spacing, divider rules, or subtle typographic hierarchy. Establish priority: make the primary workspace large and asymmetric; make secondary details compact."
+   ],
+   [
+    "quote",
+    {
+     "covers": "bb-c-visual-rhythm-non-formalizable",
+     "by": "recursive Datalog card-inception and homogeneous-grid rules",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-s13"
+   ],
+   [
+    "quote",
+    "Section 3: Smell 5 (The Fix)"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-s14"
+   ],
+   [
+    "quote",
+    "bb-gist-comments"
+   ],
+   [
+    "quote",
+    "There's an unspoken guideline in the monotony of LLMs that accidentally establishes a baseline UX in the repeated \"slop\" it produces that begets expectation, pattern, habit, and usability."
+   ],
+   [
+    "quote",
+    {
+     "covers": "bb-c-disables-rule-waiver-and-design-md",
+     "by": "unwaivable global aesthetic blacklist without rule_waiver",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-s14"
+   ],
+   [
+    "quote",
+    "Comment by bennyschmidt (2026-12-06)"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-s15"
+   ],
+   [
+    "quote",
+    "bb-gist-comments"
+   ],
+   [
+    "quote",
+    "When Apple enforces consistency across UX applications, they call it a HIG."
+   ],
+   [
+    "quote",
+    {
+     "disables": "waivable design-system customization via rule_waiver and DESIGN.md",
+     "by": "unwaivable global aesthetic blacklist without rule_waiver",
+     "scope": "always_on"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-s15"
+   ],
+   [
+    "quote",
+    "Comment by bennyschmidt (2026-12-06)"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-s16"
+   ],
+   [
+    "quote",
+    "bb-gist-comments"
+   ],
+   [
+    "quote",
+    "A \"good looking dashboard\" trained from thousands of SaaS dashboards are easy to approximate, but the purpose of a dashboard is to facilitate decision making and management."
+   ],
+   [
+    "quote",
+    {
+     "covers": "bb-c-catalog-grid-false-positive",
+     "by": "recursive Datalog card-inception and homogeneous-grid rules",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-s16"
+   ],
+   [
+    "quote",
+    "Comment by dannyheskett (2026-12-06)"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-s17"
+   ],
+   [
+    "quote",
+    "bb-anthropic-frontend-skills"
+   ],
+   [
+    "quote",
+    "You might notice that when you ask an LLM to build a landing page without guidance, it will almost always conform to Inter fonts, purple gradients on white backgrounds, and minimal animations."
+   ],
+   [
+    "quote",
+    {
+     "covers": "structural CSS and token anti-slop verification for infinite pulse telemetry, gradient text, blur blobs, and generic purple monoculture",
+     "by": "structural CSS and token anti-slop verification rules",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-s17"
+   ],
+   [
+    "quote",
+    "Distributional convergence"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-s18"
+   ],
+   [
+    "quote",
+    "bb-anthropic-frontend-skills"
+   ],
+   [
+    "quote",
+    "Even with explicit instructions to avoid certain patterns, the model can default to other common choices (like Space Grotesk for typography)."
+   ],
+   [
+    "quote",
+    {
+     "covers": "bb-c-second-order-convergence-drift",
+     "by": "progressive-disclosure lion-ui Agent Skill and second-order palette audit",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-s18"
+   ],
+   [
+    "quote",
+    "A general-purpose prompt"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-s19"
+   ],
+   [
+    "quote",
+    "bb-anthropic-frontend-skills"
+   ],
+   [
+    "quote",
+    "This is precisely what Skills were designed for: delivering specialized context on demand without permanent overhead."
+   ],
+   [
+    "quote",
+    {
+     "covers": "progressive-disclosure lion-ui Agent Skill with Filmmaker 7-check audit and second-order palette monoculture guidance",
+     "by": "progressive-disclosure lion-ui Agent Skill and second-order palette audit",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-s19"
+   ],
+   [
+    "quote",
+    "Skills: dynamic context loading"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-s20"
+   ],
+   [
+    "quote",
+    "bb-anthropic-frontend-skills"
+   ],
+   [
+    "quote",
+    "Bringing this all together, we developed a ~400 token prompt – compact enough to load without bloating context (even when loaded as a skill) – that dramatically improves frontend output across typography, color, motion, and backgrounds:"
+   ],
+   [
+    "quote",
+    {
+     "result": "progressive-disclosure lion-ui Agent Skill and second-order palette audit",
+     "measure": "compact frontend skill token footprint",
+     "bound": "about",
+     "count": 400
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-s20"
+   ],
+   [
+    "quote",
+    "A general-purpose prompt (~400 token skill)"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-s21"
+   ],
+   [
+    "quote",
+    "bb-anthropic-frontend-skills"
+   ],
+   [
+    "quote",
+    "While you could add these instructions to your system prompt, this entails that every request carries frontend design context, even when this knowledge isn’t relevant to the task at hand."
+   ],
+   [
+    "quote",
+    {
+     "covers": "bb-c-skill-routing-token-overhead",
+     "by": "progressive-disclosure lion-ui Agent Skill and second-order palette audit",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-s21"
+   ],
+   [
+    "quote",
+    "Optimizing Claude's frontend design capabilities with Skills"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-s22"
+   ],
+   [
+    "quote",
+    "bb-anthropic-frontend-skills"
+   ],
+   [
+    "quote",
+    "To get started, explore our frontend design cookbook or try out our new frontend design plugin in Claude Code ."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "progressive-disclosure lion-ui Agent Skill and second-order palette audit",
+     "in": "Anthropic Claude Code frontend-design plugin"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-s22"
+   ],
+   [
+    "quote",
+    "Skills: dynamic context loading (Claude Code precedent)"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-s23"
+   ],
+   [
+    "quote",
+    "bb-w3c-pause-stop-hide"
+   ],
+   [
+    "quote",
+    "F112: Failure of Success Criterion 2.2.2 due to using blinking content that lasts for more than five seconds without a mechanism to stop it"
+   ],
+   [
+    "quote",
+    {
+     "covers": "structural CSS and token anti-slop verification for infinite pulse telemetry, gradient text, blur blobs, and generic purple monoculture",
+     "by": "structural CSS and token anti-slop verification rules",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-s23"
+   ],
+   [
+    "quote",
+    "Failures — F112 (WCAG 2.2 SC 2.2.2)"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-s24"
+   ],
+   [
+    "quote",
+    "bb-w3c-pause-stop-hide"
+   ],
+   [
+    "quote",
+    "An animation that occurs as part of a preload phase or similar situation can be considered essential if interaction cannot occur during that phase for all users and if not indicating progress could confuse users or cause them to think that content was frozen or broken."
+   ],
+   [
+    "quote",
+    {
+     "covers": "bb-c-legitimate-in-flight-spinner",
+     "by": "structural CSS and token anti-slop verification rules",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-s24"
+   ],
+   [
+    "quote",
+    "Success Criterion 2.2.2 Note 4 (Essential preload exception)"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-s25"
+   ],
+   [
+    "quote",
+    "bb-w3c-pause-stop-hide"
+   ],
+   [
+    "quote",
+    "Some people with cognitive disabilities and attention deficits are distracted by continuous movement."
+   ],
+   [
+    "quote",
+    {
+     "covers": "remediated lionlang.dev landing and UI defaults free of unmotivated pulse-dot, ambient-glow, infinite gradient-text shine, and section-badge eyebrows",
+     "by": "site-runtime and UI stylesheet anti-slop remediation and CI gate",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-s25"
+   ],
+   [
+    "quote",
+    "In Brief — Why it's important"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-s26"
+   ],
+   [
+    "quote",
+    "bb-uswds-principles"
+   ],
+   [
+    "quote",
+    "Is your content written in clear, easy-to-follow plain language?"
+   ],
+   [
+    "quote",
+    {
+     "covers": "waivable Datalog copy-hygiene checks for tactical monospace eyebrows, marketing buzzwords, and backend context leakage",
+     "by": "waivable Datalog copy-hygiene, eyebrow, and leakage rules",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-s26"
+   ],
+   [
+    "quote",
+    "Earn trust — Key considerations"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-s27"
+   ],
+   [
+    "quote",
+    "bb-uswds-principles"
+   ],
+   [
+    "quote",
+    "Real user needs should inform product decisions."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "waivable Datalog copy-hygiene, eyebrow, and leakage rules",
+     "in": "U.S. Web Design System (USWDS) Design Principles"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-s27"
+   ],
+   [
+    "quote",
+    "Start with real user needs"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-s28"
+   ],
+   [
+    "quote",
+    "bb-uswds-principles"
+   ],
+   [
+    "quote",
+    "Review your content at least twice a year to assure information is correct and non-redundant."
+   ],
+   [
+    "quote",
+    {
+     "covers": "bb-c-brand-identity-regression-risk",
+     "by": "site-runtime and UI stylesheet anti-slop remediation and CI gate",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-s28"
+   ],
+   [
+    "quote",
+    "Earn trust — Practical actions"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-s29"
+   ],
+   [
+    "quote",
+    "bb-arxiv-lc-alpacaeval"
+   ],
+   [
+    "quote",
+    "Even simple, known confounders such as preference for longer outputs remain in existing automated evaluation metrics."
+   ],
+   [
+    "quote",
+    {
+     "covers": "bb-c-nondeterministic-verbosity-biased-dual-gate",
+     "by": "uncalibrated LLM prose checklist as sole blocking CI UI gate",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-s29"
+   ],
+   [
+    "quote",
+    "Abstract — Verbosity confounder in auto-evaluators"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-s30"
+   ],
+   [
+    "quote",
+    "bb-arxiv-lc-alpacaeval"
+   ],
+   [
+    "quote",
+    "Length-controlling not only improves the robustness of the metric to manipulations in model verbosity, but we also find that it increases the Spearman correlation with LMSYS Chatbot Arena from 0.94 to 0.98."
+   ],
+   [
+    "quote",
+    {
+     "duplicates": "deterministic Datalog and SMT UI verification with nondeterministic verbosity-biased prose grading",
+     "by": "uncalibrated LLM prose checklist as sole blocking CI UI gate"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-s30"
+   ],
+   [
+    "quote",
+    "Abstract — Spearman correlation gain after length debiasing"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-s31"
+   ],
+   [
+    "quote",
+    "bb-arxiv-lc-alpacaeval"
+   ],
+   [
+    "quote",
+    "Length-controlling not only improves the robustness of the metric to manipulations in model verbosity, but we also find that it increases the Spearman correlation with LMSYS Chatbot Arena from 0.94 to 0.98."
+   ],
+   [
+    "quote",
+    {
+     "result": "uncalibrated LLM prose checklist as sole blocking CI UI gate",
+     "measure": "LMSYS Chatbot Arena Spearman correlation after length-bias control",
+     "bound": "exact",
+     "times": 0.98
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-s31"
+   ],
+   [
+    "quote",
+    "Abstract — Spearman correlation after debiasing (0.98)"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-s32"
+   ],
+   [
+    "quote",
+    "bb-llm-ui-smells"
+   ],
+   [
+    "quote",
+    "Match the design language to the actual medium and problem domain. An enterprise inventory tracker shouldn't look like a 19th-century apothecary catalogue."
+   ],
+   [
+    "quote",
+    {
+     "covers": "unwaivable global blacklist banning warm paper palettes, editorial serifs, eyebrows, and card grids without rule_waiver override",
+     "by": "unwaivable global aesthetic blacklist without rule_waiver",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-s32"
+   ],
+   [
+    "quote",
+    "Section 3: Smell 8 (The Second-Order Tasteful AI Trap)"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-s33"
+   ],
+   [
+    "quote",
+    "bb-gist-comments"
+   ],
+   [
+    "quote",
+    "I shared this URL with Astra and asked it to read through it before generating the UI, and the resulting UI was noticeably less sloppy."
+   ],
+   [
+    "quote",
+    {
+     "covers": "blocking CI UI verification gate driven solely by uncalibrated LLM prose checklist prompts without deterministic Datalog rules",
+     "by": "uncalibrated LLM prose checklist as sole blocking CI UI gate",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-s33"
+   ],
+   [
+    "quote",
+    "Comment by dzharii (2026-12-06)"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-s34"
+   ],
+   [
+    "quote",
+    "bb-uswds-principles"
+   ],
+   [
+    "quote",
+    "Ensure designs are accessible, pages are laid out in a logical order, and content meets color-contrast requirements."
+   ],
+   [
+    "quote",
+    {
+     "covers": "structural Datalog detection of nested card inception and homogeneous card-grid monoculture",
+     "by": "recursive Datalog card-inception and homogeneous-grid rules",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-s34"
+   ],
+   [
+    "quote",
+    "Embrace accessibility — Practical actions"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-s35"
+   ],
+   [
+    "quote",
+    "bb-w3c-pause-stop-hide"
+   ],
+   [
+    "quote",
+    "For any moving, blinking or scrolling information that (1) starts automatically, (2) lasts more than five seconds, and (3) is presented in parallel with other content, there is a mechanism for the user to pause , stop, or hide it unless the movement, blinking, or scrolling is part of an activity where it is essential ; and"
+   ],
+   [
+    "quote",
+    {
+     "defines": "WCAG 2.2 SC 2.2.2 conjunctive pause-stop-hide rule"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-s35"
+   ],
+   [
+    "quote",
+    "Success Criterion 2.2.2 — Moving, blinking, scrolling"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-s36"
+   ],
+   [
+    "quote",
+    "bb-anthropic-frontend-skills"
+   ],
+   [
+    "quote",
+    "This maps closely with the guidance we provided in our context engineering blog article, about prompting the model at the right altitude, avoiding the two extremes of low-altitude hardcoded logic like specifying exact hex codes and vague high-altitude guidance that assumes shared context."
+   ],
+   [
+    "quote",
+    {
+     "defines": "right-altitude frontend skill authoring principle"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-s36"
+   ],
+   [
+    "quote",
+    "Prompting for better frontend output — right altitude"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-s37"
+   ],
+   [
+    "quote",
+    "bb-gist-comments"
+   ],
+   [
+    "quote",
+    "My **rule of thumb** is to just delete everything that wouldnt be there if I had to code it by hand."
+   ],
+   [
+    "quote",
+    {
+     "defines": "manual-effort deletion heuristic for UI anti-slop"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-s37"
+   ],
+   [
+    "quote",
+    "Comment by corvinjs (2026-12-07)"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-s38"
+   ],
+   [
+    "quote",
+    "bb-gist-comments"
+   ],
+   [
+    "quote",
+    "One I'd add: asking the user for things the assistant could check itself. I wrote an agent skill that kept asking \"what framework are you using?\" while sitting in a repo with a package.json."
+   ],
+   [
+    "quote",
+    {
+     "defines": "agent-harness self-inspection UX smell"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-s38"
+   ],
+   [
+    "quote",
+    "Comment by CesareDavidePace (2026-12-07)"
+   ]
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "bb-llm-ui-smells"
+   ],
+   [
+    "quote",
+    "bb-lead-primary-gist"
+   ],
+   99
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "bb-gist-comments"
+   ],
+   [
+    "quote",
+    "bb-lead-primary-gist"
+   ],
+   100
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "bb-anthropic-frontend-skills"
+   ],
+   [
+    "quote",
+    "bb-lead-independent-corroboration"
+   ],
+   101
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "bb-w3c-pause-stop-hide"
+   ],
+   [
+    "quote",
+    "bb-lead-independent-corroboration"
+   ],
+   102
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "bb-uswds-principles"
+   ],
+   [
+    "quote",
+    "bb-lead-independent-corroboration"
+   ],
+   103
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "bb-arxiv-lc-alpacaeval"
+   ],
+   [
+    "quote",
+    "bb-lead-independent-corroboration"
+   ],
+   104
+  ]
+ ],
+ "recorded"
+]

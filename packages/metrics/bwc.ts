@@ -34,19 +34,15 @@ export const runBwcCli = async (argv: readonly string[]): Promise<number> => {
   if (asJson) {
     console.log(JSON.stringify({ "apiSpec": apiReport, "bwc": bwcReport, ok }, null, 2));
   } else {
-    {
-      console.log(formatBwcMatrixReport(bwcReport));
-      if (apiReport !== undefined) {
-        console.log(formatApiSpecReport(apiReport));
-      }
+    console.log(formatBwcMatrixReport(bwcReport));
+    if (apiReport !== undefined) {
+      console.log(formatApiSpecReport(apiReport));
     }
   }
   return ok ? 0 : 1;
 };
 
 if (process.argv[1] === import.meta.filename) {
-  {
-    const code = await runBwcCli(process.argv.slice(2));
-    process.exitCode = code;
-  }
+  const code = await runBwcCli(process.argv.slice(2));
+  process.exitCode = code;
 }
