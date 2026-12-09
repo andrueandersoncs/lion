@@ -1492,15 +1492,44 @@
                   [
                     "block",
                     [
-                      "walkConstReassignments",
+                      "define",
+                      "labels",
                       [
                         "index",
                         "clause",
                         1
+                      ]
+                    ],
+                    [
+                      "if",
+                      [
+                        ".call",
+                        [
+                          "global",
+                          "Array"
+                        ],
+                        "isArray",
+                        "labels"
                       ],
-                      "constSet",
-                      "where",
-                      "errors"
+                      [
+                        "for-of",
+                        "label",
+                        "labels",
+                        [
+                          "walkConstReassignments",
+                          "label",
+                          "constSet",
+                          "where",
+                          "errors"
+                        ]
+                      ],
+                      [
+                        "walkConstReassignments",
+                        "labels",
+                        "constSet",
+                        "where",
+                        "errors"
+                      ]
                     ],
                     [
                       "walkConstStatements",
