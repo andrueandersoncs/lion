@@ -46,11 +46,12 @@
         "is": "supported"
       },
       "commits": [
-        "6a3c2622c"
+        "6a3c2622c",
+        "35eeb72ce"
       ]
     }
   ],
-  "consequences": "Fresh work lands ahead of repeat failures and each run keeps landing batches for up to ten minutes.",
+  "consequences": "Fresh work lands ahead of repeat failures and each run keeps landing batches for up to ten minutes. Mission Control's orphan-branch sweep no longer re-queues a branch at a head the merge queue already rejected, so repeat failures stop recycling into every run.",
   "context": "75-90 queued merge items landed at 0-4 per 16-minute run: the least-behind ordering put freshly re-queued repeat failures first every run, and Mission Control ran a single 2-4 item window per run.",
   "decision": "The merge queue ranks merge candidates by fewest prior attempts before commits behind, and drains batches until a ten-minute budget elapses, releasing the shared lock between runs.",
   "title": "Merge queue drains fairly within a time budget"

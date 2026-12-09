@@ -19315,7 +19315,7 @@ Recorded 2026-12-09 in `history/notes/merge-queue-fair-bounded-drain.json`.
 
 **Decision.** The merge queue ranks merge candidates by fewest prior attempts before commits behind, and drains batches until a ten-minute budget elapses, releasing the shared lock between runs.
 
-**Consequences.** Fresh work lands ahead of repeat failures and each run keeps landing batches for up to ten minutes.
+**Consequences.** Fresh work lands ahead of repeat failures and each run keeps landing batches for up to ten minutes. Mission Control's orphan-branch sweep no longer re-queues a branch at a head the merge queue already rejected, so repeat failures stop recycling into every run.
 
 **Alternatives considered.**
 
