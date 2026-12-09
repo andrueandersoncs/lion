@@ -259,7 +259,7 @@ export const clampHeartbeatMs = (ttlMs: number): number => {
 export const isLionAgentRunner = (runner: AgentRunnerKind | undefined): boolean =>
   (runner === "lion") || (runner === "lion-agent");
 
-/** Normalizes a CLI --runner string to lion (default), lion-agent, agy (also accepting legacy claude), or cmd. */
+/** Normalizes a CLI --runner string to lion (default), lion-agent, agy, or cmd. */
 export const resolveRunnerKind = (raw: string | undefined): AgentRunnerKind => {
   if (raw === "cmd") {
     return "cmd";
@@ -325,14 +325,14 @@ export const estimateTokenCostUsd = (model: string, inputTokens: number, outputT
   const thinkTok = thinkingTokens > 0 ? thinkingTokens : 0;
   const cacheTok = cacheReadTokens > 0 ? cacheReadTokens : 0;
   const uncachedIn = inTok > cacheTok ? (inTok - cacheTok) : 0;
-  const inPerM = (model).includes("opus") ? 15 : ((model).includes("sonnet") ? 3 : ((model).includes("high") ? 2.5 : ((model).includes("flash") ? 0.3 : 1.25)));
-  const outPerM = (model).includes("opus") ? 75 : ((model).includes("sonnet") ? 15 : ((model).includes("high") ? 15 : ((model).includes("flash") ? 2.5 : 10)));
+  const inPerM = (model).includes("high") ? 2.5 : ((model).includes("flash") ? 0.3 : 1.25);
+  const outPerM = (model).includes("high") ? 15 : ((model).includes("flash") ? 2.5 : 10);
   const cachePerM = inPerM / 4;
   const raw = ((uncachedIn * inPerM) + ((cacheTok * cachePerM) + ((outTok + thinkTok) * outPerM))) / 1_000_000;
   return Math.floor(((raw * 10_000) + 0.5)) / 10_000;
 };
 
-/** Parses Antigravity CLI (`agy --output-format stream-json`) NDJSON or Claude JSON output into structured turns, token usage, estimated USD cost, ordered tool calls, QBA flag, bounces, and TraceCommandRecords. */
+/** Parses Antigravity CLI (`agy --output-format stream-json`) NDJSON or headless JSON output into structured turns, token usage, estimated USD cost, ordered tool calls, QBA flag, bounces, and TraceCommandRecords. */
 export const parseAgyStreamJson = (ndjson: string, rolloutId = "rollout#0", model: string = DEFAULT_AGENT_MODEL): ParsedAgentTranscript => {
   let status: string = "UNKNOWN";
   let finalText: string = "";
