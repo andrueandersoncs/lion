@@ -19347,7 +19347,7 @@ Recorded 2026-12-09 in `history/notes/lmstudio-harness-budgets-and-confinement.j
 
 **Decision.** The agent harness derives the LM Studio output budget and compaction threshold from the context window and confines workspace paths by their real paths.
 
-**Consequences.** Workers can write files they address by real path, symlink escapes are refused, and reasoning turns keep room for an answer within the window.
+**Consequences.** Workers can write files they address by real path, symlink escapes are refused, and reasoning turns keep room for an answer within the window. Workers read the context length LM Studio actually loaded the model with, so the harness compacts before LM Studio would silently drop history.
 
 **Alternatives considered.**
 

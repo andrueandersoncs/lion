@@ -46,11 +46,12 @@
         "is": "supported"
       },
       "commits": [
-        "46c9636d5"
+        "46c9636d5",
+        "04dd6a875"
       ]
     }
   ],
-  "consequences": "Workers can write files they address by real path, symlink escapes are refused, and reasoning turns keep room for an answer within the window.",
+  "consequences": "Workers can write files they address by real path, symlink escapes are refused, and reasoning turns keep room for an answer within the window. Workers read the context length LM Studio actually loaded the model with, so the harness compacts before LM Studio would silently drop history.",
   "context": "Worker traces from the local Qwen fleet showed 0 of 28 runs succeeding: writes addressed by /private/var paths were refused as escaping a /var root, and 2048-token turns and 512-token summaries were consumed by reasoning before any answer.",
   "decision": "The agent harness derives the LM Studio output budget and compaction threshold from the context window and confines workspace paths by their real paths.",
   "title": "LM Studio budgets fit reasoning, and confinement compares real paths"
