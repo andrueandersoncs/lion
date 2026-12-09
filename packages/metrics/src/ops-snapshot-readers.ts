@@ -10,7 +10,6 @@
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { remainingBudgetCents } from "./research-budget-kernel.ts";
 import { defaultResearchLedgerPath, readResearchLedgerSnapshot } from "./research-ledger.ts";
 import { extractVerdictExcerpt } from "./research-quality-kernel.ts";
 import { loadResearchCharter, todayCompactUtc } from "./research-runner.ts";
@@ -19,6 +18,8 @@ import { resolveSharedWorkerRunsDir, sanitizeBranchSegment } from "./worker-cli.
 import { resolveSharedResearchRunsDir } from "./research-self-review.ts";
 import { gitExec, resolveGitCommonDir } from "./git-env.ts";
 import { classifyWorkerBranchStatus, isActiveMergeItemStatus, type OpsTaskLane, type OpsTone } from "./ops-kernel.ts";
+import { remainingBudgetCents } from "./research-budget-kernel.ts";
+import { readMergedResearchInboxRecords } from "./research-execute-helpers.ts";
 import { inspectResearchBranchDetail, type ResearchBranchDetail } from "./research-land.ts";
 
 export interface OpsWorkerRunReport {
@@ -362,25 +363,16 @@ export const readLatestScoutLeads = (repoRoot: string): readonly OpsScoutLeadIte
   return out;
 };
 
-/** Reads research/inbox.json entries cleanly, returning an empty list when absent. */
+/** Reads effective research inbox entries by merging immutable git-tracked research/inbox.json seed records with shared untracked runtime storage under <git-common-dir>/lion-research-inbox.json. */
 export const readResearchInbox = (repoRoot: string): readonly OpsInboxItem[] => {
-  const inboxPath = join(repoRoot, "research/inbox.json");
-  if (!(existsSync(inboxPath))) {
-    return [];
+  const rawItems = readMergedResearchInboxRecords(repoRoot);
+  const out = [] as OpsInboxItem[];
+  let idx: number = 0;
+  for (const item of rawItems) {
+    idx += 1;
+    out.push({ "addedAt": String((item["addedAt"] ?? "")), "branchName": ((typeof item["branchName"]) === "string" ? (item["branchName"] as string) : undefined), "domain": String((item["domain"] ?? "pl_compilers")), "id": String((item["id"] ?? `inbox-${idx}`)), "level": String((item["level"] ?? "system")), "notes": String(((item["notes"] ?? item["note"]) ?? "")), "qualityScore": ((typeof item["qualityScore"]) === "string" ? (item["qualityScore"] as string) : undefined), "relatedUrls": (Array.isArray(item["relatedUrls"]) ? ((item["relatedUrls"] as unknown[])).map(((x: unknown) => String(x))) : undefined), "lastAttemptAt": ((typeof item["lastAttemptAt"]) === "string" ? (item["lastAttemptAt"] as string) : undefined), "lastError": ((typeof item["lastError"]) === "string" ? (item["lastError"] as string) : undefined), "retryCount": ((typeof item["retryCount"]) === "number" ? (item["retryCount"] as number) : undefined), "runId": ((typeof item["runId"]) === "string" ? (item["runId"] as string) : undefined), "status": ((typeof item["status"]) === "string" ? (item["status"] as string) : undefined), "title": String(((item["title"] ?? item["url"]) ?? "Untitled lead")), "url": String((item["url"] ?? "")) });
   }
-  try {
-    const parsed = JSON.parse(readFileSync(inboxPath, "utf8")) as { readonly items?: readonly Record<string, unknown>[] };
-    const rawItems = parsed.items ?? [];
-    const out = [] as OpsInboxItem[];
-    let idx: number = 0;
-    for (const item of rawItems) {
-      idx += 1;
-      out.push({ "addedAt": String((item["addedAt"] ?? "")), "branchName": ((typeof item["branchName"]) === "string" ? (item["branchName"] as string) : undefined), "domain": String((item["domain"] ?? "pl_compilers")), "id": String((item["id"] ?? `inbox-${idx}`)), "level": String((item["level"] ?? "system")), "notes": String(((item["notes"] ?? item["note"]) ?? "")), "qualityScore": ((typeof item["qualityScore"]) === "string" ? (item["qualityScore"] as string) : undefined), "relatedUrls": (Array.isArray(item["relatedUrls"]) ? ((item["relatedUrls"] as unknown[])).map(((x: unknown) => String(x))) : undefined), "lastAttemptAt": ((typeof item["lastAttemptAt"]) === "string" ? (item["lastAttemptAt"] as string) : undefined), "lastError": ((typeof item["lastError"]) === "string" ? (item["lastError"] as string) : undefined), "retryCount": ((typeof item["retryCount"]) === "number" ? (item["retryCount"] as number) : undefined), "runId": ((typeof item["runId"]) === "string" ? (item["runId"] as string) : undefined), "status": ((typeof item["status"]) === "string" ? (item["status"] as string) : undefined), "title": String(((item["title"] ?? item["url"]) ?? "Untitled lead")), "url": String((item["url"] ?? "")) });
-    }
-    return out;
-  } catch (err) {
-    return [];
-  }
+  return out;
 };
 
 export const readResearchBudget = (repoRoot: string): OpsResearchBudget => {
