@@ -374,6 +374,23 @@ describe("rolling-window proc-eval regression detector and M-task bounce elimina
     "strict-procedure buildWorkerPrompt places bun run fix before the full DEFAULT_MERGE_VALIDATE_CMD quality bar for every magnitude",
     [slugArb, intBetween(1, 5), Schema.Literals(["S", "M", "L", "P-N"])],
     ([slug, epoch, mag]) => {
+      const fastPrompt = buildWorkerPrompt(
+        `task-${slug}`,
+        `Implement ${slug}`,
+        "worker-1",
+        epoch,
+        `worker/task-${slug}-e${epoch}`,
+        mag,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        true
+      );
+      expect(fastPrompt).toContain(
+        "bun run extract --check && bun run typecheck"
+      );
       const prompt = buildWorkerPrompt(
         `task-${slug}`,
         `Implement ${slug}`,
