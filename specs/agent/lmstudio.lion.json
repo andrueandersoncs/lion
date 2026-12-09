@@ -77,6 +77,12 @@
         "input": 0,
         "output": 0
       }
+    },
+    {
+      "name": "LMSTUDIO_DEFAULT_PARALLEL",
+      "export": true,
+      "type": "number",
+      "value": 4
     }
   ],
   "functions": [
@@ -125,6 +131,66 @@
           ]
         ]
       ]
+    },
+    {
+      "name": "resolveLmStudioParallelism",
+      "export": true,
+      "doc": "Number of requests LM Studio serves at once for the loaded model: LMSTUDIO_PARALLEL when it is a positive integer, else LMSTUDIO_DEFAULT_PARALLEL (LM Studio's default of 4 parallel slots).",
+      "params": [
+        [
+          "raw",
+          "string | undefined"
+        ]
+      ],
+      "returns": "number",
+      "body": [
+        "begin",
+        [
+          "define",
+          "parsed",
+          [
+            "ts/call",
+            [
+              "global",
+              "Number"
+            ],
+            [
+              "??",
+              "raw",
+              [
+                "quote",
+                ""
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "if",
+            [
+              "and",
+              [
+                ".call",
+                [
+                  "global",
+                  "Number"
+                ],
+                "isInteger",
+                "parsed"
+              ],
+              [
+                "number/greaterThan",
+                "parsed",
+                0
+              ]
+            ],
+            "parsed",
+            "LMSTUDIO_DEFAULT_PARALLEL"
+          ]
+        ]
+      ],
+      "runtimeOnly": true
     },
     {
       "name": "isLmStudioModelId",
@@ -2043,70 +2109,79 @@
                                   "/chat/completions"
                                 ],
                                 [
-                                  "object/spread",
+                                  "as",
                                   [
-                                    "kv",
-                                    "body",
+                                    "object/spread",
                                     [
-                                      ".call",
+                                      "kv",
+                                      "body",
                                       [
-                                        "global",
-                                        "JSON"
-                                      ],
-                                      "stringify",
-                                      [
-                                        "object/spread",
+                                        ".call",
                                         [
-                                          "kv",
-                                          "max_tokens",
-                                          "maxOutputTokens"
+                                          "global",
+                                          "JSON"
                                         ],
+                                        "stringify",
                                         [
-                                          "kv",
-                                          "messages",
-                                          "messages"
-                                        ],
-                                        [
-                                          "kv",
-                                          "model",
-                                          "modelId"
-                                        ],
-                                        [
-                                          "kv",
-                                          "temperature",
-                                          "temperature"
-                                        ],
-                                        [
-                                          "kv",
-                                          "tool_choice",
+                                          "object/spread",
                                           [
-                                            "quote",
-                                            "auto"
+                                            "kv",
+                                            "max_tokens",
+                                            "maxOutputTokens"
+                                          ],
+                                          [
+                                            "kv",
+                                            "messages",
+                                            "messages"
+                                          ],
+                                          [
+                                            "kv",
+                                            "model",
+                                            "modelId"
+                                          ],
+                                          [
+                                            "kv",
+                                            "temperature",
+                                            "temperature"
+                                          ],
+                                          [
+                                            "kv",
+                                            "tool_choice",
+                                            [
+                                              "quote",
+                                              "auto"
+                                            ]
+                                          ],
+                                          [
+                                            "kv",
+                                            "tools",
+                                            "tools"
                                           ]
-                                        ],
-                                        [
-                                          "kv",
-                                          "tools",
-                                          "tools"
                                         ]
                                       ]
-                                    ]
-                                  ],
-                                  [
-                                    "kv",
-                                    "headers",
-                                    {
-                                      "Content-Type": "application/json"
-                                    }
-                                  ],
-                                  [
-                                    "kv",
-                                    "method",
+                                    ],
                                     [
-                                      "quote",
-                                      "POST"
+                                      "kv",
+                                      "headers",
+                                      {
+                                        "Content-Type": "application/json"
+                                      }
+                                    ],
+                                    [
+                                      "kv",
+                                      "method",
+                                      [
+                                        "quote",
+                                        "POST"
+                                      ]
+                                    ],
+                                    [
+                                      "kv",
+                                      "timeout",
+                                      false
                                     ]
-                                  ]
+                                  ],
+                                  "RequestInit & { readonly timeout?: boolean | number }"
                                 ]
                               ]
                             ]
@@ -2778,85 +2853,94 @@
                                   "/chat/completions"
                                 ],
                                 [
-                                  "object/spread",
+                                  "as",
                                   [
-                                    "kv",
-                                    "body",
+                                    "object/spread",
                                     [
-                                      ".call",
+                                      "kv",
+                                      "body",
                                       [
-                                        "global",
-                                        "JSON"
-                                      ],
-                                      "stringify",
-                                      [
-                                        "object/spread",
+                                        ".call",
                                         [
-                                          "kv",
-                                          "max_tokens",
-                                          512
+                                          "global",
+                                          "JSON"
                                         ],
+                                        "stringify",
                                         [
-                                          "kv",
-                                          "messages",
+                                          "object/spread",
                                           [
-                                            "array/make",
+                                            "kv",
+                                            "max_tokens",
+                                            512
+                                          ],
+                                          [
+                                            "kv",
+                                            "messages",
                                             [
-                                              "object/spread",
+                                              "array/make",
                                               [
-                                                "kv",
-                                                "content",
+                                                "object/spread",
                                                 [
-                                                  "template",
-                                                  "Summarize this agent conversation concisely, preserving task goals, edited files, and remaining steps:\n\n",
+                                                  "kv",
+                                                  "content",
                                                   [
-                                                    ".call",
-                                                    "transcript",
-                                                    "slice",
-                                                    0,
-                                                    16000
+                                                    "template",
+                                                    "Summarize this agent conversation concisely, preserving task goals, edited files, and remaining steps:\n\n",
+                                                    [
+                                                      ".call",
+                                                      "transcript",
+                                                      "slice",
+                                                      0,
+                                                      16000
+                                                    ]
                                                   ]
-                                                ]
-                                              ],
-                                              [
-                                                "kv",
-                                                "role",
+                                                ],
                                                 [
-                                                  "quote",
-                                                  "user"
+                                                  "kv",
+                                                  "role",
+                                                  [
+                                                    "quote",
+                                                    "user"
+                                                  ]
                                                 ]
                                               ]
                                             ]
+                                          ],
+                                          [
+                                            "kv",
+                                            "model",
+                                            "modelId"
+                                          ],
+                                          [
+                                            "kv",
+                                            "temperature",
+                                            0.1
                                           ]
-                                        ],
-                                        [
-                                          "kv",
-                                          "model",
-                                          "modelId"
-                                        ],
-                                        [
-                                          "kv",
-                                          "temperature",
-                                          0.1
                                         ]
                                       ]
-                                    ]
-                                  ],
-                                  [
-                                    "kv",
-                                    "headers",
-                                    {
-                                      "Content-Type": "application/json"
-                                    }
-                                  ],
-                                  [
-                                    "kv",
-                                    "method",
+                                    ],
                                     [
-                                      "quote",
-                                      "POST"
+                                      "kv",
+                                      "headers",
+                                      {
+                                        "Content-Type": "application/json"
+                                      }
+                                    ],
+                                    [
+                                      "kv",
+                                      "method",
+                                      [
+                                        "quote",
+                                        "POST"
+                                      ]
+                                    ],
+                                    [
+                                      "kv",
+                                      "timeout",
+                                      false
                                     ]
-                                  ]
+                                  ],
+                                  "RequestInit & { readonly timeout?: boolean | number }"
                                 ]
                               ]
                             ]

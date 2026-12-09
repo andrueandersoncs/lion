@@ -44,7 +44,9 @@
         "AgentModelProvider"
       ],
       "names": [
-        "LMSTUDIO_DEFAULT_MODEL_ID"
+        "LMSTUDIO_DEFAULT_MODEL_ID",
+        "isLmStudioModelId",
+        "resolveLmStudioParallelism"
       ]
     },
     {
@@ -6422,6 +6424,51 @@
           ]
         ]
       ]
+    },
+    {
+      "name": "capWorkerConcurrencyForModel",
+      "export": true,
+      "doc": "Caps a requested worker slot count at what the model's provider can serve at once: local LM Studio models get at most resolveLmStudioParallelism(LMSTUDIO_PARALLEL) slots so queued requests never outlive their turn; hosted models keep the requested count.",
+      "params": [
+        [
+          "model",
+          "string"
+        ],
+        [
+          "requested",
+          "number"
+        ],
+        [
+          "parallelEnv",
+          "string | undefined"
+        ]
+      ],
+      "returns": "number",
+      "body": [
+        "return",
+        [
+          "if",
+          [
+            "isLmStudioModelId",
+            "model"
+          ],
+          [
+            ".call",
+            [
+              "global",
+              "Math"
+            ],
+            "min",
+            "requested",
+            [
+              "resolveLmStudioParallelism",
+              "parallelEnv"
+            ]
+          ],
+          "requested"
+        ]
+      ],
+      "runtimeOnly": true
     }
   ],
   "theorems": [

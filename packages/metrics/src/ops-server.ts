@@ -34,6 +34,7 @@ import { curateOpsProposalOnSession, demoteOpsGuardrailOnSession, selectPromptGu
 import { countCompactionBlockingWriters, createDatalogRpcHost, type LocalDatalogRpcHost, publishDatalogRpcEndpoint, registerInProcessDatalogHost, unpublishDatalogRpcEndpoint, unregisterInProcessDatalogHost } from "./datalog-rpc.ts";
 import { countAttachedRunningProcs, reconcileDetachedProcsTick, resolveDetachedProcsStatePath, restoreDetachedProcsState } from "./ops-detached-procs.ts";
 import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
+import { capWorkerConcurrencyForModel, DEFAULT_WORKER_MODEL } from "./agent-runner.ts";
 
 export interface OpsServerOptions {
   readonly authToken?: string | undefined;
@@ -506,7 +507,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   const claimableCount = latestSnap.claimableCount;
   const runningWorkers = (procs.filter(((p: ManagedProcRecord) => (p.status === "running") && (p.kind === "worker")))).length;
   const aliveWorkers = (((latestSnap.liveWorkers ?? [])).filter(((w: OpsSnapshot["liveWorkers"][number]) => w.alive))).length;
-  const targetConc = clampAutoWorkerCount((Number.isFinite(Number(uiState.drafts.workerConcurrency)) && (Number(uiState.drafts.workerConcurrency) > 0) ? Math.floor(Number(uiState.drafts.workerConcurrency)) : MAX_AUTO_WORKER_CONCURRENCY));
+  const targetConc = capWorkerConcurrencyForModel((uiState.drafts.workerModel ?? DEFAULT_WORKER_MODEL), clampAutoWorkerCount((Number.isFinite(Number(uiState.drafts.workerConcurrency)) && (Number(uiState.drafts.workerConcurrency) > 0) ? Math.floor(Number(uiState.drafts.workerConcurrency)) : MAX_AUTO_WORKER_CONCURRENCY)), process.env.LMSTUDIO_PARALLEL);
   const nowMs = Date.now();
   const pendingStartup = computePendingStartupWorkerSlots(procs, (latestSnap.liveWorkers ?? []), nowMs);
   const cooldownMs = computeAutoDrainRetryCooldownMs(15_000, (autoCfg.autoDrainFastFailures ?? 0), 120_000);

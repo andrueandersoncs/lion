@@ -1,11 +1,15 @@
 import { describe, expect, it } from "@effect/vitest";
 import {
   LMSTUDIO_DEFAULT_MODEL_ID,
+  LMSTUDIO_DEFAULT_PARALLEL,
   resolveAgentModelFromEnv,
   resolveAgentProviderChoice,
 } from "@lionlang/agent/models";
 import { Schema } from "effect";
-import { DEFAULT_WORKER_MODEL } from "../agent-runner.ts";
+import {
+  capWorkerConcurrencyForModel,
+  DEFAULT_WORKER_MODEL,
+} from "../agent-runner.ts";
 import { createDefaultOpsUiState } from "../ops-ui.ts";
 
 describe("default worker model runs on local LM Studio Qwen4", () => {
@@ -35,6 +39,37 @@ describe("default worker model runs on local LM Studio Qwen4", () => {
       });
       expect(resolved.provider).toBe("lmstudio");
       expect(resolved.modelId).toBe(DEFAULT_WORKER_MODEL);
+    }
+  );
+
+  it.prop(
+    "LM Studio workers never exceed LM Studio's parallel slots; hosted models keep the requested count",
+    {
+      requested: Schema.Int.check(
+        Schema.isBetween({ maximum: 64, minimum: 1 })
+      ),
+      parallel: Schema.Int.check(Schema.isBetween({ maximum: 16, minimum: 1 })),
+      useEnv: Schema.Boolean,
+    },
+    ({ requested, parallel, useEnv }) => {
+      const env = useEnv ? String(parallel) : undefined;
+      const cap = useEnv ? parallel : LMSTUDIO_DEFAULT_PARALLEL;
+      const local = capWorkerConcurrencyForModel(
+        DEFAULT_WORKER_MODEL,
+        requested,
+        env
+      );
+      expect(local).toBe(Math.min(requested, cap));
+      expect(
+        capWorkerConcurrencyForModel("gemini-4-neon-high", requested, env)
+      ).toBe(requested);
+      expect(
+        capWorkerConcurrencyForModel(
+          DEFAULT_WORKER_MODEL,
+          requested,
+          "not-a-number"
+        )
+      ).toBe(Math.min(requested, LMSTUDIO_DEFAULT_PARALLEL));
     }
   );
 });

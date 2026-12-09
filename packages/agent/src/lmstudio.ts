@@ -37,6 +37,8 @@ export const LMSTUDIO_DEFAULT_CONTEXT_LIMIT: number = 40;
 
 export const LMSTUDIO_PRICING_PER_MILLION: AgentModelPricing = { "cachedInput": 0, "input": 0, "output": 0 };
 
+export const LMSTUDIO_DEFAULT_PARALLEL: number = 4;
+
 /** Pure kernel computation of LM Studio auto-compaction threshold (55% of contextWindow, clamped to [4000, 256000]) so 32K local models compact cleanly before overflowing. */
 export const computeLmStudioCompactThreshold = (contextWindow: number): number => {
   if (contextWindow <= 7272) {
@@ -46,6 +48,12 @@ export const computeLmStudioCompactThreshold = (contextWindow: number): number =
     return 256_000;
   }
   return Math.floor(((contextWindow * 55) / 100));
+};
+
+/** Number of requests LM Studio serves at once for the loaded model: LMSTUDIO_PARALLEL when it is a positive integer, else LMSTUDIO_DEFAULT_PARALLEL (LM Studio's default of 4 parallel slots). */
+export const resolveLmStudioParallelism = (raw: string | undefined): number => {
+  const parsed = Number((raw ?? ""));
+  return Number.isInteger(parsed) && (parsed > 0) ? parsed : LMSTUDIO_DEFAULT_PARALLEL;
 };
 
 /** Returns true when a model id targets local LM Studio (starts with lmstudio: or qwen/). */
@@ -163,7 +171,7 @@ export const createLmStudioModelAdapter = (options: LmStudioModelAdapterOptions 
       messages.push({ "content": m.content, "role": "tool", "tool_call_id": m.toolCallId ?? `call-${turn}` });
     }
   }
-  const resp = await fetchImpl(`${baseURL}/chat/completions`, { "body": JSON.stringify({ "max_tokens": maxOutputTokens, messages, "model": modelId, temperature, "tool_choice": "auto", tools }), "headers": { "Content-Type": "application/json" }, "method": "POST" });
+  const resp = await fetchImpl(`${baseURL}/chat/completions`, ({ "body": JSON.stringify({ "max_tokens": maxOutputTokens, messages, "model": modelId, temperature, "tool_choice": "auto", tools }), "headers": { "Content-Type": "application/json" }, "method": "POST", "timeout": false } as RequestInit & { readonly timeout?: boolean | number }));
   if (!(resp.ok)) {
     throw new Error(`LM Studio HTTP ${resp.status}: ${await resp.text()}`);
   }
@@ -192,7 +200,7 @@ export const createLmStudioModelAdapter = (options: LmStudioModelAdapterOptions 
   return { "model": modelId, usage, ...((parsedTurn.cleanText.length > 0 ? { "text": parsedTurn.cleanText } : {  })), ...(((reasoning !== undefined) && (reasoning.length > 0) ? { reasoning } : {  })), ...(((parsedTurn.toolCalls).length > 0 ? { "toolCalls": parsedTurn.toolCalls } : {  })), ...((choice?.finish_reason !== undefined ? { "finishReason": choice?.finish_reason } : {  })) } as AgentModelResponse;
 } }), "summarize": (msgs: readonly { readonly content: string; readonly role: string }[]) => Effect.tryPromise({ "catch": toError, "try": async () => {
   const transcript = (msgs.map(((m: { readonly content: string; readonly role: string }) => `[${m.role}] ${m.content.slice(0, 1500)}`))).join("\n\n");
-  const resp = await fetchImpl(`${baseURL}/chat/completions`, { "body": JSON.stringify({ "max_tokens": 512, "messages": [{ "content": `Summarize this agent conversation concisely, preserving task goals, edited files, and remaining steps:\n\n${transcript.slice(0, 16_000)}`, "role": "user" }], "model": modelId, "temperature": 0.1 }), "headers": { "Content-Type": "application/json" }, "method": "POST" });
+  const resp = await fetchImpl(`${baseURL}/chat/completions`, ({ "body": JSON.stringify({ "max_tokens": 512, "messages": [{ "content": `Summarize this agent conversation concisely, preserving task goals, edited files, and remaining steps:\n\n${transcript.slice(0, 16_000)}`, "role": "user" }], "model": modelId, "temperature": 0.1 }), "headers": { "Content-Type": "application/json" }, "method": "POST", "timeout": false } as RequestInit & { readonly timeout?: boolean | number }));
   if (!(resp.ok)) {
     return transcript.slice(0, 2000);
   }

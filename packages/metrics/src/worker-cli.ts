@@ -13,7 +13,7 @@ import { basename, join } from "node:path";
 import { createOsc7501Reporter, createRexShellAdapter, findRexBinary, type OscStreamWriter, type RexClient, shouldEnableRexSupervision } from "@lionlang/rex";
 import { Effect } from "effect";
 import type { AgentPhaseLatency, ModelAdapter } from "../../agent/src/runtime.ts";
-import { type AgentRunnerKind, clampHeartbeatMs, clampWorkerConcurrency, DEFAULT_WORKER_MODEL, MAX_WORKER_CONCURRENCY, runAgentPromptAsync } from "./agent-runner.ts";
+import { type AgentRunnerKind, capWorkerConcurrencyForModel, clampHeartbeatMs, clampWorkerConcurrency, DEFAULT_WORKER_MODEL, MAX_WORKER_CONCURRENCY, runAgentPromptAsync } from "./agent-runner.ts";
 import { cleanGitEnv } from "./git-env.ts";
 import { ensureWorkerWorktreeExists, ensureWorktreeDepsInstalledAsync, removeWorktreeCleanly, writeWorktreeOwnerPid } from "./worktree-lifecycle.ts";
 import { computeCodeFingerprint, tryAutoFastForwardCheckout, WORKER_WATCHED_PATHS } from "./hot-reload.ts";
@@ -660,7 +660,7 @@ export const runWorkerPool = async (options: WorkerPoolOptions = {  }): Promise<
   const repoRoot = options.repoRoot ?? REPOSITORY;
   const targetBranch = options.targetBranch ?? "main";
   const storePath = resolveSharedProjectDbPath(repoRoot, options.storePath);
-  const concurrency = clampWorkerConcurrency((options.concurrency ?? MAX_WORKER_CONCURRENCY));
+  const concurrency = clampWorkerConcurrency(capWorkerConcurrencyForModel((options.model ?? DEFAULT_WORKER_MODEL), (options.concurrency ?? MAX_WORKER_CONCURRENCY), process.env.LMSTUDIO_PARALLEL));
   const ttlMs = clampLeaseTtlMs((options.ttlMs ?? DEFAULT_LEASE_TTL_MS));
   const prefix = options.workerPrefix ?? "worker";
   const watchMode = options.watch === true;

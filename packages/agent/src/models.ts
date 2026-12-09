@@ -26,7 +26,7 @@ export { computeBackoffMs, formatResourceMeterLine, isEncryptedReasoningTrace, i
 export { atifToRecordedTurns, computeRequestFingerprint, createRecordingModelAdapter, createReplayModelAdapter, diffAtifTrajectories, extractRecordedTurnsFromJournal } from "./replay.ts";
 export { computeAgyUsageDelta, normalizeAgyTurnTimeoutMs } from "./agy-session-kernel.ts";
 export { CLAUDE_CODE_DEFAULT_MODEL_ID, CLAUDE_CODE_PRICING_PER_MILLION, isClaudeModelId, resolveAgentProviderChoice, resolveClaudeCodeModel } from "./claude-code.ts";
-export { computeLmStudioCompactThreshold, createLmStudioModelAdapter, isLmStudioModelId, LMSTUDIO_DEFAULT_BASE_URL, LMSTUDIO_DEFAULT_COMPACT_THRESHOLD, LMSTUDIO_DEFAULT_CONTEXT_LIMIT, LMSTUDIO_DEFAULT_CONTEXT_WINDOW, LMSTUDIO_DEFAULT_MODEL_ID, LMSTUDIO_PRICING_PER_MILLION, normalizeLmStudioModelId, normalizeLmStudioToolName, parseLmStudioXmlToolCalls } from "./lmstudio.ts";
+export { computeLmStudioCompactThreshold, createLmStudioModelAdapter, isLmStudioModelId, LMSTUDIO_DEFAULT_BASE_URL, LMSTUDIO_DEFAULT_COMPACT_THRESHOLD, LMSTUDIO_DEFAULT_CONTEXT_LIMIT, LMSTUDIO_DEFAULT_CONTEXT_WINDOW, LMSTUDIO_DEFAULT_MODEL_ID, LMSTUDIO_DEFAULT_PARALLEL, LMSTUDIO_PRICING_PER_MILLION, normalizeLmStudioModelId, normalizeLmStudioToolName, parseLmStudioXmlToolCalls, resolveLmStudioParallelism } from "./lmstudio.ts";
 
 export interface AgentTierProfile {
   readonly autoCompactMode: AgentAutoCompactMode;

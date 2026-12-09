@@ -55,10 +55,11 @@
     {
       "from": "./agent-runner.ts",
       "names": [
-        "clampHeartbeatMs",
-        "clampWorkerConcurrency",
         "DEFAULT_WORKER_MODEL",
         "MAX_WORKER_CONCURRENCY",
+        "capWorkerConcurrencyForModel",
+        "clampHeartbeatMs",
+        "clampWorkerConcurrency",
         "runAgentPromptAsync"
       ],
       "typeNames": [
@@ -7387,13 +7388,37 @@
           [
             "clampWorkerConcurrency",
             [
-              "??",
+              "capWorkerConcurrencyForModel",
+              [
+                "??",
+                [
+                  ".",
+                  "options",
+                  "model"
+                ],
+                "DEFAULT_WORKER_MODEL"
+              ],
+              [
+                "??",
+                [
+                  ".",
+                  "options",
+                  "concurrency"
+                ],
+                "MAX_WORKER_CONCURRENCY"
+              ],
               [
                 ".",
-                "options",
-                "concurrency"
-              ],
-              "MAX_WORKER_CONCURRENCY"
+                [
+                  ".",
+                  [
+                    "global",
+                    "process"
+                  ],
+                  "env"
+                ],
+                "LMSTUDIO_PARALLEL"
+              ]
             ]
           ]
         ],

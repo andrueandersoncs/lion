@@ -10604,18 +10604,20 @@
     {
       "from": "./lmstudio.ts",
       "names": [
-        "computeLmStudioCompactThreshold",
-        "createLmStudioModelAdapter",
-        "isLmStudioModelId",
         "LMSTUDIO_DEFAULT_BASE_URL",
         "LMSTUDIO_DEFAULT_COMPACT_THRESHOLD",
         "LMSTUDIO_DEFAULT_CONTEXT_LIMIT",
         "LMSTUDIO_DEFAULT_CONTEXT_WINDOW",
         "LMSTUDIO_DEFAULT_MODEL_ID",
+        "LMSTUDIO_DEFAULT_PARALLEL",
         "LMSTUDIO_PRICING_PER_MILLION",
+        "computeLmStudioCompactThreshold",
+        "createLmStudioModelAdapter",
+        "isLmStudioModelId",
         "normalizeLmStudioModelId",
         "normalizeLmStudioToolName",
-        "parseLmStudioXmlToolCalls"
+        "parseLmStudioXmlToolCalls",
+        "resolveLmStudioParallelism"
       ]
     }
   ]
