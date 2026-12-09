@@ -2,7 +2,7 @@
   "title": "Workers default to local LM Studio Qwen4",
   "decision": "Mission Control workers default to local LM Studio Qwen4 (qwen/qwen4-35b-a3b).",
   "context": "LM Studio serves qwen/qwen4-35b-a3b locally; the worker default was a hosted Gemini model repeated as a literal in agent-runner, ops-ui and the Workers tab.",
-  "consequences": "Worker waves spawned by Mission Control run on the local Qwen4 model unless an operator picks another; the default has one source (LMSTUDIO_DEFAULT_MODEL_ID).",
+  "consequences": "Worker waves spawned by Mission Control run on the local Qwen4 model unless an operator picks another; the default has one source (LMSTUDIO_DEFAULT_MODEL_ID). Worker waves on LM Studio never run more slots than LM Studio serves at once, and local chat requests have no idle timeout.",
   "claims": [
     {
       "quote": "Mission Control workers default to local LM Studio Qwen4 (qwen/qwen4-35b-a3b).",
@@ -25,6 +25,17 @@
       "says": {
         "area": "metrics",
         "behavior": "worker-default-model-is-lmstudio-qwen4",
+        "is": "supported"
+      }
+    },
+    {
+      "commits": [
+        "db9a3c6fa"
+      ],
+      "quote": "Worker waves on LM Studio never run more slots than LM Studio serves at once, and local chat requests have no idle timeout.",
+      "says": {
+        "area": "metrics",
+        "behavior": "lmstudio-workers-capped-to-parallel-slots",
         "is": "supported"
       }
     }
