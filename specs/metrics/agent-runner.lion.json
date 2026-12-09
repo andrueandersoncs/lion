@@ -1513,7 +1513,7 @@
     },
     {
       "name": "resolveRunnerKind",
-      "doc": "Normalizes a CLI --runner string to lion (default), lion-agent, agy (also accepting legacy claude), or cmd.",
+      "doc": "Normalizes a CLI --runner string to lion (default), lion-agent, agy, or cmd.",
       "export": true,
       "params": [
         [
@@ -2333,28 +2333,6 @@
                 "model",
                 [
                   "quote",
-                  "opus"
-                ]
-              ],
-              15
-            ],
-            [
-              [
-                "string/includes",
-                "model",
-                [
-                  "quote",
-                  "sonnet"
-                ]
-              ],
-              3
-            ],
-            [
-              [
-                "string/includes",
-                "model",
-                [
-                  "quote",
                   "high"
                 ]
               ],
@@ -2382,28 +2360,6 @@
           "outPerM",
           [
             "cond",
-            [
-              [
-                "string/includes",
-                "model",
-                [
-                  "quote",
-                  "opus"
-                ]
-              ],
-              75
-            ],
-            [
-              [
-                "string/includes",
-                "model",
-                [
-                  "quote",
-                  "sonnet"
-                ]
-              ],
-              15
-            ],
             [
               [
                 "string/includes",
@@ -2494,7 +2450,7 @@
     },
     {
       "name": "parseAgyStreamJson",
-      "doc": "Parses Antigravity CLI (`agy --output-format stream-json`) NDJSON or Claude JSON output into structured turns, token usage, estimated USD cost, ordered tool calls, QBA flag, bounces, and TraceCommandRecords.",
+      "doc": "Parses Antigravity CLI (`agy --output-format stream-json`) NDJSON or headless JSON output into structured turns, token usage, estimated USD cost, ordered tool calls, QBA flag, bounces, and TraceCommandRecords.",
       "export": true,
       "params": [
         [
@@ -6599,6 +6555,56 @@
             0
           ],
           0
+        ],
+        [
+          "number/greaterThan",
+          [
+            "estimateTokenCostUsd",
+            [
+              "quote",
+              "gemini-4-neon-high"
+            ],
+            1000000,
+            100000,
+            0,
+            0
+          ],
+          [
+            "estimateTokenCostUsd",
+            [
+              "quote",
+              "gemini-4-neon-medium"
+            ],
+            1000000,
+            100000,
+            0,
+            0
+          ]
+        ],
+        [
+          "number/greaterThan",
+          [
+            "estimateTokenCostUsd",
+            [
+              "quote",
+              "gemini-4-neon-medium"
+            ],
+            1000000,
+            100000,
+            0,
+            0
+          ],
+          [
+            "estimateTokenCostUsd",
+            [
+              "quote",
+              "gemini-4-neon-flash"
+            ],
+            1000000,
+            100000,
+            0,
+            0
+          ]
         ],
         [
           "number/greaterThanOrEqualTo",

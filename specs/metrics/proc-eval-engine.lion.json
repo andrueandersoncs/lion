@@ -5224,7 +5224,7 @@
     },
     {
       "name": "runLiveAgentProcedureSuite",
-      "doc": "Runs headless agents (defaulting to Antigravity CLI `agy` with `stream-json` parsing; pluggable `--runner agy|claude|cmd`) across parallel isolated detached git worktrees with deterministic per-task executable graders.",
+      "doc": "Runs headless agents (defaulting to Lion Agent `@lionlang/agent` with pluggable `--runner lion|lion-agent|agy|cmd` and `stream-json` parsing) across parallel isolated detached git worktrees with deterministic per-task executable graders.",
       "export": true,
       "async": true,
       "params": [
@@ -5249,7 +5249,7 @@
             ],
             [
               "quote",
-              "agy"
+              "lion"
             ]
           ]
         ],
