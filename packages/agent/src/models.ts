@@ -19,10 +19,12 @@ import { createAgySubprocessRunner } from "./agy-transport.ts";
 import { lionProgramJsonSchema, type LionProgramJsonSchemaOptions } from "@lionlang/core/logic/json-schema";
 import { normalizeConstrainedSchemaDialect, providerSupportsConstrainedLionSchema, resolveConstrainedLionSchemaMode } from "./constrained-schema-kernel.ts";
 import { DEFAULT_TOOL_CATALOG } from "./context-helpers.ts";
+import { buildClaudeCodeCliArgs, buildClaudeCodePersistentArgs, CLAUDE_CODE_DEFAULT_MODEL_ID, CLAUDE_CODE_PRICING_PER_MILLION, formatClaudeCodeStreamInputLine, normalizeClaudeCodeNdjson, normalizeClaudeCodeStreamEvent, resolveAgentProviderChoice, resolveClaudeCodeBinary } from "./claude-code.ts";
 
 export { computeBackoffMs, formatResourceMeterLine, isEncryptedReasoningTrace, isRetryableSubqError, parseAgyStructuredTurn, toModelMessages, toModelPrompt } from "./model-helpers.ts";
 export { atifToRecordedTurns, computeRequestFingerprint, createRecordingModelAdapter, createReplayModelAdapter, diffAtifTrajectories, extractRecordedTurnsFromJournal } from "./replay.ts";
 export { computeAgyUsageDelta, normalizeAgyTurnTimeoutMs } from "./agy-session-kernel.ts";
+export { CLAUDE_CODE_DEFAULT_MODEL_ID, CLAUDE_CODE_PRICING_PER_MILLION, isClaudeModelId, resolveAgentProviderChoice, resolveClaudeCodeModel } from "./claude-code.ts";
 
 export interface AgentTierProfile {
   readonly autoCompactMode: AgentAutoCompactMode;
@@ -79,6 +81,7 @@ export interface FireworksModelAdapterOptions {
 
 export interface AgyCliModelAdapterOptions {
   readonly agyBin?: string | undefined;
+  readonly backend?: "agy" | "claude" | undefined;
   readonly constrainedLionSchema?: boolean | undefined;
   readonly constrainedLionSchemaMode?: "full" | "query" | undefined;
   readonly cwd?: string | undefined;
@@ -125,7 +128,7 @@ export interface ResolvedAgentModelConfig {
 
 export type SubqReasoningEffort = "high" | "low" | "max";
 
-export type AgentModelProvider = "agy" | "fireworks" | "subq";
+export type AgentModelProvider = "agy" | "claude" | "fireworks" | "subq";
 
 export type AgentHarnessTier = "frontier-minimal" | "guided-scaffold";
 
@@ -315,13 +318,19 @@ const resolveExplicitTier = (raw: string | undefined, fallback: AgentHarnessTier
 };
 
 export const resolveAgentModelFromEnv = (env: Readonly<Record<string, string | undefined>> = process.env): ResolvedAgentModelConfig => {
-  const explicit = env.LION_AGENT_PROVIDER?.toLowerCase();
   const subqKey = env.SUBQ_API_KEY ?? env.SUBQUADRATIC_API_KEY;
-  const useSubq = ((explicit === "subq") || (explicit === "subquadratic")) || ((explicit !== "fireworks") && Boolean(subqKey));
   const systemPrompt = env.LION_AGENT_SYSTEM_PROMPT ?? DEFAULT_AGENT_SYSTEM_PROMPT;
   const fireworksKey = env.FIREWORKS_API_KEY;
-  const useFireworks = (explicit === "fireworks") || ((explicit !== "agy") && !(useSubq) && Boolean(fireworksKey));
-  if (!(useSubq) && !(useFireworks)) {
+  const choice = resolveAgentProviderChoice(env.LION_AGENT_PROVIDER, env.LION_AGENT_AGY_MODEL, Boolean(subqKey), Boolean(fireworksKey));
+  const useSubq = choice === "subq";
+  if (choice === "claude") {
+    const modelId = env.LION_AGENT_AGY_MODEL ?? CLAUDE_CODE_DEFAULT_MODEL_ID;
+    const effort = env.LION_AGENT_EFFORT;
+    const tier = resolveExplicitTier(env.LION_AGENT_TIER, "frontier-minimal");
+    const profile = AGENT_TIER_PROFILES[tier];
+    return { "autoCompactMode": profile.autoCompactMode, "compactThreshold": SUBQ_DEFAULT_COMPACT_THRESHOLD, "contextLimit": SUBQ_DEFAULT_CONTEXT_LIMIT, "model": createAgyModelAdapter({ "backend": "claude", effort, modelId, systemPrompt, tier }), modelId, "pricingPerMillionTokens": CLAUDE_CODE_PRICING_PER_MILLION, "provider": "claude", systemPrompt, tier };
+  }
+  if (choice === "agy") {
     const modelId = env.LION_AGENT_AGY_MODEL ?? AGY_DEFAULT_MODEL_ID;
     const effort = env.LION_AGENT_EFFORT ?? AGY_DEFAULT_EFFORT;
     const tier = resolveExplicitTier(env.LION_AGENT_TIER, "frontier-minimal");
@@ -559,22 +568,23 @@ export const buildAgyPersistentArgs = (modelId: string, effort: string | undefin
   return args;
 };
 
-/** Creates a zero-API-key @lionlang/agent ModelAdapter backed by local Antigravity (`agy`) and Gemini 4 Neon in isolated os.tmpdir() persistent bidirectional stream-json mode with --json-schema enforcement, --resume crash recovery, kernel-verified delta-usage accounting, and deterministic close() cleanup. */
+/** Creates a zero-API-key @lionlang/agent ModelAdapter backed by a local headless CLI (Antigravity `agy` with Gemini 4 Neon by default, or Claude Code `claude -p` when backend is "claude") in isolated os.tmpdir() persistent bidirectional stream-json mode with --json-schema enforcement, --resume crash recovery, kernel-verified delta-usage accounting, and deterministic close() cleanup. */
 export const createAgyModelAdapter = (options: AgyCliModelAdapterOptions = {  }): ModelAdapter => {
+  const isClaude = options.backend === "claude";
   const defaultBin = existsSync(AGY_CLI_DEFAULT_BIN) ? AGY_CLI_DEFAULT_BIN : "agy";
-  const agyBin = (options.agyBin ?? process.env.LION_AGENT_BIN) ?? defaultBin;
-  const modelId = options.modelId ?? AGY_DEFAULT_MODEL_ID;
+  const agyBin = isClaude ? resolveClaudeCodeBinary(options.agyBin, process.env) : ((options.agyBin ?? process.env.LION_AGENT_BIN) ?? defaultBin);
+  const modelId = options.modelId ?? (isClaude ? CLAUDE_CODE_DEFAULT_MODEL_ID : AGY_DEFAULT_MODEL_ID);
   const effort = options.effort;
   const rawTimeoutMs = (options.timeoutMs !== undefined) && Number.isFinite(options.timeoutMs) ? Math.floor(options.timeoutMs) : 0;
   const timeoutMs = normalizeAgyTurnTimeoutMs(rawTimeoutMs);
   const enableShell = options.enableShellExec !== false;
   const persistent = options.persistent !== false;
   const resolvedSchema = options.jsonSchema === false ? undefined : (options.jsonSchema ?? AGY_LION_TURN_JSON_SCHEMA);
-  const toolProtocol = `LION AGENT TOOL PROTOCOL (STRICT JSON RESPONSE REQUIRED):\nYou are the reasoning brain inside @lionlang/agent. Do NOT call any built-in Antigravity tools — ONLY the Lion Agent tools below exist.\nReturn ONLY a JSON object with EITHER:\n1) {"thought": "brief plan", "toolCalls": [{"id": "c1", "tool": "<tool-name>", "args": {...}}]}\n2) {"answer": "final concise summary when the task is fully complete"}\nBatch independent reads (including read-file with startLine/endLine, grep-files, glob-files, lion-view, lion-refs, lion-find, lion-holes, lion-doc, and read-only shell-exec like git status/diff/log/wc/ls/rg) in one toolCalls turn so they prefetch in parallel; transition to editing specs/ and verification early; prefer lion-patch (for .lion.json specs/UI) and lion-view/lion-edit/lion-rename/lion-refs for Lion JSON ASTs while keeping edit-file/multi-edit for TypeScript and Markdown.\n\nAVAILABLE LION TOOLS:\n- glob-files: {"pattern": "**/*.ts", "path": ".", "maxResults": 100}\n- grep-files: {"pattern": "regex-or-literal", "path": ".", "maxMatches": 50, "contextLines": 2, "maxBytes": 16384}\n- read-directory: {"path": "."}\n- read-file: {"path": "relative/path", "startLine": 1, "endLine": 250} (use startLine/endLine to slice large files instead of reading whole files)\n- lion-patch: {"path": "relative/path.lion.json", "outline": true|null, "maxItems": 250|null, "patchJson": "{\\"removeUiIds\\":[...],\\"setUiProps\\":{...},\\"specSetFunctions\\":[...],\\"ops\\":[...]}"|null, "dryRun": false|null} (PREFER for all .lion.json / .json edits to avoid echoing target JSON!)\n- edit-file: {"path": "relative/path", "old-string": "exact unique snippet", "new-string": "replacement"}\n- multi-edit: {"path": "relative/path", "edits": [{"oldString": "exact snippet 1", "newString": "replacement 1"}]}\n- write-file: {"path": "relative/path", "content": "full utf8 content"}\n- lion-view: {"path": "relative/path.json", "level": 0, "select": null, "proofs": false}\n- lion-edit: {"path": "relative/path.json", "formJson": "[...]", "name": null, "remove": null, "proofs": false, "pending": false}\n- lion-rename: {"path": "relative/path.json", "oldName": "old", "newName": "new"}\n- lion-refs: {"name": "symbol", "path": "relative/path.json", "paths": null, "pattern": null}\n- lion-find: {"query": "pattern", "kind": null, "path": null, "paths": null, "pattern": "**/*.json"}\n- lion-holes: {"path": "relative/path.json", "live": false}\n- lion-move: {"srcPath": "src.json", "dstPath": "dst.json", "name": "defName"}\n- lion-doc: {"topic": "proof/prove"}\n- lion-check: {"programJson": "[...]", "applyFixes": false}\n- lion-eval: {"programJson": "[...]"}\n- memory-query: {"programJson": "[...]"}\n- memory-commit: {"programJson": "[...]"}\n- memory-preview: {"changesJson": "[...]", "goalJson": "[...]"}\n- context-curate: {"action": "omit|replace|restore", "seqs": [1], "reason": null, "summary": null}\n- log-search: {"query": "terms", "limit": 5, "relation": "message"}\n- log-read: {"fromSeq": 1, "toSeq": 10, "limit": 10}\n- board-post: {"body": "message", "channel": "coordination", "kind": "note", "mentions": null, "taskId": null}\n- board-eval: {"programJson": "[...]"}\n- board-commit: {"programJson": "[...]"}\n- subagent-invoke: {"task": "subtask prompt", "instructions": null, "maxSteps": 12}\n\nPERFORMANCE TIP: Batch independent read-only calls (read-file, read-directory, grep-files, glob-files, lion-view, lion-refs, lion-find, lion-holes, lion-doc, memory-query, lion-check) in a single toolCalls array — Lion executes them in parallel in one wave. Use lion-patch (outline=true then patchJson) for all .lion.json and .json files instead of edit-file.${enableShell ? "\n- shell-exec: {\"command\": \"shell command\", \"timeout_s\": 60}" : ""}`;
+  const toolProtocol = `LION AGENT TOOL PROTOCOL (STRICT JSON RESPONSE REQUIRED):\nYou are the reasoning brain inside @lionlang/agent. Do NOT call any built-in CLI tools — ONLY the Lion Agent tools below exist.\nReturn ONLY a JSON object with EITHER:\n1) {"thought": "brief plan", "toolCalls": [{"id": "c1", "tool": "<tool-name>", "args": {...}}]}\n2) {"answer": "final concise summary when the task is fully complete"}\nBatch independent reads (including read-file with startLine/endLine, grep-files, glob-files, lion-view, lion-refs, lion-find, lion-holes, lion-doc, and read-only shell-exec like git status/diff/log/wc/ls/rg) in one toolCalls turn so they prefetch in parallel; transition to editing specs/ and verification early; prefer lion-patch (for .lion.json specs/UI) and lion-view/lion-edit/lion-rename/lion-refs for Lion JSON ASTs while keeping edit-file/multi-edit for TypeScript and Markdown.\n\nAVAILABLE LION TOOLS:\n- glob-files: {"pattern": "**/*.ts", "path": ".", "maxResults": 100}\n- grep-files: {"pattern": "regex-or-literal", "path": ".", "maxMatches": 50, "contextLines": 2, "maxBytes": 16384}\n- read-directory: {"path": "."}\n- read-file: {"path": "relative/path", "startLine": 1, "endLine": 250} (use startLine/endLine to slice large files instead of reading whole files)\n- lion-patch: {"path": "relative/path.lion.json", "outline": true|null, "maxItems": 250|null, "patchJson": "{\\"removeUiIds\\":[...],\\"setUiProps\\":{...},\\"specSetFunctions\\":[...],\\"ops\\":[...]}"|null, "dryRun": false|null} (PREFER for all .lion.json / .json edits to avoid echoing target JSON!)\n- edit-file: {"path": "relative/path", "old-string": "exact unique snippet", "new-string": "replacement"}\n- multi-edit: {"path": "relative/path", "edits": [{"oldString": "exact snippet 1", "newString": "replacement 1"}]}\n- write-file: {"path": "relative/path", "content": "full utf8 content"}\n- lion-view: {"path": "relative/path.json", "level": 0, "select": null, "proofs": false}\n- lion-edit: {"path": "relative/path.json", "formJson": "[...]", "name": null, "remove": null, "proofs": false, "pending": false}\n- lion-rename: {"path": "relative/path.json", "oldName": "old", "newName": "new"}\n- lion-refs: {"name": "symbol", "path": "relative/path.json", "paths": null, "pattern": null}\n- lion-find: {"query": "pattern", "kind": null, "path": null, "paths": null, "pattern": "**/*.json"}\n- lion-holes: {"path": "relative/path.json", "live": false}\n- lion-move: {"srcPath": "src.json", "dstPath": "dst.json", "name": "defName"}\n- lion-doc: {"topic": "proof/prove"}\n- lion-check: {"programJson": "[...]", "applyFixes": false}\n- lion-eval: {"programJson": "[...]"}\n- memory-query: {"programJson": "[...]"}\n- memory-commit: {"programJson": "[...]"}\n- memory-preview: {"changesJson": "[...]", "goalJson": "[...]"}\n- context-curate: {"action": "omit|replace|restore", "seqs": [1], "reason": null, "summary": null}\n- log-search: {"query": "terms", "limit": 5, "relation": "message"}\n- log-read: {"fromSeq": 1, "toSeq": 10, "limit": 10}\n- board-post: {"body": "message", "channel": "coordination", "kind": "note", "mentions": null, "taskId": null}\n- board-eval: {"programJson": "[...]"}\n- board-commit: {"programJson": "[...]"}\n- subagent-invoke: {"task": "subtask prompt", "instructions": null, "maxSteps": 12}\n\nPERFORMANCE TIP: Batch independent read-only calls (read-file, read-directory, grep-files, glob-files, lion-view, lion-refs, lion-find, lion-holes, lion-doc, memory-query, lion-check) in a single toolCalls array — Lion executes them in parallel in one wave. Use lion-patch (outline=true then patchJson) for all .lion.json and .json files instead of edit-file.${enableShell ? "\n- shell-exec: {\"command\": \"shell command\", \"timeout_s\": 60}" : ""}`;
   let turnCounter: number = 0;
   let sentMsgCount: number = 0;
   let lastSysPrompt: string = "";
-  const transport = createAgySubprocessRunner({ agyBin, effort, modelId, "onLogChunk": options.onLogChunk, resolvedSchema, timeoutMs, "buildCliArgs": buildAgyCliArgs, "buildPersistentArgs": buildAgyPersistentArgs, "formatInputLine": formatAgyStreamInputLine, "parseStreamOutput": parseAgyStreamJsonOutput });
+  const transport = isClaude ? createAgySubprocessRunner({ agyBin, effort, modelId, "onLogChunk": options.onLogChunk, resolvedSchema, timeoutMs, "buildCliArgs": buildClaudeCodeCliArgs, "buildPersistentArgs": buildClaudeCodePersistentArgs, "cumulativeUsage": false, "formatInputLine": formatClaudeCodeStreamInputLine, "normalizeEvent": normalizeClaudeCodeStreamEvent, "parseStreamOutput": ((raw: string) => parseAgyStreamJsonOutput(normalizeClaudeCodeNdjson(raw))) }) : createAgySubprocessRunner({ agyBin, effort, modelId, "onLogChunk": options.onLogChunk, resolvedSchema, timeoutMs, "buildCliArgs": buildAgyCliArgs, "buildPersistentArgs": buildAgyPersistentArgs, "formatInputLine": formatAgyStreamInputLine, "parseStreamOutput": parseAgyStreamJsonOutput });
   return { "close": transport.closeSession, "generate": ((req: AgentModelRequest) => Effect.tryPromise({ "catch": toError, "try": (async () => {
   turnCounter += 1;
   const sys = (req.systemPrompt ?? options.systemPrompt) ?? DEFAULT_AGENT_SYSTEM_PROMPT;
@@ -608,7 +618,7 @@ export const createAgyModelAdapter = (options: AgyCliModelAdapterOptions = {  })
     turn = parseAgyStructuredTurn(retryRes.result);
   }
   if ((turn.toolCalls !== undefined) && (turn.toolCalls.length > 0)) {
-    turn = { ...(turn), "toolCalls": turn.toolCalls.map(((tc: AgentToolCall, idx: number) => ({ ...(tc), "id": `agy-t${turnCounter}-${idx}-${tc.id}` }))) };
+    turn = { ...(turn), "toolCalls": turn.toolCalls.map(((tc: AgentToolCall, idx: number) => ({ ...(tc), "id": `${isClaude ? "claude" : "agy"}-t${turnCounter}-${idx}-${tc.id}` }))) };
   }
   return { ...(turn), usage };
 }) })), "summarize": ((msgs: readonly { readonly content: string; readonly role: string }[]) => Effect.tryPromise({ "catch": toError, "try": (async () => {

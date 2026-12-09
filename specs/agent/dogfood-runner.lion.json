@@ -52,6 +52,7 @@
       "names": [
         "AGY_DEFAULT_MODEL_ID",
         "AGY_NEON_PRICING_PER_MILLION",
+        "CLAUDE_CODE_PRICING_PER_MILLION",
         "createAgyModelAdapter",
         "createFireworksModelAdapter",
         "createSubqModelAdapter",
@@ -77,10 +78,16 @@
         "ShellAdapter",
         "WorkspaceAdapter"
       ]
+    },
+    {
+      "from": "./claude-code.ts",
+      "names": [
+        "resolveAgentProviderChoice"
+      ]
     }
   ],
   "interfaces": {
-    "LionAgentWorktreeTaskOptions": "{\n  readonly agentId?: string | undefined;\n  readonly agyBin?: string | undefined;\n  readonly allowedTools?: readonly string[] | undefined;\n  readonly autoCompactMode?: AgentAutoCompactMode | undefined;\n  readonly blockedTools?: readonly string[] | undefined;\n  readonly board?: AgentBoardAdapter | undefined;\n  readonly boardStorePath?: string | undefined;\n  readonly compactThreshold?: number | undefined;\n  readonly contextLimit?: number | undefined;\n  readonly contextWindow?: number | undefined;\n  readonly cwd: string;\n  readonly effort?: string | undefined;\n  readonly enableShellExec?: boolean | undefined;\n  readonly maxBudgetUsd?: number | undefined;\n  readonly maxTurns?: number | undefined;\n  readonly modelAdapter?: ModelAdapter | undefined;\n  readonly modelId?: string | undefined;\n  readonly onLogChunk?: ((stream: \"stderr\" | \"stdout\", chunk: string) => void) | undefined;\n  readonly pricingPerMillionTokens?: AgentModelPricing | undefined;\n  readonly prompt: string;\n  readonly provider?: \"agy\" | \"fireworks\" | \"subq\" | undefined;\n  readonly quarantined?: boolean | undefined;\n  readonly seedMemoryForms?: readonly unknown[] | undefined;\n  readonly shell?: ShellAdapter | undefined;\n  readonly systemPrompt?: string | undefined;\n  readonly timeoutMs?: number | undefined;\n  readonly workspace?: WorkspaceAdapter | undefined;\n}",
+    "LionAgentWorktreeTaskOptions": "{\n  readonly agentId?: string | undefined;\n  readonly agyBin?: string | undefined;\n  readonly allowedTools?: readonly string[] | undefined;\n  readonly autoCompactMode?: AgentAutoCompactMode | undefined;\n  readonly blockedTools?: readonly string[] | undefined;\n  readonly board?: AgentBoardAdapter | undefined;\n  readonly boardStorePath?: string | undefined;\n  readonly compactThreshold?: number | undefined;\n  readonly contextLimit?: number | undefined;\n  readonly contextWindow?: number | undefined;\n  readonly cwd: string;\n  readonly effort?: string | undefined;\n  readonly enableShellExec?: boolean | undefined;\n  readonly maxBudgetUsd?: number | undefined;\n  readonly maxTurns?: number | undefined;\n  readonly modelAdapter?: ModelAdapter | undefined;\n  readonly modelId?: string | undefined;\n  readonly onLogChunk?: ((stream: \"stderr\" | \"stdout\", chunk: string) => void) | undefined;\n  readonly pricingPerMillionTokens?: AgentModelPricing | undefined;\n  readonly prompt: string;\n  readonly provider?: \"agy\" | \"claude\" | \"fireworks\" | \"subq\" | undefined;\n  readonly quarantined?: boolean | undefined;\n  readonly seedMemoryForms?: readonly unknown[] | undefined;\n  readonly shell?: ShellAdapter | undefined;\n  readonly systemPrompt?: string | undefined;\n  readonly timeoutMs?: number | undefined;\n  readonly workspace?: WorkspaceAdapter | undefined;\n}",
     "LionAgentWorktreeTaskResult": "{\n  readonly atif: AtifTrajectoryExport;\n  readonly budgetSnapshot: BudgetPoolSnapshot;\n  readonly costUsd: number;\n  readonly error?: string | undefined;\n  readonly finalText: string;\n  readonly latency: AgentPhaseLatency;\n  readonly ok: boolean;\n  readonly tokens: number;\n  readonly toolCalls: readonly string[];\n  readonly turns: number;\n}"
   },
   "functions": [
@@ -278,34 +285,40 @@
         [
           "if",
           [
-            "!=",
+            "not",
             [
-              ".",
-              "options",
-              "modelAdapter"
-            ],
-            [
-              "undefined"
-            ]
-          ],
-          [
-            "return",
-            {
-              "model": [
+              "=",
+              [
                 ".",
                 "options",
                 "modelAdapter"
               ],
-              "pricing": [
-                "??",
-                [
+              [
+                "undefined"
+              ]
+            ]
+          ],
+          [
+            "block",
+            [
+              "return",
+              {
+                "model": [
                   ".",
                   "options",
-                  "pricingPerMillionTokens"
+                  "modelAdapter"
                 ],
-                "AGY_NEON_PRICING_PER_MILLION"
-              ]
-            }
+                "pricing": [
+                  "??",
+                  [
+                    ".",
+                    "options",
+                    "pricingPerMillionTokens"
+                  ],
+                  "AGY_NEON_PRICING_PER_MILLION"
+                ]
+              }
+            ]
           ]
         ],
         [
@@ -324,56 +337,39 @@
           "define",
           "prov",
           [
-            "??",
+            "resolveAgentProviderChoice",
             [
               ".",
               "options",
               "provider"
             ],
             [
-              "cond",
+              ".",
+              "options",
+              "modelId"
+            ],
+            [
+              "ts/call",
               [
-                [
-                  "ts/call",
-                  [
-                    "global",
-                    "Boolean"
-                  ],
-                  [
-                    ".",
-                    "env",
-                    "SUBQ_API_KEY"
-                  ]
-                ],
-                [
-                  "quote",
-                  "subq"
-                ]
+                "global",
+                "Boolean"
               ],
               [
-                [
-                  "ts/call",
-                  [
-                    "global",
-                    "Boolean"
-                  ],
-                  [
-                    ".",
-                    "env",
-                    "FIREWORKS_API_KEY"
-                  ]
-                ],
-                [
-                  "quote",
-                  "fireworks"
-                ]
+                ".",
+                "env",
+                "SUBQ_API_KEY"
+              ]
+            ],
+            [
+              "ts/call",
+              [
+                "global",
+                "Boolean"
               ],
               [
-                "else",
-                [
-                  "quote",
-                  "agy"
-                ]
+                ".",
+                "env",
+                "FIREWORKS_API_KEY"
               ]
             ]
           ]
@@ -389,77 +385,109 @@
             ]
           ],
           [
-            "return",
-            {
-              "model": [
-                "createSubqModelAdapter",
-                [
-                  "object/spread",
+            "block",
+            [
+              "return",
+              {
+                "model": [
+                  "createSubqModelAdapter",
                   [
-                    "prop",
-                    "enableShellExec",
+                    "object/spread",
                     [
-                      "!=",
+                      "prop",
+                      "enableShellExec",
                       [
-                        ".",
-                        "options",
-                        "enableShellExec"
-                      ],
-                      false
-                    ]
-                  ],
-                  [
-                    "when",
-                    [
-                      "!=",
-                      [
-                        ".",
-                        "options",
-                        "modelId"
-                      ],
-                      [
-                        "undefined"
+                        "not",
+                        [
+                          "=",
+                          [
+                            ".",
+                            "options",
+                            "enableShellExec"
+                          ],
+                          false
+                        ]
                       ]
                     ],
-                    "modelId",
                     [
-                      ".",
-                      "options",
-                      "modelId"
-                    ]
-                  ],
-                  [
-                    "when",
-                    [
-                      "!=",
+                      "...",
                       [
-                        ".",
-                        "options",
-                        "systemPrompt"
-                      ],
-                      [
-                        "undefined"
+                        "cond",
+                        [
+                          [
+                            "not",
+                            [
+                              "=",
+                              [
+                                ".",
+                                "options",
+                                "modelId"
+                              ],
+                              [
+                                "undefined"
+                              ]
+                            ]
+                          ],
+                          {
+                            "modelId": [
+                              ".",
+                              "options",
+                              "modelId"
+                            ]
+                          }
+                        ],
+                        [
+                          "else",
+                          {}
+                        ]
                       ]
                     ],
-                    "systemPrompt",
                     [
-                      ".",
-                      "options",
-                      "systemPrompt"
+                      "...",
+                      [
+                        "cond",
+                        [
+                          [
+                            "not",
+                            [
+                              "=",
+                              [
+                                ".",
+                                "options",
+                                "systemPrompt"
+                              ],
+                              [
+                                "undefined"
+                              ]
+                            ]
+                          ],
+                          {
+                            "systemPrompt": [
+                              ".",
+                              "options",
+                              "systemPrompt"
+                            ]
+                          }
+                        ],
+                        [
+                          "else",
+                          {}
+                        ]
+                      ]
                     ]
                   ]
-                ]
-              ],
-              "pricing": [
-                "??",
-                [
-                  ".",
-                  "options",
-                  "pricingPerMillionTokens"
                 ],
-                "SUBQ_SAVANT_PRICING_PER_MILLION"
-              ]
-            }
+                "pricing": [
+                  "??",
+                  [
+                    ".",
+                    "options",
+                    "pricingPerMillionTokens"
+                  ],
+                  "SUBQ_SAVANT_PRICING_PER_MILLION"
+                ]
+              }
+            ]
           ]
         ],
         [
@@ -473,73 +501,117 @@
             ]
           ],
           [
-            "return",
-            {
-              "model": [
-                "createFireworksModelAdapter",
-                [
-                  "object/spread",
+            "block",
+            [
+              "return",
+              {
+                "model": [
+                  "createFireworksModelAdapter",
                   [
-                    "prop",
-                    "enableShellExec",
+                    "object/spread",
                     [
-                      "!=",
+                      "prop",
+                      "enableShellExec",
                       [
-                        ".",
-                        "options",
-                        "enableShellExec"
-                      ],
-                      false
-                    ]
-                  ],
-                  [
-                    "when",
-                    [
-                      "!=",
-                      [
-                        ".",
-                        "options",
-                        "modelId"
-                      ],
-                      [
-                        "undefined"
+                        "not",
+                        [
+                          "=",
+                          [
+                            ".",
+                            "options",
+                            "enableShellExec"
+                          ],
+                          false
+                        ]
                       ]
                     ],
-                    "modelId",
                     [
-                      ".",
-                      "options",
-                      "modelId"
-                    ]
-                  ],
-                  [
-                    "when",
-                    [
-                      "!=",
+                      "...",
                       [
-                        ".",
-                        "options",
-                        "systemPrompt"
-                      ],
-                      [
-                        "undefined"
+                        "cond",
+                        [
+                          [
+                            "not",
+                            [
+                              "=",
+                              [
+                                ".",
+                                "options",
+                                "modelId"
+                              ],
+                              [
+                                "undefined"
+                              ]
+                            ]
+                          ],
+                          {
+                            "modelId": [
+                              ".",
+                              "options",
+                              "modelId"
+                            ]
+                          }
+                        ],
+                        [
+                          "else",
+                          {}
+                        ]
                       ]
                     ],
-                    "systemPrompt",
                     [
-                      ".",
-                      "options",
-                      "systemPrompt"
+                      "...",
+                      [
+                        "cond",
+                        [
+                          [
+                            "not",
+                            [
+                              "=",
+                              [
+                                ".",
+                                "options",
+                                "systemPrompt"
+                              ],
+                              [
+                                "undefined"
+                              ]
+                            ]
+                          ],
+                          {
+                            "systemPrompt": [
+                              ".",
+                              "options",
+                              "systemPrompt"
+                            ]
+                          }
+                        ],
+                        [
+                          "else",
+                          {}
+                        ]
+                      ]
                     ]
                   ]
+                ],
+                "pricing": [
+                  ".",
+                  "options",
+                  "pricingPerMillionTokens"
                 ]
-              ],
-              "pricing": [
-                ".",
-                "options",
-                "pricingPerMillionTokens"
-              ]
-            }
+              }
+            ]
+          ]
+        ],
+        [
+          "define",
+          "isClaude",
+          [
+            "=",
+            "prov",
+            [
+              "quote",
+              "claude"
+            ]
           ]
         ],
         [
@@ -550,23 +622,55 @@
               [
                 "object/spread",
                 [
-                  "when",
+                  "...",
                   [
-                    "!=",
+                    "cond",
                     [
-                      ".",
-                      "options",
-                      "agyBin"
+                      [
+                        "not",
+                        [
+                          "=",
+                          [
+                            ".",
+                            "options",
+                            "agyBin"
+                          ],
+                          [
+                            "undefined"
+                          ]
+                        ]
+                      ],
+                      {
+                        "agyBin": [
+                          ".",
+                          "options",
+                          "agyBin"
+                        ]
+                      }
                     ],
                     [
-                      "undefined"
+                      "else",
+                      {}
                     ]
-                  ],
-                  "agyBin",
+                  ]
+                ],
+                [
+                  "...",
                   [
-                    ".",
-                    "options",
-                    "agyBin"
+                    "cond",
+                    [
+                      "isClaude",
+                      {
+                        "backend": [
+                          "quote",
+                          "claude"
+                        ]
+                      }
+                    ],
+                    [
+                      "else",
+                      {}
+                    ]
                   ]
                 ],
                 [
@@ -579,36 +683,52 @@
                   ]
                 ],
                 [
-                  "when",
+                  "...",
                   [
-                    "!=",
+                    "cond",
                     [
-                      ".",
-                      "options",
-                      "effort"
+                      [
+                        "not",
+                        [
+                          "=",
+                          [
+                            ".",
+                            "options",
+                            "effort"
+                          ],
+                          [
+                            "undefined"
+                          ]
+                        ]
+                      ],
+                      {
+                        "effort": [
+                          ".",
+                          "options",
+                          "effort"
+                        ]
+                      }
                     ],
                     [
-                      "undefined"
+                      "else",
+                      {}
                     ]
-                  ],
-                  "effort",
-                  [
-                    ".",
-                    "options",
-                    "effort"
                   ]
                 ],
                 [
                   "prop",
                   "enableShellExec",
                   [
-                    "!=",
+                    "not",
                     [
-                      ".",
-                      "options",
-                      "enableShellExec"
-                    ],
-                    false
+                      "=",
+                      [
+                        ".",
+                        "options",
+                        "enableShellExec"
+                      ],
+                      false
+                    ]
                   ]
                 ],
                 [
@@ -625,43 +745,69 @@
                   ]
                 ],
                 [
-                  "when",
+                  "...",
                   [
-                    "!=",
+                    "cond",
                     [
-                      ".",
-                      "options",
-                      "onLogChunk"
+                      [
+                        "not",
+                        [
+                          "=",
+                          [
+                            ".",
+                            "options",
+                            "onLogChunk"
+                          ],
+                          [
+                            "undefined"
+                          ]
+                        ]
+                      ],
+                      {
+                        "onLogChunk": [
+                          ".",
+                          "options",
+                          "onLogChunk"
+                        ]
+                      }
                     ],
                     [
-                      "undefined"
+                      "else",
+                      {}
                     ]
-                  ],
-                  "onLogChunk",
-                  [
-                    ".",
-                    "options",
-                    "onLogChunk"
                   ]
                 ],
                 [
-                  "when",
+                  "...",
                   [
-                    "!=",
+                    "cond",
                     [
-                      ".",
-                      "options",
-                      "systemPrompt"
+                      [
+                        "not",
+                        [
+                          "=",
+                          [
+                            ".",
+                            "options",
+                            "systemPrompt"
+                          ],
+                          [
+                            "undefined"
+                          ]
+                        ]
+                      ],
+                      {
+                        "systemPrompt": [
+                          ".",
+                          "options",
+                          "systemPrompt"
+                        ]
+                      }
                     ],
                     [
-                      "undefined"
+                      "else",
+                      {}
                     ]
-                  ],
-                  "systemPrompt",
-                  [
-                    ".",
-                    "options",
-                    "systemPrompt"
                   ]
                 ],
                 [
@@ -686,7 +832,17 @@
                 "options",
                 "pricingPerMillionTokens"
               ],
-              "AGY_NEON_PRICING_PER_MILLION"
+              [
+                "cond",
+                [
+                  "isClaude",
+                  "CLAUDE_CODE_PRICING_PER_MILLION"
+                ],
+                [
+                  "else",
+                  "AGY_NEON_PRICING_PER_MILLION"
+                ]
+              ]
             ]
           }
         ]
@@ -2648,5 +2804,6 @@
         ]
       ]
     }
-  ]
+  ],
+  "types": {}
 }

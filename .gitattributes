@@ -83,6 +83,7 @@ packages/agent/src/agy-transport.ts merge=lion-generated
 packages/agent/src/board-kernel.ts merge=lion-generated
 packages/agent/src/board-sqlite.ts merge=lion-generated
 packages/agent/src/board.ts merge=lion-generated
+packages/agent/src/claude-code.ts merge=lion-generated
 packages/agent/src/constrained-schema-kernel.ts merge=lion-generated
 packages/agent/src/context-helpers.ts merge=lion-generated
 packages/agent/src/declarative-workflow.ts merge=lion-generated
