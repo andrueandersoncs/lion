@@ -498,6 +498,12 @@
       "ux_pattern"
     ],
     [
+      "explored_run",
+      "ghostdogpr-purelogic",
+      "ai_agents_neurosymbolic",
+      "system"
+    ],
+    [
       "seed_direction",
       "seed-egglog",
       "pl_compilers",
