@@ -7,7 +7,8 @@ import {
   utimesSync,
   writeFileSync,
 } from "node:fs";
-import { request as httpRequest } from "node:http";
+import { createServer, request as httpRequest } from "node:http";
+import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
@@ -15,10 +16,14 @@ import { Effect, Schema } from "effect";
 import { gitExec } from "../git-env.ts";
 import {
   ensureFreshBuiltPackagesForHotReload,
+  evaluateOpsHotReloadTick,
+  OPS_WATCHED_PATHS,
   runSupervisedHotReloadLoop,
   tryAutoFastForwardCheckout,
 } from "../hot-reload.ts";
 import { resolveGitSha } from "../merge-queue-cli.ts";
+import { runOpsFormalVerificationAsync } from "../ops-ui.ts";
+import { reconcileOpsZeroClickAutonomyTick } from "../ops-zero-click-autonomy.ts";
 import {
   captureQaVideoForTask,
   resolveStaticQaContentType,
@@ -26,6 +31,7 @@ import {
   startEphemeralQaStaticServer,
   startStaticQaServerForFileUrl,
 } from "../qa-video-capture.ts";
+import { REPOSITORY } from "../sources.ts";
 
 const LOOPBACK_HTTP_RE = /^http:\/\/127\.0\.0\.1:\d+$/;
 const LOOPBACK_UPDATES_URL_RE = /^http:\/\/127\.0\.0\.1:\d+\/updates\.html$/;
@@ -516,4 +522,182 @@ describe("Loopback HTTP QA video capture and hot-reload stale dist rebuilds", ()
       rmSync(tmp, { force: true, recursive: true });
     }
   });
+
+  it("Mission Control OPS_WATCHED_PATHS, evaluateOpsHotReloadTick distRefresh, and AGENTS/guidelines docs wire both capabilities", () => {
+    for (const rel of [
+      "packages/metrics/src/dist-freshness.ts",
+      "packages/metrics/src/ops-autonomy-data.ts",
+      "packages/metrics/src/ops-zero-click-autonomy.ts",
+      "packages/metrics/src/qa-video-capture.ts",
+      "packages/metrics/src/qa-video-kernel.ts",
+    ]) {
+      expect(OPS_WATCHED_PATHS).toContain(rel);
+    }
+
+    const tmp = mkdtempSync(join(tmpdir(), "lion-hr-ops-tick-dist-"));
+    try {
+      expect(gitExec(tmp, ["init", "-b", "main"]).ok).toBe(true);
+      expect(
+        gitExec(tmp, ["config", "user.email", "hot-reload@lionlang.dev"]).ok
+      ).toBe(true);
+      expect(
+        gitExec(tmp, ["config", "user.name", "Lion Hot Reload Test"]).ok
+      ).toBe(true);
+      writeFileSync(
+        join(tmp, ".gitignore"),
+        "packages/*/dist/\n.build-invocations.log\n",
+        "utf8"
+      );
+      createFakeDistWorkspace(tmp, "v1");
+      expect(
+        gitExec(tmp, [
+          "add",
+          ".gitignore",
+          "package.json",
+          "scripts/build.ts",
+          "packages/demo/package.json",
+          "packages/demo/src/index.ts",
+        ]).ok
+      ).toBe(true);
+      expect(gitExec(tmp, ["commit", "-m", "init"]).ok).toBe(true);
+      const bootSha = resolveGitSha(tmp, "HEAD");
+
+      expect(gitExec(tmp, ["checkout", "--detach", bootSha]).ok).toBe(true);
+      writeFileSync(
+        join(tmp, "packages/demo/src/index.ts"),
+        'export const VERSION = "v2-ops-tick";\n',
+        "utf8"
+      );
+      expect(gitExec(tmp, ["add", "packages/demo/src/index.ts"]).ok).toBe(true);
+      expect(gitExec(tmp, ["commit", "-m", "feat: ops tick upgrade"]).ok).toBe(
+        true
+      );
+      const nextSha = resolveGitSha(tmp, "HEAD");
+      expect(gitExec(tmp, ["checkout", "main"]).ok).toBe(true);
+      const oldSec = Date.now() / 1000 - 30;
+      utimesSync(join(tmp, "packages/demo/dist/index.mjs"), oldSec, oldSec);
+      expect(gitExec(tmp, ["update-ref", "refs/heads/main", nextSha]).ok).toBe(
+        true
+      );
+
+      const tick = evaluateOpsHotReloadTick(tmp, "fp", bootSha, 0, true, true);
+      expect(tick.ffUpgraded).toBe(true);
+      expect(tick.shouldReload).toBe(true);
+      expect(tick.distRefresh?.ok).toBe(true);
+      expect(tick.distRefresh?.rebuiltCount).toBe(1);
+      expect(tick.distRefresh?.packages).toEqual(["@demo/pkg"]);
+    } finally {
+      rmSync(tmp, { force: true, recursive: true });
+    }
+
+    const agentsDoc = readFileSync(join(REPOSITORY, "AGENTS.md"), "utf8");
+    expect(agentsDoc).toContain("127.0.0.1:0");
+    expect(agentsDoc).toContain("stale `dist/`");
+    const mcDoc = readFileSync(
+      join(REPOSITORY, "guidelines/mission-control.md"),
+      "utf8"
+    );
+    expect(mcDoc).toContain("startEphemeralQaStaticServer");
+    expect(mcDoc).toContain("ensureFreshBuiltPackagesForHotReload");
+  });
+
+  it.effect(
+    "reconcileOpsZeroClickAutonomyTick forwards opsBaseUrl, authToken, and touchedSummary to live loopback QA capture",
+    () =>
+      Effect.promise(async () => {
+        const tmp = mkdtempSync(join(tmpdir(), "lion-zc-qa-loopback-"));
+        const receivedAuth: string[] = [];
+        const server = createServer((req, res) => {
+          receivedAuth.push(String(req.headers.authorization ?? ""));
+          res.writeHead(200, {
+            Connection: "close",
+            "Content-Type": "text/html; charset=utf-8",
+          });
+          res.end(
+            "<!doctype html><html><body><h1>Mission Control QA</h1></body></html>"
+          );
+        });
+        try {
+          await new Promise<void>((resolveListen, rejectListen) => {
+            server.once("error", rejectListen);
+            server.listen(0, "127.0.0.1", () => resolveListen());
+          });
+          const addr = server.address() as AddressInfo;
+          const opsBaseUrl = `http://127.0.0.1:${addr.port}`;
+          const authToken = "tok-zero-click-loopback-qa";
+          const storePath = join(tmp, "lion-project.sqlite");
+          const fakeSnap = {
+            alignment: {
+              pendingQaItems: [
+                {
+                  changedFiles: ["packages/metrics/ops/app.lion.json"],
+                  commitSha: "abcdef1234",
+                  commitSubject: "feat(ops): wire loopback QA",
+                  diffPreview: "",
+                  diffStat: "",
+                  epoch: 1,
+                  fileStat: "",
+                  landedMs: Date.now(),
+                  surface: "ops",
+                  taskId: "qa-loopback-ops-wire",
+                  title: "Wire ops loopback QA",
+                  touchedSummary: "ops dashboard",
+                  verifyTarget: "ops",
+                },
+              ],
+            },
+            autonomyData: {
+              qaMediaByTask: {},
+            },
+            tasks: [],
+            workerBranches: [],
+          } as unknown as Parameters<
+            typeof reconcileOpsZeroClickAutonomyTick
+          >[2];
+
+          const report = await reconcileOpsZeroClickAutonomyTick(
+            tmp,
+            storePath,
+            fakeSnap,
+            Date.now(),
+            true,
+            opsBaseUrl,
+            authToken
+          );
+          expect(report.capturedQaVideos).toEqual(["qa-loopback-ops-wire"]);
+          expect(receivedAuth).toContain(`Bearer ${authToken}`);
+        } finally {
+          server.closeAllConnections();
+          await new Promise<void>((resolveClose) =>
+            server.close(() => resolveClose())
+          );
+          rmSync(tmp, { force: true, recursive: true });
+        }
+      })
+  );
+
+  it.effect(
+    "Mission Control #proofs verifies all qa-video-loopback-and-hot-reload-dist formal and TLA+ proofs",
+    () =>
+      Effect.promise(async () => {
+        const checks = await runOpsFormalVerificationAsync(REPOSITORY, true);
+        const expectedNames = [
+          "qa_video:bearer_token_static_isolation",
+          "qa_video:loopback_http_routing",
+          "hot_reload:dist_rebuild_lifecycle_and_dedup",
+          "qa_video_hot_reload:smt_safety_invariant",
+          "tla:hot_reload_dist_fresh_before_launch",
+          "tla:buggy_file_url_qa_cors_caught",
+          "tla:buggy_crash_retry_without_dist_rebuild_caught",
+          "tla:hot_reload_dist_recovery_liveness",
+          "tla:hot_reload_dist_recovery_refines",
+        ];
+        for (const name of expectedNames) {
+          const found = checks.find((c) => c.name === name);
+          expect(found, `missing Mission Control proof ${name}`).toBeDefined();
+          expect(found?.holds).toBe(true);
+          expect(found?.valid).toBe(true);
+        }
+      })
+  );
 });

@@ -764,7 +764,7 @@ export const stopManagedOpsProcess = (procs: readonly ManagedProcRecord[], actio
 };
 
 /** Non-fatally settles legacy pending host-verified memory proposals, rejects contaminated proposals, and auto-demotes flagged_demote noisy guardrails on the active Mission Control Conductor tick with zero SQLite work when clean. */
-export const reconcileOpsAutonomousMemoriesOnStore = async (repoRoot: string, storePath: string | undefined, snap: OpsSnapshot): Promise<boolean> => {
+export const reconcileOpsAutonomousMemoriesOnStore = async (repoRoot: string, storePath: string | undefined, snap: OpsSnapshot, opsBaseUrl: string | undefined = undefined, authToken: string | undefined = undefined): Promise<boolean> => {
   const tm = snap.traceMemory;
   if (tm === undefined) {
     return false;
@@ -782,7 +782,7 @@ export const reconcileOpsAutonomousMemoriesOnStore = async (repoRoot: string, st
     }
   }
   try {
-    const zc = await reconcileOpsZeroClickAutonomyTick(repoRoot, storePath, snap);
+    const zc = await reconcileOpsZeroClickAutonomyTick(repoRoot, storePath, snap, Date.now(), false, opsBaseUrl, authToken);
     if ((zc.enqueuedVelocityTasks.length > 0) || (zc.enqueuedGoalTasks.length > 0) || (zc.enqueuedOrphanBranches.length > 0) || (zc.prunedBranches.length > 0) || (zc.prunedMergeItems > 0) || (zc.capturedQaVideos.length > 0) || (((zc.backfilledProvenanceTasks ?? [])).length > 0)) {
       changed = true;
     }

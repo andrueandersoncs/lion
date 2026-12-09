@@ -9655,6 +9655,20 @@
         [
           "snap",
           "OpsSnapshot"
+        ],
+        [
+          "opsBaseUrl",
+          "string | undefined",
+          [
+            "undefined"
+          ]
+        ],
+        [
+          "authToken",
+          "string | undefined",
+          [
+            "undefined"
+          ]
         ]
       ],
       "returns": "Promise<boolean>",
@@ -9859,7 +9873,18 @@
                   "reconcileOpsZeroClickAutonomyTick",
                   "repoRoot",
                   "storePath",
-                  "snap"
+                  "snap",
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Date"
+                    ],
+                    "now"
+                  ],
+                  false,
+                  "opsBaseUrl",
+                  "authToken"
                 ]
               ]
             ],
