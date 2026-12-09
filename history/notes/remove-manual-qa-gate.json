@@ -44,7 +44,10 @@
         "area": "metrics",
         "behavior": "manual-qa-gate-removed",
         "is": "supported"
-      }
+      },
+      "commits": [
+        "dd41417d0"
+      ]
     }
   ],
   "consequences": "No landed work waits on a human. The operator's attention is spent only on tasks they choose to flag.",

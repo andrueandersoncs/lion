@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 738 questions have been decided, 469 records explain them, and of what the records assert, 2339 hold when Lion is run, 6 are broken, 929 are stated but not checked by running Lion, and 65 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 739 questions have been decided, 470 records explain them, and of what the records assert, 2332 hold when Lion is run, 15 are broken, 930 are stated but not checked by running Lion, and 65 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -744,6 +744,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-09 | [`ops-visual-entropy-and-optimization-loops`](#ops-visual-entropy-and-optimization-loops) | `closed-loop-optimization-ledger-with-zero-kpi-cards` | [Mission Control visual/UX entropy minimization and Closed-Loop Autonomous Optimization Ledger](#ops-visual-entropy-and-optimization-loops) |
 | 2026-12-09 | [`agent-lmstudio-provider`](#agent-lmstudio-provider) | `first-class-lmstudio-adapter-with-qwen-xml-and-native-tools` | [First-class LM Studio local inference provider (--provider lmstudio) for Lion Agent](#agent-lmstudio-provider) |
 | 2026-12-09 | [`worker-default-lmstudio-qwen4`](#worker-default-lmstudio-qwen4) | `lmstudio-qwen4-default-from-one-constant` | [Workers default to local LM Studio Qwen4](#worker-default-lmstudio-qwen4) |
+| 2026-12-09 | [`remove-manual-qa-gate-design`](#remove-manual-qa-gate-design) | `automated-qa-gate-with-optional-operator-flags` | [Remove the blocking manual QA gate; automated QA gates, humans flag](#remove-manual-qa-gate) |
 
 <a id="program-representation"></a>
 
@@ -16437,11 +16438,11 @@ Recorded 2026-12-06 in `history/notes/unified-queue-selective-qa-and-intent-alig
 **What it asserts, checked.**
 
 - Stated, not checked by running Lion: decided `unified-queue-selective-qa-and-intent-alignment-design`: `unified-single-queue-selective-qa-and-measurable-intent-alignment`. "Collapse Mission Control's separate Merge tab into one unified Work Queue lifecycle (open -> claimed -> landing -> awaiting_qa -> done) where only UI, user-facing, and CLI tasks pause in awaiting_qa for live manual QA while internal tasks auto-complete on merge, and measure intent alignment alongside autonomy with formally verified Lion kernels and TLA+ proofs."
-- Holds when Lion is run: `ops-selective-qa-and-alignment-kernel` is `supported`. "ops-kernel exports verified classifyQaSurfaceFromPath, taskRequiresManualQa, postMergeTaskStatus, computeAlignmentScorePct, computeAutonomyRatePct, and alignmentMisalignmentWeight while policy/work-queue.json and mcp-repo.ts enforce conductor-only ACL on work/qa_review, work/user_principle, and work/intent_signal."
-- Holds when Lion is run: `ops-alignment-module-and-selective-landing` is `supported`. "ops-alignment, work-queue, merge-queue-cli, and worker-cli-helpers route UI/user-facing/CLI merges into awaiting_qa, auto-complete internal merges to done, persist human QA approve/fail verdicts with structured mismatch kinds, inject active user principles into worker prompts, and compute grounded alignment and autonomy metrics."
-- Holds when Lion is run: `ops-single-queue-ui-no-merge-tab` is `supported`. "Mission Control removes the separate top-level Merge tab (aliasing legacy merge requests to queue), surfaces Alignment & Autonomy plus editable User Principles on Overview, and unifies Awaiting Live QA, queue tasks, and background landing controls on the Queue tab."
-- Holds when Lion is run: `ops-selective-qa-formal-tla-and-docs` is `supported`. "Mission Control formal-spec, tla-model, Mission Control docs, and the technical blog post formally verify selective QA gating, alignment score honesty and monotonicity, human-only QA non-forgery, and TLA+ safety, negative BMC, and liveness."
-- Holds when Lion is run: rule `unified-queue-selective-qa-and-intent-alignment-invariant` holds. "Collapse Mission Control's separate Merge tab into one unified Work Queue lifecycle (open -> claimed -> landing -> awaiting_qa -> done) where only UI, user-facing, and CLI tasks pause in awaiting_qa for live manual QA while internal tasks auto-complete on merge, and measure intent alignment alongside autonomy with formally verified Lion kernels and TLA+ proofs."
+- Broken: Lion does otherwise: `ops-selective-qa-and-alignment-kernel` is `supported`. "ops-kernel exports verified classifyQaSurfaceFromPath, taskRequiresManualQa, postMergeTaskStatus, computeAlignmentScorePct, computeAutonomyRatePct, and alignmentMisalignmentWeight while policy/work-queue.json and mcp-repo.ts enforce conductor-only ACL on work/qa_review, work/user_principle, and work/intent_signal."
+- Broken: Lion does otherwise: `ops-alignment-module-and-selective-landing` is `supported`. "ops-alignment, work-queue, merge-queue-cli, and worker-cli-helpers route UI/user-facing/CLI merges into awaiting_qa, auto-complete internal merges to done, persist human QA approve/fail verdicts with structured mismatch kinds, inject active user principles into worker prompts, and compute grounded alignment and autonomy metrics."
+- Broken: Lion does otherwise: `ops-single-queue-ui-no-merge-tab` is `supported`. "Mission Control removes the separate top-level Merge tab (aliasing legacy merge requests to queue), surfaces Alignment & Autonomy plus editable User Principles on Overview, and unifies Awaiting Live QA, queue tasks, and background landing controls on the Queue tab."
+- Broken: Lion does otherwise: `ops-selective-qa-formal-tla-and-docs` is `supported`. "Mission Control formal-spec, tla-model, Mission Control docs, and the technical blog post formally verify selective QA gating, alignment score honesty and monotonicity, human-only QA non-forgery, and TLA+ safety, negative BMC, and liveness."
+- Broken: Lion does otherwise: rule `unified-queue-selective-qa-and-intent-alignment-invariant` holds. "Collapse Mission Control's separate Merge tab into one unified Work Queue lifecycle (open -> claimed -> landing -> awaiting_qa -> done) where only UI, user-facing, and CLI tasks pause in awaiting_qa for live manual QA while internal tasks auto-complete on merge, and measure intent alignment alongside autonomy with formally verified Lion kernels and TLA+ proofs."
 
 <a id="research-self-review-and-auto-queue-design"></a>
 
@@ -17075,8 +17076,8 @@ Recorded 2026-12-06 in `history/notes/ops-qa-inspector-and-surface-precision.jso
 
 - Stated, not checked by running Lion: decided `ops-qa-surface-precision-design`: `ops-qa-surface-precision`. "Tighten classifyQaSurfaceFromPath to visual UI/CLI/user-facing files only and add reconcileFalsePositivePendingQa to graduate backend-only awaiting_qa tasks to done"
 - Stated, not checked by running Lion: decided `ops-qa-change-inspector-design`: `ops-qa-change-inspector-and-diff-api`. "upgrade inspectLandedQaCommit with UI/CLI-first ranking plus commitSubject/fileStat/diffPreview/blogPath, expose fail-closed /api/ops/qa-diff and /api/ops/doc/<relPath> routes, and render a built-in Live QA Change Inspector in packages/metrics/ops/app.lion.json"
-- Holds when Lion is run: rule `ops-qa-inspector-and-surface-precision-invariant` holds. "verify all invariants with modular Lion formal/TLA+ proofs, property-based tests, updated Mission Control docs, and a published blog post"
-- Holds when Lion is run: `ops-qa-surface-precision` is `supported`. "Tighten classifyQaSurfaceFromPath to visual UI/CLI/user-facing files only and add reconcileFalsePositivePendingQa to graduate backend-only awaiting_qa tasks to done"
+- Broken: Lion does otherwise: rule `ops-qa-inspector-and-surface-precision-invariant` holds. "verify all invariants with modular Lion formal/TLA+ proofs, property-based tests, updated Mission Control docs, and a published blog post"
+- Broken: Lion does otherwise: `ops-qa-surface-precision` is `supported`. "Tighten classifyQaSurfaceFromPath to visual UI/CLI/user-facing files only and add reconcileFalsePositivePendingQa to graduate backend-only awaiting_qa tasks to done"
 - Holds when Lion is run: `ops-qa-change-inspector-and-diff-api` is `supported`. "upgrade inspectLandedQaCommit with UI/CLI-first ranking plus commitSubject/fileStat/diffPreview/blogPath, expose fail-closed /api/ops/qa-diff and /api/ops/doc/<relPath> routes, and render a built-in Live QA Change Inspector in packages/metrics/ops/app.lion.json"
 - Holds when Lion is run: `ops-qa-inspector-proofs-and-docs` is `supported`. "verify all invariants with modular Lion formal/TLA+ proofs, property-based tests, updated Mission Control docs, and a published blog post"
 - Holds when Lion is run: `ops-qa-diff-large-commit-buffer-safe` is `fixed`. "Raise gitExec maxBuffer to 16 MB and exclude massive generated HTML/bundle files from /api/ops/qa-diff patches so large worker commits never fail with ENOBUFS 404s"
@@ -17645,8 +17646,8 @@ Recorded 2026-12-07 in `history/notes/ops-qa-gate-classification-parity.json`.
 
 - Stated, not checked by running Lion: decided `ops-qa-gate-classification-parity-design`: `unified-qa-gate-classification-parity`. "Unify pre-land #queue QA Gate preview and post-land merge-queue awaiting_qa classification onto one formally verified path kernel (classifyQaSurfaceFromPath, mergeQaSurfaces, selectQaDiffMode, selectQaPreviewPathSource) in ops-kernel.lion.json and ops-alignment.lion.json"
 - Stated, not checked by running Lion: decided `merge-queue-qa-settlement-parity-design`: `merge-queue-branch-scoped-qa-settlement`. "Pass pre-computed branch touchedPaths from merge-queue-cli into settleMergedItemWithSelectiveQa and run read-only-guarded reconcileFalsePositivePendingQa so internal CLI plumbing and diverged branches never enter awaiting_qa"
-- Holds when Lion is run: rule `ops-qa-gate-classification-parity-invariant` holds. "Verify QA gate classification parity with kernel proof/prove theorems, modular formal/SMT + TLA+ shards (invariant, negative BMC, liveness, refinement), property-based tests, and live docs"
-- Holds when Lion is run: `qa-gate-classification-parity` is `supported`. "Unify pre-land #queue QA Gate preview and post-land merge-queue awaiting_qa classification onto one formally verified path kernel (classifyQaSurfaceFromPath, mergeQaSurfaces, selectQaDiffMode, selectQaPreviewPathSource) in ops-kernel.lion.json and ops-alignment.lion.json"
+- Broken: Lion does otherwise: rule `ops-qa-gate-classification-parity-invariant` holds. "Verify QA gate classification parity with kernel proof/prove theorems, modular formal/SMT + TLA+ shards (invariant, negative BMC, liveness, refinement), property-based tests, and live docs"
+- Broken: Lion does otherwise: `qa-gate-classification-parity` is `supported`. "Unify pre-land #queue QA Gate preview and post-land merge-queue awaiting_qa classification onto one formally verified path kernel (classifyQaSurfaceFromPath, mergeQaSurfaces, selectQaDiffMode, selectQaPreviewPathSource) in ops-kernel.lion.json and ops-alignment.lion.json"
 - Holds when Lion is run: `qa-gate-parity-proofs-and-tests` is `supported`. "Verify QA gate classification parity with kernel proof/prove theorems, modular formal/SMT + TLA+ shards (invariant, negative BMC, liveness, refinement), property-based tests, and live docs"
 
 <a id="ops-qa-gate-classification-parity-design"></a>
@@ -19231,3 +19232,34 @@ Recorded 2026-12-09 in `history/notes/worker-default-lmstudio-qwen4.json`.
 - Stated, not checked by running Lion: `lmstudio-workers-capped-to-parallel-slots` is `supported`. "Worker waves on LM Studio never run more slots than LM Studio serves at once, and local chat requests have no idle timeout."
 - Stated, not checked by running Lion: `research-default-model-is-lmstudio-qwen4` is `supported`. "Researchers also default to local LM Studio Qwen4; DEFAULT_RESEARCH_MODEL is gone and research uses DEFAULT_WORKER_MODEL."
 - Stated, not checked by running Lion: `research-landing-never-dirties-tracked-inbox` is `supported`. "Landing a research branch records its inbox status in runtime storage under the git common dir, never in git-tracked research/inbox.json, so the main checkout stays clean and merge-main is never blocked by it."
+
+<a id="remove-manual-qa-gate-design"></a>
+
+## remove-manual-qa-gate-design
+
+Now: `automated-qa-gate-with-optional-operator-flags`.
+
+- 2026-12-09 `remove-manual-qa-gate-design`: `automated-qa-gate-with-optional-operator-flags` over `blocking-manual-qa-gate`, `manual-qa-only-for-ambiguous-intent`: "every landed task goes straight to done, automated QA capture stays the only QA gate" (`remove-manual-qa-gate.json`)
+
+<a id="remove-manual-qa-gate"></a>
+
+### Remove the blocking manual QA gate; automated QA gates, humans flag
+
+Recorded 2026-12-09 in `history/notes/remove-manual-qa-gate.json`.
+
+**Context.** Mission Control parked every landed task whose diff touched UI, user-facing, or CLI paths in a blocking awaiting_qa state until a human clicked Approve or Fail. In practice it gated 23 of 417 tasks, every fix task came from automated QA capture rather than a human verdict, and the path classifier asked for human review of backend changes (fix-ops-research-inbox-out-of-git-worktree was parked as 'ui' for touching ops-ui.ts while its real defect was invisible in any UI). The operator reported getting zero value from it.
+
+**Decision.** Delete the awaiting_qa status and the Approve/Fail gate: every landed task goes straight to done, automated QA capture stays the only QA gate, and an operator may flag any landed task at any time (non-blocking), which enqueues the same fix task Fail QA used to. Intent alignment is measured from flags instead of gate verdicts.
+
+**Consequences.** No landed work waits on a human. The operator's attention is spent only on tasks they choose to flag.
+
+**Alternatives considered.**
+
+- Keep the gate only for intent-ambiguous changes with a before/after view. Still blocks landed work on a human and still depends on a path heuristic to guess what a human can judge.
+- Keep the blocking gate as is. Operator gets no value; it parks backend changes for visual review and produced no human-found defects.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `remove-manual-qa-gate-design`: `automated-qa-gate-with-optional-operator-flags`. "every landed task goes straight to done, automated QA capture stays the only QA gate"
+- Holds when Lion is run: rule `remove-manual-qa-gate-invariant` holds. "every landed task goes straight to done, automated QA capture stays the only QA gate"
+- Holds when Lion is run: `manual-qa-gate-removed` is `supported`. "every landed task goes straight to done, automated QA capture stays the only QA gate"
