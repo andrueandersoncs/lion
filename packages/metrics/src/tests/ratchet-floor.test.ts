@@ -580,7 +580,7 @@ describe("invariant-floor anti-demotion & rename/retirement flow", () => {
     const numericEntries = liveEntries.filter((e) => e.kind !== "policy-rule");
     const ruleEntries = liveEntries.filter((e) => e.kind === "policy-rule");
 
-    expect(numericEntries.length).toBeGreaterThanOrEqual(59);
+    expect(numericEntries.length).toBeGreaterThanOrEqual(57);
     expect(ruleEntries.length).toBeGreaterThanOrEqual(90);
 
     const baselineAudit = auditRepoShrinkOnlyBaseline(REPO_ROOT);

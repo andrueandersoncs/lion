@@ -374,13 +374,30 @@ describe("rolling-window proc-eval regression detector and M-task bounce elimina
     "buildWorkerPrompt places bun run fix before DEFAULT_MERGE_VALIDATE_CMD and injects Spec DSL guardrails for M/L/P-N tasks",
     [slugArb, intBetween(1, 5), Schema.Literals(["S", "M", "L", "P-N"])],
     ([slug, epoch, mag]) => {
-      const prompt = buildWorkerPrompt(
+      const fastPrompt = buildWorkerPrompt(
         `task-${slug}`,
         `Implement ${slug}`,
         "worker-1",
         epoch,
         `worker/task-${slug}-e${epoch}`,
         mag
+      );
+      expect(fastPrompt).toContain(
+        "bun run extract --check && bun run typecheck"
+      );
+      const prompt = buildWorkerPrompt(
+        `task-${slug}`,
+        `Implement ${slug}`,
+        "worker-1",
+        epoch,
+        `worker/task-${slug}-e${epoch}`,
+        mag,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        true
       );
       expect(prompt).toContain(DEFAULT_MERGE_VALIDATE_CMD);
       expect(prompt).toContain(

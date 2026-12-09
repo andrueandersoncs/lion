@@ -1472,6 +1472,99 @@
       ]
     },
     {
+      "name": "formatDerivedFollowupNotice",
+      "doc": "Returns the depth-1 derived-task no-followup guard line or optional default followup prompt.",
+      "export": false,
+      "params": [
+        [
+          "taskId",
+          "string"
+        ],
+        [
+          "includeDefault",
+          "boolean"
+        ]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "isDerived",
+          [
+            ".call",
+            [
+              "array/make",
+              [
+                "quote",
+                "followup-"
+              ],
+              [
+                "quote",
+                "reconcile-"
+              ],
+              [
+                "quote",
+                "cleanup-"
+              ],
+              [
+                "quote",
+                "wire-"
+              ],
+              [
+                "quote",
+                "qa-capture-"
+              ],
+              [
+                "quote",
+                "qa-fix-"
+              ]
+            ],
+            "some",
+            [
+              "lambda",
+              [
+                "p"
+              ],
+              [
+                ".call",
+                "taskId",
+                "startsWith",
+                "p"
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          "isDerived",
+          [
+            "return",
+            [
+              "quote",
+              "This is a bounded depth-1 derived task: stay strictly scoped to this task and do NOT emit FOLLOWUP: lines.\n"
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "if",
+            "includeDefault",
+            [
+              "quote",
+              "If you find out-of-scope follow-up bugs, emit up to 3 `FOLLOWUP: <slug> | <S|M> | <title>` lines.\n"
+            ],
+            [
+              "quote",
+              ""
+            ]
+          ]
+        ]
+      ]
+    },
+    {
       "name": "buildWorkerPrompt",
       "doc": "Builds a concise code-and-tests worker prompt by default (fast path: specs + targeted tests + typecheck only, deferring docs/changelogs/full-repo gates to the batch merge train) or the full Lion Procedure checklist when strictProcedure is explicitly enabled.",
       "export": true,
@@ -1832,7 +1925,12 @@
                 "quote",
                 "`, commits your branch, and hands it cleanly to the batch merge train).\n"
               ],
-              "structuralToolsLine"
+              "structuralToolsLine",
+              [
+                "formatDerivedFollowupNotice",
+                "taskId",
+                false
+              ]
             ]
           ]
         ],
@@ -1875,6 +1973,10 @@
                   "quote",
                   "`docs-model/blog/<slug>.json` + `bun run docs`.\n"
                 ]
+              ],
+              [
+                "quote",
+                "Spec DSL & lint guardrails: use `[\"as\", expr, \"Type\"]`, `[\"or\", ...]`, `[\"spread\", expr]`, `[\"global\", \"Array\"]`, keep cyclomatic complexity <= 14, and run `bun run fix` before `bun run check`.\n"
               ]
             ],
             [
@@ -1941,8 +2043,9 @@
               " && bun run build` and leave verified changes uncommitted in the working tree.\n"
             ],
             [
-              "quote",
-              "If you find out-of-scope follow-up bugs, emit up to 3 `FOLLOWUP: <slug> | <S|M> | <title>` lines.\n"
+              "formatDerivedFollowupNotice",
+              "taskId",
+              true
             ]
           ]
         ]
