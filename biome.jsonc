@@ -54,6 +54,7 @@
       "!packages/agent/src/board-kernel.ts",
       "!packages/agent/src/board-sqlite.ts",
       "!packages/agent/src/board.ts",
+      "!packages/agent/src/claude-code.ts",
       "!packages/agent/src/constrained-schema-kernel.ts",
       "!packages/agent/src/context-helpers.ts",
       "!packages/agent/src/declarative-workflow.ts",

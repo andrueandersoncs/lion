@@ -2362,6 +2362,66 @@
                         "quote",
                         "gemini-4-neon-low"
                       ]
+                    },
+                    {
+                      "label": [
+                        "quote",
+                        "Claude Opus (High)"
+                      ],
+                      "value": [
+                        "quote",
+                        "claude-opus-high"
+                      ]
+                    },
+                    {
+                      "label": [
+                        "quote",
+                        "Claude Opus (XHigh)"
+                      ],
+                      "value": [
+                        "quote",
+                        "claude-opus-xhigh"
+                      ]
+                    },
+                    {
+                      "label": [
+                        "quote",
+                        "Claude Opus (Medium)"
+                      ],
+                      "value": [
+                        "quote",
+                        "claude-opus-medium"
+                      ]
+                    },
+                    {
+                      "label": [
+                        "quote",
+                        "Claude Sonnet (High)"
+                      ],
+                      "value": [
+                        "quote",
+                        "claude-sonnet-high"
+                      ]
+                    },
+                    {
+                      "label": [
+                        "quote",
+                        "Claude Sonnet (Medium)"
+                      ],
+                      "value": [
+                        "quote",
+                        "claude-sonnet-medium"
+                      ]
+                    },
+                    {
+                      "label": [
+                        "quote",
+                        "Claude Haiku (Low)"
+                      ],
+                      "value": [
+                        "quote",
+                        "claude-haiku-low"
+                      ]
                     }
                   ],
                   "value": [

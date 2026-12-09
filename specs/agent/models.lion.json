@@ -2464,19 +2464,6 @@
         "begin",
         [
           "define",
-          "explicit",
-          [
-            "ts/opt-mcall",
-            [
-              ".",
-              "env",
-              "LION_AGENT_PROVIDER"
-            ],
-            "toLowerCase"
-          ]
-        ],
-        [
-          "define",
           "subqKey",
           [
             "??",
@@ -2489,54 +2476,6 @@
               ".",
               "env",
               "SUBQUADRATIC_API_KEY"
-            ]
-          ]
-        ],
-        [
-          "define",
-          "useSubq",
-          [
-            "or",
-            [
-              "or",
-              [
-                "=",
-                "explicit",
-                [
-                  "quote",
-                  "subq"
-                ]
-              ],
-              [
-                "=",
-                "explicit",
-                [
-                  "quote",
-                  "subquadratic"
-                ]
-              ]
-            ],
-            [
-              "and",
-              [
-                "not",
-                [
-                  "=",
-                  "explicit",
-                  [
-                    "quote",
-                    "fireworks"
-                  ]
-                ]
-              ],
-              [
-                "ts/call",
-                [
-                  "global",
-                  "Boolean"
-                ],
-                "subqKey"
-              ]
             ]
           ]
         ],
@@ -2564,56 +2503,151 @@
         ],
         [
           "define",
-          "useFireworks",
+          "choice",
           [
-            "or",
+            "resolveAgentProviderChoice",
             [
-              "=",
-              "explicit",
-              [
-                "quote",
-                "fireworks"
-              ]
+              ".",
+              "env",
+              "LION_AGENT_PROVIDER"
             ],
             [
-              "and",
+              ".",
+              "env",
+              "LION_AGENT_AGY_MODEL"
+            ],
+            [
+              "ts/call",
               [
-                "not",
-                [
-                  "=",
-                  "explicit",
-                  [
-                    "quote",
-                    "agy"
-                  ]
-                ]
+                "global",
+                "Boolean"
               ],
+              "subqKey"
+            ],
+            [
+              "ts/call",
               [
-                "not",
-                "useSubq"
+                "global",
+                "Boolean"
               ],
-              [
-                "ts/call",
-                [
-                  "global",
-                  "Boolean"
-                ],
-                "fireworksKey"
-              ]
+              "fireworksKey"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "useSubq",
+          [
+            "=",
+            "choice",
+            [
+              "quote",
+              "subq"
             ]
           ]
         ],
         [
           "if",
           [
-            "and",
+            "=",
+            "choice",
             [
-              "not",
-              "useSubq"
+              "quote",
+              "claude"
+            ]
+          ],
+          [
+            "block",
+            [
+              "define",
+              "modelId",
+              [
+                "??",
+                [
+                  ".",
+                  "env",
+                  "LION_AGENT_AGY_MODEL"
+                ],
+                "CLAUDE_CODE_DEFAULT_MODEL_ID"
+              ]
             ],
             [
-              "not",
-              "useFireworks"
+              "define",
+              "effort",
+              [
+                ".",
+                "env",
+                "LION_AGENT_EFFORT"
+              ]
+            ],
+            [
+              "define",
+              "tier",
+              [
+                "resolveExplicitTier",
+                [
+                  ".",
+                  "env",
+                  "LION_AGENT_TIER"
+                ],
+                [
+                  "quote",
+                  "frontier-minimal"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "profile",
+              [
+                "index",
+                "AGENT_TIER_PROFILES",
+                "tier"
+              ]
+            ],
+            [
+              "return",
+              {
+                "autoCompactMode": [
+                  ".",
+                  "profile",
+                  "autoCompactMode"
+                ],
+                "compactThreshold": "SUBQ_DEFAULT_COMPACT_THRESHOLD",
+                "contextLimit": "SUBQ_DEFAULT_CONTEXT_LIMIT",
+                "model": [
+                  "createAgyModelAdapter",
+                  {
+                    "backend": [
+                      "quote",
+                      "claude"
+                    ],
+                    "effort": "effort",
+                    "modelId": "modelId",
+                    "systemPrompt": "systemPrompt",
+                    "tier": "tier"
+                  }
+                ],
+                "modelId": "modelId",
+                "pricingPerMillionTokens": "CLAUDE_CODE_PRICING_PER_MILLION",
+                "provider": [
+                  "quote",
+                  "claude"
+                ],
+                "systemPrompt": "systemPrompt",
+                "tier": "tier"
+              }
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "choice",
+            [
+              "quote",
+              "agy"
             ]
           ],
           [
@@ -5763,7 +5797,7 @@
     {
       "name": "createAgyModelAdapter",
       "export": true,
-      "doc": "Creates a zero-API-key @lionlang/agent ModelAdapter backed by local Antigravity (`agy`) and Gemini 4 Neon in isolated os.tmpdir() persistent bidirectional stream-json mode with --json-schema enforcement, --resume crash recovery, kernel-verified delta-usage accounting, and deterministic close() cleanup.",
+      "doc": "Creates a zero-API-key @lionlang/agent ModelAdapter backed by a local headless CLI (Antigravity `agy` with Gemini 4 Neon by default, or Claude Code `claude -p` when backend is \"claude\") in isolated os.tmpdir() persistent bidirectional stream-json mode with --json-schema enforcement, --resume crash recovery, kernel-verified delta-usage accounting, and deterministic close() cleanup.",
       "params": [
         [
           "options",
@@ -5775,6 +5809,22 @@
       "runtimeOnly": true,
       "body": [
         "begin",
+        [
+          "define",
+          "isClaude",
+          [
+            "=",
+            [
+              ".",
+              "options",
+              "backend"
+            ],
+            [
+              "quote",
+              "claude"
+            ]
+          ]
+        ],
         [
           "define",
           "defaultBin",
@@ -5800,25 +5850,53 @@
           "define",
           "agyBin",
           [
-            "??",
+            "cond",
             [
-              ".",
-              "options",
-              "agyBin"
-            ],
-            [
-              ".",
+              "isClaude",
               [
-                ".",
+                "resolveClaudeCodeBinary",
                 [
-                  "global",
-                  "process"
+                  ".",
+                  "options",
+                  "agyBin"
                 ],
-                "env"
-              ],
-              "LION_AGENT_BIN"
+                [
+                  ".",
+                  [
+                    "global",
+                    "process"
+                  ],
+                  "env"
+                ]
+              ]
             ],
-            "defaultBin"
+            [
+              "else",
+              [
+                "??",
+                [
+                  "??",
+                  [
+                    ".",
+                    "options",
+                    "agyBin"
+                  ],
+                  [
+                    ".",
+                    [
+                      ".",
+                      [
+                        "global",
+                        "process"
+                      ],
+                      "env"
+                    ],
+                    "LION_AGENT_BIN"
+                  ]
+                ],
+                "defaultBin"
+              ]
+            ]
           ]
         ],
         [
@@ -5831,7 +5909,17 @@
               "options",
               "modelId"
             ],
-            "AGY_DEFAULT_MODEL_ID"
+            [
+              "cond",
+              [
+                "isClaude",
+                "CLAUDE_CODE_DEFAULT_MODEL_ID"
+              ],
+              [
+                "else",
+                "AGY_DEFAULT_MODEL_ID"
+              ]
+            ]
           ]
         ],
         [
@@ -5847,27 +5935,45 @@
           "define",
           "rawTimeoutMs",
           [
-            "if",
+            "cond",
             [
-              "and",
               [
-                "!=",
+                "and",
                 [
-                  ".",
-                  "options",
-                  "timeoutMs"
+                  "not",
+                  [
+                    "=",
+                    [
+                      ".",
+                      "options",
+                      "timeoutMs"
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ]
                 ],
                 [
-                  "undefined"
+                  ".call",
+                  [
+                    "global",
+                    "Number"
+                  ],
+                  "isFinite",
+                  [
+                    ".",
+                    "options",
+                    "timeoutMs"
+                  ]
                 ]
               ],
               [
                 ".call",
                 [
                   "global",
-                  "Number"
+                  "Math"
                 ],
-                "isFinite",
+                "floor",
                 [
                   ".",
                   "options",
@@ -5876,19 +5982,9 @@
               ]
             ],
             [
-              ".call",
-              [
-                "global",
-                "Math"
-              ],
-              "floor",
-              [
-                ".",
-                "options",
-                "timeoutMs"
-              ]
-            ],
-            0
+              "else",
+              0
+            ]
           ]
         ],
         [
@@ -5903,26 +5999,32 @@
           "define",
           "enableShell",
           [
-            "!=",
+            "not",
             [
-              ".",
-              "options",
-              "enableShellExec"
-            ],
-            false
+              "=",
+              [
+                ".",
+                "options",
+                "enableShellExec"
+              ],
+              false
+            ]
           ]
         ],
         [
           "define",
           "persistent",
           [
-            "!=",
+            "not",
             [
-              ".",
-              "options",
-              "persistent"
-            ],
-            false
+              "=",
+              [
+                ".",
+                "options",
+                "persistent"
+              ],
+              false
+            ]
           ]
         ],
         [
@@ -5965,7 +6067,7 @@
             "template",
             [
               "quote",
-              "LION AGENT TOOL PROTOCOL (STRICT JSON RESPONSE REQUIRED):\nYou are the reasoning brain inside @lionlang/agent. Do NOT call any built-in Antigravity tools — ONLY the Lion Agent tools below exist.\nReturn ONLY a JSON object with EITHER:\n1) {\"thought\": \"brief plan\", \"toolCalls\": [{\"id\": \"c1\", \"tool\": \"<tool-name>\", \"args\": {...}}]}\n2) {\"answer\": \"final concise summary when the task is fully complete\"}\nBatch independent reads (including read-file with startLine/endLine, grep-files, glob-files, lion-view, lion-refs, lion-find, lion-holes, lion-doc, and read-only shell-exec like git status/diff/log/wc/ls/rg) in one toolCalls turn so they prefetch in parallel; transition to editing specs/ and verification early; prefer lion-patch (for .lion.json specs/UI) and lion-view/lion-edit/lion-rename/lion-refs for Lion JSON ASTs while keeping edit-file/multi-edit for TypeScript and Markdown.\n\nAVAILABLE LION TOOLS:\n- glob-files: {\"pattern\": \"**/*.ts\", \"path\": \".\", \"maxResults\": 100}\n- grep-files: {\"pattern\": \"regex-or-literal\", \"path\": \".\", \"maxMatches\": 50, \"contextLines\": 2, \"maxBytes\": 16384}\n- read-directory: {\"path\": \".\"}\n- read-file: {\"path\": \"relative/path\", \"startLine\": 1, \"endLine\": 250} (use startLine/endLine to slice large files instead of reading whole files)\n- lion-patch: {\"path\": \"relative/path.lion.json\", \"outline\": true|null, \"maxItems\": 250|null, \"patchJson\": \"{\\\"removeUiIds\\\":[...],\\\"setUiProps\\\":{...},\\\"specSetFunctions\\\":[...],\\\"ops\\\":[...]}\"|null, \"dryRun\": false|null} (PREFER for all .lion.json / .json edits to avoid echoing target JSON!)\n- edit-file: {\"path\": \"relative/path\", \"old-string\": \"exact unique snippet\", \"new-string\": \"replacement\"}\n- multi-edit: {\"path\": \"relative/path\", \"edits\": [{\"oldString\": \"exact snippet 1\", \"newString\": \"replacement 1\"}]}\n- write-file: {\"path\": \"relative/path\", \"content\": \"full utf8 content\"}\n- lion-view: {\"path\": \"relative/path.json\", \"level\": 0, \"select\": null, \"proofs\": false}\n- lion-edit: {\"path\": \"relative/path.json\", \"formJson\": \"[...]\", \"name\": null, \"remove\": null, \"proofs\": false, \"pending\": false}\n- lion-rename: {\"path\": \"relative/path.json\", \"oldName\": \"old\", \"newName\": \"new\"}\n- lion-refs: {\"name\": \"symbol\", \"path\": \"relative/path.json\", \"paths\": null, \"pattern\": null}\n- lion-find: {\"query\": \"pattern\", \"kind\": null, \"path\": null, \"paths\": null, \"pattern\": \"**/*.json\"}\n- lion-holes: {\"path\": \"relative/path.json\", \"live\": false}\n- lion-move: {\"srcPath\": \"src.json\", \"dstPath\": \"dst.json\", \"name\": \"defName\"}\n- lion-doc: {\"topic\": \"proof/prove\"}\n- lion-check: {\"programJson\": \"[...]\", \"applyFixes\": false}\n- lion-eval: {\"programJson\": \"[...]\"}\n- memory-query: {\"programJson\": \"[...]\"}\n- memory-commit: {\"programJson\": \"[...]\"}\n- memory-preview: {\"changesJson\": \"[...]\", \"goalJson\": \"[...]\"}\n- context-curate: {\"action\": \"omit|replace|restore\", \"seqs\": [1], \"reason\": null, \"summary\": null}\n- log-search: {\"query\": \"terms\", \"limit\": 5, \"relation\": \"message\"}\n- log-read: {\"fromSeq\": 1, \"toSeq\": 10, \"limit\": 10}\n- board-post: {\"body\": \"message\", \"channel\": \"coordination\", \"kind\": \"note\", \"mentions\": null, \"taskId\": null}\n- board-eval: {\"programJson\": \"[...]\"}\n- board-commit: {\"programJson\": \"[...]\"}\n- subagent-invoke: {\"task\": \"subtask prompt\", \"instructions\": null, \"maxSteps\": 12}\n\nPERFORMANCE TIP: Batch independent read-only calls (read-file, read-directory, grep-files, glob-files, lion-view, lion-refs, lion-find, lion-holes, lion-doc, memory-query, lion-check) in a single toolCalls array — Lion executes them in parallel in one wave. Use lion-patch (outline=true then patchJson) for all .lion.json and .json files instead of edit-file."
+              "LION AGENT TOOL PROTOCOL (STRICT JSON RESPONSE REQUIRED):\nYou are the reasoning brain inside @lionlang/agent. Do NOT call any built-in CLI tools — ONLY the Lion Agent tools below exist.\nReturn ONLY a JSON object with EITHER:\n1) {\"thought\": \"brief plan\", \"toolCalls\": [{\"id\": \"c1\", \"tool\": \"<tool-name>\", \"args\": {...}}]}\n2) {\"answer\": \"final concise summary when the task is fully complete\"}\nBatch independent reads (including read-file with startLine/endLine, grep-files, glob-files, lion-view, lion-refs, lion-find, lion-holes, lion-doc, and read-only shell-exec like git status/diff/log/wc/ls/rg) in one toolCalls turn so they prefetch in parallel; transition to editing specs/ and verification early; prefer lion-patch (for .lion.json specs/UI) and lion-view/lion-edit/lion-rename/lion-refs for Lion JSON ASTs while keeping edit-file/multi-edit for TypeScript and Markdown.\n\nAVAILABLE LION TOOLS:\n- glob-files: {\"pattern\": \"**/*.ts\", \"path\": \".\", \"maxResults\": 100}\n- grep-files: {\"pattern\": \"regex-or-literal\", \"path\": \".\", \"maxMatches\": 50, \"contextLines\": 2, \"maxBytes\": 16384}\n- read-directory: {\"path\": \".\"}\n- read-file: {\"path\": \"relative/path\", \"startLine\": 1, \"endLine\": 250} (use startLine/endLine to slice large files instead of reading whole files)\n- lion-patch: {\"path\": \"relative/path.lion.json\", \"outline\": true|null, \"maxItems\": 250|null, \"patchJson\": \"{\\\"removeUiIds\\\":[...],\\\"setUiProps\\\":{...},\\\"specSetFunctions\\\":[...],\\\"ops\\\":[...]}\"|null, \"dryRun\": false|null} (PREFER for all .lion.json / .json edits to avoid echoing target JSON!)\n- edit-file: {\"path\": \"relative/path\", \"old-string\": \"exact unique snippet\", \"new-string\": \"replacement\"}\n- multi-edit: {\"path\": \"relative/path\", \"edits\": [{\"oldString\": \"exact snippet 1\", \"newString\": \"replacement 1\"}]}\n- write-file: {\"path\": \"relative/path\", \"content\": \"full utf8 content\"}\n- lion-view: {\"path\": \"relative/path.json\", \"level\": 0, \"select\": null, \"proofs\": false}\n- lion-edit: {\"path\": \"relative/path.json\", \"formJson\": \"[...]\", \"name\": null, \"remove\": null, \"proofs\": false, \"pending\": false}\n- lion-rename: {\"path\": \"relative/path.json\", \"oldName\": \"old\", \"newName\": \"new\"}\n- lion-refs: {\"name\": \"symbol\", \"path\": \"relative/path.json\", \"paths\": null, \"pattern\": null}\n- lion-find: {\"query\": \"pattern\", \"kind\": null, \"path\": null, \"paths\": null, \"pattern\": \"**/*.json\"}\n- lion-holes: {\"path\": \"relative/path.json\", \"live\": false}\n- lion-move: {\"srcPath\": \"src.json\", \"dstPath\": \"dst.json\", \"name\": \"defName\"}\n- lion-doc: {\"topic\": \"proof/prove\"}\n- lion-check: {\"programJson\": \"[...]\", \"applyFixes\": false}\n- lion-eval: {\"programJson\": \"[...]\"}\n- memory-query: {\"programJson\": \"[...]\"}\n- memory-commit: {\"programJson\": \"[...]\"}\n- memory-preview: {\"changesJson\": \"[...]\", \"goalJson\": \"[...]\"}\n- context-curate: {\"action\": \"omit|replace|restore\", \"seqs\": [1], \"reason\": null, \"summary\": null}\n- log-search: {\"query\": \"terms\", \"limit\": 5, \"relation\": \"message\"}\n- log-read: {\"fromSeq\": 1, \"toSeq\": 10, \"limit\": 10}\n- board-post: {\"body\": \"message\", \"channel\": \"coordination\", \"kind\": \"note\", \"mentions\": null, \"taskId\": null}\n- board-eval: {\"programJson\": \"[...]\"}\n- board-commit: {\"programJson\": \"[...]\"}\n- subagent-invoke: {\"task\": \"subtask prompt\", \"instructions\": null, \"maxSteps\": 12}\n\nPERFORMANCE TIP: Batch independent read-only calls (read-file, read-directory, grep-files, glob-files, lion-view, lion-refs, lion-find, lion-holes, lion-doc, memory-query, lion-check) in a single toolCalls array — Lion executes them in parallel in one wave. Use lion-patch (outline=true then patchJson) for all .lion.json and .json files instead of edit-file."
             ],
             [
               "cond",
@@ -6011,23 +6113,68 @@
           "define",
           "transport",
           [
-            "createAgySubprocessRunner",
-            {
-              "agyBin": "agyBin",
-              "effort": "effort",
-              "modelId": "modelId",
-              "onLogChunk": [
-                ".",
-                "options",
-                "onLogChunk"
-              ],
-              "resolvedSchema": "resolvedSchema",
-              "timeoutMs": "timeoutMs",
-              "buildCliArgs": "buildAgyCliArgs",
-              "buildPersistentArgs": "buildAgyPersistentArgs",
-              "formatInputLine": "formatAgyStreamInputLine",
-              "parseStreamOutput": "parseAgyStreamJsonOutput"
-            }
+            "cond",
+            [
+              "isClaude",
+              [
+                "createAgySubprocessRunner",
+                {
+                  "agyBin": "agyBin",
+                  "effort": "effort",
+                  "modelId": "modelId",
+                  "onLogChunk": [
+                    ".",
+                    "options",
+                    "onLogChunk"
+                  ],
+                  "resolvedSchema": "resolvedSchema",
+                  "timeoutMs": "timeoutMs",
+                  "buildCliArgs": "buildClaudeCodeCliArgs",
+                  "buildPersistentArgs": "buildClaudeCodePersistentArgs",
+                  "cumulativeUsage": false,
+                  "formatInputLine": "formatClaudeCodeStreamInputLine",
+                  "normalizeEvent": "normalizeClaudeCodeStreamEvent",
+                  "parseStreamOutput": [
+                    "lambda",
+                    [
+                      [
+                        "raw",
+                        "string"
+                      ]
+                    ],
+                    [
+                      "parseAgyStreamJsonOutput",
+                      [
+                        "normalizeClaudeCodeNdjson",
+                        "raw"
+                      ]
+                    ]
+                  ]
+                }
+              ]
+            ],
+            [
+              "else",
+              [
+                "createAgySubprocessRunner",
+                {
+                  "agyBin": "agyBin",
+                  "effort": "effort",
+                  "modelId": "modelId",
+                  "onLogChunk": [
+                    ".",
+                    "options",
+                    "onLogChunk"
+                  ],
+                  "resolvedSchema": "resolvedSchema",
+                  "timeoutMs": "timeoutMs",
+                  "buildCliArgs": "buildAgyCliArgs",
+                  "buildPersistentArgs": "buildAgyPersistentArgs",
+                  "formatInputLine": "formatAgyStreamInputLine",
+                  "parseStreamOutput": "parseAgyStreamJsonOutput"
+                }
+              ]
+            ]
           ]
         ],
         [
@@ -6072,14 +6219,17 @@
                         [
                           "??",
                           [
-                            ".",
-                            "req",
-                            "systemPrompt"
-                          ],
-                          [
-                            ".",
-                            "options",
-                            "systemPrompt"
+                            "??",
+                            [
+                              ".",
+                              "req",
+                              "systemPrompt"
+                            ],
+                            [
+                              ".",
+                              "options",
+                              "systemPrompt"
+                            ]
                           ],
                           "DEFAULT_AGENT_SYSTEM_PROMPT"
                         ]
@@ -6120,30 +6270,33 @@
                       [
                         "if",
                         [
-                          "boolean/not",
+                          "not",
                           "persistent"
                         ],
                         [
-                          "set!",
-                          "envRes",
+                          "block",
                           [
-                            "ts/await",
+                            "set!",
+                            "envRes",
                             [
-                              ".call",
-                              "transport",
-                              "sendOneShotTurn",
+                              "ts/await",
                               [
-                                "clipAgyPrompt",
+                                ".call",
+                                "transport",
+                                "sendOneShotTurn",
                                 [
-                                  "template",
-                                  "fullSys",
+                                  "clipAgyPrompt",
                                   [
-                                    "quote",
-                                    "\n\n"
-                                  ],
-                                  [
-                                    "formatCliModelPromptBody",
-                                    "req"
+                                    "template",
+                                    "fullSys",
+                                    [
+                                      "quote",
+                                      "\n\n"
+                                    ],
+                                    [
+                                      "formatCliModelPromptBody",
+                                      "req"
+                                    ]
                                   ]
                                 ]
                               ]
@@ -6256,43 +6409,46 @@
                               ]
                             ],
                             [
-                              "set!",
-                              "envRes",
+                              "block",
                               [
-                                "ts/await",
+                                "set!",
+                                "envRes",
                                 [
-                                  ".call",
-                                  "transport",
-                                  "sendPersistentTurn",
+                                  "ts/await",
                                   [
-                                    "clipAgyPrompt",
+                                    ".call",
+                                    "transport",
+                                    "sendPersistentTurn",
                                     [
-                                      "formatAgyDeltaPromptBody",
-                                      "req",
-                                      "sentMsgCount"
-                                    ]
-                                  ],
-                                  [
-                                    "cond",
-                                    [
+                                      "clipAgyPrompt",
                                       [
-                                        "=",
-                                        "action",
-                                        [
-                                          "quote",
-                                          "resume"
-                                        ]
-                                      ],
-                                      [
-                                        ".call",
-                                        "transport",
-                                        "getConversationId"
+                                        "formatAgyDeltaPromptBody",
+                                        "req",
+                                        "sentMsgCount"
                                       ]
                                     ],
                                     [
-                                      "else",
+                                      "cond",
                                       [
-                                        "undefined"
+                                        [
+                                          "=",
+                                          "action",
+                                          [
+                                            "quote",
+                                            "resume"
+                                          ]
+                                        ],
+                                        [
+                                          ".call",
+                                          "transport",
+                                          "getConversationId"
+                                        ]
+                                      ],
+                                      [
+                                        "else",
+                                        [
+                                          "undefined"
+                                        ]
                                       ]
                                     ]
                                   ]
@@ -6353,7 +6509,7 @@
                             ]
                           ],
                           [
-                            "boolean/not",
+                            "not",
                             [
                               ".call",
                               [
@@ -6485,49 +6641,61 @@
                                 ]
                               ],
                               [
-                                [
-                                  "=",
-                                  "repairMode",
-                                  [
-                                    "quote",
-                                    "resume"
-                                  ]
-                                ],
-                                [
-                                  "ts/await",
-                                  [
-                                    ".call",
-                                    "transport",
-                                    "sendPersistentTurn",
-                                    "repairPrompt",
-                                    "retryConvId"
-                                  ]
-                                ]
-                              ],
-                              [
-                                "persistent",
-                                [
-                                  "ts/await",
-                                  [
-                                    ".call",
-                                    "transport",
-                                    "sendPersistentTurn",
-                                    "fullRepairPrompt",
-                                    [
-                                      "undefined"
-                                    ]
-                                  ]
-                                ]
-                              ],
-                              [
                                 "else",
                                 [
-                                  "ts/await",
+                                  "cond",
                                   [
-                                    ".call",
-                                    "transport",
-                                    "sendOneShotTurn",
-                                    "fullRepairPrompt"
+                                    [
+                                      "=",
+                                      "repairMode",
+                                      [
+                                        "quote",
+                                        "resume"
+                                      ]
+                                    ],
+                                    [
+                                      "ts/await",
+                                      [
+                                        ".call",
+                                        "transport",
+                                        "sendPersistentTurn",
+                                        "repairPrompt",
+                                        "retryConvId"
+                                      ]
+                                    ]
+                                  ],
+                                  [
+                                    "else",
+                                    [
+                                      "cond",
+                                      [
+                                        "persistent",
+                                        [
+                                          "ts/await",
+                                          [
+                                            ".call",
+                                            "transport",
+                                            "sendPersistentTurn",
+                                            "fullRepairPrompt",
+                                            [
+                                              "undefined"
+                                            ]
+                                          ]
+                                        ]
+                                      ],
+                                      [
+                                        "else",
+                                        [
+                                          "ts/await",
+                                          [
+                                            ".call",
+                                            "transport",
+                                            "sendOneShotTurn",
+                                            "fullRepairPrompt"
+                                          ]
+                                        ]
+                                      ]
+                                    ]
                                   ]
                                 ]
                               ]
@@ -6634,14 +6802,17 @@
                         [
                           "and",
                           [
-                            "!=",
+                            "not",
                             [
-                              ".",
-                              "turn",
-                              "toolCalls"
-                            ],
-                            [
-                              "undefined"
+                              "=",
+                              [
+                                ".",
+                                "turn",
+                                "toolCalls"
+                              ],
+                              [
+                                "undefined"
+                              ]
                             ]
                           ],
                           [
@@ -6659,66 +6830,86 @@
                           ]
                         ],
                         [
-                          "set!",
-                          "turn",
+                          "block",
                           [
-                            "object/spread",
+                            "set!",
+                            "turn",
                             [
-                              "...",
-                              "turn"
-                            ],
-                            [
-                              "prop",
-                              "toolCalls",
+                              "object/spread",
                               [
-                                ".call",
+                                "...",
+                                "turn"
+                              ],
+                              [
+                                "prop",
+                                "toolCalls",
                                 [
-                                  ".",
-                                  "turn",
-                                  "toolCalls"
-                                ],
-                                "map",
-                                [
-                                  "lambda",
+                                  ".call",
                                   [
-                                    [
-                                      "tc",
-                                      "AgentToolCall"
-                                    ],
-                                    [
-                                      "idx",
-                                      "number"
-                                    ]
+                                    ".",
+                                    "turn",
+                                    "toolCalls"
                                   ],
+                                  "map",
                                   [
-                                    "object/spread",
+                                    "lambda",
                                     [
-                                      "...",
-                                      "tc"
+                                      [
+                                        "tc",
+                                        "AgentToolCall"
+                                      ],
+                                      [
+                                        "idx",
+                                        "number"
+                                      ]
                                     ],
                                     [
-                                      "prop",
-                                      "id",
+                                      "object/spread",
                                       [
-                                        "template",
+                                        "...",
+                                        "tc"
+                                      ],
+                                      [
+                                        "prop",
+                                        "id",
                                         [
-                                          "quote",
-                                          "agy-t"
-                                        ],
-                                        "turnCounter",
-                                        [
-                                          "quote",
-                                          "-"
-                                        ],
-                                        "idx",
-                                        [
-                                          "quote",
-                                          "-"
-                                        ],
-                                        [
-                                          ".",
-                                          "tc",
-                                          "id"
+                                          "template",
+                                          [
+                                            "cond",
+                                            [
+                                              "isClaude",
+                                              [
+                                                "quote",
+                                                "claude"
+                                              ]
+                                            ],
+                                            [
+                                              "else",
+                                              [
+                                                "quote",
+                                                "agy"
+                                              ]
+                                            ]
+                                          ],
+                                          [
+                                            "quote",
+                                            "-t"
+                                          ],
+                                          "turnCounter",
+                                          [
+                                            "quote",
+                                            "-"
+                                          ],
+                                          "idx",
+                                          [
+                                            "quote",
+                                            "-"
+                                          ],
+                                          [
+                                            ".",
+                                            "tc",
+                                            "id"
+                                          ]
                                         ]
                                       ]
                                     ]
@@ -6767,7 +6958,7 @@
                     "ts/async-lambda",
                     [],
                     [
-                      "block",
+                      "begin",
                       [
                         "define",
                         "fallback",
@@ -6887,8 +7078,11 @@
                               20
                             ],
                             [
-                              "return",
-                              "cleanSummary"
+                              "block",
+                              [
+                                "return",
+                                "cleanSummary"
+                              ]
                             ]
                           ],
                           [
@@ -6898,8 +7092,11 @@
                         ],
                         "_sumErr",
                         [
-                          "return",
-                          "fallback"
+                          "block",
+                          [
+                            "return",
+                            "fallback"
+                          ]
                         ]
                       ]
                     ]
@@ -7041,6 +7238,20 @@
       "names": [
         "DEFAULT_TOOL_CATALOG"
       ]
+    },
+    {
+      "from": "./claude-code.ts",
+      "names": [
+        "buildClaudeCodeCliArgs",
+        "buildClaudeCodePersistentArgs",
+        "CLAUDE_CODE_DEFAULT_MODEL_ID",
+        "CLAUDE_CODE_PRICING_PER_MILLION",
+        "formatClaudeCodeStreamInputLine",
+        "normalizeClaudeCodeNdjson",
+        "normalizeClaudeCodeStreamEvent",
+        "resolveAgentProviderChoice",
+        "resolveClaudeCodeBinary"
+      ]
     }
   ],
   "interfaces": {
@@ -7050,14 +7261,14 @@
     "AgentModelPrompt": "{\n  readonly instructions?: string;\n  readonly messages: ModelMessage[];\n}",
     "SubqModelAdapterOptions": "{\n  readonly apiKey?: string;\n  readonly baseRetryDelayMs?: number;\n  readonly baseURL?: string;\n  readonly constrainedLionSchema?: boolean;\n  readonly constrainedLionSchemaMode?: \"full\" | \"query\";\n  readonly enableShellExec?: boolean;\n  readonly fetch?: typeof fetch;\n  readonly maxConcurrentInputTokens?: number;\n  readonly maxConcurrentRequests?: number;\n  readonly maxOutputTokens?: number;\n  readonly maxRetries?: number;\n  readonly maxRetryDelayMs?: number;\n  readonly model?: LanguageModel;\n  readonly modelId?: string;\n  readonly random?: () => number;\n  readonly reasoningEffort?: SubqReasoningEffort;\n  readonly systemPrompt?: string;\n  readonly tier?: AgentHarnessTier;\n}",
     "FireworksModelAdapterOptions": "{\n  readonly apiKey?: string;\n  readonly enableShellExec?: boolean;\n  readonly model?: LanguageModel;\n  readonly modelId?: string;\n  readonly systemPrompt?: string;\n  readonly tier?: AgentHarnessTier;\n}",
-    "AgyCliModelAdapterOptions": "{\n  readonly agyBin?: string | undefined;\n  readonly constrainedLionSchema?: boolean | undefined;\n  readonly constrainedLionSchemaMode?: \"full\" | \"query\" | undefined;\n  readonly cwd?: string | undefined;\n  readonly effort?: string | undefined;\n  readonly enableShellExec?: boolean | undefined;\n  readonly jsonSchema?: string | false | undefined;\n  readonly modelId?: string | undefined;\n  readonly onLogChunk?: ((stream: \"stderr\" | \"stdout\", chunk: string) => void) | undefined;\n  readonly persistent?: boolean | undefined;\n  readonly systemPrompt?: string | undefined;\n  readonly tier?: AgentHarnessTier | undefined;\n  readonly timeoutMs?: number | undefined;\n}",
+    "AgyCliModelAdapterOptions": "{\n  readonly agyBin?: string | undefined;\n  readonly backend?: \"agy\" | \"claude\" | undefined;\n  readonly constrainedLionSchema?: boolean | undefined;\n  readonly constrainedLionSchemaMode?: \"full\" | \"query\" | undefined;\n  readonly cwd?: string | undefined;\n  readonly effort?: string | undefined;\n  readonly enableShellExec?: boolean | undefined;\n  readonly jsonSchema?: string | false | undefined;\n  readonly modelId?: string | undefined;\n  readonly onLogChunk?: ((stream: \"stderr\" | \"stdout\", chunk: string) => void) | undefined;\n  readonly persistent?: boolean | undefined;\n  readonly systemPrompt?: string | undefined;\n  readonly tier?: AgentHarnessTier | undefined;\n  readonly timeoutMs?: number | undefined;\n}",
     "ConstrainedLionProgramSchemaResult": "{\n  readonly dialect: \"full\" | \"query\";\n  readonly enabled: boolean;\n  readonly mode: \"enabled\" | \"disabled-opt-out\" | \"disabled-provider-unsupported\";\n  readonly provider: AgentModelProvider;\n  readonly schema?: Readonly<Record<string, unknown>> | undefined;\n  readonly schemaJson?: string | undefined;\n}",
     "AgyCliJsonEnvelope": "{\n  readonly conversationId: string;\n  readonly durationMs: number;\n  readonly result: string;\n  readonly status: string;\n  readonly usage: { readonly cachedTokens: number; readonly completionTokens: number; readonly promptTokens: number; readonly reasoningTokens: number };\n}",
     "ResolvedAgentModelConfig": "{\n  readonly autoCompactMode: AgentAutoCompactMode;\n  readonly compactThreshold: number;\n  readonly contextLimit: number;\n  readonly contextWindow?: number;\n  readonly model: ModelAdapter;\n  readonly modelId: string;\n  readonly pricingPerMillionTokens?: AgentModelPricing;\n  readonly provider: AgentModelProvider;\n  readonly systemPrompt: string;\n  readonly tier: AgentHarnessTier;\n}"
   },
   "types": {
     "SubqReasoningEffort": "\"high\" | \"low\" | \"max\"",
-    "AgentModelProvider": "\"agy\" | \"fireworks\" | \"subq\"",
+    "AgentModelProvider": "\"agy\" | \"claude\" | \"fireworks\" | \"subq\"",
     "AgentHarnessTier": "\"frontier-minimal\" | \"guided-scaffold\"",
     "AtifTrajectoryDiff": "AtifTrajectoryDiffSpec",
     "RecordedModelTurn": "RecordedModelTurnSpec",
@@ -10193,6 +10404,16 @@
       "names": [
         "computeAgyUsageDelta",
         "normalizeAgyTurnTimeoutMs"
+      ]
+    },
+    {
+      "from": "./claude-code.ts",
+      "names": [
+        "CLAUDE_CODE_DEFAULT_MODEL_ID",
+        "CLAUDE_CODE_PRICING_PER_MILLION",
+        "isClaudeModelId",
+        "resolveAgentProviderChoice",
+        "resolveClaudeCodeModel"
       ]
     }
   ]

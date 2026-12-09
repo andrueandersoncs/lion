@@ -93,7 +93,7 @@ export const QUARANTINED_FORBIDDEN_TOOL_RE: RegExp = /(?:^|[_:/-])(shell|bash|ex
 
 export const QUARANTINED_BLOCKED_TOOLS: readonly string[] = ["board-commit", "board-eval", "board-post", "context-curate", "edit-file", "glob-files", "grep-files", "lion-check", "lion-doc", "lion-edit", "lion-eval", "lion-find", "lion-holes", "lion-move", "lion-refs", "lion-rename", "lion-view", "log-describe", "log-read", "log-search", "memory-commit", "memory-preview", "memory-query", "multi-edit", "read-directory", "read-file", "sessions-list", "sessions-read", "sessions-search", "shell-exec", "subagent-invoke", "write-file", "lion-patch"];
 
-export const HEADLESS_AGENT_USAGE: string = "Usage: lion-agent -p <prompt> [options]\n\nOptions:\n  -p, --prompt <text>           Task prompt to execute headlessly (required unless --help)\n  --cwd <path>                  Confined workspace directory (default: process.cwd())\n  --provider <agy|subq|fireworks> Model backend provider (default: auto/agy)\n  --model <id>                  Model identifier\n  --effort <level>              Reasoning effort (low|medium|high|xhigh|max)\n  --max-turns <n>               Maximum tool steps (1..100, default: 30)\n  --max-budget-usd <usd>        Maximum USD budget cap (0.01..50, default: uncapped)\n  --output-format <json|stream-json|text> Output format (default: json)\n  --no-shell                    Disable shell-exec tool\n  --quarantined                 Zero-tool quarantined mode (no filesystem, shell, or write tools)\n  --allowed-tools <csv>         Comma-separated tool allowlist\n  --blocked-tools <csv>         Comma-separated tool blocklist\n  --system-prompt <text>        Custom system prompt override\n  --agent-id <id>               Agent identifier\n  --board-store <path>          Shared Lion board SQLite path\n  -h, --help                    Show this help message";
+export const HEADLESS_AGENT_USAGE: string = "Usage: lion-agent -p <prompt> [options]\n\nOptions:\n  -p, --prompt <text>           Task prompt to execute headlessly (required unless --help)\n  --cwd <path>                  Confined workspace directory (default: process.cwd())\n  --provider <agy|claude|subq|fireworks> Model backend provider (default: auto; claude* model ids select Claude Code, else agy)\n  --model <id>                  Model identifier (e.g. gemini-4-neon-high, claude-opus-high, claude-sonnet-medium)\n  --effort <level>              Reasoning effort (low|medium|high|xhigh|max)\n  --max-turns <n>               Maximum tool steps (1..100, default: 30)\n  --max-budget-usd <usd>        Maximum USD budget cap (0.01..50, default: uncapped)\n  --output-format <json|stream-json|text> Output format (default: json)\n  --no-shell                    Disable shell-exec tool\n  --quarantined                 Zero-tool quarantined mode (no filesystem, shell, or write tools)\n  --allowed-tools <csv>         Comma-separated tool allowlist\n  --blocked-tools <csv>         Comma-separated tool blocklist\n  --system-prompt <text>        Custom system prompt override\n  --agent-id <id>               Agent identifier\n  --board-store <path>          Shared Lion board SQLite path\n  -h, --help                    Show this help message";
 
 /** Clamps headless agent max turns into [1, 100]. */
 export const clampHeadlessMaxTurns = (n: number): number => {
@@ -179,7 +179,7 @@ export const parseHeadlessAgentArgs = (argv: readonly string[], defaultCwd: stri
       cwd = next;
       i += 1;
     } else if ((tok === "--provider") && (next !== undefined)) {
-      if ((next === "agy") || (next === "fireworks") || (next === "subq")) {
+      if ((((next === "agy") || (next === "claude")) || (next === "fireworks")) || (next === "subq")) {
         provider = next as AgentModelProvider;
       }
       i += 1;
@@ -196,7 +196,7 @@ export const parseHeadlessAgentArgs = (argv: readonly string[], defaultCwd: stri
       maxBudgetUsd = clampHeadlessBudgetUsd(Math.round((Number(next) * 100))) / 100;
       i += 1;
     } else if ((tok === "--output-format") && (next !== undefined)) {
-      if ((next === "json") || (next === "stream-json") || (next === "text")) {
+      if (((next === "json") || (next === "stream-json")) || (next === "text")) {
         outputFormat = next as HeadlessOutputFormat;
       }
       i += 1;
@@ -217,7 +217,7 @@ export const parseHeadlessAgentArgs = (argv: readonly string[], defaultCwd: stri
       i += 1;
     }
   }
-  return { ...(agentId !== undefined ? { agentId } : {}), ...(allowedTools !== undefined ? { allowedTools } : {}), ...(blockedTools !== undefined ? { blockedTools } : {}), ...(boardStorePath !== undefined ? { boardStorePath } : {}), cwd, ...(effort !== undefined ? { effort } : {}), enableShellExec, help, ...(maxBudgetUsd !== undefined ? { maxBudgetUsd } : {}), ...(maxTurns !== undefined ? { maxTurns } : {}), ...(modelId !== undefined ? { modelId } : {}), outputFormat, prompt, ...(provider !== undefined ? { provider } : {}), quarantined, ...(systemPrompt !== undefined ? { systemPrompt } : {}) };
+  return { ...((agentId !== undefined ? { agentId } : {  })), ...((allowedTools !== undefined ? { allowedTools } : {  })), ...((blockedTools !== undefined ? { blockedTools } : {  })), ...((boardStorePath !== undefined ? { boardStorePath } : {  })), cwd, ...((effort !== undefined ? { effort } : {  })), enableShellExec, help, ...((maxBudgetUsd !== undefined ? { maxBudgetUsd } : {  })), ...((maxTurns !== undefined ? { maxTurns } : {  })), ...((modelId !== undefined ? { modelId } : {  })), outputFormat, prompt, ...((provider !== undefined ? { provider } : {  })), quarantined, ...((systemPrompt !== undefined ? { systemPrompt } : {  })) };
 };
 
 /** Formats a HeadlessAgentResult as a Claude-compatible JSON result envelope with lossless ATIF trajectory metadata. */
