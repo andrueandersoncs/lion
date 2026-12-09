@@ -136,7 +136,9 @@
         "classifyWorkTaskLane",
         "defaultMergeItemDiagnosticReason",
         "opsQueueDisplayGroup",
-        "workTaskLaneLabel"
+        "taskStatusTone",
+        "workTaskLaneLabel",
+        "workTaskLaneTone"
       ]
     },
     {
@@ -197,6 +199,14 @@
       ],
       "typeNames": [
         "ExternalMergeQueueLockInfo"
+      ]
+    },
+    {
+      "from": "./ops-autonomy-kernel.ts",
+      "names": [
+        "frictionEventDedupKey",
+        "isActiveAgentFrictionEvent",
+        "parseFrictionEventTaskId"
       ]
     }
   ],
@@ -2581,6 +2591,33 @@
                       ]
                     ],
                     "status": "st",
+                    "statusTone": [
+                      "taskStatusTone",
+                      "st",
+                      [
+                        ".call",
+                        "blockedSet",
+                        "has",
+                        "tid"
+                      ],
+                      [
+                        "and",
+                        [
+                          "=",
+                          "st",
+                          [
+                            "quote",
+                            "claimed"
+                          ]
+                        ],
+                        [
+                          ".call",
+                          "expiredSet",
+                          "has",
+                          "tid"
+                        ]
+                      ]
+                    ],
                     "qaSurface": [
                       ".",
                       [
@@ -2641,6 +2678,13 @@
                     ],
                     "scheduleLane": [
                       "workTaskLaneLabel",
+                      [
+                        "classifyWorkTaskLane",
+                        "tid"
+                      ]
+                    ],
+                    "scheduleLaneTone": [
+                      "workTaskLaneTone",
                       [
                         "classifyWorkTaskLane",
                         "tid"
@@ -2902,34 +2946,33 @@
                     "resolvedStore",
                     {
                       "agentFrictionCount": [
-                        ".",
+                        "countActiveAgentFriction",
+                        "fricRows",
+                        "tasks"
+                      ],
+                      "autonomyRatePct": [
+                        "if",
                         [
-                          ".call",
-                          "fricRows",
-                          "filter",
+                          "!=",
+                          "alignmentSnapshot",
                           [
-                            "lambda",
-                            [
-                              "fr"
-                            ],
-                            [
-                              "=",
-                              [
-                                "index",
-                                "fr",
-                                [
-                                  "quote",
-                                  "source"
-                                ]
-                              ],
-                              [
-                                "quote",
-                                "agent"
-                              ]
-                            ]
+                            "undefined"
                           ]
                         ],
-                        "length"
+                        [
+                          "??",
+                          [
+                            ".",
+                            "alignmentSnapshot",
+                            "autonomyRatePct"
+                          ],
+                          [
+                            "null"
+                          ]
+                        ],
+                        [
+                          "null"
+                        ]
                       ],
                       "completedTasks": [
                         ".",
@@ -6612,6 +6655,221 @@
               "resolvedStore"
             ]
           }
+        ]
+      ]
+    },
+    {
+      "name": "countActiveAgentFriction",
+      "doc": "Counts deduplicated active unresolved agent friction events (excluding done tasks, retired non-quarantined task-quarantined rows, and duplicate reopen+failure pairs for the same task+epoch) while keeping full frictionEvents intact for audit.",
+      "export": true,
+      "params": [
+        [
+          "fricRows",
+          "readonly Record<string, unknown>[]"
+        ],
+        [
+          "tasks",
+          "readonly OpsTaskItem[]"
+        ]
+      ],
+      "returns": "number",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "statusById",
+          [
+            "new",
+            "Map<string, string>"
+          ]
+        ],
+        [
+          "for-of",
+          "t",
+          "tasks",
+          [
+            ".call",
+            "statusById",
+            "set",
+            [
+              ".",
+              "t",
+              "id"
+            ],
+            [
+              ".",
+              "t",
+              "status"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "seen",
+          [
+            "new",
+            "Set<string>"
+          ]
+        ],
+        [
+          "for-of",
+          "fr",
+          "fricRows",
+          [
+            "block",
+            [
+              "define",
+              "frId",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "String"
+                ],
+                [
+                  "??",
+                  [
+                    "index",
+                    "fr",
+                    [
+                      "quote",
+                      "id"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    ""
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "frSource",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "String"
+                ],
+                [
+                  "??",
+                  [
+                    "index",
+                    "fr",
+                    [
+                      "quote",
+                      "source"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    "agent"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "frCat",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "String"
+                ],
+                [
+                  "??",
+                  [
+                    "index",
+                    "fr",
+                    [
+                      "quote",
+                      "category"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    ""
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "taskId",
+              [
+                "parseFrictionEventTaskId",
+                "frId"
+              ]
+            ],
+            [
+              "define",
+              "taskStatus",
+              [
+                "cond",
+                [
+                  [
+                    "number/greaterThan",
+                    [
+                      ".",
+                      "taskId",
+                      "length"
+                    ],
+                    0
+                  ],
+                  [
+                    "??",
+                    [
+                      ".call",
+                      "statusById",
+                      "get",
+                      "taskId"
+                    ],
+                    [
+                      "quote",
+                      ""
+                    ]
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "quote",
+                    ""
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "isActiveAgentFrictionEvent",
+                "frSource",
+                "frCat",
+                "taskStatus"
+              ],
+              [
+                ".call",
+                "seen",
+                "add",
+                [
+                  "frictionEventDedupKey",
+                  "frId",
+                  "frCat"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            ".",
+            "seen",
+            "size"
+          ]
         ]
       ]
     }

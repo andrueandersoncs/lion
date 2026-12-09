@@ -1,6 +1,6 @@
 // Generated from specs/metrics/lion-gates-cli.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * CLI entrypoint for `bun run lion:gates` running canonical lion fmt --check, lion check, and lion verify with native Lion quantity/* timing metrics and structured --json output.
+ * CLI entrypoint for `bun run packages/metrics/lion-gates.ts` running canonical lion fmt --check, lion check, and lion verify with native Lion quantity/* timing metrics and structured --json output.
  *
  * Formally verified in Lion (`proof/valid?` = true):
  */
@@ -9,7 +9,7 @@ import { runAllLionCliGates } from "./src/lion-cli-gates.ts";
 import { assertKnownFlags, readArguments } from "./src/report.ts";
 import { REPOSITORY } from "./src/sources.ts";
 
-const USAGE: string = "Usage: bun run lion:gates [--fmt] [--check] [--verify] [--json] [--help]\n\nRuns canonical Lion fmt --check ratchet, full static lion check (lint), and lion verify across repo Lion models with native quantity/* timing metrics.";
+const USAGE: string = "Usage: bun run packages/metrics/lion-gates.ts [--fmt] [--check] [--verify] [--json] [--help]\n\nRuns canonical Lion fmt --check ratchet, full static lion check (lint), and lion verify across repo Lion models with native quantity/* timing metrics.";
 
 /** Parses CLI flags and runs canonical Lion CLI gates, returning process exit code. */
 export const runLionGatesCli = async (argv?: readonly string[]): Promise<number> => {

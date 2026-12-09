@@ -51,10 +51,14 @@
         "detectAlignmentEvalRegression",
         "detectEvalRegression",
         "detectProcEvalRegression",
+        "frontierCellTone",
         "shouldAutoCompactSharedDb",
         "shouldAutoHarvestResearchInbox",
         "shouldEnqueueCeilingSplitTask",
         "shouldRunScheduledSelfEval"
+      ],
+      "typeNames": [
+        "OpsTone"
       ]
     },
     {
@@ -105,7 +109,7 @@
     "OpsDbHealth": "{\n  readonly currentRevision: number;\n  readonly dbBytes: number;\n  readonly lastCompactedAt?: string | undefined;\n  readonly lastCompactedAtMs: number;\n  readonly lastCompactedRevision: number;\n  readonly lastSavedBytes: number;\n  readonly needsCompact: boolean;\n  readonly storePath: string;\n  readonly uncompactedRevisions: number;\n  readonly walBytes: number;\n}",
     "OpsCeilingBudgetEntry": "{\n  readonly actual: number;\n  readonly ceiling: number;\n  readonly kind: string;\n  readonly subject: string;\n  readonly usedPctBps: number;\n}",
     "OpsCeilingCheckResult": "{\n  readonly enqueuedTaskId?: string | undefined;\n  readonly tightestSubject?: string | undefined;\n  readonly tightestUsedPctBps: number;\n  readonly warningCount: number;\n}",
-    "OpsFrontierMatrixRow": "{\n  readonly counts: Readonly<Record<string, number>>;\n  readonly domain: string;\n  readonly total: number;\n}",
+    "OpsFrontierMatrixRow": "{\n  readonly counts: Readonly<Record<string, number>>;\n  readonly domain: string;\n  readonly tones?: Readonly<Record<string, OpsTone>> | undefined;\n  readonly total: number;\n}",
     "OpsFrontierSummary": "{\n  readonly coveredNiches: number;\n  readonly domains: readonly string[];\n  readonly levels: readonly string[];\n  readonly rows: readonly OpsFrontierMatrixRow[];\n  readonly totalNiches: number;\n  readonly uncoveredNiches: number;\n}"
   },
   "constants": [
@@ -1651,7 +1655,7 @@
           "number | undefined"
         ]
       ],
-      "returns": "{ readonly consecutiveDrops: number; readonly currFailedCount: number; readonly newFailures: number; readonly rollingBaselineBps: number }",
+      "returns": "{ readonly consecutiveDrops: number; readonly currFailedCount: number; readonly droppedFromPrev: boolean; readonly newFailures: number; readonly rollingBaselineBps: number }",
       "runtimeOnly": true,
       "body": [
         "begin",
@@ -1697,6 +1701,7 @@
             {
               "consecutiveDrops": 0,
               "currFailedCount": "currFailedCount",
+              "droppedFromPrev": false,
               "newFailures": 0,
               "rollingBaselineBps": 0
             }
@@ -1745,6 +1750,7 @@
             {
               "consecutiveDrops": 0,
               "currFailedCount": "currFailedCount",
+              "droppedFromPrev": false,
               "newFailures": 0,
               "rollingBaselineBps": 0
             }
@@ -1878,6 +1884,7 @@
             {
               "consecutiveDrops": "prevDrops",
               "currFailedCount": "currFailedCount",
+              "droppedFromPrev": false,
               "newFailures": 0,
               "rollingBaselineBps": "rollingBaselineBps"
             }
@@ -1885,12 +1892,29 @@
         ],
         [
           "define",
+          "droppedFromPrev",
+          [
+            "number/lessThan",
+            "procPassBps",
+            [
+              ".",
+              "prevProc",
+              "procPassBps"
+            ]
+          ]
+        ],
+        [
+          "define",
           "droppedNow",
           [
-            "detectEvalRegression",
-            "rollingBaselineBps",
-            "procPassBps",
-            "toleranceBps"
+            "and",
+            "droppedFromPrev",
+            [
+              "detectEvalRegression",
+              "rollingBaselineBps",
+              "procPassBps",
+              "toleranceBps"
+            ]
           ]
         ],
         [
@@ -1921,6 +1945,7 @@
           {
             "consecutiveDrops": "consecutiveDrops",
             "currFailedCount": "currFailedCount",
+            "droppedFromPrev": "droppedFromPrev",
             "newFailures": "newFailures",
             "rollingBaselineBps": "rollingBaselineBps"
           }
@@ -2005,38 +2030,6 @@
         ],
         [
           "define",
-          "prev",
-          [
-            "if",
-            [
-              "number/greaterThan",
-              [
-                ".",
-                "entries",
-                "length"
-              ],
-              0
-            ],
-            [
-              "index",
-              "entries",
-              [
-                "number/subtract",
-                [
-                  ".",
-                  "entries",
-                  "length"
-                ],
-                1
-              ]
-            ],
-            [
-              "undefined"
-            ]
-          ]
-        ],
-        [
-          "define",
           "healthBps",
           [
             ".call",
@@ -2071,19 +2064,78 @@
         ],
         [
           "define",
+          "positiveHealthEntries",
+          [
+            ".call",
+            "entries",
+            "filter",
+            [
+              "lambda",
+              [
+                [
+                  "e",
+                  "OpsSelfEvalEntry"
+                ]
+              ],
+              [
+                "number/greaterThan",
+                [
+                  ".",
+                  "e",
+                  "healthBps"
+                ],
+                0
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "prevHealthEntry",
+          [
+            "if",
+            [
+              "number/greaterThan",
+              [
+                ".",
+                "positiveHealthEntries",
+                "length"
+              ],
+              0
+            ],
+            [
+              "index",
+              "positiveHealthEntries",
+              [
+                "number/subtract",
+                [
+                  ".",
+                  "positiveHealthEntries",
+                  "length"
+                ],
+                1
+              ]
+            ],
+            [
+              "undefined"
+            ]
+          ]
+        ],
+        [
+          "define",
           "prevHealthBps",
           [
             "if",
             [
               "!=",
-              "prev",
+              "prevHealthEntry",
               [
                 "undefined"
               ]
             ],
             [
               ".",
-              "prev",
+              "prevHealthEntry",
               "healthBps"
             ],
             0
@@ -2105,10 +2157,18 @@
           "define",
           "healthReg",
           [
-            "detectEvalRegression",
-            "prevHealthBps",
-            "healthBps",
-            "toleranceBps"
+            "and",
+            [
+              "number/greaterThan",
+              "healthBps",
+              0
+            ],
+            [
+              "detectEvalRegression",
+              "prevHealthBps",
+              "healthBps",
+              "toleranceBps"
+            ]
           ]
         ],
         [
@@ -2120,6 +2180,11 @@
               "number/greaterThan",
               "procTaskCount",
               0
+            ],
+            [
+              ".",
+              "procWindow",
+              "droppedFromPrev"
             ],
             [
               "detectProcEvalRegression",
@@ -2184,14 +2249,14 @@
                   "if",
                   [
                     "!=",
-                    "prev",
+                    "prevHealthEntry",
                     [
                       "undefined"
                     ]
                   ],
                   [
                     ".",
-                    "prev",
+                    "prevHealthEntry",
                     "healthPct"
                   ],
                   0
@@ -3299,42 +3364,7 @@
           "define",
           "peArgs",
           [
-            "array/make",
-            [
-              "quote",
-              "run"
-            ],
-            [
-              "quote",
-              "packages/metrics/proc-eval.ts"
-            ],
-            [
-              "quote",
-              "--from-db"
-            ],
-            [
-              "quote",
-              "--json"
-            ]
-          ]
-        ],
-        [
-          "if",
-          [
-            "!=",
-            "storePath",
-            [
-              "undefined"
-            ]
-          ],
-          [
-            ".call",
-            "peArgs",
-            "push",
-            [
-              "quote",
-              "--store"
-            ],
+            "buildOpsSelfEvalProcEvalArgs",
             "storePath"
           ]
         ],
@@ -6629,6 +6659,15 @@
               ]
             ],
             [
+              "define",
+              "tones",
+              [
+                "as",
+                {},
+                "Record<string, OpsTone>"
+              ]
+            ],
+            [
               "let",
               "total",
               0,
@@ -6673,6 +6712,18 @@
                 ],
                 [
                   "set!",
+                  [
+                    "index",
+                    "tones",
+                    "lv"
+                  ],
+                  [
+                    "frontierCellTone",
+                    "c"
+                  ]
+                ],
+                [
+                  "set!",
                   "total",
                   [
                     "number/add",
@@ -6706,6 +6757,7 @@
               {
                 "counts": "counts",
                 "domain": "d",
+                "tones": "tones",
                 "total": "total"
               }
             ]
@@ -7416,6 +7468,84 @@
             "firstPassQaPct": "firstPassQaPct",
             "proposedPrinciplesCount": "proposedPrinciplesCount"
           }
+        ]
+      ]
+    },
+    {
+      "name": "buildOpsSelfEvalProcEvalArgs",
+      "export": true,
+      "doc": "Builds canonical bun CLI arguments for self-eval proc-eval --from-db --json subprocesses, using --record-db when an explicit store path is supplied.",
+      "params": [
+        [
+          "storePath",
+          "string | undefined",
+          [
+            "undefined"
+          ]
+        ]
+      ],
+      "returns": "readonly string[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "peArgs",
+          [
+            "array/make",
+            [
+              "quote",
+              "run"
+            ],
+            [
+              "quote",
+              "packages/metrics/proc-eval.ts"
+            ],
+            [
+              "quote",
+              "--from-db"
+            ],
+            [
+              "quote",
+              "--json"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              "!=",
+              "storePath",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "number/greaterThan",
+              [
+                ".",
+                "storePath",
+                "length"
+              ],
+              0
+            ]
+          ],
+          [
+            ".call",
+            "peArgs",
+            "push",
+            [
+              "quote",
+              "--record-db"
+            ],
+            "storePath"
+          ]
+        ],
+        [
+          "return",
+          "peArgs"
         ]
       ]
     }

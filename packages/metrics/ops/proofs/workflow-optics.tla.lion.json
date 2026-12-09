@@ -1,0 +1,321 @@
+[
+  "begin",
+  [
+    "define",
+    "p_optics_safety",
+    [
+      "proof/invariant",
+      {
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "iter"], 0],
+            ["=", ["object/get", "s", "hardCap"], 4],
+            ["=", ["object/get", "s", "coplayDepth"], 0],
+            ["=", ["object/get", "s", "maxDepth"], 3],
+            ["=", ["object/get", "s", "oversized"], 0],
+            ["=", ["object/get", "s", "spilled"], 0],
+            ["=", ["object/get", "s", "violations"], 0]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "violations"], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "iter"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "iter"], ["object/get", "s", "hardCap"]],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "coplayDepth"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "coplayDepth"], ["object/get", "s", "maxDepth"]],
+            [
+              "or",
+              ["=", ["object/get", "s", "oversized"], 0],
+              ["=", ["object/get", "s", "spilled"], 1]
+            ]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["number/lessThan", ["object/get", "s", "iter"], ["object/get", "s", "hardCap"]],
+              ["=", ["object/get", "s2", "iter"], ["number/add", ["object/get", "s", "iter"], 1]],
+              ["=", ["object/get", "s2", "hardCap"], ["object/get", "s", "hardCap"]],
+              ["=", ["object/get", "s2", "coplayDepth"], 0],
+              ["=", ["object/get", "s2", "maxDepth"], ["object/get", "s", "maxDepth"]],
+              ["=", ["object/get", "s2", "oversized"], 1],
+              ["=", ["object/get", "s2", "spilled"], 1],
+              ["=", ["object/get", "s2", "violations"], 0]
+            ],
+            [
+              "and",
+              ["number/lessThan", ["object/get", "s", "coplayDepth"], ["object/get", "s", "maxDepth"]],
+              ["=", ["object/get", "s2", "iter"], ["object/get", "s", "iter"]],
+              ["=", ["object/get", "s2", "hardCap"], ["object/get", "s", "hardCap"]],
+              ["=", ["object/get", "s2", "coplayDepth"], ["number/add", ["object/get", "s", "coplayDepth"], 1]],
+              ["=", ["object/get", "s2", "maxDepth"], ["object/get", "s", "maxDepth"]],
+              ["=", ["object/get", "s2", "oversized"], ["object/get", "s", "oversized"]],
+              ["=", ["object/get", "s2", "spilled"], ["object/get", "s", "spilled"]],
+              ["=", ["object/get", "s2", "violations"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s2", "iter"], ["object/get", "s", "iter"]],
+              ["=", ["object/get", "s2", "hardCap"], ["object/get", "s", "hardCap"]],
+              ["=", ["object/get", "s2", "coplayDepth"], ["object/get", "s", "coplayDepth"]],
+              ["=", ["object/get", "s2", "maxDepth"], ["object/get", "s", "maxDepth"]],
+              ["=", ["object/get", "s2", "oversized"], 0],
+              ["=", ["object/get", "s2", "spilled"], 0],
+              ["=", ["object/get", "s2", "violations"], 0]
+            ]
+          ]
+        ],
+        "vars": {
+          "coplayDepth": "value/integer?",
+          "hardCap": "value/integer?",
+          "iter": "value/integer?",
+          "maxDepth": "value/integer?",
+          "oversized": "value/integer?",
+          "spilled": "value/integer?",
+          "violations": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "p_buggy_unbounded_feedback_bmc",
+    [
+      "proof/bmc",
+      {
+        "bound": 4,
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "iter"], 1],
+            ["=", ["object/get", "s", "hardCap"], 3]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "and",
+            ["=", ["object/get", "s2", "iter"], ["number/add", ["object/get", "s", "iter"], 1]],
+            ["=", ["object/get", "s2", "hardCap"], ["object/get", "s", "hardCap"]]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          ["number/lessThanOrEqualTo", ["object/get", "s", "iter"], ["object/get", "s", "hardCap"]]
+        ],
+        "vars": {
+          "hardCap": "value/integer?",
+          "iter": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "p_buggy_inline_oversized_residual_bmc",
+    [
+      "proof/bmc",
+      {
+        "bound": 2,
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "payloadChars"], 1024],
+            ["=", ["object/get", "s", "inlineMaxChars"], 512],
+            ["=", ["object/get", "s", "inlineDuplicated"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "and",
+            ["number/greaterThan", ["object/get", "s", "payloadChars"], ["object/get", "s", "inlineMaxChars"]],
+            ["=", ["object/get", "s2", "payloadChars"], ["object/get", "s", "payloadChars"]],
+            ["=", ["object/get", "s2", "inlineMaxChars"], ["object/get", "s", "inlineMaxChars"]],
+            ["=", ["object/get", "s2", "inlineDuplicated"], 1]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          ["=", ["object/get", "s", "inlineDuplicated"], 0]
+        ],
+        "vars": {
+          "inlineDuplicated": "value/integer?",
+          "inlineMaxChars": "value/integer?",
+          "payloadChars": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "feedback_step",
+    [
+      "lambda",
+      ["s", "action"],
+      [
+        "cond",
+        [["=", "action", ["quote", "stutter"]], "s"],
+        [
+          [
+            "and",
+            ["=", "action", ["quote", "optic_feedback_iter"]],
+            ["number/greaterThan", ["object/get", "s", "remaining"], 0]
+          ],
+          {
+            "remaining": ["number/subtract", ["object/get", "s", "remaining"], 1]
+          }
+        ],
+        ["else", null]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_optics_feedback_liveness",
+    [
+      "proof/liveness",
+      {
+        "actions": ["array/make", ["quote", "stutter"], ["quote", "optic_feedback_iter"]],
+        "init": ["array/make", { "remaining": 3 }],
+        "p": ["lambda", ["s"], ["=", ["object/get", "s", "remaining"], 3]],
+        "q": ["lambda", ["s"], ["=", ["object/get", "s", "remaining"], 0]],
+        "step": "feedback_step",
+        "wf": ["array/make", ["quote", "optic_feedback_iter"]]
+      }
+    ]
+  ],
+  [
+    "define",
+    "optic_phase_step",
+    [
+      "lambda",
+      ["s", "action"],
+      [
+        "cond",
+        [["=", "action", ["quote", "stutter"]], "s"],
+        [
+          ["and", ["=", "action", ["quote", "start_play"]], ["=", ["object/get", "s", "phase"], 0]],
+          { "phase": 1 }
+        ],
+        [
+          ["and", ["=", "action", ["quote", "accept_play"]], ["=", ["object/get", "s", "phase"], 1]],
+          { "phase": 0 }
+        ],
+        [
+          ["and", ["=", "action", ["quote", "route_coplay"]], ["=", ["object/get", "s", "phase"], 1]],
+          { "phase": 2 }
+        ],
+        [
+          ["and", ["=", "action", ["quote", "update_params"]], ["=", ["object/get", "s", "phase"], 2]],
+          { "phase": 3 }
+        ],
+        [
+          ["and", ["=", "action", ["quote", "finish_iter"]], ["=", ["object/get", "s", "phase"], 3]],
+          { "phase": 0 }
+        ],
+        ["else", null]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_optics_refines_play_coplay",
+    [
+      "proof/refines",
+      {
+        "abstract": {
+          "init": ["lambda", ["a"], ["=", ["object/get", "a", "active"], 0]],
+          "step": [
+            "lambda",
+            ["a", "a2"],
+            [
+              "or",
+              ["=", ["object/get", "a2", "active"], ["object/get", "a", "active"]],
+              ["and", ["=", ["object/get", "a", "active"], 0], ["=", ["object/get", "a2", "active"], 1]],
+              ["and", ["=", ["object/get", "a", "active"], 1], ["=", ["object/get", "a2", "active"], 0]]
+            ]
+          ]
+        },
+        "concrete": {
+          "actions": [
+            "array/make",
+            ["quote", "stutter"],
+            ["quote", "start_play"],
+            ["quote", "accept_play"],
+            ["quote", "route_coplay"],
+            ["quote", "update_params"],
+            ["quote", "finish_iter"]
+          ],
+          "init": ["array/make", { "phase": 0 }],
+          "step": "optic_phase_step"
+        },
+        "map": [
+          "lambda",
+          ["s"],
+          {
+            "active": ["cond", [["=", ["object/get", "s", "phase"], 0], 0], ["else", 1]]
+          }
+        ],
+        "maxStates": 32
+      }
+    ]
+  ],
+  [
+    "array/make",
+    {
+      "detail": ["quote", "Bounded external feedback loop, coplay depth guard, and oversized-residual journal spilling preserve 0 safety violations"],
+      "holds": ["object/get", "p_optics_safety", "proved"],
+      "kind": ["quote", "proof/invariant"],
+      "name": ["quote", "tla:workflow_optics_bounded_feedback_and_spill_safety"],
+      "valid": ["proof/valid?", "p_optics_safety"]
+    },
+    {
+      "detail": ["quote", "Injected-bug negative BMC catches an unclamped feedback-loop driver exceeding hardCap"],
+      "holds": ["boolean/not", ["object/get", "p_buggy_unbounded_feedback_bmc", "proved"]],
+      "kind": ["quote", "TLA+ proof/bmc (neg)"],
+      "name": ["quote", "tla:buggy_unbounded_feedback_loop_caught"],
+      "valid": ["number/greaterThan", ["array/length", ["object/get", "p_buggy_unbounded_feedback_bmc", "trace", ["array/make"]]], 0]
+    },
+    {
+      "detail": ["quote", "Injected-bug negative BMC catches unguarded inline duplication of an oversized residual payload instead of tool_output_spill offloading"],
+      "holds": ["boolean/not", ["object/get", "p_buggy_inline_oversized_residual_bmc", "proved"]],
+      "kind": ["quote", "TLA+ proof/bmc (neg)"],
+      "name": ["quote", "tla:buggy_inline_oversized_residual_caught"],
+      "valid": ["number/greaterThan", ["array/length", ["object/get", "p_buggy_inline_oversized_residual_bmc", "trace", ["array/make"]]], 0]
+    },
+    {
+      "detail": ["quote", "Under weak fairness bounded external Para(Optic) feedback iterations converge to remaining = 0 deterministically"],
+      "holds": ["object/get", "p_optics_feedback_liveness", "holds"],
+      "kind": ["quote", "proof/liveness"],
+      "name": ["quote", "tla:workflow_optics_feedback_loop_liveness"],
+      "valid": ["proof/valid?", "p_optics_feedback_liveness"]
+    },
+    {
+      "detail": ["quote", "4-phase bidirectional Para(Optic) state machine (idle -> forward_play -> backward_coplay -> update_params -> idle) refines the abstract active/idle workflow contract"],
+      "holds": ["object/get", "p_optics_refines_play_coplay", "refines"],
+      "kind": ["quote", "proof/refines"],
+      "name": ["quote", "tla:workflow_optics_refines_play_coplay_contract"],
+      "valid": ["proof/valid?", "p_optics_refines_play_coplay"]
+    }
+  ]
+]

@@ -139,6 +139,27 @@
       "name": "REX_CONTROL_MIN_MAX_MESSAGE_BYTES",
       "type": "number",
       "value": 65536
+    },
+    {
+      "name": "REX_DATA_RESUME_MAX_ATTEMPTS",
+      "doc": "Default maximum consecutive automatic RESUME reconnect attempts after a transient /api/data socket drop.",
+      "export": true,
+      "type": "number",
+      "value": 5
+    },
+    {
+      "name": "REX_DATA_RESUME_BASE_DELAY_MS",
+      "doc": "Default base backoff delay in milliseconds before sending a 25-byte RESUME frame after a transient /api/data socket drop.",
+      "export": true,
+      "type": "number",
+      "value": 100
+    },
+    {
+      "name": "REX_DATA_RESUME_MAX_DELAY_MS",
+      "doc": "Default maximum backoff delay ceiling in milliseconds between automatic RESUME reconnect attempts.",
+      "export": true,
+      "type": "number",
+      "value": 2000
     }
   ],
   "functions": [
@@ -775,6 +796,182 @@
         ]
       ],
       "returns": "boolean"
+    },
+    {
+      "name": "shouldAttemptDataResume",
+      "doc": "Returns true iff an established /api/data stream may attempt an automatic 25-byte RESUME reconnect after a transient socket drop.",
+      "params": [
+        [
+          "welcomed",
+          "boolean"
+        ],
+        [
+          "clientClosed",
+          "boolean"
+        ],
+        [
+          "remoteCleanClose",
+          "boolean"
+        ],
+        [
+          "attempt",
+          "number"
+        ],
+        [
+          "maxAttempts",
+          "number"
+        ],
+        [
+          "tokenByteLen",
+          "number"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        "welcomed",
+        [
+          "not",
+          "clientClosed"
+        ],
+        [
+          "not",
+          "remoteCleanClose"
+        ],
+        [
+          "number/greaterThanOrEqualTo",
+          "attempt",
+          0
+        ],
+        [
+          "number/lessThan",
+          "attempt",
+          "maxAttempts"
+        ],
+        [
+          "isValidDataTicketByteLen",
+          "tokenByteLen"
+        ]
+      ]
+    },
+    {
+      "name": "computeDataResumeDelayMs",
+      "doc": "Computes bounded exponential backoff delay in milliseconds for a 1-based RESUME reconnect attempt.",
+      "params": [
+        [
+          "attempt",
+          "number"
+        ],
+        [
+          "baseDelayMs",
+          "number"
+        ],
+        [
+          "maxDelayMs",
+          "number"
+        ]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [
+          [
+            "or",
+            [
+              "number/lessThanOrEqualTo",
+              "baseDelayMs",
+              0
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              "maxDelayMs",
+              0
+            ]
+          ],
+          0
+        ],
+        [
+          "else",
+          [
+            "begin",
+            [
+              "define",
+              "multiplier",
+              [
+                "cond",
+                [
+                  [
+                    "number/lessThanOrEqualTo",
+                    "attempt",
+                    1
+                  ],
+                  1
+                ],
+                [
+                  [
+                    "=",
+                    "attempt",
+                    2
+                  ],
+                  2
+                ],
+                [
+                  [
+                    "=",
+                    "attempt",
+                    3
+                  ],
+                  4
+                ],
+                [
+                  [
+                    "=",
+                    "attempt",
+                    4
+                  ],
+                  8
+                ],
+                [
+                  [
+                    "=",
+                    "attempt",
+                    5
+                  ],
+                  16
+                ],
+                [
+                  "else",
+                  32
+                ]
+              ]
+            ],
+            [
+              "define",
+              "rawDelay",
+              [
+                "number/multiply",
+                "baseDelayMs",
+                "multiplier"
+              ]
+            ],
+            [
+              "cond",
+              [
+                [
+                  "number/greaterThan",
+                  "rawDelay",
+                  "maxDelayMs"
+                ],
+                "maxDelayMs"
+              ],
+              [
+                "else",
+                "rawDelay"
+              ]
+            ]
+          ]
+        ]
+      ]
     }
   ],
   "theorems": [
@@ -1305,6 +1502,196 @@
         ]
       ],
       "name": "Rex /api/control hello, welcome, subprotocol, and session.bootstrap + session.attach readiness predicates hold"
+    },
+    {
+      "name": "shouldAttemptDataResume and computeDataResumeDelayMs bound automatic RESUME retries and backoff",
+      "goal": [
+        "and",
+        [
+          "=",
+          [
+            "shouldAttemptDataResume",
+            true,
+            false,
+            false,
+            0,
+            5,
+            16
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "shouldAttemptDataResume",
+            true,
+            false,
+            false,
+            4,
+            5,
+            16
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "shouldAttemptDataResume",
+            true,
+            false,
+            false,
+            5,
+            5,
+            16
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "shouldAttemptDataResume",
+            true,
+            false,
+            false,
+            0,
+            0,
+            16
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "shouldAttemptDataResume",
+            false,
+            false,
+            false,
+            0,
+            5,
+            16
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "shouldAttemptDataResume",
+            true,
+            true,
+            false,
+            0,
+            5,
+            16
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "shouldAttemptDataResume",
+            true,
+            false,
+            true,
+            0,
+            5,
+            16
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "shouldAttemptDataResume",
+            true,
+            false,
+            false,
+            0,
+            5,
+            15
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "computeDataResumeDelayMs",
+            1,
+            100,
+            2000
+          ],
+          100
+        ],
+        [
+          "=",
+          [
+            "computeDataResumeDelayMs",
+            2,
+            100,
+            2000
+          ],
+          200
+        ],
+        [
+          "=",
+          [
+            "computeDataResumeDelayMs",
+            3,
+            100,
+            2000
+          ],
+          400
+        ],
+        [
+          "=",
+          [
+            "computeDataResumeDelayMs",
+            4,
+            100,
+            2000
+          ],
+          800
+        ],
+        [
+          "=",
+          [
+            "computeDataResumeDelayMs",
+            5,
+            100,
+            2000
+          ],
+          1600
+        ],
+        [
+          "=",
+          [
+            "computeDataResumeDelayMs",
+            6,
+            100,
+            2000
+          ],
+          2000
+        ],
+        [
+          "=",
+          [
+            "computeDataResumeDelayMs",
+            1,
+            0,
+            2000
+          ],
+          0
+        ],
+        [
+          "=",
+          [
+            "computeDataResumeDelayMs",
+            1,
+            100,
+            50
+          ],
+          50
+        ]
+      ]
     }
   ]
 }

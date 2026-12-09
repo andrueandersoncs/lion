@@ -9,6 +9,7 @@
  * - [prove] external merge lock visibility predicate fails closed on absent, dead, self-owned, and non-positive PID locks (proved: true, proof/valid?: true)
  * - [prove] external merge lock holder normalization, elapsed duration clamping, and duration formatting are total and non-negative (proved: true, proof/valid?: true)
  * - [invariant] external merge lock banner visibility invariant matches isExternalMergeLockVisible and computeExternalMergeLockElapsedMs across lock lifecycle transitions (proved: true, proof/valid?: true)
+ * - [prove] compareMergeCandidatePriority puts research first, then fewer commits behind, then id order, and is antisymmetric (proved: true, proof/valid?: true)
  */
 
 import { spawn, spawnSync } from "node:child_process";
@@ -539,3 +540,26 @@ export const readExternalMergeQueueLock = (repoRoot: string = REPOSITORY, storeP
 /** Returns true when another live OS process currently holds the shared merge-queue PID lock (<storePath>.merge.lock), preventing cross-process reconciler races between batches and redundant Mission Control merge-queue spawns. */
 export const isExternalMergeQueueLockActive = (repoRoot: string = REPOSITORY, storePath: string | undefined = undefined): boolean =>
   readExternalMergeQueueLock(repoRoot, storePath) !== undefined;
+
+/** Total order for merge-queue candidates: finished research branches first, then branches fewest commits behind the target (least conflict-prone, cheapest to validate), then stable id order, so clean landings are never stuck behind stale conflict-heavy branches. */
+export const compareMergeCandidatePriority = (aIsResearch: boolean, aBehind: number, aId: string, bIsResearch: boolean, bBehind: number, bId: string): number => {
+  if (aIsResearch && !(bIsResearch)) {
+    return -1;
+  }
+  if (bIsResearch && !(aIsResearch)) {
+    return 1;
+  }
+  if (aBehind < bBehind) {
+    return -1;
+  }
+  if (aBehind > bBehind) {
+    return 1;
+  }
+  if (aId < bId) {
+    return -1;
+  }
+  if (bId < aId) {
+    return 1;
+  }
+  return 0;
+};

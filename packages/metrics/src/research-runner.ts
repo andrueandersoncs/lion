@@ -28,7 +28,7 @@ import { collectDemandPullSignals, type DemandPullReport } from "./research-pull
 import { assertBranchIsolatedSafety, classifyEmptyResearchTick, computeCharterYieldCooldownMs, evaluateRunnerCycleAllowance, formatAutoBranchName, resolveEffectiveResearchAllowance, resolvePlannedResearchSlots } from "./research-runner-kernel.ts";
 import { harvestDiscoveryChannels, loadFrontierLocalData, type ScoutLead } from "./research-scout.ts";
 import { classifyTriageOutcome, evaluateAntiSlopGate } from "./research-triage-kernel.ts";
-import { computeLevelIsolatedScore } from "./research-yield-kernel.ts";
+import { computeLevelIsolatedScore, computeLevelMinSlots } from "./research-yield-kernel.ts";
 import { collectResearchYieldReport, type ResearchYieldReport } from "./research-yield.ts";
 import { REPOSITORY } from "./sources.ts";
 import { type AgentModelProvider, buildConstrainedLionProgramSchema, type ConstrainedLionProgramSchemaResult } from "@lionlang/agent/models";
@@ -312,8 +312,11 @@ export const planScheduledResearchCycle = async (options: ScheduledCycleOptions 
   const exploreQuota = computeExploreQuota(slotsCap, charter.schedule.minExplorePct);
   const selectedIds = selectFrontierBatch(uniqueLeads, explored, slotsCap, charter.schedule.minExplorePct);
   const byId = new Map<string, ScoutLead>();
+  const levelAvail = new Map<string, number>();
+  const levelSelected = new Map<string, number>();
   for (const l of uniqueLeads) {
     byId.set(l.id, l);
+    levelAvail.set(l.level, ((levelAvail.get(l.level) || 0) + 1));
   }
   const plannedRuns = [] as PlannedResearchRun[];
   for (const sid of selectedIds) {
@@ -327,7 +330,14 @@ export const planScheduledResearchCycle = async (options: ScheduledCycleOptions 
     const domWeight = charter.domainWeights[lead.domain] || 1;
     const weightedBase = Math.round((basePriority * domWeight));
     const lvlYield = yieldReport.levelYieldMap[lead.level] || 5000;
-    const calibrated = computeLevelIsolatedScore(weightedBase, lvlYield, uncovered);
+    const poolCfg = charter.levelPools[lead.level];
+    const minSharePct = poolCfg ? poolCfg.minWeeklySharePct : 0;
+    const availInLevel = levelAvail.get(lead.level) || 0;
+    const minSlots = computeLevelMinSlots(slotsCap, minSharePct, availInLevel);
+    const selectedInLevel = levelSelected.get(lead.level) || 0;
+    const belowLevelFloor = uncovered || (selectedInLevel < minSlots);
+    levelSelected.set(lead.level, (selectedInLevel + 1));
+    const calibrated = computeLevelIsolatedScore(weightedBase, lvlYield, belowLevelFloor);
     const branch = formatAutoBranchName(dateCompact, sanitizeSlug(lead.id));
     if (!(assertBranchIsolatedSafety(branch, charter.allowAutoMergeToMain))) {
       throw new Error(`Unsafe target branch rejected: ${branch}`);

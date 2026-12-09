@@ -2,7 +2,7 @@
   "module": "agent-declarative-workflow",
   "target": "packages/agent/src/declarative-workflow.ts",
   "tier": "compiled-module",
-  "description": "Declarative Lion JSON workflow combinators (phase, parallel, pipeline, agent) evaluated in outer @lionlang/agent with Lion schema/fits? returnSchema enforcement and zero @lionlang/core bloat.",
+  "description": "Declarative Lion JSON workflow combinators (phase, parallel, pipeline, agent) and compositional parametrized bidirectional workflow optics (Para(Optic)) with keyed immutable JSON parameter spaces, JournaledDatabase/tool_output_spill residual references, backward coplay counterexample routing, composable reparametrization 2-cells, and explicit bounded external feedback-loop drivers in outer @lionlang/agent (0 @lionlang/core LOC).",
   "imports": [
     {
       "from": "@lionlang/core/evaluation/evaluate",
@@ -27,18 +27,76 @@
     {
       "from": "./runtime.ts",
       "typeNames": ["AgentHost", "SubagentInvokeRequest"]
+    },
+    {
+      "from": "./workflow-optics-kernel.ts",
+      "names": [
+        "clampOpticFeedbackIterations",
+        "isOpticCoplayCheaperThanFullReplay",
+        "shouldRouteOpticCoplay",
+        "shouldUseSpillResidualRef"
+      ]
     }
   ],
   "types": {
-    "WorkflowStepSpec": "WorkflowAgentStepSpec | WorkflowParallelStepSpec | WorkflowPhaseStepSpec | WorkflowPipelineStepSpec"
+    "WorkflowStepSpec": "WorkflowAgentStepSpec | WorkflowParallelStepSpec | WorkflowPhaseStepSpec | WorkflowPipelineStepSpec",
+    "WorkflowParamRecord": "Readonly<Record<string, unknown>>",
+    "WorkflowCoplayHandler": "(ctx: WorkflowCoplayContext, signal: WorkflowCoplaySignal) => Promise<WorkflowCoplayOutput> | WorkflowCoplayOutput",
+    "WorkflowOpticNode": "WorkflowOpticLeafSpec | WorkflowOpticParSpec | WorkflowOpticSeqSpec"
   },
   "interfaces": {
     "WorkflowAgentStepSpec": "{\n  readonly allowedTools?: readonly string[] | undefined;\n  readonly blockedTools?: readonly string[] | undefined;\n  readonly id?: string | undefined;\n  readonly inputs?: Readonly<Record<string, unknown>> | undefined;\n  readonly instructions?: string | undefined;\n  readonly kind: \"agent\";\n  readonly maxSteps?: number | undefined;\n  readonly name?: string | undefined;\n  readonly returnSchema?: unknown;\n  readonly task: string;\n  readonly workspaceMode?: \"inherit\" | \"worktree\" | undefined;\n}",
     "WorkflowPhaseStepSpec": "{\n  readonly kind: \"phase\";\n  readonly name: string;\n  readonly returnSchema?: unknown;\n  readonly step: WorkflowStepSpec;\n}",
     "WorkflowParallelStepSpec": "{\n  readonly kind: \"parallel\";\n  readonly maxConcurrency?: number | undefined;\n  readonly returnSchema?: unknown;\n  readonly steps: readonly WorkflowStepSpec[];\n}",
     "WorkflowPipelineStepSpec": "{\n  readonly kind: \"pipeline\";\n  readonly returnSchema?: unknown;\n  readonly steps: readonly WorkflowStepSpec[];\n}",
-    "DeclarativeWorkflowResult": "{\n  readonly children?: readonly DeclarativeWorkflowResult[] | undefined;\n  readonly error?: string | undefined;\n  readonly kind: \"agent\" | \"parallel\" | \"phase\" | \"pipeline\";\n  readonly ok: boolean;\n  readonly output: unknown;\n  readonly phaseName?: string | undefined;\n  readonly schemaValid: boolean;\n}"
+    "DeclarativeWorkflowResult": "{\n  readonly children?: readonly DeclarativeWorkflowResult[] | undefined;\n  readonly error?: string | undefined;\n  readonly kind: \"agent\" | \"parallel\" | \"phase\" | \"pipeline\";\n  readonly ok: boolean;\n  readonly output: unknown;\n  readonly phaseName?: string | undefined;\n  readonly schemaValid: boolean;\n}",
+    "WorkflowOpticResidualRef": "{\n  readonly inlinePayload?: unknown;\n  readonly journalRevision: number;\n  readonly payloadChars: number;\n  readonly spillId?: string | undefined;\n  readonly stageId: string;\n  readonly storedInSpill: boolean;\n}",
+    "WorkflowReparametrization2Cell": "{\n  readonly backward: (outerParams: WorkflowParamRecord, innerParamUpdate: WorkflowParamRecord) => WorkflowParamRecord;\n  readonly forward: (outerParams: WorkflowParamRecord) => WorkflowParamRecord;\n  readonly id: string;\n}",
+    "WorkflowCoplaySignal": "{\n  readonly counterexample?: unknown;\n  readonly error?: string | undefined;\n  readonly failedStageId?: string | undefined;\n  readonly failedStageIndex?: number | undefined;\n  readonly feedback?: unknown;\n  readonly kind: \"counterexample\" | \"feedback\" | \"schema-violation\";\n  readonly sourceStageId: string;\n}",
+    "WorkflowCoplayContext": "{\n  readonly host: AgentHost;\n  readonly input: unknown;\n  readonly params: WorkflowParamRecord;\n  readonly residual: WorkflowOpticResidualRef;\n  readonly resolveResidual: () => unknown;\n  readonly result: DeclarativeWorkflowResult;\n}",
+    "WorkflowCoplayOutput": "{\n  readonly inputFeedback?: WorkflowCoplaySignal | undefined;\n  readonly paramUpdate?: WorkflowParamRecord | undefined;\n  readonly recoveryOutput?: unknown;\n  readonly repaired?: boolean | undefined;\n}",
+    "WorkflowOpticLeafSpec": "{\n  readonly coplay?: WorkflowCoplayHandler | undefined;\n  readonly id: string;\n  readonly inlineResidualMaxChars?: number | undefined;\n  readonly kind: \"optic\";\n  readonly maxCoplayDepth?: number | undefined;\n  readonly params?: WorkflowParamRecord | undefined;\n  readonly play: WorkflowStepSpec;\n  readonly reparametrizations?: readonly WorkflowReparametrization2Cell[] | undefined;\n  readonly returnSchema?: unknown;\n  readonly routeCoplayOnSuccess?: boolean | undefined;\n  readonly stageCostEstimate?: number | undefined;\n}",
+    "WorkflowOpticSeqSpec": "{\n  readonly id?: string | undefined;\n  readonly inlineResidualMaxChars?: number | undefined;\n  readonly kind: \"optic-seq\";\n  readonly maxCoplayDepth?: number | undefined;\n  readonly params?: WorkflowParamRecord | undefined;\n  readonly reparametrizations?: readonly WorkflowReparametrization2Cell[] | undefined;\n  readonly returnSchema?: unknown;\n  readonly routeCoplayOnSuccess?: boolean | undefined;\n  readonly stageCostEstimate?: number | undefined;\n  readonly stages: readonly WorkflowOpticNode[];\n}",
+    "WorkflowOpticParSpec": "{\n  readonly id?: string | undefined;\n  readonly inlineResidualMaxChars?: number | undefined;\n  readonly kind: \"optic-par\";\n  readonly maxCoplayDepth?: number | undefined;\n  readonly maxConcurrency?: number | undefined;\n  readonly params?: WorkflowParamRecord | undefined;\n  readonly reparametrizations?: readonly WorkflowReparametrization2Cell[] | undefined;\n  readonly returnSchema?: unknown;\n  readonly routeCoplayOnSuccess?: boolean | undefined;\n  readonly stageCostEstimate?: number | undefined;\n  readonly stages: readonly WorkflowOpticNode[];\n}",
+    "WorkflowOpticCoplayTraceEntry": "{\n  readonly depth: number;\n  readonly inputFeedback?: WorkflowCoplaySignal | undefined;\n  readonly paramUpdate: WorkflowParamRecord;\n  readonly residual: WorkflowOpticResidualRef;\n  readonly signal: WorkflowCoplaySignal;\n  readonly stageId: string;\n}",
+    "WorkflowOpticRunOptions": "{\n  readonly downstreamSignal?: WorkflowCoplaySignal | undefined;\n  readonly initialInput?: unknown;\n  readonly inlineResidualMaxChars?: number | undefined;\n  readonly maxCoplayDepth?: number | undefined;\n  readonly params?: WorkflowParamRecord | undefined;\n  readonly stageCostEstimate?: number | undefined;\n}",
+    "WorkflowOpticResult": "{\n  readonly children?: readonly WorkflowOpticResult[] | undefined;\n  readonly coplaySavingsVerified?: boolean | undefined;\n  readonly coplayTrace: readonly WorkflowOpticCoplayTraceEntry[];\n  readonly error?: string | undefined;\n  readonly failedStageIndex?: number | undefined;\n  readonly id: string;\n  readonly inputFeedback?: WorkflowCoplaySignal | undefined;\n  readonly kind: \"optic\" | \"optic-par\" | \"optic-seq\";\n  readonly ok: boolean;\n  readonly output: unknown;\n  readonly paramUpdate: WorkflowParamRecord;\n  readonly resolvedParams: WorkflowParamRecord;\n  readonly residuals: readonly WorkflowOpticResidualRef[];\n  readonly schemaValid: boolean;\n}",
+    "WorkflowOpticFeedbackLoopOptions": "{\n  readonly accept?: ((result: WorkflowOpticResult) => boolean) | undefined;\n  readonly hardCap?: number | undefined;\n  readonly initialInput?: unknown;\n  readonly initialParams?: WorkflowParamRecord | undefined;\n  readonly inlineResidualMaxChars?: number | undefined;\n  readonly maxCoplayDepth?: number | undefined;\n  readonly maxIterations?: number | undefined;\n  readonly stageCostEstimate?: number | undefined;\n  readonly updateParameters?: (\n    currentParams: WorkflowParamRecord,\n    paramUpdate: WorkflowParamRecord,\n    result: WorkflowOpticResult\n  ) => Promise<WorkflowParamRecord> | WorkflowParamRecord;\n}",
+    "WorkflowOpticFeedbackLoopResult": "{\n  readonly converged: boolean;\n  readonly finalParams: WorkflowParamRecord;\n  readonly history: readonly WorkflowOpticResult[];\n  readonly iterations: number;\n  readonly lastResult: WorkflowOpticResult;\n}",
+    "private:OpticInheritedConfig": "{\n  readonly inlineResidualMaxChars: number;\n  readonly maxCoplayDepth: number;\n  readonly stageCostEstimate: number;\n}",
+    "private:OpticPlayFrame": "{\n  readonly childFrames?: readonly OpticPlayFrame[] | undefined;\n  readonly config: OpticInheritedConfig;\n  readonly effectiveParams: WorkflowParamRecord;\n  readonly error?: string | undefined;\n  readonly failedStageIndex?: number | undefined;\n  readonly id: string;\n  readonly input: unknown;\n  readonly intermediateParams: readonly WorkflowParamRecord[];\n  readonly kind: \"optic\" | \"optic-par\" | \"optic-seq\";\n  readonly leafResult?: DeclarativeWorkflowResult | undefined;\n  readonly node: WorkflowOpticNode;\n  readonly ok: boolean;\n  readonly output: unknown;\n  readonly residual?: WorkflowOpticResidualRef | undefined;\n  readonly schemaValid: boolean;\n}",
+    "private:OpticCoplayPassResult": "{\n  readonly childResults?: readonly WorkflowOpticResult[] | undefined;\n  readonly coplaySavingsVerified?: boolean | undefined;\n  readonly coplayTrace: readonly WorkflowOpticCoplayTraceEntry[];\n  readonly errorOverride?: string | undefined;\n  readonly inputFeedback?: WorkflowCoplaySignal | undefined;\n  readonly okOverride?: boolean | undefined;\n  readonly outputOverride?: unknown;\n  readonly paramUpdate: WorkflowParamRecord;\n  readonly stagesVisited: number;\n}"
   },
+  "constants": [
+    {
+      "name": "DEFAULT_OPTIC_INLINE_RESIDUAL_MAX_CHARS",
+      "export": true,
+      "type": "number",
+      "runtimeOnly": true,
+      "value": 512
+    },
+    {
+      "name": "DEFAULT_OPTIC_MAX_COPLAY_DEPTH",
+      "export": true,
+      "type": "number",
+      "runtimeOnly": true,
+      "value": 32
+    },
+    {
+      "name": "DEFAULT_OPTIC_STAGE_COST_ESTIMATE",
+      "export": true,
+      "type": "number",
+      "runtimeOnly": true,
+      "value": 100
+    },
+    {
+      "name": "OPTIC_SPILL_COUNTER_STATE",
+      "export": false,
+      "type": "{ next: number }",
+      "runtimeOnly": true,
+      "value": { "next": 0 }
+    }
+  ],
   "functions": [
     {
       "name": "agentStep",
@@ -332,9 +390,1096 @@
       ]
     },
     {
+      "name": "canonicalizeParamRecord",
+      "export": true,
+      "doc": "Produces a frozen, canonically sorted keyed JSON parameter record (omitting undefined values) so Para(Optic) parameter composition is commutative by key lookup.",
+      "params": [["params?", "WorkflowParamRecord"]],
+      "returns": "WorkflowParamRecord",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "out", ["as", {}, "Record<string, unknown>"]],
+        [
+          "if",
+          ["!=", "params", ["undefined"]],
+          [
+            "block",
+            ["define", "keys", [".call", [".call", ["global", "Object"], "keys", "params"], "sort", ["lambda", [["a", "string"], ["b", "string"]], [".call", "a", "localeCompare", "b"]]]],
+            [
+              "for-of",
+              "key",
+              "keys",
+              [
+                "block",
+                ["define", "val", ["index", "params", "key"]],
+                ["if", ["!=", "val", ["undefined"]], ["array/set!", "out", "key", "val"]]
+              ]
+            ]
+          ]
+        ],
+        ["return", [".call", ["global", "Object"], "freeze", "out"]]
+      ]
+    },
+    {
+      "name": "mergeParamRecords",
+      "export": true,
+      "doc": "Merges two keyed immutable JSON parameter records into a single canonically ordered record (strictly commutative on disjoint keys; right wins on collisions).",
+      "params": [
+        ["left?", "WorkflowParamRecord"],
+        ["right?", "WorkflowParamRecord"]
+      ],
+      "returns": "WorkflowParamRecord",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "merged", ["as", {}, "Record<string, unknown>"]],
+        [
+          "if",
+          ["!=", "left", ["undefined"]],
+          [
+            "for-of",
+            "key",
+            [".call", ["global", "Object"], "keys", "left"],
+            [
+              "block",
+              ["define", "val", ["index", "left", "key"]],
+              ["if", ["!=", "val", ["undefined"]], ["array/set!", "merged", "key", "val"]]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["!=", "right", ["undefined"]],
+          [
+            "for-of",
+            "key",
+            [".call", ["global", "Object"], "keys", "right"],
+            [
+              "block",
+              ["define", "val", ["index", "right", "key"]],
+              ["if", ["!=", "val", ["undefined"]], ["array/set!", "merged", "key", "val"]]
+            ]
+          ]
+        ],
+        ["return", ["canonicalizeParamRecord", "merged"]]
+      ]
+    },
+    {
+      "name": "identityReparametrization",
+      "export": true,
+      "doc": "Constructs the identity reparametrization 2-cell id : M -> M in Para(Optic).",
+      "params": [["id", "string", ["quote", "id"]]],
+      "returns": "WorkflowReparametrization2Cell",
+      "runtimeOnly": true,
+      "body": {
+        "backward": ["lambda", [["_outerParams", "WorkflowParamRecord"], ["innerParamUpdate", "WorkflowParamRecord"]], ["canonicalizeParamRecord", "innerParamUpdate"]],
+        "forward": ["lambda", [["outerParams", "WorkflowParamRecord"]], ["canonicalizeParamRecord", "outerParams"]],
+        "id": "id"
+      }
+    },
+    {
+      "name": "reparametrization2Cell",
+      "export": true,
+      "doc": "Constructs a canonicalized Para(Optic) reparametrization 2-cell (forward parameter map and backward reverse-mode parameter pullback).",
+      "params": [["config", "WorkflowReparametrization2Cell"]],
+      "returns": "WorkflowReparametrization2Cell",
+      "runtimeOnly": true,
+      "body": {
+        "backward": [
+          "lambda",
+          [["outerParams", "WorkflowParamRecord"], ["innerParamUpdate", "WorkflowParamRecord"]],
+          ["canonicalizeParamRecord", [".call", "config", "backward", ["canonicalizeParamRecord", "outerParams"], ["canonicalizeParamRecord", "innerParamUpdate"]]]
+        ],
+        "forward": [
+          "lambda",
+          [["outerParams", "WorkflowParamRecord"]],
+          ["canonicalizeParamRecord", [".call", "config", "forward", ["canonicalizeParamRecord", "outerParams"]]]
+        ],
+        "id": [".", "config", "id"]
+      }
+    },
+    {
+      "name": "composeReparametrizations",
+      "export": true,
+      "doc": "Composes two Para(Optic) reparametrization 2-cells outer : P0 -> P1 and inner : P1 -> P2 into (inner o outer) : P0 -> P2 obeying reverse-mode chain-rule pullback.",
+      "params": [
+        ["outer", "WorkflowReparametrization2Cell"],
+        ["inner", "WorkflowReparametrization2Cell"]
+      ],
+      "returns": "WorkflowReparametrization2Cell",
+      "runtimeOnly": true,
+      "body": {
+        "backward": [
+          "lambda",
+          [["outerParams", "WorkflowParamRecord"], ["innerParamUpdate", "WorkflowParamRecord"]],
+          [
+            "begin",
+            ["define", "c0", ["canonicalizeParamRecord", "outerParams"]],
+            ["define", "p1", ["canonicalizeParamRecord", [".call", "outer", "forward", "c0"]]],
+            ["define", "dp1", ["canonicalizeParamRecord", [".call", "inner", "backward", "p1", ["canonicalizeParamRecord", "innerParamUpdate"]]]],
+            ["return", ["canonicalizeParamRecord", [".call", "outer", "backward", "c0", "dp1"]]]
+          ]
+        ],
+        "forward": [
+          "lambda",
+          [["outerParams", "WorkflowParamRecord"]],
+          ["canonicalizeParamRecord", [".call", "inner", "forward", ["canonicalizeParamRecord", [".call", "outer", "forward", ["canonicalizeParamRecord", "outerParams"]]]]]
+        ],
+        "id": ["template", [".", "outer", "id"], ["quote", ";"], [".", "inner", "id"]]
+      }
+    },
+    {
+      "name": "reparametrizeWorkflowOptic",
+      "export": true,
+      "doc": "Applies a Para(Optic) reparametrization 2-cell r : M' -> M to any workflow optic node so reparametrize(reparametrize(phi, r2), r1) = reparametrize(phi, composeReparametrizations(r1, r2)).",
+      "params": [
+        ["optic", "WorkflowOpticNode"],
+        ["cell", "WorkflowReparametrization2Cell"]
+      ],
+      "returns": "WorkflowOpticNode",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "wrapped", ["reparametrization2Cell", "cell"]],
+        ["define", "existing", ["??", [".", "optic", "reparametrizations"], ["array/make"]]],
+        [
+          "return",
+          [
+            "object/spread",
+            ["...", "optic"],
+            ["prop", "reparametrizations", ["array/make", "wrapped", ["spread", "existing"]]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "applyReparametrizationsForward",
+      "export": false,
+      "params": [
+        ["initialParams", "WorkflowParamRecord"],
+        ["cells", "readonly WorkflowReparametrization2Cell[]"]
+      ],
+      "returns": "{ readonly effectiveParams: WorkflowParamRecord; readonly intermediateParams: readonly WorkflowParamRecord[] }",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "intermediateParams", ["as", ["array/make"], "WorkflowParamRecord[]"]],
+        ["let", "current", ["canonicalizeParamRecord", "initialParams"], "WorkflowParamRecord"],
+        [
+          "for-of",
+          "cell",
+          "cells",
+          [
+            "block",
+            [".call", "intermediateParams", "push", "current"],
+            ["set!", "current", ["canonicalizeParamRecord", [".call", "cell", "forward", "current"]]]
+          ]
+        ],
+        ["return", { "effectiveParams": "current", "intermediateParams": "intermediateParams" }]
+      ]
+    },
+    {
+      "name": "applyReparametrizationsBackward",
+      "export": false,
+      "params": [
+        ["intermediateParams", "readonly WorkflowParamRecord[]"],
+        ["cells", "readonly WorkflowReparametrization2Cell[]"],
+        ["innerUpdate", "WorkflowParamRecord"]
+      ],
+      "returns": "WorkflowParamRecord",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["let", "current", ["canonicalizeParamRecord", "innerUpdate"], "WorkflowParamRecord"],
+        ["let", "idx", ["number/subtract", [".", "cells", "length"], 1]],
+        [
+          "while",
+          ["number/greaterThanOrEqualTo", "idx", 0],
+          [
+            "block",
+            ["define", "cell", ["index", "cells", "idx"]],
+            ["define", "outerAtIdx", ["??", ["index", "intermediateParams", "idx"], ["canonicalizeParamRecord"]]],
+            [
+              "if",
+              ["!=", "cell", ["undefined"]],
+              ["set!", "current", ["canonicalizeParamRecord", [".call", "cell", "backward", "outerAtIdx", "current"]]]
+            ],
+            ["set!", "idx", ["number/subtract", "idx", 1]]
+          ]
+        ],
+        ["return", "current"]
+      ]
+    },
+    {
+      "name": "serializeResidualPayload",
+      "export": false,
+      "params": [["payload", "unknown"]],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "try",
+        [
+          "block",
+          ["define", "raw", [".call", ["global", "JSON"], "stringify", "payload"]],
+          ["return", ["??", "raw", ["quote", "null"]]]
+        ],
+        "_err",
+        ["return", ["ts/call", ["global", "String"], "payload"]]
+      ]
+    },
+    {
+      "name": "recordOpticResidualRef",
+      "export": true,
+      "doc": "Records a forward optic residual as a JournaledDatabase / tool_output_spill sequence reference whenever payload size exceeds inlineMaxChars (gated by verified kernel shouldUseSpillResidualRef) to avoid linear payload duplication in memory.",
+      "params": [
+        ["host", "AgentHost"],
+        ["stageId", "string"],
+        ["payload", "unknown"],
+        ["inlineMaxChars", "number", "DEFAULT_OPTIC_INLINE_RESIDUAL_MAX_CHARS"]
+      ],
+      "returns": "WorkflowOpticResidualRef",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "serialized", ["serializeResidualPayload", "payload"]],
+        ["define", "payloadChars", [".", "serialized", "length"]],
+        ["define", "mustSpill", ["shouldUseSpillResidualRef", "payloadChars", "inlineMaxChars"]],
+        ["define", "hasSpillRelation", [".call", [".", [".", [".", "host", "journal"], "database"], "relations"], "has", ["quote", "tool_output_spill"]]],
+        [
+          "if",
+          ["and", "mustSpill", "hasSpillRelation"],
+          [
+            "block",
+            ["array/set!", "OPTIC_SPILL_COUNTER_STATE", ["quote", "next"], ["number/add", [".", "OPTIC_SPILL_COUNTER_STATE", "next"], 1]],
+            ["define", "spillId", ["template", ["quote", "optic-res:"], "stageId", ["quote", ":"], [".", [".", "host", "journal"], "revision"], ["quote", ":"], [".", "OPTIC_SPILL_COUNTER_STATE", "next"]]],
+            [
+              ".call",
+              "Effect",
+              "runSync",
+              [
+                ".call",
+                [".", "host", "journal"],
+                "commit",
+                [
+                  "array/make",
+                  ["quote", "fact"],
+                  [
+                    "array/make",
+                    ["quote", "tool_output_spill"],
+                    ["quoteData", "spillId"],
+                    ["quoteData", ["template", ["quote", "optic-residual:"], "stageId"]],
+                    "payloadChars",
+                    ["quoteData", "serialized"]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "return",
+              {
+                "journalRevision": [".", [".", "host", "journal"], "revision"],
+                "payloadChars": "payloadChars",
+                "spillId": "spillId",
+                "stageId": "stageId",
+                "storedInSpill": true
+              }
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "inlinePayload": "payload",
+            "journalRevision": [".", [".", "host", "journal"], "revision"],
+            "payloadChars": "payloadChars",
+            "stageId": "stageId",
+            "storedInSpill": false
+          }
+        ]
+      ]
+    },
+    {
+      "name": "resolveOpticResidualPayload",
+      "export": true,
+      "doc": "Lazily resolves a recorded forward optic residual payload from JournaledDatabase tool_output_spill (if spilled) or inline payload.",
+      "params": [
+        ["host", "AgentHost"],
+        ["ref", "WorkflowOpticResidualRef"]
+      ],
+      "returns": "unknown",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          ["or", ["not", [".", "ref", "storedInSpill"]], ["=", [".", "ref", "spillId"], ["undefined"]]],
+          ["return", [".", "ref", "inlinePayload"]]
+        ],
+        [
+          "define",
+          "rows",
+          [
+            "as",
+            [
+              ".call",
+              "Effect",
+              "runSync",
+              [
+                ".call",
+                [".", "host", "journal"],
+                "read",
+                [
+                  "array/make",
+                  ["quote", "query"],
+                  [
+                    "array/make",
+                    ["quote", "tool_output_spill"],
+                    ["quoteData", [".", "ref", "spillId"]],
+                    ["quote", "?_tool"],
+                    ["quote", "?_chars"],
+                    ["quote", "?content"]
+                  ],
+                  { "limit": 1 }
+                ]
+              ]
+            ],
+            "readonly { readonly content?: string }[]"
+          ]
+        ],
+        ["define", "raw", ["?.", ["index", "rows", 0], "content"]],
+        ["if", ["!=", ["typeof", "raw"], ["quote", "string"]], ["return", ["undefined"]]],
+        [
+          "try",
+          ["return", ["as", [".call", ["global", "JSON"], "parse", "raw"], "unknown"]],
+          "_parseErr",
+          ["return", "raw"]
+        ]
+      ]
+    },
+    {
+      "name": "workflowOptic",
+      "export": true,
+      "doc": "Lifts a declarative WorkflowStepSpec into a parametrized bidirectional Para(Optic) workflow optic pairing forward play with backward coplay counterexample/feedback routing and keyed immutable parameters.",
+      "params": [["config", "Omit<WorkflowOpticLeafSpec, \"kind\">"]],
+      "returns": "WorkflowOpticLeafSpec",
+      "runtimeOnly": true,
+      "body": [
+        "object/spread",
+        ["...", "config"],
+        ["prop", "kind", ["quote", "optic"]],
+        [
+          "...",
+          [
+            "cond",
+            [["!=", [".", "config", "params"], ["undefined"]], { "params": ["canonicalizeParamRecord", [".", "config", "params"]] }],
+            ["else", {}]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "composeWorkflowOptics",
+      "export": true,
+      "doc": "Sequentially composes workflow optics (f ; g ; ...) in Para(Optic), threading forward outputs and journal residual references and routing backward coplay counterexamples in reverse stage order.",
+      "params": [
+        ["stages", "readonly WorkflowOpticNode[]"],
+        ["options", "Omit<WorkflowOpticSeqSpec, \"kind\" | \"stages\">", {}]
+      ],
+      "returns": "WorkflowOpticSeqSpec",
+      "runtimeOnly": true,
+      "body": [
+        "object/spread",
+        ["...", "options"],
+        ["prop", "kind", ["quote", "optic-seq"]],
+        ["prop", "stages", "stages"],
+        [
+          "...",
+          [
+            "cond",
+            [["!=", [".", "options", "params"], ["undefined"]], { "params": ["canonicalizeParamRecord", [".", "options", "params"]] }],
+            ["else", {}]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "parallelWorkflowOptics",
+      "export": true,
+      "doc": "Tensor-composes workflow optics in parallel (f (x) g) with bounded concurrency and commutative keyed parameter merging.",
+      "params": [
+        ["stages", "readonly WorkflowOpticNode[]"],
+        ["options", "Omit<WorkflowOpticParSpec, \"kind\" | \"stages\">", {}]
+      ],
+      "returns": "WorkflowOpticParSpec",
+      "runtimeOnly": true,
+      "body": [
+        "object/spread",
+        ["...", "options"],
+        ["prop", "kind", ["quote", "optic-par"]],
+        ["prop", "stages", "stages"],
+        [
+          "...",
+          [
+            "cond",
+            [["!=", [".", "options", "params"], ["undefined"]], { "params": ["canonicalizeParamRecord", [".", "options", "params"]] }],
+            ["else", {}]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "injectParamsIntoWorkflowStep",
+      "export": false,
+      "params": [
+        ["spec", "WorkflowStepSpec"],
+        ["params", "WorkflowParamRecord"]
+      ],
+      "returns": "WorkflowStepSpec",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["=", [".", [".call", ["global", "Object"], "keys", "params"], "length"], 0], ["return", "spec"]],
+        [
+          "if",
+          ["=", [".", "spec", "kind"], ["quote", "agent"]],
+          [
+            "return",
+            [
+              "object/spread",
+              ["...", "spec"],
+              ["prop", "inputs", ["mergeParamRecords", "params", [".", "spec", "inputs"]]]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["=", [".", "spec", "kind"], ["quote", "phase"]],
+          [
+            "return",
+            [
+              "object/spread",
+              ["...", "spec"],
+              ["prop", "step", ["injectParamsIntoWorkflowStep", [".", "spec", "step"], "params"]]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "object/spread",
+            ["...", "spec"],
+            [
+              "prop",
+              "steps",
+              [".call", [".", "spec", "steps"], "map", ["lambda", ["s"], ["injectParamsIntoWorkflowStep", "s", "params"]]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "collectFrameResiduals",
+      "export": false,
+      "params": [["frame", "OpticPlayFrame"]],
+      "returns": "readonly WorkflowOpticResidualRef[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "out", ["as", ["array/make"], "WorkflowOpticResidualRef[]"]],
+        ["if", ["!=", [".", "frame", "residual"], ["undefined"]], [".call", "out", "push", [".", "frame", "residual"]]],
+        [
+          "if",
+          ["!=", [".", "frame", "childFrames"], ["undefined"]],
+          [
+            "for-of",
+            "child",
+            [".", "frame", "childFrames"],
+            [
+              "for-of",
+              "r",
+              ["collectFrameResiduals", "child"],
+              [".call", "out", "push", "r"]
+            ]
+          ]
+        ],
+        ["return", "out"]
+      ]
+    },
+    {
+      "name": "estimateResidualOverheadCost",
+      "export": false,
+      "params": [["residuals", "readonly WorkflowOpticResidualRef[]"]],
+      "returns": "number",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["let", "total", 0],
+        [
+          "for-of",
+          "r",
+          "residuals",
+          [
+            "set!",
+            "total",
+            [
+              "number/add",
+              "total",
+              [
+                "cond",
+                [[".", "r", "storedInSpill"], 1],
+                ["else", [".call", ["global", "Math"], "max", 1, [".call", ["global", "Math"], "ceil", ["number/divide", [".", "r", "payloadChars"], 64]]]]
+              ]
+            ]
+          ]
+        ],
+        ["return", "total"]
+      ]
+    },
+    {
+      "name": "playOpticNode",
+      "export": false,
+      "async": true,
+      "params": [
+        ["host", "AgentHost"],
+        ["node", "WorkflowOpticNode"],
+        ["input", "unknown"],
+        ["incomingParams", "WorkflowParamRecord"],
+        ["inherited", "OpticInheritedConfig"]
+      ],
+      "returns": "Promise<OpticPlayFrame>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "config",
+          {
+            "inlineResidualMaxChars": ["??", [".", "node", "inlineResidualMaxChars"], [".", "inherited", "inlineResidualMaxChars"]],
+            "maxCoplayDepth": ["??", [".", "node", "maxCoplayDepth"], [".", "inherited", "maxCoplayDepth"]],
+            "stageCostEstimate": ["??", [".", "node", "stageCostEstimate"], [".", "inherited", "stageCostEstimate"]]
+          }
+        ],
+        ["define", "outerParams", ["mergeParamRecords", [".", "node", "params"], "incomingParams"]],
+        ["define", "reparam", ["applyReparametrizationsForward", "outerParams", ["??", [".", "node", "reparametrizations"], ["array/make"]]]],
+        ["define", "effectiveParams", [".", "reparam", "effectiveParams"]],
+        ["define", "intermediateParams", [".", "reparam", "intermediateParams"]],
+        [
+          "if",
+          ["=", [".", "node", "kind"], ["quote", "optic"]],
+          [
+            "block",
+            ["define", "stepWithParams", ["injectParamsIntoWorkflowStep", [".", "node", "play"], "effectiveParams"]],
+            ["define", "playRes", ["ts/await", ["runDeclarativeWorkflow", "host", "stepWithParams", "input"]]],
+            ["define", "schemaCheck", ["cond", [[".", "playRes", "ok"], ["checkWorkflowReturnSchema", [".", "playRes", "output"], [".", "node", "returnSchema"]]], ["else", { "error": [".", "playRes", "error"], "valid": false }]]],
+            ["define", "ok", ["and", [".", "playRes", "ok"], [".", "schemaCheck", "valid"]]],
+            ["define", "schemaValid", ["and", [".", "playRes", "schemaValid"], [".", "schemaCheck", "valid"]]],
+            ["define", "error", ["??", [".", "playRes", "error"], [".", "schemaCheck", "error"]]],
+            ["define", "residual", ["recordOpticResidualRef", "host", [".", "node", "id"], { "input": "input", "output": [".", "playRes", "output"], "params": "effectiveParams" }, [".", "config", "inlineResidualMaxChars"]]],
+            [
+              "return",
+              {
+                "config": "config",
+                "effectiveParams": "effectiveParams",
+                "error": "error",
+                "id": [".", "node", "id"],
+                "input": "input",
+                "intermediateParams": "intermediateParams",
+                "kind": ["quote", "optic"],
+                "leafResult": "playRes",
+                "node": "node",
+                "ok": "ok",
+                "output": [".", "playRes", "output"],
+                "residual": "residual",
+                "schemaValid": "schemaValid"
+              }
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["=", [".", "node", "kind"], ["quote", "optic-seq"]],
+          [
+            "block",
+            ["define", "childFrames", ["as", ["array/make"], "OpticPlayFrame[]"]],
+            ["let", "currentInput", "input", "unknown"],
+            ["let", "seqOk", true],
+            ["let", "seqSchemaValid", true],
+            ["let", "seqErr", ["undefined"], "string | undefined"],
+            ["let", "failedIdx", ["undefined"], "number | undefined"],
+            ["let", "idx", 0],
+            [
+              "while",
+              ["number/lessThan", "idx", [".", [".", "node", "stages"], "length"]],
+              [
+                "block",
+                ["define", "stage", ["index", [".", "node", "stages"], "idx"]],
+                [
+                  "if",
+                  ["!=", "stage", ["undefined"]],
+                  [
+                    "block",
+                    ["define", "cf", ["ts/await", ["playOpticNode", "host", "stage", "currentInput", "effectiveParams", "config"]]],
+                    [".call", "childFrames", "push", "cf"],
+                    ["set!", "currentInput", [".", "cf", "output"]],
+                    [
+                      "if",
+                      ["not", [".", "cf", "ok"]],
+                      [
+                        "block",
+                        ["set!", "seqOk", false],
+                        ["set!", "seqSchemaValid", [".", "cf", "schemaValid"]],
+                        ["set!", "seqErr", ["??", [".", "cf", "error"], ["quote", "optic sequence stage failed"]]],
+                        ["set!", "failedIdx", "idx"],
+                        ["break"]
+                      ]
+                    ]
+                  ]
+                ],
+                ["set!", "idx", ["number/add", "idx", 1]]
+              ]
+            ],
+            ["define", "schemaCheck", ["cond", ["seqOk", ["checkWorkflowReturnSchema", "currentInput", [".", "node", "returnSchema"]]], ["else", { "error": "seqErr", "valid": "seqSchemaValid" }]]],
+            ["define", "finalOk", ["and", "seqOk", [".", "schemaCheck", "valid"]]],
+            ["define", "finalFailedIdx", ["cond", [["!=", "failedIdx", ["undefined"]], "failedIdx"], [["and", ["not", "finalOk"], ["number/greaterThan", [".", "childFrames", "length"], 0]], ["number/subtract", [".", "childFrames", "length"], 1]], ["else", ["undefined"]]]],
+            [
+              "return",
+              {
+                "childFrames": "childFrames",
+                "config": "config",
+                "effectiveParams": "effectiveParams",
+                "error": ["??", "seqErr", [".", "schemaCheck", "error"]],
+                "failedStageIndex": "finalFailedIdx",
+                "id": ["??", [".", "node", "id"], ["quote", "optic-seq"]],
+                "input": "input",
+                "intermediateParams": "intermediateParams",
+                "kind": ["quote", "optic-seq"],
+                "node": "node",
+                "ok": "finalOk",
+                "output": "currentInput",
+                "schemaValid": ["and", "seqSchemaValid", [".", "schemaCheck", "valid"]]
+              }
+            ]
+          ]
+        ],
+        ["define", "limit", [".call", ["global", "Math"], "max", 1, [".call", ["global", "Math"], "floor", ["??", [".", "node", "maxConcurrency"], 4]]]],
+        ["define", "childFrames", ["as", ["array/make"], "OpticPlayFrame[]"]],
+        ["let", "idx", 0],
+        [
+          "while",
+          ["number/lessThan", "idx", [".", [".", "node", "stages"], "length"]],
+          [
+            "block",
+            ["define", "chunk", [".call", [".", "node", "stages"], "slice", "idx", ["number/add", "idx", "limit"]]],
+            ["define", "batch", ["ts/await", [".call", ["global", "Promise"], "all", [".call", "chunk", "map", ["lambda", ["s"], ["playOpticNode", "host", "s", "input", "effectiveParams", "config"]]]]]],
+            ["for-of", "bf", "batch", [".call", "childFrames", "push", "bf"]],
+            ["set!", "idx", ["number/add", "idx", "limit"]]
+          ]
+        ],
+        ["define", "allOk", [".call", "childFrames", "every", ["lambda", ["c"], [".", "c", "ok"]]]],
+        ["define", "outputs", [".call", "childFrames", "map", ["lambda", ["c"], [".", "c", "output"]]]],
+        ["define", "firstErr", ["?.", [".call", "childFrames", "find", ["lambda", ["c"], ["not", [".", "c", "ok"]]]], "error"]],
+        ["define", "schemaCheck", ["cond", ["allOk", ["checkWorkflowReturnSchema", "outputs", [".", "node", "returnSchema"]]], ["else", { "error": "firstErr", "valid": false }]]],
+        [
+          "return",
+          {
+            "childFrames": "childFrames",
+            "config": "config",
+            "effectiveParams": "effectiveParams",
+            "error": ["??", "firstErr", [".", "schemaCheck", "error"]],
+            "id": ["??", [".", "node", "id"], ["quote", "optic-par"]],
+            "input": "input",
+            "intermediateParams": "intermediateParams",
+            "kind": ["quote", "optic-par"],
+            "node": "node",
+            "ok": ["and", "allOk", [".", "schemaCheck", "valid"]],
+            "output": "outputs",
+            "schemaValid": [".", "schemaCheck", "valid"]
+          }
+        ]
+      ]
+    },
+    {
+      "name": "buildOpticResultFromFrame",
+      "export": false,
+      "params": [
+        ["frame", "OpticPlayFrame"],
+        ["back?", "OpticCoplayPassResult"]
+      ],
+      "returns": "WorkflowOpticResult",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "defaultChildren", ["cond", [["!=", [".", "frame", "childFrames"], ["undefined"]], [".call", [".", "frame", "childFrames"], "map", ["lambda", ["cf"], ["buildOpticResultFromFrame", "cf"]]]], ["else", ["undefined"]]]],
+        ["define", "finalOk", ["??", ["?.", "back", "okOverride"], [".", "frame", "ok"]]],
+        ["define", "finalOutput", ["cond", [["and", ["!=", "back", ["undefined"]], ["!=", [".", "back", "outputOverride"], ["undefined"]]], [".", "back", "outputOverride"]], ["else", [".", "frame", "output"]]]],
+        ["define", "finalError", ["cond", ["finalOk", ["undefined"]], ["else", ["??", ["?.", "back", "errorOverride"], [".", "frame", "error"]]]]],
+        [
+          "return",
+          {
+            "children": ["??", ["?.", "back", "childResults"], "defaultChildren"],
+            "coplaySavingsVerified": ["?.", "back", "coplaySavingsVerified"],
+            "coplayTrace": ["??", ["?.", "back", "coplayTrace"], ["array/make"]],
+            "error": "finalError",
+            "failedStageIndex": [".", "frame", "failedStageIndex"],
+            "id": [".", "frame", "id"],
+            "inputFeedback": ["?.", "back", "inputFeedback"],
+            "kind": [".", "frame", "kind"],
+            "ok": "finalOk",
+            "output": "finalOutput",
+            "paramUpdate": ["??", ["?.", "back", "paramUpdate"], ["canonicalizeParamRecord"]],
+            "resolvedParams": [".", "frame", "effectiveParams"],
+            "residuals": ["collectFrameResiduals", "frame"],
+            "schemaValid": [".", "frame", "schemaValid"]
+          }
+        ]
+      ]
+    },
+    {
+      "name": "coplayOpticNode",
+      "export": false,
+      "async": true,
+      "params": [
+        ["host", "AgentHost"],
+        ["frame", "OpticPlayFrame"],
+        ["signal", "WorkflowCoplaySignal"],
+        ["depth", "number"],
+        ["forceRouteOnSuccess", "boolean"]
+      ],
+      "returns": "Promise<OpticCoplayPassResult>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "node", [".", "frame", "node"]],
+        ["define", "reparams", ["??", [".", "node", "reparametrizations"], ["array/make"]]],
+        [
+          "if",
+          ["=", [".", "node", "kind"], ["quote", "optic"]],
+          [
+            "block",
+            ["define", "residual", [".", "frame", "residual"]],
+            ["define", "leafResult", [".", "frame", "leafResult"]],
+            ["define", "routeOnSuccess", ["or", "forceRouteOnSuccess", ["=", [".", "node", "routeCoplayOnSuccess"], true]]],
+            ["define", "canRoute", ["shouldRouteOpticCoplay", ["!=", [".", "node", "coplay"], ["undefined"]], "routeOnSuccess", [".", "frame", "ok"], "depth", [".", [".", "frame", "config"], "maxCoplayDepth"]]],
+            [
+              "if",
+              ["or", ["not", "canRoute"], ["=", [".", "node", "coplay"], ["undefined"]], ["=", "residual", ["undefined"]], ["=", "leafResult", ["undefined"]]],
+              [
+                "return",
+                {
+                  "coplayTrace": ["array/make"],
+                  "inputFeedback": "signal",
+                  "paramUpdate": ["canonicalizeParamRecord"],
+                  "stagesVisited": 1
+                }
+              ]
+            ],
+            [
+              "define",
+              "coplayCtx",
+              {
+                "host": "host",
+                "input": [".", "frame", "input"],
+                "params": [".", "frame", "effectiveParams"],
+                "residual": "residual",
+                "resolveResidual": ["lambda", [], ["resolveOpticResidualPayload", "host", "residual"]],
+                "result": "leafResult"
+              }
+            ],
+            ["define", "coplayOut", ["ts/await", [".call", "node", "coplay", "coplayCtx", "signal"]]],
+            ["define", "pulledUpdate", ["applyReparametrizationsBackward", [".", "frame", "intermediateParams"], "reparams", ["canonicalizeParamRecord", [".", "coplayOut", "paramUpdate"]]]],
+            [
+              "define",
+              "traceEntry",
+              {
+                "depth": "depth",
+                "inputFeedback": [".", "coplayOut", "inputFeedback"],
+                "paramUpdate": "pulledUpdate",
+                "residual": "residual",
+                "signal": "signal",
+                "stageId": [".", "node", "id"]
+              }
+            ],
+            ["let", "okOverride", ["undefined"], "boolean | undefined"],
+            ["let", "outputOverride", ["undefined"], "unknown"],
+            ["let", "errorOverride", ["undefined"], "string | undefined"],
+            [
+              "if",
+              ["and", ["=", [".", "coplayOut", "repaired"], true], ["!=", [".", "coplayOut", "recoveryOutput"], ["undefined"]]],
+              [
+                "block",
+                ["define", "recoveryCheck", ["checkWorkflowReturnSchema", [".", "coplayOut", "recoveryOutput"], [".", "node", "returnSchema"]]],
+                [
+                  "if",
+                  [".", "recoveryCheck", "valid"],
+                  [
+                    "block",
+                    ["set!", "okOverride", true],
+                    ["set!", "outputOverride", [".", "coplayOut", "recoveryOutput"]]
+                  ],
+                  ["set!", "errorOverride", [".", "recoveryCheck", "error"]]
+                ]
+              ]
+            ],
+            [
+              "return",
+              {
+                "coplayTrace": ["array/make", "traceEntry"],
+                "errorOverride": "errorOverride",
+                "inputFeedback": [".", "coplayOut", "inputFeedback"],
+                "okOverride": "okOverride",
+                "outputOverride": "outputOverride",
+                "paramUpdate": "pulledUpdate",
+                "stagesVisited": 1
+              }
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["=", [".", "node", "kind"], ["quote", "optic-seq"]],
+          [
+            "block",
+            ["define", "childFrames", ["??", [".", "frame", "childFrames"], ["array/make"]]],
+            ["define", "childResults", [".call", "childFrames", "map", ["lambda", ["cf"], ["buildOpticResultFromFrame", "cf"]]]],
+            ["define", "coplayTrace", ["as", ["array/make"], "WorkflowOpticCoplayTraceEntry[]"]],
+            ["let", "accParamUpdate", ["canonicalizeParamRecord"], "WorkflowParamRecord"],
+            ["let", "currentSignal", "signal", "WorkflowCoplaySignal | undefined"],
+            ["let", "visited", 0],
+            ["define", "startIdx", ["cond", [["!=", [".", "frame", "failedStageIndex"], ["undefined"]], [".", "frame", "failedStageIndex"]], ["else", ["number/subtract", [".", "childFrames", "length"], 1]]]],
+            ["let", "idx", "startIdx"],
+            [
+              "while",
+              ["and", ["number/greaterThanOrEqualTo", "idx", 0], ["!=", "currentSignal", ["undefined"]]],
+              [
+                "block",
+                ["define", "cf", ["index", "childFrames", "idx"]],
+                [
+                  "if",
+                  ["!=", "cf", ["undefined"]],
+                  [
+                    "block",
+                    ["define", "childBack", ["ts/await", ["coplayOpticNode", "host", "cf", "currentSignal", ["number/add", "depth", "visited"], true]]],
+                    ["array/set!", "childResults", "idx", ["buildOpticResultFromFrame", "cf", "childBack"]],
+                    ["for-of", "te", [".", "childBack", "coplayTrace"], [".call", "coplayTrace", "push", "te"]],
+                    ["set!", "accParamUpdate", ["mergeParamRecords", "accParamUpdate", [".", "childBack", "paramUpdate"]]],
+                    ["set!", "currentSignal", [".", "childBack", "inputFeedback"]],
+                    ["set!", "visited", ["number/add", "visited", [".", "childBack", "stagesVisited"]]]
+                  ]
+                ],
+                ["set!", "idx", ["number/subtract", "idx", 1]]
+              ]
+            ],
+            ["define", "pulledUpdate", ["applyReparametrizationsBackward", [".", "frame", "intermediateParams"], "reparams", "accParamUpdate"]],
+            ["let", "savingsVerified", ["undefined"], "boolean | undefined"],
+            [
+              "if",
+              ["and", ["!=", [".", "frame", "failedStageIndex"], ["undefined"]], ["number/greaterThanOrEqualTo", [".", [".", "node", "stages"], "length"], 2]],
+              [
+                "block",
+                ["define", "residuals", ["collectFrameResiduals", "frame"]],
+                ["define", "residualCost", ["estimateResidualOverheadCost", "residuals"]],
+                ["set!", "savingsVerified", ["isOpticCoplayCheaperThanFullReplay", [".", [".", "node", "stages"], "length"], ["number/add", [".", "frame", "failedStageIndex"], 1], [".", [".", "frame", "config"], "stageCostEstimate"], "residualCost"]]
+              ]
+            ],
+            [
+              "return",
+              {
+                "childResults": "childResults",
+                "coplaySavingsVerified": "savingsVerified",
+                "coplayTrace": "coplayTrace",
+                "inputFeedback": "currentSignal",
+                "paramUpdate": "pulledUpdate",
+                "stagesVisited": "visited"
+              }
+            ]
+          ]
+        ],
+        ["define", "childFrames", ["??", [".", "frame", "childFrames"], ["array/make"]]],
+        ["define", "childResults", [".call", "childFrames", "map", ["lambda", ["cf"], ["buildOpticResultFromFrame", "cf"]]]],
+        ["define", "coplayTrace", ["as", ["array/make"], "WorkflowOpticCoplayTraceEntry[]"]],
+        ["let", "accParamUpdate", ["canonicalizeParamRecord"], "WorkflowParamRecord"],
+        ["let", "firstInputFeedback", ["undefined"], "WorkflowCoplaySignal | undefined"],
+        ["let", "visited", 0],
+        ["let", "idx", 0],
+        [
+          "while",
+          ["number/lessThan", "idx", [".", "childFrames", "length"]],
+          [
+            "block",
+            ["define", "cf", ["index", "childFrames", "idx"]],
+            [
+              "if",
+              ["and", ["!=", "cf", ["undefined"]], ["or", "forceRouteOnSuccess", ["not", [".", "cf", "ok"]], ["=", [".", "node", "routeCoplayOnSuccess"], true]]],
+              [
+                "block",
+                ["define", "childBack", ["ts/await", ["coplayOpticNode", "host", "cf", "signal", "depth", ["or", "forceRouteOnSuccess", ["=", [".", "node", "routeCoplayOnSuccess"], true]]]]],
+                ["array/set!", "childResults", "idx", ["buildOpticResultFromFrame", "cf", "childBack"]],
+                ["for-of", "te", [".", "childBack", "coplayTrace"], [".call", "coplayTrace", "push", "te"]],
+                ["set!", "accParamUpdate", ["mergeParamRecords", "accParamUpdate", [".", "childBack", "paramUpdate"]]],
+                ["if", ["and", ["=", "firstInputFeedback", ["undefined"]], ["!=", [".", "childBack", "inputFeedback"], ["undefined"]]], ["set!", "firstInputFeedback", [".", "childBack", "inputFeedback"]]],
+                ["set!", "visited", ["number/add", "visited", [".", "childBack", "stagesVisited"]]]
+              ]
+            ],
+            ["set!", "idx", ["number/add", "idx", 1]]
+          ]
+        ],
+        ["define", "pulledUpdate", ["applyReparametrizationsBackward", [".", "frame", "intermediateParams"], "reparams", "accParamUpdate"]],
+        [
+          "return",
+          {
+            "childResults": "childResults",
+            "coplayTrace": "coplayTrace",
+            "inputFeedback": "firstInputFeedback",
+            "paramUpdate": "pulledUpdate",
+            "stagesVisited": "visited"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "runWorkflowOptic",
+      "export": true,
+      "async": true,
+      "doc": "Executes a compositional Para(Optic) workflow optic over an AgentHost: runs forward play with keyed immutable parameters and journal/spill residual references, checks returnSchema, and routes backward coplay counterexamples/feedback through reparametrization 2-cells.",
+      "params": [
+        ["host", "AgentHost"],
+        ["optic", "WorkflowOpticNode"],
+        ["options", "WorkflowOpticRunOptions", {}]
+      ],
+      "returns": "Promise<WorkflowOpticResult>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "inherited",
+          {
+            "inlineResidualMaxChars": ["??", [".", "options", "inlineResidualMaxChars"], "DEFAULT_OPTIC_INLINE_RESIDUAL_MAX_CHARS"],
+            "maxCoplayDepth": ["??", [".", "options", "maxCoplayDepth"], "DEFAULT_OPTIC_MAX_COPLAY_DEPTH"],
+            "stageCostEstimate": ["??", [".", "options", "stageCostEstimate"], "DEFAULT_OPTIC_STAGE_COST_ESTIMATE"]
+          }
+        ],
+        ["define", "frame", ["ts/await", ["playOpticNode", "host", "optic", [".", "options", "initialInput"], ["canonicalizeParamRecord", [".", "options", "params"]], "inherited"]]],
+        ["let", "rootSignal", [".", "options", "downstreamSignal"], "WorkflowCoplaySignal | undefined"],
+        ["define", "hasExternalSignal", ["!=", "rootSignal", ["undefined"]]],
+        [
+          "if",
+          ["and", ["=", "rootSignal", ["undefined"]], ["not", [".", "frame", "ok"]]],
+          [
+            "set!",
+            "rootSignal",
+            {
+              "counterexample": [".", "frame", "output"],
+              "error": [".", "frame", "error"],
+              "failedStageId": [".", "frame", "id"],
+              "failedStageIndex": [".", "frame", "failedStageIndex"],
+              "kind": ["cond", [[".", "frame", "schemaValid"], ["quote", "counterexample"]], ["else", ["quote", "schema-violation"]]],
+              "sourceStageId": [".", "frame", "id"]
+            }
+          ]
+        ],
+        [
+          "if",
+          ["and", ["=", "rootSignal", ["undefined"]], ["=", [".", "optic", "routeCoplayOnSuccess"], true]],
+          [
+            "set!",
+            "rootSignal",
+            {
+              "feedback": [".", "frame", "output"],
+              "kind": ["quote", "feedback"],
+              "sourceStageId": [".", "frame", "id"]
+            }
+          ]
+        ],
+        [
+          "if",
+          ["=", "rootSignal", ["undefined"]],
+          ["return", ["buildOpticResultFromFrame", "frame"]]
+        ],
+        ["define", "back", ["ts/await", ["coplayOpticNode", "host", "frame", "rootSignal", 0, ["or", "hasExternalSignal", ["=", [".", "optic", "routeCoplayOnSuccess"], true]]]]],
+        ["return", ["buildOpticResultFromFrame", "frame", "back"]]
+      ]
+    },
+    {
+      "name": "runWorkflowOpticFeedbackLoop",
+      "export": true,
+      "async": true,
+      "doc": "Explicit external closed-loop dynamical driver around a Para(Optic) workflow optic (resolving Capucci et al. Section 4 caveat that Para(Optic) has no internal feedback loop) bounded strictly by verified kernel clampOpticFeedbackIterations.",
+      "params": [
+        ["host", "AgentHost"],
+        ["optic", "WorkflowOpticNode"],
+        ["options", "WorkflowOpticFeedbackLoopOptions", {}]
+      ],
+      "returns": "Promise<WorkflowOpticFeedbackLoopResult>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "maxIters", ["clampOpticFeedbackIterations", [".call", ["global", "Math"], "floor", ["??", [".", "options", "maxIterations"], 4]], [".call", ["global", "Math"], "floor", ["??", [".", "options", "hardCap"], 16]]]],
+        ["let", "currentParams", ["canonicalizeParamRecord", [".", "options", "initialParams"]], "WorkflowParamRecord"],
+        ["define", "history", ["as", ["array/make"], "WorkflowOpticResult[]"]],
+        ["let", "converged", false],
+        ["let", "iter", 0],
+        [
+          "while",
+          ["number/lessThan", "iter", "maxIters"],
+          [
+            "block",
+            [
+              "define",
+              "res",
+              [
+                "ts/await",
+                [
+                  "runWorkflowOptic",
+                  "host",
+                  "optic",
+                  {
+                    "initialInput": [".", "options", "initialInput"],
+                    "inlineResidualMaxChars": [".", "options", "inlineResidualMaxChars"],
+                    "maxCoplayDepth": [".", "options", "maxCoplayDepth"],
+                    "params": "currentParams",
+                    "stageCostEstimate": [".", "options", "stageCostEstimate"]
+                  }
+                ]
+              ]
+            ],
+            [".call", "history", "push", "res"],
+            ["define", "accepted", ["and", [".", "res", "ok"], ["or", ["=", [".", "options", "accept"], ["undefined"]], [".call", "options", "accept", "res"]]]],
+            [
+              "if",
+              "accepted",
+              [
+                "block",
+                ["set!", "converged", true],
+                ["break"]
+              ]
+            ],
+            [
+              "if",
+              ["!=", [".", "options", "updateParameters"], ["undefined"]],
+              ["set!", "currentParams", ["canonicalizeParamRecord", ["ts/await", [".call", "options", "updateParameters", "currentParams", [".", "res", "paramUpdate"], "res"]]]],
+              ["set!", "currentParams", ["mergeParamRecords", "currentParams", [".", "res", "paramUpdate"]]]
+            ],
+            ["set!", "iter", ["number/add", "iter", 1]]
+          ]
+        ],
+        ["define", "lastResult", ["index", "history", ["number/subtract", [".", "history", "length"], 1]]],
+        [
+          "return",
+          {
+            "converged": "converged",
+            "finalParams": "currentParams",
+            "history": "history",
+            "iterations": [".", "history", "length"],
+            "lastResult": ["as", "lastResult", "WorkflowOpticResult"]
+          }
+        ]
+      ]
+    },
+    {
       "name": "makeWorkflowBindings",
       "export": true,
-      "doc": "Creates ready-to-spread outer-package Lion bindings under workflow/* (workflow/agent, workflow/phase, workflow/parallel, workflow/pipeline, workflow/run).",
+      "doc": "Creates ready-to-spread outer-package Lion bindings under workflow/* (workflow/agent, workflow/phase, workflow/parallel, workflow/pipeline, workflow/run, workflow/optic, workflow/composeOptics, workflow/parallelOptics, workflow/reparametrize, workflow/runOptic, workflow/runOpticLoop).",
       "params": [
         ["host", "AgentHost"],
         ["namespace", "string", ["quote", "workflow"]]
@@ -351,6 +1496,20 @@
           "computed",
           ["template", "namespace", ["quote", "/run"]],
           ["lambda", [["spec", "WorkflowStepSpec"], ["initialInput?", "unknown"]], ["runDeclarativeWorkflow", "host", "spec", "initialInput"]]
+        ],
+        ["computed", ["template", "namespace", ["quote", "/optic"]], "workflowOptic"],
+        ["computed", ["template", "namespace", ["quote", "/composeOptics"]], "composeWorkflowOptics"],
+        ["computed", ["template", "namespace", ["quote", "/parallelOptics"]], "parallelWorkflowOptics"],
+        ["computed", ["template", "namespace", ["quote", "/reparametrize"]], "reparametrizeWorkflowOptic"],
+        [
+          "computed",
+          ["template", "namespace", ["quote", "/runOptic"]],
+          ["lambda", [["optic", "WorkflowOpticNode"], ["options?", "WorkflowOpticRunOptions"]], ["runWorkflowOptic", "host", "optic", "options"]]
+        ],
+        [
+          "computed",
+          ["template", "namespace", ["quote", "/runOpticLoop"]],
+          ["lambda", [["optic", "WorkflowOpticNode"], ["options?", "WorkflowOpticFeedbackLoopOptions"]], ["runWorkflowOpticFeedbackLoop", "host", "optic", "options"]]
         ]
       ]
     }

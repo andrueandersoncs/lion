@@ -8,7 +8,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { type BaselineEntryKind, canAutoRecognizeRename, classifyBaselineTransition, classifyFloorTransition, findWidenedKeys, intersectKeySets, isEffectiveCeilingTightenedOnRetirement, isTighterOrEqual, RATCHET_LEDGER_VERSION, RATCHET_SHA256_HEX_LENGTH, type RatchetDirection } from "./ratchet-floor-kernel.ts";
+import { type BaselineEntryKind, canAutoRecognizeRename, classifyBaselineTransition, classifyFloorTransition, findWidenedKeys, intersectKeySets, isBaselineSubset, isEffectiveCeilingTightenedOnRetirement, isTighterOrEqual, RATCHET_LEDGER_VERSION, RATCHET_SHA256_HEX_LENGTH, type RatchetDirection } from "./ratchet-floor-kernel.ts";
 
 export type ShrinkOnlyBaselineEntry = {
   readonly citedDecision?: string;
@@ -390,8 +390,9 @@ export const verifyShrinkOnlyBaselineLedger = (ledger: ShrinkOnlyBaselineLedger,
     summaries.push({ "effectiveKeys": effective, "entryCount": entries.length, scope });
     const liveKeys = liveScopes[scope];
     if (liveKeys !== undefined) {
-      const liveWidened = findWidenedKeys(sortUniqueStrings(liveKeys), effective);
-      if (liveWidened.length > 0) {
+      const sortedLive = sortUniqueStrings(liveKeys);
+      if (!(isBaselineSubset(sortedLive, effective))) {
+        const liveWidened = findWidenedKeys(sortedLive, effective);
         violations.push({ "detail": `${"live keys outside shrink-only baseline intersection: "}${liveWidened.join(", ")}`, "kind": "shrink-only-baseline-widened", scope });
       }
     }

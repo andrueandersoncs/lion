@@ -8,7 +8,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { createConnection, type Socket } from "node:net";
 import { isControlFrameWithinCeiling, isDataFrameWithinCeiling, REX_CONTROL_MAX_BYTES, REX_DATA_MAX_BYTES, REX_SUPPORTED_MAX_API_REV } from "./protocol-kernel.ts";
-import { canIssueControlDataConnect, classifyDataRejectReason, hasControlV1Subprotocol, hasTerminalV1Subprotocol, isGhosttySnapshotPrefix, isPtyChunkWithin64KiB, isSub50MsFlushWindow, isValidControlHelloBytes, isValidControlWelcome, isValidDataTicketByteLen, isValidRejectFrame, isValidWelcomeFrameLen, REX_CONTROL_SUBPROTOCOL, REX_DATA_HELLO_BYTES, REX_DATA_HELLO_OPCODE, REX_DATA_REJECT_BYTES, REX_DATA_RESUME_BYTES, REX_DATA_RESUME_OPCODE, REX_DATA_SUBPROTOCOL, REX_DATA_TICKET_BYTES, REX_DATA_WELCOME_BYTES, REX_PTY_CHUNK_MAX_BYTES, REX_PTY_FLUSH_INTERVAL_MS, shouldCoalescePtyFlush } from "./pty-stream-kernel.ts";
+import { canIssueControlDataConnect, classifyDataRejectReason, computeDataResumeDelayMs, hasControlV1Subprotocol, hasTerminalV1Subprotocol, isGhosttySnapshotPrefix, isPtyChunkWithin64KiB, isSub50MsFlushWindow, isValidControlHelloBytes, isValidControlWelcome, isValidDataTicketByteLen, isValidRejectFrame, isValidWelcomeFrameLen, REX_CONTROL_SUBPROTOCOL, REX_DATA_HELLO_BYTES, REX_DATA_HELLO_OPCODE, REX_DATA_REJECT_BYTES, REX_DATA_RESUME_BASE_DELAY_MS, REX_DATA_RESUME_BYTES, REX_DATA_RESUME_MAX_ATTEMPTS, REX_DATA_RESUME_MAX_DELAY_MS, REX_DATA_RESUME_OPCODE, REX_DATA_SUBPROTOCOL, REX_DATA_TICKET_BYTES, REX_DATA_WELCOME_BYTES, REX_PTY_CHUNK_MAX_BYTES, REX_PTY_FLUSH_INTERVAL_MS, shouldAttemptDataResume, shouldCoalescePtyFlush } from "./pty-stream-kernel.ts";
 import { capVtChunk, stripRexNonceControlSequences, stripUnsafeOsc52 } from "./vt-kernel.ts";
 
 export interface RexDataEndpoint {
@@ -54,9 +54,13 @@ export interface RexDataStreamOptions {
   readonly endpoint: RexDataEndpoint;
   readonly flushIntervalMs?: number;
   readonly handshakeTimeoutMs?: number;
+  readonly maxResumeAttempts?: number;
   readonly onChunk: (chunk: string, meta: RexDataStreamChunkMeta) => void;
   readonly onClose?: (reason: string) => void;
   readonly onGhosttySnapshot?: () => void;
+  readonly onResume?: (info: RexDataStreamResumeInfo) => void;
+  readonly resumeBaseDelayMs?: number;
+  readonly resumeMaxDelayMs?: number;
   readonly subprotocol?: string;
   readonly ticket: string;
 }
@@ -64,17 +68,30 @@ export interface RexDataStreamOptions {
 export interface RexDataStreamHandle {
   readonly channelNonceHex: string;
   readonly close: () => void;
+  readonly getChannelNonceHex: () => string;
   readonly getReceivedBytes: () => number;
+  readonly getReconnectToken: () => Buffer;
+  readonly getResumeCount: () => number;
   readonly reconnectToken: Buffer;
 }
 
-export interface RexControlWelcome {
-  readonly apiRevision: number;
-  readonly clientId: string;
-  readonly maxMessageBytes: number;
-  readonly protocol: string;
-  readonly reconnectToken: string;
-  readonly resumed: boolean;
+export interface RexControlConnection {
+  readonly attachSession: (sessionId: string) => Promise<unknown>;
+  readonly call: (
+    method: string,
+    payload?: Readonly<Record<string, unknown>>
+  ) => Promise<unknown>;
+  readonly close: () => void;
+  readonly isAttached: (sessionId: string) => boolean;
+  readonly isBootstrapped: () => boolean;
+  readonly isOpen: () => boolean;
+  readonly issueDataTicket: (
+    sessionId: string,
+    blockId: string,
+    dataRefId?: string,
+    subprotocol?: string
+  ) => Promise<RexControlDataTicket>;
+  readonly welcome: RexControlWelcome;
 }
 
 export interface RexControlConnectionOptions {
@@ -97,25 +114,6 @@ export interface RexControlDataTicket {
   readonly ticket: string;
 }
 
-export interface RexControlConnection {
-  readonly attachSession: (sessionId: string) => Promise<unknown>;
-  readonly call: (
-    method: string,
-    payload?: Readonly<Record<string, unknown>>
-  ) => Promise<unknown>;
-  readonly close: () => void;
-  readonly isAttached: (sessionId: string) => boolean;
-  readonly isBootstrapped: () => boolean;
-  readonly isOpen: () => boolean;
-  readonly issueDataTicket: (
-    sessionId: string,
-    blockId: string,
-    dataRefId?: string,
-    subprotocol?: string
-  ) => Promise<RexControlDataTicket>;
-  readonly welcome: RexControlWelcome;
-}
-
 export interface RexControlSessionManager {
   readonly close: () => void;
   readonly getConnection: () => Promise<RexControlConnection>;
@@ -125,6 +123,23 @@ export interface RexControlSessionManager {
     dataRefId?: string,
     subprotocol?: string
   ) => Promise<RexControlDataTicket>;
+}
+
+export interface RexControlWelcome {
+  readonly apiRevision: number;
+  readonly clientId: string;
+  readonly maxMessageBytes: number;
+  readonly protocol: string;
+  readonly reconnectToken: string;
+  readonly resumed: boolean;
+}
+
+export interface RexDataStreamResumeInfo {
+  readonly attempt: number;
+  readonly channelNonceHex: string;
+  readonly receivedBytes: number;
+  readonly reconnectToken: Buffer;
+  readonly resumeCount: number;
 }
 
 const WS_RFC6455_GUID: string = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
@@ -375,7 +390,7 @@ const openRawDataSocket = (endpoint: RexDataEndpoint): Socket => {
   return createConnection({ "host": (endpoint.host || "127.0.0.1"), "port": (endpoint.port || 0) });
 };
 
-/** Connects to Rex /api/data with subprotocol rex.data.terminal.v1, completes the 17-byte HELLO / 32-byte WELCOME binary handshake, and streams sanitized <=64 KiB PTY deltas within a sub-50ms flush window. */
+/** Connects to Rex /api/data with subprotocol rex.data.terminal.v1, completes the 17-byte HELLO / 32-byte WELCOME binary handshake, streams sanitized <=64 KiB PTY deltas within a sub-50ms flush window, and automatically reconnects via the 25-byte RESUME frame ([0x02, token, u64 LE offset]) on transient socket drops. */
 export const openRexDataStream = (options: RexDataStreamOptions): Promise<RexDataStreamHandle> =>
   new Promise<RexDataStreamHandle>(((resolve, reject) => {
   const ticketBytes = decodeRexDataTicket(options.ticket);
@@ -386,21 +401,38 @@ export const openRexDataStream = (options: RexDataStreamOptions): Promise<RexDat
   const subprotocol = options.subprotocol || REX_DATA_SUBPROTOCOL;
   const reqFlushMs = options.flushIntervalMs || REX_PTY_FLUSH_INTERVAL_MS;
   const flushMs = isSub50MsFlushWindow(reqFlushMs) ? reqFlushMs : REX_PTY_FLUSH_INTERVAL_MS;
-  const wsKey = (randomBytes(16)).toString("base64");
-  const expectedAccept = computeWsAcceptKey(wsKey);
-  const sock = openRawDataSocket(options.endpoint);
+  const handshakeTimeoutMs = (typeof options.handshakeTimeoutMs) === "number" ? Math.max(1, Math.floor(options.handshakeTimeoutMs)) : 5000;
+  const maxResumeAttempts = (typeof options.maxResumeAttempts) === "number" ? Math.max(0, Math.floor(options.maxResumeAttempts)) : REX_DATA_RESUME_MAX_ATTEMPTS;
+  const resumeBaseDelayMs = (typeof options.resumeBaseDelayMs) === "number" ? Math.max(0, Math.floor(options.resumeBaseDelayMs)) : REX_DATA_RESUME_BASE_DELAY_MS;
+  const resumeMaxDelayMs = (typeof options.resumeMaxDelayMs) === "number" ? Math.max(0, Math.floor(options.resumeMaxDelayMs)) : REX_DATA_RESUME_MAX_DELAY_MS;
   let settled = false;
   let closed = false;
-  let upgraded = false;
-  let welcomed = false;
+  let hasWelcomedOnce = false;
   let firstDataSeen = false;
   let receivedBytes = 0;
   let channelNonceHex = "";
   let reconnectToken = Buffer.alloc(REX_DATA_TICKET_BYTES) as Buffer;
-  let httpBuf = Buffer.alloc(0);
   let pendingText = "";
   let pendingSinceMs = 0;
   let flushTimer = null as ReturnType<typeof setTimeout> | null;
+  let resumeTimer = null as ReturnType<typeof setTimeout> | null;
+  let handshakeTimer = null as ReturnType<typeof setTimeout> | null;
+  let activeSock = null as Socket | null;
+  let connGen = 0;
+  let consecutiveResumeAttempts = 0;
+  let resumeCount = 0;
+  const clearHandshakeTimer = () => {
+  if (handshakeTimer !== null) {
+    clearTimeout(handshakeTimer);
+    handshakeTimer = null;
+  }
+};
+  const clearResumeTimer = () => {
+  if (resumeTimer !== null) {
+    clearTimeout(resumeTimer);
+    resumeTimer = null;
+  }
+};
   const flushPending = () => {
   if (flushTimer !== null) {
     clearTimeout(flushTimer);
@@ -422,28 +454,34 @@ export const openRexDataStream = (options: RexDataStreamOptions): Promise<RexDat
     return;
   }
   closed = true;
+  connGen += 1;
+  clearHandshakeTimer();
+  clearResumeTimer();
   flushPending();
-  try {
-    sock.end(encodeWsFrame(8, Buffer.alloc(0), true));
-  } catch (_err) {
-    sock.destroy();
+  const sockToClose = activeSock;
+  activeSock = null;
+  if (sockToClose !== null) {
+    try {
+      if (sockToClose.writable) {
+        sockToClose.end(encodeWsFrame(8, Buffer.alloc(0), true));
+      } else {
+        sockToClose.destroy();
+      }
+    } catch (_err) {
+      sockToClose.destroy();
+    }
   }
   if (options.onClose) {
     options.onClose(reason);
   }
 };
-  const failHandshake = (reason: string) => {
+  const failTerminal = (reason: string) => {
   if (!(settled)) {
     settled = true;
     reject(new Error(reason));
   }
   return closeStream(reason);
 };
-  const handshakeTimer = setTimeout((() => {
-  if (!(settled)) {
-    failHandshake("rex_data_handshake_timeout");
-  }
-}), (options.handshakeTimeoutMs || 5000));
   const enqueueLiveText = (chunkText: string) => {
   const now = Date.now();
   if (pendingText.length === 0) {
@@ -459,27 +497,98 @@ export const openRexDataStream = (options: RexDataStreamOptions): Promise<RexDat
     flushTimer = setTimeout((() => flushPending()), flushMs);
   }
 };
+  let openAttempt = ((_isResume: boolean) => {
+  return;
+}) as (isResume: boolean) => void;
+  const handleTransientDrop = (gen: number, reason: string) => {
+  if (closed || (gen !== connGen)) {
+    return;
+  }
+  connGen += 1;
+  clearHandshakeTimer();
+  const droppedSock = activeSock;
+  activeSock = null;
+  if (droppedSock !== null) {
+    try {
+      droppedSock.destroy();
+    } catch (_err) {
+
+    }
+  }
+  flushPending();
+  if (!(hasWelcomedOnce)) {
+    failTerminal(reason);
+    return;
+  }
+  if (!(shouldAttemptDataResume(hasWelcomedOnce, closed, false, consecutiveResumeAttempts, maxResumeAttempts, reconnectToken.byteLength))) {
+    closeStream(reason);
+    return;
+  }
+  consecutiveResumeAttempts += 1;
+  const delayMs = computeDataResumeDelayMs(consecutiveResumeAttempts, resumeBaseDelayMs, resumeMaxDelayMs);
+  clearResumeTimer();
+  resumeTimer = setTimeout((() => {
+  resumeTimer = null;
+  if (!(closed)) {
+    openAttempt(true);
+  }
+}), delayMs);
+};
+  openAttempt = (isResume: boolean) => {
+  if (closed) {
+    return;
+  }
+  connGen += 1;
+  const myGen = connGen;
+  const wsKey = (randomBytes(16)).toString("base64");
+  const expectedAccept = computeWsAcceptKey(wsKey);
+  const sock = openRawDataSocket(options.endpoint);
+  activeSock = sock;
+  let upgraded = false;
+  let attemptWelcomed = false;
+  let httpBuf = Buffer.alloc(0);
+  clearHandshakeTimer();
+  handshakeTimer = setTimeout((() => {
+  if (!(closed) && (myGen === connGen) && !(attemptWelcomed)) {
+    handleTransientDrop(myGen, "rex_data_handshake_timeout");
+  }
+}), handshakeTimeoutMs);
   const handleWsFrame = (opcode: number, payload: Buffer) => {
+  if (closed || (myGen !== connGen)) {
+    return;
+  }
   if (opcode === 9) {
-    sock.write(encodeWsFrame(10, payload, true));
+    if (sock.writable) {
+      sock.write(encodeWsFrame(10, payload, true));
+    }
     return;
   }
   if (opcode === 8) {
     closeStream("remote_close");
     return;
   }
-  if (!(welcomed)) {
-    clearTimeout(handshakeTimer);
+  if (!(attemptWelcomed)) {
+    clearHandshakeTimer();
     const reply = parseRexDataHandshakeReply(payload);
     if (reply.kind !== "welcome") {
-      failHandshake((reply.reason || "rex_data_rejected"));
+      failTerminal((reply.reason || "rex_data_rejected"));
       return;
     }
-    welcomed = true;
-    channelNonceHex = reply.channelNonceHex || "";
+    attemptWelcomed = true;
+    channelNonceHex = reply.channelNonceHex || channelNonceHex;
     reconnectToken = reply.reconnectToken || reconnectToken;
-    settled = true;
-    resolve({ channelNonceHex, "close": (() => closeStream("client_close")), "getReceivedBytes": (() => receivedBytes), reconnectToken });
+    if (!(hasWelcomedOnce)) {
+      hasWelcomedOnce = true;
+      settled = true;
+      resolve({ channelNonceHex, "close": (() => closeStream("client_close")), "getChannelNonceHex": (() => channelNonceHex), "getReceivedBytes": (() => receivedBytes), "getReconnectToken": (() => reconnectToken), "getResumeCount": (() => resumeCount), reconnectToken });
+      return;
+    }
+    const completedAttempt = consecutiveResumeAttempts;
+    consecutiveResumeAttempts = 0;
+    resumeCount += 1;
+    if (options.onResume) {
+      options.onResume({ "attempt": completedAttempt, channelNonceHex, receivedBytes, reconnectToken, resumeCount });
+    }
     return;
   }
   if ((opcode !== 2) && (opcode !== 1)) {
@@ -497,14 +606,25 @@ export const openRexDataStream = (options: RexDataStreamOptions): Promise<RexDat
   firstDataSeen = true;
   return enqueueLiveText(payload.toString("utf8"));
 };
-  const decoder = createWsFrameDecoder(REX_DATA_MAX_BYTES, handleWsFrame, ((reason: string) => failHandshake(reason)));
+  const decoder = createWsFrameDecoder(REX_DATA_MAX_BYTES, handleWsFrame, ((reason: string) => {
+  if (closed || (myGen !== connGen)) {
+    return;
+  }
+  return failTerminal(reason);
+}));
   sock.on("connect", (() => {
+  if (closed || (myGen !== connGen)) {
+    return;
+  }
   const ep = options.endpoint;
   const hostHdr = ep.port ? `${ep.host || "127.0.0.1"}:${ep.port}` : "localhost";
   const reqText = `${"GET /api/data HTTP/1.1\r\nHost: "}${hostHdr}${"\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: "}${wsKey}${"\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Protocol: "}${subprotocol}${"\r\n\r\n"}`;
   return sock.write(reqText);
 }));
   sock.on("data", ((chunk: Buffer) => {
+  if (closed || (myGen !== connGen)) {
+    return;
+  }
   if (upgraded) {
     decoder.push(chunk);
     return;
@@ -517,30 +637,26 @@ export const openRexDataStream = (options: RexDataStreamOptions): Promise<RexDat
   const hdrStr = (httpBuf.subarray(0, sepIdx)).toString("utf8");
   const err = validateUpgradeResponse(hdrStr, expectedAccept, subprotocol);
   if (err !== null) {
-    clearTimeout(handshakeTimer);
-    failHandshake(err);
+    if (isResume && (err !== "ws_subprotocol_mismatch")) {
+      handleTransientDrop(myGen, err);
+    } else {
+      failTerminal(err);
+    }
     return;
   }
   upgraded = true;
   const remainder = httpBuf.subarray((sepIdx + 4));
   httpBuf = Buffer.alloc(0);
-  sock.write(encodeWsFrame(2, buildRexDataHelloFrame(ticketBytes), true));
+  const handshakePayload = isResume ? buildRexDataResumeFrame(reconnectToken, receivedBytes) : buildRexDataHelloFrame(ticketBytes);
+  sock.write(encodeWsFrame(2, handshakePayload, true));
   if (remainder.byteLength > 0) {
     decoder.push(remainder);
   }
 }));
-  sock.on("error", ((err: Error) => {
-  clearTimeout(handshakeTimer);
-  return failHandshake(err.message);
-}));
-  return sock.on("close", (() => {
-  clearTimeout(handshakeTimer);
-  if (!(settled)) {
-    failHandshake("rex_data_socket_closed");
-  } else {
-    closeStream("socket_closed");
-  }
-}));
+  sock.on("error", ((err: Error) => handleTransientDrop(myGen, err.message)));
+  return sock.on("close", (() => handleTransientDrop(myGen, (hasWelcomedOnce ? "socket_closed" : "rex_data_socket_closed"))));
+};
+  return openAttempt(false);
 }));
 
 /** Builds a compact Rex /api/control hello JSON frame guaranteed to stay within the 512-byte uncompressed hello ceiling. */

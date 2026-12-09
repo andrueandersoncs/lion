@@ -62,81 +62,121 @@
   ],
   [
     "fact",
-    ["grandfathered_unused_kernel_export", "packages/agent/src/runtime-kernel.ts", "canRunShellTool"],
-    ["grandfathered_unused_kernel_export", "packages/agent/src/runtime-kernel.ts", "needsMiddleTruncation"],
-    ["grandfathered_unused_kernel_export", "packages/agent/src/runtime-kernel.ts", "shouldTriggerCompaction"],
-    ["grandfathered_unused_kernel_export", "packages/core/src/evaluation/contract-elision-kernel.ts", "remainingRuntimeChecks"],
-    ["grandfathered_unused_kernel_export", "packages/core/src/evaluation/wire-kernel.ts", "unwrapWireRecord"],
-    ["grandfathered_unused_kernel_export", "packages/core/src/logic/aggregate-kernel.ts", "isKnownAggregateKind"],
-    ["grandfathered_unused_kernel_export", "packages/core/src/logic/aggregate-kernel.ts", "lttbOutputLength"],
-    ["grandfathered_unused_kernel_export", "packages/core/src/logic/calm-kernel.ts", "isCopyNatural"],
-    ["grandfathered_unused_kernel_export", "packages/core/src/logic/calm-kernel.ts", "isDiscardNatural"],
-    ["grandfathered_unused_kernel_export", "packages/core/src/logic/hyperloglog-kernel.ts", "hllMaxRank"],
-    ["grandfathered_unused_kernel_export", "packages/core/src/logic/range-index-kernel.ts", "matchesRangeCmp"],
-    ["grandfathered_unused_kernel_export", "packages/core/src/logic/sat-kernel.ts", "litSign"],
-    ["grandfathered_unused_kernel_export", "packages/core/src/logic/sat-kernel.ts", "litVar"],
-    ["grandfathered_unused_kernel_export", "packages/core/src/logic/weights-kernel.ts", "intervalHoldsAt"],
-    ["grandfathered_unused_kernel_export", "packages/core/src/modules/lib/mock-kernel.ts", "sharedStepValid"],
-    ["grandfathered_unused_kernel_export", "packages/examples/cloudflare-do-kernel.ts", "isMutatingDoAction"],
-    ["grandfathered_unused_kernel_export", "packages/history/src/changelog.ts", "classifyChangelogLine"],
-    ["grandfathered_unused_kernel_export", "packages/history/src/changelog.ts", "parseChangelog"],
-    ["grandfathered_unused_kernel_export", "packages/metrics/src/codelet-credit-kernel.ts", "isCodeletOverfit"],
-    ["grandfathered_unused_kernel_export", "packages/metrics/src/codelet-credit-kernel.ts", "recommendCodelet"],
-    ["grandfathered_unused_kernel_export", "packages/metrics/src/component-boundaries-kernel.ts", "isSetInclusionSubset"],
-    ["grandfathered_unused_kernel_export", "packages/metrics/src/metrics-component-acyclicity-kernel.ts", "isMetricsComponentEdgeAllowed"],
-    ["grandfathered_unused_kernel_export", "packages/metrics/src/metrics-component-acyclicity-kernel.ts", "metricsCycleEdgeCountAfterRemoval"],
-    ["grandfathered_unused_kernel_export", "packages/metrics/src/mirrors-kernel.ts", "mirrorsWriteTimeExitCode"],
-    ["grandfathered_unused_kernel_export", "packages/metrics/src/mirrors-kernel.ts", "shouldEmitAdviceForFamily"],
-    ["grandfathered_unused_kernel_export", "packages/metrics/src/ops-kernel.ts", "frontierCellTone"],
-    ["grandfathered_unused_kernel_export", "packages/metrics/src/ops-kernel.ts", "postMergeTaskStatus"],
-    ["grandfathered_unused_kernel_export", "packages/metrics/src/ops-kernel.ts", "shouldRunScheduledMergeSweep"],
-    ["grandfathered_unused_kernel_export", "packages/metrics/src/ops-kernel.ts", "taskStatusTone"],
-    ["grandfathered_unused_kernel_export", "packages/metrics/src/ops-kernel.ts", "workTaskLaneTone"],
-    ["grandfathered_unused_kernel_export", "packages/metrics/src/quality-metrics-kernel.ts", "coverageCompletenessGap"],
-    ["grandfathered_unused_kernel_export", "packages/metrics/src/quality-metrics-kernel.ts", "partitionResidual"],
-    ["grandfathered_unused_kernel_export", "packages/metrics/src/ratchet-floor-kernel.ts", "isBaselineSubset"],
-    ["grandfathered_unused_kernel_export", "packages/metrics/src/reach-health-kernel.ts", "isCommandTestName"],
-    ["grandfathered_unused_kernel_export", "packages/metrics/src/reach-health-kernel.ts", "isDurationStraggler"],
-    ["grandfathered_unused_kernel_export", "packages/metrics/src/reach-health-kernel.ts", "isShareStraggler"],
-    ["grandfathered_unused_kernel_export", "packages/metrics/src/release-kernel.ts", "bumpSemver"],
-    ["grandfathered_unused_kernel_export", "packages/metrics/src/research-budget-kernel.ts", "checkBudgetAllowance"],
-    ["grandfathered_unused_kernel_export", "packages/metrics/src/research-budget-kernel.ts", "remainingBudgetCents"],
-    ["grandfathered_unused_kernel_export", "packages/metrics/src/research-budget-kernel.ts", "shouldCircuitBreakYield"],
-    ["grandfathered_unused_kernel_export", "packages/metrics/src/research-scout-kernel.ts", "stripArxivVersion"],
-    ["grandfathered_unused_kernel_export", "packages/metrics/src/research-yield-kernel.ts", "computeLevelMinSlots"],
-    ["grandfathered_unused_kernel_export", "packages/metrics/src/spec-unresolved-constant-kernel.ts", "isAsciiDigitCode"],
-    ["grandfathered_unused_kernel_export", "packages/metrics/src/spec-unresolved-constant-kernel.ts", "isAsciiUpperCode"],
-    ["grandfathered_unused_kernel_export", "packages/metrics/src/spec-unresolved-constant-kernel.ts", "isScreamingConstCharCode"],
-    ["grandfathered_unused_kernel_export", "packages/metrics/src/spec-unresolved-constant-kernel.ts", "isScreamingConstantName"],
-    ["grandfathered_unused_kernel_export", "packages/metrics/src/spec-unused-private-types-kernel.ts", "advancePrivateTypeFixpoint"],
-    ["grandfathered_unused_kernel_export", "packages/metrics/src/spec-unused-symbols-kernel.ts", "nextFixpointLiveCount"],
-    ["grandfathered_unused_kernel_export", "packages/metrics/src/turbo-test-deps-kernel.ts", "missingBuildDepsForTestTask"],
-    ["grandfathered_unused_kernel_export", "packages/metrics/src/vocabulary-kernel.ts", "lexiconRenderTierRank"],
-    ["grandfathered_unused_kernel_export", "packages/metrics/src/wal-schema-evolution-kernel.ts", "classifyPolicyArityCheck"],
-    ["grandfathered_unused_kernel_export", "packages/metrics/src/worker-procedure-kernel.ts", "collectMissingProcedureDeliverables"],
-    ["grandfathered_unused_kernel_export", "packages/repl/src/editor/fixtures-kernel.ts", "deepFixtureLayers"],
-    ["grandfathered_unused_kernel_export", "packages/repl/src/editor/fixtures-kernel.ts", "deepFixtureLeafCount"],
-    ["grandfathered_unused_kernel_export", "packages/repl/src/editor/parse-kernel.ts", "searchMatchScore"],
-    ["grandfathered_unused_kernel_export", "packages/rex/src/cli-contract-kernel.ts", "isDeclaredRexApiMethod"],
-    ["grandfathered_unused_kernel_export", "packages/rex/src/cli-contract-kernel.ts", "isDeclaredRexTerminalFormat"],
-    ["grandfathered_unused_kernel_export", "packages/rex/src/cli-contract-kernel.ts", "normalizeCliFlagToken"],
-    ["grandfathered_unused_kernel_export", "packages/rex/src/cli-contract-kernel.ts", "validateRexApiParams"],
-    ["grandfathered_unused_kernel_export", "packages/rex/src/cli-contract-kernel.ts", "validateRexCliFlags"],
-    ["grandfathered_unused_kernel_export", "packages/rex/src/protocol-kernel.ts", "clampCanvasZoom"],
-    ["grandfathered_unused_kernel_export", "packages/rex/src/vt-kernel.ts", "isVtPayloadWithinCap"],
-    ["grandfathered_unused_kernel_export", "packages/site-runtime/src/evaluate-kernel.ts", "canAppendLogLine"],
-    ["grandfathered_unused_kernel_export", "packages/site-runtime/src/evaluate-kernel.ts", "shouldRenderInline"],
-    ["grandfathered_unused_kernel_export", "packages/ui/src/circuit-layout-kernel.ts", "portBandHigh"],
-    ["grandfathered_unused_kernel_export", "packages/ui/src/circuit-layout-kernel.ts", "portBandLow"],
-    ["grandfathered_unused_kernel_export", "packages/ui/src/circuit-layout-kernel.ts", "portYPosition"],
-    ["grandfathered_unused_kernel_export", "packages/ui/src/graph-layout-kernel.ts", "diffChangeRank"],
-    ["grandfathered_unused_kernel_export", "packages/ui/src/oracle-physics-kernel.ts", "boxOverflowsViewportX"],
-    ["grandfathered_unused_kernel_export", "packages/ui/src/oracle-physics-kernel.ts", "boxesOverlap"],
-    ["grandfathered_unused_kernel_export", "packages/ui/src/oracle-physics-kernel.ts", "isUndersizedInteractive"],
-    ["grandfathered_unused_kernel_export", "packages/ui/src/verify-color-kernel.ts", "meetsTouchTargetFloor"],
-    ["grandfathered_unused_kernel_export", "packages/ui/src/verify-color-kernel.ts", "meetsWcagContrast"],
-    ["grandfathered_unused_kernel_export", "packages/ui/src/verify-color-kernel.ts", "responsiveGridFits"],
-    ["grandfathered_unused_kernel_export", "packages/ui/src/verify-color-kernel.ts", "responsiveMinWidthRequired"],
+    [
+      "grandfathered_unused_kernel_export",
+      "packages/repl/src/editor/fixtures-kernel.ts",
+      "deepFixtureLayers"
+    ],
+    [
+      "grandfathered_unused_kernel_export",
+      "packages/repl/src/editor/fixtures-kernel.ts",
+      "deepFixtureLeafCount"
+    ],
+    [
+      "grandfathered_unused_kernel_export",
+      "packages/repl/src/editor/parse-kernel.ts",
+      "searchMatchScore"
+    ],
+    [
+      "grandfathered_unused_kernel_export",
+      "packages/rex/src/cli-contract-kernel.ts",
+      "isDeclaredRexApiMethod"
+    ],
+    [
+      "grandfathered_unused_kernel_export",
+      "packages/rex/src/cli-contract-kernel.ts",
+      "isDeclaredRexTerminalFormat"
+    ],
+    [
+      "grandfathered_unused_kernel_export",
+      "packages/rex/src/cli-contract-kernel.ts",
+      "normalizeCliFlagToken"
+    ],
+    [
+      "grandfathered_unused_kernel_export",
+      "packages/rex/src/cli-contract-kernel.ts",
+      "validateRexApiParams"
+    ],
+    [
+      "grandfathered_unused_kernel_export",
+      "packages/rex/src/cli-contract-kernel.ts",
+      "validateRexCliFlags"
+    ],
+    [
+      "grandfathered_unused_kernel_export",
+      "packages/rex/src/protocol-kernel.ts",
+      "clampCanvasZoom"
+    ],
+    [
+      "grandfathered_unused_kernel_export",
+      "packages/rex/src/vt-kernel.ts",
+      "isVtPayloadWithinCap"
+    ],
+    [
+      "grandfathered_unused_kernel_export",
+      "packages/site-runtime/src/evaluate-kernel.ts",
+      "canAppendLogLine"
+    ],
+    [
+      "grandfathered_unused_kernel_export",
+      "packages/site-runtime/src/evaluate-kernel.ts",
+      "shouldRenderInline"
+    ],
+    [
+      "grandfathered_unused_kernel_export",
+      "packages/ui/src/circuit-layout-kernel.ts",
+      "portBandHigh"
+    ],
+    [
+      "grandfathered_unused_kernel_export",
+      "packages/ui/src/circuit-layout-kernel.ts",
+      "portBandLow"
+    ],
+    [
+      "grandfathered_unused_kernel_export",
+      "packages/ui/src/circuit-layout-kernel.ts",
+      "portYPosition"
+    ],
+    [
+      "grandfathered_unused_kernel_export",
+      "packages/ui/src/graph-layout-kernel.ts",
+      "diffChangeRank"
+    ],
+    [
+      "grandfathered_unused_kernel_export",
+      "packages/ui/src/oracle-physics-kernel.ts",
+      "boxOverflowsViewportX"
+    ],
+    [
+      "grandfathered_unused_kernel_export",
+      "packages/ui/src/oracle-physics-kernel.ts",
+      "boxesOverlap"
+    ],
+    [
+      "grandfathered_unused_kernel_export",
+      "packages/ui/src/oracle-physics-kernel.ts",
+      "isUndersizedInteractive"
+    ],
+    [
+      "grandfathered_unused_kernel_export",
+      "packages/ui/src/verify-color-kernel.ts",
+      "meetsTouchTargetFloor"
+    ],
+    [
+      "grandfathered_unused_kernel_export",
+      "packages/ui/src/verify-color-kernel.ts",
+      "meetsWcagContrast"
+    ],
+    [
+      "grandfathered_unused_kernel_export",
+      "packages/ui/src/verify-color-kernel.ts",
+      "responsiveGridFits"
+    ],
+    [
+      "grandfathered_unused_kernel_export",
+      "packages/ui/src/verify-color-kernel.ts",
+      "responsiveMinWidthRequired"
+    ],
     [
       "policy_hint",
       "unused-kernel-export",
@@ -166,6 +206,10 @@
     ["unused_kernel_export", "?target", "?sym"],
     ["not", ["grandfathered_unused_kernel_export", "?target", "?sym"]],
     ["=", "?entry", ["string/concat", "?target", "#", "?sym"]],
-    ["=", "?detail", "verified-kernel export has zero reachable production callers"]
+    [
+      "=",
+      "?detail",
+      "verified-kernel export has zero reachable production callers"
+    ]
   ]
 ]

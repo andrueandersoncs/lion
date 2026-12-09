@@ -3,7 +3,7 @@
  * Independent post-implementation verification stage, declarative integrity modes (standard|strict|benchmark) wired to Lion's 5-rule screenCheating detector, SHA-256 evidence hashing, merge-queue verification gate admission check, and worker run trace ingestion helpers.
  *
  * Formally verified in Lion (`proof/valid?` = true):
- * - [prove] isAntiMockSkippedDiffPath skips generated HTML docs, root changelogs, and blog JSON while never skipping source, spec, test, or traversal paths (proved: true, proof/valid?: true)
+ * - [prove] isAntiMockSkippedDiffPath skips generated HTML docs, root changelogs, blog JSON, and verbatim research source snapshots while never skipping source, spec, test, or traversal paths (proved: true, proof/valid?: true)
  * - [prove] shouldScanAntiMockDiffLine scans added lines iff added content and not a skipped generated doc path (proved: true, proof/valid?: true)
  * - [prove] shouldFlagNoVerifyLogLine flags log lines iff both command invocation and no-verify flag hold, never flagging non-command prose (proved: true, proof/valid?: true)
  * - [prove] shouldScanAntiMockDiffLine composed with isAntiMockSkippedDiffPath fails closed on empty, source, spec, test, and traversal paths while skipping generated doc/changelog hunks (proved: true, proof/valid?: true)
@@ -180,9 +180,9 @@ export const extractWorkerTraceCommands = (diffText: string, logText: string, ro
   return records;
 };
 
-/** Returns true iff a git diff path belongs to generated HTML docs (docs/*.html, docs/**\/*.html), root changelogs (CHANGELOG.md, DECISIONS.md), or blog prose JSON (docs-model/blog/*.json) without path traversal segments. */
+/** Returns true iff a git diff path belongs to generated HTML docs (docs/*.html, docs/**\/*.html), root changelogs (CHANGELOG.md, DECISIONS.md), blog prose JSON (docs-model/blog/*.json), or verbatim external primary source snapshots (research/sources/*.txt) without path traversal segments. */
 export const isAntiMockSkippedDiffPath = (relPath: string): boolean =>
-  !((relPath).includes("..")) && (((relPath).startsWith("docs/") && (relPath).endsWith(".html")) || (relPath === "CHANGELOG.md") || (relPath === "DECISIONS.md") || ((relPath).startsWith("docs-model/blog/") && (relPath).endsWith(".json")));
+  !((relPath).includes("..")) && (((relPath).startsWith("docs/") && (relPath).endsWith(".html")) || (relPath === "CHANGELOG.md") || (relPath === "DECISIONS.md") || ((relPath).startsWith("docs-model/blog/") && (relPath).endsWith(".json")) || ((relPath).startsWith("research/sources/") && (relPath).endsWith(".txt")));
 
 /** Returns true iff a diff line should be scanned for anti-mock shortcuts: it is an added content line (+ not +++) and its file path is not a skipped generated doc/changelog path. */
 export const shouldScanAntiMockDiffLine = (isAddedContentLine: boolean, isSkippedDocPath: boolean): boolean =>

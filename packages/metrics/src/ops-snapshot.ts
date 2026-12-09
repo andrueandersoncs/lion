@@ -18,12 +18,13 @@ import { collectOpsAutonomyData, type OpsAutonomySnapshotSlice } from "./ops-aut
 import { type LiveFleetStateSnapshot, readLiveFleetSnapshot } from "./worker-fleet-live.ts";
 import { classifyTaskQaSurfacePreview, collectOpsAlignmentSnapshot, type OpsAlignmentSummary } from "./ops-alignment.ts";
 import { loadOpsEvalStatus, type OpsConductorStatus, type OpsDbHealth, type OpsSelfEvalStatus, readFrontierMatrix, readOpsConductorStatus, readOpsDbHealth } from "./ops-conductor.ts";
-import { classifyWorkTaskLane, defaultMergeItemDiagnosticReason, opsQueueDisplayGroup, workTaskLaneLabel } from "./ops-kernel.ts";
+import { classifyWorkTaskLane, defaultMergeItemDiagnosticReason, opsQueueDisplayGroup, taskStatusTone, workTaskLaneLabel, workTaskLaneTone } from "./ops-kernel.ts";
 import { type OpsBranchSummary, type OpsInboxItem, type OpsMergeItem, type OpsResearchBudget, type OpsResearchRunReport, type OpsScoutLeadItem, type OpsTaskItem, type OpsWorkerRunReport, readLatestScoutLeads, readOpsBranches, readResearchBudget, readResearchInbox, readResearchRunReports, readWorkerLogTail, readWorkerRunReports } from "./ops-snapshot-readers.ts";
 import { collectGuardrailUtilityRows, type GuardrailUtilityRow } from "./worker-memory-loop.ts";
 import { auditMemorySurface, readCoordSnapshot } from "@lionlang/cli/runtime";
 import { dedupeActiveWorkers, dedupeManagedProcesses, type OpsLiveWorkerItem, type OpsManagedProcess } from "./ops-active-workers.ts";
 import { type ExternalMergeQueueLockInfo, readExternalMergeQueueLock } from "./merge-queue-cli.ts";
+import { frictionEventDedupKey, isActiveAgentFrictionEvent, parseFrictionEventTaskId } from "./ops-autonomy-kernel.ts";
 
 export type { ExternalMergeQueueLockInfo } from "./merge-queue-cli.ts";
 export { dedupeActiveWorkers, dedupeManagedProcesses, type OpsLiveWorkerItem, type OpsManagedProcess, shouldReplaceLiveWorkerEntry, shouldReplaceManagedProcess } from "./ops-active-workers.ts";
@@ -309,7 +310,7 @@ export const collectOpsSnapshot = async (options: {
       const st = String((t["status"] ?? "open"));
       const liveLease = leaseByTask.get(tid);
       const lease = liveLease ?? (st === "claimed" ? expiredLeaseByTask.get(tid) : undefined);
-      tasks.push({ "blockedBy": (depsByTask.get(tid) ?? []), "createdAt": Number((t["created_at"] ?? 0)), "hasExpiredLease": ((st === "claimed") && expiredSet.has(tid)), "id": tid, "isBlocked": blockedSet.has(tid), "isClaimable": claimableSet.has(tid), "leaseAgent": (lease !== undefined ? lease.agent : undefined), "leaseEpoch": (lease !== undefined ? lease.epoch : undefined), "magnitude": String((t["magnitude"] ?? "S")), "status": st, "qaSurface": (classifyTaskQaSurfacePreview(String((t["title"] ?? tid)), [])).surface, "requiresManualQa": (classifyTaskQaSurfacePreview(String((t["title"] ?? tid)), [])).requiresManualQa, "scheduleLane": workTaskLaneLabel(classifyWorkTaskLane(tid)), "expedited": expState.expeditedByTask.has(tid), "expeditedAt": (expState.expeditedByTask.get(tid))?.updatedAt, "scheduleOrder": claimableOrderById.get(tid), "title": String((t["title"] ?? tid)) });
+      tasks.push({ "blockedBy": (depsByTask.get(tid) ?? []), "createdAt": Number((t["created_at"] ?? 0)), "hasExpiredLease": ((st === "claimed") && expiredSet.has(tid)), "id": tid, "isBlocked": blockedSet.has(tid), "isClaimable": claimableSet.has(tid), "leaseAgent": (lease !== undefined ? lease.agent : undefined), "leaseEpoch": (lease !== undefined ? lease.epoch : undefined), "magnitude": String((t["magnitude"] ?? "S")), "status": st, "statusTone": taskStatusTone(st, blockedSet.has(tid), ((st === "claimed") && expiredSet.has(tid))), "qaSurface": (classifyTaskQaSurfacePreview(String((t["title"] ?? tid)), [])).surface, "requiresManualQa": (classifyTaskQaSurfacePreview(String((t["title"] ?? tid)), [])).requiresManualQa, "scheduleLane": workTaskLaneLabel(classifyWorkTaskLane(tid)), "scheduleLaneTone": workTaskLaneTone(classifyWorkTaskLane(tid)), "expedited": expState.expeditedByTask.has(tid), "expeditedAt": (expState.expeditedByTask.get(tid))?.updatedAt, "scheduleOrder": claimableOrderById.get(tid), "title": String((t["title"] ?? tid)) });
     }
     tasks.sort(((a: OpsTaskItem, b: OpsTaskItem) => {
   const ga = opsQueueDisplayGroup(a.status, a.isClaimable, a.hasExpiredLease);
@@ -332,7 +333,7 @@ export const collectOpsSnapshot = async (options: {
       undefined;
     }
     try {
-      autonomyData = await collectOpsAutonomyData(handle.session, resolvedStore, { "agentFrictionCount": (fricRows.filter(((fr) => fr["source"] === "agent"))).length, "completedTasks": (tasks.filter(((t) => t.status === "done"))).length, "firstPassQaPct": (alignmentSnapshot !== undefined ? (alignmentSnapshot.firstPassQaPct ?? null) : null), "intentAlignmentPct": (alignmentSnapshot !== undefined ? (alignmentSnapshot.intentAlignmentPct ?? null) : null), "totalTasks": tasks.length }, repoRoot);
+      autonomyData = await collectOpsAutonomyData(handle.session, resolvedStore, { "agentFrictionCount": countActiveAgentFriction(fricRows, tasks), "autonomyRatePct": (alignmentSnapshot !== undefined ? (alignmentSnapshot.autonomyRatePct ?? null) : null), "completedTasks": (tasks.filter(((t) => t.status === "done"))).length, "firstPassQaPct": (alignmentSnapshot !== undefined ? (alignmentSnapshot.firstPassQaPct ?? null) : null), "intentAlignmentPct": (alignmentSnapshot !== undefined ? (alignmentSnapshot.intentAlignmentPct ?? null) : null), "totalTasks": tasks.length }, repoRoot);
     } catch (_autoErr) {
       undefined;
     }
@@ -548,4 +549,24 @@ export const collectOpsSnapshot = async (options: {
     }
   }
   return { "alignment": alignmentSnapshot, autonomyData, boardPosts, branches, "budget": readResearchBudget(repoRoot), childApprovalDecisions, claimableCount, "fleetState": readLiveFleetSnapshot(repoRoot, resolvedStore, (tasks.filter(((t: OpsTaskItem) => (t.status === "done") || (t.status === "awaiting_qa")))).map(((t: OpsTaskItem) => t.id))), frictionEvents, "frontier": readFrontierMatrix(repoRoot), "inboxItems": readResearchInbox(repoRoot), liveWorkers, "mergeItems": enrichedMergeItems, milestones, pendingChildApprovals, "processes": dedupedProcesses, "researchRuns": (readResearchRunReports(repoRoot, resolvedStore)).map(((r: OpsResearchRunReport) => r.ok && (r.phase !== "merged") && (r.phase !== "landed") && mergedBranchSet.has(r.branchName) && !(resBranchSet.has(r.branchName)) ? { ...(r), "landedOnMain": true, "merged": true, "phase": "merged" } : r)), roadmap, roadmapLoaded, scopeLocks, "scoutLeads": readLatestScoutLeads(repoRoot), stalledTasks, "storePath": resolvedStore, tasks, telemetry, traceMemory, "updatedAt": (new Date()).toISOString(), verificationGates, workBriefs, workerRuns, "board": boardSnapshot, "conductor": readOpsConductorStatus(repoRoot, resolvedStore), "selfEval": loadOpsEvalStatus(repoRoot, resolvedStore), "dbHealth": readOpsDbHealth(repoRoot, resolvedStore, dbRevision), "expediteMaxStreak": DEFAULT_MAX_CONSECUTIVE_EXPEDITED, expediteStreak, expediteYielding, "externalMergeLock": readExternalMergeQueueLock(repoRoot, resolvedStore) };
+};
+
+/** Counts deduplicated active unresolved agent friction events (excluding done tasks, retired non-quarantined task-quarantined rows, and duplicate reopen+failure pairs for the same task+epoch) while keeping full frictionEvents intact for audit. */
+export const countActiveAgentFriction = (fricRows: readonly Record<string, unknown>[], tasks: readonly OpsTaskItem[]): number => {
+  const statusById = new Map<string, string>();
+  for (const t of tasks) {
+    statusById.set(t.id, t.status);
+  }
+  const seen = new Set<string>();
+  for (const fr of fricRows) {
+    const frId = String((fr["id"] ?? ""));
+    const frSource = String((fr["source"] ?? "agent"));
+    const frCat = String((fr["category"] ?? ""));
+    const taskId = parseFrictionEventTaskId(frId);
+    const taskStatus = taskId.length > 0 ? (statusById.get(taskId) ?? "") : "";
+    if (isActiveAgentFrictionEvent(frSource, frCat, taskStatus)) {
+      seen.add(frictionEventDedupKey(frId, frCat));
+    }
+  }
+  return seen.size;
 };

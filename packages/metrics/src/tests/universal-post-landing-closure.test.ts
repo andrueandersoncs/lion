@@ -21,6 +21,8 @@ import {
   enqueueVelocityBottleneckTasksOnSession,
   inspectLandedDiffForClosure,
   isDerivedPostLandingTaskId,
+  isMaintenanceParentTaskId,
+  isRuntimeFeatureCodePath,
   MAX_AUTO_VELOCITY_TASKS_PER_CYCLE,
   planVelocityBottleneckTasks,
   resolvePostLandingParentTaskId,
@@ -342,4 +344,98 @@ describe("Universal Post-Landing Closure, QA Surface Classification, and Velocit
 
     expect(collectUniversalPostLandingClosureAtoms(REPO_ROOT)).toEqual([]);
   });
+
+  it.prop(
+    "suppresses false-positive wire_up tasks for internal metrics/history/site-runtime/examples specs and ceiling/repair/consolidation maintenance tasks while keeping cleanup, qa_capture, and genuine runtime feature wire_up intact",
+    { slug: slugArb },
+    ({ slug }) => {
+      // Runtime feature specs and runtime package sources are classified as runtime feature code
+      for (const runtimePath of [
+        `specs/${slug}.lion.json`,
+        `specs/core/${slug}.lion.json`,
+        `specs/cli/${slug}.lion.json`,
+        `specs/repl/${slug}.lion.json`,
+        `specs/agent/${slug}.lion.json`,
+        `specs/ui/${slug}.lion.json`,
+        `packages/core/src/${slug}.ts`,
+        `packages/cli/src/${slug}.ts`,
+        `packages/repl/src/${slug}.ts`,
+        `packages/agent/src/${slug}.ts`,
+        `packages/ui/src/${slug}.ts`,
+      ]) {
+        expect(isRuntimeFeatureCodePath(runtimePath)).toBe(true);
+      }
+
+      // Internal tooling/history/site-runtime/examples specs, metrics sources, and test files are excluded
+      for (const internalPath of [
+        `specs/metrics/${slug}.lion.json`,
+        `specs/history/${slug}.lion.json`,
+        `specs/site-runtime/${slug}.lion.json`,
+        `specs/examples/${slug}.lion.json`,
+        `packages/metrics/src/${slug}.ts`,
+        `packages/core/src/tests/${slug}.test.ts`,
+        `packages/ui/src/${slug}.test.ts`,
+      ]) {
+        expect(isRuntimeFeatureCodePath(internalPath)).toBe(false);
+      }
+
+      // Maintenance, ceiling-split, repair, and consolidation task ids suppress wire_up
+      for (const prefix of [
+        "fix-ceiling-",
+        "fix-eval-",
+        "fix-self-eval-",
+        "self-eval-",
+        "fix-main-",
+        "fix-async-verify-",
+        "async-verify-",
+        "fix-alignment-",
+        "consolidate-",
+      ]) {
+        expect(isMaintenanceParentTaskId(`${prefix}${slug}`)).toBe(true);
+        expect(isMaintenanceParentTaskId(`branch-${prefix}${slug}`)).toBe(true);
+        expect(
+          isMaintenanceParentTaskId(`  ${prefix.toUpperCase()}${slug}  `)
+        ).toBe(true);
+      }
+      expect(isMaintenanceParentTaskId(`res-${slug}`)).toBe(false);
+      expect(isMaintenanceParentTaskId(`branch-feat-${slug}`)).toBe(false);
+
+      // Regression: internal policy ceiling split (like fix-ceiling-metrics-policy-ts) emits 0 wire_up tasks
+      const policyCeilingCands = inspectLandedDiffForClosure({
+        changedFiles: [
+          `specs/metrics/${slug}.lion.json`,
+          `specs/metrics/${slug}-collectors.lion.json`,
+          `packages/metrics/src/${slug}.ts`,
+          `packages/metrics/src/${slug}-collectors.ts`,
+        ],
+        commitSha: "576f4a20893e",
+        parentTaskId: `fix-ceiling-metrics-${slug}-ts`,
+        requiresManualQa: false,
+      });
+      expect(policyCeilingCands).toEqual([]);
+
+      // Even if a fix-ceiling-* split touches a runtime package file, wire_up is suppressed while cleanup & qa_capture remain active
+      const runtimeCeilingCands = inspectLandedDiffForClosure({
+        changedFiles: [`packages/cli/src/${slug}.ts`],
+        commitSha: "576f4a20893e",
+        diffText: `+// TODO: follow up ${slug}\n`,
+        parentTaskId: `fix-ceiling-cli-${slug}-ts`,
+        requiresManualQa: true,
+      });
+      expect(runtimeCeilingCands.map((c) => c.originKind).sort()).toEqual([
+        "cleanup",
+        "qa_capture",
+      ]);
+
+      // Genuine runtime feature tasks still emit wire_up when neither Mission Control nor AGENTS.md is touched
+      const featureCands = inspectLandedDiffForClosure({
+        changedFiles: [`specs/${slug}.lion.json`],
+        commitSha: "deadbeef1234",
+        parentTaskId: `res-${slug}`,
+        requiresManualQa: false,
+      });
+      expect(featureCands.map((c) => c.originKind)).toEqual(["wire_up"]);
+    },
+    { arbitrary: { runs: 40 } }
+  );
 });

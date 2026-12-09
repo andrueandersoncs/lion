@@ -12,6 +12,7 @@ import type { LogicDatabase } from "@lionlang/core/logic/database";
 import { stdlib } from "@lionlang/core/modules";
 import { makeUiBindings, renderUiToHtml, type UiNode } from "@lionlang/ui/ssr";
 import { Effect } from "effect";
+import { parseChangelog } from "./changelog.ts";
 import { type Built, type Finding, findingsOf } from "./model.ts";
 import { FOLDER, REPOSITORY } from "./record.ts";
 import { RESEARCH } from "./research.ts";
@@ -92,7 +93,7 @@ export const checkModel = (built: Built, repository: string = REPOSITORY, writte
   const name = __p0[0];
   return name;
 })) : [];
-  const failed = [...(built.problems.map(((problem) => `✗ ${problem}`))), ...(section("✗", checks.fail)), ...(section("✗", Object.fromEntries([[`New findings: list each in ${RESEARCH}/known.json with a note, or settle it`, witnessed(found.fresh)], ["Listed findings the model no longer finds: remove them from known.json or accepted.json", witnessed(found.stale)]]))), ...(outOfDate.map(((name) => `✗ ${name} is not what the model writes. Run: bun run history write`)))];
+  const failed = [...(built.problems.map(((problem) => `✗ ${problem}`))), ...(section("✗", checks.fail)), ...(section("✗", Object.fromEntries([[`New findings: list each in ${RESEARCH}/known.json with a note, or settle it`, witnessed(found.fresh)], ["Listed findings the model no longer finds: remove them from known.json or accepted.json", witnessed(found.stale)]]))), ...(outOfDate.map(((name) => `✗ ${name} is not what the model writes. Run: bun run history write`))), ...(((parseChangelog((pages["CHANGELOG.md"] ?? ""))).filter(((rel) => (rel.heading.trim()).length === 0))).map((() => "✗ CHANGELOG.md contains an empty release heading.")))];
   const ok = failed.length === 0;
   const lines = [...(failed), ...(section("•", checks.note)), ...((built.unsaid.length > 0 ? [`• ${built.unsaid.length} claims quote words the docs no longer hold, so the model leaves them out until someone reads the new words: ${(built.unsaid.slice(0, 8)).join(", ")}${built.unsaid.length > 8 ? ", ..." : ""}`] : [])), `• ${found.known.length} known findings wait for a decision, ${found.accepted.length} are accepted, ${found.unread.length} commits are not read yet`, (ok ? `✓ The model holds: ${((Object.entries(checks.holds)).map(((__p0) => {
   const what = __p0[0];
