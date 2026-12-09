@@ -56,6 +56,8 @@
     "./logic/aggregates": "./dist/logic/aggregates.mjs",
     "./logic/algorithms": "./dist/logic/algorithms.mjs",
     "./logic/asof-join": "./dist/logic/asof-join.mjs",
+    "./logic/bisim": "./dist/logic/bisim.mjs",
+    "./logic/bisim-kernel": "./dist/logic/bisim-kernel.mjs",
     "./logic/bmc": "./dist/logic/bmc.mjs",
     "./logic/calc": "./dist/logic/calc.mjs",
     "./logic/calc-kernel": "./dist/logic/calc-kernel.mjs",

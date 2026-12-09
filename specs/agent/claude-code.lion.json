@@ -102,11 +102,22 @@
               ]
             ],
             [
-              "=",
-              "norm",
+              "or",
               [
-                "quote",
-                "subq"
+                "=",
+                "norm",
+                [
+                  "quote",
+                  "subq"
+                ]
+              ],
+              [
+                "=",
+                "norm",
+                [
+                  "quote",
+                  "lmstudio"
+                ]
               ]
             ]
           ],
@@ -152,6 +163,23 @@
               [
                 "quote",
                 "claude"
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "isLmStudioModelId",
+            "modelId"
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "quote",
+                "lmstudio"
               ]
             ]
           ]
@@ -2128,13 +2156,19 @@
       "names": [
         "join"
       ]
+    },
+    {
+      "from": "./lmstudio.ts",
+      "names": [
+        "isLmStudioModelId"
+      ]
     }
   ],
   "interfaces": {
     "ClaudeCodeModelSelection": "{\n  readonly cliModel: string;\n  readonly effort: string | undefined;\n}"
   },
   "types": {
-    "AgentModelProviderChoice": "\"agy\" | \"claude\" | \"fireworks\" | \"subq\""
+    "AgentModelProviderChoice": "\"agy\" | \"claude\" | \"fireworks\" | \"lmstudio\" | \"subq\""
   },
   "constants": [
     {

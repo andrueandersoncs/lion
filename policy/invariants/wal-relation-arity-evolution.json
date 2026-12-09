@@ -691,7 +691,49 @@
       "locked_policy_relation_arity",
       ["quote", "worker_worktree_and_parser_safety_problem"],
       2
-    ]
+    ],
+    ["locked_policy_relation_arity", ["quote", "board/hicks_dominated"], 3],
+    ["locked_policy_relation_arity", ["quote", "board/hicks_optimal"], 4],
+    ["locked_policy_relation_arity", ["quote", "board/nash_equilibrium"], 4],
+    ["locked_policy_relation_arity", ["quote", "board/nash_hicks_aligned"], 4],
+    [
+      "locked_policy_relation_arity",
+      ["quote", "board/nash_hicks_misaligned"],
+      4
+    ],
+    ["locked_policy_relation_arity", ["quote", "board/selection_game"], 5],
+    [
+      "locked_policy_relation_arity",
+      ["quote", "board/selection_game_has_nash"],
+      1
+    ],
+    [
+      "locked_policy_relation_arity",
+      ["quote", "board/selection_game_oscillation"],
+      1
+    ],
+    [
+      "locked_policy_relation_arity",
+      ["quote", "board/selection_p1_can_improve"],
+      3
+    ],
+    [
+      "locked_policy_relation_arity",
+      ["quote", "board/selection_p2_can_improve"],
+      3
+    ],
+    ["locked_policy_relation_arity", ["quote", "board/selection_payoff"], 5],
+    [
+      "locked_policy_relation_arity",
+      ["quote", "state_machine_bug_model_audit"],
+      4
+    ],
+    ["locked_policy_relation_arity", ["quote", "tcb_entry_loc_exceeded"], 3],
+    ["locked_policy_relation_arity", ["quote", "tcb_manifest_present"], 1],
+    ["locked_policy_relation_arity", ["quote", "tcb_missing_justification"], 1],
+    ["locked_policy_relation_arity", ["quote", "tcb_stale_manifest_entry"], 1],
+    ["locked_policy_relation_arity", ["quote", "tcb_surface_budget"], 4],
+    ["locked_policy_relation_arity", ["quote", "tcb_unlisted_core_file"], 2]
   ],
   [
     "rule",

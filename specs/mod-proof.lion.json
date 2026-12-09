@@ -28,6 +28,12 @@
       ]
     },
     {
+      "from": "@/logic/bisim",
+      "names": [
+        "proveBisimulation"
+      ]
+    },
+    {
       "from": "@/logic/bmc",
       "names": [
         "proveBoundedModelCheck",
@@ -483,6 +489,18 @@
             [
               "specOf",
               "a liveness"
+            ]
+          ]
+        ],
+        [
+          "kv",
+          "bisim",
+          [
+            "withDb",
+            "proveBisimulation",
+            [
+              "specOf",
+              "a bisimulation"
             ]
           ]
         ],

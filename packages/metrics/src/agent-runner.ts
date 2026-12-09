@@ -13,7 +13,7 @@ import { appendFileSync, existsSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import type { AtifTrajectoryExport } from "@lionlang/agent/governance";
 import { formatHeadlessAgentJsonOutput, runHeadlessAgent } from "@lionlang/agent/headless";
-import type { AgentModelProvider } from "@lionlang/agent/models";
+import { type AgentModelProvider, isLmStudioModelId, LMSTUDIO_DEFAULT_MODEL_ID, resolveLmStudioParallelism } from "@lionlang/agent/models";
 import type { AgentPhaseLatency, ModelAdapter } from "@lionlang/agent/runtime";
 import type { TraceCommandRecord, TraceEventRecord } from "./failure-analysis.ts";
 import { classifyCommandFailureMode } from "./worker-procedure-kernel.ts";
@@ -114,7 +114,7 @@ export const DEFAULT_AGY_APP_PATH: string = "/Applications/Gemini.app/Contents/H
 
 export const DEFAULT_AGENT_MODEL: string = "gemini-4-neon-medium";
 
-export const DEFAULT_WORKER_MODEL: string = "gemini-4-neon-high";
+export const DEFAULT_WORKER_MODEL: string = LMSTUDIO_DEFAULT_MODEL_ID;
 
 export const DEFAULT_PRINT_TIMEOUT: string = "180s";
 
@@ -623,4 +623,9 @@ export const runAgentPromptAsync = async (req: AgentRunRequest): Promise<AgentRu
   return finish((code ?? 1), undefined);
 }));
 }));
+};
+
+/** Caps a requested worker slot count at what the model's provider can serve at once: local LM Studio models get at most resolveLmStudioParallelism(LMSTUDIO_PARALLEL) slots so queued requests never outlive their turn; hosted models keep the requested count. */
+export const capWorkerConcurrencyForModel = (model: string, requested: number, parallelEnv: string | undefined): number => {
+  return isLmStudioModelId(model) ? Math.min(requested, resolveLmStudioParallelism(parallelEnv)) : requested;
 };

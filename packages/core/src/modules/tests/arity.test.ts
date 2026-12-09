@@ -142,6 +142,7 @@ const TAKES: Record<string, readonly [least: number, most: number]> = {
   "object/new": [1, ANY],
   "object/remove": [2, 2],
   "proof/assumptions": [1, 1],
+  "proof/bisim": [1, 1],
   "proof/bmc": [1, 1],
   "proof/bounds": [2, 2],
   "proof/calc": [1, 1],

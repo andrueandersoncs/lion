@@ -300,6 +300,13 @@
       "names": [
         "resolveSharedProjectDbPath"
       ]
+    },
+    {
+      "from": "./agent-runner.ts",
+      "names": [
+        "capWorkerConcurrencyForModel",
+        "DEFAULT_WORKER_MODEL"
+      ]
     }
   ],
   "interfaces": {
@@ -5945,18 +5952,78 @@
                 "define",
                 "targetConc",
                 [
-                  "clampAutoWorkerCount",
+                  "capWorkerConcurrencyForModel",
                   [
-                    "if",
+                    "??",
                     [
-                      "and",
+                      ".",
+                      [
+                        ".",
+                        "uiState",
+                        "drafts"
+                      ],
+                      "workerModel"
+                    ],
+                    "DEFAULT_WORKER_MODEL"
+                  ],
+                  [
+                    "clampAutoWorkerCount",
+                    [
+                      "if",
+                      [
+                        "and",
+                        [
+                          ".call",
+                          [
+                            "global",
+                            "Number"
+                          ],
+                          "isFinite",
+                          [
+                            "ts/call",
+                            [
+                              "global",
+                              "Number"
+                            ],
+                            [
+                              ".",
+                              [
+                                ".",
+                                "uiState",
+                                "drafts"
+                              ],
+                              "workerConcurrency"
+                            ]
+                          ]
+                        ],
+                        [
+                          "number/greaterThan",
+                          [
+                            "ts/call",
+                            [
+                              "global",
+                              "Number"
+                            ],
+                            [
+                              ".",
+                              [
+                                ".",
+                                "uiState",
+                                "drafts"
+                              ],
+                              "workerConcurrency"
+                            ]
+                          ],
+                          0
+                        ]
+                      ],
                       [
                         ".call",
                         [
                           "global",
-                          "Number"
+                          "Math"
                         ],
-                        "isFinite",
+                        "floor",
                         [
                           "ts/call",
                           [
@@ -5974,52 +6041,20 @@
                           ]
                         ]
                       ],
-                      [
-                        "number/greaterThan",
-                        [
-                          "ts/call",
-                          [
-                            "global",
-                            "Number"
-                          ],
-                          [
-                            ".",
-                            [
-                              ".",
-                              "uiState",
-                              "drafts"
-                            ],
-                            "workerConcurrency"
-                          ]
-                        ],
-                        0
-                      ]
-                    ],
+                      "MAX_AUTO_WORKER_CONCURRENCY"
+                    ]
+                  ],
+                  [
+                    ".",
                     [
-                      ".call",
+                      ".",
                       [
                         "global",
-                        "Math"
+                        "process"
                       ],
-                      "floor",
-                      [
-                        "ts/call",
-                        [
-                          "global",
-                          "Number"
-                        ],
-                        [
-                          ".",
-                          [
-                            ".",
-                            "uiState",
-                            "drafts"
-                          ],
-                          "workerConcurrency"
-                        ]
-                      ]
+                      "env"
                     ],
-                    "MAX_AUTO_WORKER_CONCURRENCY"
+                    "LMSTUDIO_PARALLEL"
                   ]
                 ]
               ],

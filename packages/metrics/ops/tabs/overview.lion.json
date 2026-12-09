@@ -6444,15 +6444,15 @@
                           [
                             "ui/badge",
                             {
-                              "text": [
-                                "quote",
-                                "Autonomous"
-                              ],
                               "tone": [
                                 "quote",
                                 "muted"
                               ]
-                            }
+                            },
+                            [
+                              "quote",
+                              "Autonomous"
+                            ]
                           ]
                         ],
                         [
@@ -6508,14 +6508,6 @@
                       "state": [
                         "ui/badge",
                         {
-                          "text": [
-                            "object/get",
-                            "lp",
-                            [
-                              "quote",
-                              "verdictLabel"
-                            ]
-                          ],
                           "tone": [
                             "object/get",
                             "lp",
@@ -6524,7 +6516,15 @@
                               "tone"
                             ]
                           ]
-                        }
+                        },
+                        [
+                          "object/get",
+                          "lp",
+                          [
+                            "quote",
+                            "verdictLabel"
+                          ]
+                        ]
                       ]
                     }
                   ]

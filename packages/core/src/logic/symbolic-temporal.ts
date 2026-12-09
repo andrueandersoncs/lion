@@ -82,7 +82,7 @@ const nonNegFormula = (vals: readonly unknown[], ops: PdrOps): unknown =>
 const livenessFail = (phase: "decrease" | "enabled" | "non-increase" | "non-neg", counterexample: unknown): SymbolicLivenessResult =>
   ({ counterexample, "holds": false, "kind": "symbolic-liveness", phase, "proved": false });
 
-const evalOptionalStateFormula = (fn: unknown | undefined, state: unknown, label: string): Effect.Effect<unknown, EvaluationError, LionEnvironmentService> =>
+export const evalOptionalStateFormula = (fn: unknown | undefined, state: unknown, label: string): Effect.Effect<unknown, EvaluationError, LionEnvironmentService> =>
   fn === undefined ? Effect.succeed(true) : evalSymbolicFormula(fn, [state], label);
 
 /** Verifies symbolic unbounded `P ~> Q` liveness using a well-founded numeric or lexicographic ranking function `variant(s)`. */

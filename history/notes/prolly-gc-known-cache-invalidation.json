@@ -1,13 +1,31 @@
 {
-  "title": "Invalidate Prolly block existence cache on ObjectStore GC",
-  "date": "2026-12-09",
-  "category": "fix",
-  "commits": [
-    "192892b97"
-  ],
-  "summary": "Clear ObjectStoreBlockStore.known after ObjectStoreJournalStore.gc() deletes unreferenced Prolly blocks, remove the redundant known short-circuit in ObjectStoreBlockStore.put(), and delegate CachedBlockStore.has() directly to backing so resurrected content-addressed blocks are always persisted across cold reopens.",
   "claims": [
-    "ObjectStoreJournalStore.gc() calls this.blockStore.clearKnown() whenever non-dry-run block GC deletes one or more unreferenced blocks, preventing stale existence-cache hits from skipping persistence of resurrected content-addressed Prolly blocks.",
-    "CachedBlockStore.has() delegates directly to this.backing.has() rather than short-circuiting on its RAM read cache, and ObjectStoreBlockStore.put() persists unconditionally to objectStore."
-  ]
+    {
+      "quote": "Clear ObjectStoreBlockStore.known after ObjectStoreJournalStore.gc() deletes unreferenced Prolly blocks and delegate CachedBlockStore.has() directly to backing",
+      "says": {
+        "area": "logic",
+        "because": "Stale known-hash hits skipped persisting resurrected content-addressed Prolly blocks after GC sweeps, crashing cold reopen on hot-reload.",
+        "chose": "invalidate-known-on-gc-and-delegate-cached-has",
+        "decision": "prolly-gc-known-cache-invalidation",
+        "over": [
+          "keep-unbounded-known-cache-across-gc"
+        ]
+      }
+    },
+    {
+      "commits": [
+        "192892b97"
+      ],
+      "quote": "Clear ObjectStoreBlockStore.known after ObjectStoreJournalStore.gc() deletes unreferenced Prolly blocks and delegate CachedBlockStore.has() directly to backing",
+      "says": {
+        "area": "logic",
+        "behavior": "prolly-gc-cache-invalidation",
+        "is": "supported"
+      }
+    }
+  ],
+  "consequences": "Resurrected content-addressed Prolly blocks are always persisted to the backing ObjectStore after GC sweeps, preventing missing-block crashes on cold reopen and hot-reload.",
+  "context": "Live Mission Control hot-reload failed cold reopen with missing Prolly block hash after ObjectStoreJournalStore.gc() swept unreferenced blocks from SQLite without clearing ObjectStoreBlockStore.known and CachedBlockStore.has() trusted its RAM read cache.",
+  "decision": "Clear ObjectStoreBlockStore.known after ObjectStoreJournalStore.gc() deletes unreferenced Prolly blocks and delegate CachedBlockStore.has() directly to backing.",
+  "title": "Invalidate Prolly block existence cache on ObjectStore GC"
 }

@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 733 questions have been decided, 464 records explain them, and of what the records assert, 2336 hold when Lion is run, 6 are broken, 916 are stated but not checked by running Lion, and 65 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 738 questions have been decided, 469 records explain them, and of what the records assert, 2339 hold when Lion is run, 6 are broken, 927 are stated but not checked by running Lion, and 65 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -739,6 +739,11 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-08 | [`ops-live-qa-resilience-architecture`](#ops-live-qa-resilience-architecture) | `ops-live-qa-structural-resilience` | [Mission Control live QA structural resilience for queue burn-down, single-merger throughput, and self-healing research](#ops-live-qa-resilience) |
 | 2026-12-08 | [`pure-datalog-rpc-and-detached-hot-reload`](#pure-datalog-rpc-and-detached-hot-reload) | `single-writer-lion-datalog-rpc-and-detached-hot-reload` | [Single-writer Lion Datalog RPC (zero shadow SQLite tables) and zero-starvation detached hot-reload](#pure-datalog-rpc-and-detached-hot-reload) |
 | 2026-12-09 | [`claude-code-in-mission-control`](#claude-code-in-mission-control) | `claude-code-model-backend-via-shared-cli-transport` | [Claude Code as a Lion Agent model backend in Mission Control](#claude-code-mission-control) |
+| 2026-12-09 | [`merge-queue-policy-gate`](#merge-queue-policy-gate) | `policy-gated-merge-validation` | [Gate merge-queue landings on repo policy](#merge-queue-policy-gate) |
+| 2026-12-09 | [`prolly-gc-known-cache-invalidation`](#prolly-gc-known-cache-invalidation) | `invalidate-known-on-gc-and-delegate-cached-has` | [Invalidate Prolly block existence cache on ObjectStore GC](#prolly-gc-known-cache-invalidation) |
+| 2026-12-09 | [`ops-visual-entropy-and-optimization-loops`](#ops-visual-entropy-and-optimization-loops) | `closed-loop-optimization-ledger-with-zero-kpi-cards` | [Mission Control visual/UX entropy minimization and Closed-Loop Autonomous Optimization Ledger](#ops-visual-entropy-and-optimization-loops) |
+| 2026-12-09 | [`agent-lmstudio-provider`](#agent-lmstudio-provider) | `first-class-lmstudio-adapter-with-qwen-xml-and-native-tools` | [First-class LM Studio local inference provider (--provider lmstudio) for Lion Agent](#agent-lmstudio-provider) |
+| 2026-12-09 | [`worker-default-lmstudio-qwen4`](#worker-default-lmstudio-qwen4) | `lmstudio-qwen4-default-from-one-constant` | [Workers default to local LM Studio Qwen4](#worker-default-lmstudio-qwen4) |
 
 <a id="program-representation"></a>
 
@@ -9369,9 +9374,9 @@ Recorded 2026-12-02 in `history/notes/turbo-build-test-exclusions-and-duplicate-
 
 - Stated, not checked by running Lion: decided `turbo-build-test-exclusions-and-duplicate-key-policy`: `turbo-build-test-exclusions-and-policy-gates`. "Exclude test files (`"$TURBO_DEFAULT$"`, `"!src/**/*.test.ts"`, `"!src/**/*.test.tsx"`, `"!src/**/tests/**"`) from `inputs` on both `tasks.build` and `tasks["@lionlang/site-runtime#build"]` in `turbo.json`, and remove the duplicate `"docs"` key. Export `findDuplicateJsonKeys` in `packages/metrics/src/policy.ts`, emit `turbo_duplicate_key` and `turbo_build_task` facts into `policy/repo-invariants.json` with `turbo-duplicate-key` and `turbo-build-hashes-tests` violation rules, add property-based tests in `packages/metrics/src/tests/policy.test.ts`, and promote both lessons in `policy/friction.json`."
 - Holds when Lion is run: rule `turbo-build-excludes-tests-and-no-duplicate-keys` holds. "Exclude test files (`"$TURBO_DEFAULT$"`, `"!src/**/*.test.ts"`, `"!src/**/*.test.tsx"`, `"!src/**/tests/**"`) from `inputs` on both `tasks.build` and `tasks["@lionlang/site-runtime#build"]` in `turbo.json`, and remove the duplicate `"docs"` key."
-- Holds when Lion is run: rule `policy-enforces-turbo-build-and-duplicate-keys` holds. "Export `findDuplicateJsonKeys` in `packages/metrics/src/policy.ts`, emit `turbo_duplicate_key` and `turbo_build_task` facts into `policy/repo-invariants.json` with `turbo-duplicate-key` and `turbo-build-hashes-tests` violation rules, add property-based tests in `packages/metrics/src/tests/policy.test.ts`, and promote both lessons in `policy/friction.json`."
+- Broken: Lion does otherwise: rule `policy-enforces-turbo-build-and-duplicate-keys` holds. "Export `findDuplicateJsonKeys` in `packages/metrics/src/policy.ts`, emit `turbo_duplicate_key` and `turbo_build_task` facts into `policy/repo-invariants.json` with `turbo-duplicate-key` and `turbo-build-hashes-tests` violation rules, add property-based tests in `packages/metrics/src/tests/policy.test.ts`, and promote both lessons in `policy/friction.json`."
 - Holds when Lion is run: `turbo-build-excludes-tests-and-unique-keys` is `clean`. "Exclude test files (`"$TURBO_DEFAULT$"`, `"!src/**/*.test.ts"`, `"!src/**/*.test.tsx"`, `"!src/**/tests/**"`) from `inputs` on both `tasks.build` and `tasks["@lionlang/site-runtime#build"]` in `turbo.json`, and remove the duplicate `"docs"` key."
-- Holds when Lion is run: `policy-enforces-turbo-build-and-duplicate-keys` is `enforced`. "Export `findDuplicateJsonKeys` in `packages/metrics/src/policy.ts`, emit `turbo_duplicate_key` and `turbo_build_task` facts into `policy/repo-invariants.json` with `turbo-duplicate-key` and `turbo-build-hashes-tests` violation rules, add property-based tests in `packages/metrics/src/tests/policy.test.ts`, and promote both lessons in `policy/friction.json`."
+- Broken: Lion does otherwise: `policy-enforces-turbo-build-and-duplicate-keys` is `enforced`. "Export `findDuplicateJsonKeys` in `packages/metrics/src/policy.ts`, emit `turbo_duplicate_key` and `turbo_build_task` facts into `policy/repo-invariants.json` with `turbo-duplicate-key` and `turbo-build-hashes-tests` violation rules, add property-based tests in `packages/metrics/src/tests/policy.test.ts`, and promote both lessons in `policy/friction.json`."
 
 <a id="extract-batch-orchestration-split"></a>
 
@@ -12164,8 +12169,8 @@ Recorded 2026-12-04 in `history/notes/autofit-stage1-adoptions.json`.
 - Holds when Lion is run: `metrics-eval-key-invariance-and-based-on` is `supported`. "@lionlang/metrics provides content-addressed evalKey comparability hashing, preflight checkEvaluatorSanity with whole-vs-halves row-independence checks, and basedOn parent-lineage diffs"
 - Holds when Lion is run: rule `scenario-qa-and-llm-double-rule` holds. "@lionlang/metrics provides stable-ID scenario-spec QA diff reporting (scenario-qa.ts) paired with a deterministic streaming fake-LLM ModelAdapter double in @lionlang/agent CI tests"
 - Holds when Lion is run: `scenario-qa-and-deterministic-llm-double` is `supported`. "@lionlang/metrics provides stable-ID scenario-spec QA diff reporting (scenario-qa.ts) paired with a deterministic streaming fake-LLM ModelAdapter double in @lionlang/agent CI tests"
-- Broken: Lion does otherwise: rule `mcp-strict-args-compact-wire-rule` holds. "packages/cli/src/mcp.ts enforces additionalProperties: false and unknown-argument rejection on all 12 MCP tools, serializes compact JSON, and attaches data_not_instructions framing to stored-text responses"
-- Broken: Lion does otherwise: `mcp-strict-args-compact-wire-framing` is `supported`. "packages/cli/src/mcp.ts enforces additionalProperties: false and unknown-argument rejection on all 12 MCP tools, serializes compact JSON, and attaches data_not_instructions framing to stored-text responses"
+- Holds when Lion is run: rule `mcp-strict-args-compact-wire-rule` holds. "packages/cli/src/mcp.ts enforces additionalProperties: false and unknown-argument rejection on all 12 MCP tools, serializes compact JSON, and attaches data_not_instructions framing to stored-text responses"
+- Holds when Lion is run: `mcp-strict-args-compact-wire-framing` is `supported`. "packages/cli/src/mcp.ts enforces additionalProperties: false and unknown-argument rejection on all 12 MCP tools, serializes compact JSON, and attaches data_not_instructions framing to stored-text responses"
 - Holds when Lion is run: rule `agent-declarative-hitl-rule` holds. "@lionlang/agent supports declarative HITL pause/approval/edit/skip gates with held-turn accounting, per-session cryptographic steeringNonce verification, and event-driven waitForAgentEvent"
 - Holds when Lion is run: `agent-declarative-hitl-and-signed-steering` is `supported`. "@lionlang/agent supports declarative HITL pause/approval/edit/skip gates with held-turn accounting, per-session cryptographic steeringNonce verification, and event-driven waitForAgentEvent"
 - Holds when Lion is run: rule `agent-redacted-diagnostic-bundle-rule` holds. "@lionlang/agent exports local-only secret-redacted diagnostic bundles via exportDiagnosticBundle scrubbing env secrets (raw and JSON-escaped), credential shapes, steering nonces, and home paths"
@@ -14236,8 +14241,8 @@ Recorded 2026-12-05 in `history/notes/worker-queue-and-ops-qa-hardening.json`.
 **What it asserts, checked.**
 
 - Stated, not checked by running Lion: decided `worker-queue-and-ops-qa-hardening-design`: `hardened-worker-quality-gate-generated-merge-regen-and-ops-ux`. "Harden the Lion worker queue, speculative merge queue, Mission Control web app, and @lionlang/ui graph/table layout so autonomous workers match or beat manual implementation quality."
-- Holds when Lion is run: rule `worker-queue-and-ops-qa-hardening-invariant` holds. "Harden the Lion worker queue, speculative merge queue, Mission Control web app, and @lionlang/ui graph/table layout so autonomous workers match or beat manual implementation quality."
-- Holds when Lion is run: `worker-queue-and-ops-qa-hardening-ready` is `supported`. "Harden the Lion worker queue, speculative merge queue, Mission Control web app, and @lionlang/ui graph/table layout so autonomous workers match or beat manual implementation quality."
+- Broken: Lion does otherwise: rule `worker-queue-and-ops-qa-hardening-invariant` holds. "Harden the Lion worker queue, speculative merge queue, Mission Control web app, and @lionlang/ui graph/table layout so autonomous workers match or beat manual implementation quality."
+- Broken: Lion does otherwise: `worker-queue-and-ops-qa-hardening-ready` is `supported`. "Harden the Lion worker queue, speculative merge queue, Mission Control web app, and @lionlang/ui graph/table layout so autonomous workers match or beat manual implementation quality."
 
 <a id="autonomous-worker-queue-resilience-design"></a>
 
@@ -16332,11 +16337,11 @@ Recorded 2026-12-06 in `history/notes/auto-integrate-research-branches.json`.
 **What it asserts, checked.**
 
 - Stated, not checked by running Lion: decided `auto-integrate-research-branches-design`: `automatic-research-branch-integration-and-cleanup`. "12/12-verified research/auto/* runs automatically merge onto main, prune their temporary branch upon verified ancestry, never falsely drop follow-up slug runs, and reflect merged status across reports, inbox, and Mission Control"
-- Broken: Lion does otherwise: rule `auto-integrate-research-branches-invariant` holds. "12/12-verified research/auto/* runs automatically merge onto main, prune their temporary branch upon verified ancestry, never falsely drop follow-up slug runs, and reflect merged status across reports, inbox, and Mission Control"
+- Holds when Lion is run: rule `auto-integrate-research-branches-invariant` holds. "12/12-verified research/auto/* runs automatically merge onto main, prune their temporary branch upon verified ancestry, never falsely drop follow-up slug runs, and reflect merged status across reports, inbox, and Mission Control"
 - Holds when Lion is run: `research-runner-kernel-auto-land-cleanup` is `supported`. "research-runner-kernel"
 - Holds when Lion is run: `merge-queue-research-coverage-and-prune` is `supported`. "merge-queue-recovery"
 - Holds when Lion is run: `research-execute-auto-land-and-cleanup` is `supported`. "research-execute, research-runner"
-- Broken: Lion does otherwise: `ops-auto-integrate-and-ui-lifecycle` is `supported`. "ops-snapshot, ops-server, and Mission Control UI"
+- Holds when Lion is run: `ops-auto-integrate-and-ui-lifecycle` is `supported`. "ops-snapshot, ops-server, and Mission Control UI"
 - Holds when Lion is run: `ops-auto-integrate-formal-and-tla-proofs` is `supported`. "Lion formal proofs, TLA+ models, and property-based tests"
 
 <a id="fifo-generic-work-queue-design"></a>
@@ -17116,8 +17121,8 @@ Recorded 2026-12-06 in `history/notes/agent-trace-memory-stage9.json`.
 - Holds when Lion is run: `ops-live-latency-guardrail-decay-ui-and-tla-proofs` is `supported`. "Mission Control wires demote-guardrail across ops-kernel.ts, ops-server.ts, ops-snapshot.ts, and packages/metrics/ops/app.lion.json to surface Agent Latency & Cache Efficiency and Active Guardrail Utility & Auto-Decay with formal proofs and TLA+ checks in formal-spec.lion.json and tla-model.lion.json."
 - Holds when Lion is run: rule `metrics-stage9-mutation-anchors-rule` holds. "specs/metrics/mutations.lion.json adds Stage-9 mutation anchors covering isReadOnlyShellCommand, shouldAutoFlagDemotion, shouldDistillContrastiveBounce, and demote-guardrail action allowlisting."
 - Holds when Lion is run: `metrics-stage9-mutation-anchors` is `supported`. "specs/metrics/mutations.lion.json adds Stage-9 mutation anchors covering isReadOnlyShellCommand, shouldAutoFlagDemotion, shouldDistillContrastiveBounce, and demote-guardrail action allowlisting."
-- Holds when Lion is run: rule `stage9-cleanup-replay-concurrency-and-agent-modularity-rule` holds. "WORKER_CLI_USAGE reports default lion, ops-server.ts trims below 750 LOC via ops-server-helpers.lion.json, packages/metrics/src/tests/replay-concurrency.test.ts verifies concurrent replay.mjs isolation, and acyclic splits trim runtime.ts (<1400 LOC) and trace-memory.ts (<900 LOC)."
-- Holds when Lion is run: `stage9-cleanup-replay-concurrency-and-agent-modularity` is `supported`. "WORKER_CLI_USAGE reports default lion, ops-server.ts trims below 750 LOC via ops-server-helpers.lion.json, packages/metrics/src/tests/replay-concurrency.test.ts verifies concurrent replay.mjs isolation, and acyclic splits trim runtime.ts (<1400 LOC) and trace-memory.ts (<900 LOC)."
+- Broken: Lion does otherwise: rule `stage9-cleanup-replay-concurrency-and-agent-modularity-rule` holds. "WORKER_CLI_USAGE reports default lion, ops-server.ts trims below 750 LOC via ops-server-helpers.lion.json, packages/metrics/src/tests/replay-concurrency.test.ts verifies concurrent replay.mjs isolation, and acyclic splits trim runtime.ts (<1400 LOC) and trace-memory.ts (<900 LOC)."
+- Broken: Lion does otherwise: `stage9-cleanup-replay-concurrency-and-agent-modularity` is `supported`. "WORKER_CLI_USAGE reports default lion, ops-server.ts trims below 750 LOC via ops-server-helpers.lion.json, packages/metrics/src/tests/replay-concurrency.test.ts verifies concurrent replay.mjs isolation, and acyclic splits trim runtime.ts (<1400 LOC) and trace-memory.ts (<900 LOC)."
 - Holds when Lion is run: rule `agent-verified-readonly-shell-batching-and-line-sliced-reads-rule` holds. "specs/agent/tool-batch-kernel.lion.json proves isReadOnlyShellCommand and isReadOnlyParallelAct in Lion, runtime.ts wires read-only shell parallel prefetch, read-file supports startLine/endLine slicing and grep-files supports contextLines/maxBytes bounds, and models.ts advertises line-sliced reads in toolProtocol."
 - Holds when Lion is run: `agent-verified-readonly-shell-batching-and-line-sliced-reads` is `supported`. "specs/agent/tool-batch-kernel.lion.json proves isReadOnlyShellCommand and isReadOnlyParallelAct in Lion, runtime.ts wires read-only shell parallel prefetch, read-file supports startLine/endLine slicing and grep-files supports contextLines/maxBytes bounds, and models.ts advertises line-sliced reads in toolProtocol."
 - Holds when Lion is run: rule `agent-per-phase-latency-telemetry-and-jaz-eval-rule` holds. "packages/agent/src/runtime.ts, packages/agent/src/dogfood-runner.ts, and packages/metrics/src/jaz-eval.ts record and report per-phase modelMs, toolMs, reconcileMs, parallelReadWaves, parallelReadCalls, and cacheHitPct latency telemetry."
@@ -17681,8 +17686,8 @@ Recorded 2026-12-07 in `history/notes/unified-git-worktree-fs-and-agent-runner.j
 **What it asserts, checked.**
 
 - Stated, not checked by running Lion: decided `unified-git-worktree-fs-and-agent-runner-design`: `unified-15-var-git-env-and-atomic-fs`. "Upgrade packages/metrics/src/git-env.ts (keeping it a Stage-0-safe handwritten leaf), packages/cli/src/arch-ops.ts, and packages/agent/src/subagent-worktree.ts to the canonical 15-var GIT_* superset"
-- Broken: Lion does otherwise: rule `unified-git-worktree-fs-and-agent-runner-invariant` holds. "Upgrade packages/metrics/src/git-env.ts (keeping it a Stage-0-safe handwritten leaf), packages/cli/src/arch-ops.ts, and packages/agent/src/subagent-worktree.ts to the canonical 15-var GIT_* superset"
-- Broken: Lion does otherwise: `unified-15-var-git-env-and-atomic-fs` is `supported`. "Upgrade packages/metrics/src/git-env.ts (keeping it a Stage-0-safe handwritten leaf), packages/cli/src/arch-ops.ts, and packages/agent/src/subagent-worktree.ts to the canonical 15-var GIT_* superset"
+- Holds when Lion is run: rule `unified-git-worktree-fs-and-agent-runner-invariant` holds. "Upgrade packages/metrics/src/git-env.ts (keeping it a Stage-0-safe handwritten leaf), packages/cli/src/arch-ops.ts, and packages/agent/src/subagent-worktree.ts to the canonical 15-var GIT_* superset"
+- Holds when Lion is run: `unified-15-var-git-env-and-atomic-fs` is `supported`. "Upgrade packages/metrics/src/git-env.ts (keeping it a Stage-0-safe handwritten leaf), packages/cli/src/arch-ops.ts, and packages/agent/src/subagent-worktree.ts to the canonical 15-var GIT_* superset"
 - Holds when Lion is run: `verified-worktree-lifecycle-and-isolated-commit-runner` is `supported`. "Introduce formally verified worktree-lifecycle-kernel.ts, worktree-lifecycle-tla.lion.json, and worktree-lifecycle.ts (`withTempWorktree`, `ensureWorktreeDepsInstalled`, `removeWorktreeCleanly`, `runIsolatedAgainstCommit`) unifying worktree lifecycles and cross-commit CLI runners"
 - Holds when Lion is run: `jaz-subq-pricing-and-agent-runner-unified` is `supported`. "Eliminate the 10x-20x SubQ pricing drift in jaz-eval-cli.ts by importing SUBQ_SAVANT_PRICING_PER_MILLION from @lionlang/agent/models"
 - Holds when Lion is run: `agent-runtime-interfaces-and-tool-catalog-deduped` is `supported`. "Deduplicate agent runtime-helpers.ts interfaces against context-helpers.ts and single-source tool descriptions between DEFAULT_TOOL_CATALOG and AGENT_TOOL_SCHEMAS"
@@ -19089,3 +19094,138 @@ Recorded 2026-12-09 in `history/notes/claude-code-mission-control.json`.
 - Stated, not checked by running Lion: decided `claude-code-in-mission-control`: `claude-code-model-backend-via-shared-cli-transport`. "Add specs/agent/claude-code.lion.json (model-id parsing, args builders, stream-json normalizer, shared resolveAgentProviderChoice)"
 - Holds when Lion is run: rule `claude-code-backend-invariant` holds. "selecting one makes auto-drain workers and research runs drive the Lion Agent with Claude Code as the reasoning model via the local `claude` CLI subscription login (no API key)"
 - Holds when Lion is run: `claude-code-backend` is `supported`. "Mission Control's Workers Model and Researchers Research Model dropdowns list Claude Opus (High/XHigh/Medium), Claude Sonnet (High/Medium), and Claude Haiku (Low)"
+
+<a id="merge-queue-policy-gate"></a>
+
+## merge-queue-policy-gate
+
+Now: `policy-gated-merge-validation`.
+
+- 2026-12-09 `merge-queue-policy-gate`: `policy-gated-merge-validation` over `fast-targeted-merge-validation-without-policy`: "Gate every merge-queue batch on a Lion-native policy ratchet (bun run policy --new-only, built on diffRepoPolicy)" (`merge-queue-policy-gate.json`)
+
+<a id="merge-queue-policy-gate"></a>
+
+### Gate merge-queue landings on repo policy
+
+Recorded 2026-12-09 in `history/notes/merge-queue-policy-gate.json`.
+
+**Context.** Live Mission Control QA found main at 13 policy violations after the merge queue landed stale qa-capture branches that passed the 3-step fast targeted merge gate (extract, typecheck, lint) but reintroduced a .husky directory and 12 unscaled test timeouts and sleeps; live research runs then failed their policy gate on main. The 3-step gate was a recorded part of the remove-git-hooks asynchronous-verification decision (b3ad782a), and the user approved overturning it.
+
+**Decision.** Gate every merge-queue batch on a Lion-native policy ratchet (bun run policy --new-only, built on diffRepoPolicy) appended as a 4th step of DEFAULT_MERGE_VALIDATE_CMD, keeping Mission Control asynchronous verification sweeps as the full-suite backstop.
+
+**Consequences.** Stale or conflict-resolved branches can no longer land banned artifacts or test-determinism regressions on main; merge batches cost ~7s more (policy) against 70-414s batches; asynchronous Mission Control sweeps remain the backstop for tests, docs, and history.
+
+**Alternatives considered.**
+
+- Keep the 3-step fast targeted merge validation (extract, typecheck, lint) and rely on the 15-minute async verification sweep to auto-enqueue fix-main-policy tasks after regressions land. Stale worker branches merged cleanly but reintroduced a .husky directory and 12 unscaled test timeouts and sleeps, leaving main at 13 policy violations that blocked live research runs (fatedb repair) until a sweep and a remediation worker caught up; detection after landing is strictly worse than rejection before landing for a ~7s check.
+- Run the full 7-check suite (including tests, docs, history) on every merge batch. Reintroduces the slow synchronous choke point that the asynchronous verification decision removed; tests alone take minutes per batch.
+- Gate merge batches on absolute bun run policy success. Policy is whole-repo, so any pre-existing violation on main (from a bypass path or an environment artifact) would fail every batch, including unrelated research and partial fix branches, deadlocking the merge queue; the ratchet rejects only violations a batch introduces.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `merge-queue-policy-gate`: `policy-gated-merge-validation`. "Gate every merge-queue batch on a Lion-native policy ratchet (bun run policy --new-only, built on diffRepoPolicy)"
+- Holds when Lion is run: rule `merge-queue-policy-gate-invariant` holds. "Gate every merge-queue batch on a Lion-native policy ratchet (bun run policy --new-only, built on diffRepoPolicy)"
+- Holds when Lion is run: `merge-queue-policy-gate-ready` is `supported`. "Gate every merge-queue batch on a Lion-native policy ratchet (bun run policy --new-only, built on diffRepoPolicy)"
+- Holds when Lion is run: `merge-queue-policy-gate-ready` is `supported`. "Gate every merge-queue batch on a Lion-native policy ratchet (bun run policy --new-only, built on diffRepoPolicy)"
+
+<a id="prolly-gc-known-cache-invalidation"></a>
+
+## prolly-gc-known-cache-invalidation
+
+Now: `invalidate-known-on-gc-and-delegate-cached-has`.
+
+- 2026-12-09 `prolly-gc-known-cache-invalidation`: `invalidate-known-on-gc-and-delegate-cached-has` over `keep-unbounded-known-cache-across-gc`: "Clear ObjectStoreBlockStore.known after ObjectStoreJournalStore.gc() deletes unreferenced Prolly blocks and delegate CachedBlockStore.has() directly to backing" (`prolly-gc-known-cache-invalidation.json`)
+
+<a id="prolly-gc-known-cache-invalidation"></a>
+
+### Invalidate Prolly block existence cache on ObjectStore GC
+
+Recorded 2026-12-09 in `history/notes/prolly-gc-known-cache-invalidation.json`.
+
+**Context.** Live Mission Control hot-reload failed cold reopen with missing Prolly block hash after ObjectStoreJournalStore.gc() swept unreferenced blocks from SQLite without clearing ObjectStoreBlockStore.known and CachedBlockStore.has() trusted its RAM read cache.
+
+**Decision.** Clear ObjectStoreBlockStore.known after ObjectStoreJournalStore.gc() deletes unreferenced Prolly blocks and delegate CachedBlockStore.has() directly to backing.
+
+**Consequences.** Resurrected content-addressed Prolly blocks are always persisted to the backing ObjectStore after GC sweeps, preventing missing-block crashes on cold reopen and hot-reload.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `prolly-gc-known-cache-invalidation`: `invalidate-known-on-gc-and-delegate-cached-has`. "Clear ObjectStoreBlockStore.known after ObjectStoreJournalStore.gc() deletes unreferenced Prolly blocks and delegate CachedBlockStore.has() directly to backing"
+- Stated, not checked by running Lion: `prolly-gc-cache-invalidation` is `supported`. "Clear ObjectStoreBlockStore.known after ObjectStoreJournalStore.gc() deletes unreferenced Prolly blocks and delegate CachedBlockStore.has() directly to backing"
+
+<a id="ops-visual-entropy-and-optimization-loops"></a>
+
+## ops-visual-entropy-and-optimization-loops
+
+Now: `closed-loop-optimization-ledger-with-zero-kpi-cards`.
+
+- 2026-12-09 `ops-visual-entropy-and-optimization-loops`: `closed-loop-optimization-ledger-with-zero-kpi-cards` over `numeric-kpi-card-wall`: "Replace standalone vanity ui/metric KPI cards across Lion Mission Control with a formally verified Closed-Loop Autonomous Optimization Ledger and collapsed ui/accordion drawers" (`ops-visual-entropy-and-optimization-loops.json`)
+
+<a id="ops-visual-entropy-and-optimization-loops"></a>
+
+### Mission Control visual/UX entropy minimization and Closed-Loop Autonomous Optimization Ledger
+
+Recorded 2026-12-09 in `history/notes/ops-visual-entropy-and-optimization-loops.json`.
+
+**Context.** Mission Control had accreted 27 standalone numeric KPI cards and 40 permanently expanded panels across 6 tabs without showing whether each tracked metric was actively being optimized or how.
+
+**Decision.** Replace standalone vanity ui/metric KPI cards across Lion Mission Control with a formally verified Closed-Loop Autonomous Optimization Ledger and collapsed ui/accordion drawers.
+
+**Consequences.** Mission Control renders 0 vanity ui/metric cards across app.lion.json and all 6 tabs, surfaces every tracked loop's verdict, active HOW mechanism, and last proven move first on Overview, places Formal Specifications & TLA+ Models first on Proofs, and hides closed accordion bodies with display: none.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `ops-visual-entropy-and-optimization-loops`: `closed-loop-optimization-ledger-with-zero-kpi-cards`. "Replace standalone vanity ui/metric KPI cards across Lion Mission Control with a formally verified Closed-Loop Autonomous Optimization Ledger and collapsed ui/accordion drawers"
+- Stated, not checked by running Lion: `ops-closed-loop-optimization-ledger` is `supported`. "Replace standalone vanity ui/metric KPI cards across Lion Mission Control with a formally verified Closed-Loop Autonomous Optimization Ledger and collapsed ui/accordion drawers"
+
+<a id="agent-lmstudio-provider"></a>
+
+## agent-lmstudio-provider
+
+Now: `first-class-lmstudio-adapter-with-qwen-xml-and-native-tools`.
+
+- 2026-12-09 `agent-lmstudio-provider`: `first-class-lmstudio-adapter-with-qwen-xml-and-native-tools` over `generic-openai-sdk-only`: "Add first-class local LM Studio OpenAI-compatible inference support (--provider lmstudio, default qwen/qwen4-35b-a3b) to @lionlang/agent and Mission Control" (`agent-lmstudio-provider.json`)
+
+<a id="agent-lmstudio-provider"></a>
+
+### First-class LM Studio local inference provider (--provider lmstudio) for Lion Agent
+
+Recorded 2026-12-09 in `history/notes/agent-lmstudio-provider.json`.
+
+**Context.** Testing Qwen4-35B-A3B (MLX 4-bit, 32K) in LM Studio showed 24-51 tok/s local execution but required Qwen XML <tool_call> parsing and underscore-to-hyphen tool name normalization.
+
+**Decision.** Add first-class local LM Studio OpenAI-compatible inference support (--provider lmstudio, default qwen/qwen4-35b-a3b) to @lionlang/agent and Mission Control.
+
+**Consequences.** Lion Agent and Mission Control workers can execute local zero-cost inference on LM Studio (qwen/qwen4-35b-a3b, 32K context profile) with Qwen XML and native OpenAI tool_calls parsing and underscore-to-hyphen tool normalization.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `agent-lmstudio-provider`: `first-class-lmstudio-adapter-with-qwen-xml-and-native-tools`. "Add first-class local LM Studio OpenAI-compatible inference support (--provider lmstudio, default qwen/qwen4-35b-a3b) to @lionlang/agent and Mission Control"
+- Stated, not checked by running Lion: `agent-lmstudio-local-provider` is `supported`. "Add first-class local LM Studio OpenAI-compatible inference support (--provider lmstudio, default qwen/qwen4-35b-a3b) to @lionlang/agent and Mission Control"
+- Stated, not checked by running Lion: `history-notes-fit-notesfile-schema` is `supported`. "Lion Agent and Mission Control workers can execute local zero-cost inference on LM Studio"
+
+<a id="worker-default-lmstudio-qwen4"></a>
+
+## worker-default-lmstudio-qwen4
+
+Now: `lmstudio-qwen4-default-from-one-constant`.
+
+- 2026-12-09 `worker-default-lmstudio-qwen4`: `lmstudio-qwen4-default-from-one-constant` over `hosted-gemini-default`, `repeated-literal-defaults`: "Mission Control workers default to local LM Studio Qwen4 (qwen/qwen4-35b-a3b)." (`worker-default-lmstudio-qwen4.json`)
+
+<a id="worker-default-lmstudio-qwen4"></a>
+
+### Workers default to local LM Studio Qwen4
+
+Recorded 2026-12-09 in `history/notes/worker-default-lmstudio-qwen4.json`.
+
+**Context.** LM Studio serves qwen/qwen4-35b-a3b locally; the worker default was a hosted Gemini model repeated as a literal in agent-runner, ops-ui and the Workers tab.
+
+**Decision.** Mission Control workers default to local LM Studio Qwen4 (qwen/qwen4-35b-a3b).
+
+**Consequences.** Worker waves spawned by Mission Control run on the local Qwen4 model unless an operator picks another; the default has one source (LMSTUDIO_DEFAULT_MODEL_ID). Worker waves on LM Studio never run more slots than LM Studio serves at once, and local chat requests have no idle timeout.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `worker-default-lmstudio-qwen4`: `lmstudio-qwen4-default-from-one-constant`. "Mission Control workers default to local LM Studio Qwen4 (qwen/qwen4-35b-a3b)."
+- Stated, not checked by running Lion: `worker-default-model-is-lmstudio-qwen4` is `supported`. "Mission Control workers default to local LM Studio Qwen4 (qwen/qwen4-35b-a3b)."
+- Stated, not checked by running Lion: `lmstudio-workers-capped-to-parallel-slots` is `supported`. "Worker waves on LM Studio never run more slots than LM Studio serves at once, and local chat requests have no idle timeout."

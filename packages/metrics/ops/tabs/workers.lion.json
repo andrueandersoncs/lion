@@ -3152,6 +3152,16 @@
                         {
                           "label": [
                             "quote",
+                            "Qwen4 35B A3B (LM Studio Local)"
+                          ],
+                          "value": [
+                            "quote",
+                            "qwen/qwen4-35b-a3b"
+                          ]
+                        },
+                        {
+                          "label": [
+                            "quote",
                             "Gemini 4 Neon (High)"
                           ],
                           "value": [
@@ -3259,7 +3269,7 @@
                         ],
                         [
                           "quote",
-                          "gemini-4-neon-high"
+                          "qwen/qwen4-35b-a3b"
                         ]
                       ]
                     }

@@ -782,6 +782,7 @@
     ["pure_kernel_file", "packages/core/src/logic/ltl.ts"],
     ["pure_kernel_file", "packages/core/src/logic/ltl-kernel.ts"],
     ["pure_kernel_file", "packages/core/src/logic/trace-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/bisim-kernel.ts"],
     ["pure_kernel_file", "packages/core/src/logic/transport-kernel.ts"],
     ["pure_kernel_file", "packages/core/src/logic/calc.ts"],
     ["pure_kernel_file", "packages/core/src/logic/calc-kernel.ts"],

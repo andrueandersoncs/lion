@@ -3294,6 +3294,10 @@
           "quote",
           "[\"query\", [\"board/task_blocker\", \"?task_id\", \"?msg_id\", \"?author\", \"?body\"]]"
         ],
+        "trace-conformance-smt": [
+          "quote",
+          "[\"proof/smt\", {\"formula\": [\"quote\", [\"and\", [\"number/greaterThanOrEqualTo\", \"events\", 0], [\"=\", \"traceLen\", [\"number/add\", \"events\", 1]], [\"=\", \"steps\", \"events\"], [\"number/greaterThanOrEqualTo\", \"stutter\", 0], [\"number/lessThanOrEqualTo\", \"stutter\", \"steps\"], [\"=\", \"matched\", [\"number/subtract\", \"steps\", \"stutter\"]], [\"or\", [\"number/lessThan\", \"traceLen\", 1], [\"number/lessThan\", \"matched\", 0], [\"number/greaterThan\", \"matched\", \"events\"]]]], \"sorts\": [\"quote\", {\"events\": \"int\", \"matched\": \"int\", \"steps\": \"int\", \"stutter\": \"int\", \"traceLen\": \"int\"}]}]"
+        ],
         "typed-hole-demo": [
           "quote",
           "[\"begin\", [\"define\", \"base\", 40], [\"number/add\", \"base\", [\"func/hole\", \"delta\", \"value/number?\"]]]"
