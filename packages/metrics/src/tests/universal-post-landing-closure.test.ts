@@ -390,6 +390,8 @@ describe("Universal Post-Landing Closure, QA Surface Classification, and Velocit
         "async-verify-",
         "fix-alignment-",
         "consolidate-",
+        "uit-unused-kernel-exports-",
+        "unused-kernel-exports-",
       ]) {
         expect(isMaintenanceParentTaskId(`${prefix}${slug}`)).toBe(true);
         expect(isMaintenanceParentTaskId(`branch-${prefix}${slug}`)).toBe(true);
@@ -399,6 +401,19 @@ describe("Universal Post-Landing Closure, QA Surface Classification, and Velocit
       }
       expect(isMaintenanceParentTaskId(`res-${slug}`)).toBe(false);
       expect(isMaintenanceParentTaskId(`branch-feat-${slug}`)).toBe(false);
+
+      // Regression: unused-kernel-exports retirement waves (like uit-unused-kernel-exports-core-agent-history) emit 0 wire_up tasks
+      const unusedKernelWaveCands = inspectLandedDiffForClosure({
+        changedFiles: [
+          `specs/agent/${slug}.lion.json`,
+          `packages/core/src/logic/${slug}.ts`,
+          "policy/invariants/unused-kernel-exports.json",
+        ],
+        commitSha: "cdf98d610a42",
+        parentTaskId: "uit-unused-kernel-exports-core-agent-history",
+        requiresManualQa: false,
+      });
+      expect(unusedKernelWaveCands).toEqual([]);
 
       // Regression: internal policy ceiling split (like fix-ceiling-metrics-policy-ts) emits 0 wire_up tasks
       const policyCeilingCands = inspectLandedDiffForClosure({

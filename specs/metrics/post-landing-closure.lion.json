@@ -620,10 +620,26 @@
               "quote",
               "consolidate-"
             ]
+          ],
+          [
+            "string/startsWith",
+            "stripped",
+            [
+              "quote",
+              "uit-unused-kernel-exports-"
+            ]
+          ],
+          [
+            "string/startsWith",
+            "stripped",
+            [
+              "quote",
+              "unused-kernel-exports-"
+            ]
           ]
         ]
       ],
-      "doc": "Returns true iff parentTaskId belongs to an internal ceiling-split, consolidation, or automated repair workflow that should not trigger Mission Control / AGENTS.md wire_up churn.",
+      "doc": "Returns true iff parentTaskId belongs to an internal ceiling-split, consolidation, unused-kernel-export retirement, or automated repair workflow that should not trigger Mission Control / AGENTS.md wire_up churn.",
       "export": true,
       "name": "isMaintenanceParentTaskId",
       "params": [
@@ -2861,6 +2877,27 @@
           [
             "quote",
             "consolidate-dead-code"
+          ]
+        ],
+        [
+          "isMaintenanceParentTaskId",
+          [
+            "quote",
+            "uit-unused-kernel-exports-core-agent-history"
+          ]
+        ],
+        [
+          "isMaintenanceParentTaskId",
+          [
+            "quote",
+            "branch-uit-unused-kernel-exports-ui"
+          ]
+        ],
+        [
+          "isMaintenanceParentTaskId",
+          [
+            "quote",
+            "unused-kernel-exports-repl"
           ]
         ],
         [
