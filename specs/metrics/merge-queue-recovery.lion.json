@@ -20,7 +20,6 @@
     {
       "from": "node:path",
       "names": [
-        "dirname",
         "join"
       ]
     },
@@ -6190,54 +6189,6 @@
             ],
             "pushed": false
           }
-        ]
-      ]
-    },
-    {
-      "name": "resolveMergeLockDir",
-      "export": true,
-      "doc": "Resolves the directory holding lion-merge-queue.lock beside the shared SQLite queue store.",
-      "params": [
-        [
-          "repoRoot",
-          "string"
-        ],
-        [
-          "storePath",
-          "string | undefined"
-        ]
-      ],
-      "returns": "string",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        [
-          "if",
-          [
-            "!=",
-            "storePath",
-            [
-              "undefined"
-            ]
-          ],
-          [
-            "return",
-            [
-              "dirname",
-              "storePath"
-            ]
-          ]
-        ],
-        [
-          "return",
-          [
-            "join",
-            "repoRoot",
-            [
-              "quote",
-              ".cache/project-db"
-            ]
-          ]
         ]
       ]
     },

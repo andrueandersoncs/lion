@@ -2,7 +2,7 @@
   "module": "policy-continuous-consolidation",
   "target": "packages/metrics/src/policy/continuous-consolidation.ts",
   "tier": "compiled-module",
-  "description": "Modular Lion policy collector enforcing the shrink-only Capability Manifest floor, zero dead Mission Control UI toggles/ghost columns, single-home UI anti-duplication ratchets, Conductor consolidation wiring, formal/TLA+ proofs, and AGENTS.md Goal #15.",
+  "description": "Modular Lion policy collector enforcing the shrink-only Capability Manifest floor, zero dead Mission Control UI toggles/ghost columns, single-home UI anti-duplication ratchets, Conductor consolidation wiring, formal/TLA+ proofs.",
   "imports": [
     {
       "from": "node:fs",
@@ -60,8 +60,7 @@
         { "file": ["quote", "packages/metrics/src/work-provenance.ts"], "label": ["quote", "power-density-goal"], "needle": ["quote", "power-density-100"] },
         { "file": ["quote", "packages/metrics/ops/tabs/proofs.lion.json"], "label": ["quote", "ops-consolidation-ui"], "needle": ["quote", "ops-consolidation-card"] },
         { "file": ["quote", "packages/metrics/ops/proofs/continuous-consolidation.formal.lion.json"], "label": ["quote", "formal-dte-proof"], "needle": ["quote", "consolidator:define_then_enumerate_frontier"] },
-        { "file": ["quote", "packages/metrics/ops/proofs/continuous-consolidation.tla.lion.json"], "label": ["quote", "tla-refinement-proof"], "needle": ["quote", "tla:consolidation_refines"] },
-        { "file": ["quote", "AGENTS.md"], "label": ["quote", "agents-goal-15"], "needle": ["quote", "Power Density"] }
+        { "file": ["quote", "packages/metrics/ops/proofs/continuous-consolidation.tla.lion.json"], "label": ["quote", "tla-refinement-proof"], "needle": ["quote", "tla:consolidation_refines"] }
       ]
     },
     {

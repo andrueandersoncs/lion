@@ -487,20 +487,6 @@
             "quote",
             "tla:max_parallelism_pool_refines"
           ]
-        },
-        {
-          "file": [
-            "quote",
-            "AGENTS.md"
-          ],
-          "label": [
-            "quote",
-            "agents-zero-click"
-          ],
-          "needle": [
-            "quote",
-            "Zero-Click"
-          ]
         }
       ]
     },

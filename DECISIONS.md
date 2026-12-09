@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 741 questions have been decided, 472 records explain them, and of what the records assert, 2345 hold when Lion is run, 6 are broken, 932 are stated but not checked by running Lion, and 65 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 742 questions have been decided, 473 records explain them, and of what the records assert, 2350 hold when Lion is run, 6 are broken, 933 are stated but not checked by running Lion, and 65 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -747,6 +747,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-09 | [`remove-manual-qa-gate-design`](#remove-manual-qa-gate-design) | `automated-qa-gate-with-optional-operator-flags` | [Remove the blocking manual QA gate; automated QA gates, humans flag](#remove-manual-qa-gate) |
 | 2026-12-09 | [`policy-schema-form-reconcile-design`](#policy-schema-form-reconcile-design) | `manifest-diff-reconcile-on-writer-open` | [Policy rule and invariant edits reach the stored Project DB](#policy-schema-form-reconcile) |
 | 2026-12-09 | [`merge-queue-fair-bounded-drain-design`](#merge-queue-fair-bounded-drain-design) | `attempts-first-ordering-with-bounded-drain` | [Merge queue drains fairly within a time budget](#merge-queue-fair-bounded-drain) |
+| 2026-12-09 | [`high-genius-review-design`](#high-genius-review-design) | `three-goals-with-measured-overhead` | [High genius review: shrink the process, grow the language](#high-genius-review) |
 
 <a id="program-representation"></a>
 
@@ -19327,3 +19328,38 @@ Recorded 2026-12-09 in `history/notes/merge-queue-fair-bounded-drain.json`.
 - Stated, not checked by running Lion: decided `merge-queue-fair-bounded-drain-design`: `attempts-first-ordering-with-bounded-drain`. "ranks merge candidates by fewest prior attempts before commits behind, and drains batches until a ten-minute budget elapses"
 - Holds when Lion is run: rule `merge-queue-fair-bounded-drain-invariant` holds. "ranks merge candidates by fewest prior attempts before commits behind, and drains batches until a ten-minute budget elapses"
 - Holds when Lion is run: `merge-queue-fair-bounded-drain` is `supported`. "ranks merge candidates by fewest prior attempts before commits behind, and drains batches until a ten-minute budget elapses"
+
+<a id="high-genius-review-design"></a>
+
+## high-genius-review-design
+
+Now: `three-goals-with-measured-overhead`.
+
+- 2026-12-09 `high-genius-review-design`: `three-goals-with-measured-overhead` over `seventeen-goals`, `delete-enforcement-with-goals`, `standalone-overhead-invariant`: "AGENTS.md now has three goals — keep Lion a small, correct, in-memory JSON Lisp with logic; prove what matters and test the rest with properties; delete more than you add — and `bun run policy` holds process tooling to a shrink-only ratio of the language and records which invariants ever fire (`bun run policy --budget`)" (`high-genius-review.json`)
+
+<a id="high-genius-review"></a>
+
+### High genius review: shrink the process, grow the language
+
+Recorded 2026-12-09 in `history/notes/high-genius-review.json`.
+
+**Context.** HIGH-GENIUS-REVIEW.md: packages/metrics was bigger than packages/core, AGENTS.md carried 17 goals each enforced by wording checks, 76 invariants had no record of ever catching anything, and nothing measured churn.
+
+**Decision.** AGENTS.md now has three goals — keep Lion a small, correct, in-memory JSON Lisp with logic; prove what matters and test the rest with properties; delete more than you add — and `bun run policy` holds process tooling to a shrink-only ratio of the language and records which invariants ever fire (`bun run policy --budget`).
+
+**Consequences.** Process tooling may only grow when the language grows or other tooling shrinks (ceiling 1566 permille, target 500); this change deleted dead tooling to stay under it. Invariants that never fire are listed by `bun run policy --budget` and become deletion candidates once the ledger has weeks of runs. Probes that checked AGENTS.md for the old goals' wording now check the rule where it lives. Measured on 2026-12-09: 798 non-merge commits in 7 days; the repo went from 1.56M to 4.0M lines; 62.5% of today's lines were written this week, yet 93.9% of lines rewritten this week were this week's, so fresh code is rewritten about 9x as often as older code. Open items, not built here: adversarial proof universes (#5), `why` as the UI, time-travel `assuming` over git history, invariant mining (#6), and one real external user (#3).
+
+**Alternatives considered.**
+
+- Keep the seventeen goals. Each goal added a mandatory artifact to every change; process tooling outgrew the language (85k vs 54k non-test lines) and the repo grew 2.6x in a week.
+- Cut the goals and delete the invariants that enforced goals 4-17. Deleting checks without evidence trades one guess for another; the fire ledger lets each invariant earn its place with data first.
+- A new standalone invariant for the overhead budget. Adds a 77th invariant to fight invariant sprawl; the ratio belongs with the existing tooling-file-size-ceiling ratchet.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `high-genius-review-design`: `three-goals-with-measured-overhead`. "AGENTS.md now has three goals — keep Lion a small, correct, in-memory JSON Lisp with logic; prove what matters and test the rest with properties; delete more than you add — and `bun run policy` holds process tooling to a shrink-only ratio of the language and records which invariants ever fire (`bun run policy --budget`)"
+- Holds when Lion is run: rule `high-genius-review-invariant` holds. "AGENTS.md now has three goals — keep Lion a small, correct, in-memory JSON Lisp with logic; prove what matters and test the rest with properties; delete more than you add — and `bun run policy` holds process tooling to a shrink-only ratio of the language and records which invariants ever fire (`bun run policy --budget`)"
+- Holds when Lion is run: `agents-three-goals` is `supported`. "AGENTS.md now has three goals — keep Lion a small, correct, in-memory JSON Lisp with logic; prove what matters and test the rest with properties; delete more than you add — and `bun run policy` holds process tooling to a shrink-only ratio of the language and records which invariants ever fire (`bun run policy --budget`)"
+- Holds when Lion is run: `high-genius-review-linked` is `supported`. "AGENTS.md now has three goals — keep Lion a small, correct, in-memory JSON Lisp with logic; prove what matters and test the rest with properties; delete more than you add — and `bun run policy` holds process tooling to a shrink-only ratio of the language and records which invariants ever fire (`bun run policy --budget`)"
+- Holds when Lion is run: `tooling-overhead-budget` is `supported`. "AGENTS.md now has three goals — keep Lion a small, correct, in-memory JSON Lisp with logic; prove what matters and test the rest with properties; delete more than you add — and `bun run policy` holds process tooling to a shrink-only ratio of the language and records which invariants ever fire (`bun run policy --budget`)"
+- Holds when Lion is run: `policy-fire-ledger` is `supported`. "AGENTS.md now has three goals — keep Lion a small, correct, in-memory JSON Lisp with logic; prove what matters and test the rest with properties; delete more than you add — and `bun run policy` holds process tooling to a shrink-only ratio of the language and records which invariants ever fire (`bun run policy --budget`)"

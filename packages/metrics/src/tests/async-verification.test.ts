@@ -411,7 +411,7 @@ describe("Mission Control Asynchronous Continuous Verification & Zero Git Hooks"
 
       const card = findById(tree, "ops-async-verify-card");
       expect(card).toBeDefined();
-      // Goal #12 Zero-Click Autonomy: strictly zero manual chore buttons inside ops-async-verify-card!
+      // strictly zero manual chore buttons inside ops-async-verify-card!
       expect(JSON.stringify(card)).not.toContain('"type":"button"');
     } finally {
       rmSync(dir, { force: true, recursive: true });

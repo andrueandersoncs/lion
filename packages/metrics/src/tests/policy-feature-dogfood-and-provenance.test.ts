@@ -1,7 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Schema } from "effect";
 import {
-  auditAgentsDogfoodMandate,
   auditEnqueueProvenanceInSource,
   auditOpsAppPagination,
 } from "../policy/feature-dogfood-and-provenance.ts";
@@ -29,7 +28,7 @@ describe("Policy: feature-dogfood-and-provenance", () => {
     { arbitrary: { runs: 15 } }
   );
 
-  it("enforces universal paginate_table on Mission Control app.lion.json and AGENTS.md dogfood mandate", () => {
+  it("enforces universal paginate_table on Mission Control app.lion.json", () => {
     expect(
       auditOpsAppPagination([
         ["define", "view", ["ui/table", { id: ["quote", "bare"] }]],
@@ -40,19 +39,6 @@ describe("Policy: feature-dogfood-and-provenance", () => {
         ["define", "paginate_table", ["lambda", ["k", "p"], ["ui/table", "p"]]],
         ["define", "view", ["paginate_table", ["quote", "ok"], {}]],
       ])
-    ).toEqual([]);
-    expect(auditAgentsDogfoodMandate("No mandate here").length).toBeGreaterThan(
-      0
-    );
-    expect(
-      auditAgentsDogfoodMandate(
-        "Immediately wire into Mission Control and dogfood with work/task_provenance"
-      ).some((issue) => issue.includes("missing-comprehensiveness-mandate"))
-    ).toBe(true);
-    expect(
-      auditAgentsDogfoodMandate(
-        "Immediately wire into Mission Control and dogfood with work/task_provenance; prove comprehensiveness recursively from intensional definitions over finite-set and combinatorial enumerations with proof/prove"
-      )
     ).toEqual([]);
   });
 });

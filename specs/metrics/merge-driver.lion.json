@@ -1331,33 +1331,6 @@
     },
     {
       "body": [
-        "resolveSemanticMergeFile",
-        [
-          "object/spread",
-          [
-            "...",
-            "options"
-          ],
-          [
-            "prop",
-            "repoPath",
-            "POLICY_INVARIANTS_PATH"
-          ]
-        ]
-      ],
-      "export": true,
-      "name": "resolvePolicyInvariantsMerge",
-      "params": [
-        [
-          "options",
-          "{\n  readonly basePath: string;\n  readonly currentPath: string;\n  readonly otherPath: string;\n}"
-        ]
-      ],
-      "returns": "boolean",
-      "runtimeOnly": true
-    },
-    {
-      "body": [
         ".call",
         "SEMANTIC_UNION_MERGERS",
         "find",

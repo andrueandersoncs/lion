@@ -5,14 +5,6 @@
   "description": "Extracts distinct error message literals and language vocabulary counts from @lionlang/core, and provides project-scoped settled vocabulary lexicons with rejected-name identifier/prose checking and recency-decayed token-budgeted injection.",
   "imports": [
     {
-      "from": "node:fs",
-      "names": ["existsSync", "readFileSync"]
-    },
-    {
-      "from": "node:path",
-      "names": ["join", "resolve"]
-    },
-    {
       "from": "typescript",
       "names": [
         "createSourceFile",
@@ -23,15 +15,21 @@
         "isTemplateExpression",
         "ScriptTarget"
       ],
-      "typeNames": ["Node"]
+      "typeNames": [
+        "Node"
+      ]
     },
     {
       "from": "./lion.ts",
-      "typeNames": ["Lion"]
+      "typeNames": [
+        "Lion"
+      ]
     },
     {
       "from": "./sources.ts",
-      "typeNames": ["Source"]
+      "typeNames": [
+        "Source"
+      ]
     },
     {
       "from": "./vocabulary-kernel.ts",
@@ -47,7 +45,9 @@
         "nextDegradedLexiconTier",
         "shouldSilenceToolDefault"
       ],
-      "typeNames": ["LexiconRenderTier"]
+      "typeNames": [
+        "LexiconRenderTier"
+      ]
     }
   ],
   "interfaces": {
@@ -727,30 +727,6 @@
           ]
         ],
         ["return", { "droppedNames": "droppedNames", "fullNames": "fullNames", "maxTokens": "budget", "nameOnlyNames": "nameOnlyNames", "silencedToolCount": [".", [".", "merged", "silencedToolDefaults"], "length"], "text": "text", "tokens": "tokens" }]
-      ]
-    },
-    {
-      "name": "loadProjectLexicon",
-      "doc": "Loads .lion/lexicon.json from a repository root if present, returning an empty project lexicon when absent or unreadable.",
-      "export": true,
-      "params": [["repoRoot", "string"]],
-      "returns": "ProjectLexicon",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        ["define", "lexPath", ["join", ["resolve", "repoRoot"], ["quote", ".lion"], ["quote", "lexicon.json"]]],
-        ["if", ["not", ["existsSync", "lexPath"]], ["return", { "terms": ["array/make"] }]],
-        [
-          "try",
-          [
-            "block",
-            ["define", "parsed", ["as", [".call", ["global", "JSON"], "parse", ["readFileSync", "lexPath", ["quote", "utf8"]]], "Partial<ProjectLexicon>"]],
-            ["define", "terms", ["cond", [[".call", ["global", "Array"], "isArray", [".", "parsed", "terms"]], [".", "parsed", "terms"]], ["else", ["array/make"]]]],
-            ["return", { "includeToolDefaults": [".", "parsed", "includeToolDefaults"], "liftedRejections": [".", "parsed", "liftedRejections"], "silencedToolDefaults": [".", "parsed", "silencedToolDefaults"], "terms": "terms", "toolDefaults": [".", "parsed", "toolDefaults"] }]
-          ],
-          "err",
-          ["return", { "terms": ["array/make"] }]
-        ]
       ]
     }
   ],

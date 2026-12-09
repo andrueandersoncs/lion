@@ -2,7 +2,7 @@
   "module": "policy-session-bottleneck-autonomy",
   "target": "packages/metrics/src/policy/session-bottleneck-autonomy.ts",
   "tier": "compiled-module",
-  "description": "Pure-leaf modular Lion policy collector enforcing AGENTS.md Goal #14 across every enumerated session completion boundary (interactive Stop hook, worker, merge-queue, research, Conductor drain), Mission Control visibility, and formal/TLA+ proofs.",
+  "description": "Pure-leaf modular Lion policy collector enforcing across every enumerated session completion boundary (interactive Stop hook, worker, merge-queue, research, Conductor drain), Mission Control visibility, and formal/TLA+ proofs.",
   "imports": [
     {
       "from": "node:fs",
@@ -187,20 +187,6 @@
             "quote",
             "tla:session_bottleneck_refines"
           ]
-        },
-        {
-          "file": [
-            "quote",
-            "AGENTS.md"
-          ],
-          "label": [
-            "quote",
-            "agents-goal-14"
-          ],
-          "needle": [
-            "quote",
-            "slowest aspect"
-          ]
         }
       ]
     },
@@ -248,7 +234,7 @@
                 "template",
                 [
                   "quote",
-                  "Restore post-session slowest-aspect auto-queueing (AGENTS.md Goal #14) in "
+                  "Restore post-session slowest-aspect auto-queueing in "
                 ],
                 [
                   ".",
@@ -289,7 +275,7 @@
     {
       "name": "collectSessionBottleneckAutonomyAtoms",
       "export": true,
-      "doc": "Verifies every enumerated session completion boundary, Mission Control visibility, formal/TLA+ proofs, and AGENTS.md Goal #14 remain wired.",
+      "doc": "Verifies every enumerated session completion boundary, Mission Control visibility, formal/TLA+ proofsremain wired.",
       "params": [
         [
           "repoRoot",

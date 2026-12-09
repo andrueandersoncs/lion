@@ -1,0 +1,86 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "blog_post",
+      "process-pays-for-itself",
+      "2026-12-09",
+      "Lion's process now has to pay for itself",
+      "AGENTS.md went from seventeen goals to three, policy now holds process tooling to a shrink-only ratio of the language, and every policy run records which invariants actually caught something.",
+      [
+        "quote",
+        [
+          "process",
+          "policy",
+          "metrics",
+          "agents"
+        ]
+      ],
+      [
+        "quote",
+        [
+          {
+            "kind": "prose",
+            "text": [
+              "In one week Lion's repository grew from 1.56M to 4.0M lines, and `packages/metrics`, the code that measures Lion, grew bigger than `packages/core`, the language itself. Each of AGENTS.md's seventeen goals added an artifact that every change had to produce. This change makes that cost visible and puts a limit on it."
+            ]
+          },
+          {
+            "kind": "metrics",
+            "items": [
+              {
+                "label": "Goals in AGENTS.md",
+                "value": "17 → 3",
+                "note": "keep Lion small and correct; prove what matters; delete more than you add"
+              },
+              {
+                "label": "Tooling / language ratio",
+                "value": "1.565",
+                "note": "85.0k vs 54.3k non-test lines; shrink-only ceiling 1.566, target 0.5"
+              },
+              {
+                "label": "Lines rewritten this week that were written this week",
+                "value": "93.9%",
+                "note": "against 62.5% of all lines: fresh code is rewritten ~9× as often"
+              },
+              {
+                "label": "Invariants with a record of ever firing",
+                "value": "0 → measured",
+                "note": "the new ledger counts fires on every run"
+              }
+            ]
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "A budget the policy enforces"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "`policy/invariants/tooling-file-size-ceiling.json` now derives `tooling-overhead-budget` when non-test lines in `packages/metrics` and `packages/history` exceed the ceiling share of `packages/core`. It also derives `stale-tooling-overhead-ceiling` when the ratio drops 20‰ below the ceiling, so the ceiling only ever moves down. The budget caught the change that introduced it: its 36 new lines broke the ceiling until the change deleted dead tooling that nothing referenced."
+            ]
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "Invariants have to earn their place"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "Until now nothing recorded whether any of the 76 invariants had ever caught a violation. Every `bun run policy` run now adds to `lion_policy_fires` in the shared project database: the `*` row counts runs, and each violation kind counts the runs that reported it. `bun run policy --budget` lists the invariants that have never fired. Those become deletion candidates once the ledger has weeks of data."
+            ]
+          },
+          {
+            "kind": "code",
+            "label": "See the budget and the ledger",
+            "lang": "bash",
+            "code": "bun run policy --budget\nbun run history plan high-genius-review"
+          }
+        ]
+      ]
+    ]
+  ]
+]

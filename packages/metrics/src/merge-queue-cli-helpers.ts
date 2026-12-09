@@ -201,11 +201,6 @@ export const runGatePipelineInDir = async (cwd: string, cmd: string, phase: stri
   return { "ok": true, "output": "" };
 };
 
-export const runShellInDir = (cwd: string, cmd: string): { readonly ok: boolean; readonly output: string } => {
-  const res = spawnSync("sh", ["-c", cmd], { cwd, "encoding": "utf8", "env": cleanGitEnv() });
-  return { "ok": (res.status === 0), "output": (`${res.stdout ?? ""}\n${res.stderr ?? ""}`).trim() };
-};
-
 export const cleanupDetachedWorktree = (repoRoot: string, wtDir: string): void =>
   removeWorktreeCleanly(repoRoot, wtDir);
 

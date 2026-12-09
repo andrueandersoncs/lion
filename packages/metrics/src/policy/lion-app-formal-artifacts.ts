@@ -1,6 +1,6 @@
 // Generated from specs/metrics/policy-lion-app-formal-artifacts.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Modular policy extension enforcing AGENTS.md Goal #11: every standalone Lion app (app.lion.json) must ship sibling formal-spec.lion.json (proof/prove|proof/smt + proof/valid?) and tla-model.lion.json (proof/invariant|proof/bmc|proof/liveness|proof/refines).
+ * Modular policy extension enforcing every standalone Lion app (app.lion.json) must ship sibling formal-spec.lion.json (proof/prove|proof/smt + proof/valid?) and tla-model.lion.json (proof/invariant|proof/bmc|proof/liveness|proof/refines).
  *
  * Formally verified in Lion (`proof/valid?` = true):
  */

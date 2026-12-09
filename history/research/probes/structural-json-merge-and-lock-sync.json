@@ -4,19 +4,60 @@
     "case": "agents-structural-solutions-rule",
     "program": [
       "begin",
-      ["define", "agentsModel", ["repo/read", "docs-model/repo/agents.json"]],
-      ["define", "agentsMd", ["repo/read", "AGENTS.md"]],
+      [
+        "define",
+        "agentsModel",
+        [
+          "repo/read",
+          "docs-model/repo/agents.json"
+        ]
+      ],
+      [
+        "define",
+        "agentsMd",
+        [
+          "repo/read",
+          "AGENTS.md"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["repo/includes-tokens?", "agentsModel", ["quote", ["structural, class-eliminating solutions", "whack-a-mole"]]],
-            ["repo/includes-tokens?", "agentsMd", ["quote", ["structural, class-eliminating solutions", "whack-a-mole"]]]
+            [
+              "repo/includes-tokens?",
+              "agentsModel",
+              [
+                "quote",
+                [
+                  "prefer one rule that removes exceptions over a patch that adds them"
+                ]
+              ]
+            ],
+            [
+              "repo/includes-tokens?",
+              "agentsMd",
+              [
+                "quote",
+                [
+                  "prefer one rule that removes exceptions over a patch that adds them"
+                ]
+              ]
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -25,31 +66,181 @@
     "case": "universal-lion-json-merge-and-proof-shards",
     "program": [
       "begin",
-      ["define", "kernelSrc", ["repo/read", "packages/metrics/src/universal-json-merge-kernel.ts"]],
-      ["define", "engineSrc", ["repo/read", "packages/metrics/src/universal-json-merge.ts"]],
-      ["define", "driverSrc", ["repo/read", "packages/metrics/src/merge-driver.ts"]],
-      ["define", "driverCli", ["repo/read", "packages/metrics/merge-generated.ts"]],
-      ["define", "gitattrs", ["repo/read", ".gitattributes"]],
-      ["define", "opsUi", ["repo/read", "packages/metrics/src/ops-ui.ts"]],
-      ["define", "formalShard", ["repo/read", "packages/metrics/ops/proofs/structural-merge-and-lock.formal.lion.json"]],
-      ["define", "tlaShard", ["repo/read", "packages/metrics/ops/proofs/structural-merge-and-lock.tla.lion.json"]],
+      [
+        "define",
+        "kernelSrc",
+        [
+          "repo/read",
+          "packages/metrics/src/universal-json-merge-kernel.ts"
+        ]
+      ],
+      [
+        "define",
+        "engineSrc",
+        [
+          "repo/read",
+          "packages/metrics/src/universal-json-merge.ts"
+        ]
+      ],
+      [
+        "define",
+        "driverSrc",
+        [
+          "repo/read",
+          "packages/metrics/src/merge-driver.ts"
+        ]
+      ],
+      [
+        "define",
+        "driverCli",
+        [
+          "repo/read",
+          "packages/metrics/merge-generated.ts"
+        ]
+      ],
+      [
+        "define",
+        "gitattrs",
+        [
+          "repo/read",
+          ".gitattributes"
+        ]
+      ],
+      [
+        "define",
+        "opsUi",
+        [
+          "repo/read",
+          "packages/metrics/src/ops-ui.ts"
+        ]
+      ],
+      [
+        "define",
+        "formalShard",
+        [
+          "repo/read",
+          "packages/metrics/ops/proofs/structural-merge-and-lock.formal.lion.json"
+        ]
+      ],
+      [
+        "define",
+        "tlaShard",
+        [
+          "repo/read",
+          "packages/metrics/ops/proofs/structural-merge-and-lock.tla.lion.json"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["repo/includes-tokens?", "kernelSrc", ["quote", ["classifyJsonMergeShape", "resolveThreeWayKeyedOutcome", "isUniversalLionJsonMergeCandidate", "decideJsonDriverFallback"]]],
-            ["repo/includes-tokens?", "engineSrc", ["quote", ["mergeUniversalLionJson", "isUniversalLionJsonPath"]]],
-            ["repo/includes-tokens?", "driverSrc", ["quote", ["universal-lion-json", "isUniversalLionJsonPath", "mergeUniversalLionJson"]]],
-            ["repo/includes-tokens?", "driverCli", ["quote", ["isGeneratedPath", "decideJsonDriverFallback"]]],
-            ["repo/includes-tokens?", "gitattrs", ["quote", ["*.lion.json merge=lion-generated", "*.json merge=lion-generated"]]],
-            ["repo/includes-tokens?", "opsUi", ["quote", ["packages/metrics/ops/proofs", "discoverOpsProofPaths"]]],
-            ["repo/includes-tokens?", "formalShard", ["quote", ["proof/prove", "proof/smt"]]],
-            ["repo/includes-tokens?", "tlaShard", ["quote", ["proof/invariant", "proof/bmc", "proof/liveness", "proof/refines"]]]
+            [
+              "repo/includes-tokens?",
+              "kernelSrc",
+              [
+                "quote",
+                [
+                  "classifyJsonMergeShape",
+                  "resolveThreeWayKeyedOutcome",
+                  "isUniversalLionJsonMergeCandidate",
+                  "decideJsonDriverFallback"
+                ]
+              ]
+            ],
+            [
+              "repo/includes-tokens?",
+              "engineSrc",
+              [
+                "quote",
+                [
+                  "mergeUniversalLionJson",
+                  "isUniversalLionJsonPath"
+                ]
+              ]
+            ],
+            [
+              "repo/includes-tokens?",
+              "driverSrc",
+              [
+                "quote",
+                [
+                  "universal-lion-json",
+                  "isUniversalLionJsonPath",
+                  "mergeUniversalLionJson"
+                ]
+              ]
+            ],
+            [
+              "repo/includes-tokens?",
+              "driverCli",
+              [
+                "quote",
+                [
+                  "isGeneratedPath",
+                  "decideJsonDriverFallback"
+                ]
+              ]
+            ],
+            [
+              "repo/includes-tokens?",
+              "gitattrs",
+              [
+                "quote",
+                [
+                  "*.lion.json merge=lion-generated",
+                  "*.json merge=lion-generated"
+                ]
+              ]
+            ],
+            [
+              "repo/includes-tokens?",
+              "opsUi",
+              [
+                "quote",
+                [
+                  "packages/metrics/ops/proofs",
+                  "discoverOpsProofPaths"
+                ]
+              ]
+            ],
+            [
+              "repo/includes-tokens?",
+              "formalShard",
+              [
+                "quote",
+                [
+                  "proof/prove",
+                  "proof/smt"
+                ]
+              ]
+            ],
+            [
+              "repo/includes-tokens?",
+              "tlaShard",
+              [
+                "quote",
+                [
+                  "proof/invariant",
+                  "proof/bmc",
+                  "proof/liveness",
+                  "proof/refines"
+                ]
+              ]
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -58,21 +249,83 @@
     "case": "merge-main-shared-lock-coordination",
     "program": [
       "begin",
-      ["define", "lockSrc", ["repo/read", "packages/metrics/src/shared-merge-lock.ts"]],
-      ["define", "mmLib", ["repo/read", "packages/metrics/src/merge-main.ts"]],
-      ["define", "mmCli", ["repo/read", "packages/metrics/merge-main.ts"]],
+      [
+        "define",
+        "lockSrc",
+        [
+          "repo/read",
+          "packages/metrics/src/shared-merge-lock.ts"
+        ]
+      ],
+      [
+        "define",
+        "mmLib",
+        [
+          "repo/read",
+          "packages/metrics/src/merge-main.ts"
+        ]
+      ],
+      [
+        "define",
+        "mmCli",
+        [
+          "repo/read",
+          "packages/metrics/merge-main.ts"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["repo/includes-tokens?", "lockSrc", ["quote", ["resolveSharedMergeLockPath", "acquireSharedMergeLockBlocking", ".merge.lock"]]],
-            ["repo/includes-tokens?", "mmLib", ["quote", ["viaMergeQueue", "via-merge-queue"]]],
-            ["repo/includes-tokens?", "mmCli", ["quote", ["acquireSharedMergeLockBlocking", "resolveSharedMergeLockPath", "viaMergeQueue"]]]
+            [
+              "repo/includes-tokens?",
+              "lockSrc",
+              [
+                "quote",
+                [
+                  "resolveSharedMergeLockPath",
+                  "acquireSharedMergeLockBlocking",
+                  ".merge.lock"
+                ]
+              ]
+            ],
+            [
+              "repo/includes-tokens?",
+              "mmLib",
+              [
+                "quote",
+                [
+                  "viaMergeQueue",
+                  "via-merge-queue"
+                ]
+              ]
+            ],
+            [
+              "repo/includes-tokens?",
+              "mmCli",
+              [
+                "quote",
+                [
+                  "acquireSharedMergeLockBlocking",
+                  "resolveSharedMergeLockPath",
+                  "viaMergeQueue"
+                ]
+              ]
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -81,22 +334,86 @@
     "case": "retire-legacy-stage-wording",
     "program": [
       "begin",
-      ["define", "readme", ["repo/read", "research/README.md"]],
-      ["define", "guidelines", ["repo/read", "docs-model/repo/guidelines.json"]],
-      ["define", "runner", ["repo/read", "packages/metrics/src/research-runner.ts"]],
+      [
+        "define",
+        "readme",
+        [
+          "repo/read",
+          "research/README.md"
+        ]
+      ],
+      [
+        "define",
+        "guidelines",
+        [
+          "repo/read",
+          "docs-model/repo/guidelines.json"
+        ]
+      ],
+      [
+        "define",
+        "runner",
+        [
+          "repo/read",
+          "packages/metrics/src/research-runner.ts"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["boolean/not", ["string/includes", "readme", ["quote", "research-runner stage --dry-run"]]],
-            ["string/includes", "readme", ["quote", "research-runner execute --dry-run"]],
-            ["boolean/not", ["string/includes", "guidelines", ["quote", "| yield | stage | ledger"]]],
-            ["string/includes", "runner", ["quote", "@deprecated"]]
+            [
+              "boolean/not",
+              [
+                "string/includes",
+                "readme",
+                [
+                  "quote",
+                  "research-runner stage --dry-run"
+                ]
+              ]
+            ],
+            [
+              "string/includes",
+              "readme",
+              [
+                "quote",
+                "research-runner execute --dry-run"
+              ]
+            ],
+            [
+              "boolean/not",
+              [
+                "string/includes",
+                "guidelines",
+                [
+                  "quote",
+                  "| yield | stage | ledger"
+                ]
+              ]
+            ],
+            [
+              "string/includes",
+              "runner",
+              [
+                "quote",
+                "@deprecated"
+              ]
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   }

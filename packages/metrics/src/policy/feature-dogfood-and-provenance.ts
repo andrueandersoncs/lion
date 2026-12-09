@@ -69,17 +69,6 @@ export function auditOpsAppPagination(appForms: unknown): readonly string[] {
   return issues;
 }
 
-export function auditAgentsDogfoodMandate(text: string): readonly string[] {
-  const issues: string[] = [] as string[];
-  if ((!(text.includes("Mission Control")) || !(text.includes("dogfood"))) || !(text.includes("work/task_provenance"))) {
-    issues.push("missing-dogfood-mandate: AGENTS.md / docs-model/repo/agents.json must mandate immediate Mission Control + AGENTS.md dogfooding and work/task_provenance");
-  }
-  if ((!(text.includes("comprehensiveness")) || !(text.includes("combinatorial"))) || (!(text.includes("intensional")) || !(text.includes("proof/prove")))) {
-    issues.push("missing-comprehensiveness-mandate: AGENTS.md / docs-model/repo/agents.json must mandate Lion comprehensiveness/combinatorial-pair proofs via proof/prove for finite-set enumerations");
-  }
-  return issues;
-}
-
 const collectTsFiles = (dir: string, root: string, out: string[]): void => {
   if (!(existsSync(dir))) {
     return;
@@ -112,15 +101,6 @@ export const FEATURE_DOGFOOD_AND_PROVENANCE_EXTENSION: PolicyExtensionSpec = { "
     const parsed = loadOpsAppProgram(root) as unknown;
     for (const issue of auditOpsAppPagination(parsed)) {
       facts.push(["feature_dogfood_provenance_problem", ["quote", "packages/metrics/ops/app.lion.json"], ["quote", "pagination"], ["quote", issue]]);
-    }
-  }
-  for (const rel of ["docs-model/repo/agents.json", "AGENTS.md"]) {
-    const full = join(root, rel);
-    if (existsSync(full)) {
-      const text = readFileSync(full, "utf8");
-      for (const issue of auditAgentsDogfoodMandate(text)) {
-        facts.push(["feature_dogfood_provenance_problem", ["quote", rel], ["quote", "dogfood"], ["quote", issue]]);
-      }
     }
   }
   if (!(existsSync(join(root, "packages/core/src/evaluation/incomplete.ts")))) {
