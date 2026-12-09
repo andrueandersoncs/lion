@@ -167,6 +167,19 @@
       "names": [
         "loadOpsAppProgram"
       ]
+    },
+    {
+      "from": "./ops-optimization-loops.ts",
+      "names": [
+        "deriveOpsOptimizationLoops"
+      ]
+    },
+    {
+      "from": "./research-execute-helpers.ts",
+      "fromSpec": "specs/metrics/research-execute-helpers.lion.json",
+      "names": [
+        "writeRuntimeResearchInboxRecords"
+      ]
     }
   ],
   "interfaces": {
@@ -2011,6 +2024,10 @@
                     "stringify",
                     "state"
                   ]
+                ],
+                "ops/optimization_loops": [
+                  "deriveOpsOptimizationLoops",
+                  "snap"
                 ]
               }
             ]
@@ -2039,9 +2056,28 @@
       ]
     },
     {
-      "name": "writeInboxItems",
+      "body": [
+        "begin",
+        [
+          "writeRuntimeResearchInboxRecords",
+          "repoRoot",
+          [
+            "as",
+            [
+              "as",
+              "items",
+              "unknown"
+            ],
+            "readonly Record<string, unknown>[]"
+          ]
+        ],
+        [
+          "return"
+        ]
+      ],
+      "doc": "Persists mutable research inbox items (additions, removals via tombstones, and status overrides) into shared untracked runtime storage under <git-common-dir>/lion-research-inbox.json without modifying git-tracked research/inbox.json.",
       "export": true,
-      "doc": "Persists manual human research inbox items to research/inbox.json.",
+      "name": "writeInboxItems",
       "params": [
         [
           "repoRoot",
@@ -2053,68 +2089,7 @@
         ]
       ],
       "returns": "void",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        [
-          "define",
-          "inboxPath",
-          [
-            "join",
-            "repoRoot",
-            [
-              "quote",
-              "research/inbox.json"
-            ]
-          ]
-        ],
-        [
-          "mkdirSync",
-          [
-            "dirname",
-            "inboxPath"
-          ],
-          {
-            "recursive": true
-          }
-        ],
-        [
-          "writeFileSync",
-          "inboxPath",
-          [
-            "template",
-            [
-              ".call",
-              [
-                "global",
-                "JSON"
-              ],
-              "stringify",
-              {
-                "description": [
-                  "quote",
-                  "Manual human drop-box for ad-hoc links, X threads, papers, repos, or UX ideas. Entries are harvested at top human priority by `bun run research-scout`."
-                ],
-                "items": "items",
-                "version": 1
-              },
-              null,
-              2
-            ],
-            [
-              "quote",
-              "\n"
-            ]
-          ],
-          [
-            "quote",
-            "utf8"
-          ]
-        ],
-        [
-          "return"
-        ]
-      ]
+      "runtimeOnly": true
     },
     {
       "name": "parseOpsQueryTab",
@@ -8291,6 +8266,11 @@
                   ".",
                   "snap",
                   "workBriefs"
+                ],
+                "externalMergeLock": [
+                  ".",
+                  "snap",
+                  "externalMergeLock"
                 ]
               }
             ]

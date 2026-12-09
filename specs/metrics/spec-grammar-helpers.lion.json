@@ -1492,15 +1492,44 @@
                   [
                     "block",
                     [
-                      "walkConstReassignments",
+                      "define",
+                      "labels",
                       [
                         "index",
                         "clause",
                         1
+                      ]
+                    ],
+                    [
+                      "if",
+                      [
+                        ".call",
+                        [
+                          "global",
+                          "Array"
+                        ],
+                        "isArray",
+                        "labels"
                       ],
-                      "constSet",
-                      "where",
-                      "errors"
+                      [
+                        "for-of",
+                        "label",
+                        "labels",
+                        [
+                          "walkConstReassignments",
+                          "label",
+                          "constSet",
+                          "where",
+                          "errors"
+                        ]
+                      ],
+                      [
+                        "walkConstReassignments",
+                        "labels",
+                        "constSet",
+                        "where",
+                        "errors"
+                      ]
                     ],
                     [
                       "walkConstStatements",
@@ -2688,6 +2717,120 @@
                       "index",
                       "node",
                       2
+                    ]
+                  ],
+                  [
+                    "return"
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "value/equals?",
+                  "h",
+                  [
+                    "quote",
+                    "cond"
+                  ]
+                ],
+                [
+                  "block",
+                  [
+                    "for-range",
+                    "i",
+                    1,
+                    [
+                      ".",
+                      "node",
+                      "length"
+                    ],
+                    [
+                      "block",
+                      [
+                        "define",
+                        "clause",
+                        [
+                          "index",
+                          "node",
+                          "i"
+                        ]
+                      ],
+                      [
+                        "if",
+                        [
+                          ".call",
+                          [
+                            "global",
+                            "Array"
+                          ],
+                          "isArray",
+                          "clause"
+                        ],
+                        [
+                          "block",
+                          [
+                            "if",
+                            [
+                              "and",
+                              [
+                                "number/greaterThan",
+                                [
+                                  ".",
+                                  "clause",
+                                  "length"
+                                ],
+                                0
+                              ],
+                              [
+                                "not",
+                                [
+                                  "value/equals?",
+                                  [
+                                    "index",
+                                    "clause",
+                                    0
+                                  ],
+                                  [
+                                    "quote",
+                                    "else"
+                                  ]
+                                ]
+                              ]
+                            ],
+                            [
+                              "visit",
+                              [
+                                "index",
+                                "clause",
+                                0
+                              ]
+                            ]
+                          ],
+                          [
+                            "for-range",
+                            "j",
+                            1,
+                            [
+                              ".",
+                              "clause",
+                              "length"
+                            ],
+                            [
+                              "visit",
+                              [
+                                "index",
+                                "clause",
+                                "j"
+                              ]
+                            ]
+                          ]
+                        ],
+                        [
+                          "visit",
+                          "clause"
+                        ]
+                      ]
                     ]
                   ],
                   [

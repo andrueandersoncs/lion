@@ -7248,5 +7248,42 @@
   ],
   "types": {
     "ReadConsistency": "\"eventual\" | \"strong\""
-  }
+  },
+  "reExports": [
+    {
+      "from": "@/logic/event-sourcing",
+      "names": [
+        "CopyOnSnapshotEventLog",
+        "createEventSourcingCapsule",
+        "EventSourcingAbortError",
+        "replayEvents",
+        "runEventSourcing",
+        "runEventSourcingEffect",
+        "runEventSourcingInfallible",
+        "verifyTransitionCartesian",
+        "writeEvent"
+      ],
+      "typeNames": [
+        "AbortCapability",
+        "EventSchemaVersionRange",
+        "EventSnapshot",
+        "EventSourcingCapsule",
+        "EventSourcingContext",
+        "EventSourcingFailure",
+        "EventSourcingLogic",
+        "EventSourcingResult",
+        "EventSourcingRunOptions",
+        "EventSourcingSuccess",
+        "EventTransition",
+        "ExternalRollbackParticipant",
+        "ReaderCapability",
+        "RecoverSomeMatch",
+        "ReplayEventsOptions",
+        "StateCell",
+        "StateReader",
+        "TransitionEffectViolation",
+        "TransitionValidationResult"
+      ]
+    }
+  ]
 }

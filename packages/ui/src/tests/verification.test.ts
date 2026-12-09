@@ -1956,4 +1956,158 @@ describe("@lionlang/ui/oracle browser physics & trace conformance properties", (
       }),
     RUNS_FAST
   );
+
+  it.effect.prop(
+    "BROWSER_SNAPSHOT_SCRIPT ignores empty aria-hidden decorative overflow (e.g. animated pulse-dot) while catching non-decorative or content-bearing overflow",
+    {
+      ariaHidden: pick([true, false] as const),
+      childCount: pick([0, 1] as const),
+      hasText: pick([true, false] as const),
+      overflowPx: int(4, 32),
+    },
+    ({ ariaHidden, childCount, hasText, overflowPx }) =>
+      Effect.gen(function* () {
+        interface MockStyle {
+          readonly display: string;
+          readonly fontSize: string;
+          readonly opacity: string;
+          readonly overflowX: string;
+          readonly visibility: string;
+          readonly zIndex: string;
+        }
+        interface MockEl {
+          readonly childElementCount: number;
+          readonly className: string;
+          readonly clientWidth: number;
+          readonly closest: () => null;
+          readonly contains: (other: unknown) => boolean;
+          readonly getAttribute: (name: string) => string | null;
+          readonly getBoundingClientRect: () => {
+            readonly height: number;
+            readonly left: number;
+            readonly right: number;
+            readonly top: number;
+            readonly width: number;
+          };
+          readonly id: string;
+          readonly matches: () => boolean;
+          readonly parentElement: MockEl | null;
+          readonly querySelectorAll: (sel: string) => readonly MockEl[];
+          readonly scrollWidth: number;
+          readonly tagName: string;
+          readonly textContent: string;
+        }
+
+        const styles = new Map<MockEl, MockStyle>();
+        const makeEl = (opts: {
+          readonly ariaHidden?: boolean;
+          readonly childElementCount?: number;
+          readonly className: string;
+          readonly clientWidth: number;
+          readonly id: string;
+          readonly parent: MockEl | null;
+          readonly queryAll?: readonly MockEl[];
+          readonly scrollWidth: number;
+          readonly tagName: string;
+          readonly textContent: string;
+        }): MockEl => {
+          const el: MockEl = {
+            childElementCount: opts.childElementCount ?? 0,
+            className: opts.className,
+            clientWidth: opts.clientWidth,
+            closest: () => null,
+            contains: (other: unknown) => other === el,
+            getAttribute: (name: string) =>
+              name === "aria-hidden" && opts.ariaHidden ? "true" : null,
+            getBoundingClientRect: () => ({
+              height: 8,
+              left: 24,
+              right: 24 + opts.clientWidth,
+              top: 24,
+              width: opts.clientWidth,
+            }),
+            id: opts.id,
+            matches: () => false,
+            parentElement: opts.parent,
+            querySelectorAll: (sel: string) =>
+              sel === "*" ? (opts.queryAll ?? []) : [],
+            scrollWidth: opts.scrollWidth,
+            tagName: opts.tagName,
+            textContent: opts.textContent,
+          };
+          styles.set(el, {
+            display: "inline-block",
+            fontSize: "12px",
+            opacity: "1",
+            overflowX: "visible",
+            visibility: "visible",
+            zIndex: "0",
+          });
+          return el;
+        };
+
+        const body = makeEl({
+          className: "",
+          clientWidth: 1280,
+          id: "",
+          parent: null,
+          scrollWidth: 1280,
+          tagName: "BODY",
+          textContent: "",
+        });
+        const dot = makeEl({
+          ariaHidden,
+          childElementCount: childCount,
+          className: "pulse-dot",
+          clientWidth: 8,
+          id: "dot-1",
+          parent: body,
+          scrollWidth: 8 + overflowPx,
+          tagName: "SPAN",
+          textContent: hasText ? "badge" : "",
+        });
+        const main = makeEl({
+          childElementCount: 1,
+          className: "",
+          clientWidth: 1280,
+          id: "top",
+          parent: body,
+          queryAll: [dot],
+          scrollWidth: 1280,
+          tagName: "MAIN",
+          textContent: "",
+        });
+
+        const doc = {
+          activeElement: body,
+          body,
+          documentElement: {
+            clientHeight: 720,
+            clientWidth: 1280,
+            scrollWidth: 1280,
+          },
+          querySelector: () => main,
+          querySelectorAll: () => [],
+        };
+        const sandbox = {
+          document: doc,
+          window: {
+            getComputedStyle: (el: MockEl) => styles.get(el),
+            innerHeight: 720,
+            innerWidth: 1280,
+          },
+        };
+        const snapshot = runInNewContext(
+          `(${BROWSER_SNAPSHOT_SCRIPT})("snap-decorative-dot", "#top")`,
+          sandbox
+        ) as BrowserSnapshot;
+        const isPurelyDecorativeEmpty =
+          ariaHidden && childCount === 0 && !hasText;
+        const flagged = snapshot.nodes.some(
+          (n) => n.overflowsContainer && n.id === "overflow:dot-1"
+        );
+        expect(flagged).toBe(!isPurelyDecorativeEmpty);
+      }),
+    RUNS_FAST
+  );
 });

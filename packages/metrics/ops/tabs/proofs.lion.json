@@ -1137,819 +1137,6 @@
             {
               "id": [
                 "quote",
-                "ops-consolidation-card"
-              ],
-              "subtitle": [
-                "quote",
-                "Autonomous zero-loss consolidation hill-climbing Power Density = P(R)/C(R) across the 6x5 frontier with shrink-only capability & complexity ratchets."
-              ],
-              "title": [
-                "quote",
-                "Power Density & Continuous Zero-Loss Consolidation"
-              ]
-            },
-            [
-              "ui/stack",
-              {
-                "gap": [
-                  "quote",
-                  "sm"
-                ],
-                "id": [
-                  "quote",
-                  "ops-consolidation-stack"
-                ]
-              },
-              [
-                "ui/grid",
-                {
-                  "className": [
-                    "quote",
-                    "ops-kpi-grid"
-                  ],
-                  "columns": 4,
-                  "gap": [
-                    "quote",
-                    "sm"
-                  ],
-                  "id": [
-                    "quote",
-                    "ops-consolidation-kpis"
-                  ]
-                },
-                [
-                  "ui/metric",
-                  {
-                    "caption": [
-                      "quote",
-                      "Verified capabilities per unit C(R) (0-loss gated)"
-                    ],
-                    "id": [
-                      "quote",
-                      "ops-cons-kpi-pd"
-                    ],
-                    "label": [
-                      "quote",
-                      "Power Density"
-                    ],
-                    "tone": [
-                      "cond",
-                      [
-                        [
-                          "number/greaterThanOrEqualTo",
-                          "cons_pd",
-                          35
-                        ],
-                        [
-                          "quote",
-                          "ok"
-                        ]
-                      ],
-                      [
-                        "else",
-                        [
-                          "quote",
-                          "accent"
-                        ]
-                      ]
-                    ],
-                    "value": [
-                      "string/concat",
-                      [
-                        "number/toString",
-                        "cons_pd"
-                      ],
-                      [
-                        "quote",
-                        "%"
-                      ]
-                    ]
-                  }
-                ],
-                [
-                  "ui/metric",
-                  {
-                    "caption": [
-                      "string/concat",
-                      [
-                        "number/toString",
-                        "cons_vc"
-                      ],
-                      [
-                        "quote",
-                        "/"
-                      ],
-                      [
-                        "number/toString",
-                        "cons_tc"
-                      ],
-                      [
-                        "quote",
-                        " manifest + "
-                      ],
-                      [
-                        "number/toString",
-                        "cons_cc"
-                      ],
-                      [
-                        "quote",
-                        " corpus"
-                      ]
-                    ],
-                    "id": [
-                      "quote",
-                      "ops-cons-kpi-zl"
-                    ],
-                    "label": [
-                      "quote",
-                      "Zero-Loss Integrity"
-                    ],
-                    "tone": [
-                      "cond",
-                      [
-                        [
-                          "=",
-                          "cons_zl",
-                          100
-                        ],
-                        [
-                          "quote",
-                          "ok"
-                        ]
-                      ],
-                      [
-                        "else",
-                        [
-                          "quote",
-                          "error"
-                        ]
-                      ]
-                    ],
-                    "value": [
-                      "string/concat",
-                      [
-                        "number/toString",
-                        "cons_zl"
-                      ],
-                      [
-                        "quote",
-                        "%"
-                      ]
-                    ]
-                  }
-                ],
-                [
-                  "ui/metric",
-                  {
-                    "caption": [
-                      "string/concat",
-                      [
-                        "number/toString",
-                        "cons_dead"
-                      ],
-                      [
-                        "quote",
-                        " dead · "
-                      ],
-                      [
-                        "number/toString",
-                        "cons_dup"
-                      ],
-                      [
-                        "quote",
-                        " UI-dup"
-                      ]
-                    ],
-                    "id": [
-                      "quote",
-                      "ops-cons-kpi-c"
-                    ],
-                    "label": [
-                      "quote",
-                      "Complexity C(R)"
-                    ],
-                    "tone": [
-                      "cond",
-                      [
-                        [
-                          "and",
-                          [
-                            "=",
-                            "cons_dead",
-                            0
-                          ],
-                          [
-                            "=",
-                            "cons_dup",
-                            0
-                          ]
-                        ],
-                        [
-                          "quote",
-                          "ok"
-                        ]
-                      ],
-                      [
-                        "else",
-                        [
-                          "quote",
-                          "warn"
-                        ]
-                      ]
-                    ],
-                    "value": [
-                      "number/toString",
-                      "cons_c"
-                    ]
-                  }
-                ],
-                [
-                  "ui/metric",
-                  {
-                    "caption": [
-                      "quote",
-                      "6 layers x 5 operators clean cells"
-                    ],
-                    "id": [
-                      "quote",
-                      "ops-cons-kpi-fr"
-                    ],
-                    "label": [
-                      "quote",
-                      "Consolidation Frontier"
-                    ],
-                    "tone": [
-                      "quote",
-                      "accent"
-                    ],
-                    "value": [
-                      "string/concat",
-                      [
-                        "number/toString",
-                        "cons_fc"
-                      ],
-                      [
-                        "quote",
-                        "/"
-                      ],
-                      [
-                        "number/toString",
-                        "cons_ft"
-                      ]
-                    ]
-                  }
-                ],
-                [
-                  "ui/metric",
-                  {
-                    "caption": [
-                      "string/concat",
-                      [
-                        "quote",
-                        "Root "
-                      ],
-                      [
-                        "number/toString",
-                        "cons_sp_ra"
-                      ],
-                      [
-                        "quote",
-                        "/"
-                      ],
-                      [
-                        "number/toString",
-                        "cons_sp_rn"
-                      ],
-                      [
-                        "quote",
-                        " · CLI "
-                      ],
-                      [
-                        "number/toString",
-                        "cons_sp_ca"
-                      ],
-                      [
-                        "quote",
-                        "/"
-                      ],
-                      [
-                        "number/toString",
-                        "cons_sp_cn"
-                      ],
-                      [
-                        "quote",
-                        " · "
-                      ],
-                      [
-                        "number/toString",
-                        "cons_sp_unj"
-                      ],
-                      [
-                        "quote",
-                        " excess · "
-                      ],
-                      [
-                        "number/toString",
-                        "cons_sp_def"
-                      ],
-                      [
-                        "quote",
-                        " defects"
-                      ]
-                    ],
-                    "id": [
-                      "quote",
-                      "ops-cons-kpi-parsimony"
-                    ],
-                    "label": [
-                      "quote",
-                      "Surface Parsimony"
-                    ],
-                    "tone": [
-                      "cond",
-                      [
-                        [
-                          "and",
-                          [
-                            "=",
-                            "cons_sp_pct",
-                            100
-                          ],
-                          [
-                            "=",
-                            "cons_sp_unj",
-                            0
-                          ],
-                          [
-                            "=",
-                            "cons_sp_def",
-                            0
-                          ]
-                        ],
-                        [
-                          "quote",
-                          "ok"
-                        ]
-                      ],
-                      [
-                        "else",
-                        [
-                          "quote",
-                          "error"
-                        ]
-                      ]
-                    ],
-                    "value": [
-                      "string/concat",
-                      [
-                        "number/toString",
-                        "cons_sp_pct"
-                      ],
-                      [
-                        "quote",
-                        "%"
-                      ]
-                    ]
-                  }
-                ]
-              ],
-              [
-                "cond",
-                [
-                  [
-                    "=",
-                    [
-                      "array/length",
-                      "cons_opps"
-                    ],
-                    0
-                  ],
-                  [
-                    "ui/text",
-                    {
-                      "id": [
-                        "quote",
-                        "ops-cons-clean"
-                      ],
-                      "tone": [
-                        "quote",
-                        "muted"
-                      ]
-                    },
-                    [
-                      "quote",
-                      "All 30 frontier cells clean — zero active consolidation opportunities."
-                    ]
-                  ]
-                ],
-                [
-                  "else",
-                  [
-                    "paginate_table",
-                    [
-                      "quote",
-                      "ops-consolidation-opps-table"
-                    ],
-                    {
-                      "columns": [
-                        "array/make",
-                        {
-                          "key": [
-                            "quote",
-                            "roi"
-                          ],
-                          "label": [
-                            "quote",
-                            "ROI"
-                          ]
-                        },
-                        {
-                          "key": [
-                            "quote",
-                            "layer"
-                          ],
-                          "label": [
-                            "quote",
-                            "Layer"
-                          ]
-                        },
-                        {
-                          "key": [
-                            "quote",
-                            "operator"
-                          ],
-                          "label": [
-                            "quote",
-                            "Operator"
-                          ]
-                        },
-                        {
-                          "key": [
-                            "quote",
-                            "title"
-                          ],
-                          "label": [
-                            "quote",
-                            "Opportunity"
-                          ]
-                        }
-                      ],
-                      "id": [
-                        "quote",
-                        "ops-consolidation-opps-table"
-                      ],
-                      "rowKey": [
-                        "quote",
-                        "id"
-                      ],
-                      "rows": [
-                        "array/map",
-                        "cons_opps",
-                        [
-                          "lambda",
-                          [
-                            "op"
-                          ],
-                          {
-                            "id": [
-                              "object/get",
-                              "op",
-                              [
-                                "quote",
-                                "id"
-                              ]
-                            ],
-                            "layer": [
-                              "object/get",
-                              "op",
-                              [
-                                "quote",
-                                "layer"
-                              ]
-                            ],
-                            "operator": [
-                              "object/get",
-                              "op",
-                              [
-                                "quote",
-                                "operator"
-                              ]
-                            ],
-                            "roi": [
-                              "ui/badge",
-                              {
-                                "id": [
-                                  "string/concat",
-                                  [
-                                    "quote",
-                                    "cons-roi-"
-                                  ],
-                                  [
-                                    "object/get",
-                                    "op",
-                                    [
-                                      "quote",
-                                      "id"
-                                    ]
-                                  ]
-                                ],
-                                "tone": [
-                                  "cond",
-                                  [
-                                    [
-                                      "=",
-                                      [
-                                        "object/get",
-                                        "op",
-                                        [
-                                          "quote",
-                                          "witnessed"
-                                        ],
-                                        false
-                                      ],
-                                      true
-                                    ],
-                                    [
-                                      "quote",
-                                      "muted"
-                                    ]
-                                  ],
-                                  [
-                                    "else",
-                                    [
-                                      "quote",
-                                      "accent"
-                                    ]
-                                  ]
-                                ]
-                              },
-                              [
-                                "cond",
-                                [
-                                  [
-                                    "=",
-                                    [
-                                      "object/get",
-                                      "op",
-                                      [
-                                        "quote",
-                                        "witnessed"
-                                      ],
-                                      false
-                                    ],
-                                    true
-                                  ],
-                                  [
-                                    "quote",
-                                    "witnessed"
-                                  ]
-                                ],
-                                [
-                                  "else",
-                                  [
-                                    "number/toString",
-                                    [
-                                      "object/get",
-                                      "op",
-                                      [
-                                        "quote",
-                                        "roi"
-                                      ],
-                                      0
-                                    ]
-                                  ]
-                                ]
-                              ]
-                            ],
-                            "title": [
-                              "object/get",
-                              "op",
-                              [
-                                "quote",
-                                "title"
-                              ]
-                            ]
-                          }
-                        ]
-                      ]
-                    },
-                    10
-                  ]
-                ]
-              ]
-            ]
-          ],
-          [
-            "ui/card",
-            {
-              "id": [
-                "quote",
-                "ops-self-eval-card"
-              ],
-              "subtitle": [
-                "quote",
-                "Change-gated quality + proc-eval regression guard with automatic fix-task enqueueing"
-              ],
-              "title": [
-                "quote",
-                "Self-Improvement Eval Loop"
-              ]
-            },
-            [
-              "ui/row",
-              {
-                "align": [
-                  "quote",
-                  "center"
-                ],
-                "gap": [
-                  "quote",
-                  "sm"
-                ],
-                "id": [
-                  "quote",
-                  "ops-self-eval-row"
-                ],
-                "wrap": true
-              },
-              [
-                "ui/badge",
-                {
-                  "id": [
-                    "quote",
-                    "ops-self-eval-badge"
-                  ],
-                  "tone": [
-                    "cond",
-                    [
-                      [
-                        "=",
-                        "ev_latest",
-                        null
-                      ],
-                      [
-                        "quote",
-                        "muted"
-                      ]
-                    ],
-                    [
-                      "ev_reg",
-                      [
-                        "quote",
-                        "warn"
-                      ]
-                    ],
-                    [
-                      "else",
-                      [
-                        "quote",
-                        "ok"
-                      ]
-                    ]
-                  ]
-                },
-                [
-                  "cond",
-                  [
-                    [
-                      "=",
-                      "ev_latest",
-                      null
-                    ],
-                    [
-                      "quote",
-                      "Pending"
-                    ]
-                  ],
-                  [
-                    "ev_reg",
-                    [
-                      "quote",
-                      "Regression Queued"
-                    ]
-                  ],
-                  [
-                    "else",
-                    [
-                      "quote",
-                      "Healthy"
-                    ]
-                  ]
-                ]
-              ],
-              [
-                "ui/text",
-                {
-                  "id": [
-                    "quote",
-                    "ops-self-eval-summary"
-                  ],
-                  "tone": [
-                    "quote",
-                    "muted"
-                  ]
-                },
-                "ev_summary"
-              ]
-            ]
-          ],
-          [
-            "ui/card",
-            {
-              "id": [
-                "quote",
-                "ops-db-health-card"
-              ],
-              "subtitle": [
-                "quote",
-                "Lock-coordinated Prolly checkpoint, GC & SQLite VACUUM (auto-triggers >= 64 MB or >= 200 uncompacted revs while idle)"
-              ],
-              "title": [
-                "quote",
-                "Shared DB Health & Auto-Compaction"
-              ]
-            },
-            [
-              "ui/row",
-              {
-                "align": [
-                  "quote",
-                  "center"
-                ],
-                "gap": [
-                  "quote",
-                  "sm"
-                ],
-                "id": [
-                  "quote",
-                  "ops-db-health-row"
-                ],
-                "wrap": true
-              },
-              [
-                "ui/badge",
-                {
-                  "id": [
-                    "quote",
-                    "ops-db-health-badge"
-                  ],
-                  "tone": [
-                    "cond",
-                    [
-                      "db_needs",
-                      [
-                        "quote",
-                        "warn"
-                      ]
-                    ],
-                    [
-                      "else",
-                      [
-                        "quote",
-                        "ok"
-                      ]
-                    ]
-                  ]
-                },
-                [
-                  "cond",
-                  [
-                    "db_needs",
-                    [
-                      "quote",
-                      "Compact Ready"
-                    ]
-                  ],
-                  [
-                    "else",
-                    [
-                      "quote",
-                      "Compact"
-                    ]
-                  ]
-                ]
-              ],
-              [
-                "ui/text",
-                {
-                  "id": [
-                    "quote",
-                    "ops-db-health-summary"
-                  ],
-                  "tone": [
-                    "quote",
-                    "muted"
-                  ]
-                },
-                "db_summary"
-              ]
-            ]
-          ],
-          [
-            "ui/card",
-            {
-              "id": [
-                "quote",
                 "ops-proofs-card"
               ],
               "subtitle": [
@@ -2240,6 +1427,497 @@
                     ]
                   },
                   10
+                ]
+              ]
+            ]
+          ],
+          [
+            "ui/accordion",
+            {
+              "id": [
+                "quote",
+                "ops-proofs-invariants-drawer"
+              ],
+              "open": false,
+              "subtitle": [
+                "quote",
+                "Expand for Power Density consolidation frontier, Self-Improvement Eval Loop, and Shared DB Health telemetry."
+              ],
+              "title": [
+                "quote",
+                "System Invariant Telemetry (Power Density · Eval · DB Health)"
+              ]
+            },
+            [
+              "ui/stack",
+              {
+                "gap": [
+                  "quote",
+                  "md"
+                ],
+                "id": [
+                  "quote",
+                  "ops-proofs-invariants-body"
+                ]
+              },
+              [
+                "ui/card",
+                {
+                  "id": [
+                    "quote",
+                    "ops-consolidation-card"
+                  ],
+                  "subtitle": [
+                    "quote",
+                    "Autonomous zero-loss consolidation hill-climbing Power Density = P(R)/C(R) across the 6x5 frontier with shrink-only capability & complexity ratchets."
+                  ],
+                  "title": [
+                    "quote",
+                    "Power Density & Continuous Zero-Loss Consolidation"
+                  ]
+                },
+                [
+                  "ui/stack",
+                  {
+                    "gap": [
+                      "quote",
+                      "sm"
+                    ],
+                    "id": [
+                      "quote",
+                      "ops-consolidation-stack"
+                    ]
+                  },
+                  [
+                    "cond",
+                    [
+                      [
+                        "=",
+                        [
+                          "array/length",
+                          "cons_opps"
+                        ],
+                        0
+                      ],
+                      [
+                        "ui/text",
+                        {
+                          "id": [
+                            "quote",
+                            "ops-cons-clean"
+                          ],
+                          "tone": [
+                            "quote",
+                            "muted"
+                          ]
+                        },
+                        [
+                          "quote",
+                          "All 30 frontier cells clean — zero active consolidation opportunities."
+                        ]
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        "paginate_table",
+                        [
+                          "quote",
+                          "ops-consolidation-opps-table"
+                        ],
+                        {
+                          "columns": [
+                            "array/make",
+                            {
+                              "key": [
+                                "quote",
+                                "roi"
+                              ],
+                              "label": [
+                                "quote",
+                                "ROI"
+                              ]
+                            },
+                            {
+                              "key": [
+                                "quote",
+                                "layer"
+                              ],
+                              "label": [
+                                "quote",
+                                "Layer"
+                              ]
+                            },
+                            {
+                              "key": [
+                                "quote",
+                                "operator"
+                              ],
+                              "label": [
+                                "quote",
+                                "Operator"
+                              ]
+                            },
+                            {
+                              "key": [
+                                "quote",
+                                "title"
+                              ],
+                              "label": [
+                                "quote",
+                                "Opportunity"
+                              ]
+                            }
+                          ],
+                          "id": [
+                            "quote",
+                            "ops-consolidation-opps-table"
+                          ],
+                          "rowKey": [
+                            "quote",
+                            "id"
+                          ],
+                          "rows": [
+                            "array/map",
+                            "cons_opps",
+                            [
+                              "lambda",
+                              [
+                                "op"
+                              ],
+                              {
+                                "id": [
+                                  "object/get",
+                                  "op",
+                                  [
+                                    "quote",
+                                    "id"
+                                  ]
+                                ],
+                                "layer": [
+                                  "object/get",
+                                  "op",
+                                  [
+                                    "quote",
+                                    "layer"
+                                  ]
+                                ],
+                                "operator": [
+                                  "object/get",
+                                  "op",
+                                  [
+                                    "quote",
+                                    "operator"
+                                  ]
+                                ],
+                                "roi": [
+                                  "ui/badge",
+                                  {
+                                    "id": [
+                                      "string/concat",
+                                      [
+                                        "quote",
+                                        "cons-roi-"
+                                      ],
+                                      [
+                                        "object/get",
+                                        "op",
+                                        [
+                                          "quote",
+                                          "id"
+                                        ]
+                                      ]
+                                    ],
+                                    "tone": [
+                                      "cond",
+                                      [
+                                        [
+                                          "=",
+                                          [
+                                            "object/get",
+                                            "op",
+                                            [
+                                              "quote",
+                                              "witnessed"
+                                            ],
+                                            false
+                                          ],
+                                          true
+                                        ],
+                                        [
+                                          "quote",
+                                          "muted"
+                                        ]
+                                      ],
+                                      [
+                                        "else",
+                                        [
+                                          "quote",
+                                          "accent"
+                                        ]
+                                      ]
+                                    ]
+                                  },
+                                  [
+                                    "cond",
+                                    [
+                                      [
+                                        "=",
+                                        [
+                                          "object/get",
+                                          "op",
+                                          [
+                                            "quote",
+                                            "witnessed"
+                                          ],
+                                          false
+                                        ],
+                                        true
+                                      ],
+                                      [
+                                        "quote",
+                                        "witnessed"
+                                      ]
+                                    ],
+                                    [
+                                      "else",
+                                      [
+                                        "number/toString",
+                                        [
+                                          "object/get",
+                                          "op",
+                                          [
+                                            "quote",
+                                            "roi"
+                                          ],
+                                          0
+                                        ]
+                                      ]
+                                    ]
+                                  ]
+                                ],
+                                "title": [
+                                  "object/get",
+                                  "op",
+                                  [
+                                    "quote",
+                                    "title"
+                                  ]
+                                ]
+                              }
+                            ]
+                          ]
+                        },
+                        10
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "ui/card",
+                {
+                  "id": [
+                    "quote",
+                    "ops-self-eval-card"
+                  ],
+                  "subtitle": [
+                    "quote",
+                    "Change-gated quality + proc-eval regression guard with automatic fix-task enqueueing"
+                  ],
+                  "title": [
+                    "quote",
+                    "Self-Improvement Eval Loop"
+                  ]
+                },
+                [
+                  "ui/row",
+                  {
+                    "align": [
+                      "quote",
+                      "center"
+                    ],
+                    "gap": [
+                      "quote",
+                      "sm"
+                    ],
+                    "id": [
+                      "quote",
+                      "ops-self-eval-row"
+                    ],
+                    "wrap": true
+                  },
+                  [
+                    "ui/badge",
+                    {
+                      "id": [
+                        "quote",
+                        "ops-self-eval-badge"
+                      ],
+                      "tone": [
+                        "cond",
+                        [
+                          [
+                            "=",
+                            "ev_latest",
+                            null
+                          ],
+                          [
+                            "quote",
+                            "muted"
+                          ]
+                        ],
+                        [
+                          "ev_reg",
+                          [
+                            "quote",
+                            "warn"
+                          ]
+                        ],
+                        [
+                          "else",
+                          [
+                            "quote",
+                            "ok"
+                          ]
+                        ]
+                      ]
+                    },
+                    [
+                      "cond",
+                      [
+                        [
+                          "=",
+                          "ev_latest",
+                          null
+                        ],
+                        [
+                          "quote",
+                          "Pending"
+                        ]
+                      ],
+                      [
+                        "ev_reg",
+                        [
+                          "quote",
+                          "Regression Queued"
+                        ]
+                      ],
+                      [
+                        "else",
+                        [
+                          "quote",
+                          "Healthy"
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "ui/text",
+                    {
+                      "id": [
+                        "quote",
+                        "ops-self-eval-summary"
+                      ],
+                      "tone": [
+                        "quote",
+                        "muted"
+                      ]
+                    },
+                    "ev_summary"
+                  ]
+                ]
+              ],
+              [
+                "ui/card",
+                {
+                  "id": [
+                    "quote",
+                    "ops-db-health-card"
+                  ],
+                  "subtitle": [
+                    "quote",
+                    "Lock-coordinated Prolly checkpoint, GC & SQLite VACUUM (auto-triggers >= 64 MB or >= 200 uncompacted revs while idle)"
+                  ],
+                  "title": [
+                    "quote",
+                    "Shared DB Health & Auto-Compaction"
+                  ]
+                },
+                [
+                  "ui/row",
+                  {
+                    "align": [
+                      "quote",
+                      "center"
+                    ],
+                    "gap": [
+                      "quote",
+                      "sm"
+                    ],
+                    "id": [
+                      "quote",
+                      "ops-db-health-row"
+                    ],
+                    "wrap": true
+                  },
+                  [
+                    "ui/badge",
+                    {
+                      "id": [
+                        "quote",
+                        "ops-db-health-badge"
+                      ],
+                      "tone": [
+                        "cond",
+                        [
+                          "db_needs",
+                          [
+                            "quote",
+                            "warn"
+                          ]
+                        ],
+                        [
+                          "else",
+                          [
+                            "quote",
+                            "ok"
+                          ]
+                        ]
+                      ]
+                    },
+                    [
+                      "cond",
+                      [
+                        "db_needs",
+                        [
+                          "quote",
+                          "Compact Ready"
+                        ]
+                      ],
+                      [
+                        "else",
+                        [
+                          "quote",
+                          "Compact"
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "ui/text",
+                    {
+                      "id": [
+                        "quote",
+                        "ops-db-health-summary"
+                      ],
+                      "tone": [
+                        "quote",
+                        "muted"
+                      ]
+                    },
+                    "db_summary"
+                  ]
                 ]
               ]
             ]

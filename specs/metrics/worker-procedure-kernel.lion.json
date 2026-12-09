@@ -433,7 +433,7 @@
     },
     {
       "name": "inferTaskKind",
-      "doc": "Classifies a queued task as refactor (internal deduplication, hygiene, or policy-gate consolidation) versus feature (user-facing capability).",
+      "doc": "Classifies a queued task as refactor (internal deduplication, hygiene, ceiling-split, or policy-gate consolidation) versus feature (user-facing capability).",
       "params": [
         [
           "taskId",
@@ -489,6 +489,14 @@
                 "quote",
                 "refactor"
               ]
+            ],
+            [
+              "string/startsWith",
+              "taskId",
+              [
+                "quote",
+                "fix-ceiling-"
+              ]
             ]
           ],
           [
@@ -536,103 +544,23 @@
       ],
       "returns": "readonly string[]",
       "body": [
-        "cond",
+        "collectMissingProcedureDeliverables",
+        "magnitude",
+        "isResearchTask",
+        "hasHistoryNote",
         [
+          "or",
+          "hasBlogPost",
           [
-            "and",
+            "=",
+            "taskKind",
             [
-              "not",
-              [
-                "isFeatureMagnitude",
-                "magnitude"
-              ]
-            ],
-            [
-              "not",
-              "isResearchTask"
+              "quote",
+              "refactor"
             ]
-          ],
-          [
-            "array/make"
           ]
         ],
-        [
-          "else",
-          [
-            "array/concat",
-            [
-              "cond",
-              [
-                "hasHistoryNote",
-                [
-                  "array/make"
-                ]
-              ],
-              [
-                "else",
-                [
-                  "array/make",
-                  [
-                    "quote",
-                    "history-note"
-                  ]
-                ]
-              ]
-            ],
-            [
-              "array/concat",
-              [
-                "cond",
-                [
-                  [
-                    "or",
-                    "hasBlogPost",
-                    [
-                      "=",
-                      "taskKind",
-                      [
-                        "quote",
-                        "refactor"
-                      ]
-                    ]
-                  ],
-                  [
-                    "array/make"
-                  ]
-                ],
-                [
-                  "else",
-                  [
-                    "array/make",
-                    [
-                      "quote",
-                      "blog-post"
-                    ]
-                  ]
-                ]
-              ],
-              [
-                "cond",
-                [
-                  "hasTestFile",
-                  [
-                    "array/make"
-                  ]
-                ],
-                [
-                  "else",
-                  [
-                    "array/make",
-                    [
-                      "quote",
-                      "property-tests"
-                    ]
-                  ]
-                ]
-              ]
-            ]
-          ]
-        ]
+        "hasTestFile"
       ]
     },
     {
@@ -1468,23 +1396,92 @@
         "not",
         [
           "exists",
-          ["?a", "?m"],
+          [
+            "?a",
+            "?m"
+          ],
           [
             "and",
-            ["schema/fits?", "?a", "value/integer?"],
-            ["schema/fits?", "?m", "value/integer?"],
+            [
+              "schema/fits?",
+              "?a",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?m",
+              "value/integer?"
+            ],
             [
               "or",
-              ["and", ["number/lessThanOrEqualTo", "?a", 0], ["=", ["canEnqueueReconcile", "?a", "?m"], true]],
-              ["and", ["number/greaterThanOrEqualTo", "?a", 1], ["number/lessThanOrEqualTo", "?m", 0], ["=", ["canEnqueueReconcile", "?a", "?m"], false]],
-              ["and", ["number/greaterThan", "?m", 0], ["number/greaterThan", "?a", "?m"], ["=", ["canEnqueueReconcile", "?a", "?m"], true]]
+              [
+                "and",
+                [
+                  "number/lessThanOrEqualTo",
+                  "?a",
+                  0
+                ],
+                [
+                  "=",
+                  [
+                    "canEnqueueReconcile",
+                    "?a",
+                    "?m"
+                  ],
+                  true
+                ]
+              ],
+              [
+                "and",
+                [
+                  "number/greaterThanOrEqualTo",
+                  "?a",
+                  1
+                ],
+                [
+                  "number/lessThanOrEqualTo",
+                  "?m",
+                  0
+                ],
+                [
+                  "=",
+                  [
+                    "canEnqueueReconcile",
+                    "?a",
+                    "?m"
+                  ],
+                  false
+                ]
+              ],
+              [
+                "and",
+                [
+                  "number/greaterThan",
+                  "?m",
+                  0
+                ],
+                [
+                  "number/greaterThan",
+                  "?a",
+                  "?m"
+                ],
+                [
+                  "=",
+                  [
+                    "canEnqueueReconcile",
+                    "?a",
+                    "?m"
+                  ],
+                  true
+                ]
+              ]
             ]
           ]
         ]
       ]
     },
     {
-      "name": "inferTaskKind classifies code-redundancy and policy-gates tasks as refactor and feature tasks as feature",
+      "name": "inferTaskKind classifies code-redundancy, policy-gates, and fix-ceiling-* tasks as refactor and feature tasks as feature",
       "goal": [
         "and",
         [
@@ -1498,6 +1495,24 @@
             [
               "quote",
               "[code-redundancy] Dedup"
+            ]
+          ],
+          [
+            "quote",
+            "refactor"
+          ]
+        ],
+        [
+          "=",
+          [
+            "inferTaskKind",
+            [
+              "quote",
+              "fix-ceiling-ops-conductor-ts"
+            ],
+            [
+              "quote",
+              "Proactively split packages/metrics/src/ops-conductor.ts (760/770 lines, 98.7% ceiling) into cohesive helper module"
             ]
           ],
           [
@@ -1650,16 +1665,70 @@
         "not",
         [
           "exists",
-          ["?a", "?m"],
+          [
+            "?a",
+            "?m"
+          ],
           [
             "and",
-            ["schema/fits?", "?a", "value/integer?"],
-            ["schema/fits?", "?m", "value/integer?"],
+            [
+              "schema/fits?",
+              "?a",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?m",
+              "value/integer?"
+            ],
             [
               "or",
-              ["=", ["shouldRunConflictResolve", false, "?a", "?m"], true],
-              ["and", ["number/greaterThanOrEqualTo", "?a", "?m"], ["=", ["shouldRunConflictResolve", true, "?a", "?m"], true]],
-              ["and", ["number/lessThan", "?a", 0], ["=", ["shouldRunConflictResolve", true, "?a", "?m"], true]]
+              [
+                "=",
+                [
+                  "shouldRunConflictResolve",
+                  false,
+                  "?a",
+                  "?m"
+                ],
+                true
+              ],
+              [
+                "and",
+                [
+                  "number/greaterThanOrEqualTo",
+                  "?a",
+                  "?m"
+                ],
+                [
+                  "=",
+                  [
+                    "shouldRunConflictResolve",
+                    true,
+                    "?a",
+                    "?m"
+                  ],
+                  true
+                ]
+              ],
+              [
+                "and",
+                [
+                  "number/lessThan",
+                  "?a",
+                  0
+                ],
+                [
+                  "=",
+                  [
+                    "shouldRunConflictResolve",
+                    true,
+                    "?a",
+                    "?m"
+                  ],
+                  true
+                ]
+              ]
             ]
           ]
         ]
@@ -1671,20 +1740,125 @@
         "not",
         [
           "exists",
-          ["?a", "?m", "?c", "?mc"],
+          [
+            "?a",
+            "?m",
+            "?c",
+            "?mc"
+          ],
           [
             "and",
-            ["schema/fits?", "?a", "value/integer?"],
-            ["schema/fits?", "?m", "value/integer?"],
-            ["schema/fits?", "?c", "value/integer?"],
-            ["schema/fits?", "?mc", "value/integer?"],
+            [
+              "schema/fits?",
+              "?a",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?m",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?c",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?mc",
+              "value/integer?"
+            ],
             [
               "or",
-              ["=", ["shouldRunCasConflictResolve", false, true, "?a", "?m", "?c", "?mc"], true],
-              ["=", ["shouldRunCasConflictResolve", true, false, "?a", "?m", "?c", "?mc"], true],
-              ["and", ["number/greaterThanOrEqualTo", "?a", "?m"], ["=", ["shouldRunCasConflictResolve", true, true, "?a", "?m", "?c", "?mc"], true]],
-              ["and", ["number/lessThanOrEqualTo", "?c", 0], ["=", ["shouldRunCasConflictResolve", true, true, "?a", "?m", "?c", "?mc"], true]],
-              ["and", ["number/greaterThan", "?c", "?mc"], ["=", ["shouldRunCasConflictResolve", true, true, "?a", "?m", "?c", "?mc"], true]]
+              [
+                "=",
+                [
+                  "shouldRunCasConflictResolve",
+                  false,
+                  true,
+                  "?a",
+                  "?m",
+                  "?c",
+                  "?mc"
+                ],
+                true
+              ],
+              [
+                "=",
+                [
+                  "shouldRunCasConflictResolve",
+                  true,
+                  false,
+                  "?a",
+                  "?m",
+                  "?c",
+                  "?mc"
+                ],
+                true
+              ],
+              [
+                "and",
+                [
+                  "number/greaterThanOrEqualTo",
+                  "?a",
+                  "?m"
+                ],
+                [
+                  "=",
+                  [
+                    "shouldRunCasConflictResolve",
+                    true,
+                    true,
+                    "?a",
+                    "?m",
+                    "?c",
+                    "?mc"
+                  ],
+                  true
+                ]
+              ],
+              [
+                "and",
+                [
+                  "number/lessThanOrEqualTo",
+                  "?c",
+                  0
+                ],
+                [
+                  "=",
+                  [
+                    "shouldRunCasConflictResolve",
+                    true,
+                    true,
+                    "?a",
+                    "?m",
+                    "?c",
+                    "?mc"
+                  ],
+                  true
+                ]
+              ],
+              [
+                "and",
+                [
+                  "number/greaterThan",
+                  "?c",
+                  "?mc"
+                ],
+                [
+                  "=",
+                  [
+                    "shouldRunCasConflictResolve",
+                    true,
+                    true,
+                    "?a",
+                    "?m",
+                    "?c",
+                    "?mc"
+                  ],
+                  true
+                ]
+              ]
             ]
           ]
         ]

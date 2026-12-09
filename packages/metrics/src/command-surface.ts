@@ -5,7 +5,7 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { createSourceFile, type Expression, forEachChild, isArrayLiteralExpression, isAsExpression, isIdentifier, isObjectLiteralExpression, isParenthesizedExpression, isPropertyAssignment, isStringLiteral, isVariableDeclaration, type Node, ScriptKind, ScriptTarget } from "typescript";
 import { computeSurfaceParsimonyPct, computeUnjustifiedExcess, hasVariadicBeforeRequiredArg, isCompoundScriptSafeForForwardedFlags, isSurfaceAuditClean, shouldBlockSurfaceRegression } from "./command-surface-kernel.ts";
@@ -162,6 +162,22 @@ export const auditHookCommandString = (hookPath: string, cmdText: string, rootSc
   return defects;
 };
 
+/** Flags executable spawn argv literals of the form ["run", "<script>"] (bun run <script>) whose bare script name no longer exists in root package.json, so deleting or renaming a root script fails policy everywhere it is still invoked instead of breaking at runtime. */
+export const auditSpawnedBunRunScripts = (relPath: string, sourceText: string, rootScripts: Readonly<Record<string, string>>): readonly CommandSurfaceDefect[] => {
+  const defects: CommandSurfaceDefect[] = [];
+  const re = /\[\s*"run"\s*,\s*"([a-z][a-z0-9:_-]*)"/g;
+  const skipTokens = new Set<string>(["install", "add", "remove", "update", "x"]);
+  let m = re.exec(sourceText) as RegExpExecArray | null;
+  while (m !== null) {
+    const scriptName = m[1] ?? "";
+    if (!(skipTokens.has(scriptName)) && (rootScripts[scriptName] === undefined)) {
+      defects.push({ "detail": `Spawned bun run argv invokes missing root package.json script "${scriptName}" (use bun run packages/<pkg>/<entry>.ts or restore a justified script)`, "kind": "spawn-missing-script", "subject": relPath });
+    }
+    m = re.exec(sourceText);
+  }
+  return defects;
+};
+
 /** Runs the complete live repository Command Surface Parsimony audit against policy/command-surface-manifest.json and all 7 structural defect classes. */
 export const auditCommandSurface = (repoRoot: string): CommandSurfaceAuditReport => {
   const root = resolve(repoRoot);
@@ -287,6 +303,31 @@ export const auditCommandSurface = (repoRoot: string): CommandSurfaceAuditReport
               defects.push(hd);
             }
           }
+        }
+      }
+    }
+  }
+  {
+    const spawnStack: string[] = [join(root, "packages")];
+    while (spawnStack.length > 0) {
+      const dirPath = spawnStack.pop();
+      if (dirPath === undefined) {
+        continue;
+      }
+      for (const ent of readdirSync(dirPath)) {
+        if ((ent === "node_modules") || (ent === "dist") || (ent === "tests") || ent.startsWith(".")) {
+          continue;
+        }
+        const full = join(dirPath, ent);
+        if ((statSync(full)).isDirectory()) {
+          spawnStack.push(full);
+          continue;
+        }
+        if (!(ent.endsWith(".ts")) || ent.endsWith(".test.ts") || (ent === "command-surface.ts")) {
+          continue;
+        }
+        for (const sd of auditSpawnedBunRunScripts(full.slice((root.length + 1)), readFileSync(full, "utf8"), rootScriptsMap)) {
+          defects.push(sd);
         }
       }
     }

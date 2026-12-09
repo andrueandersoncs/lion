@@ -39,9 +39,9 @@
       "fromSpec": "specs/metrics/mirrors-kernel.lion.json",
       "names": [
         "isSupportedAdviceVersion",
-        "isVerifiedAdviceClass",
         "MIRRORS_ADVICE_VERSION",
-        "MIRRORS_DEFAULT_COMMIT_HORIZON"
+        "MIRRORS_DEFAULT_COMMIT_HORIZON",
+        "shouldEmitAdviceForFamily"
       ],
       "typeNames": [
         "VerifiedAdviceClass"
@@ -716,12 +716,16 @@
               [
                 "not",
                 [
-                  "isVerifiedAdviceClass",
+                  "shouldEmitAdviceForFamily",
+                  "MIRRORS_ADVICE_VERSION",
                   [
                     ".",
                     "r",
                     "adviceClass"
-                  ]
+                  ],
+                  false,
+                  false,
+                  false
                 ]
               ],
               [
@@ -1415,12 +1419,20 @@
                 [
                   "not",
                   [
-                    "isVerifiedAdviceClass",
+                    "shouldEmitAdviceForFamily",
+                    [
+                      ".",
+                      "snap",
+                      "version"
+                    ],
                     [
                       ".",
                       "r",
                       "adviceClass"
-                    ]
+                    ],
+                    false,
+                    false,
+                    false
                   ]
                 ],
                 [

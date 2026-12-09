@@ -1,6 +1,6 @@
 // Generated from specs/agent/agy-transport.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Persistent bidirectional stream-json and one-shot subprocess transport for local Antigravity (agy) CLI sessions in isolated os.tmpdir() with kernel-verified delta-usage accounting and stale-child close guards.
+ * Persistent bidirectional stream-json and one-shot subprocess transport for local headless CLI model sessions (Antigravity agy natively, Claude Code via normalizeEvent into the canonical agy envelope with per-turn usage) in isolated os.tmpdir() with kernel-verified delta-usage accounting and stale-child close guards.
  *
  * Formally verified in Lion (`proof/valid?` = true):
  */
@@ -18,9 +18,11 @@ export interface AgySubprocessRunnerConfig {
   readonly agyBin: string;
   readonly buildCliArgs: (modelId: string, effort: string | undefined, prompt: string, jsonSchema?: string | undefined) => readonly string[];
   readonly buildPersistentArgs: (modelId: string, effort: string | undefined, resumeConversationId?: string | undefined, jsonSchema?: string | undefined) => readonly string[];
+  readonly cumulativeUsage?: boolean | undefined;
   readonly effort: string | undefined;
   readonly formatInputLine: (content: string) => string;
   readonly modelId: string;
+  readonly normalizeEvent?: ((ev: Readonly<Record<string, unknown>>) => Record<string, unknown>) | undefined;
   readonly onLogChunk: ((stream: "stderr" | "stdout", chunk: string) => void) | undefined;
   readonly parseStreamOutput: (rawStdout: string) => { readonly result: string; readonly usage: { readonly cachedTokens: number; readonly completionTokens: number; readonly promptTokens: number; readonly reasoningTokens: number } };
   readonly resolvedSchema: string | undefined;
@@ -48,6 +50,8 @@ export const createAgySubprocessRunner = (cfg: AgySubprocessRunnerConfig): AgySu
   const timeoutMs = cfg.timeoutMs;
   const resolvedSchema = cfg.resolvedSchema;
   const onLogChunk = cfg.onLogChunk;
+  const normalizeEvent = cfg.normalizeEvent;
+  const cumulativeUsage = cfg.cumulativeUsage !== false;
   let activeChild = null as ChildProcess | null;
   let conversationId: string = "";
   let prevPromptTok: number = 0;
@@ -96,12 +100,13 @@ export const createAgySubprocessRunner = (cfg: AgySubprocessRunnerConfig): AgySu
     return;
   }
   try {
-    const ev = JSON.parse(line) as Record<string, unknown>;
+    const rawEv = JSON.parse(line) as Record<string, unknown>;
+    const ev = normalizeEvent === undefined ? rawEv : normalizeEvent(rawEv);
     const evType = ev["event"];
     if ((typeof evType) !== "string") {
       return;
     }
-    if ((typeof ev.conversation_id) === "string") {
+    if (((typeof ev.conversation_id) === "string") && (((ev.conversation_id as string)).length > 0)) {
       conversationId = ev.conversation_id as string;
     }
     if ((evType === "step_update") && (pendingTurn !== null)) {
@@ -140,10 +145,10 @@ export const createAgySubprocessRunner = (cfg: AgySubprocessRunnerConfig): AgySu
       const currComp = Number((u.output_tokens ?? 0));
       const currCache = Number((u.cache_read_tokens ?? 0));
       const currReason = Number((u.thinking_tokens ?? 0));
-      const deltaPrompt = computeAgyUsageDelta(currPrompt, prevPromptTok);
-      const deltaComp = computeAgyUsageDelta(currComp, prevCompTok);
-      const deltaCache = computeAgyUsageDelta(currCache, prevCacheTok);
-      const deltaReason = computeAgyUsageDelta(currReason, prevReasonTok);
+      const deltaPrompt = cumulativeUsage ? computeAgyUsageDelta(currPrompt, prevPromptTok) : Math.max(0, currPrompt);
+      const deltaComp = cumulativeUsage ? computeAgyUsageDelta(currComp, prevCompTok) : Math.max(0, currComp);
+      const deltaCache = cumulativeUsage ? computeAgyUsageDelta(currCache, prevCacheTok) : Math.max(0, currCache);
+      const deltaReason = cumulativeUsage ? computeAgyUsageDelta(currReason, prevReasonTok) : Math.max(0, currReason);
       prevPromptTok = Math.max(prevPromptTok, currPrompt);
       prevCompTok = Math.max(prevCompTok, currComp);
       prevCacheTok = Math.max(prevCacheTok, currCache);
@@ -155,7 +160,7 @@ export const createAgySubprocessRunner = (cfg: AgySubprocessRunnerConfig): AgySu
   }
 };
   const ensurePersistentChild = (resumeId: string | undefined): ChildProcess => {
-  if ((activeChild !== null) && (activeChild.exitCode === null) && !(activeChild.killed)) {
+  if (((activeChild !== null) && (activeChild.exitCode === null)) && !(activeChild.killed)) {
     return activeChild;
   }
   const ch = spawn(agyBin, buildAgyPersistentArgs(modelId, effort, resumeId, resolvedSchema), { "cwd": tmpdir(), "stdio": ["pipe", "pipe", "pipe"] });
@@ -302,7 +307,7 @@ export const createAgySubprocessRunner = (cfg: AgySubprocessRunnerConfig): AgySu
   }
 }));
 }));
-  return { closeSession, "getConversationId": (() => conversationId), "isAlive": (() => (activeChild !== null) && (activeChild.exitCode === null) && !(activeChild.killed)), "resetSession": (() => {
+  return { closeSession, "getConversationId": (() => conversationId), "isAlive": (() => ((activeChild !== null) && (activeChild.exitCode === null)) && !(activeChild.killed)), "resetSession": (() => {
   closeSession();
   conversationId = "";
   prevPromptTok = 0;

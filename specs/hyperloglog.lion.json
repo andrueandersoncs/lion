@@ -13,6 +13,7 @@
     {
       "from": "@/logic/hyperloglog-kernel",
       "names": [
+        "hllMaxRank",
         "hllMaxRegister",
         "hllPrecisionValid"
       ]
@@ -1333,6 +1334,14 @@
         ],
         [
           "define",
+          "maxRank",
+          [
+            "hllMaxRank",
+            "p"
+          ]
+        ],
+        [
+          "define",
           "c",
           [
             "as",
@@ -1348,8 +1357,8 @@
           0,
           [
             "number/add",
-            "q",
-            2
+            "maxRank",
+            1
           ],
           [
             "array/push!",
@@ -1374,17 +1383,9 @@
                 [
                   "number/greaterThan",
                   "r",
-                  [
-                    "number/add",
-                    "q",
-                    1
-                  ]
+                  "maxRank"
                 ],
-                [
-                  "number/add",
-                  "q",
-                  1
-                ]
+                "maxRank"
               ],
               [
                 "else",
@@ -1429,11 +1430,7 @@
                     [
                       "index",
                       "c",
-                      [
-                        "number/add",
-                        "q",
-                        1
-                      ]
+                      "maxRank"
                     ],
                     "number"
                   ],

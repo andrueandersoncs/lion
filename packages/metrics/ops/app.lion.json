@@ -5159,6 +5159,90 @@
                 {
                   "id": [
                     "quote",
+                    "ops-loop-meta-badge"
+                  ],
+                  "tone": [
+                    "cond",
+                    [
+                      [
+                        "number/greaterThan",
+                        [
+                          "object/get",
+                          [
+                            "object/get",
+                            "ops/optimization_loops",
+                            [
+                              "quote",
+                              "summary"
+                            ]
+                          ],
+                          [
+                            "quote",
+                            "attentionCount"
+                          ]
+                        ],
+                        0
+                      ],
+                      [
+                        "quote",
+                        "bad"
+                      ]
+                    ],
+                    [
+                      [
+                        "number/greaterThan",
+                        [
+                          "object/get",
+                          [
+                            "object/get",
+                            "ops/optimization_loops",
+                            [
+                              "quote",
+                              "summary"
+                            ]
+                          ],
+                          [
+                            "quote",
+                            "pendingQaCount"
+                          ]
+                        ],
+                        0
+                      ],
+                      [
+                        "quote",
+                        "warn"
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        "quote",
+                        "ok"
+                      ]
+                    ]
+                  ]
+                },
+                [
+                  "object/get",
+                  [
+                    "object/get",
+                    "ops/optimization_loops",
+                    [
+                      "quote",
+                      "summary"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    "headline"
+                  ]
+                ]
+              ],
+              [
+                "ui/badge",
+                {
+                  "id": [
+                    "quote",
                     "ops-conductor-badge"
                   ],
                   "tone": [
@@ -5564,277 +5648,6 @@
             [
               "else",
               null
-            ]
-          ],
-          [
-            "ui/grid",
-            {
-              "className": [
-                "quote",
-                "ops-kpi-grid"
-              ],
-              "columns": 4,
-              "gap": [
-                "quote",
-                "sm"
-              ],
-              "id": [
-                "quote",
-                "ops-kpi-grid"
-              ]
-            },
-            [
-              "ui/metric",
-              {
-                "caption": [
-                  "quote",
-                  "Target: 100% · human-verified autonomy"
-                ],
-                "id": [
-                  "quote",
-                  "ops-kpi-autonomy"
-                ],
-                "label": [
-                  "quote",
-                  "Aligned Autonomy"
-                ],
-                "tone": [
-                  "cond",
-                  [
-                    [
-                      "number/greaterThanOrEqualTo",
-                      "v_align_idx",
-                      85
-                    ],
-                    [
-                      "quote",
-                      "ok"
-                    ]
-                  ],
-                  [
-                    "else",
-                    [
-                      "quote",
-                      "accent"
-                    ]
-                  ]
-                ],
-                "value": [
-                  "cond",
-                  [
-                    [
-                      "number/lessThan",
-                      "v_align_idx",
-                      0
-                    ],
-                    [
-                      "quote",
-                      "Pending"
-                    ]
-                  ],
-                  [
-                    "else",
-                    [
-                      "string/concat",
-                      [
-                        "number/toString",
-                        "v_align_idx"
-                      ],
-                      [
-                        "quote",
-                        "%"
-                      ]
-                    ]
-                  ]
-                ]
-              }
-            ],
-            [
-              "ui/metric",
-              {
-                "caption": [
-                  "string/concat",
-                  [
-                    "quote",
-                    "Zero-loss integrity: "
-                  ],
-                  [
-                    "number/toString",
-                    "v_zl"
-                  ],
-                  [
-                    "quote",
-                    "%"
-                  ]
-                ],
-                "id": [
-                  "quote",
-                  "ops-kpi-power-density"
-                ],
-                "label": [
-                  "quote",
-                  "Power Density"
-                ],
-                "tone": [
-                  "cond",
-                  [
-                    [
-                      "and",
-                      [
-                        "=",
-                        "v_zl",
-                        100
-                      ],
-                      [
-                        "number/greaterThanOrEqualTo",
-                        "v_pd",
-                        35
-                      ]
-                    ],
-                    [
-                      "quote",
-                      "ok"
-                    ]
-                  ],
-                  [
-                    "else",
-                    [
-                      "quote",
-                      "accent"
-                    ]
-                  ]
-                ],
-                "value": [
-                  "string/concat",
-                  [
-                    "number/toString",
-                    "v_pd"
-                  ],
-                  [
-                    "quote",
-                    "%"
-                  ]
-                ]
-              }
-            ],
-            [
-              "ui/metric",
-              {
-                "caption": "workers_caption",
-                "id": [
-                  "quote",
-                  "ops-kpi-workers"
-                ],
-                "label": [
-                  "quote",
-                  "Active Fleet"
-                ],
-                "tone": [
-                  "cond",
-                  [
-                    [
-                      "number/greaterThan",
-                      "effective_workers",
-                      0
-                    ],
-                    [
-                      "quote",
-                      "ok"
-                    ]
-                  ],
-                  [
-                    "else",
-                    [
-                      "quote",
-                      "muted"
-                    ]
-                  ]
-                ],
-                "value": [
-                  "number/toString",
-                  "effective_workers"
-                ]
-              }
-            ],
-            [
-              "ui/metric",
-              {
-                "caption": [
-                  "string/concat",
-                  [
-                    "number/toString",
-                    [
-                      "cond",
-                      [
-                        [
-                          "object/has?",
-                          "bd",
-                          [
-                            "quote",
-                            "runsWeek"
-                          ]
-                        ],
-                        [
-                          "object/get",
-                          "bd",
-                          [
-                            "quote",
-                            "runsWeek"
-                          ]
-                        ]
-                      ],
-                      [
-                        "else",
-                        0
-                      ]
-                    ]
-                  ],
-                  [
-                    "quote",
-                    " this week · uncapped"
-                  ]
-                ],
-                "id": [
-                  "quote",
-                  "ops-kpi-research-runs"
-                ],
-                "label": [
-                  "quote",
-                  "Deep Dives Today"
-                ],
-                "tone": [
-                  "quote",
-                  "muted"
-                ],
-                "value": [
-                  "number/toString",
-                  [
-                    "cond",
-                    [
-                      [
-                        "object/has?",
-                        "bd",
-                        [
-                          "quote",
-                          "runsToday"
-                        ]
-                      ],
-                      [
-                        "object/get",
-                        "bd",
-                        [
-                          "quote",
-                          "runsToday"
-                        ]
-                      ]
-                    ],
-                    [
-                      "else",
-                      0
-                    ]
-                  ]
-                ]
-              }
             ]
           ],
           [

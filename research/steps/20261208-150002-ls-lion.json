@@ -1,0 +1,924 @@
+[
+ "begin",
+ [
+  "fact",
+  [
+   "source",
+   [
+    "quote",
+    "lion-host-ls-20261208"
+   ],
+   [
+    "quote",
+    "research/probes/leostera-spock/run.mjs"
+   ],
+   [
+    "quote",
+    "Lion Host Audit for leostera/spock (commit 9a1e214f2, @lionlang/core 0.27.0)"
+   ],
+   [
+    "quote",
+    "Lion probes"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261208150001
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "lion-probes-ls-20261208"
+   ],
+   [
+    "quote",
+    "research/probes/ls-formal-proofs.json"
+   ],
+   [
+    "quote",
+    "Lion Formal Bounds, Safety Proofs, and 46/46 Comprehensiveness Proof for leostera/spock"
+   ],
+   [
+    "quote",
+    "Lion probes"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261208150002
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ls-l1"
+   ],
+   [
+    "quote",
+    "lion-host-ls-20261208"
+   ],
+   [
+    "quote",
+    "lion_logic_ts_files=99"
+   ],
+   [
+    "quote",
+    {
+     "counted": "ls lion logic ts files",
+     "n": 99
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ls-l2"
+   ],
+   [
+    "quote",
+    "lion-host-ls-20261208"
+   ],
+   [
+    "quote",
+    "lion_policy_invariants=73"
+   ],
+   [
+    "quote",
+    {
+     "counted": "ls lion policy invariants",
+     "n": 73
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ls-l3"
+   ],
+   [
+    "quote",
+    "lion-host-ls-20261208"
+   ],
+   [
+    "quote",
+    "spock_workspace_crates_in_tree=14"
+   ],
+   [
+    "quote",
+    {
+     "counted": "ls spock workspace crates",
+     "n": 14
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ls-l4"
+   ],
+   [
+    "quote",
+    "lion-host-ls-20261208"
+   ],
+   [
+    "quote",
+    "spock_gpu_crate_files=16"
+   ],
+   [
+    "quote",
+    {
+     "counted": "ls spock gpu crate files",
+     "n": 16
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ls-l5"
+   ],
+   [
+    "quote",
+    "lion-host-ls-20261208"
+   ],
+   [
+    "quote",
+    "spock_gpu_crate_bytes=996222"
+   ],
+   [
+    "quote",
+    {
+     "counted": "ls spock gpu crate bytes",
+     "n": 996222
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ls-l6"
+   ],
+   [
+    "quote",
+    "lion-host-ls-20261208"
+   ],
+   [
+    "quote",
+    "Lion already ships 99 core logic modules (in-memory DPLL(T), IC3/PDR, symbolic ranking liveness, symbolic refinement, kernel proof/valid?) and 73 modular Datalog policy invariants plus interface-split verdict caching"
+   ],
+   [
+    "quote",
+    {
+     "lion": "in-memory DPLL(T) SMT solver with kernel-checked proof/valid? certificates, symbolic ranking-function liveness, IC3/PDR strengthening, and self-hosted Datalog policy invariants",
+     "has": true
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ls-l7"
+   ],
+   [
+    "quote",
+    "lion-host-ls-20261208"
+   ],
+   [
+    "quote",
+    "Lion already ships 99 core logic modules (in-memory DPLL(T), IC3/PDR, symbolic ranking liveness, symbolic refinement, kernel proof/valid?) and 73 modular Datalog policy invariants plus interface-split verdict caching"
+   ],
+   [
+    "quote",
+    {
+     "covers": "in-memory DPLL(T) SMT solver with kernel-checked proof/valid? certificates, symbolic ranking-function liveness, IC3/PDR strengthening, and self-hosted Datalog policy invariants",
+     "by": "in-memory DPLL(T) SMT with proof/valid? kernel, IC3/PDR, symbolic ranking liveness, and Datalog policy invariants",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ls-l8"
+   ],
+   [
+    "quote",
+    "lion-host-ls-20261208"
+   ],
+   [
+    "quote",
+    "lion_ctl_branching=false\nlion_bounded_within=false"
+   ],
+   [
+    "quote",
+    {
+     "lion": "non-stuttering CTL branching (possibly/inevitably/AG EF) and step-bounded within(k) temporal operators over finite transition graphs",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ls-l9"
+   ],
+   [
+    "quote",
+    "lion-host-ls-20261208"
+   ],
+   [
+    "quote",
+    "lion_past_time_ltl=false\nlion_qualitative_mdp_probability=false"
+   ],
+   [
+    "quote",
+    {
+     "lion": "stutter-invariant past-time LTL bitmask monitors (once/historically/since) and qualitative MDP almost-sure reachability (almost_surely)",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ls-l10"
+   ],
+   [
+    "quote",
+    "lion-host-ls-20261208"
+   ],
+   [
+    "quote",
+    "lion_automatic_cti_reachability_triage=false"
+   ],
+   [
+    "quote",
+    {
+     "lion": "automatic bounded BMC reachability triage for proof/invariant consecution counterexamples distinguishing real reachable bugs from weak invariants",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ls-l11"
+   ],
+   [
+    "quote",
+    "lion-host-ls-20261208"
+   ],
+   [
+    "quote",
+    "lion_wd_inv_partial_op_obligations=false"
+   ],
+   [
+    "quote",
+    {
+     "lion": "inductive well-definedness (wd-INV) obligation generation catching partial-operation errors inside symbolic invariants and transitions",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ls-l12"
+   ],
+   [
+    "quote",
+    "lion-host-ls-20261208"
+   ],
+   [
+    "quote",
+    "lion_trace_coverage_gates=false"
+   ],
+   [
+    "quote",
+    {
+     "lion": "action, leaf-field, and max-stutter coverage gates on runtime trace conformance preventing vacuous passing traces",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ls-l13"
+   ],
+   [
+    "quote",
+    "lion-host-ls-20261208"
+   ],
+   [
+    "quote",
+    "lion_trace_fail_fast_sanitization=false"
+   ],
+   [
+    "quote",
+    {
+     "lion": "fail-fast observation sanitization rejecting NaN, Infinity, undefined, non-Option null, and empty structs instead of silently treating them as wildcards",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ls-l14"
+   ],
+   [
+    "quote",
+    "lion-host-ls-20261208"
+   ],
+   [
+    "quote",
+    "lion_expect_graded_verification_suites=false"
+   ],
+   [
+    "quote",
+    {
+     "lion": "unified expectation-graded verification suites separating actual semantic outcomes from CI pass/fail with --ignore-expect raw exits and shared worker budget",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ls-l15"
+   ],
+   [
+    "quote",
+    "lion-host-ls-20261208"
+   ],
+   [
+    "quote",
+    "lion_bug_model_policy_invariant=false"
+   ],
+   [
+    "quote",
+    {
+     "lion": "declarative policy invariant requiring every verification example to pair a passing model with a deliberately failing mutation model",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ls-l16"
+   ],
+   [
+    "quote",
+    "lion-host-ls-20261208"
+   ],
+   [
+    "quote",
+    "lion_model_derived_test_generation=false"
+   ],
+   [
+    "quote",
+    {
+     "lion": "discovery-first model-derived test opportunity enumeration (action witnesses, unique-cause guard boundaries, and write-mutation probes) emitting independent replay inputs",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ls-l17"
+   ],
+   [
+    "quote",
+    "lion-host-ls-20261208"
+   ],
+   [
+    "quote",
+    "lion_gpu_model_checker_backend=false"
+   ],
+   [
+    "quote",
+    {
+     "lion": "bit-packed exact-state Apple Metal MSL and NVIDIA CUDA GPU model checking with three-tier QUOT32/INLINE62/SLAB storage and radix-partitioned BFS",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ls-l18"
+   ],
+   [
+    "quote",
+    "lion-host-ls-20261208"
+   ],
+   [
+    "quote",
+    "lion_in_memory_dpll_t_and_proof_valid=true"
+   ],
+   [
+    "quote",
+    {
+     "lion": "Cranelift native machine-code JIT compilation and external Z3/cvc5 SMT-LIB2 subprocess pools for verification",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ls-l19"
+   ],
+   [
+    "quote",
+    "lion-host-ls-20261208"
+   ],
+   [
+    "quote",
+    "lion_logic_ts_files=99"
+   ],
+   [
+    "quote",
+    {
+     "lion": "Rust-like .spock textual surface syntax with custom lexer, parser, Tree-sitter grammar, and source formatter replacing JSON programs",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ls-l20"
+   ],
+   [
+    "quote",
+    "lion-probes-ls-20261208"
+   ],
+   [
+    "quote",
+    "\"valid_positive_proofs_count\": 10,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "ls formal valid positive proofs count",
+     "n": 10
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ls-l21"
+   ],
+   [
+    "quote",
+    "lion-probes-ls-20261208"
+   ],
+   [
+    "quote",
+    "\"quot32_memory_factor_max\": 2,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "ls formal quot32 factor max",
+     "n": 2
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ls-l22"
+   ],
+   [
+    "quote",
+    "lion-probes-ls-20261208"
+   ],
+   [
+    "quote",
+    "\"warm_vc_cache_min\": 12,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "ls formal warm vc cache min",
+     "n": 12
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ls-l23"
+   ],
+   [
+    "quote",
+    "lion-probes-ls-20261208"
+   ],
+   [
+    "quote",
+    "\"warm_vc_cache_max\": 36,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "ls formal warm vc cache max",
+     "n": 36
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ls-l24"
+   ],
+   [
+    "quote",
+    "lion-probes-ls-20261208"
+   ],
+   [
+    "quote",
+    "\"lamport_slab_excess_min_mb\": 15664,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "ls formal lamport slab excess min mb",
+     "n": 15664
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ls-l25"
+   ],
+   [
+    "quote",
+    "lion-probes-ls-20261208"
+   ],
+   [
+    "quote",
+    "\"lamport_slab_excess_max_mb\": 15712,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "ls formal lamport slab excess max mb",
+     "n": 15712
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ls-l26"
+   ],
+   [
+    "quote",
+    "lion-probes-ls-20261208"
+   ],
+   [
+    "quote",
+    "\"negative_bmc_bug_depth\": 1,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "ls formal negative bmc bug depth",
+     "n": 1
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ls-l27"
+   ],
+   [
+    "quote",
+    "lion-probes-ls-20261208"
+   ],
+   [
+    "quote",
+    "\"universe_total\": 46,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "ls comp universe total",
+     "n": 46
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ls-l28"
+   ],
+   [
+    "quote",
+    "lion-probes-ls-20261208"
+   ],
+   [
+    "quote",
+    "\"valid_proof_count\": 11"
+   ],
+   [
+    "quote",
+    {
+     "counted": "ls comp valid proofs count",
+     "n": 11
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ls-l29"
+   ],
+   [
+    "quote",
+    "lion-probes-ls-20261208"
+   ],
+   [
+    "quote",
+    "\"injected_crate_omission_caught\": 1,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "ls comp injected crate omission caught",
+     "n": 1
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ls-l30"
+   ],
+   [
+    "quote",
+    "lion-probes-ls-20261208"
+   ],
+   [
+    "quote",
+    "\"injected_comp_omission_caught\": 1,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "ls comp injected comp omission caught",
+     "n": 1
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ls-l31"
+   ],
+   [
+    "quote",
+    "lion-probes-ls-20261208"
+   ],
+   [
+    "quote",
+    "\"injected_host_omission_caught\": 1,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "ls comp injected host omission caught",
+     "n": 1
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ls-l32"
+   ],
+   [
+    "quote",
+    "lion-probes-ls-20261208"
+   ],
+   [
+    "quote",
+    "\"slc_dram_cliff_min\": 12.9,"
+   ],
+   [
+    "quote",
+    {
+     "result": "bit-packed Metal MSL and NVIDIA CUDA GPU explicit-state backend",
+     "measure": "M4 Pro SLC vs DRAM random CAS cliff",
+     "bound": "at least",
+     "times": 12.9
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ls-l33"
+   ],
+   [
+    "quote",
+    "lion-probes-ls-20261208"
+   ],
+   [
+    "quote",
+    "\"slc_dram_cliff_max\": 13.82,"
+   ],
+   [
+    "quote",
+    {
+     "result": "bit-packed Metal MSL and NVIDIA CUDA GPU explicit-state backend",
+     "measure": "M4 Pro SLC vs DRAM streaming cliff",
+     "bound": "up to",
+     "times": 13.82
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ls-l34"
+   ],
+   [
+    "quote",
+    "lion-host-ls-20261208"
+   ],
+   [
+    "quote",
+    "lion_target_loc_temporal=911"
+   ],
+   [
+    "quote",
+    {
+     "counted": "ls lion target loc temporal",
+     "n": 911
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ls-l35"
+   ],
+   [
+    "quote",
+    "lion-host-ls-20261208"
+   ],
+   [
+    "quote",
+    "lion_target_loc_ltl=745"
+   ],
+   [
+    "quote",
+    {
+     "counted": "ls lion target loc ltl",
+     "n": 745
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ls-l36"
+   ],
+   [
+    "quote",
+    "lion-host-ls-20261208"
+   ],
+   [
+    "quote",
+    "lion_target_loc_bmc=585"
+   ],
+   [
+    "quote",
+    {
+     "counted": "ls lion target loc bmc",
+     "n": 585
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ls-l37"
+   ],
+   [
+    "quote",
+    "lion-host-ls-20261208"
+   ],
+   [
+    "quote",
+    "lion_target_loc_trace=181"
+   ],
+   [
+    "quote",
+    {
+     "counted": "ls lion target loc trace",
+     "n": 181
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ls-l38"
+   ],
+   [
+    "quote",
+    "lion-host-ls-20261208"
+   ],
+   [
+    "quote",
+    "lion_target_loc_trace_kernel=31"
+   ],
+   [
+    "quote",
+    {
+     "counted": "ls lion target loc trace kernel",
+     "n": 31
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ls-l39"
+   ],
+   [
+    "quote",
+    "lion-host-ls-20261208"
+   ],
+   [
+    "quote",
+    "lion_target_loc_temporal_kernel=27"
+   ],
+   [
+    "quote",
+    {
+     "counted": "ls lion target loc temporal kernel",
+     "n": 27
+    }
+   ]
+  ]
+ ],
+ "recorded"
+]

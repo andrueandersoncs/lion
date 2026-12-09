@@ -75,6 +75,8 @@
     "./logic/envelope-kernel": "./dist/logic/envelope-kernel.mjs",
     "./logic/euf": "./dist/logic/euf.mjs",
     "./logic/euf-kernel": "./dist/logic/euf-kernel.mjs",
+    "./logic/event-sourcing": "./dist/logic/event-sourcing.mjs",
+    "./logic/event-sourcing-kernel": "./dist/logic/event-sourcing-kernel.mjs",
     "./logic/explain": "./dist/logic/explain.mjs",
     "./logic/fit": "./dist/logic/fit.mjs",
     "./logic/fts": "./dist/logic/fts.mjs",
@@ -184,6 +186,7 @@
     "./numbers/calendar-kernel": "./dist/numbers/calendar-kernel.mjs",
     "./numbers/exact": "./dist/numbers/exact.mjs",
     "./numbers/exact-math": "./dist/numbers/exact-math.mjs",
+    "./package.json": "./package.json",
     "./schemas/evaluation": "./dist/schemas/evaluation.mjs",
     "./schemas/json-primitive": "./dist/schemas/json-primitive.mjs",
     "./schemas/lion-expression": "./dist/schemas/lion-expression.mjs",
@@ -192,8 +195,7 @@
     "./services/checking": "./dist/services/checking.mjs",
     "./services/database": "./dist/services/database.mjs",
     "./services/evaluation": "./dist/services/evaluation.mjs",
-    "./types/evaluation": "./dist/types/evaluation.mjs",
-    "./package.json": "./package.json"
+    "./types/evaluation": "./dist/types/evaluation.mjs"
   },
   "files": [
     "dist"

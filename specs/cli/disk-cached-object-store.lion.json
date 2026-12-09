@@ -2,7 +2,7 @@
   "module": "cli-disk-cached-object-store",
   "target": "packages/cli/src/disk-cached-object-store.ts",
   "tier": "compiled-module",
-  "description": "Non-authoritative local disk read-through cache in front of any ObjectStore with SIEVE eviction, single-flight coalescing, aligned range blocks, and warm-set prewarming.",
+  "description": "Non-authoritative local disk read-through cache ObjectStore with SIEVE scan-resistant eviction, active-read pinning, per-tenant fair weighted eviction, single-flight miss coalescing, aligned range-block caching, and decayed _warmset.json prewarming backed by verified storage-kernel bounds.",
   "imports": [
     {
       "from": "node:crypto",
@@ -56,11 +56,12 @@
     },
     {
       "from": "./s3-object-store.ts",
+      "fromSpec": "specs/cli/s3-object-store.lion.json",
       "names": [
         "alignedRangeBlocks",
-        "DiskCacheIndex",
         "defaultShouldCacheKey",
         "defaultTenantFromKey",
+        "DiskCacheIndex",
         "diskRangeBlockKey",
         "errorCode",
         "mergeWarmSetEntries",
@@ -70,11 +71,24 @@
         "AlignedRangeBlock",
         "WarmSetEntry"
       ]
+    },
+    {
+      "from": "./storage-kernel.ts",
+      "fromSpec": "specs/cli/storage-kernel.lion.json",
+      "names": [
+        "canCacheObjectBytes",
+        "canPrewarmEntry",
+        "clampBlockSliceEnd",
+        "clampBlockSliceStart",
+        "clampRangeBlockBytes",
+        "clampStorageDiskCacheMaxBytes",
+        "needsCacheEviction"
+      ]
     }
   ],
   "interfaces": {
-    "DiskCachedObjectStoreOptions": "{\n  readonly backing: ObjectStore;\n  readonly cacheDir: string;\n  readonly maxBytes?: number;\n  readonly rangeBlockBytes?: number;\n  readonly shouldCache?: (key: string) => boolean;\n  readonly tenantFromKey?: (key: string) => string;\n  readonly tenantWeights?: Readonly<Record<string, number>>;\n  readonly warmSetDecay?: number;\n}",
-    "private:WarmSetRecord": "{\n  readonly entries: readonly WarmSetEntry[];\n  readonly savedAtMs: number;\n}"
+    "DiskCachedObjectStoreOptions": "{\n  /** Backing authoritative `ObjectStore`. */\n  readonly backing: ObjectStore;\n  /** Local cache directory (non-authoritative; safe to wipe at any time). */\n  readonly cacheDir: string;\n  /** Maximum cached bytes on local disk (default 256 MiB). */\n  readonly maxBytes?: number;\n  /** Aligned block size in bytes for cached `getRange` reads (default 1 MiB). */\n  readonly rangeBlockBytes?: number;\n  /** Predicate deciding whether an object key is immutable/safe to cache locally. */\n  readonly shouldCache?: (key: string) => boolean;\n  /** Optional tenant classifier for per-tenant fair weighted eviction. */\n  readonly tenantFromKey?: (key: string) => string;\n  /** Relative eviction share weights per tenant (default 1.0). */\n  readonly tenantWeights?: Readonly<Record<string, number>>;\n  /** Exponential decay factor applied when persisting `_warmset.json` (default 0.5). */\n  readonly warmSetDecay?: number;\n}",
+    "WarmSetRecord": "{\n  readonly entries: readonly WarmSetEntry[];\n  readonly savedAtMs: number;\n}"
   },
   "constants": [
     {
@@ -103,7 +117,7 @@
   "classes": [
     {
       "name": "DiskCachedObjectStore",
-      "doc": "Non-authoritative local disk read-through cache in front of any ObjectStore.",
+      "doc": "Non-authoritative local disk read-through cache in front of any `ObjectStore`.",
       "implements": "ObjectStore",
       "fields": [
         {
@@ -172,6 +186,7 @@
       ],
       "methods": [
         {
+          "kind": "constructor",
           "name": "constructor",
           "params": [
             [
@@ -210,13 +225,7 @@
               "this",
               "maxBytes",
               [
-                ".call",
-                [
-                  "global",
-                  "Math"
-                ],
-                "max",
-                1024,
+                "clampStorageDiskCacheMaxBytes",
                 [
                   ".call",
                   [
@@ -241,13 +250,7 @@
               "this",
               "rangeBlockBytes",
               [
-                ".call",
-                [
-                  "global",
-                  "Math"
-                ],
-                "max",
-                64,
+                "clampRangeBlockBytes",
                 [
                   ".call",
                   [
@@ -327,17 +330,18 @@
                 ]
               ]
             ]
-          ],
-          "kind": "constructor"
+          ]
         },
         {
           "name": "diskPathForKey",
+          "modifiers": "private",
           "params": [
             [
               "key",
               "string"
             ]
           ],
+          "returns": "string",
           "runtimeOnly": true,
           "body": [
             "begin",
@@ -399,69 +403,64 @@
                 ]
               ]
             ]
-          ],
-          "modifiers": "private",
-          "returns": "string"
+          ]
         },
         {
           "name": "stats",
           "params": [],
+          "returns": "{ readonly bytesUsed: number; readonly coalesced: number; readonly entries: number; readonly evictions: number; readonly hits: number; readonly misses: number }",
           "runtimeOnly": true,
           "body": [
-            "begin",
-            [
-              "return",
-              {
-                "bytesUsed": [
+            "return",
+            {
+              "bytesUsed": [
+                ".",
+                [
+                  ".",
+                  "this",
+                  "index"
+                ],
+                "bytesUsed"
+              ],
+              "coalesced": [
+                ".",
+                "this",
+                "_coalesced"
+              ],
+              "entries": [
+                ".",
+                [
                   ".",
                   [
                     ".",
                     "this",
                     "index"
                   ],
-                  "bytesUsed"
+                  "entries"
                 ],
-                "coalesced": [
+                "size"
+              ],
+              "evictions": [
+                ".",
+                [
                   ".",
                   "this",
-                  "_coalesced"
+                  "index"
                 ],
-                "entries": [
-                  ".",
-                  [
-                    ".",
-                    [
-                      ".",
-                      "this",
-                      "index"
-                    ],
-                    "entries"
-                  ],
-                  "size"
-                ],
-                "evictions": [
-                  ".",
-                  [
-                    ".",
-                    "this",
-                    "index"
-                  ],
-                  "evictions"
-                ],
-                "hits": [
-                  ".",
-                  "this",
-                  "_hits"
-                ],
-                "misses": [
-                  ".",
-                  "this",
-                  "_misses"
-                ]
-              }
-            ]
-          ],
-          "returns": "{\n    readonly bytesUsed: number;\n    readonly coalesced: number;\n    readonly entries: number;\n    readonly evictions: number;\n    readonly hits: number;\n    readonly misses: number;\n  }"
+                "evictions"
+              ],
+              "hits": [
+                ".",
+                "this",
+                "_hits"
+              ],
+              "misses": [
+                ".",
+                "this",
+                "_misses"
+              ]
+            }
+          ]
         },
         {
           "name": "pin",
@@ -471,21 +470,18 @@
               "string"
             ]
           ],
+          "returns": "void",
           "runtimeOnly": true,
           "body": [
-            "begin",
+            ".call",
             [
-              ".call",
-              [
-                ".",
-                "this",
-                "index"
-              ],
-              "pin",
-              "key"
-            ]
-          ],
-          "returns": "void"
+              ".",
+              "this",
+              "index"
+            ],
+            "pin",
+            "key"
+          ]
         },
         {
           "name": "unpin",
@@ -495,25 +491,25 @@
               "string"
             ]
           ],
+          "returns": "void",
           "runtimeOnly": true,
           "body": [
-            "begin",
+            ".call",
             [
-              ".call",
-              [
-                ".",
-                "this",
-                "index"
-              ],
-              "unpin",
-              "key"
-            ]
-          ],
-          "returns": "void"
+              ".",
+              "this",
+              "index"
+            ],
+            "unpin",
+            "key"
+          ]
         },
         {
           "name": "evictOne",
+          "modifiers": "private",
+          "async": true,
           "params": [],
+          "returns": "Promise<boolean>",
           "runtimeOnly": true,
           "body": [
             "begin",
@@ -540,45 +536,38 @@
                 ]
               ],
               [
-                "block",
-                [
-                  "return",
-                  false
-                ]
+                "return",
+                false
               ]
             ],
             [
               "try",
               [
-                "block",
+                "ts/await",
                 [
-                  "ts/await",
+                  "unlink",
                   [
-                    "unlink",
-                    [
-                      ".",
-                      "victim",
-                      "filePath"
-                    ]
+                    ".",
+                    "victim",
+                    "filePath"
                   ]
                 ]
               ],
-              "_err",
+              "err",
               [
-                "block"
+                "begin"
               ]
             ],
             [
               "return",
               true
             ]
-          ],
-          "modifiers": "private",
-          "async": true,
-          "returns": "Promise<boolean>"
+          ]
         },
         {
           "name": "writeCacheFile",
+          "modifiers": "private",
+          "async": true,
           "params": [
             [
               "key",
@@ -589,29 +578,30 @@
               "Uint8Array"
             ]
           ],
+          "returns": "Promise<void>",
           "runtimeOnly": true,
           "body": [
             "begin",
             [
               "if",
               [
-                "number/greaterThan",
+                "not",
                 [
-                  ".",
-                  "data",
-                  "byteLength"
-                ],
-                [
-                  ".",
-                  "this",
-                  "maxBytes"
+                  "canCacheObjectBytes",
+                  [
+                    ".",
+                    "data",
+                    "byteLength"
+                  ],
+                  [
+                    ".",
+                    "this",
+                    "maxBytes"
+                  ]
                 ]
               ],
               [
-                "block",
-                [
-                  "return"
-                ]
+                "return"
               ]
             ],
             [
@@ -631,39 +621,33 @@
                 "key"
               ],
               [
-                "block",
+                ".call",
                 [
-                  ".call",
-                  [
-                    ".",
-                    "this",
-                    "index"
-                  ],
-                  "removeEntry",
-                  "key"
-                ]
+                  ".",
+                  "this",
+                  "index"
+                ],
+                "removeEntry",
+                "key"
               ]
             ],
             [
               "while",
               [
-                "number/greaterThan",
+                "needsCacheEviction",
                 [
-                  "number/add",
+                  ".",
                   [
                     ".",
-                    [
-                      ".",
-                      "this",
-                      "index"
-                    ],
-                    "bytesUsed"
+                    "this",
+                    "index"
                   ],
-                  [
-                    ".",
-                    "data",
-                    "byteLength"
-                  ]
+                  "bytesUsed"
+                ],
+                [
+                  ".",
+                  "data",
+                  "byteLength"
                 ],
                 [
                   ".",
@@ -672,26 +656,20 @@
                 ]
               ],
               [
-                "block",
+                "if",
                 [
-                  "if",
+                  "not",
                   [
-                    "not",
+                    "ts/await",
                     [
-                      "ts/await",
-                      [
-                        ".call",
-                        "this",
-                        "evictOne"
-                      ]
-                    ]
-                  ],
-                  [
-                    "block",
-                    [
-                      "return"
+                      ".call",
+                      "this",
+                      "evictOne"
                     ]
                   ]
+                ],
+                [
+                  "return"
                 ]
               ]
             ],
@@ -779,19 +757,19 @@
                 "visited": false
               }
             ]
-          ],
-          "modifiers": "private",
-          "async": true,
-          "returns": "Promise<void>"
+          ]
         },
         {
           "name": "readCachedKey",
+          "modifiers": "private",
+          "async": true,
           "params": [
             [
               "key",
               "string"
             ]
           ],
+          "returns": "Promise<Uint8Array | undefined>",
           "runtimeOnly": true,
           "body": [
             "begin",
@@ -823,12 +801,9 @@
                 ]
               ],
               [
-                "block",
+                "return",
                 [
-                  "return",
-                  [
-                    "undefined"
-                  ]
+                  "undefined"
                 ]
               ]
             ],
@@ -950,13 +925,12 @@
                 ]
               ]
             ]
-          ],
-          "modifiers": "private",
-          "async": true,
-          "returns": "Promise<Uint8Array | undefined>"
+          ]
         },
         {
           "name": "singleFlight",
+          "modifiers": "private",
+          "doc": "Coalesces concurrent cold misses for `flightKey` into one backing fetch.",
           "params": [
             [
               "flightKey",
@@ -967,6 +941,7 @@
               "() => Promise<Uint8Array | undefined>"
             ]
           ],
+          "returns": "Effect.Effect<Uint8Array | undefined, LogicError>",
           "runtimeOnly": true,
           "body": [
             "begin",
@@ -1022,7 +997,10 @@
                       "catch": [
                         "lambda",
                         [
-                          "error"
+                          [
+                            "error",
+                            "unknown"
+                          ]
                         ],
                         [
                           "cond",
@@ -1107,6 +1085,7 @@
               [
                 ".call",
                 [
+                  "ts/call",
                   "load"
                 ],
                 "finally",
@@ -1114,17 +1093,14 @@
                   "lambda",
                   [],
                   [
-                    "begin",
+                    ".call",
                     [
-                      ".call",
-                      [
-                        ".",
-                        "this",
-                        "inflight"
-                      ],
-                      "delete",
-                      "flightKey"
-                    ]
+                      ".",
+                      "this",
+                      "inflight"
+                    ],
+                    "delete",
+                    "flightKey"
                   ]
                 ]
               ]
@@ -1150,7 +1126,10 @@
                   "catch": [
                     "lambda",
                     [
-                      "error"
+                      [
+                        "error",
+                        "unknown"
+                      ]
                     ],
                     [
                       "cond",
@@ -1227,9 +1206,7 @@
                 }
               ]
             ]
-          ],
-          "modifiers": "private",
-          "returns": "Effect.Effect<Uint8Array | undefined, LogicError>"
+          ]
         },
         {
           "name": "get",
@@ -1239,52 +1216,46 @@
               "string"
             ]
           ],
+          "returns": "Effect.Effect<Uint8Array | undefined, LogicError>",
           "runtimeOnly": true,
           "body": [
             "begin",
             [
-              "define",
-              "self",
-              "this"
-            ],
-            [
               "return",
               [
-                "effect/gen",
+                "effect/gen-self",
+                "this",
                 [
                   "if",
                   [
                     "not",
                     [
                       ".call",
-                      "self",
+                      "this",
                       "shouldCache",
                       "path"
                     ]
                   ],
                   [
-                    "block",
+                    "return",
                     [
-                      "return",
+                      "yield*",
                       [
-                        "yield*",
+                        ".call",
                         [
-                          ".call",
-                          [
-                            ".",
-                            "self",
-                            "backing"
-                          ],
-                          "get",
-                          "path"
-                        ]
+                          ".",
+                          "this",
+                          "backing"
+                        ],
+                        "get",
+                        "path"
                       ]
                     ]
                   ]
                 ],
                 [
                   ".call",
-                  "self",
+                  "this",
                   "pin",
                   "path"
                 ],
@@ -1305,7 +1276,10 @@
                             "catch": [
                               "lambda",
                               [
-                                "error"
+                                [
+                                  "error",
+                                  "unknown"
+                                ]
                               ],
                               [
                                 "toLogicError",
@@ -1329,7 +1303,7 @@
                               [],
                               [
                                 ".call",
-                                "self",
+                                "this",
                                 "readCachedKey",
                                 "path"
                               ]
@@ -1351,11 +1325,8 @@
                         ]
                       ],
                       [
-                        "block",
-                        [
-                          "return",
-                          "cached"
-                        ]
+                        "return",
+                        "cached"
                       ]
                     ],
                     [
@@ -1364,7 +1335,7 @@
                         "yield*",
                         [
                           ".call",
-                          "self",
+                          "this",
                           "singleFlight",
                           [
                             "template",
@@ -1386,7 +1357,7 @@
                                   "ts/await",
                                   [
                                     ".call",
-                                    "self",
+                                    "this",
                                     "readCachedKey",
                                     "path"
                                   ]
@@ -1405,22 +1376,19 @@
                                   ]
                                 ],
                                 [
-                                  "block",
-                                  [
-                                    "return",
-                                    "raced"
-                                  ]
+                                  "return",
+                                  "raced"
                                 ]
                               ],
                               [
                                 "set-prop!",
-                                "self",
+                                "this",
                                 "_misses",
                                 [
                                   "number/add",
                                   [
                                     ".",
-                                    "self",
+                                    "this",
                                     "_misses"
                                   ],
                                   1
@@ -1439,7 +1407,7 @@
                                       ".call",
                                       [
                                         ".",
-                                        "self",
+                                        "this",
                                         "backing"
                                       ],
                                       "get",
@@ -1461,16 +1429,13 @@
                                   ]
                                 ],
                                 [
-                                  "block",
+                                  "ts/await",
                                   [
-                                    "ts/await",
-                                    [
-                                      ".call",
-                                      "self",
-                                      "writeCacheFile",
-                                      "path",
-                                      "fresh"
-                                    ]
+                                    ".call",
+                                    "this",
+                                    "writeCacheFile",
+                                    "path",
+                                    "fresh"
                                   ]
                                 ]
                               ],
@@ -1488,7 +1453,7 @@
                     "block",
                     [
                       ".call",
-                      "self",
+                      "this",
                       "unpin",
                       "path"
                     ]
@@ -1496,11 +1461,11 @@
                 ]
               ]
             ]
-          ],
-          "returns": "Effect.Effect<Uint8Array | undefined, LogicError>"
+          ]
         },
         {
           "name": "readRangeBlock",
+          "modifiers": "private",
           "params": [
             [
               "path",
@@ -1511,18 +1476,15 @@
               "AlignedRangeBlock"
             ]
           ],
+          "returns": "Effect.Effect<Uint8Array | undefined, LogicError>",
           "runtimeOnly": true,
           "body": [
             "begin",
             [
-              "define",
-              "self",
-              "this"
-            ],
-            [
               "return",
               [
-                "effect/gen",
+                "effect/gen-self",
+                "this",
                 [
                   "define",
                   "blockKey",
@@ -1531,7 +1493,7 @@
                     "path",
                     [
                       ".",
-                      "self",
+                      "this",
                       "rangeBlockBytes"
                     ],
                     [
@@ -1543,7 +1505,7 @@
                 ],
                 [
                   ".call",
-                  "self",
+                  "this",
                   "pin",
                   "blockKey"
                 ],
@@ -1564,7 +1526,10 @@
                             "catch": [
                               "lambda",
                               [
-                                "error"
+                                [
+                                  "error",
+                                  "unknown"
+                                ]
                               ],
                               [
                                 "toLogicError",
@@ -1588,7 +1553,7 @@
                               [],
                               [
                                 ".call",
-                                "self",
+                                "this",
                                 "readCachedKey",
                                 "blockKey"
                               ]
@@ -1610,11 +1575,8 @@
                         ]
                       ],
                       [
-                        "block",
-                        [
-                          "return",
-                          "cached"
-                        ]
+                        "return",
+                        "cached"
                       ]
                     ],
                     [
@@ -1623,7 +1585,7 @@
                         "yield*",
                         [
                           ".call",
-                          "self",
+                          "this",
                           "singleFlight",
                           [
                             "template",
@@ -1645,7 +1607,7 @@
                                   "ts/await",
                                   [
                                     ".call",
-                                    "self",
+                                    "this",
                                     "readCachedKey",
                                     "blockKey"
                                   ]
@@ -1664,22 +1626,19 @@
                                   ]
                                 ],
                                 [
-                                  "block",
-                                  [
-                                    "return",
-                                    "raced"
-                                  ]
+                                  "return",
+                                  "raced"
                                 ]
                               ],
                               [
                                 "set-prop!",
-                                "self",
+                                "this",
                                 "_misses",
                                 [
                                   "number/add",
                                   [
                                     ".",
-                                    "self",
+                                    "this",
                                     "_misses"
                                   ],
                                   1
@@ -1698,7 +1657,7 @@
                                       "readObjectRange",
                                       [
                                         ".",
-                                        "self",
+                                        "this",
                                         "backing"
                                       ],
                                       "path",
@@ -1729,16 +1688,13 @@
                                   ]
                                 ],
                                 [
-                                  "block",
+                                  "ts/await",
                                   [
-                                    "ts/await",
-                                    [
-                                      ".call",
-                                      "self",
-                                      "writeCacheFile",
-                                      "blockKey",
-                                      "fetched"
-                                    ]
+                                    ".call",
+                                    "this",
+                                    "writeCacheFile",
+                                    "blockKey",
+                                    "fetched"
                                   ]
                                 ]
                               ],
@@ -1756,7 +1712,7 @@
                     "block",
                     [
                       ".call",
-                      "self",
+                      "this",
                       "unpin",
                       "blockKey"
                     ]
@@ -1764,12 +1720,11 @@
                 ]
               ]
             ]
-          ],
-          "modifiers": "private",
-          "returns": "Effect.Effect<Uint8Array | undefined, LogicError>"
+          ]
         },
         {
           "name": "readAlignedBlocks",
+          "modifiers": "private",
           "params": [
             [
               "path",
@@ -1784,18 +1739,15 @@
               "number"
             ]
           ],
+          "returns": "Effect.Effect<Uint8Array | undefined, LogicError>",
           "runtimeOnly": true,
           "body": [
             "begin",
             [
-              "define",
-              "self",
-              "this"
-            ],
-            [
               "return",
               [
-                "effect/gen",
+                "effect/gen-self",
+                "this",
                 [
                   "define",
                   "blocks",
@@ -1805,7 +1757,7 @@
                     "hi",
                     [
                       ".",
-                      "self",
+                      "this",
                       "rangeBlockBytes"
                     ]
                   ]
@@ -1819,8 +1771,7 @@
                       "array/make"
                     ],
                     "Uint8Array[]"
-                  ],
-                  "Uint8Array[]"
+                  ]
                 ],
                 [
                   "let",
@@ -1840,7 +1791,7 @@
                         "yield*",
                         [
                           ".call",
-                          "self",
+                          "this",
                           "readRangeBlock",
                           "path",
                           "blk"
@@ -1857,12 +1808,9 @@
                         ]
                       ],
                       [
-                        "block",
+                        "return",
                         [
-                          "return",
-                          [
-                            "undefined"
-                          ]
+                          "undefined"
                         ]
                       ]
                     ],
@@ -1870,21 +1818,12 @@
                       "define",
                       "sliceStart",
                       [
-                        ".call",
+                        "clampBlockSliceStart",
+                        "lo",
                         [
-                          "global",
-                          "Math"
-                        ],
-                        "max",
-                        0,
-                        [
-                          "number/subtract",
-                          "lo",
-                          [
-                            ".",
-                            "blk",
-                            "blockStart"
-                          ]
+                          ".",
+                          "blk",
+                          "blockStart"
                         ]
                       ]
                     ],
@@ -1892,25 +1831,17 @@
                       "define",
                       "sliceEnd",
                       [
-                        ".call",
-                        [
-                          "global",
-                          "Math"
-                        ],
-                        "min",
+                        "clampBlockSliceEnd",
                         [
                           ".",
                           "blockBytes",
                           "byteLength"
                         ],
+                        "hi",
                         [
-                          "number/subtract",
-                          "hi",
-                          [
-                            ".",
-                            "blk",
-                            "blockStart"
-                          ]
+                          ".",
+                          "blk",
+                          "blockStart"
                         ]
                       ]
                     ],
@@ -1935,9 +1866,8 @@
                           ]
                         ],
                         [
-                          ".call",
+                          "array/push!",
                           "chunks",
-                          "push",
                           "part"
                         ],
                         [
@@ -1979,10 +1909,7 @@
                         ]
                       ],
                       [
-                        "block",
-                        [
-                          "break"
-                        ]
+                        "break"
                       ]
                     ]
                   ]
@@ -2035,9 +1962,7 @@
                 ]
               ]
             ]
-          ],
-          "modifiers": "private",
-          "returns": "Effect.Effect<Uint8Array | undefined, LogicError>"
+          ]
         },
         {
           "name": "getRange",
@@ -2055,18 +1980,15 @@
               "number"
             ]
           ],
+          "returns": "Effect.Effect<Uint8Array | undefined, LogicError>",
           "runtimeOnly": true,
           "body": [
             "begin",
             [
-              "define",
-              "self",
-              "this"
-            ],
-            [
               "return",
               [
-                "effect/gen",
+                "effect/gen-self",
+                "this",
                 [
                   "yield*",
                   [
@@ -2086,28 +2008,25 @@
                     "not",
                     [
                       ".call",
-                      "self",
+                      "this",
                       "shouldCache",
                       "path"
                     ]
                   ],
                   [
-                    "block",
+                    "return",
                     [
-                      "return",
+                      "yield*",
                       [
-                        "yield*",
+                        "readObjectRange",
                         [
-                          "readObjectRange",
-                          [
-                            ".",
-                            "self",
-                            "backing"
-                          ],
-                          "path",
-                          "start",
-                          "end"
-                        ]
+                          ".",
+                          "this",
+                          "backing"
+                        ],
+                        "path",
+                        "start",
+                        "end"
                       ]
                     ]
                   ]
@@ -2125,7 +2044,10 @@
                         "catch": [
                           "lambda",
                           [
-                            "error"
+                            [
+                              "error",
+                              "unknown"
+                            ]
                           ],
                           [
                             "toLogicError",
@@ -2149,7 +2071,7 @@
                           [],
                           [
                             ".call",
-                            "self",
+                            "this",
                             "readCachedKey",
                             "path"
                           ]
@@ -2171,17 +2093,14 @@
                     ]
                   ],
                   [
-                    "block",
+                    "return",
                     [
-                      "return",
+                      "yield*",
                       [
-                        "yield*",
-                        [
-                          "sliceByteRange",
-                          "cachedFull",
-                          "start",
-                          "end"
-                        ]
+                        "sliceByteRange",
+                        "cachedFull",
+                        "start",
+                        "end"
                       ]
                     ]
                   ]
@@ -2204,58 +2123,55 @@
                     ]
                   ],
                   [
-                    "block",
+                    "return",
                     [
-                      "return",
+                      "yield*",
                       [
-                        "yield*",
+                        ".call",
+                        "this",
+                        "singleFlight",
                         [
-                          ".call",
-                          "self",
-                          "singleFlight",
+                          "template",
                           [
-                            "template",
-                            [
-                              "quote",
-                              "range:"
-                            ],
-                            "path",
-                            [
-                              "quote",
-                              ":"
-                            ],
-                            "start",
-                            [
-                              "quote",
-                              ":"
-                            ],
-                            [
-                              "??",
-                              "end",
-                              [
-                                "quote",
-                                "eof"
-                              ]
-                            ]
+                            "quote",
+                            "range:"
+                          ],
+                          "path",
+                          [
+                            "quote",
+                            ":"
+                          ],
+                          "start",
+                          [
+                            "quote",
+                            ":"
                           ],
                           [
-                            "lambda",
-                            [],
+                            "??",
+                            "end",
                             [
-                              ".call",
-                              "Effect",
-                              "runPromise",
+                              "quote",
+                              "eof"
+                            ]
+                          ]
+                        ],
+                        [
+                          "lambda",
+                          [],
+                          [
+                            ".call",
+                            "Effect",
+                            "runPromise",
+                            [
+                              "readObjectRange",
                               [
-                                "readObjectRange",
-                                [
-                                  ".",
-                                  "self",
-                                  "backing"
-                                ],
-                                "path",
-                                "start",
-                                "end"
-                              ]
+                                ".",
+                                "this",
+                                "backing"
+                              ],
+                              "path",
+                              "start",
+                              "end"
                             ]
                           ]
                         ]
@@ -2307,7 +2223,7 @@
                           "readObjectRange",
                           [
                             ".",
-                            "self",
+                            "this",
                             "backing"
                           ],
                           "path",
@@ -2350,7 +2266,7 @@
                     "yield*",
                     [
                       ".call",
-                      "self",
+                      "this",
                       "readAlignedBlocks",
                       "path",
                       "lo",
@@ -2360,8 +2276,7 @@
                 ]
               ]
             ]
-          ],
-          "returns": "Effect.Effect<Uint8Array | undefined, LogicError>"
+          ]
         },
         {
           "name": "put",
@@ -2375,25 +2290,22 @@
               "Uint8Array"
             ]
           ],
+          "returns": "Effect.Effect<void, LogicError>",
           "runtimeOnly": true,
           "body": [
             "begin",
             [
-              "define",
-              "self",
-              "this"
-            ],
-            [
               "return",
               [
-                "effect/gen",
+                "effect/gen-self",
+                "this",
                 [
                   "yield*",
                   [
                     ".call",
                     [
                       ".",
-                      "self",
+                      "this",
                       "backing"
                     ],
                     "put",
@@ -2405,61 +2317,60 @@
                   "if",
                   [
                     ".call",
-                    "self",
+                    "this",
                     "shouldCache",
                     "path"
                   ],
                   [
-                    "block",
+                    "yield*",
                     [
-                      "yield*",
-                      [
-                        ".call",
-                        "Effect",
-                        "tryPromise",
-                        {
-                          "catch": [
-                            "lambda",
+                      ".call",
+                      "Effect",
+                      "tryPromise",
+                      {
+                        "catch": [
+                          "lambda",
+                          [
                             [
-                              "error"
-                            ],
-                            [
-                              "toLogicError",
-                              [
-                                "template",
-                                [
-                                  "quote",
-                                  "DiskCachedObjectStore.putCache(\""
-                                ],
-                                "path",
-                                [
-                                  "quote",
-                                  "\")"
-                                ]
-                              ],
-                              "error"
+                              "error",
+                              "unknown"
                             ]
                           ],
-                          "try": [
-                            "lambda",
-                            [],
+                          [
+                            "toLogicError",
                             [
-                              ".call",
-                              "self",
-                              "writeCacheFile",
+                              "template",
+                              [
+                                "quote",
+                                "DiskCachedObjectStore.putCache(\""
+                              ],
                               "path",
-                              "data"
-                            ]
+                              [
+                                "quote",
+                                "\")"
+                              ]
+                            ],
+                            "error"
                           ]
-                        }
-                      ]
+                        ],
+                        "try": [
+                          "lambda",
+                          [],
+                          [
+                            ".call",
+                            "this",
+                            "writeCacheFile",
+                            "path",
+                            "data"
+                          ]
+                        ]
+                      }
                     ]
                   ]
                 ]
               ]
             ]
-          ],
-          "returns": "Effect.Effect<void, LogicError>"
+          ]
         },
         {
           "name": "putIfNotExists",
@@ -2473,25 +2384,22 @@
               "Uint8Array"
             ]
           ],
+          "returns": "Effect.Effect<void, ConflictError | LogicError>",
           "runtimeOnly": true,
           "body": [
             "begin",
             [
-              "define",
-              "self",
-              "this"
-            ],
-            [
               "return",
               [
-                "effect/gen",
+                "effect/gen-self",
+                "this",
                 [
                   "yield*",
                   [
                     ".call",
                     [
                       ".",
-                      "self",
+                      "this",
                       "backing"
                     ],
                     "putIfNotExists",
@@ -2503,61 +2411,60 @@
                   "if",
                   [
                     ".call",
-                    "self",
+                    "this",
                     "shouldCache",
                     "path"
                   ],
                   [
-                    "block",
+                    "yield*",
                     [
-                      "yield*",
-                      [
-                        ".call",
-                        "Effect",
-                        "tryPromise",
-                        {
-                          "catch": [
-                            "lambda",
+                      ".call",
+                      "Effect",
+                      "tryPromise",
+                      {
+                        "catch": [
+                          "lambda",
+                          [
                             [
-                              "error"
-                            ],
-                            [
-                              "toLogicError",
-                              [
-                                "template",
-                                [
-                                  "quote",
-                                  "DiskCachedObjectStore.putIfNotExistsCache(\""
-                                ],
-                                "path",
-                                [
-                                  "quote",
-                                  "\")"
-                                ]
-                              ],
-                              "error"
+                              "error",
+                              "unknown"
                             ]
                           ],
-                          "try": [
-                            "lambda",
-                            [],
+                          [
+                            "toLogicError",
                             [
-                              ".call",
-                              "self",
-                              "writeCacheFile",
+                              "template",
+                              [
+                                "quote",
+                                "DiskCachedObjectStore.putIfNotExistsCache(\""
+                              ],
                               "path",
-                              "data"
-                            ]
+                              [
+                                "quote",
+                                "\")"
+                              ]
+                            ],
+                            "error"
                           ]
-                        }
-                      ]
+                        ],
+                        "try": [
+                          "lambda",
+                          [],
+                          [
+                            ".call",
+                            "this",
+                            "writeCacheFile",
+                            "path",
+                            "data"
+                          ]
+                        ]
+                      }
                     ]
                   ]
                 ]
               ]
             ]
-          ],
-          "returns": "Effect.Effect<void, ConflictError | LogicError>"
+          ]
         },
         {
           "name": "list",
@@ -2567,24 +2474,18 @@
               "string"
             ]
           ],
+          "returns": "Effect.Effect<readonly string[], LogicError>",
           "runtimeOnly": true,
           "body": [
-            "begin",
+            ".call",
             [
-              "return",
-              [
-                ".call",
-                [
-                  ".",
-                  "this",
-                  "backing"
-                ],
-                "list",
-                "prefix"
-              ]
-            ]
-          ],
-          "returns": "Effect.Effect<readonly string[], LogicError>"
+              ".",
+              "this",
+              "backing"
+            ],
+            "list",
+            "prefix"
+          ]
         },
         {
           "name": "delete",
@@ -2594,25 +2495,22 @@
               "string"
             ]
           ],
+          "returns": "Effect.Effect<void, LogicError>",
           "runtimeOnly": true,
           "body": [
             "begin",
             [
-              "define",
-              "self",
-              "this"
-            ],
-            [
               "return",
               [
-                "effect/gen",
+                "effect/gen-self",
+                "this",
                 [
                   "yield*",
                   [
                     ".call",
                     [
                       ".",
-                      "self",
+                      "this",
                       "backing"
                     ],
                     "delete",
@@ -2626,7 +2524,7 @@
                     ".call",
                     [
                       ".",
-                      "self",
+                      "this",
                       "index"
                     ],
                     "removeEntry",
@@ -2646,97 +2544,87 @@
                     ]
                   ],
                   [
-                    "block",
+                    "yield*",
                     [
-                      "yield*",
-                      [
-                        ".call",
-                        "Effect",
-                        "tryPromise",
-                        {
-                          "catch": [
-                            "lambda",
+                      ".call",
+                      "Effect",
+                      "tryPromise",
+                      {
+                        "catch": [
+                          "lambda",
+                          [
                             [
-                              "error"
-                            ],
-                            [
-                              "toLogicError",
-                              [
-                                "template",
-                                [
-                                  "quote",
-                                  "DiskCachedObjectStore.deleteCache(\""
-                                ],
-                                "path",
-                                [
-                                  "quote",
-                                  "\")"
-                                ]
-                              ],
-                              "error"
+                              "error",
+                              "unknown"
                             ]
                           ],
-                          "try": [
-                            "ts/async-lambda",
-                            [],
+                          [
+                            "toLogicError",
                             [
-                              "begin",
+                              "template",
                               [
-                                "try",
+                                "quote",
+                                "DiskCachedObjectStore.deleteCache(\""
+                              ],
+                              "path",
+                              [
+                                "quote",
+                                "\")"
+                              ]
+                            ],
+                            "error"
+                          ]
+                        ],
+                        "try": [
+                          "ts/async-lambda",
+                          [],
+                          [
+                            "begin",
+                            [
+                              "try",
+                              [
+                                "ts/await",
                                 [
-                                  "block",
+                                  "unlink",
                                   [
-                                    "ts/await",
+                                    ".",
+                                    "removed",
+                                    "filePath"
+                                  ]
+                                ]
+                              ],
+                              "error",
+                              [
+                                "if",
+                                [
+                                  "not",
+                                  [
+                                    "=",
                                     [
-                                      "unlink",
-                                      [
-                                        ".",
-                                        "removed",
-                                        "filePath"
-                                      ]
+                                      "errorCode",
+                                      "error"
+                                    ],
+                                    [
+                                      "quote",
+                                      "ENOENT"
                                     ]
                                   ]
                                 ],
-                                "error",
                                 [
-                                  "block",
-                                  [
-                                    "if",
-                                    [
-                                      "not",
-                                      [
-                                        "=",
-                                        [
-                                          "errorCode",
-                                          "error"
-                                        ],
-                                        [
-                                          "quote",
-                                          "ENOENT"
-                                        ]
-                                      ]
-                                    ],
-                                    [
-                                      "block",
-                                      [
-                                        "throw",
-                                        "error"
-                                      ]
-                                    ]
-                                  ]
+                                  "throw",
+                                  "error"
                                 ]
                               ]
                             ]
                           ]
-                        }
-                      ]
+                        ]
+                      }
                     ]
                   ]
                 ]
               ]
             ]
-          ],
-          "returns": "Effect.Effect<void, LogicError>"
+          ]
         },
         {
           "name": "stat",
@@ -2746,65 +2634,61 @@
               "string"
             ]
           ],
+          "returns": "Effect.Effect<{ readonly modifiedAtMs: number; readonly size: number } | undefined, LogicError>",
           "runtimeOnly": true,
           "body": [
-            "begin",
+            "cond",
             [
-              "return",
               [
-                "cond",
+                "=",
                 [
+                  ".",
                   [
-                    "=",
-                    [
-                      ".",
-                      [
-                        ".",
-                        "this",
-                        "backing"
-                      ],
-                      "stat"
-                    ],
-                    [
-                      "undefined"
-                    ]
+                    ".",
+                    "this",
+                    "backing"
                   ],
-                  [
-                    ".call",
-                    "Effect",
-                    "succeed",
-                    [
-                      "undefined"
-                    ]
-                  ]
+                  "stat"
                 ],
                 [
-                  "else",
-                  [
-                    ".call",
-                    [
-                      ".",
-                      "this",
-                      "backing"
-                    ],
-                    "stat",
-                    "path"
-                  ]
+                  "undefined"
+                ]
+              ],
+              [
+                ".call",
+                "Effect",
+                "succeed",
+                [
+                  "undefined"
                 ]
               ]
+            ],
+            [
+              "else",
+              [
+                ".call",
+                [
+                  ".",
+                  "this",
+                  "backing"
+                ],
+                "stat",
+                "path"
+              ]
             ]
-          ],
-          "returns": "Effect.Effect<\n    { readonly modifiedAtMs: number; readonly size: number } | undefined,\n    LogicError\n  >"
+          ]
         },
         {
           "name": "saveWarmSet",
+          "doc": "Persists decayed hit scores into `_warmset.json` for fast restart prewarming.",
           "params": [
             [
               "maxEntries",
-              "",
+              "number",
               1024
             ]
           ],
+          "returns": "Effect.Effect<number, LogicError>",
           "runtimeOnly": true,
           "body": [
             "begin",
@@ -2818,7 +2702,10 @@
                   "catch": [
                     "lambda",
                     [
-                      "error"
+                      [
+                        "error",
+                        "unknown"
+                      ]
                     ],
                     [
                       "toLogicError",
@@ -2870,8 +2757,7 @@
                             "array/make"
                           ],
                           "readonly WarmSetEntry[]"
-                        ],
-                        "readonly WarmSetEntry[]"
+                        ]
                       ],
                       [
                         "try",
@@ -2920,9 +2806,9 @@
                             ]
                           ]
                         ],
-                        "_err",
+                        "err",
                         [
-                          "block"
+                          "begin"
                         ]
                       ],
                       [
@@ -3028,15 +2914,15 @@
                 }
               ]
             ]
-          ],
-          "returns": "Effect.Effect<number, LogicError>"
+          ]
         },
         {
           "name": "prewarm",
+          "doc": "Pre-populates local disk cache from `_warmset.json` within `budgetBytes`.",
           "params": [
             [
               "budgetBytes",
-              "",
+              "number",
               [
                 ".call",
                 [
@@ -3056,18 +2942,15 @@
               ]
             ]
           ],
+          "returns": "Effect.Effect<{ readonly bytesLoaded: number; readonly keysLoaded: number }, LogicError>",
           "runtimeOnly": true,
           "body": [
             "begin",
             [
-              "define",
-              "self",
-              "this"
-            ],
-            [
               "return",
               [
-                "effect/gen",
+                "effect/gen-self",
+                "this",
                 [
                   "define",
                   "warmPath",
@@ -3075,7 +2958,7 @@
                     "join",
                     [
                       ".",
-                      "self",
+                      "this",
                       "cacheDir"
                     ],
                     "WARM_SET_FILE"
@@ -3094,7 +2977,10 @@
                         "catch": [
                           "lambda",
                           [
-                            "error"
+                            [
+                              "error",
+                              "unknown"
+                            ]
                           ],
                           [
                             "toLogicError",
@@ -3113,18 +2999,15 @@
                             [
                               "try",
                               [
-                                "block",
+                                "return",
                                 [
-                                  "return",
+                                  "ts/await",
                                   [
-                                    "ts/await",
+                                    "readFile",
+                                    "warmPath",
                                     [
-                                      "readFile",
-                                      "warmPath",
-                                      [
-                                        "quote",
-                                        "utf8"
-                                      ]
+                                      "quote",
+                                      "utf8"
                                     ]
                                   ]
                                 ]
@@ -3146,12 +3029,9 @@
                                     ]
                                   ],
                                   [
-                                    "block",
+                                    "return",
                                     [
-                                      "return",
-                                      [
-                                        "undefined"
-                                      ]
+                                      "undefined"
                                     ]
                                   ]
                                 ],
@@ -3177,14 +3057,11 @@
                     ]
                   ],
                   [
-                    "block",
-                    [
-                      "return",
-                      {
-                        "bytesLoaded": 0,
-                        "keysLoaded": 0
-                      }
-                    ]
+                    "return",
+                    {
+                      "bytesLoaded": 0,
+                      "keysLoaded": 0
+                    }
                   ]
                 ],
                 [
@@ -3238,10 +3115,7 @@
                         "budgetBytes"
                       ],
                       [
-                        "block",
-                        [
-                          "break"
-                        ]
+                        "break"
                       ]
                     ],
                     [
@@ -3250,7 +3124,7 @@
                         "not",
                         [
                           ".call",
-                          "self",
+                          "this",
                           "shouldCache",
                           [
                             ".",
@@ -3260,10 +3134,7 @@
                         ]
                       ],
                       [
-                        "block",
-                        [
-                          "continue"
-                        ]
+                        "continue"
                       ]
                     ],
                     [
@@ -3275,7 +3146,7 @@
                           ".call",
                           [
                             ".",
-                            "self",
+                            "this",
                             "backing"
                           ],
                           "get",
@@ -3297,32 +3168,26 @@
                         ]
                       ],
                       [
-                        "block",
-                        [
-                          "continue"
-                        ]
+                        "continue"
                       ]
                     ],
                     [
                       "if",
                       [
-                        "number/greaterThan",
+                        "not",
                         [
-                          "number/add",
+                          "canPrewarmEntry",
                           "bytesLoaded",
                           [
                             ".",
                             "data",
                             "byteLength"
-                          ]
-                        ],
-                        "budgetBytes"
+                          ],
+                          "budgetBytes"
+                        ]
                       ],
                       [
-                        "block",
-                        [
-                          "continue"
-                        ]
+                        "continue"
                       ]
                     ],
                     [
@@ -3335,7 +3200,10 @@
                           "catch": [
                             "lambda",
                             [
-                              "error"
+                              [
+                                "error",
+                                "unknown"
+                              ]
                             ],
                             [
                               "toLogicError",
@@ -3363,7 +3231,7 @@
                             [],
                             [
                               ".call",
-                              "self",
+                              "this",
                               "writeCacheFile",
                               [
                                 ".",
@@ -3409,8 +3277,7 @@
                 ]
               ]
             ]
-          ],
-          "returns": "Effect.Effect<\n    { readonly bytesLoaded: number; readonly keysLoaded: number },\n    LogicError\n  >"
+          ]
         }
       ]
     }

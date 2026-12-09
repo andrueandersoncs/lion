@@ -8,47 +8,215 @@
       "name": "classifyVerdictCode",
       "doc": "Maps verification outcome flags to a canonical verdict code: 0=failed, 1=incomplete, 2=assumed, 3=fuzzed, 4=proven.",
       "params": [
-        ["hasFailure", "boolean"],
-        ["hasHole", "boolean"],
-        ["hasAssumed", "boolean"],
-        ["allProved", "boolean"]
+        [
+          "hasFailure",
+          "boolean"
+        ],
+        [
+          "hasHole",
+          "boolean"
+        ],
+        [
+          "hasAssumed",
+          "boolean"
+        ],
+        [
+          "allProved",
+          "boolean"
+        ]
       ],
       "returns": "number",
       "body": [
         "cond",
-        [["value/equals?", "hasFailure", true], 0],
-        [["value/equals?", "hasHole", true], 1],
-        [["value/equals?", "hasAssumed", true], 2],
-        [["value/equals?", "allProved", true], 4],
-        ["else", 3]
+        [
+          [
+            "value/equals?",
+            "hasFailure",
+            true
+          ],
+          0
+        ],
+        [
+          [
+            "value/equals?",
+            "hasHole",
+            true
+          ],
+          1
+        ],
+        [
+          [
+            "value/equals?",
+            "hasAssumed",
+            true
+          ],
+          2
+        ],
+        [
+          [
+            "value/equals?",
+            "allProved",
+            true
+          ],
+          4
+        ],
+        [
+          "else",
+          3
+        ]
       ]
     },
     {
       "name": "meetsRequireProven",
       "doc": "Whether a verdict code satisfies --require proven (only proven=4, or assumed=2 when allowAssumed is true).",
       "params": [
-        ["verdictCode", "number"],
-        ["allowAssumed", "boolean"]
+        [
+          "verdictCode",
+          "number"
+        ],
+        [
+          "allowAssumed",
+          "boolean"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "or",
-        ["=", "verdictCode", 4],
-        ["and", ["=", "verdictCode", 2], ["value/equals?", "allowAssumed", true]]
+        [
+          "=",
+          "verdictCode",
+          4
+        ],
+        [
+          "and",
+          [
+            "=",
+            "verdictCode",
+            2
+          ],
+          [
+            "value/equals?",
+            "allowAssumed",
+            true
+          ]
+        ]
       ]
     },
     {
       "name": "selectReleaseCertHashMode",
       "doc": "Maps a release certificate format version to its hash verification mode: v2 -> sha256, v1 -> legacy-v1 read compatibility, anything else -> unsupported.",
       "params": [
-        ["version", "number"]
+        [
+          "version",
+          "number"
+        ]
       ],
       "returns": "string",
       "body": [
         "cond",
-        [["=", "version", 2], ["quote", "sha256"]],
-        [["=", "version", 1], ["quote", "legacy-v1"]],
-        ["else", ["quote", "unsupported"]]
+        [
+          [
+            "=",
+            "version",
+            2
+          ],
+          [
+            "quote",
+            "sha256"
+          ]
+        ],
+        [
+          [
+            "=",
+            "version",
+            1
+          ],
+          [
+            "quote",
+            "legacy-v1"
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            "unsupported"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "classifyCoinductiveVerdictCode",
+      "doc": "Maps coinductive verification outcome flags to a canonical verdict code: 0=failed, 1=incomplete, 2=assumed, 3=fuzzed (bounded eq_upto passed without coinduction proof), 4=proven (kernel-verified coinduction proof).",
+      "params": [
+        [
+          "refuted",
+          "boolean"
+        ],
+        [
+          "hasHole",
+          "boolean"
+        ],
+        [
+          "hasAssumed",
+          "boolean"
+        ],
+        [
+          "coinductionProved",
+          "boolean"
+        ],
+        [
+          "eqUptoPassed",
+          "boolean"
+        ]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [
+          [
+            "value/equals?",
+            "refuted",
+            true
+          ],
+          0
+        ],
+        [
+          [
+            "value/equals?",
+            "hasHole",
+            true
+          ],
+          1
+        ],
+        [
+          [
+            "value/equals?",
+            "hasAssumed",
+            true
+          ],
+          2
+        ],
+        [
+          [
+            "value/equals?",
+            "coinductionProved",
+            true
+          ],
+          4
+        ],
+        [
+          [
+            "value/equals?",
+            "eqUptoPassed",
+            true
+          ],
+          3
+        ],
+        [
+          "else",
+          1
+        ]
       ]
     }
   ],
@@ -59,27 +227,94 @@
         "not",
         [
           "exists",
-          ["?v"],
+          [
+            "?v"
+          ],
           [
             "and",
-            ["schema/fits?", "?v", "value/integer?"],
+            [
+              "schema/fits?",
+              "?v",
+              "value/integer?"
+            ],
             [
               "or",
               [
                 "and",
-                ["=", "?v", 2],
-                ["not", ["=", ["selectReleaseCertHashMode", "?v"], ["quote", "sha256"]]]
+                [
+                  "=",
+                  "?v",
+                  2
+                ],
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      "selectReleaseCertHashMode",
+                      "?v"
+                    ],
+                    [
+                      "quote",
+                      "sha256"
+                    ]
+                  ]
+                ]
               ],
               [
                 "and",
-                ["=", "?v", 1],
-                ["not", ["=", ["selectReleaseCertHashMode", "?v"], ["quote", "legacy-v1"]]]
+                [
+                  "=",
+                  "?v",
+                  1
+                ],
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      "selectReleaseCertHashMode",
+                      "?v"
+                    ],
+                    [
+                      "quote",
+                      "legacy-v1"
+                    ]
+                  ]
+                ]
               ],
               [
                 "and",
-                ["not", ["=", "?v", 1]],
-                ["not", ["=", "?v", 2]],
-                ["not", ["=", ["selectReleaseCertHashMode", "?v"], ["quote", "unsupported"]]]
+                [
+                  "not",
+                  [
+                    "=",
+                    "?v",
+                    1
+                  ]
+                ],
+                [
+                  "not",
+                  [
+                    "=",
+                    "?v",
+                    2
+                  ]
+                ],
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      "selectReleaseCertHashMode",
+                      "?v"
+                    ],
+                    [
+                      "quote",
+                      "unsupported"
+                    ]
+                  ]
+                ]
               ]
             ]
           ]
@@ -92,17 +327,59 @@
         "not",
         [
           "exists",
-          ["?h", "?a", "?p", "?allow"],
+          [
+            "?h",
+            "?a",
+            "?p",
+            "?allow"
+          ],
           [
             "and",
-            ["schema/fits?", "?h", "value/boolean?"],
-            ["schema/fits?", "?a", "value/boolean?"],
-            ["schema/fits?", "?p", "value/boolean?"],
-            ["schema/fits?", "?allow", "value/boolean?"],
+            [
+              "schema/fits?",
+              "?h",
+              "value/boolean?"
+            ],
+            [
+              "schema/fits?",
+              "?a",
+              "value/boolean?"
+            ],
+            [
+              "schema/fits?",
+              "?p",
+              "value/boolean?"
+            ],
+            [
+              "schema/fits?",
+              "?allow",
+              "value/boolean?"
+            ],
             [
               "or",
-              ["not", ["=", ["classifyVerdictCode", true, "?h", "?a", "?p"], 0]],
-              ["=", ["meetsRequireProven", 0, "?allow"], true]
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "classifyVerdictCode",
+                    true,
+                    "?h",
+                    "?a",
+                    "?p"
+                  ],
+                  0
+                ]
+              ],
+              [
+                "=",
+                [
+                  "meetsRequireProven",
+                  0,
+                  "?allow"
+                ],
+                true
+              ]
             ]
           ]
         ]
@@ -114,14 +391,174 @@
         "not",
         [
           "exists",
-          ["?allow"],
+          [
+            "?allow"
+          ],
           [
             "and",
-            ["schema/fits?", "?allow", "value/boolean?"],
+            [
+              "schema/fits?",
+              "?allow",
+              "value/boolean?"
+            ],
             [
               "or",
-              ["=", ["meetsRequireProven", 3, "?allow"], true],
-              ["=", ["meetsRequireProven", 1, "?allow"], true]
+              [
+                "=",
+                [
+                  "meetsRequireProven",
+                  3,
+                  "?allow"
+                ],
+                true
+              ],
+              [
+                "=",
+                [
+                  "meetsRequireProven",
+                  1,
+                  "?allow"
+                ],
+                true
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "bounded eq_upto passing without coinduction proof yields fuzzed (code 3) and never satisfies --require proven",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            "?allow"
+          ],
+          [
+            "and",
+            [
+              "schema/fits?",
+              "?allow",
+              "value/boolean?"
+            ],
+            [
+              "or",
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "classifyCoinductiveVerdictCode",
+                    false,
+                    false,
+                    false,
+                    false,
+                    true
+                  ],
+                  3
+                ]
+              ],
+              [
+                "=",
+                [
+                  "meetsRequireProven",
+                  [
+                    "classifyCoinductiveVerdictCode",
+                    false,
+                    false,
+                    false,
+                    false,
+                    true
+                  ],
+                  "?allow"
+                ],
+                true
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "coinductive refutation always yields failed (code 0) and without coinduction proof or assumption never yields proven (code 4)",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            "?ref",
+            "?h",
+            "?eq",
+            "?allow"
+          ],
+          [
+            "and",
+            [
+              "schema/fits?",
+              "?ref",
+              "value/boolean?"
+            ],
+            [
+              "schema/fits?",
+              "?h",
+              "value/boolean?"
+            ],
+            [
+              "schema/fits?",
+              "?eq",
+              "value/boolean?"
+            ],
+            [
+              "schema/fits?",
+              "?allow",
+              "value/boolean?"
+            ],
+            [
+              "or",
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "classifyCoinductiveVerdictCode",
+                    true,
+                    "?h",
+                    false,
+                    true,
+                    "?eq"
+                  ],
+                  0
+                ]
+              ],
+              [
+                "=",
+                [
+                  "classifyCoinductiveVerdictCode",
+                  "?ref",
+                  "?h",
+                  false,
+                  false,
+                  "?eq"
+                ],
+                4
+              ],
+              [
+                "=",
+                [
+                  "meetsRequireProven",
+                  [
+                    "classifyCoinductiveVerdictCode",
+                    "?ref",
+                    "?h",
+                    false,
+                    false,
+                    "?eq"
+                  ],
+                  "?allow"
+                ],
+                true
+              ]
             ]
           ]
         ]

@@ -9,7 +9,6 @@
  * - [prove] raw heuristic and off-loop motif classes are never admitted into PreToolUse verified advice classes (proved: true, proof/valid?: true)
  * - [prove] symmetric or reverse-dominant git import swaps (forward <= reverse) can never produce an accepted migration arrow (proved: true, proof/valid?: true)
  * - [prove] shouldEmitAdviceForFamily suppresses advice whenever already advised, canonical home, excluded path, unsupported version, or unverified class (proved: true, proof/valid?: true)
- * - [prove] write-time mirror advice always exits 0 (strictly advisory, never blocking) (proved: true, proof/valid?: true)
  */
 
 export type VerifiedAdviceClass = "hand-list" | "exact-rule" | "structured-scalar" | "json-parser" | "migration-arrow";
@@ -87,14 +86,3 @@ export const isSupportedAdviceVersion = (version: number): boolean =>
 /** Returns true iff write-time advice may be emitted: supported snapshot version, verified advice class, non-excluded path, not already the canonical home, and not yet advised for this family in the session. */
 export const shouldEmitAdviceForFamily = (version: number, adviceClass: string, alreadyAdvisedInSession: boolean, isCanonicalHome: boolean, isExcludedPath: boolean): boolean =>
   isSupportedAdviceVersion(version) && isVerifiedAdviceClass(adviceClass) && !(alreadyAdvisedInSession) && !(isCanonicalHome) && !(isExcludedPath);
-
-/** Write-time mirror advice is strictly advisory and always returns exit code 0 regardless of match or snapshot staleness. */
-export const mirrorsWriteTimeExitCode = (hasMatch: boolean, isStaleHead: boolean): number => {
-  if (hasMatch) {
-    return 0;
-  }
-  if (isStaleHead) {
-    return 0;
-  }
-  return 0;
-};

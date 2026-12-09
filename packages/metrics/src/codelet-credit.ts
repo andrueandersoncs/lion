@@ -5,6 +5,8 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
+import { isCodeletOverfit, recommendCodelet } from "./codelet-credit-kernel.ts";
+
 export interface CodeletRunSample {
   readonly codelet: string;
   readonly offPassed: boolean;
@@ -83,15 +85,8 @@ export const evaluateCodeletCredit = (samples: readonly CodeletRunSample[]): rea
     const heldOut = summarizeSplit(all.filter(((s) => s.split === "held-out")));
     const overall = summarizeSplit(all);
     const heldOutLift = heldOut.accuracyLift;
-    const overfitWarning = ((heldOut.taskCount > 0) && (train.accuracyLift > 0)) && (heldOutLift < 0);
-    let recommendation: "disable" | "keep" | "needs-held-out";
-    if (heldOut.taskCount === 0) {
-      recommendation = "needs-held-out";
-    } else if ((heldOutLift < 0) || ((heldOutLift === 0) && (heldOut.tokensSaved <= 0))) {
-      recommendation = "disable";
-    } else {
-      recommendation = "keep";
-    }
+    const overfitWarning = isCodeletOverfit(heldOut.taskCount, train.accuracyLift, heldOutLift);
+    const recommendation = recommendCodelet(heldOut.taskCount, heldOutLift, heldOut.tokensSaved);
     reports.push({ codelet, heldOut, heldOutLift, overfitWarning, overall, recommendation, train });
   }
   return reports;

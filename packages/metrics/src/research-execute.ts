@@ -25,10 +25,10 @@ import { deriveShortPrefixFromSlug, estimateResearchRunCostCents, evaluateResear
 import { buildAdversarialReviewPrompt, parseResearchSelfReviewFile, type ResearchSelfReviewReport, resolveSharedResearchRunsDir, summarizeQueueForSelfReview } from "./research-self-review.ts";
 import { assertBranchIsolatedSafety, canAutoLandResearchBranch, computeCharterYieldCooldownMs, evaluateRunnerCycleAllowance, formatAutoBranchName, resolveEffectiveResearchAllowance, selectResearchLandingPhase } from "./research-runner-kernel.ts";
 import { REPOSITORY } from "./sources.ts";
-import { buildAutonomousResearchPrompt, buildExistingOntologySummary, type HydratedLeadMetadata, hydrateResearchLeadMetadata, prepareResearchWorktreeForRun, type ResearchExecutionCharter, updateInboxLeadStatus } from "./research-execute-helpers.ts";
+import { buildAutonomousResearchPrompt, buildExistingOntologySummary, findUnrelatedModifiedResearchFiles, type HydratedLeadMetadata, hydrateResearchLeadMetadata, prepareResearchWorktreeForRun, type ResearchExecutionCharter, updateInboxLeadStatus } from "./research-execute-helpers.ts";
 import { autoLandVerifiedResearchBranch, type ResearchLandHook, resolveResearchTargetBranch } from "./research-land.ts";
 
-export { buildAdversarialCriticPrompt, buildAutonomousResearchPrompt, type HydratedLeadMetadata, hydrateResearchLeadMetadata, parseRelatedUrlsText, pickNextEligibleInboxLead, prepareResearchWorktreeForRun, type ResearchExecutionCharter, sortEligibleInboxLeads } from "./research-execute-helpers.ts";
+export { buildAdversarialCriticPrompt, buildAutonomousResearchPrompt, findUnrelatedModifiedResearchFiles, type HydratedLeadMetadata, hydrateResearchLeadMetadata, parseRelatedUrlsText, pickNextEligibleInboxLead, prepareResearchWorktreeForRun, type ResearchExecutionCharter, sortEligibleInboxLeads } from "./research-execute-helpers.ts";
 export { buildAdversarialReviewPrompt } from "./research-self-review.ts";
 
 export interface ResearchAuditMetrics {
@@ -385,26 +385,6 @@ export const auditAutonomousResearchWorktree = (worktreeDir: string, slug: strin
   const checks = { artifactsOk, corroboratedPublishersOk, formalProofPresent, hostProbePresent, liveCapProbesPresent, obligationsClosed, pageBuiltOk, policyOk, quotesOk, replayOk, reportSubstantive, zeroMisquoted, zeroUnexamined, zeroUnquoted };
   const scorecard = evaluateResearchQualityGates(checks);
   return { candidatesCount, checks, closedObligationsCount, detailLog, externalPublishersCount, liveCapProbesCount, reportBytes, scorecard };
-};
-
-/** Filters `git diff --name-only HEAD` paths to flag any pre-existing tracked file under research/{steps,notes,sources,runs} belonging to an earlier unrelated research run. */
-export const findUnrelatedModifiedResearchFiles = (modifiedPaths: readonly string[], slug: string, prefix: string): readonly string[] => {
-  const flagged = [] as string[];
-  for (const rawRel of modifiedPaths) {
-    const rel = rawRel.trim();
-    if (rel.length === 0) {
-      continue;
-    }
-    const isPriorHistory = rel.startsWith("research/steps/") || rel.startsWith("research/notes/") || rel.startsWith("research/sources/");
-    const belongsToRun = rel.includes(`-${prefix}-`) || rel.includes(`/${prefix}-`) || rel.includes(slug);
-    if (isPriorHistory && !(belongsToRun)) {
-      flagged.push(rel);
-    }
-    if (rel.startsWith("research/runs/") && !(rel.startsWith(`research/runs/${slug}/`))) {
-      flagged.push(rel);
-    }
-  }
-  return flagged;
 };
 
 /** Executes a complete branch-isolated autonomous deep research run for a target lead/URL: hydrates metadata, enforces charter safety & budget gates, prefetches primary sources, runs headless agent + 12-gate audit + optional self-repair, commits on research/auto/<date>-<slug>, records ledger & structured run report, and updates inbox status. */

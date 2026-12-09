@@ -370,6 +370,9 @@
 - All Husky git hooks (.husky/, husky package, git-hook-check, git-hook-changeset) are deleted outright, core.hooksPath is cleared in prepare/merge-driver, and worker/merge-queue defaults run only fast targeted checks (extract --changed --check, typecheck, check). (`async-verify-zero-git-hooks` is `supported`)
 - All legacy pre-commit and commit-msg git-hook rules and behaviors are retired and replaced by Mission Control Asynchronous Continuous Verification. (`commit-msg-docs-gate` is `removed`; `early-precommit-docs-guard` is `removed`; `git-hooks-amend-aware-changeset` is `removed`; `pre-commit-auto-seeds-shared-reach-map` is `removed`; `pre-commit-hook` is `removed`; `pre-commit-hook-agent-branch` is `removed`; `pre-commit-hook-picked-tests` is `removed`; `pre-commit-hook-staged-files` is `removed`; `pre-commit-shared-reach-and-serial-turbo` is `removed`; `precommit-docs-check-deduplicated` is `removed`; `precommit-probe-uses-token-matching` is `removed`; `precommit-staged-at-risk-probe-gate` is `removed`; `precommit-stages-with-worktree-and-retry` is `removed`; `precommit-ultracite-before-affected` is `removed`)
 - Remove daily and weekly deep-dive caps from autonomous research and Mission Control (`research-deep-dive-caps-removed` is `supported`)
+- Eliminate live Mission Control research worktree crash loops, concurrent merge-lock contention, 4-minute selective regen stalls, mq-auto task closure failures, superseded epoch duplicates, quarantined residue, and duplicate regression task storms structurally across Lion specs. (`ops-live-qa-resilience-ready` is `fixed`)
+- Replace raw SQLite shadow work-queue tables outright with an authenticated loopback single-writer Lion Datalog RPC hosted inside the active Mission Control Conductor over one hot in-memory JournaledDatabase, and spawn managed worker/merge/research processes detached with file-backed logs for zero-starvation hot-reload. (`pure-datalog-single-writer-rpc` is `supported`)
+- Mission Control's Workers Model and Researchers Research Model dropdowns list Claude Opus (High/XHigh/Medium), Claude Sonnet (High/Medium), and Claude Haiku (Low) (`claude-code-backend` is `supported`)
 
 ### Documentation
 
@@ -575,6 +578,9 @@
 - We will default autonomous workers to a fast code-and-tests workflow and isolate multi-slot pools into 1 OS child process per worker slot with path-aware merge regen (`fast-code-and-tests-worker-reset`: `fast-code-and-tests-isolated-slot-workers` over `synchronous-per-task-ceremony-in-shared-process`)
 - We will store high-churn operational work-queue state in native SQLite WAL tables (lion_work_tasks, lion_work_leases, lion_work_merge_items, lion_work_meta) instead of replaying lion_objects behind .write.lock (`sqlite-operational-work-queue`: `native-sqlite-operational-work-queue` over `journal-replay-per-claim-and-heartbeat`)
 - Prevent legacy lion_objects ghost heartbeats and expired leases from masking live SQLite operational workers in Mission Control (`ops-snapshot-sqlite-no-ghost-masking`: `sqlite-exclusive-live-heartbeats-and-lease-precedence` over `merging-dead-journal-heartbeats-with-sqlite-leases`)
+- Eliminate live Mission Control research worktree crash loops, concurrent merge-lock contention, 4-minute selective regen stalls, mq-auto task closure failures, superseded epoch duplicates, quarantined residue, and duplicate regression task storms structurally across Lion specs. (`ops-live-qa-resilience-architecture`: `ops-live-qa-structural-resilience` over `manual-restarts-and-point-cleanup`)
+- Replace raw SQLite shadow work-queue tables outright with an authenticated loopback single-writer Lion Datalog RPC hosted inside the active Mission Control Conductor over one hot in-memory JournaledDatabase, and spawn managed worker/merge/research processes detached with file-backed logs for zero-starvation hot-reload. (`pure-datalog-rpc-and-detached-hot-reload`: `single-writer-lion-datalog-rpc-and-detached-hot-reload` over `sqlite-shadow-tables-and-attached-hot-reload-drain`)
+- Add specs/agent/claude-code.lion.json (model-id parsing, args builders, stream-json normalizer, shared resolveAgentProviderChoice) (`claude-code-in-mission-control`: `claude-code-model-backend-via-shared-cli-transport` over `separate-claude-full-agent-runner`, `forked-claude-subprocess-transport`)
 
 ### Rules
 
@@ -804,6 +810,11 @@
 - Multi-slot worker pools spawn isolated OS child processes per slot and merge-queue skips untouched history/docs regen (rule `slot-isolation-and-selective-regen-invariant`)
 - Operational task claims, lease renewals, and merge handoffs run in <1ms via lion_work_* SQLite tables (rule `sqlite-operational-queue-invariant`)
 - Mission Control reports the exact count of live SQLite OS workers without letting historical dead journal rows trigger duplicate worker wave spawns (rule `ops-snapshot-sqlite-no-ghost-masking-invariant`)
+- Eliminate live Mission Control research worktree crash loops, concurrent merge-lock contention, 4-minute selective regen stalls, mq-auto task closure failures, superseded epoch duplicates, quarantined residue, and duplicate regression task storms structurally across Lion specs. (rule `ops-live-qa-resilience-invariant`)
+- spawn managed worker/merge/research processes detached with file-backed logs for zero-starvation hot-reload. (rule `detached-zero-starvation-hot-reload-invariant`)
+- authenticated loopback single-writer Lion Datalog RPC hosted inside the active Mission Control Conductor over one hot in-memory JournaledDatabase (rule `pure-datalog-single-writer-rpc-invariant`)
+- Eliminates raw SQLite shadow-table split-brain completely (0 lion_work_* tables; every task, lease, heartbeat, and merge item is queryable and provable in Lion Datalog) (rule `sqlite-operational-queue-invariant` withdrawn)
+- selecting one makes auto-drain workers and research runs drive the Lion Agent with Claude Code as the reasoning model via the local `claude` CLI subscription login (no API key) (rule `claude-code-backend-invariant`)
 
 ## 2026-12-04 — @lionlang/core 0.27.0, @lionlang/cli 0.27.0, @lionlang/typesafe-ai 0.2.0
 

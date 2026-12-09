@@ -4,13 +4,17 @@
     "case": "mcp-strict-args-compact-wire-framing",
     "program": [
       "begin",
-      ["define", "m", ["repo/read", "packages/cli/src/mcp.ts"]],
+      ["define", "m", ["repo/read-closure", "packages/cli/src/mcp.ts"]],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "m", "additionalProperties: false"],
+            [
+              "or",
+              ["string/includes", "m", "additionalProperties: false"],
+              ["string/includes", "m", "\"additionalProperties\":false"]
+            ],
             ["string/includes", "m", "Unknown argument"],
             ["string/includes", "m", "data_not_instructions"],
             ["boolean/not", ["string/includes", "m", "JSON.stringify(encoded, null, 2)"]]

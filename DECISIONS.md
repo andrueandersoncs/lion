@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 730 questions have been decided, 461 records explain them, and of what the records assert, 2337 hold when Lion is run, 0 are broken, 911 are stated but not checked by running Lion, and 64 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 733 questions have been decided, 464 records explain them, and of what the records assert, 2336 hold when Lion is run, 6 are broken, 916 are stated but not checked by running Lion, and 65 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -736,6 +736,9 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-08 | [`fast-code-and-tests-worker-reset`](#fast-code-and-tests-worker-reset) | `fast-code-and-tests-isolated-slot-workers` | [First-principles fast worker queue reset (Option A)](#first-principles-fast-worker-queue) |
 | 2026-12-08 | [`sqlite-operational-work-queue`](#sqlite-operational-work-queue) | `native-sqlite-operational-work-queue` | [First-principles fast worker queue reset (Option A)](#first-principles-fast-worker-queue) |
 | 2026-12-08 | [`ops-snapshot-sqlite-no-ghost-masking`](#ops-snapshot-sqlite-no-ghost-masking) | `sqlite-exclusive-live-heartbeats-and-lease-precedence` | [Prevent legacy lion_objects ghost heartbeats and expired leases from masking live SQLite workers](#ops-snapshot-sqlite-no-ghost-masking) |
+| 2026-12-08 | [`ops-live-qa-resilience-architecture`](#ops-live-qa-resilience-architecture) | `ops-live-qa-structural-resilience` | [Mission Control live QA structural resilience for queue burn-down, single-merger throughput, and self-healing research](#ops-live-qa-resilience) |
+| 2026-12-08 | [`pure-datalog-rpc-and-detached-hot-reload`](#pure-datalog-rpc-and-detached-hot-reload) | `single-writer-lion-datalog-rpc-and-detached-hot-reload` | [Single-writer Lion Datalog RPC (zero shadow SQLite tables) and zero-starvation detached hot-reload](#pure-datalog-rpc-and-detached-hot-reload) |
+| 2026-12-09 | [`claude-code-in-mission-control`](#claude-code-in-mission-control) | `claude-code-model-backend-via-shared-cli-transport` | [Claude Code as a Lion Agent model backend in Mission Control](#claude-code-mission-control) |
 
 <a id="program-representation"></a>
 
@@ -12161,8 +12164,8 @@ Recorded 2026-12-04 in `history/notes/autofit-stage1-adoptions.json`.
 - Holds when Lion is run: `metrics-eval-key-invariance-and-based-on` is `supported`. "@lionlang/metrics provides content-addressed evalKey comparability hashing, preflight checkEvaluatorSanity with whole-vs-halves row-independence checks, and basedOn parent-lineage diffs"
 - Holds when Lion is run: rule `scenario-qa-and-llm-double-rule` holds. "@lionlang/metrics provides stable-ID scenario-spec QA diff reporting (scenario-qa.ts) paired with a deterministic streaming fake-LLM ModelAdapter double in @lionlang/agent CI tests"
 - Holds when Lion is run: `scenario-qa-and-deterministic-llm-double` is `supported`. "@lionlang/metrics provides stable-ID scenario-spec QA diff reporting (scenario-qa.ts) paired with a deterministic streaming fake-LLM ModelAdapter double in @lionlang/agent CI tests"
-- Holds when Lion is run: rule `mcp-strict-args-compact-wire-rule` holds. "packages/cli/src/mcp.ts enforces additionalProperties: false and unknown-argument rejection on all 12 MCP tools, serializes compact JSON, and attaches data_not_instructions framing to stored-text responses"
-- Holds when Lion is run: `mcp-strict-args-compact-wire-framing` is `supported`. "packages/cli/src/mcp.ts enforces additionalProperties: false and unknown-argument rejection on all 12 MCP tools, serializes compact JSON, and attaches data_not_instructions framing to stored-text responses"
+- Broken: Lion does otherwise: rule `mcp-strict-args-compact-wire-rule` holds. "packages/cli/src/mcp.ts enforces additionalProperties: false and unknown-argument rejection on all 12 MCP tools, serializes compact JSON, and attaches data_not_instructions framing to stored-text responses"
+- Broken: Lion does otherwise: `mcp-strict-args-compact-wire-framing` is `supported`. "packages/cli/src/mcp.ts enforces additionalProperties: false and unknown-argument rejection on all 12 MCP tools, serializes compact JSON, and attaches data_not_instructions framing to stored-text responses"
 - Holds when Lion is run: rule `agent-declarative-hitl-rule` holds. "@lionlang/agent supports declarative HITL pause/approval/edit/skip gates with held-turn accounting, per-session cryptographic steeringNonce verification, and event-driven waitForAgentEvent"
 - Holds when Lion is run: `agent-declarative-hitl-and-signed-steering` is `supported`. "@lionlang/agent supports declarative HITL pause/approval/edit/skip gates with held-turn accounting, per-session cryptographic steeringNonce verification, and event-driven waitForAgentEvent"
 - Holds when Lion is run: rule `agent-redacted-diagnostic-bundle-rule` holds. "@lionlang/agent exports local-only secret-redacted diagnostic bundles via exportDiagnosticBundle scrubbing env secrets (raw and JSON-escaped), credential shapes, steering nonces, and home paths"
@@ -16329,11 +16332,11 @@ Recorded 2026-12-06 in `history/notes/auto-integrate-research-branches.json`.
 **What it asserts, checked.**
 
 - Stated, not checked by running Lion: decided `auto-integrate-research-branches-design`: `automatic-research-branch-integration-and-cleanup`. "12/12-verified research/auto/* runs automatically merge onto main, prune their temporary branch upon verified ancestry, never falsely drop follow-up slug runs, and reflect merged status across reports, inbox, and Mission Control"
-- Holds when Lion is run: rule `auto-integrate-research-branches-invariant` holds. "12/12-verified research/auto/* runs automatically merge onto main, prune their temporary branch upon verified ancestry, never falsely drop follow-up slug runs, and reflect merged status across reports, inbox, and Mission Control"
+- Broken: Lion does otherwise: rule `auto-integrate-research-branches-invariant` holds. "12/12-verified research/auto/* runs automatically merge onto main, prune their temporary branch upon verified ancestry, never falsely drop follow-up slug runs, and reflect merged status across reports, inbox, and Mission Control"
 - Holds when Lion is run: `research-runner-kernel-auto-land-cleanup` is `supported`. "research-runner-kernel"
 - Holds when Lion is run: `merge-queue-research-coverage-and-prune` is `supported`. "merge-queue-recovery"
 - Holds when Lion is run: `research-execute-auto-land-and-cleanup` is `supported`. "research-execute, research-runner"
-- Holds when Lion is run: `ops-auto-integrate-and-ui-lifecycle` is `supported`. "ops-snapshot, ops-server, and Mission Control UI"
+- Broken: Lion does otherwise: `ops-auto-integrate-and-ui-lifecycle` is `supported`. "ops-snapshot, ops-server, and Mission Control UI"
 - Holds when Lion is run: `ops-auto-integrate-formal-and-tla-proofs` is `supported`. "Lion formal proofs, TLA+ models, and property-based tests"
 
 <a id="fifo-generic-work-queue-design"></a>
@@ -17678,8 +17681,8 @@ Recorded 2026-12-07 in `history/notes/unified-git-worktree-fs-and-agent-runner.j
 **What it asserts, checked.**
 
 - Stated, not checked by running Lion: decided `unified-git-worktree-fs-and-agent-runner-design`: `unified-15-var-git-env-and-atomic-fs`. "Upgrade packages/metrics/src/git-env.ts (keeping it a Stage-0-safe handwritten leaf), packages/cli/src/arch-ops.ts, and packages/agent/src/subagent-worktree.ts to the canonical 15-var GIT_* superset"
-- Holds when Lion is run: rule `unified-git-worktree-fs-and-agent-runner-invariant` holds. "Upgrade packages/metrics/src/git-env.ts (keeping it a Stage-0-safe handwritten leaf), packages/cli/src/arch-ops.ts, and packages/agent/src/subagent-worktree.ts to the canonical 15-var GIT_* superset"
-- Holds when Lion is run: `unified-15-var-git-env-and-atomic-fs` is `supported`. "Upgrade packages/metrics/src/git-env.ts (keeping it a Stage-0-safe handwritten leaf), packages/cli/src/arch-ops.ts, and packages/agent/src/subagent-worktree.ts to the canonical 15-var GIT_* superset"
+- Broken: Lion does otherwise: rule `unified-git-worktree-fs-and-agent-runner-invariant` holds. "Upgrade packages/metrics/src/git-env.ts (keeping it a Stage-0-safe handwritten leaf), packages/cli/src/arch-ops.ts, and packages/agent/src/subagent-worktree.ts to the canonical 15-var GIT_* superset"
+- Broken: Lion does otherwise: `unified-15-var-git-env-and-atomic-fs` is `supported`. "Upgrade packages/metrics/src/git-env.ts (keeping it a Stage-0-safe handwritten leaf), packages/cli/src/arch-ops.ts, and packages/agent/src/subagent-worktree.ts to the canonical 15-var GIT_* superset"
 - Holds when Lion is run: `verified-worktree-lifecycle-and-isolated-commit-runner` is `supported`. "Introduce formally verified worktree-lifecycle-kernel.ts, worktree-lifecycle-tla.lion.json, and worktree-lifecycle.ts (`withTempWorktree`, `ensureWorktreeDepsInstalled`, `removeWorktreeCleanly`, `runIsolatedAgainstCommit`) unifying worktree lifecycles and cross-commit CLI runners"
 - Holds when Lion is run: `jaz-subq-pricing-and-agent-runner-unified` is `supported`. "Eliminate the 10x-20x SubQ pricing drift in jaz-eval-cli.ts by importing SUBQ_SAVANT_PRICING_PER_MILLION from @lionlang/agent/models"
 - Holds when Lion is run: `agent-runtime-interfaces-and-tool-catalog-deduped` is `supported`. "Deduplicate agent runtime-helpers.ts interfaces against context-helpers.ts and single-source tool descriptions between DEFAULT_TOOL_CATALOG and AGENT_TOOL_SCHEMAS"
@@ -18957,7 +18960,7 @@ Recorded 2026-12-08 in `history/notes/first-principles-fast-worker-queue.json`.
 
 - Stated, not checked by running Lion: decided `sqlite-operational-work-queue`: `native-sqlite-operational-work-queue`. "We will store high-churn operational work-queue state in native SQLite WAL tables (lion_work_tasks, lion_work_leases, lion_work_merge_items, lion_work_meta) instead of replaying lion_objects behind .write.lock"
 - Stated, not checked by running Lion: decided `fast-code-and-tests-worker-reset`: `fast-code-and-tests-isolated-slot-workers`. "We will default autonomous workers to a fast code-and-tests workflow and isolate multi-slot pools into 1 OS child process per worker slot with path-aware merge regen"
-- Holds when Lion is run: rule `sqlite-operational-queue-invariant` holds. "Operational task claims, lease renewals, and merge handoffs run in <1ms via lion_work_* SQLite tables"
+- Replaced by a later word: rule `sqlite-operational-queue-invariant` holds. "Operational task claims, lease renewals, and merge handoffs run in <1ms via lion_work_* SQLite tables"
 - Holds when Lion is run: rule `fast-code-and-tests-worker-invariant` holds. "Workers default to the fast code-and-tests prompt and validation gate while keeping --strict-procedure as explicit opt-in"
 - Holds when Lion is run: rule `slot-isolation-and-selective-regen-invariant` holds. "Multi-slot worker pools spawn isolated OS child processes per slot and merge-queue skips untouched history/docs regen"
 
@@ -18992,4 +18995,97 @@ Recorded 2026-12-08 in `history/notes/ops-snapshot-sqlite-no-ghost-masking.json`
 **What it asserts, checked.**
 
 - Stated, not checked by running Lion: decided `ops-snapshot-sqlite-no-ghost-masking`: `sqlite-exclusive-live-heartbeats-and-lease-precedence`. "Prevent legacy lion_objects ghost heartbeats and expired leases from masking live SQLite operational workers in Mission Control"
-- Holds when Lion is run: rule `ops-snapshot-sqlite-no-ghost-masking-invariant` holds. "Mission Control reports the exact count of live SQLite OS workers without letting historical dead journal rows trigger duplicate worker wave spawns"
+- Stated, not checked by running Lion: rule `ops-snapshot-sqlite-no-ghost-masking-invariant` holds. "Mission Control reports the exact count of live SQLite OS workers without letting historical dead journal rows trigger duplicate worker wave spawns"
+
+<a id="ops-live-qa-resilience-architecture"></a>
+
+## ops-live-qa-resilience-architecture
+
+Now: `ops-live-qa-structural-resilience`.
+
+- 2026-12-08 `ops-live-qa-resilience-architecture`: `ops-live-qa-structural-resilience` over `manual-restarts-and-point-cleanup`: "Eliminate live Mission Control research worktree crash loops, concurrent merge-lock contention, 4-minute selective regen stalls, mq-auto task closure failures, superseded epoch duplicates, quarantined residue, and duplicate regression task storms structurally across Lion specs." (`ops-live-qa-resilience.json`)
+
+<a id="ops-live-qa-resilience"></a>
+
+### Mission Control live QA structural resilience for queue burn-down, single-merger throughput, and self-healing research
+
+Recorded 2026-12-08 in `history/notes/ops-live-qa-resilience.json`.
+
+**Context.** Live QA of Lion Mission Control (http://127.0.0.1:3040) across backend telemetry, SQLite WAL state, OS processes, git worktrees, and all 6 browser tabs showed work backlog and merge backlog growing while done stayed flat at 175 and autonomous research crashed in 1 second on every dispatch due to an orphaned sibling worktree checkout, concurrent merge-queue lock steals, forced history write regen, mq-auto task-ID mismatches, and per-commit duplicate regression tasks.
+
+**Decision.** Eliminate live Mission Control research worktree crash loops, concurrent merge-lock contention, 4-minute selective regen stalls, mq-auto task closure failures, superseded epoch duplicates, quarantined residue, and duplicate regression task storms structurally across Lion specs.
+
+**Consequences.** Restores autonomous research execution by automatically releasing stale foreign .cache/research-worktrees branch locks and failing non-fatally to retrying on worktree errors; keeps a single heartbeated merge-queue holder with selective batch regen; closes tasks landed via mq-auto-* merge items; eliminates duplicate alignment/eval regression stacks and superseded active merge epochs; enforces zero quarantined tasks; and fixes HTML entity encoding and dead primary-source links in the Mission Control Researchers tab (0 @lionlang/core LOC).
+
+**Alternatives considered.**
+
+- Leave sibling .cache/research-worktrees branch locks, 30m non-heartbeated .merge.lock steals, unguarded worker merge drains, unconditional history write on generated conflicts, mq-auto task-ID mismatches, and per-commit duplicate regression tasks unaddressed. Causes 100% research fast-crash loops, 3 concurrent merge queues fighting over main, 4-minute history write stalls per batch, 0% task closure on mq-auto-* merges, 23 duplicate regression tasks burning worker slots, and monotonically growing queue/merge backlogs.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `ops-live-qa-resilience-architecture`: `ops-live-qa-structural-resilience`. "Eliminate live Mission Control research worktree crash loops, concurrent merge-lock contention, 4-minute selective regen stalls, mq-auto task closure failures, superseded epoch duplicates, quarantined residue, and duplicate regression task storms structurally across Lion specs."
+- Holds when Lion is run: `ops-live-qa-resilience-ready` is `fixed`. "Eliminate live Mission Control research worktree crash loops, concurrent merge-lock contention, 4-minute selective regen stalls, mq-auto task closure failures, superseded epoch duplicates, quarantined residue, and duplicate regression task storms structurally across Lion specs."
+- Holds when Lion is run: rule `ops-live-qa-resilience-invariant` holds. "Eliminate live Mission Control research worktree crash loops, concurrent merge-lock contention, 4-minute selective regen stalls, mq-auto task closure failures, superseded epoch duplicates, quarantined residue, and duplicate regression task storms structurally across Lion specs."
+
+<a id="pure-datalog-rpc-and-detached-hot-reload"></a>
+
+## pure-datalog-rpc-and-detached-hot-reload
+
+Now: `single-writer-lion-datalog-rpc-and-detached-hot-reload`.
+
+- 2026-12-08 `pure-datalog-rpc-and-detached-hot-reload`: `single-writer-lion-datalog-rpc-and-detached-hot-reload` over `sqlite-shadow-tables-and-attached-hot-reload-drain`: "Replace raw SQLite shadow work-queue tables outright with an authenticated loopback single-writer Lion Datalog RPC hosted inside the active Mission Control Conductor over one hot in-memory JournaledDatabase, and spawn managed worker/merge/research processes detached with file-backed logs for zero-starvation hot-reload." (`pure-datalog-rpc-and-detached-hot-reload.json`)
+
+<a id="pure-datalog-rpc-and-detached-hot-reload"></a>
+
+### Single-writer Lion Datalog RPC (zero shadow SQLite tables) and zero-starvation detached hot-reload
+
+Recorded 2026-12-08 in `history/notes/pure-datalog-rpc-and-detached-hot-reload.json`.
+
+**Context.** Live QA of Mission Control uncovered two root architectural flaws: (1) raw SQLite shadow tables in work-queue-sqlite.ts bypassed Lion's unified Datalog database, hiding 100 worker merge items and dead-PID heartbeats from Lion Datalog queries and proofs; (2) attached child stdio pipes caused Mission Control's hot-reload drain gate to freeze all 16 worker slots and merge-queue for 15-20+ minutes whenever a code change landed during an active research run.
+
+**Decision.** Replace raw SQLite shadow work-queue tables outright with an authenticated loopback single-writer Lion Datalog RPC hosted inside the active Mission Control Conductor over one hot in-memory JournaledDatabase, and spawn managed worker/merge/research processes detached with file-backed logs for zero-starvation hot-reload.
+
+**Consequences.** Eliminates raw SQLite shadow-table split-brain completely (0 lion_work_* tables; every task, lease, heartbeat, and merge item is queryable and provable in Lion Datalog), cuts multi-worker queue latency to <2ms with 0 writer epoch fences, restores ops-auto-drain wall-clock expiry and dead-PID filtering, and eliminates 20-minute 0-worker hot-reload fleet freezes with 0 @lionlang/core LOC.
+
+**Alternatives considered.**
+
+- Keep raw SQLite shadow tables (lion_work_tasks, lion_work_leases, lion_work_merge_items, lion_work_meta) in work-queue-sqlite.ts alongside Lion's JournaledDatabase, and keep attached Mission Control child processes that force 20-minute 0-worker hot-reload drain pauses. Violates Lion's foundational single-unified-Datalog-database invariant, causes split-brain where worker merge items and heartbeats become invisible to Datalog queries, proofs, and recovery, and freezes the entire 16-worker fleet whenever a code change lands while any research run is active.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `pure-datalog-rpc-and-detached-hot-reload`: `single-writer-lion-datalog-rpc-and-detached-hot-reload`. "Replace raw SQLite shadow work-queue tables outright with an authenticated loopback single-writer Lion Datalog RPC hosted inside the active Mission Control Conductor over one hot in-memory JournaledDatabase, and spawn managed worker/merge/research processes detached with file-backed logs for zero-starvation hot-reload."
+- Holds when Lion is run: `pure-datalog-single-writer-rpc` is `supported`. "Replace raw SQLite shadow work-queue tables outright with an authenticated loopback single-writer Lion Datalog RPC hosted inside the active Mission Control Conductor over one hot in-memory JournaledDatabase, and spawn managed worker/merge/research processes detached with file-backed logs for zero-starvation hot-reload."
+- Stated, not checked by running Lion: rule `sqlite-operational-queue-invariant` is withdrawn. "Eliminates raw SQLite shadow-table split-brain completely (0 lion_work_* tables; every task, lease, heartbeat, and merge item is queryable and provable in Lion Datalog)"
+- Holds when Lion is run: rule `pure-datalog-single-writer-rpc-invariant` holds. "authenticated loopback single-writer Lion Datalog RPC hosted inside the active Mission Control Conductor over one hot in-memory JournaledDatabase"
+- Holds when Lion is run: rule `detached-zero-starvation-hot-reload-invariant` holds. "spawn managed worker/merge/research processes detached with file-backed logs for zero-starvation hot-reload."
+
+<a id="claude-code-in-mission-control"></a>
+
+## claude-code-in-mission-control
+
+Now: `claude-code-model-backend-via-shared-cli-transport`.
+
+- 2026-12-09 `claude-code-in-mission-control`: `claude-code-model-backend-via-shared-cli-transport` over `separate-claude-full-agent-runner`, `forked-claude-subprocess-transport`: "Add specs/agent/claude-code.lion.json (model-id parsing, args builders, stream-json normalizer, shared resolveAgentProviderChoice)" (`claude-code-mission-control.json`)
+
+<a id="claude-code-mission-control"></a>
+
+### Claude Code as a Lion Agent model backend in Mission Control
+
+Recorded 2026-12-09 in `history/notes/claude-code-mission-control.json`.
+
+**Context.** The operator's Gemini subscription is about to run out, and Mission Control could only drive workers through the Lion Agent with the agy (Gemini) model backend.
+
+**Decision.** Add specs/agent/claude-code.lion.json (model-id parsing, args builders, stream-json normalizer, shared resolveAgentProviderChoice), extend createAgyModelAdapter with backend: "claude" over the same subprocess transport, route claude* model ids in dogfood-runner/resolveAgentModelFromEnv/headless, and add Claude options to the Mission Control model dropdowns.
+
+**Consequences.** Mission Control's Workers Model and Researchers Research Model dropdowns list Claude Opus (High/XHigh/Medium), Claude Sonnet (High/Medium), and Claude Haiku (Low); selecting one makes auto-drain workers and research runs drive the Lion Agent with Claude Code as the reasoning model via the local `claude` CLI subscription login (no API key). The agy transport gained optional normalizeEvent and cumulativeUsage config; explicit LION_AGENT_PROVIDER now always wins over API-key autodetection.
+
+**Alternatives considered.**
+
+- Add a separate `claude` worker runner that spawns Claude Code as a full agent with its own built-in tools. Bypasses the Lion Agent harness (ATIF trajectories, board, lion-patch, budget/turn bounds) that Mission Control locks as the only runner, splitting worker semantics by model vendor.
+- Fork the agy transport into a second Claude-specific subprocess transport. Duplicates the persistent stream-json session, resume, timeout, and stale-child close logic; one transport with a provider event normalizer keeps a single canonical envelope.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `claude-code-in-mission-control`: `claude-code-model-backend-via-shared-cli-transport`. "Add specs/agent/claude-code.lion.json (model-id parsing, args builders, stream-json normalizer, shared resolveAgentProviderChoice)"
+- Holds when Lion is run: rule `claude-code-backend-invariant` holds. "selecting one makes auto-drain workers and research runs drive the Lion Agent with Claude Code as the reasoning model via the local `claude` CLI subscription login (no API key)"
+- Holds when Lion is run: `claude-code-backend` is `supported`. "Mission Control's Workers Model and Researchers Research Model dropdowns list Claude Opus (High/XHigh/Medium), Claude Sonnet (High/Medium), and Claude Haiku (Low)"

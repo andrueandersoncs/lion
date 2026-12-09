@@ -191,6 +191,26 @@
       ]
     },
     {
+      "name": "DELAY_SCOPED_OPS",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": [
+        "array/make",
+        [
+          "quote",
+          "set!"
+        ],
+        "func/shift",
+        "shared/write",
+        "shared/update",
+        "writer/write",
+        "state/set",
+        "state/update",
+        "abort/fail"
+      ]
+    },
+    {
       "name": "q",
       "export": false,
       "afterFunctions": true,
@@ -4010,6 +4030,409 @@
               "LINEAR_EFFECT_OPS"
             ]
           ]
+        ],
+        ["rel", "bool", "at", "val"],
+        ["rel", "assume_safe_node", "at"],
+        [
+          "rule",
+          ["array/make", "assume_safe_node", "?rec"],
+          ["array/make", "bool", "?bv", true],
+          ["array/make", ["quote", "item"], "?rec", "?k", "?bv"],
+          ["array/make", ["quote", "in"], "?k", ["q", ["array/make", "assume_safe", "assume-safe"]]],
+          ["array/make", "term", "?rec", "?_", ["q", "record"]],
+          ["notQuoted", "?rec"]
+        ],
+        ["rel", "assume_safe_name", "name"],
+        [
+          "rule",
+          ["array/make", "assume_safe_name", "?name"],
+          ["array/make", ["quote", "head"], "?call", ["q", "assume_safe"]],
+          ["array/make", ["quote", "item"], "?call", 1, "?arg"],
+          ["array/make", ["quote", "head"], "?arg", ["q", ["quote", "quote"]]],
+          ["array/make", ["quote", "item"], "?arg", 1, "?inner"],
+          ["array/make", "text", "?inner", "?name"],
+          ["array/make", ["quote", "head"], "?f", ["q", ["quote", "fact"]]],
+          ["notQuoted", "?f"],
+          ["spread", ["argOf", "?f", "?i", "?call"]]
+        ],
+        [
+          "rule",
+          ["array/make", "assume_safe_name", "?name"],
+          ["array/make", ["quote", "head"], "?call", ["q", "assume_safe"]],
+          ["array/make", ["quote", "item"], "?call", 1, "?arg"],
+          ["array/make", "text", "?arg", "?name"],
+          ["array/make", ["quote", "head"], "?f", ["q", ["quote", "fact"]]],
+          ["notQuoted", "?f"],
+          ["spread", ["argOf", "?f", "?i", "?call"]]
+        ],
+        [
+          "rule",
+          ["array/make", "assume_safe_name", "?name"],
+          ["array/make", "assume_safe_node", "?rec"],
+          ["array/make", ["quote", "item"], "?rec", "?k", "?val"],
+          ["array/make", ["quote", "in"], "?k", ["q", ["array/make", "target", "name"]]],
+          ["array/make", "text", "?val", "?name"]
+        ],
+        ["rel", "scoped_cap", "scope", "name"],
+        [
+          "rule",
+          ["array/make", "scoped_cap", "?b", "?name"],
+          ["array/make", ["quote", "head"], "?def", ["q", ["quote", "define"]]],
+          ["array/make", ["quote", "item"], "?def", 2, "?init"],
+          ["array/make", ["quote", "head"], "?init", "?op"],
+          [
+            "array/make",
+            "or",
+            ["array/make", "string/startsWith", "?op", ["q", "open"]],
+            ["array/make", "string/startsWith", "?op", ["q", "acquire"]],
+            ["array/make", "string/startsWith", "?op", ["q", "writer/"]],
+            ["array/make", "string/startsWith", "?op", ["q", "state/"]],
+            ["array/make", "string/startsWith", "?op", ["q", "reader/"]],
+            ["array/make", "string/startsWith", "?op", ["q", "abort/"]],
+            ["array/make", "string/startsWith", "?op", ["q", "event-sourcing/"]],
+            ["array/make", "string/startsWith", "?op", ["q", "capability/"]]
+          ],
+          ["array/make", ["quote", "item"], "?def", 1, "?n_at"],
+          ["array/make", "text", "?n_at", "?name"],
+          ["array/make", ["quote", "item"], "?b", "?_", "?def"],
+          ["array/make", ["quote", "head"], "?b", ["q", ["quote", "begin"]]],
+          ["notQuoted", "?b"]
+        ],
+        [
+          "rule",
+          ["array/make", "scoped_cap", "?b", "?name"],
+          ["array/make", ["quote", "head"], "?st", ["q", ["quote", "set!"]]],
+          ["notQuoted", "?st"],
+          ["array/make", ["quote", "item"], "?st", 1, "?t_at"],
+          ["array/make", "text", "?t_at", "?name"],
+          ["array/make", "inside", "?st", "?b"],
+          ["array/make", ["quote", "head"], "?b", ["q", ["quote", "begin"]]],
+          ["notQuoted", "?b"],
+          ["array/make", ["quote", "item"], "?b", "?_", "?def"],
+          ["array/make", ["quote", "head"], "?def", ["q", ["quote", "define"]]],
+          ["array/make", ["quote", "item"], "?def", 1, "?n_at"],
+          ["array/make", "text", "?n_at", "?name"]
+        ],
+        ["rel", "deferred_form", "at", "kind"],
+        [
+          "rule",
+          ["array/make", "deferred_form", "?at", ["q", "closure"]],
+          ["array/make", ["quote", "head"], "?at", ["q", ["quote", "lambda"]]],
+          ["notQuoted", "?at"]
+        ],
+        [
+          "rule",
+          ["array/make", "deferred_form", "?at", ["q", "delay"]],
+          ["array/make", ["quote", "head"], "?at", ["q", ["quote", "delay"]]],
+          ["notQuoted", "?at"]
+        ],
+        [
+          "rule",
+          ["array/make", "deferred_form", "?at", ["q", "lazy_iterator"]],
+          ["array/make", ["quote", "head"], "?at", "?op"],
+          [
+            "array/make",
+            "or",
+            ["array/make", "string/startsWith", "?op", ["q", "lazy/"]],
+            ["array/make", "string/startsWith", "?op", ["q", "iterator/"]]
+          ],
+          ["notQuoted", "?at"]
+        ],
+        ["rel", "lambda_param", "lam", "name"],
+        [
+          "rule",
+          ["array/make", "lambda_param", "?lam", "?name"],
+          ["array/make", ["quote", "head"], "?lam", ["q", ["quote", "lambda"]]],
+          ["notQuoted", "?lam"],
+          ["array/make", ["quote", "item"], "?lam", 1, "?ps"],
+          ["array/make", ["quote", "item"], "?ps", "?_", "?p"],
+          ["array/make", "text", "?p", "?name"]
+        ],
+        [
+          "rule",
+          ["array/make", "lambda_param", "?lam", "?name"],
+          ["array/make", ["quote", "head"], "?lam", ["q", ["quote", "lambda"]]],
+          ["notQuoted", "?lam"],
+          ["array/make", ["quote", "item"], "?lam", 1, "?ps"],
+          ["array/make", ["quote", "item"], "?ps", "?_", "?pair"],
+          ["array/make", ["quote", "item"], "?pair", 0, "?p"],
+          ["array/make", "text", "?p", "?name"]
+        ],
+        ["rel", "local_redefined", "form", "name"],
+        [
+          "rule",
+          ["array/make", "local_redefined", "?v", "?name"],
+          ["array/make", ["quote", "head"], "?def", ["q", ["quote", "define"]]],
+          ["notQuoted", "?def"],
+          ["array/make", ["quote", "item"], "?def", 1, "?n_at"],
+          ["array/make", "text", "?n_at", "?name"],
+          ["array/make", "inside", "?def", "?v"],
+          ["array/make", "deferred_form", "?v", "?_"]
+        ],
+        ["rel", "define_target_slot", "at"],
+        [
+          "rule",
+          ["array/make", "define_target_slot", "?n_at"],
+          ["array/make", ["quote", "head"], "?def", ["q", ["quote", "define"]]],
+          ["array/make", ["quote", "item"], "?def", 1, "?n_at"]
+        ],
+        ["rel", "bound_deferred", "scope", "name", "val"],
+        [
+          "rule",
+          ["array/make", "bound_deferred", "?b", "?name", "?val"],
+          ["array/make", "deferred_form", "?val", "?_"],
+          ["array/make", ["quote", "item"], "?def", 2, "?val"],
+          ["array/make", ["quote", "head"], "?def", ["q", ["quote", "define"]]],
+          ["array/make", ["quote", "item"], "?def", 1, "?n_at"],
+          ["array/make", "text", "?n_at", "?name"],
+          ["array/make", ["quote", "item"], "?b", "?_", "?def"],
+          ["array/make", ["quote", "head"], "?b", ["q", ["quote", "begin"]]],
+          ["notQuoted", "?b"]
+        ],
+        ["rel", "val_captures", "val", "cap"],
+        [
+          "rule",
+          ["array/make", "val_captures", "?v", "?cap"],
+          ["array/make", "scoped_cap", "?s", "?cap"],
+          ["array/make", "deferred_form", "?v", "?_"],
+          ["array/make", "inside", "?v", "?s"],
+          ["array/make", "text", "?ref", "?cap"],
+          ["array/make", "inside", "?ref", "?v"],
+          ["notQuoted", "?ref"],
+          ["array/make", "not", ["array/make", "define_target_slot", "?ref"]],
+          ["array/make", "not", ["array/make", "lambda_param", "?v", "?cap"]],
+          ["array/make", "not", ["array/make", "local_redefined", "?v", "?cap"]]
+        ],
+        ["rel", "val_holds", "outer", "inner"],
+        [
+          "rule",
+          ["array/make", "val_holds", "?outer", "?inner"],
+          ["array/make", "deferred_form", "?outer", "?_"],
+          ["array/make", "deferred_form", "?inner", "?_"],
+          ["array/make", "inside", "?inner", "?outer"]
+        ],
+        [
+          "rule",
+          ["array/make", "val_holds", "?outer", "?inner"],
+          ["array/make", "bound_deferred", "?s", "?name", "?inner"],
+          ["array/make", "deferred_form", "?outer", "?_"],
+          ["array/make", "inside", "?outer", "?s"],
+          ["array/make", "not", ["array/make", "=", "?outer", "?inner"]],
+          ["array/make", "text", "?ref", "?name"],
+          ["array/make", "inside", "?ref", "?outer"],
+          ["notQuoted", "?ref"],
+          ["array/make", "not", ["array/make", "define_target_slot", "?ref"]],
+          ["array/make", "not", ["array/make", "lambda_param", "?outer", "?name"]]
+        ],
+        ["rel", "val_reaches_cap", "val", "cap"],
+        [
+          "rule",
+          ["array/make", "val_reaches_cap", "?v", "?cap"],
+          ["array/make", "val_captures", "?v", "?cap"]
+        ],
+        [
+          "rule",
+          ["array/make", "val_reaches_cap", "?v1", "?cap"],
+          ["array/make", "val_holds", "?v1", "?v2"],
+          ["array/make", "val_reaches_cap", "?v2", "?cap"]
+        ],
+        ["rel", "ret_container", "scope", "at"],
+        [
+          "rule",
+          ["array/make", "ret_container", "?b", "?c"],
+          ["array/make", "scoped_cap", "?b", "?_"],
+          ["array/make", ["quote", "size"], "?b", "?n"],
+          ["array/make", "number/greaterThan", "?n", 1],
+          ["array/make", "=", "?last", ["array/make", "number/subtract", "?n", 1]],
+          ["array/make", ["quote", "item"], "?b", "?last", "?c"],
+          [
+            "array/make",
+            "or",
+            ["array/make", "term", "?c", "?b", ["q", "record"]],
+            ["array/make", ["quote", "head"], "?c", ["q", "array/make"]]
+          ]
+        ],
+        ["rel", "returned_val", "scope", "val", "kind"],
+        [
+          "rule",
+          ["array/make", "returned_val", "?b", "?v", "?k"],
+          ["array/make", "scoped_cap", "?b", "?_"],
+          ["array/make", ["quote", "size"], "?b", "?n"],
+          ["array/make", "number/greaterThan", "?n", 1],
+          ["array/make", "=", "?last", ["array/make", "number/subtract", "?n", 1]],
+          ["array/make", ["quote", "item"], "?b", "?last", "?v"],
+          ["array/make", "deferred_form", "?v", "?k"]
+        ],
+        [
+          "rule",
+          ["array/make", "returned_val", "?b", "?v", "?k"],
+          ["array/make", "scoped_cap", "?b", "?_"],
+          ["array/make", ["quote", "size"], "?b", "?n"],
+          ["array/make", "number/greaterThan", "?n", 1],
+          ["array/make", "=", "?last", ["array/make", "number/subtract", "?n", 1]],
+          ["array/make", ["quote", "item"], "?b", "?last", "?ref"],
+          ["array/make", "text", "?ref", "?name"],
+          ["array/make", "bound_deferred", "?b", "?name", "?v"],
+          ["array/make", "deferred_form", "?v", "?k"]
+        ],
+        [
+          "rule",
+          ["array/make", "returned_val", "?b", "?v", "?k"],
+          ["array/make", "ret_container", "?b", "?c"],
+          ["array/make", ["quote", "item"], "?c", "?_", "?v"],
+          ["array/make", "deferred_form", "?v", "?k"]
+        ],
+        [
+          "rule",
+          ["array/make", "returned_val", "?b", "?v", "?k"],
+          ["array/make", "ret_container", "?b", "?c"],
+          ["array/make", ["quote", "item"], "?c", "?_", "?ref"],
+          ["array/make", "text", "?ref", "?name"],
+          ["array/make", "bound_deferred", "?b", "?name", "?v"],
+          ["array/make", "deferred_form", "?v", "?k"]
+        ],
+        ["rel", "waived_escape", "val", "cap"],
+        [
+          "rule",
+          ["array/make", "waived_escape", "?v", "?cap"],
+          ["array/make", "val_reaches_cap", "?v", "?cap"],
+          ["array/make", "assume_safe_name", "?cap"]
+        ],
+        [
+          "rule",
+          ["array/make", "waived_escape", "?v", "?cap"],
+          ["array/make", "val_reaches_cap", "?v", "?cap"],
+          ["array/make", "bound_deferred", "?_", "?name", "?v"],
+          ["array/make", "assume_safe_name", "?name"]
+        ],
+        [
+          "rule",
+          ["array/make", "waived_escape", "?v", "?cap"],
+          ["array/make", "val_reaches_cap", "?v", "?cap"],
+          ["array/make", "assume_safe_node", "?rec"],
+          ["array/make", "inside", "?v", "?rec"]
+        ],
+        ["rel", "delay_effect_op", "val", "op"],
+        [
+          "rule",
+          ["array/make", "delay_effect_op", "?v", "?op"],
+          ["array/make", ["quote", "head"], "?call", "?op"],
+          ["array/make", ["quote", "in"], "?op", ["q", "DELAY_SCOPED_OPS"]],
+          ["notQuoted", "?call"],
+          ["array/make", "inside", "?call", "?v"],
+          ["array/make", "deferred_form", "?v", "?_"]
+        ],
+        [
+          "rule",
+          ["array/make", "delay_effect_op", "?v1", "?op"],
+          ["array/make", "delay_effect_op", "?v2", "?op"],
+          ["array/make", "val_holds", "?v1", "?v2"]
+        ],
+        ["rel", "waived_delay_op", "val", "op"],
+        [
+          "rule",
+          ["array/make", "waived_delay_op", "?d", "?op"],
+          ["array/make", "delay_effect_op", "?d", "?op"],
+          ["array/make", "assume_safe_name", "?op"]
+        ],
+        [
+          "rule",
+          ["array/make", "waived_delay_op", "?d", "?op"],
+          ["array/make", "delay_effect_op", "?d", "?op"],
+          ["array/make", "bound_deferred", "?_", "?name", "?d"],
+          ["array/make", "assume_safe_name", "?name"]
+        ],
+        [
+          "rule",
+          ["array/make", "waived_delay_op", "?d", "?op"],
+          ["array/make", "delay_effect_op", "?d", "?op"],
+          ["array/make", "assume_safe_node", "?rec"],
+          ["array/make", "inside", "?d", "?rec"]
+        ],
+        [
+          "rule",
+          ["array/make", "waived_delay_op", "?d", "?op"],
+          ["array/make", "delay_effect_op", "?d", "?op"],
+          ["array/make", "val_reaches_cap", "?d", "?cap"],
+          ["array/make", "assume_safe_name", "?cap"]
+        ],
+        ["rel", "transition_lambda", "lam", "name"],
+        [
+          "rule",
+          ["array/make", "transition_lambda", "?lam", "?name"],
+          ["array/make", ["quote", "head"], "?def", ["q", ["quote", "define"]]],
+          ["notQuoted", "?def"],
+          ["array/make", ["quote", "item"], "?def", 1, "?n_at"],
+          ["array/make", "text", "?n_at", "?name"],
+          [
+            "array/make",
+            "or",
+            ["array/make", "string/endsWith", "?name", ["q", "Transition"]],
+            ["array/make", "string/startsWith", "?name", ["q", "transition/"]]
+          ],
+          ["array/make", ["quote", "item"], "?def", 2, "?lam"],
+          ["array/make", ["quote", "head"], "?lam", ["q", ["quote", "lambda"]]],
+          ["notQuoted", "?lam"]
+        ],
+        [
+          "rule",
+          ["array/make", "transition_lambda", "?lam", ["q", "transition"]],
+          ["array/make", ["quote", "item"], "?rec", ["q", "transition"], "?lam"],
+          ["array/make", ["quote", "head"], "?lam", ["q", ["quote", "lambda"]]],
+          ["notQuoted", "?lam"],
+          ["array/make", "term", "?rec", "?_", ["q", "record"]],
+          ["notQuoted", "?rec"]
+        ],
+        ["rel", "waived_transition", "lam"],
+        [
+          "rule",
+          ["array/make", "waived_transition", "?lam"],
+          ["array/make", "transition_lambda", "?lam", "?name"],
+          ["array/make", "assume_safe_name", "?name"]
+        ],
+        [
+          "rule",
+          ["array/make", "waived_transition", "?lam"],
+          ["array/make", "transition_lambda", "?lam", "?_"],
+          ["array/make", "assume_safe_node", "?rec"],
+          ["array/make", "inside", "?lam", "?rec"]
+        ],
+        ["rel", "escaped_capability", "at", "cap"],
+        [
+          "rule",
+          ["array/make", "escaped_capability", "?v", "?cap"],
+          ["array/make", "val_reaches_cap", "?v", "?cap"],
+          ["array/make", "scoped_cap", "?s", "?cap"],
+          ["array/make", "returned_val", "?s", "?v", "?_"],
+          ["array/make", "not", ["array/make", "waived_escape", "?v", "?cap"]]
+        ],
+        ["rel", "delay_capture_escape", "at", "op"],
+        [
+          "rule",
+          ["array/make", "delay_capture_escape", "?d", "?op"],
+          ["array/make", "delay_effect_op", "?d", "?op"],
+          ["array/make", ["quote", "head"], "?d", ["q", ["quote", "delay"]]],
+          ["notQuoted", "?d"],
+          ["array/make", "not", ["array/make", "waived_delay_op", "?d", "?op"]]
+        ],
+        ["rel", "impure_transition_capture", "at", "op"],
+        [
+          "rule",
+          ["array/make", "impure_transition_capture", "?call", "?op"],
+          ["array/make", "transition_lambda", "?lam", "?_"],
+          ["array/make", ["quote", "head"], "?call", "?op"],
+          ["array/make", ["quote", "in"], "?op", ["q", "MARKOV_EFFECT_OPS"]],
+          ["array/make", "inside", "?call", "?lam"],
+          ["notQuoted", "?call"],
+          ["array/make", "not", ["array/make", "waived_transition", "?lam"]]
+        ],
+        [
+          "rule",
+          ["array/make", "impure_transition_capture", "?lam", "?cap"],
+          ["array/make", "transition_lambda", "?lam", "?_"],
+          ["array/make", "val_reaches_cap", "?lam", "?cap"],
+          ["array/make", "not", ["array/make", "waived_transition", "?lam"]],
+          ["array/make", "not", ["array/make", "waived_escape", "?lam", "?cap"]]
         ]
       ]
     }
@@ -4361,6 +4784,44 @@
                     [
                       "array/make",
                       "num",
+                      "at",
+                      "value"
+                    ]
+                  ],
+                  [
+                    "return"
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "=",
+                  [
+                    "typeof",
+                    "value"
+                  ],
+                  "boolean"
+                ],
+                [
+                  "begin",
+                  [
+                    ".call",
+                    "rows",
+                    "push",
+                    [
+                      "array/make",
+                      "term",
+                      "at",
+                      "parent",
+                      "other"
+                    ],
+                    [
+                      "array/make",
+                      [
+                        "quote",
+                        "bool"
+                      ],
                       "at",
                       "value"
                     ]
@@ -4905,6 +5366,13 @@
         [
           "database?",
           "LogicDatabase"
+        ],
+        [
+          "assumeSafe",
+          "readonly string[]",
+          [
+            "array/make"
+          ]
         ]
       ],
       "returns": "unknown",
@@ -4938,6 +5406,28 @@
                     [
                       "quote",
                       "declared"
+                    ],
+                    "name"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "spread",
+              [
+                ".call",
+                "assumeSafe",
+                "map",
+                [
+                  "lambda",
+                  [
+                    "name"
+                  ],
+                  [
+                    "array/make",
+                    [
+                      "quote",
+                      "assume_safe_name"
                     ],
                     "name"
                   ]
@@ -5274,6 +5764,36 @@
                     "?p",
                     "?op"
                   ]
+                ]
+              ],
+              [
+                "kv",
+                "escapedCapability",
+                [
+                  "array/make",
+                  "find",
+                  ["array/make", "array/make", "?p", "?cap"],
+                  ["array/make", "escaped_capability", "?p", "?cap"]
+                ]
+              ],
+              [
+                "kv",
+                "delayCaptureEscape",
+                [
+                  "array/make",
+                  "find",
+                  ["array/make", "array/make", "?p", "?op"],
+                  ["array/make", "delay_capture_escape", "?p", "?op"]
+                ]
+              ],
+              [
+                "kv",
+                "impureTransitionCapture",
+                [
+                  "array/make",
+                  "find",
+                  ["array/make", "array/make", "?p", "?op"],
+                  ["array/make", "impure_transition_capture", "?p", "?op"]
                 ]
               ]
             ]
@@ -5725,7 +6245,7 @@
         ],
         [
           "options?",
-          "{ readonly claims?: boolean }"
+          "{ readonly claims?: boolean; readonly assumeSafe?: readonly string[] }"
         ]
       ],
       "returns": "Effect.Effect<Linted[]>",
@@ -5737,7 +6257,18 @@
             "lintProgram",
             "program",
             "declared",
-            "database"
+            "database",
+            [
+              "??",
+              [
+                "?.",
+                "options",
+                "assumeSafe"
+              ],
+              [
+                "array/make"
+              ]
+            ]
           ],
           "stdlib"
         ],
@@ -5759,7 +6290,7 @@
                 [
                   "as",
                   "raw",
-                  "{\n        readonly bareVarFact: [string, string][];\n        readonly joinFanout: FanoutRow[];\n        readonly linearDropInRule: [string, string][];\n        readonly listAsCall: [string, string][];\n        readonly markovCopyRisk: [string, string][];\n        readonly mixedAgg: [string, string][];\n        readonly multiGoal: [string, string][];\n        readonly proseClaim: [string, string][];\n        readonly proxyLength: [string, string][];\n        readonly sharedRace: [string, string][];\n        readonly strictBooleanGuard: [string, string][];\n        readonly unclosedResource: [string, string][];\n      }"
+                  "{\n        readonly bareVarFact: [string, string][];\n        readonly delayCaptureEscape: [string, string][];\n        readonly escapedCapability: [string, string][];\n        readonly impureTransitionCapture: [string, string][];\n        readonly joinFanout: FanoutRow[];\n        readonly linearDropInRule: [string, string][];\n        readonly listAsCall: [string, string][];\n        readonly markovCopyRisk: [string, string][];\n        readonly mixedAgg: [string, string][];\n        readonly multiGoal: [string, string][];\n        readonly proseClaim: [string, string][];\n        readonly proxyLength: [string, string][];\n        readonly sharedRace: [string, string][];\n        readonly strictBooleanGuard: [string, string][];\n        readonly unclosedResource: [string, string][];\n      }"
                 ]
               ],
               [
@@ -6321,6 +6852,54 @@
                           ]
                         ]
                       ]
+                    ],
+                    [
+                      "spread",
+                      [
+                        "pairWarnings",
+                        [".", "found", "escapedCapability"],
+                        [
+                          "lambda",
+                          ["_at", "cap"],
+                          [
+                            "lintWarningMsg",
+                            ["quote", "escaped-capability"],
+                            ["capabilityLintDetail", ["quote", "escapes capability"], "cap"]
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "spread",
+                      [
+                        "pairWarnings",
+                        [".", "found", "delayCaptureEscape"],
+                        [
+                          "lambda",
+                          ["_at", "op"],
+                          [
+                            "lintWarningMsg",
+                            ["quote", "delay-capture-escape"],
+                            ["capabilityLintDetail", ["quote", "delay captures"], "op"]
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "spread",
+                      [
+                        "pairWarnings",
+                        [".", "found", "impureTransitionCapture"],
+                        [
+                          "lambda",
+                          ["_at", "op"],
+                          [
+                            "lintWarningMsg",
+                            ["quote", "impure-transition-capture"],
+                            ["capabilityLintDetail", ["quote", "impure transition"], "op"]
+                          ]
+                        ]
+                      ]
                     ]
                   ],
                   "sort",
@@ -6417,6 +6996,40 @@
         [
           "quote",
           "."
+        ]
+      ]
+    },
+    {
+      "name": "capabilityLintDetail",
+      "doc": "Compact formatter for capability-escape, delay-capture, and transition-purity lint details.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "kind",
+          "string"
+        ],
+        [
+          "target",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        [
+          "quote",
+          ""
+        ],
+        "kind",
+        [
+          "quote",
+          " \""
+        ],
+        "target",
+        [
+          "quote",
+          "\" (assume_safe)"
         ]
       ]
     }

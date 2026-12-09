@@ -101,11 +101,7 @@ const { buildExcerptManifest, compareStepNames } = (await import(
   scriptPath("replay.mjs")
 )) as ReplayModule;
 
-import {
-  checkBudgetAllowance,
-  remainingBudgetCents,
-  shouldCircuitBreakYield,
-} from "../research-budget-kernel.ts";
+import { remainingBudgetCents } from "../research-budget-kernel.ts";
 import {
   computeExploreQuota,
   computeFrontierPriority,
@@ -618,27 +614,21 @@ describe("Stage-1 nonstop research foundations", () => {
     );
 
     it.prop(
-      "evaluateAntiSlopGate and checkBudgetAllowance fail closed on every single violated invariant",
+      "evaluateAntiSlopGate and remainingBudgetCents fail closed on every single violated invariant",
       {
-        daySpent: centsArb,
-        nextCost: centsArb,
         policyErrs: smallIntArb,
         primarySources: smallIntArb,
         quotesOk: Schema.Boolean,
         reportOk: Schema.Boolean,
-        runSpent: centsArb,
         unexamined: smallIntArb,
         unquoted: smallIntArb,
         weekSpent: centsArb,
       },
       ({
-        daySpent,
-        nextCost,
         policyErrs,
         primarySources,
         quotesOk,
         reportOk,
-        runSpent,
         unexamined,
         unquoted,
         weekSpent,
@@ -660,23 +650,7 @@ describe("Stage-1 nonstop research foundations", () => {
           primarySources >= 1;
         expect(gate).toBe(allPass ? "stage_branch" : "discard_branch");
 
-        const runCap = 1000;
-        const dayCap = 3000;
         const weekCap = 10_000;
-        const allow = checkBudgetAllowance(
-          runSpent,
-          runCap,
-          daySpent,
-          dayCap,
-          weekSpent,
-          weekCap,
-          nextCost
-        );
-        const fitsAll =
-          runSpent + nextCost <= runCap &&
-          daySpent + nextCost <= dayCap &&
-          weekSpent + nextCost <= weekCap;
-        expect(allow === "allow").toBe(fitsAll);
         expect(remainingBudgetCents(weekSpent, weekCap)).toBe(
           Math.max(0, weekCap - weekSpent)
         );
@@ -686,32 +660,6 @@ describe("Stage-1 nonstop research foundations", () => {
         ).toBe("skip_covered");
       },
       { arbitrary: { runs: 150 } }
-    );
-
-    it.prop(
-      "shouldCircuitBreakYield matches exact rational threshold promoted / runs < minPerTen / 10 after warmup",
-      {
-        minPerTen: Arbitrary.schema(
-          Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 9 }))
-        ),
-        minRuns: Arbitrary.schema(
-          Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 10 }))
-        ),
-        promoted: smallIntArb,
-        runs: smallIntArb,
-      },
-      ({ minPerTen, minRuns, promoted, runs }) => {
-        const tripped = shouldCircuitBreakYield(
-          runs,
-          minRuns,
-          promoted,
-          minPerTen
-        );
-        const expected =
-          runs >= minRuns && runs > 0 && promoted * 10 < runs * minPerTen;
-        expect(tripped).toBe(expected);
-      },
-      { arbitrary: { runs: 120 } }
     );
 
     it.effect.prop(

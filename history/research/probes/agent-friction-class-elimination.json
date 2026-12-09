@@ -5,7 +5,7 @@
     "program": [
       "begin",
       ["define", "comp", ["repo/read", "specs/lion-compiler.lion.json"]],
-      ["define", "stage0", ["repo/read", "packages/metrics/src/extract-ts-core.ts"]],
+      ["define", "stage0", ["repo/read-closure", "packages/metrics/src/extract-ts-core.ts"]],
       ["define", "tests", ["repo/read", "packages/metrics/src/tests/spec-dsl-hints.test.ts"]],
       [
         "cond",

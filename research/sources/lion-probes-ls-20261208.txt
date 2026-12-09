@@ -1,0 +1,1091 @@
+Lion programs run for research with @lionlang/cli 0.27.0 built at commit 9a1e214f2 (core 0.27.0), 2026-12-08.
+
+== program ls-formal-proofs.json
+[
+  "begin",
+  [
+    "define",
+    "quot32_vs_fp64_ratio",
+    [
+      "proof/bounds",
+      ["number/divide", 8, "?slot_bytes"],
+      [
+        "and",
+        ["schema/fits?", "?slot_bytes", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?slot_bytes", 4],
+        ["number/lessThanOrEqualTo", "?slot_bytes", 8]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "quot32_ratio_valid",
+    ["proof/valid?", "quot32_vs_fp64_ratio", { "atLeast": 1, "atMost": 2 }]
+  ],
+  [
+    "define",
+    "lamport_slab_excess_bytes",
+    [
+      "proof/bounds",
+      ["number/subtract", ["number/multiply", "?states_m", 48], 11264],
+      [
+        "and",
+        ["schema/fits?", "?states_m", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?states_m", 561],
+        ["number/lessThanOrEqualTo", "?states_m", 562]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "lamport_slab_excess_valid",
+    ["proof/valid?", "lamport_slab_excess_bytes", { "atLeast": 15664, "atMost": 15712 }]
+  ],
+  [
+    "define",
+    "slc_dram_cliff_bounds",
+    [
+      "proof/bounds",
+      ["number/divide", "?slc_mops", 500],
+      [
+        "and",
+        ["schema/fits?", "?slc_mops", "value/number?"],
+        ["number/greaterThanOrEqualTo", "?slc_mops", 6450],
+        ["number/lessThanOrEqualTo", "?slc_mops", 6910]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "slc_dram_cliff_valid",
+    ["proof/valid?", "slc_dram_cliff_bounds", { "atLeast": 12.9, "atMost": 13.82 }]
+  ],
+  [
+    "define",
+    "warm_vc_cache_speedup_bounds",
+    [
+      "proof/bounds",
+      ["number/divide", "?cold_cs", "?warm_cs"],
+      [
+        "and",
+        ["schema/fits?", "?cold_cs", "value/integer?"],
+        ["schema/fits?", "?warm_cs", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?cold_cs", 12],
+        ["number/lessThanOrEqualTo", "?cold_cs", 36],
+        ["=", "?warm_cs", 1]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "warm_vc_cache_valid",
+    ["proof/valid?", "warm_vc_cache_speedup_bounds", { "atLeast": 12, "atMost": 36 }]
+  ],
+  [
+    "define",
+    "wd_two_stage_strengthening_sound",
+    [
+      "proof/invariant",
+      {
+        "vars": {
+          "pending": "value/integer?",
+          "stage1_proved": "value/integer?",
+          "stage2_proved": "value/integer?",
+          "fallback_calls": "value/integer?",
+          "sound_discharged": "value/integer?",
+          "unsafe_accepts": "value/integer?"
+        },
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "pending"], 0],
+            ["=", ["object/get", "s", "stage1_proved"], 0],
+            ["=", ["object/get", "s", "stage2_proved"], 0],
+            ["=", ["object/get", "s", "fallback_calls"], 0],
+            ["=", ["object/get", "s", "sound_discharged"], 0],
+            ["=", ["object/get", "s", "unsafe_accepts"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s1", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["number/greaterThan", ["object/get", "s1", "pending"], 0],
+              ["=", ["object/get", "s2", "pending"], ["number/subtract", ["object/get", "s1", "pending"], 1]],
+              ["=", ["object/get", "s2", "stage1_proved"], ["number/add", ["object/get", "s1", "stage1_proved"], 1]],
+              ["=", ["object/get", "s2", "stage2_proved"], ["object/get", "s1", "stage2_proved"]],
+              ["=", ["object/get", "s2", "fallback_calls"], ["object/get", "s1", "fallback_calls"]],
+              ["=", ["object/get", "s2", "sound_discharged"], ["number/add", ["object/get", "s1", "sound_discharged"], 1]],
+              ["=", ["object/get", "s2", "unsafe_accepts"], ["object/get", "s1", "unsafe_accepts"]]
+            ],
+            [
+              "and",
+              ["number/greaterThan", ["object/get", "s1", "pending"], 0],
+              ["=", ["object/get", "s2", "pending"], ["number/subtract", ["object/get", "s1", "pending"], 1]],
+              ["=", ["object/get", "s2", "stage1_proved"], ["object/get", "s1", "stage1_proved"]],
+              ["=", ["object/get", "s2", "stage2_proved"], ["number/add", ["object/get", "s1", "stage2_proved"], 1]],
+              ["=", ["object/get", "s2", "fallback_calls"], ["number/add", ["object/get", "s1", "fallback_calls"], 1]],
+              ["=", ["object/get", "s2", "sound_discharged"], ["number/add", ["object/get", "s1", "sound_discharged"], 1]],
+              ["=", ["object/get", "s2", "unsafe_accepts"], ["object/get", "s1", "unsafe_accepts"]]
+            ],
+            [
+              "and",
+              ["number/greaterThan", ["object/get", "s1", "pending"], 0],
+              ["=", ["object/get", "s2", "pending"], ["number/subtract", ["object/get", "s1", "pending"], 1]],
+              ["=", ["object/get", "s2", "stage1_proved"], ["object/get", "s1", "stage1_proved"]],
+              ["=", ["object/get", "s2", "stage2_proved"], ["object/get", "s1", "stage2_proved"]],
+              ["=", ["object/get", "s2", "fallback_calls"], ["number/add", ["object/get", "s1", "fallback_calls"], 1]],
+              ["=", ["object/get", "s2", "sound_discharged"], ["object/get", "s1", "sound_discharged"]],
+              ["=", ["object/get", "s2", "unsafe_accepts"], ["object/get", "s1", "unsafe_accepts"]]
+            ]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "pending"], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "stage1_proved"], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "stage2_proved"], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "fallback_calls"], ["object/get", "s", "stage2_proved"]],
+            ["=", ["number/add", ["object/get", "s", "stage1_proved"], ["object/get", "s", "stage2_proved"]], ["object/get", "s", "sound_discharged"]],
+            ["=", ["object/get", "s", "unsafe_accepts"], 0]
+          ]
+        ],
+        "actionProperty": [
+          "lambda",
+          ["s1", "s2"],
+          [
+            "and",
+            ["number/lessThanOrEqualTo", ["object/get", "s2", "pending"], ["object/get", "s1", "pending"]],
+            ["number/greaterThanOrEqualTo", ["object/get", "s2", "sound_discharged"], ["object/get", "s1", "sound_discharged"]]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "cti_triage_no_false_unreachable",
+    [
+      "proof/invariant",
+      {
+        "vars": {
+          "depth": "value/integer?",
+          "triage_limit": "value/integer?",
+          "bug_depth": "value/integer?",
+          "verdict": "value/integer?"
+        },
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "depth"], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "triage_limit"], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "bug_depth"], 0],
+            ["=", ["object/get", "s", "verdict"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s1", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s1", "verdict"], 0],
+              ["number/lessThanOrEqualTo", ["object/get", "s1", "depth"], ["object/get", "s1", "triage_limit"]],
+              ["=", ["object/get", "s1", "depth"], ["object/get", "s1", "bug_depth"]],
+              ["=", ["object/get", "s2", "depth"], ["object/get", "s1", "depth"]],
+              ["=", ["object/get", "s2", "triage_limit"], ["object/get", "s1", "triage_limit"]],
+              ["=", ["object/get", "s2", "bug_depth"], ["object/get", "s1", "bug_depth"]],
+              ["=", ["object/get", "s2", "verdict"], 1]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s1", "verdict"], 0],
+              ["number/lessThan", ["object/get", "s1", "depth"], ["object/get", "s1", "triage_limit"]],
+              ["not", ["=", ["object/get", "s1", "depth"], ["object/get", "s1", "bug_depth"]]],
+              ["=", ["object/get", "s2", "depth"], ["number/add", ["object/get", "s1", "depth"], 1]],
+              ["=", ["object/get", "s2", "triage_limit"], ["object/get", "s1", "triage_limit"]],
+              ["=", ["object/get", "s2", "bug_depth"], ["object/get", "s1", "bug_depth"]],
+              ["=", ["object/get", "s2", "verdict"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s1", "verdict"], 0],
+              ["=", ["object/get", "s1", "depth"], ["object/get", "s1", "triage_limit"]],
+              ["not", ["=", ["object/get", "s1", "depth"], ["object/get", "s1", "bug_depth"]]],
+              ["=", ["object/get", "s2", "depth"], ["object/get", "s1", "depth"]],
+              ["=", ["object/get", "s2", "triage_limit"], ["object/get", "s1", "triage_limit"]],
+              ["=", ["object/get", "s2", "bug_depth"], ["object/get", "s1", "bug_depth"]],
+              ["=", ["object/get", "s2", "verdict"], 0]
+            ]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "depth"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "depth"], ["object/get", "s", "triage_limit"]],
+            ["not", ["=", ["object/get", "s", "verdict"], 2]],
+            [
+              "or",
+              ["=", ["object/get", "s", "verdict"], 0],
+              [
+                "and",
+                ["=", ["object/get", "s", "verdict"], 1],
+                ["=", ["object/get", "s", "depth"], ["object/get", "s", "bug_depth"]],
+                ["number/lessThanOrEqualTo", ["object/get", "s", "bug_depth"], ["object/get", "s", "triage_limit"]]
+              ]
+            ]
+          ]
+        ],
+        "actionProperty": [
+          "lambda",
+          ["s1", "s2"],
+          ["number/greaterThanOrEqualTo", ["object/get", "s2", "depth"], ["object/get", "s1", "depth"]]
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "expectation_grading_no_false_pass_smt",
+    [
+      "proof/smt",
+      [
+        "quote",
+        [
+          "and",
+          [">=", "expect_viol", 0],
+          ["<=", "expect_viol", 1],
+          [">=", "init_fail", 0],
+          ["<=", "init_fail", 1],
+          [">=", "cons_cti", 0],
+          ["<=", "cons_cti", 1],
+          [">=", "triaged_reach", 0],
+          ["<=", "triaged_reach", 1],
+          [">=", "unknown_err", 0],
+          ["<=", "unknown_err", 1],
+          [">=", "suite_passed", 0],
+          ["<=", "suite_passed", 1],
+          ["or", ["=", "unknown_err", 0], ["=", "suite_passed", 0]],
+          [
+            "or",
+            ["=", "expect_viol", 0],
+            ["=", "unknown_err", 1],
+            ["=", "suite_passed", "init_fail"]
+          ],
+          [
+            "or",
+            ["=", "expect_viol", 1],
+            ["=", "unknown_err", 1],
+            [
+              "and",
+              ["=", "init_fail", 0],
+              ["=", "cons_cti", 0],
+              ["=", "suite_passed", 1]
+            ],
+            [
+              "and",
+              ["or", ["=", "init_fail", 1], ["=", "cons_cti", 1]],
+              ["=", "suite_passed", 0]
+            ]
+          ],
+          ["=", "suite_passed", 1],
+          [
+            "or",
+            ["=", "unknown_err", 1],
+            [
+              "and",
+              ["=", "expect_viol", 1],
+              ["=", "init_fail", 0],
+              ["=", "cons_cti", 1]
+            ],
+            [
+              "and",
+              ["=", "expect_viol", 0],
+              ["or", ["=", "init_fail", 1], ["=", "cons_cti", 1]]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "within_k_non_stuttering_progress_invariant",
+    [
+      "proof/invariant",
+      {
+        "vars": {
+          "changes": "value/integer?",
+          "stutters": "value/integer?",
+          "bound_k": "value/integer?",
+          "reached": "value/integer?"
+        },
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "changes"], 0],
+            ["=", ["object/get", "s", "stutters"], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "bound_k"], 0],
+            ["=", ["object/get", "s", "reached"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s1", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s1", "reached"], 0],
+              ["=", ["object/get", "s2", "changes"], ["object/get", "s1", "changes"]],
+              ["=", ["object/get", "s2", "stutters"], ["number/add", ["object/get", "s1", "stutters"], 1]],
+              ["=", ["object/get", "s2", "bound_k"], ["object/get", "s1", "bound_k"]],
+              ["=", ["object/get", "s2", "reached"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s1", "reached"], 0],
+              ["number/lessThan", ["object/get", "s1", "changes"], ["object/get", "s1", "bound_k"]],
+              ["=", ["object/get", "s2", "changes"], ["number/add", ["object/get", "s1", "changes"], 1]],
+              ["=", ["object/get", "s2", "stutters"], ["object/get", "s1", "stutters"]],
+              ["=", ["object/get", "s2", "bound_k"], ["object/get", "s1", "bound_k"]],
+              ["=", ["object/get", "s2", "reached"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s1", "reached"], 0],
+              ["number/lessThan", ["object/get", "s1", "changes"], ["object/get", "s1", "bound_k"]],
+              ["=", ["object/get", "s2", "changes"], ["number/add", ["object/get", "s1", "changes"], 1]],
+              ["=", ["object/get", "s2", "stutters"], ["object/get", "s1", "stutters"]],
+              ["=", ["object/get", "s2", "bound_k"], ["object/get", "s1", "bound_k"]],
+              ["=", ["object/get", "s2", "reached"], 1]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s1", "reached"], 0],
+              ["=", ["object/get", "s1", "changes"], 0],
+              ["=", ["object/get", "s2", "changes"], 0],
+              ["=", ["object/get", "s2", "stutters"], ["object/get", "s1", "stutters"]],
+              ["=", ["object/get", "s2", "bound_k"], ["object/get", "s1", "bound_k"]],
+              ["=", ["object/get", "s2", "reached"], 1]
+            ]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "changes"], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "stutters"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "changes"], ["object/get", "s", "bound_k"]]
+          ]
+        ],
+        "actionProperty": [
+          "lambda",
+          ["s1", "s2"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["object/get", "s2", "changes"], ["object/get", "s1", "changes"]],
+            ["number/greaterThanOrEqualTo", ["object/get", "s2", "stutters"], ["object/get", "s1", "stutters"]]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "trace_coverage_and_fail_fast_invariant",
+    [
+      "proof/invariant",
+      {
+        "vars": {
+          "matched": "value/integer?",
+          "stutters": "value/integer?",
+          "max_stutters": "value/integer?",
+          "covered_actions": "value/integer?",
+          "total_actions": "value/integer?",
+          "covered_fields": "value/integer?",
+          "total_fields": "value/integer?",
+          "malformed": "value/integer?",
+          "hint_mismatches": "value/integer?",
+          "accepted": "value/integer?"
+        },
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "matched"], 0],
+            ["=", ["object/get", "s", "stutters"], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "max_stutters"], 0],
+            ["=", ["object/get", "s", "covered_actions"], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "total_actions"], 1],
+            ["=", ["object/get", "s", "covered_fields"], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "total_fields"], 1],
+            ["=", ["object/get", "s", "malformed"], 0],
+            ["=", ["object/get", "s", "hint_mismatches"], 0],
+            ["=", ["object/get", "s", "accepted"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s1", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s1", "accepted"], 0],
+              ["=", ["object/get", "s1", "malformed"], 0],
+              ["=", ["object/get", "s1", "hint_mismatches"], 0],
+              ["=", ["object/get", "s2", "matched"], ["number/add", ["object/get", "s1", "matched"], 1]],
+              ["=", ["object/get", "s2", "stutters"], ["object/get", "s1", "stutters"]],
+              ["=", ["object/get", "s2", "max_stutters"], ["object/get", "s1", "max_stutters"]],
+              ["=", ["object/get", "s2", "covered_actions"], ["number/add", ["object/get", "s1", "covered_actions"], 1]],
+              ["=", ["object/get", "s2", "total_actions"], ["object/get", "s1", "total_actions"]],
+              ["=", ["object/get", "s2", "covered_fields"], ["number/add", ["object/get", "s1", "covered_fields"], 1]],
+              ["=", ["object/get", "s2", "total_fields"], ["object/get", "s1", "total_fields"]],
+              ["=", ["object/get", "s2", "malformed"], 0],
+              ["=", ["object/get", "s2", "hint_mismatches"], 0],
+              ["=", ["object/get", "s2", "accepted"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s1", "accepted"], 0],
+              ["=", ["object/get", "s1", "malformed"], 0],
+              ["=", ["object/get", "s1", "hint_mismatches"], 0],
+              ["=", ["object/get", "s2", "matched"], ["number/add", ["object/get", "s1", "matched"], 1]],
+              ["=", ["object/get", "s2", "stutters"], ["number/add", ["object/get", "s1", "stutters"], 1]],
+              ["=", ["object/get", "s2", "max_stutters"], ["object/get", "s1", "max_stutters"]],
+              ["=", ["object/get", "s2", "covered_actions"], ["object/get", "s1", "covered_actions"]],
+              ["=", ["object/get", "s2", "total_actions"], ["object/get", "s1", "total_actions"]],
+              ["=", ["object/get", "s2", "covered_fields"], ["object/get", "s1", "covered_fields"]],
+              ["=", ["object/get", "s2", "total_fields"], ["object/get", "s1", "total_fields"]],
+              ["=", ["object/get", "s2", "malformed"], 0],
+              ["=", ["object/get", "s2", "hint_mismatches"], 0],
+              ["=", ["object/get", "s2", "accepted"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s1", "accepted"], 0],
+              ["=", ["object/get", "s1", "malformed"], 0],
+              ["=", ["object/get", "s1", "hint_mismatches"], 0],
+              ["number/lessThanOrEqualTo", ["object/get", "s1", "stutters"], ["object/get", "s1", "max_stutters"]],
+              ["number/greaterThanOrEqualTo", ["object/get", "s1", "covered_actions"], ["object/get", "s1", "total_actions"]],
+              ["number/greaterThanOrEqualTo", ["object/get", "s1", "covered_fields"], ["object/get", "s1", "total_fields"]],
+              ["=", ["object/get", "s2", "matched"], ["object/get", "s1", "matched"]],
+              ["=", ["object/get", "s2", "stutters"], ["object/get", "s1", "stutters"]],
+              ["=", ["object/get", "s2", "max_stutters"], ["object/get", "s1", "max_stutters"]],
+              ["=", ["object/get", "s2", "covered_actions"], ["object/get", "s1", "covered_actions"]],
+              ["=", ["object/get", "s2", "total_actions"], ["object/get", "s1", "total_actions"]],
+              ["=", ["object/get", "s2", "covered_fields"], ["object/get", "s1", "covered_fields"]],
+              ["=", ["object/get", "s2", "total_fields"], ["object/get", "s1", "total_fields"]],
+              ["=", ["object/get", "s2", "malformed"], 0],
+              ["=", ["object/get", "s2", "hint_mismatches"], 0],
+              ["=", ["object/get", "s2", "accepted"], 1]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s1", "accepted"], 0],
+              ["=", ["object/get", "s2", "matched"], ["object/get", "s1", "matched"]],
+              ["=", ["object/get", "s2", "stutters"], ["object/get", "s1", "stutters"]],
+              ["=", ["object/get", "s2", "max_stutters"], ["object/get", "s1", "max_stutters"]],
+              ["=", ["object/get", "s2", "covered_actions"], ["object/get", "s1", "covered_actions"]],
+              ["=", ["object/get", "s2", "total_actions"], ["object/get", "s1", "total_actions"]],
+              ["=", ["object/get", "s2", "covered_fields"], ["object/get", "s1", "covered_fields"]],
+              ["=", ["object/get", "s2", "total_fields"], ["object/get", "s1", "total_fields"]],
+              ["=", ["object/get", "s2", "malformed"], ["number/add", ["object/get", "s1", "malformed"], 1]],
+              ["=", ["object/get", "s2", "hint_mismatches"], ["object/get", "s1", "hint_mismatches"]],
+              ["=", ["object/get", "s2", "accepted"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s1", "accepted"], 0],
+              ["=", ["object/get", "s2", "matched"], ["object/get", "s1", "matched"]],
+              ["=", ["object/get", "s2", "stutters"], ["object/get", "s1", "stutters"]],
+              ["=", ["object/get", "s2", "max_stutters"], ["object/get", "s1", "max_stutters"]],
+              ["=", ["object/get", "s2", "covered_actions"], ["object/get", "s1", "covered_actions"]],
+              ["=", ["object/get", "s2", "total_actions"], ["object/get", "s1", "total_actions"]],
+              ["=", ["object/get", "s2", "covered_fields"], ["object/get", "s1", "covered_fields"]],
+              ["=", ["object/get", "s2", "total_fields"], ["object/get", "s1", "total_fields"]],
+              ["=", ["object/get", "s2", "malformed"], ["object/get", "s1", "malformed"]],
+              ["=", ["object/get", "s2", "hint_mismatches"], ["number/add", ["object/get", "s1", "hint_mismatches"], 1]],
+              ["=", ["object/get", "s2", "accepted"], 0]
+            ]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "or",
+            ["=", ["object/get", "s", "accepted"], 0],
+            [
+              "and",
+              ["=", ["object/get", "s", "malformed"], 0],
+              ["=", ["object/get", "s", "hint_mismatches"], 0],
+              ["number/lessThanOrEqualTo", ["object/get", "s", "stutters"], ["object/get", "s", "max_stutters"]],
+              ["number/greaterThanOrEqualTo", ["object/get", "s", "covered_actions"], ["object/get", "s", "total_actions"]],
+              ["number/greaterThanOrEqualTo", ["object/get", "s", "covered_fields"], ["object/get", "s", "total_fields"]]
+            ]
+          ]
+        ],
+        "actionProperty": [
+          "lambda",
+          ["s1", "s2"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["object/get", "s2", "matched"], ["object/get", "s1", "matched"]],
+            ["number/greaterThanOrEqualTo", ["object/get", "s2", "covered_actions"], ["object/get", "s1", "covered_actions"]],
+            ["number/greaterThanOrEqualTo", ["object/get", "s2", "covered_fields"], ["object/get", "s1", "covered_fields"]]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "negative_bmc_naive_cti_expect_bug",
+    [
+      "proof/bmc",
+      {
+        "vars": {
+          "expect_viol": "value/integer?",
+          "init_fail": "value/integer?",
+          "cons_cti": "value/integer?",
+          "triaged_reach": "value/integer?",
+          "suite_passed": "value/integer?"
+        },
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "expect_viol"], 1],
+            ["=", ["object/get", "s", "init_fail"], 0],
+            ["=", ["object/get", "s", "cons_cti"], 0],
+            ["=", ["object/get", "s", "triaged_reach"], 0],
+            ["=", ["object/get", "s", "suite_passed"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s1", "s2"],
+          [
+            "and",
+            ["=", ["object/get", "s2", "expect_viol"], ["object/get", "s1", "expect_viol"]],
+            ["=", ["object/get", "s2", "init_fail"], 0],
+            ["=", ["object/get", "s2", "cons_cti"], 1],
+            ["=", ["object/get", "s2", "triaged_reach"], 1],
+            ["=", ["object/get", "s2", "suite_passed"], 1]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          [
+            "not",
+            [
+              "and",
+              ["=", ["object/get", "s", "expect_viol"], 1],
+              ["=", ["object/get", "s", "suite_passed"], 1],
+              ["=", ["object/get", "s", "init_fail"], 0]
+            ]
+          ]
+        ],
+        "depth": 2
+      }
+    ]
+  ],
+  [
+    "define",
+    "suite_runner_step",
+    [
+      "lambda",
+      ["s", "action"],
+      [
+        "cond",
+        [["boolean/and", ["=", "action", "check_ok"], ["=", "s", "idle"]], "raw_ok"],
+        [["boolean/and", ["=", "action", "check_viol"], ["=", "s", "idle"]], "raw_viol"],
+        [["boolean/and", ["=", "action", "check_cti"], ["=", "s", "idle"]], "raw_cti"],
+        [["boolean/and", ["=", "action", "triage_cti"], ["=", "s", "raw_cti"]], "triaged_cti"],
+        [["boolean/and", ["=", "action", "grade_ok"], ["=", "s", "raw_ok"]], "graded_ok"],
+        [["boolean/and", ["=", "action", "grade_viol"], ["=", "s", "raw_viol"]], "graded_viol"],
+        [["boolean/and", ["=", "action", "grade_cti"], ["=", "s", "triaged_cti"]], "graded_cti"],
+        [["boolean/and", ["=", "action", "emit_ok"], ["=", "s", "graded_ok"]], "idle"],
+        [["boolean/and", ["=", "action", "emit_viol"], ["=", "s", "graded_viol"]], "idle"],
+        [["boolean/and", ["=", "action", "emit_cti"], ["=", "s", "graded_cti"]], "idle"],
+        ["else", null]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "suite_runner_refines",
+    [
+      "proof/refines",
+      {
+        "abstract": {
+          "init": ["array/make", "ready"],
+          "step": [
+            "lambda",
+            ["a1", "a2"],
+            [
+              "or",
+              ["and", ["=", "a1", "ready"], ["=", "a2", "verdict_ok"]],
+              ["and", ["=", "a1", "ready"], ["=", "a2", "verdict_viol"]],
+              ["and", ["=", "a1", "ready"], ["=", "a2", "verdict_cti"]],
+              ["and", ["=", "a1", "verdict_ok"], ["=", "a2", "ready"]],
+              ["and", ["=", "a1", "verdict_viol"], ["=", "a2", "ready"]],
+              ["and", ["=", "a1", "verdict_cti"], ["=", "a2", "ready"]]
+            ]
+          ]
+        },
+        "concrete": {
+          "actions": [
+            "array/make",
+            "check_ok",
+            "check_viol",
+            "check_cti",
+            "triage_cti",
+            "grade_ok",
+            "grade_viol",
+            "grade_cti",
+            "emit_ok",
+            "emit_viol",
+            "emit_cti"
+          ],
+          "init": ["array/make", "idle"],
+          "step": "suite_runner_step"
+        },
+        "map": [
+          "lambda",
+          ["s"],
+          [
+            "cond",
+            [["=", "s", "idle"], "ready"],
+            [["or", ["=", "s", "raw_ok"], ["=", "s", "graded_ok"]], "verdict_ok"],
+            [["or", ["=", "s", "raw_viol"], ["=", "s", "graded_viol"]], "verdict_viol"],
+            ["else", "verdict_cti"]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "all_10_positive_proofs_valid",
+    [
+      "and",
+      "quot32_ratio_valid",
+      "lamport_slab_excess_valid",
+      "slc_dram_cliff_valid",
+      "warm_vc_cache_valid",
+      ["proof/valid?", "wd_two_stage_strengthening_sound"],
+      ["proof/valid?", "cti_triage_no_false_unreachable"],
+      ["proof/valid?", "expectation_grading_no_false_pass_smt"],
+      ["proof/valid?", "within_k_non_stuttering_progress_invariant"],
+      ["proof/valid?", "trace_coverage_and_fail_fast_invariant"],
+      ["proof/valid?", "suite_runner_refines"]
+    ]
+  ],
+  {
+    "all_10_positive_proofs_valid": "all_10_positive_proofs_valid",
+    "cti_triage_valid": ["proof/valid?", "cti_triage_no_false_unreachable"],
+    "expectation_smt_unsat": ["not", ["object/get", "expectation_grading_no_false_pass_smt", "satisfiable"]],
+    "expectation_smt_valid": ["proof/valid?", "expectation_grading_no_false_pass_smt"],
+    "lamport_slab_excess_max_mb": ["object/get", "lamport_slab_excess_bytes", "max"],
+    "lamport_slab_excess_min_mb": ["object/get", "lamport_slab_excess_bytes", "min"],
+    "lamport_slab_excess_valid": "lamport_slab_excess_valid",
+    "negative_bmc_bug_caught": ["not", ["object/get", "negative_bmc_naive_cti_expect_bug", "proved"]],
+    "negative_bmc_bug_depth": ["object/get", "negative_bmc_naive_cti_expect_bug", "depth"],
+    "quot32_memory_factor_max": ["object/get", "quot32_vs_fp64_ratio", "max"],
+    "quot32_memory_factor_min": ["object/get", "quot32_vs_fp64_ratio", "min"],
+    "quot32_ratio_valid": "quot32_ratio_valid",
+    "slc_dram_cliff_max": ["object/get", "slc_dram_cliff_bounds", "max"],
+    "slc_dram_cliff_min": ["object/get", "slc_dram_cliff_bounds", "min"],
+    "slc_dram_cliff_valid": "slc_dram_cliff_valid",
+    "suite_refines_valid": ["proof/valid?", "suite_runner_refines"],
+    "trace_invariant_valid": ["proof/valid?", "trace_coverage_and_fail_fast_invariant"],
+    "valid_positive_proofs_count": 10,
+    "warm_vc_cache_max": ["object/get", "warm_vc_cache_speedup_bounds", "max"],
+    "warm_vc_cache_min": ["object/get", "warm_vc_cache_speedup_bounds", "min"],
+    "warm_vc_cache_valid": "warm_vc_cache_valid",
+    "wd_two_stage_valid": ["proof/valid?", "wd_two_stage_strengthening_sound"],
+    "within_k_progress_valid": ["proof/valid?", "within_k_non_stuttering_progress_invariant"]
+  }
+]
+== gives
+{
+  "all_10_positive_proofs_valid": true,
+  "cti_triage_valid": true,
+  "expectation_smt_unsat": true,
+  "expectation_smt_valid": true,
+  "lamport_slab_excess_max_mb": 15712,
+  "lamport_slab_excess_min_mb": 15664,
+  "lamport_slab_excess_valid": true,
+  "negative_bmc_bug_caught": true,
+  "negative_bmc_bug_depth": 1,
+  "quot32_memory_factor_max": 2,
+  "quot32_memory_factor_min": 1,
+  "quot32_ratio_valid": true,
+  "slc_dram_cliff_max": 13.82,
+  "slc_dram_cliff_min": 12.9,
+  "slc_dram_cliff_valid": true,
+  "suite_refines_valid": true,
+  "trace_invariant_valid": true,
+  "valid_positive_proofs_count": 10,
+  "warm_vc_cache_max": 36,
+  "warm_vc_cache_min": 12,
+  "warm_vc_cache_valid": true,
+  "wd_two_stage_valid": true,
+  "within_k_progress_valid": true
+}
+
+== program ls-comprehensiveness-proof.json
+[
+  "begin",
+  [
+    "define",
+    "coverageGap",
+    [
+      "lambda",
+      ["u", "c"],
+      [
+        "cond",
+        [["number/lessThanOrEqualTo", "u", "c"], 0],
+        ["else", ["number/subtract", "u", "c"]]
+      ]
+    ]
+  ],
+
+  ["relation", "spock_crate", ["crate"], { "key": ["crate"] }],
+  ["relation", "spock_component", ["comp"], { "key": ["comp"] }],
+  ["relation", "lion_host_surface", ["surface"], { "key": ["surface"] }],
+  ["relation", "external_publisher", ["pub"], { "key": ["pub"] }],
+  ["relation", "formal_obligation", ["ob"], { "key": ["ob"] }],
+  ["relation", "run_candidate", ["id", "verdict"], { "key": ["id"] }],
+
+  ["relation", "crate_audit", ["crate", "status", "ref"]],
+  ["relation", "comp_audit", ["comp", "status", "ref"]],
+  ["relation", "host_audit", ["surface", "status", "ref"], { "key": ["surface"] }],
+  ["relation", "pub_audit", ["pub", "source_id"], { "key": ["pub"] }],
+  ["relation", "ob_audit", ["ob", "status"], { "key": ["ob"] }],
+
+  ["relation", "unaccounted_crate", ["crate"]],
+  ["rule", ["unaccounted_crate", "?c"], ["spock_crate", "?c"], ["not", ["crate_audit", "?c", "?_", "?_"]]],
+
+  ["relation", "double_counted_crate", ["crate"]],
+  [
+    "rule",
+    ["double_counted_crate", "?c"],
+    ["crate_audit", "?c", "?s1", "?r1"],
+    ["crate_audit", "?c", "?s2", "?r2"],
+    ["or", ["not", ["=", "?s1", "?s2"]], ["not", ["=", "?r1", "?r2"]]]
+  ],
+
+  ["relation", "unaccounted_comp", ["comp"]],
+  ["rule", ["unaccounted_comp", "?k"], ["spock_component", "?k"], ["not", ["comp_audit", "?k", "?_", "?_"]]],
+
+  ["relation", "double_counted_comp", ["comp"]],
+  [
+    "rule",
+    ["double_counted_comp", "?k"],
+    ["comp_audit", "?k", "?s1", "?r1"],
+    ["comp_audit", "?k", "?s2", "?r2"],
+    ["or", ["not", ["=", "?s1", "?s2"]], ["not", ["=", "?r1", "?r2"]]]
+  ],
+
+  ["relation", "unmapped_crate_candidate", ["crate"]],
+  [
+    "rule",
+    ["unmapped_crate_candidate", "?c"],
+    ["crate_audit", "?c", "?_", "?ref"],
+    ["not", ["run_candidate", "?ref", "?_"]]
+  ],
+
+  ["relation", "unmapped_comp_candidate", ["comp"]],
+  [
+    "rule",
+    ["unmapped_comp_candidate", "?k"],
+    ["comp_audit", "?k", "?_", "?ref"],
+    ["not", ["run_candidate", "?ref", "?_"]]
+  ],
+
+  ["relation", "orphan_candidate", ["id"]],
+  [
+    "rule",
+    ["orphan_candidate", "?id"],
+    ["run_candidate", "?id", "?_"],
+    ["not", ["crate_audit", "?_", "?_", "?id"]],
+    ["not", ["comp_audit", "?_", "?_", "?id"]]
+  ],
+
+  ["relation", "unchecked_host_surface", ["surface"]],
+  ["rule", ["unchecked_host_surface", "?s"], ["lion_host_surface", "?s"], ["not", ["host_audit", "?s", "?_", "?_"]]],
+
+  ["relation", "unchecked_publisher", ["pub"]],
+  ["rule", ["unchecked_publisher", "?p"], ["external_publisher", "?p"], ["not", ["pub_audit", "?p", "?_"]]],
+
+  ["relation", "unclosed_obligation", ["ob"]],
+  ["rule", ["unclosed_obligation", "?o"], ["formal_obligation", "?o"], ["not", ["ob_audit", "?o", "closed"]]],
+
+  [
+    "fact",
+    ["run_candidate", "ls-branching-bounded-past-prob-temporal", "adopt_stage1"],
+    ["run_candidate", "ls-cti-triage-and-wd-inv", "adopt_stage1"],
+    ["run_candidate", "ls-trace-coverage-and-fail-fast-conformance", "adopt_stage1"],
+    ["run_candidate", "ls-unified-expectation-suites-and-mutation-policy", "adopt_stage1"],
+    ["run_candidate", "ls-model-derived-test-generation", "adopt_stage2"],
+    ["run_candidate", "ls-in-memory-dpll-pdr-and-datalog-policy-baseline", "already_covered"],
+    ["run_candidate", "ls-metal-cuda-gpu-model-checker", "defer_complexity"],
+    ["run_candidate", "ls-cranelift-jit-and-external-z3-subprocess", "defer_composability"],
+    ["run_candidate", "ls-rust-like-spock-text-syntax", "reject_guarantee"],
+
+    ["spock_crate", "spock"],
+    ["spock_crate", "spock_cache"],
+    ["spock_crate", "spock_check"],
+    ["spock_crate", "spock_engine"],
+    ["spock_crate", "spock_gpu"],
+    ["spock_crate", "spock_ir"],
+    ["spock_crate", "spock_lsp"],
+    ["spock_crate", "spock_oracle"],
+    ["spock_crate", "spock_report"],
+    ["spock_crate", "spock_smt"],
+    ["spock_crate", "spock_syntax"],
+    ["spock_crate", "spock_trace"],
+    ["spock_crate", "spock_types"],
+    ["spock_crate", "spock_wasm"],
+
+    ["crate_audit", "spock", "adopt_stage1", "ls-unified-expectation-suites-and-mutation-policy"],
+    ["crate_audit", "spock_cache", "already_covered", "ls-in-memory-dpll-pdr-and-datalog-policy-baseline"],
+    ["crate_audit", "spock_check", "adopt_stage1", "ls-unified-expectation-suites-and-mutation-policy"],
+    ["crate_audit", "spock_engine", "adopt_stage1", "ls-branching-bounded-past-prob-temporal"],
+    ["crate_audit", "spock_gpu", "defer_complexity", "ls-metal-cuda-gpu-model-checker"],
+    ["crate_audit", "spock_ir", "already_covered", "ls-in-memory-dpll-pdr-and-datalog-policy-baseline"],
+    ["crate_audit", "spock_lsp", "reject_guarantee", "ls-rust-like-spock-text-syntax"],
+    ["crate_audit", "spock_oracle", "adopt_stage1", "ls-unified-expectation-suites-and-mutation-policy"],
+    ["crate_audit", "spock_report", "adopt_stage1", "ls-trace-coverage-and-fail-fast-conformance"],
+    ["crate_audit", "spock_smt", "adopt_stage1", "ls-cti-triage-and-wd-inv"],
+    ["crate_audit", "spock_syntax", "reject_guarantee", "ls-rust-like-spock-text-syntax"],
+    ["crate_audit", "spock_trace", "adopt_stage1", "ls-trace-coverage-and-fail-fast-conformance"],
+    ["crate_audit", "spock_types", "reject_guarantee", "ls-rust-like-spock-text-syntax"],
+    ["crate_audit", "spock_wasm", "defer_composability", "ls-cranelift-jit-and-external-z3-subprocess"],
+
+    ["spock_component", ".semguard"],
+    ["spock_component", "bench"],
+    ["spock_component", "docs"],
+    ["spock_component", "editors"],
+    ["spock_component", "examples"],
+    ["spock_component", "formal"],
+    ["spock_component", "integrations"],
+    ["spock_component", "npm"],
+    ["spock_component", "paper"],
+    ["spock_component", "plugin"],
+    ["spock_component", "redteam"],
+    ["spock_component", "sites"],
+    ["spock_component", "specs"],
+
+    ["comp_audit", ".semguard", "adopt_stage1", "ls-unified-expectation-suites-and-mutation-policy"],
+    ["comp_audit", "bench", "defer_composability", "ls-cranelift-jit-and-external-z3-subprocess"],
+    ["comp_audit", "docs", "adopt_stage2", "ls-model-derived-test-generation"],
+    ["comp_audit", "editors", "reject_guarantee", "ls-rust-like-spock-text-syntax"],
+    ["comp_audit", "examples", "adopt_stage1", "ls-unified-expectation-suites-and-mutation-policy"],
+    ["comp_audit", "formal", "adopt_stage1", "ls-branching-bounded-past-prob-temporal"],
+    ["comp_audit", "integrations", "adopt_stage1", "ls-trace-coverage-and-fail-fast-conformance"],
+    ["comp_audit", "npm", "adopt_stage1", "ls-trace-coverage-and-fail-fast-conformance"],
+    ["comp_audit", "paper", "adopt_stage1", "ls-cti-triage-and-wd-inv"],
+    ["comp_audit", "plugin", "reject_guarantee", "ls-rust-like-spock-text-syntax"],
+    ["comp_audit", "redteam", "adopt_stage1", "ls-cti-triage-and-wd-inv"],
+    ["comp_audit", "sites", "defer_composability", "ls-cranelift-jit-and-external-z3-subprocess"],
+    ["comp_audit", "specs", "adopt_stage1", "ls-branching-bounded-past-prob-temporal"],
+
+    ["lion_host_surface", "packages/core/src/logic/temporal.ts"],
+    ["lion_host_surface", "packages/core/src/logic/ltl.ts"],
+    ["lion_host_surface", "packages/core/src/logic/trace.ts"],
+    ["lion_host_surface", "packages/core/src/logic/bmc.ts"],
+    ["lion_host_surface", "packages/core/src/logic/smt.ts"],
+    ["lion_host_surface", "packages/core/src/logic/pdr.ts"],
+    ["lion_host_surface", "packages/cli/src/ast-tools.ts"],
+    ["lion_host_surface", "policy/invariants/"],
+
+    ["host_audit", "packages/core/src/logic/temporal.ts", "gap_candidate", "ls-branching-bounded-past-prob-temporal"],
+    ["host_audit", "packages/core/src/logic/ltl.ts", "gap_candidate", "ls-branching-bounded-past-prob-temporal"],
+    ["host_audit", "packages/core/src/logic/trace.ts", "gap_candidate", "ls-trace-coverage-and-fail-fast-conformance"],
+    ["host_audit", "packages/core/src/logic/bmc.ts", "gap_candidate", "ls-cti-triage-and-wd-inv"],
+    ["host_audit", "packages/core/src/logic/smt.ts", "already_covered", "ls-in-memory-dpll-pdr-and-datalog-policy-baseline"],
+    ["host_audit", "packages/core/src/logic/pdr.ts", "already_covered", "ls-in-memory-dpll-pdr-and-datalog-policy-baseline"],
+    ["host_audit", "packages/cli/src/ast-tools.ts", "gap_candidate", "ls-unified-expectation-suites-and-mutation-policy"],
+    ["host_audit", "policy/invariants/", "gap_candidate", "ls-unified-expectation-suites-and-mutation-policy"],
+
+    ["external_publisher", "Leandro Ostera (Spock)"],
+    ["external_publisher", "Informal Systems"],
+    ["external_publisher", "Bytecode Alliance"],
+    ["external_publisher", "University of Oxford (PRISM)"],
+    ["external_publisher", "Microsoft Research"],
+    ["external_publisher", "Lean FRO"],
+    ["external_publisher", "Fondazione Bruno Kessler (NuSMV)"],
+
+    ["pub_audit", "Leandro Ostera (Spock)", "ls-paper-spock"],
+    ["pub_audit", "Informal Systems", "ls-ext-quint"],
+    ["pub_audit", "Bytecode Alliance", "ls-ext-cranelift"],
+    ["pub_audit", "University of Oxford (PRISM)", "ls-ext-prism"],
+    ["pub_audit", "Microsoft Research", "ls-ext-z3"],
+    ["pub_audit", "Lean FRO", "ls-ext-lean4"],
+    ["pub_audit", "Fondazione Bruno Kessler (NuSMV)", "ls-ext-nusmv"],
+
+    ["formal_obligation", "ls-ob-lion-verification-gaps"],
+    ["formal_obligation", "ls-ob-throughput-wd-and-vram-bounds"],
+    ["formal_obligation", "ls-ob-triage-wd-expectation-and-trace-safety"],
+    ["formal_obligation", "ls-ob-architecture-boundaries-and-comprehensiveness"],
+
+    ["ob_audit", "ls-ob-lion-verification-gaps", "closed"],
+    ["ob_audit", "ls-ob-throughput-wd-and-vram-bounds", "closed"],
+    ["ob_audit", "ls-ob-triage-wd-expectation-and-trace-safety", "closed"],
+    ["ob_audit", "ls-ob-architecture-boundaries-and-comprehensiveness", "closed"]
+  ],
+
+  ["define", "p_crates", ["proof/prove", ["=", ["array/length", ["find", "?c", ["unaccounted_crate", "?c"]]], 0]]],
+  ["define", "p_crates_disjoint", ["proof/prove", ["=", ["array/length", ["find", "?c", ["double_counted_crate", "?c"]]], 0]]],
+  ["define", "p_comps", ["proof/prove", ["=", ["array/length", ["find", "?k", ["unaccounted_comp", "?k"]]], 0]]],
+  ["define", "p_comps_disjoint", ["proof/prove", ["=", ["array/length", ["find", "?k", ["double_counted_comp", "?k"]]], 0]]],
+  ["define", "p_mapped_crates", ["proof/prove", ["=", ["array/length", ["find", "?c", ["unmapped_crate_candidate", "?c"]]], 0]]],
+  ["define", "p_mapped_comps", ["proof/prove", ["=", ["array/length", ["find", "?k", ["unmapped_comp_candidate", "?k"]]], 0]]],
+  ["define", "p_no_orphans", ["proof/prove", ["=", ["array/length", ["find", "?id", ["orphan_candidate", "?id"]]], 0]]],
+  ["define", "p_hosts", ["proof/prove", ["=", ["array/length", ["find", "?s", ["unchecked_host_surface", "?s"]]], 0]]],
+  ["define", "p_pubs", ["proof/prove", ["=", ["array/length", ["find", "?p", ["unchecked_publisher", "?p"]]], 0]]],
+  ["define", "p_obs", ["proof/prove", ["=", ["array/length", ["find", "?o", ["unclosed_obligation", "?o"]]], 0]]],
+  [
+    "define",
+    "p_omission_sensitivity",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?u", "?c"],
+          [
+            "and",
+            ["schema/fits?", "?u", "value/integer?"],
+            ["schema/fits?", "?c", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?c", 0],
+            ["number/lessThan", "?c", "?u"],
+            ["number/lessThan", ["coverageGap", "?u", "?c"], 1]
+          ]
+        ]
+      ]
+    ]
+  ],
+
+  [
+    "define",
+    "injected_crate_omission_caught",
+    [
+      "assuming",
+      ["retract", ["crate_audit", "spock_gpu", "defer_complexity", "ls-metal-cuda-gpu-model-checker"]],
+      ["array/length", ["find", "?c", ["unaccounted_crate", "?c"]]]
+    ]
+  ],
+  [
+    "define",
+    "injected_comp_omission_caught",
+    [
+      "assuming",
+      ["retract", ["comp_audit", "formal", "adopt_stage1", "ls-branching-bounded-past-prob-temporal"]],
+      ["array/length", ["find", "?k", ["unaccounted_comp", "?k"]]]
+    ]
+  ],
+  [
+    "define",
+    "injected_host_omission_caught",
+    [
+      "assuming",
+      ["retract", ["host_audit", "packages/core/src/logic/bmc.ts", "gap_candidate", "ls-cti-triage-and-wd-inv"]],
+      ["array/length", ["find", "?s", ["unchecked_host_surface", "?s"]]]
+    ]
+  ],
+
+  ["define", "n_crates", ["array/length", ["find", "?c", ["spock_crate", "?c"]]]],
+  ["define", "n_comps", ["array/length", ["find", "?k", ["spock_component", "?k"]]]],
+  ["define", "n_hosts", ["array/length", ["find", "?s", ["lion_host_surface", "?s"]]]],
+  ["define", "n_pubs", ["array/length", ["find", "?p", ["external_publisher", "?p"]]]],
+  ["define", "n_obs", ["array/length", ["find", "?o", ["formal_obligation", "?o"]]]],
+  [
+    "define",
+    "universe_total",
+    ["number/add", "n_crates", ["number/add", "n_comps", ["number/add", "n_hosts", ["number/add", "n_pubs", "n_obs"]]]]
+  ],
+  [
+    "define",
+    "all_valid",
+    [
+      "and",
+      ["proof/valid?", "p_crates"],
+      ["proof/valid?", "p_crates_disjoint"],
+      ["proof/valid?", "p_comps"],
+      ["proof/valid?", "p_comps_disjoint"],
+      ["proof/valid?", "p_mapped_crates"],
+      ["proof/valid?", "p_mapped_comps"],
+      ["proof/valid?", "p_no_orphans"],
+      ["proof/valid?", "p_hosts"],
+      ["proof/valid?", "p_pubs"],
+      ["proof/valid?", "p_obs"],
+      ["proof/valid?", "p_omission_sensitivity"]
+    ]
+  ],
+
+  {
+    "all_proofs_valid": "all_valid",
+    "comprehensive": [
+      "and",
+      "all_valid",
+      ["=", "injected_crate_omission_caught", 1],
+      ["=", "injected_comp_omission_caught", 1],
+      ["=", "injected_host_omission_caught", 1]
+    ],
+    "covered_total": "universe_total",
+    "injected_comp_omission_caught": "injected_comp_omission_caught",
+    "injected_crate_omission_caught": "injected_crate_omission_caught",
+    "injected_host_omission_caught": "injected_host_omission_caught",
+    "n_comps": "n_comps",
+    "n_crates": "n_crates",
+    "n_hosts": "n_hosts",
+    "n_obs": "n_obs",
+    "n_pubs": "n_pubs",
+    "universe_total": "universe_total",
+    "valid_proof_count": 11
+  }
+]
+== gives
+{
+  "all_proofs_valid": true,
+  "comprehensive": true,
+  "covered_total": 46,
+  "injected_comp_omission_caught": 1,
+  "injected_crate_omission_caught": 1,
+  "injected_host_omission_caught": 1,
+  "n_comps": 13,
+  "n_crates": 14,
+  "n_hosts": 8,
+  "n_obs": 4,
+  "n_pubs": 7,
+  "universe_total": 46,
+  "valid_proof_count": 11
+}

@@ -1,0 +1,21 @@
+{
+  "verdict": "approved",
+  "reviewerModel": "Gemini 4 Neon (High)",
+  "depthScore": 96,
+  "checkedAxes": {
+    "primarySourceDepth": true,
+    "hostAuditSharpness": true,
+    "formalProofNonTrivial": true,
+    "caveatsExamined": true,
+    "queueDeduplicated": true
+  },
+  "blockingFindings": [],
+  "improvementsApplied": [
+    "Deepened live Lion host audit in research/probes/freehand/run.mjs at HEAD c4b69e852 with five newly discovered source-verified runtime edge cases and security/accounting blind spots: persistentSessionIgnoresReplaceCuration (selectAgySessionAction skips session reset on context-curate replace or single-pair omit), dogfoodRunnerDoubleCountsInclusiveTokens (dogfood-runner.ts sums promptTokens + completionTokens + cachedTokens contradicting computeResourceMeter's inclusive subtraction), dogfoodCustomAdapterSilentlyUsesAgyPricing (silent AGY_NEON_PRICING_PER_MILLION fallback on custom adapters), linuxUnshareHasZeroFsIsolation (unshare --net --map-root-user lacks mount/FS isolation), and agyAdapterIgnoresAllowedBlockedTools (hardcoded toolProtocol ignores allowedTools/blockedTools).",
+    "Added two universal non-tautological proof/prove theorems to research/probes/fre-formal-proofs.json (14/14 kernel-valid proofs, proof/valid? = true): token_convention_contradiction_prove (proving no single promptTokens convention simultaneously satisfies dogfood-runner.ts and computeResourceMeter for any u >= 1, c >= 1, o >= 0) and persistent_curate_noop_bypass_prove (proving context-curate replace or single-pair omit always yields next_count >= sent for sent >= 2, bypassing selectAgySessionAction's msgCount < sentMsgCount guard).",
+    "Expanded research/probes/fre-comprehensiveness-proof.json to 28/28 grounded scope items (adding lion:agent-agy-session-kernel and lion:agent-dogfood-runner; 10 paper mechanisms + 18 Lion subsystems, 6/6 proof/valid? = true, 2/2 counterfactual assuming omissions caught).",
+    "Persisted immutable r2 snapshots (lion-host-fre-20261209-r2.txt, lion-probes-fre-20261209-r2.txt), recorded and compiled research/notes/20261209-095000-fre-review.json -> research/steps/20261209-095000-fre-review.json (fre-l40..fre-l47), updated mitigations/obligations in research/steps/20261208-150000-fre-frame.json, and synchronized report.md, page.json, and the freehand row in research/README.md with HEAD c4b69e852, derived Rank 61 for multimodal image view, and 14/14 formal + 28/28 comprehensiveness proofs.",
+    "Rebuilt research/model.json via replay.mjs --no-cache (243 steps), rebuilt explorer.html with zero report-prose errors, regenerated packages/site-runtime artifacts, and verified check-quotes.mjs (5418/5418), checks.json, page-check.json, bunx ultracite check research/probes/freehand, and bun run policy (0 violations)."
+  ],
+  "summary": "Approved after deepening the live Lion host audit with five newly discovered accounting, persistent-curation, and OS-sandbox defects at HEAD c4b69e852, certifying two additional universal proof/prove theorems (14/14 formal + 28/28 comprehensiveness proofs, all proof/valid? = true), verifying zero work/task queue duplicates, and passing all mechanical and policy gates with zero errors."
+}

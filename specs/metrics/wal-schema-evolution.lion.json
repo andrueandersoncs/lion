@@ -38,6 +38,7 @@
     {
       "from": "./wal-schema-evolution-kernel.ts",
       "names": [
+        "classifyPolicyArityCheck",
         "classifyRelationEvolution",
         "isCompatibleArity",
         "shouldAcceptFactAtom",
@@ -973,14 +974,15 @@
           "entries",
           [
             "block",
-            ["define", "prev", [".call", "aritiesByName", "get", [".", "entry", "name"]]],
+            ["define", "prev", ["??", [".call", "aritiesByName", "get", [".", "entry", "name"]], "UNKNOWN_PERSISTED_ARITY"]],
+            ["define", "arityCheck", ["classifyPolicyArityCheck", "prev", [".", "entry", "arity"]]],
             [
               "if",
-              ["=", "prev", ["undefined"]],
+              ["=", "arityCheck", ["quote", "untracked_new"]],
               [".call", "aritiesByName", "set", [".", "entry", "name"], [".", "entry", "arity"]],
               [
                 "if",
-                ["!=", "prev", [".", "entry", "arity"]],
+                ["=", "arityCheck", ["quote", "mutated_arity"]],
                 [".call", "conflictingNames", "add", [".", "entry", "name"]]
               ]
             ]
