@@ -685,7 +685,6 @@ describe("Mission Control UX polish & idle empty-frontier research ticks", () =>
           });
 
           const resp = await page.goto(`${srv.url}/#queue`, {
-            timeout: 20_000,
             waitUntil: "domcontentloaded",
           });
           expect(resp?.status() ?? 200).toBeLessThan(400);
@@ -779,12 +778,18 @@ describe("Mission Control UX polish & idle empty-frontier research ticks", () =>
           await page.waitForTimeout(300);
 
           let enqueuePostCount = 0;
+          let releaseFirstEnqueue: () => void = () => undefined;
+          const firstEnqueueGate = new Promise<void>((r) => {
+            releaseFirstEnqueue = r;
+          });
           await page.route("**/api/ops/action*", async (route) => {
             const req = route.request();
             const postData = req.postData() ?? "";
             if (postData.includes('"enqueue-task"')) {
               enqueuePostCount += 1;
-              await new Promise((r) => setTimeout(r, 220));
+              if (enqueuePostCount === 1) {
+                await firstEnqueueGate;
+              }
             }
             await route.continue();
           });
@@ -793,11 +798,15 @@ describe("Mission Control UX polish & idle empty-frontier research ticks", () =>
           const enqueueRespPromise = page.waitForResponse(
             (r) =>
               r.url().includes("/api/ops/action") &&
-              (r.request().postData() ?? "").includes('"enqueue-task"'),
-            { timeout: 15_000 }
+              (r.request().postData() ?? "").includes('"enqueue-task"')
           );
           const clickPromise = enqueueBtn.click();
-          await page.waitForTimeout(60);
+          await page.waitForFunction(
+            `(() => {
+              const btn = document.querySelector('[data-ui-key="ops-btn-enqueue"]');
+              return btn !== null && btn.getAttribute("data-lion-launching") === "true";
+            })()`
+          );
           const launchingState = (await page.evaluate(`(() => {
             const btn = document.querySelector('[data-ui-key="ops-btn-enqueue"]');
             return {
@@ -818,6 +827,7 @@ describe("Mission Control UX polish & idle empty-frontier research ticks", () =>
           expect(launchingState.text).toBe("Queueing…");
           // Attempt forced duplicate click while in-flight
           await enqueueBtn.click({ force: true }).catch(() => undefined);
+          releaseFirstEnqueue();
           await clickPromise;
           const enqueueResp = await enqueueRespPromise;
           expect(enqueueResp.status()).toBe(200);
@@ -856,8 +866,7 @@ describe("Mission Control UX polish & idle empty-frontier research ticks", () =>
           const secondRespPromise = page.waitForResponse(
             (r) =>
               r.url().includes("/api/ops/action") &&
-              (r.request().postData() ?? "").includes('"enqueue-task"'),
-            { timeout: 15_000 }
+              (r.request().postData() ?? "").includes('"enqueue-task"')
           );
           await enqueueBtn.click();
           const secondResp = await secondRespPromise;
@@ -948,5 +957,5 @@ describe("Mission Control UX polish & idle empty-frontier research ticks", () =>
     } finally {
       rmSync(tmp, { force: true, recursive: true });
     }
-  }, 60_000);
+  });
 });

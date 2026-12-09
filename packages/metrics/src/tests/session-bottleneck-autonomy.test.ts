@@ -562,7 +562,6 @@ describe("Post-session slowest-aspect auto-queueing (AGENTS.md Goal #14)", () =>
           });
 
           const resp = await page.goto(`${srv.url}/?tab=overview`, {
-            timeout: 20_000,
             waitUntil: "domcontentloaded",
           });
           expect(resp?.status() ?? 200).toBeLessThan(400);
@@ -602,5 +601,5 @@ describe("Post-session slowest-aspect auto-queueing (AGENTS.md Goal #14)", () =>
     } finally {
       rmSync(tmp, { force: true, recursive: true });
     }
-  }, 60_000);
+  });
 });

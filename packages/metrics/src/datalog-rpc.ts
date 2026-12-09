@@ -9,6 +9,7 @@
  * - [prove] isLoopbackRpcUrl accepts explicit loopback hosts (127.0.0.1, localhost, [::1]) and rejects remote or non-HTTP URLs (proved: true, proof/valid?: true)
  * - [prove] shouldFallbackToDirectSqliteWriter refuses direct SQLite writer fallback whenever a live Mission Control Datalog RPC host endpoint is present (proved: true, proof/valid?: true)
  * - [prove] isWriterEpochFenceOnly never treats local OCC ConflictError as an external writer-epoch fence (exhaustive 4-state proof) (proved: true, proof/valid?: true)
+ * - [prove] countCompactionBlockingWriters never blocks compaction under a live single-writer RPC host and otherwise counts every non-negative independent writer (proved: true, proof/valid?: true)
  */
 
 import { ConflictError } from "@lionlang/core/errors/evaluation";
@@ -95,6 +96,17 @@ export const isDatalogRpcEndpointUsable = (pid: number, selfPid: number, pidAliv
 /** Fail-closed single-writer guard: permits direct local SQLite writer fallback iff no live Mission Control Datalog RPC host endpoint is currently published and alive. */
 export const shouldFallbackToDirectSqliteWriter = (liveRpcEndpointPresent: boolean): boolean =>
   !(liveRpcEndpointPresent);
+
+/** Counts writers that must block shared-DB auto-compaction: zero whenever the in-process single-writer Datalog RPC host is live (compaction runs inside its serialized writer chain alongside RPC merge-queue/worker commits), otherwise every independent running writer. */
+export const countCompactionBlockingWriters = (runningWriters: number, hasSingleWriterRpcHost: boolean): number => {
+  if (hasSingleWriterRpcHost) {
+    return 0;
+  }
+  if (runningWriters < 0) {
+    return 0;
+  }
+  return runningWriters;
+};
 
 /** Distinguishes true external writer-epoch fences from local OCC ConflictError revision mismatches so normal OCC retries return HTTP 409 in <1ms without reloading the 150MB in-memory JournaledDatabase. */
 export const isWriterEpochFenceOnly = (isConflictErr: boolean, isFenceErr: boolean): boolean =>

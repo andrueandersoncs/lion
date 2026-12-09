@@ -596,7 +596,6 @@ describe("external merge lock visibility in collectOpsSnapshot and Mission Contr
           });
 
           const resp = await page.goto(`${srv.url}/#queue`, {
-            timeout: 20_000,
             waitUntil: "networkidle",
           });
           expect(resp?.status() ?? 200).toBeLessThan(400);
@@ -678,5 +677,5 @@ describe("external merge lock visibility in collectOpsSnapshot and Mission Contr
     } finally {
       rmSync(tmp, { force: true, recursive: true });
     }
-  }, 60_000);
+  });
 });
