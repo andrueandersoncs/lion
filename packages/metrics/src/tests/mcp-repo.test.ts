@@ -1,7 +1,11 @@
 /**
  * Property-based and integration tests for Lion's live workspace MCP brain (`bun run mcp:repo`).
  */
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
+import { serveMcpStdio, startLionServer } from "@lionlang/cli/runtime";
+import { openStoreFromSpec, SqliteObjectStore } from "@lionlang/cli/storage";
 import { Arbitrary, Effect, Schema } from "effect";
 import { importOssieBundle } from "../../../cli/src/ossie.ts";
 import { callRepoTool, exportRepoOssie, openRepoBrain } from "../mcp-repo.ts";
@@ -192,4 +196,49 @@ describe("Lion workspace MCP brain (mcp:repo)", () => {
       }),
     { arbitrary: { runs: 10 } }
   );
+
+  it("exports serveMcpStdio and startLionServer from @lionlang/cli/runtime and migrates mcp-repo CLI off relative ../cli/src/* imports", () => {
+    expect(typeof serveMcpStdio).toBe("function");
+    expect(typeof startLionServer).toBe("function");
+    expect(typeof openStoreFromSpec).toBe("function");
+    expect(typeof SqliteObjectStore).toBe("function");
+
+    const repoRoot = resolve(import.meta.dirname, "../../../..");
+    const specRaw = readFileSync(
+      resolve(repoRoot, "specs/metrics/mcp-repo-cli.lion.json"),
+      "utf8"
+    );
+    const spec = JSON.parse(specRaw) as {
+      readonly imports: readonly {
+        readonly from: string;
+        readonly names: readonly string[];
+      }[];
+    };
+    expect(spec.imports.some((imp) => imp.from.includes("../cli/src/"))).toBe(
+      false
+    );
+    const runtimeImport = spec.imports.find(
+      (imp) => imp.from === "@lionlang/cli/runtime"
+    );
+    expect(runtimeImport?.names).toEqual(["serveMcpStdio", "startLionServer"]);
+    const storageImport = spec.imports.find(
+      (imp) => imp.from === "@lionlang/cli/storage"
+    );
+    expect(storageImport?.names).toEqual([
+      "openStoreFromSpec",
+      "SqliteObjectStore",
+    ]);
+
+    const generated = readFileSync(
+      resolve(repoRoot, "packages/metrics/mcp-repo.ts"),
+      "utf8"
+    );
+    expect(generated).not.toContain("../cli/src/");
+    expect(generated).toContain(
+      'import { serveMcpStdio, startLionServer } from "@lionlang/cli/runtime";'
+    );
+    expect(generated).toContain(
+      'import { openStoreFromSpec, SqliteObjectStore } from "@lionlang/cli/storage";'
+    );
+  });
 });
