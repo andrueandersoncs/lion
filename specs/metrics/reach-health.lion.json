@@ -18,6 +18,9 @@
         "classifyReadTraceOutcome",
         "computeReadTraceCoveragePercent",
         "computeUnreachedFileCount",
+        "isCommandTestName",
+        "isDurationStraggler",
+        "isShareStraggler",
         "isStrictlyAfterSnapshot"
       ],
       "typeNames": ["ReadTraceOutcome"]
@@ -157,27 +160,6 @@
   ],
   "functions": [
     {
-      "name": "isCommandTest",
-      "export": false,
-      "params": [
-        [
-          "test",
-          "string"
-        ]
-      ],
-      "returns": "boolean",
-      "runtimeOnly": true,
-      "body": [
-        ".call",
-        "test",
-        "includes",
-        [
-          "quote",
-          ": "
-        ]
-      ]
-    },
-    {
       "name": "findTestStragglers",
       "export": true,
       "params": [
@@ -252,7 +234,7 @@
           [
             "if",
             [
-              "isCommandTest",
+              "isCommandTestName",
               [
                 ".",
                 "entry",
@@ -318,7 +300,7 @@
           [
             "if",
             [
-              "isCommandTest",
+              "isCommandTestName",
               [
                 ".",
                 "entry",
@@ -385,7 +367,7 @@
           [
             "if",
             [
-              "number/greaterThanOrEqualTo",
+              "isDurationStraggler",
               [
                 ".",
                 "entry",
@@ -409,17 +391,15 @@
           [
             "if",
             [
-              "and",
+              "isShareStraggler",
+              "pkgTotal",
+              "minPkgSeconds",
               [
-                "number/greaterThanOrEqualTo",
-                "pkgTotal",
-                "minPkgSeconds"
+                ".",
+                "entry",
+                "seconds"
               ],
-              [
-                "number/greaterThanOrEqualTo",
-                "share",
-                "maxShare"
-              ]
+              "maxShare"
             ],
             [
               "stmt",
@@ -641,7 +621,7 @@
               "repository"
             ],
             [
-              "isCommandTest",
+              "isCommandTestName",
               [
                 ".",
                 "entry",

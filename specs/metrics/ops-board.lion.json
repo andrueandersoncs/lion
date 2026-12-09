@@ -3297,6 +3297,10 @@
         "verified-proofs": [
           "quote",
           "[\"query\", [\"board/verified_message\", \"?msg_id\", \"?proof_id\", \"?engine\", \"?summary\"]]"
+        ],
+        "workflow-optics-smt": [
+          "quote",
+          "[\"proof/smt\", {\"formula\": [\"quote\", [\"and\", [\"number/greaterThanOrEqualTo\", \"k\", 2], [\"number/greaterThanOrEqualTo\", \"f\", 2], [\"number/lessThanOrEqualTo\", \"f\", \"k\"], [\"number/greaterThanOrEqualTo\", \"r\", 0], [\"number/lessThan\", \"r\", [\"number/multiply\", 100, [\"number/subtract\", \"f\", 1]]], [\"=\", \"coplayCost\", [\"number/add\", [\"number/multiply\", 100, [\"number/add\", [\"number/subtract\", \"k\", \"f\"], 1]], \"r\"]], [\"=\", \"fullCost\", [\"number/multiply\", 100, \"k\"]], [\"number/greaterThanOrEqualTo\", \"coplayCost\", \"fullCost\"]]], \"sorts\": [\"quote\", {\"coplayCost\": \"int\", \"f\": \"int\", \"fullCost\": \"int\", \"k\": \"int\", \"r\": \"int\"}]}]"
         ]
       }
     }

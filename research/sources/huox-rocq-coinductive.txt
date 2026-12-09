@@ -1,0 +1,1049 @@
+The Rocq Prover
+9.0.0
+Introduction and Contents
+Specification language
+Core language
+Basic notions and conventions
+Syntax and lexical conventions
+Syntax conventions
+Lexical conventions
+Essential vocabulary
+Settings
+Attributes
+Flags, Options and Tables
+Sorts
+Functions and assumptions
+Binders
+Functions (fun) and function types (forall)
+Function application
+Assumptions
+Definitions
+Let-in definitions
+Type cast
+Top-level definitions
+Assertions and proofs
+Conversion rules
+α-conversion
+β-reduction
+δ-reduction
+ι-reduction
+ζ-reduction
+η-expansion
+Examples
+Proof Irrelevance
+Convertibility
+Typing rules
+The terms
+Typing rules
+Subtyping rules
+The Calculus of Inductive Constructions with impredicative Set
+Variants and the match construct
+Variants
+Private (matching) inductive types
+Definition by cases: match
+Record types
+Defining record types
+Constructing records
+Accessing fields (projections)
+Settings for printing records
+Primitive Projections
+Reduction
+Compatibility Constants for Projections
+Inductive types and recursive functions
+Inductive types
+Simple inductive types
+Simple indexed inductive types
+Parameterized inductive types
+Mutually defined inductive types
+Recursive functions: fix
+Top-level recursive functions
+Theory of inductive definitions
+Types of inductive objects
+Well-formed inductive definitions
+Destructors
+Fixpoint definitions
+Coinductive types and corecursive functions
+Coinductive types
+Caveat
+Co-recursive functions: cofix
+Top-level definitions of corecursive functions
+Sections
+Using sections
+Summary of locality attributes in a section
+Typing rules used at the end of a section
+The Module System
+Modules and module types
+Using modules
+Examples
+Qualified names
+Controlling the scope of commands with locality attributes
+Summary of locality attributes in a module
+Typing Modules
+Primitive objects
+Primitive Integers
+Primitive Floats
+Primitive Arrays
+Primitive (Byte-Based) Strings
+Polymorphic Universes
+General Presentation
+Polymorphic, Monomorphic
+Cumulative, NonCumulative
+Specifying cumulativity
+Cumulativity Weak Constraints
+Global and local universes
+Conversion and unification
+Minimization
+Explicit Universes
+Printing universes
+Polymorphic definitions
+Sort polymorphism
+Universe polymorphism and sections
+SProp (proof irrelevant propositions)
+Basic constructs
+Encodings for strict propositions
+Definitional UIP
+Non Termination with UIP
+Debugging \(\SProp\) issues
+User-defined rewrite rules
+Symbols
+Rewrite rules
+Pattern syntax
+Higher-order pattern holes
+Universe polymorphic rules
+Rewrite rules, type preservation, confluence and termination
+Compatibility with the eta laws
+Level of support
+Language extensions
+Existential variables
+Inferable subterms
+e* tactics that can create existential variables
+Automatic resolution of existential variables
+Explicit display of existential instances for pretty-printing
+Solving existential variables using tactics
+Implicit arguments
+The different kinds of implicit arguments
+Implicit arguments inferable from the knowledge of other arguments of a function
+Implicit arguments inferable by resolution
+Maximal and non-maximal insertion of implicit arguments
+Trailing Implicit Arguments
+Casual use of implicit arguments
+Declaration of implicit arguments
+Implicit Argument Binders
+Mode for automatic declaration of implicit arguments
+Controlling strict implicit arguments
+Controlling contextual implicit arguments
+Controlling reversible-pattern implicit arguments
+Controlling the insertion of implicit arguments not followed by explicit arguments
+Combining manual declaration and automatic declaration
+Explicit applications
+Displaying implicit arguments
+Displaying implicit arguments when pretty-printing
+Interaction with subtyping
+Deactivation of implicit arguments for parsing
+Implicit types of variables
+Implicit generalization
+Extended pattern matching
+Variants and extensions of match
+Multiple and nested pattern matching
+Pattern-matching on boolean values: the if expression
+Irrefutable patterns: the destructuring let variants
+Controlling pretty-printing of match expressions
+Conventions about unused pattern-matching variables
+Patterns
+Multiple patterns
+Aliasing subpatterns
+Nested patterns
+Disjunctive patterns
+About patterns of parametric types
+Parameters in patterns
+Implicit arguments in patterns
+Matching objects of dependent types
+Understanding dependencies in patterns
+When the elimination predicate must be provided
+Dependent pattern matching
+Multiple dependent pattern matching
+Patterns in in
+Using pattern matching to write proofs
+Pattern-matching on inductive objects involving local definitions
+Pattern-matching and coercions
+When does the expansion strategy fail?
+Syntax extensions and notation scopes
+Notations
+Basic notations
+Precedences and associativity
+Complex notations
+Simple factorization rules
+Use of notations for printing
+The Infix command
+Reserving notations
+Simultaneous definition of terms and notations
+Enabling and disabling notations
+Displaying information about notations
+Locating notations
+Inheritance of the properties of arguments of constants bound to a notation
+Notations and binders
+Notations with recursive patterns
+Notations with recursive patterns involving binders
+Predefined entries
+Custom entries
+Syntax
+Notation scopes
+Global interpretation rules for notations
+Local interpretation rules for notations
+The type_scope notation scope
+The function_scope notation scope
+Notation scopes used in the standard library of Rocq
+Displaying information about scopes
+Abbreviations
+Numbers and strings
+Number notations
+String notations
+Tactic Notations
+Setting properties of a function's arguments
+Manual declaration of implicit arguments
+Automatic declaration of implicit arguments
+Renaming implicit arguments
+Binding arguments to scopes
+Effects of Arguments on unfolding
+Bidirectionality hints
+Implicit Coercions
+General Presentation
+Coercion Classes
+Coercions
+Reversible Coercions
+Identity Coercions
+Inheritance Graph
+Coercion Classes
+Displaying Available Coercions
+Activating the Printing of Coercions
+Classes as Records
+Coercions and Sections
+Coercions and Modules
+Examples
+Typeclasses
+Typeclass and instance declarations
+Binding typeclasses
+Parameterized instances
+Sections and contexts
+Building hierarchies
+Superclasses
+Substructures
+Command summary
+Typeclasses Transparent, Typeclasses Opaque
+Settings
+Typeclasses eauto
+Canonical Structures
+Declaration of canonical structures
+Notation overloading
+Derived Canonical Structures
+Hierarchy of structures
+Compact declaration of Canonical Structures
+Program
+Elaborating programs
+Syntactic control over equalities
+Program Definition
+Program Fixpoint
+Program Lemma
+Solving obligations
+Frequently Asked Questions
+Commands
+Displaying
+Query commands
+Requests to the environment
+Printing flags
+Loading files
+Compiled files
+Load paths
+Extra Dependencies
+Backtracking
+Quitting and debugging
+Controlling display
+Printing constructions in full
+Controlling Typing Flags
+Internal registration commands
+Exposing constants to OCaml libraries
+Inlining hints for the fast reduction machines
+Registering primitive operations
+Proofs
+Basic proof writing
+Proof mode
+Proof State
+Entering and exiting proof mode
+Proof using options
+Name a set of section hypotheses for Proof using
+Proof modes
+Managing goals
+Focusing goals
+Shelving goals
+Reordering goals
+Proving a subgoal as a separate lemma: abstract
+Requesting information
+Showing differences between proof steps
+How to enable diffs
+How diffs are calculated
+"Show Proof" differences
+Delaying solving unification constraints
+Proof maintenance
+Controlling proof mode
+Controlling memory usage
+Tactics
+Common elements of tactics
+Reserved keywords
+Invocation of tactics
+Bindings
+Intro patterns
+Occurrence clauses
+Applying theorems
+Managing the local context
+Controlling the proof flow
+Classical tactics
+Performance-oriented tactic variants
+Reasoning with equalities
+Tactics for simple equalities
+Rewriting with Leibniz and setoid equality
+Rewriting with definitional equality
+Applying conversion rules
+Fast reduction tactics: vm_compute and native_compute
+Computing in a term: eval and Eval
+Controlling reduction strategies and the conversion algorithm
+Reasoning with inductive types
+Applying constructors
+Case analysis
+Induction
+Equality of inductive types
+Helper tactics
+Generation of induction principles with Scheme
+Automatic declaration of schemes
+Combined Scheme
+Generation of inversion principles with Derive Inversion
+Examples of dependent destruction / dependent induction
+A larger example
+The SSReflect proof language
+Introduction
+Acknowledgments
+Usage
+Getting started
+Compatibility issues
+Gallina extensions
+Pattern assignment
+Pattern conditional
+Parametric polymorphism
+Anonymous arguments
+Wildcards
+Definitions
+Abbreviations
+Basic localization
+Basic tactics
+Bookkeeping
+The defective tactics
+Discharge
+Introduction in the context
+Generation of equations
+Type families
+Control flow
+Indentation and bullets
+Terminators
+Selectors
+Iteration
+Localization
+Structure
+Rewriting
+An extended rewrite tactic
+Remarks and examples
+Rewriting under binders
+Locking, unlocking
+Congruence
+Contextual patterns
+Syntax
+Matching contextual patterns
+Examples
+Patterns for recurrent contexts
+Views and reflection
+Interpreting eliminations
+Interpreting assumptions
+Interpreting goals
+Boolean reflection
+The reflect predicate
+General mechanism for interpreting goals and assumptions
+Interpreting equivalences
+Declaring new Hint Views
+Multiple views
+Additional view shortcuts
+Synopsis and Index
+Parameters
+Items and switches
+Tactics
+Tacticals
+Commands
+Settings
+Automatic solvers and programmable tactics
+Solvers for logic and equality
+Micromega: solvers for arithmetic goals over ordered rings
+Short description of the tactics
+Positivstellensatz refutations
+lra : a decision procedure for linear real and rational arithmetic
+lia : a tactic for linear integer arithmetic
+High level view of lia
+Cutting plane proofs
+Case split
+nra : a proof procedure for non-linear arithmetic
+nia : a proof procedure for non-linear integer arithmetic
+psatz : a proof procedure for non-linear arithmetic
+zify : pre-processing of arithmetic goals
+ring and field: solvers for polynomial and rational equations
+What does this tactic do?
+The variables map
+Is it automatic?
+Concrete usage
+Adding a ring structure
+How does it work?
+Dealing with fields
+Adding a new field structure
+History of ring
+Discussion
+Nsatz: a solver for equalities in integral domains
+More about nsatz
+Programmable proof search
+Tactics
+Hint databases
+Creating hint databases
+Hint databases defined in the Rocq standard library
+Creating Hints
+Hint locality
+Setting implicit automation tactics
+Generalized rewriting
+Introduction to generalized rewriting
+Relations and morphisms
+Adding new relations and morphisms
+Rewriting and nonreflexive relations
+Rewriting and nonsymmetric relations
+Rewriting in ambiguous setoid contexts
+Rewriting with Type valued relations
+Declaring rewrite relations
+Commands and tactics
+First class setoids and morphisms
+Tactics enabled on user provided relations
+Printing relations and morphisms
+Deprecated syntax and backward incompatibilities
+Extensions
+Rewriting under binders
+Subrelations
+Constant unfolding during rewriting
+Constant unfolding during Proper -instance search
+Strategies for rewriting
+Usage
+Definitions
+Creating new tactics
+Ltac
+Defects
+Syntax
+Values
+Syntactic values
+Substitution
+Local definitions: let
+Function construction and application
+Tactics in terms
+Goal selectors
+Processing multiple goals
+Branching and backtracking
+Control flow
+Sequence: ;
+Do loop
+Repeat loop
+Catching errors: try
+Conditional branching: tryif
+Alternatives
+Branching with backtracking: +
+Local application of tactics: [> ... ]
+First tactic to succeed
+Solving
+First tactic to make progress: ||
+Detecting progress
+Success and failure
+Checking for success: assert_succeeds
+Checking for failure: assert_fails
+Failing
+Soft cut: once
+Checking for a single success: exactly_once
+Manipulating values
+Pattern matching on terms: match
+Pattern matching on goals and hypotheses: match goal
+Filling a term context
+Generating fresh hypothesis names
+Computing in a term: eval
+Getting the type of a term
+Manipulating untyped terms: type_term
+Counting goals: numgoals
+Testing boolean expressions: guard
+Checking properties of terms
+Timing
+Timeout
+Timing a tactic
+Timing a tactic that evaluates to a term: time_constr
+Print/identity tactic: idtac
+Tactic toplevel definitions
+Defining L tac symbols
+Printing L tac tactics
+Examples of using L tac
+Proof that the natural numbers have at least two elements
+Proving that a list is a permutation of a second list
+Deciding intuitionistic propositional logic
+Deciding type isomorphisms
+Debugging L tac tactics
+Backtraces
+Tracing execution
+Interactive debugger
+Profiling L tac tactics
+Run-time optimization tactic
+Ltac2
+General design
+ML component
+Overview
+Type Syntax
+Type declarations
+APIs
+Term Syntax
+Ltac2 Definitions
+Printing Ltac2 tactics
+Reduction
+Typing
+Effects
+Meta-programming
+Overview
+Quotations
+Term Antiquotations
+Match over terms
+Match over goals
+Match on values
+Notations
+Abbreviations
+Defining tactics
+Syntactic classes
+Evaluation
+Debug
+Profiling
+Compatibility layer with Ltac1
+Ltac1 from Ltac2
+Ltac2 from Ltac1
+Switching between Ltac languages
+Transition from Ltac1
+Syntax changes
+Tactic delay
+Variable binding
+Exception catching
+Using the Rocq Prover
+Libraries and plugins
+The Coq libraries
+The prelude
+Notations
+Logic
+Datatypes
+Specification
+Basic Arithmetic
+Well-founded recursion
+Tactics
+Users’ contributions
+Program extraction
+Generating ML Code
+Extraction Options
+Setting the target language
+Inlining and optimizations
+Extra elimination of useless arguments
+Realizing axioms
+Realizing inductive types
+Generating FFI Code
+Avoiding conflicts with existing filenames
+Additional settings
+Differences between Rocq and ML type systems
+Some examples
+A detailed example: Euclidean division
+Extraction's horror museum
+Users' Contributions
+Program derivation
+Functional induction
+Advanced recursive functions
+Tactics
+Generation of induction principles with Functional Scheme
+Writing Rocq libraries and plugins
+Deprecating library objects, tactics or library files
+Triggering warning for library objects or library files
+Command-line and graphical tools
+Building Rocq Projects
+Rocq configuration basics
+Installing the Rocq Prover and Rocq packages with opam
+Setup for working on your own projects
+Building a project with _CoqProject (overview)
+Logical paths and the load path
+Modifying multiple interdependent projects at the same time
+Installed and uninstalled packages
+Upgrading to a new version of Rocq
+Building a Rocq project with rocq makefile (details)
+Comments
+Building a Rocq project with Dune
+rocq dep: Computing Module dependencies
+Split compilation of native computation files
+Using Rocq as a library
+Embedded Rocq phrases inside LaTeX documents
+Man pages
+The Rocq Prover commands
+Interactive use (rocq repl)
+Batch compilation (rocq compile)
+Customization at launch time
+Command parameters
+coqrc start up script
+Environment variables
+Command line options
+Profiling
+Compiled interfaces (produced using -vos )
+Compiled libraries checker (rocqchk)
+Documenting Rocq files with rocq doc
+Principles
+Rocq material inside documentation.
+Pretty-printing.
+Sections
+Lists.
+Rules.
+Emphasis.
+Escaping to LaTeX and HTML.
+Verbatim
+Hyperlinks
+Hiding / Showing parts of the source
+Usage
+Command line options
+The rocq doc LaTeX style file
+RocqIDE
+Managing files and buffers, basic editing
+Running Coq scripts
+Asynchronous mode
+Commands and templates
+Queries
+Compilation
+Customizations
+Preferences
+Key bindings
+Using Unicode symbols
+Displaying Unicode symbols
+Bindings for input of Unicode symbols
+Adding custom bindings
+Character encoding for saved files
+Debugger
+Breakpoints
+Call Stack and Variables
+Supported use cases
+Asynchronous and Parallel Proof Processing
+Proof annotations
+Automatic suggestion of proof annotations
+Proof blocks and error resilience
+Caveats
+Interactive mode
+Limiting the number of parallel workers
+Caveats
+Appendix
+History and recent changes
+Early history of Coq
+Historical roots
+Versions 1 to 5
+Version 1
+Version 2
+Version 3
+Version 4
+Version 5
+Versions 6
+Version 6.1
+Version 6.2
+Version 6.3
+Versions 7
+Summary of changes
+Details of changes in 7.0 and 7.1
+Details of changes in 7.2
+Details of changes in 7.3
+Details of changes in 7.4
+Recent changes
+Version 9.0
+Summary of changes
+Porting to The Rocq Prover
+Renaming Advice
+The Rocq Prover Website
+Changes in 9.0.0
+Version 8.20
+Summary of changes
+Changes in 8.20.0
+Changes in 8.20.1
+Version 8.19
+Summary of changes
+Changes in 8.19.0
+Changes in 8.19.1
+Changes in 8.19.2
+Version 8.18
+Summary of changes
+Changes in 8.18.0
+Version 8.17
+Summary of changes
+Changes in 8.17.0
+Changes in 8.17.1
+Version 8.16
+Summary of changes
+Changes in 8.16.0
+Changes in 8.16.1
+Version 8.15
+Summary of changes
+Changes in 8.15.0
+Changes in 8.15.1
+Changes in 8.15.2
+Version 8.14
+Summary of changes
+Changes in 8.14.0
+Changes in 8.14.1
+Version 8.13
+Summary of changes
+Changes in 8.13+beta1
+Changes in 8.13.0
+Changes in 8.13.1
+Changes in 8.13.2
+Version 8.12
+Summary of changes
+Changes in 8.12+beta1
+Changes in 8.12.0
+Changes in 8.12.1
+Changes in 8.12.2
+Version 8.11
+Summary of changes
+Changes in 8.11+beta1
+Changes in 8.11.0
+Changes in 8.11.1
+Changes in 8.11.2
+Version 8.10
+Summary of changes
+Other changes in 8.10+beta1
+Changes in 8.10+beta2
+Changes in 8.10+beta3
+Changes in 8.10.0
+Changes in 8.10.1
+Changes in 8.10.2
+Version 8.9
+Summary of changes
+Details of changes in 8.9+beta1
+Changes in 8.8.0
+Changes in 8.8.1
+Version 8.8
+Summary of changes
+Details of changes in 8.8+beta1
+Details of changes in 8.8.0
+Details of changes in 8.8.1
+Details of changes in 8.8.2
+Version 8.7
+Summary of changes
+Potential compatibility issues
+Details of changes in 8.7+beta1
+Details of changes in 8.7+beta2
+Details of changes in 8.7.0
+Details of changes in 8.7.1
+Details of changes in 8.7.2
+Version 8.6
+Summary of changes
+Potential sources of incompatibilities
+Details of changes in 8.6beta1
+Details of changes in 8.6
+Details of changes in 8.6.1
+Version 8.5
+Summary of changes
+Potential sources of incompatibilities
+Details of changes in 8.5beta1
+Details of changes in 8.5beta2
+Details of changes in 8.5beta3
+Details of changes in 8.5
+Details of changes in 8.5pl1
+Details of changes in 8.5pl2
+Details of changes in 8.5pl3
+Version 8.4
+Summary of changes
+Potential sources of incompatibilities
+Details of changes in 8.4beta
+Details of changes in 8.4beta2
+Details of changes in 8.4
+Version 8.3
+Summary of changes
+Details of changes
+Version 8.2
+Summary of changes
+Details of changes
+Version 8.1
+Summary of changes
+Details of changes in 8.1beta
+Details of changes in 8.1gamma
+Details of changes in 8.1
+Version 8.0
+Summary of changes
+Details of changes in 8.0beta old syntax
+Details of changes in 8.0beta new syntax
+Details of changes in 8.0
+Indexes
+Glossary index
+Command index
+Tactic index
+Attribute index
+Flags, options and tables index
+Errors and warnings index
+Index
+Bibliography
+The Rocq Prover
+&raquo;
+Core language &raquo;
+Coinductive types and corecursive functions
+Edit on GitHub
+\[\begin{split}\newcommand{\as}{\kw{as}}
+\newcommand{\case}{\kw{case}}
+\newcommand{\cons}{\textsf{cons}}
+\newcommand{\consf}{\textsf{consf}}
+\newcommand{\emptyf}{\textsf{emptyf}}
+\newcommand{\End}{\kw{End}}
+\newcommand{\kwend}{\kw{end}}
+\newcommand{\even}{\textsf{even}}
+\newcommand{\evenO}{\textsf{even}_\textsf{O}}
+\newcommand{\evenS}{\textsf{even}_\textsf{S}}
+\newcommand{\Fix}{\kw{Fix}}
+\newcommand{\fix}{\kw{fix}}
+\newcommand{\for}{\textsf{for}}
+\newcommand{\forest}{\textsf{forest}}
+\newcommand{\Functor}{\kw{Functor}}
+\newcommand{\In}{\kw{in}}
+\newcommand{\ind}[3]{\kw{Ind}~[#1]\left(#2\mathrm{~:=~}#3\right)}
+\newcommand{\Indp}[4]{\kw{Ind}_{#4}[#1](#2:=#3)}
+\newcommand{\Indpstr}[5]{\kw{Ind}_{#4}[#1](#2:=#3)/{#5}}
+\newcommand{\injective}{\kw{injective}}
+\newcommand{\kw}[1]{\textsf{#1}}
+\newcommand{\length}{\textsf{length}}
+\newcommand{\letin}[3]{\kw{let}~#1:=#2~\kw{in}~#3}
+\newcommand{\List}{\textsf{list}}
+\newcommand{\lra}{\longrightarrow}
+\newcommand{\Match}{\kw{match}}
+\newcommand{\Mod}[3]{{\kw{Mod}}({#1}:{#2}\,\zeroone{:={#3}})}
+\newcommand{\ModImp}[3]{{\kw{Mod}}({#1}:{#2}:={#3})}
+\newcommand{\ModA}[2]{{\kw{ModA}}({#1}=={#2})}
+\newcommand{\ModS}[2]{{\kw{Mod}}({#1}:{#2})}
+\newcommand{\ModType}[2]{{\kw{ModType}}({#1}:={#2})}
+\newcommand{\mto}{.\;}
+\newcommand{\nat}{\textsf{nat}}
+\newcommand{\Nil}{\textsf{nil}}
+\newcommand{\nilhl}{\textsf{nil\_hl}}
+\newcommand{\nO}{\textsf{O}}
+\newcommand{\node}{\textsf{node}}
+\newcommand{\nS}{\textsf{S}}
+\newcommand{\odd}{\textsf{odd}}
+\newcommand{\oddS}{\textsf{odd}_\textsf{S}}
+\newcommand{\ovl}[1]{\overline{#1}}
+\newcommand{\Pair}{\textsf{pair}}
+\newcommand{\plus}{\mathsf{plus}}
+\newcommand{\SProp}{\textsf{SProp}}
+\newcommand{\Prop}{\textsf{Prop}}
+\newcommand{\return}{\kw{return}}
+\newcommand{\Set}{\textsf{Set}}
+\newcommand{\Sort}{\mathcal{S}}
+\newcommand{\Str}{\textsf{Stream}}
+\newcommand{\Struct}{\kw{Struct}}
+\newcommand{\subst}[3]{#1\{#2/#3\}}
+\newcommand{\tl}{\textsf{tl}}
+\newcommand{\tree}{\textsf{tree}}
+\newcommand{\trii}{\triangleright_\iota}
+\newcommand{\Type}{\textsf{Type}}
+\newcommand{\WEV}[3]{\mbox{$#1[] \vdash #2 \lra #3$}}
+\newcommand{\WEVT}[3]{\mbox{$#1[] \vdash #2 \lra$}\\ \mbox{$ #3$}}
+\newcommand{\WF}[2]{{\mathcal{W\!F}}(#1)[#2]}
+\newcommand{\WFE}[1]{\WF{E}{#1}}
+\newcommand{\WFT}[2]{#1[] \vdash {\mathcal{W\!F}}(#2)}
+\newcommand{\WFTWOLINES}[2]{{\mathcal{W\!F}}\begin{array}{l}(#1)\\\mbox{}[{#2}]\end{array}}
+\newcommand{\with}{\kw{with}}
+\newcommand{\WS}[3]{#1[] \vdash #2 <: #3}
+\newcommand{\WSE}[2]{\WS{E}{#1}{#2}}
+\newcommand{\WT}[4]{#1[#2] \vdash #3 : #4}
+\newcommand{\WTE}[3]{\WT{E}{#1}{#2}{#3}}
+\newcommand{\WTEG}[2]{\WTE{\Gamma}{#1}{#2}}
+\newcommand{\WTM}[3]{\WT{#1}{}{#2}{#3}}
+\newcommand{\zeroone}[1]{[{#1}]}
+\end{split}\]
+Coinductive types and corecursive functions 
+Coinductive types 
+The objects of an inductive type are well-founded with respect to the
+constructors of the type. In other words, such objects contain only a
+finite number of constructors. Coinductive types arise from relaxing
+this condition, and admitting types whose objects contain an infinity of
+constructors. Infinite objects are introduced by a non-ending (but
+effective) process of construction, defined in terms of the constructors
+of the type.
+More information on coinductive definitions can be found in
+[ Gimenez95 , Gimenez98 , GimenezCasteran05 ] .
+Command CoInductive inductive_definition with inductive_definition * 
+Command CoInductive record_definition with record_definition *
+This command introduces a coinductive type.
+The syntax of the command is the same as the command Inductive .
+No principle of induction is derived from the definition of a coinductive
+type, since such principles only make sense for inductive types.
+For coinductive types, the only elimination principle is case analysis.
+This command supports the universes(polymorphic) ,
+universes(template) , universes(cumulative) ,
+private(matching) , bypass_check(universes) ,
+bypass_check(positivity) and using attributes.
+When record syntax is used, this command also supports the
+projections(primitive) attribute .
+Example
+The type of infinite sequences of natural numbers, usually called streams,
+is an example of a coinductive type.
+CoInductive Stream : Set := Seq : nat -> Stream -> Stream .
+Stream is defined
+The usual destructors on streams hd : Stream -> nat and tl : Str -> Str
+can be defined as follows:
+Definition hd ( x : Stream ) := let ( a , s ) := x in a .
+hd is defined
+Definition tl ( x : Stream ) := let ( a , s ) := x in s .
+tl is defined
+Definitions of coinductive predicates and blocks of mutually
+coinductive definitions are also allowed.
+Example
+The extensional equality on streams is an example of a coinductive type:
+CoInductive EqSt : Stream -> Stream -> Prop :=
+eqst : forall s1 s2 : Stream ,
+hd s1 = hd s2 -> EqSt ( tl s1 ) ( tl s2 ) -> EqSt s1 s2 .
+EqSt is defined
+In order to prove the extensional equality of two streams s1 and s2
+we have to construct an infinite proof of equality, that is, an infinite
+object of type ( EqSt s1 s2 ) . We will see how to introduce infinite
+objects in Section Top-level definitions of corecursive functions .
+Caveat 
+The ability to define coinductive types by constructors, hereafter called
+positive coinductive types , is known to break subject reduction. The story is
+a bit long: this is due to dependent pattern-matching which implies
+propositional η-equality, which itself would require full η-conversion for
+subject reduction to hold, but full η-conversion is not acceptable as it would
+make type checking undecidable.
+Since the introduction of primitive records in Coq 8.5, an alternative
+presentation is available, called negative coinductive types . This consists
+in defining a coinductive type as a primitive record type through its
+projections. Such a technique is akin to the copattern style that can be
+found in e.g. Agda, and preserves subject reduction.
+The above example can be rewritten in the following way.
+Reset Stream .
+Set Primitive Projections .
+CoInductive Stream : Set := Seq { hd : nat ; tl : Stream }.
+Stream is defined
+hd is defined
+tl is defined
+CoInductive EqSt ( s1 s2 : Stream ) : Prop := eqst {
+eqst_hd : hd s1 = hd s2 ;
+eqst_tl : EqSt ( tl s1 ) ( tl s2 );
+}.
+EqSt is defined
+eqst_hd is defined
+eqst_tl is defined
+Some properties that hold over positive streams are lost when going to the
+negative presentation, typically when they imply equality over streams.
+For instance, propositional η-equality is lost when going to the negative
+presentation. It is nonetheless logically consistent to recover it through an
+axiom.
+Axiom Stream_eta : forall s : Stream , s = Seq ( hd s ) ( tl s ).
+Stream_eta is declared
+More generally, as in the case of positive coinductive types, it is consistent
+to further identify extensional equality of coinductive types with propositional
+equality:
+Axiom Stream_ext : forall ( s1 s2 : Stream ), EqSt s1 s2 -> s1 = s2 .
+Stream_ext is declared
+As of Coq 8.9, it is now advised to use negative coinductive types rather than
+their positive counterparts.
+See also
+Primitive Projections for more information about negative
+records and primitive projections.
+Co-recursive functions: cofix 
+term_cofix ::= let cofix cofix_body in term | cofix cofix_body with cofix_body + for ident ? cofix_body ::= ident binder * : type ? := term The expression
+" cofix ident 1 binder 1 : type 1 with … with ident n binder n : type n for ident i "
+denotes the \(i\) -th component of a block of terms defined by a mutual guarded
+corecursion. It is the local counterpart of the CoFixpoint command. When
+\(n=1\) , the " for ident i " clause is omitted.
+Top-level definitions of corecursive functions 
+Command CoFixpoint cofix_definition with cofix_definition * 
+cofix_definition ::= ident_decl binder * : type ? := term ? decl_notations ? This command introduces a method for constructing an infinite object of a
+coinductive type. For example, the stream containing all natural numbers can
+be introduced by applying the following method to the number O (see
+Section Coinductive types for the definition of Stream , hd
+and tl ):
+CoFixpoint from ( n : nat ) : Stream := Seq n ( from ( S n )).
+from is defined
+from is corecursively defined
+Unlike recursive definitions, there is no decreasing argument in a
+corecursive definition. To be admissible, a method of construction must
+provide at least one extra constructor of the infinite object for each
+iteration. A syntactical guard condition is imposed on corecursive
+definitions in order to ensure this: each recursive call in the
+definition must be protected by at least one constructor, and only by
+constructors. That is the case in the former definition, where the single
+recursive call of from is guarded by an application of Seq .
+On the contrary, the following recursive function does not satisfy the
+guard condition:
+Fail CoFixpoint filter ( p : nat -> bool ) ( s : Stream ) : Stream :=
+if p ( hd s ) then Seq ( hd s ) ( filter p ( tl s )) else filter p ( tl s ).
+The command has indeed failed with message:
+Recursive definition of filter is ill-formed.
+In environment
+filter : (nat -> bool) -> Stream -> Stream
+p : nat -> bool
+s : Stream
+Unguarded recursive call in "filter p (tl s)".
+Recursive definition is:
+" fun (p : nat -> bool) (s : Stream) =>
+if p (hd s)
+then {| hd := hd s; tl := filter p (tl s) |}
+else filter p (tl s)".
+The elimination of corecursive definition is done lazily, i.e. the
+definition is expanded only when it occurs at the head of an application
+which is the argument of a case analysis expression. In any other
+context, it is considered as a canonical expression which is completely
+evaluated. We can test this using the command Eval , which computes
+the normal forms of a term:
+Eval compute in ( from 0).
+= (cofix from (n : nat) : Stream := {| hd := n; tl := from (S n) |}) 0
+: Stream
+Eval compute in ( hd ( from 0)).
+= 0
+: nat
+Eval compute in ( tl ( from 0)).
+= (cofix from (n : nat) : Stream := {| hd := n; tl := from (S n) |}) 1
+: Stream
+As in the Fixpoint command, the with clause allows simultaneously
+defining several mutual cofixpoints.
+If term is omitted, type is required and Rocq enters proof mode.
+This can be used to define a term incrementally, in particular by relying on the refine tactic.
+In this case, the proof should be terminated with Defined in order to define a constant
+for which the computational behavior is relevant. See Entering and exiting proof mode .
+Previous
+Next
+© Copyright 1999-2024, Inria, CNRS and contributors.
+Built with Sphinx using a
+theme
+provided by Read the Docs .
+Other versions
+v: 9.0.0
+Versions
+dev
+stable
+9.0
+8.20
+8.19
+8.18
+8.17
+8.16
+8.15
+8.14
+8.13
+8.12
+8.11
+8.10
+8.9
+8.8
+8.7
+8.6
+8.5
+8.4
+8.3
+8.2
+8.1
+8.0
+Downloads
+PDF

@@ -5,7 +5,7 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import { cnmModularityDelta, GRAVITY_WELL_FAN_IN, isGravityWell, isStaleCycleBaselineMember, isSurfaceViolation, isUnbaselinedCycleMember, qualifiesForSplitCluster, SPLIT_MIN_CLUSTER, SPLIT_MIN_FILES } from "./component-boundaries-kernel.ts";
+import { cnmModularityDelta, GRAVITY_WELL_FAN_IN, isGravityWell, isSetInclusionSubset, isStaleCycleBaselineMember, isSurfaceViolation, isUnbaselinedCycleMember, qualifiesForSplitCluster, SPLIT_MIN_CLUSTER, SPLIT_MIN_FILES } from "./component-boundaries-kernel.ts";
 
 export interface SurfaceViolation {
   readonly srcComp: string;
@@ -36,6 +36,7 @@ export interface SplitClusterDiagnostic {
 
 export interface ComponentCohesionAnalysis {
   readonly componentCycles: readonly (readonly string[])[];
+  readonly cycleBaselinePreserved?: boolean | undefined;
   readonly gravityWells: readonly GravityWellDiagnostic[];
   readonly splitClusters: readonly SplitClusterDiagnostic[];
   readonly staleCycleBaselineComponents: readonly string[];
@@ -444,5 +445,6 @@ export const analyzeComponentCohesion = (files: readonly string[], importEdges: 
   const surfaceViolations = detectSurfaceViolations(files, importEdges, exposedByComp);
   const gravityWells = detectGravityWells(files, importEdges, exposedByComp, true);
   const splitClusters = detectSplitClusters(files, importEdges);
-  return { componentCycles, gravityWells, splitClusters, staleCycleBaselineComponents, surfaceViolations, unbaselinedCycleComponents };
+  const cycleBaselinePreserved = isSetInclusionSubset(cycleBaseline.size, (cycleBaseline.size - staleCycleBaselineComponents.length), unbaselinedCycleComponents.length);
+  return { componentCycles, cycleBaselinePreserved, gravityWells, splitClusters, staleCycleBaselineComponents, surfaceViolations, unbaselinedCycleComponents };
 };

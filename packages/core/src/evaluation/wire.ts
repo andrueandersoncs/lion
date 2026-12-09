@@ -9,7 +9,7 @@
 import { Effect } from "effect";
 import { LogicError } from "@/errors/evaluation";
 import { readJson } from "@/evaluation/reading";
-import { classifyWireKeys, DAG_TAG, DEFAULT_DAG_MAX_DEPTH, DEFAULT_DAG_MAX_EXPANDED_NODES, ESCAPED_TAG, RATIONAL_TAG, SCALARSET_TAG, validateDagBudget, validateDagReference, validateRationalPair, wrapWireRecord } from "@/evaluation/wire-kernel";
+import { classifyWireKeys, DAG_TAG, DEFAULT_DAG_MAX_DEPTH, DEFAULT_DAG_MAX_EXPANDED_NODES, RATIONAL_TAG, SCALARSET_TAG, unwrapWireRecord, validateDagBudget, validateDagReference, validateRationalPair, wrapWireRecord } from "@/evaluation/wire-kernel";
 import { DIGITS, Exact, fromRational, ratio } from "@/numbers/exact";
 import { ScalarsetAtom } from "@/logic/terms";
 
@@ -106,7 +106,7 @@ export const decodeWire = (value: unknown): Effect.Effect<unknown, LogicError> =
     return decodeScalarsetTuple(value[SCALARSET_TAG]);
   }
   if (kind === "escaped") {
-    const inner = value[ESCAPED_TAG];
+    const inner = unwrapWireRecord(value);
     if (!(isPlainRecord(inner))) {
       return wireError("escaped value", "expects JSON record");
     }

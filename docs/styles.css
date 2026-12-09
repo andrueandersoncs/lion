@@ -359,6 +359,7 @@ main,
 
 .pulse-dot {
   position: relative;
+  flex-shrink: 0;
   width: 8px;
   height: 8px;
   background: var(--accent);
@@ -1806,7 +1807,7 @@ main,
 
 @keyframes pulse {
   from {
-    box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.7);
+    box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.75);
   }
   to {
     box-shadow: 0 0 0 8px rgba(245, 158, 11, 0);

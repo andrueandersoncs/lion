@@ -37,6 +37,7 @@ export interface AgentContractVerification {
 
 export interface ToolCatalogEntry {
   readonly description: string;
+  readonly directionSchema?: Readonly<Record<string, unknown>>;
   readonly name: string;
   readonly parametersJson: string;
 }

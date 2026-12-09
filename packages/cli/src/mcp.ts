@@ -18,7 +18,7 @@ import type {
   DatabasePermissions,
   ExecutionLimits,
 } from "@lionlang/core/evaluation/sandbox";
-import type { MonotonicDelta } from "@lionlang/core/logic/calm";
+import type { CalmAnalysis, MonotonicDelta } from "@lionlang/core/logic/calm";
 import type { LogicDatabase } from "@lionlang/core/logic/database";
 import {
   type Branch,
@@ -59,9 +59,12 @@ import {
 } from "./citation-ingest.ts";
 import { dispatchMemoryMcpTool } from "./mcp-memory-tools.ts";
 import {
+  createMcpPolynomialToolController,
   type JsonRpcRequest,
   type JsonRpcResponse,
   type LionMcpOptions,
+  type McpPolynomialToolController,
+  type McpToolDefinition,
   optionalString,
   PROTOCOL_VERSION,
   type QuorumPeerConfig,
@@ -165,12 +168,15 @@ export class LionRuntimeSession implements McpSessionContext {
   readonly replica: ReadReplica | undefined;
   readonly scopeDomain: string | undefined;
   readonly spillThreshold: number;
+  readonly toolController: McpPolynomialToolController;
 
   private constructor(params: {
     readonly authToken?: string;
     readonly compactEvery?: number;
+    readonly enableEpochListChanged?: boolean;
     readonly environment: Record<string, unknown>;
     readonly groupCommitMs?: number;
+    readonly initialToolState?: string;
     readonly journal?: JournaledDatabase;
     readonly limits?: ExecutionLimits;
     readonly objectStoreJournal?: ObjectStoreJournalStore;
@@ -181,9 +187,15 @@ export class LionRuntimeSession implements McpSessionContext {
     readonly replica?: ReadReplica;
     readonly scopeDomain?: string;
     readonly spillThreshold?: number;
+    readonly toolInterfaceStates?: Readonly<Record<string, readonly string[]>>;
   }) {
     this.authToken = params.authToken;
     this.compactEvery = Math.max(0, params.compactEvery ?? 0);
+    this.toolController = createMcpPolynomialToolController(
+      params.enableEpochListChanged,
+      params.initialToolState,
+      params.toolInterfaceStates
+    );
     this.environment = params.environment;
     this.groupCommitMs = Math.max(0, params.groupCommitMs ?? 0);
     this.journal = params.journal;
@@ -242,7 +254,13 @@ export class LionRuntimeSession implements McpSessionContext {
         openReadReplica(store, environment),
         (replica) =>
           new LionRuntimeSession({
+            ...(options.enableEpochListChanged === undefined
+              ? {}
+              : { enableEpochListChanged: options.enableEpochListChanged }),
             environment,
+            ...(options.initialToolState === undefined
+              ? {}
+              : { initialToolState: options.initialToolState }),
             ...(options.limits === undefined ? {} : { limits: options.limits }),
             ...(options.objectStoreJournal === undefined
               ? {}
@@ -252,6 +270,9 @@ export class LionRuntimeSession implements McpSessionContext {
             ...(options.scopeDomain === undefined
               ? {}
               : { scopeDomain: options.scopeDomain }),
+            ...(options.toolInterfaceStates === undefined
+              ? {}
+              : { toolInterfaceStates: options.toolInterfaceStates }),
           })
       );
     }
@@ -262,7 +283,9 @@ export class LionRuntimeSession implements McpSessionContext {
         ...stripUndefinedProps({
           authToken: options.authToken,
           compactEvery: options.compactEvery,
+          enableEpochListChanged: options.enableEpochListChanged,
           groupCommitMs: options.groupCommitMs,
+          initialToolState: options.initialToolState,
           limits: options.limits,
           objectStoreJournal: options.objectStoreJournal,
           operatorToken: options.operatorToken,
@@ -271,11 +294,50 @@ export class LionRuntimeSession implements McpSessionContext {
           quorumNode,
           scopeDomain: options.scopeDomain,
           spillThreshold: options.spillThreshold,
+          toolInterfaceStates: options.toolInterfaceStates,
         }),
         environment,
         journal,
       });
     });
+  }
+
+  get enableEpochListChanged(): boolean {
+    return this.toolController.enableEpochListChanged;
+  }
+
+  get toolInterfaceStates():
+    | Readonly<Record<string, readonly string[]>>
+    | undefined {
+    return this.toolController.toolInterfaceStates;
+  }
+
+  getActiveTools(): readonly McpToolDefinition[] {
+    return this.toolController.getActiveTools();
+  }
+
+  getToolInterfaceEpochState() {
+    return this.toolController.getEpochState();
+  }
+
+  beginToolCallEpoch(): void {
+    this.toolController.beginToolCallEpoch();
+  }
+
+  finishToolCallEpoch(): void {
+    this.toolController.finishToolCallEpoch();
+  }
+
+  stageToolListReshape(targetState: string) {
+    return this.toolController.stageToolListReshape(targetState);
+  }
+
+  approveToolListReshape() {
+    return this.toolController.approveToolListReshape();
+  }
+
+  commitToolListReshape() {
+    return this.toolController.commitToolListReshape();
   }
 
   resolveJournal(branchName?: string): JournaledDatabase | undefined {
@@ -359,7 +421,9 @@ export class LionRuntimeSession implements McpSessionContext {
     return importOssieSession(this, bundle, branchName);
   }
 
-  calm(branchName?: string) {
+  calm(
+    branchName?: string
+  ): Effect.Effect<CalmAnalysis & { readonly revision: number }, Error> {
     return calmSession(this, branchName);
   }
 
@@ -725,6 +789,25 @@ const handleToolCall = (
 ): Effect.Effect<JsonRpcResponse> =>
   Effect.gen(function* () {
     const rawArgs = (params.arguments ?? {}) as Record<string, unknown>;
+    const activeTools = session.getActiveTools();
+    if (
+      session.toolInterfaceStates !== undefined &&
+      !activeTools.some((t) => t.name === params.name)
+    ) {
+      return {
+        id,
+        jsonrpc: "2.0" as const,
+        result: {
+          content: [
+            {
+              text: `PolynomialInterfaceError: Tool "${String(params.name)}" is not exposed in active MCP state "${session.getToolInterfaceEpochState().activeState ?? "default"}".`,
+              type: "text",
+            },
+          ],
+          isError: true,
+        },
+      };
+    }
     const argError = validateToolArguments(
       ALLOWED_TOOL_ARGS,
       params.name,
@@ -753,7 +836,11 @@ const handleToolCall = (
         jsonrpc: "2.0" as const,
       };
     }
-    const exit = yield* Effect.exit(effect);
+    session.beginToolCallEpoch();
+    const exit = yield* Effect.ensuring(
+      Effect.exit(effect),
+      Effect.sync(() => session.finishToolCallEpoch())
+    );
     return formatToolCallExit(id, params.name, exit);
   });
 
@@ -771,7 +858,10 @@ export const handleMcpRequest = (
         id,
         jsonrpc: "2.0",
         result: {
-          capabilities: { resources: {}, tools: {} },
+          capabilities: {
+            resources: {},
+            tools: session.enableEpochListChanged ? { listChanged: true } : {},
+          },
           protocolVersion: PROTOCOL_VERSION,
           serverInfo: { name: "lion-mcp", version: cliPackageJson.version },
         },
@@ -809,7 +899,7 @@ export const handleMcpRequest = (
       return Effect.succeed({
         id,
         jsonrpc: "2.0",
-        result: { tools: TOOL_DEFINITIONS },
+        result: { tools: session.getActiveTools() },
       });
     case "tools/call":
       return handleToolCall(session, id, request.params ?? {});

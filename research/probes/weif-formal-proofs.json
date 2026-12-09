@@ -203,18 +203,26 @@
         "quote",
         [
           "and",
+          ["=", "cert_src", "expected_src"],
+          ["=", "rec_contract", "expected_contract"],
+          ["=", "rec_checker", "expected_checker"],
+          ["=", "rec_schema", "expected_schema"],
           ["=", "expected_schema", 2],
-          ["=", "replay_ok", 1],
-          ["or", ["=", "replay_ok", 0], ["=", "cert_source_id", "expected_source_id"]],
-          ["or", ["=", "replay_ok", 0], ["=", "record_checker_id", "expected_checker_id"]],
-          ["or", ["=", "replay_ok", 0], ["=", "record_contract_id", "expected_contract_id"]],
-          ["or", ["=", "replay_ok", 0], ["=", "record_schema", "expected_schema"]],
+          [">=", "labels", 2],
+          ["=", "work_cells", ["+", ["*", 192, "labels"], ["*", 768, "labels"], 8]],
+          ["=", "budget_cap", 1927],
           [
             "or",
-            ["not", ["=", "cert_source_id", "expected_source_id"]],
-            ["not", ["=", "record_checker_id", "expected_checker_id"]],
-            ["not", ["=", "record_contract_id", "expected_contract_id"]],
-            ["not", ["=", "record_schema", "expected_schema"]]
+            [
+              "not",
+              [
+                "=",
+                ["digest", "cert_src", "rec_contract", "rec_checker"],
+                ["digest", "expected_src", "expected_contract", "expected_checker"]
+              ]
+            ],
+            ["<=", "work_cells", "budget_cap"],
+            ["not", ["=", "rec_schema", 2]]
           ]
         ]
       ]

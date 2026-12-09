@@ -1768,6 +1768,15 @@
           ]
         ],
         [
+          "define",
+          "goalsSection",
+          [
+            "formatActiveGoalsPromptBlock",
+            "activeGoals",
+            "goalFeedback"
+          ]
+        ],
+        [
           "if",
           [
             "not",
@@ -1817,6 +1826,7 @@
               ],
               "resumeSection",
               "principlesSection",
+              "goalsSection",
               "guardrailSection",
               [
                 "quote",
@@ -1834,15 +1844,6 @@
               ],
               "structuralToolsLine"
             ]
-          ]
-        ],
-        [
-          "define",
-          "goalsSection",
-          [
-            "formatActiveGoalsPromptBlock",
-            "activeGoals",
-            "goalFeedback"
           ]
         ],
         [

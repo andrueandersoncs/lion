@@ -12,7 +12,7 @@ import { LogicError } from "@/errors/evaluation";
 import { run } from "@/evaluation/evaluate";
 import { decodeWire, encodeWire } from "@/evaluation/wire";
 import { isLatticeMerge } from "@/logic/aggregates";
-import { classifyEffectTier, classifyNonMonotonicForm, type EffectTier, isDatabaseCoordinationFree, joinEffectTiers } from "@/logic/calm-kernel";
+import { classifyEffectTier, classifyNonMonotonicForm, type EffectTier, isCopyNatural, isDatabaseCoordinationFree, joinEffectTiers } from "@/logic/calm-kernel";
 import { type CompiledRule, headsOf } from "@/logic/compile";
 import { type LogicDatabase, writtenRules } from "@/logic/database";
 import { factsName, originalName } from "@/logic/magic-kernel";
@@ -131,7 +131,7 @@ const scanLiteralForNonMonotonicity = (term: unknown, headName: string, points: 
   } else if ((term instanceof DeferredCall) && isOpaque(term)) {
     const calleeName = (typeof term.callee) === "string" ? term.callee : "opaque-host";
     const callTier = classifyEffectTier(calleeName);
-    bumpEffectTier(tiers, headName, (callTier === "cartesian" ? "markov" : callTier));
+    bumpEffectTier(tiers, headName, (isCopyNatural(callTier) ? "markov" : callTier));
     addPoint(points, seen, headName, "opaque-host", calmRuleReason(headName, "calls opaque host"));
   }
   let children: readonly unknown[] = [];

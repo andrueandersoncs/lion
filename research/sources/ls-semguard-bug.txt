@@ -1,0 +1,15 @@
+% A spec in `examples/` shows the bug its checks catch: a model with `expect = ...`.
+%
+% crates/spock/SKILL.md, Work in this order, 5: "Make sure the check can fail." An
+% invariant that no model breaks may check nothing. Break the design on purpose in a model
+% that inherits the fixed one (`..fixed; expect = invariant(State::safe);`), so `spock test`
+% fails if the check stops catching it.
+model_in(File, M, Line) :-
+  spock:node(M, "model_item", _, _, _), spock:decl_node(S, M), defined_at(S, File, Line).
+sets(M, Key) :-
+  spock:parent(Set, M, "entry", _), spock:node(Set, "model_set", _, _, _),
+  spock:parent(K, Set, "key", _), spock:text(K, Key).
+checks(File, Line) :- model_in(File, M, Line), sets(M, "invariants").
+checks(File, Line) :- model_in(File, M, Line), sets(M, "properties").
+has_bug_model(File) :- model_in(File, M, _), sets(M, "expect").
+checks(File, Line), startsWith(File, "examples/"), !has_bug_model(File)

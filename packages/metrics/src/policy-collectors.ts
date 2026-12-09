@@ -49,6 +49,11 @@ interface RawSpecJson {
   readonly tier?: unknown;
 }
 
+interface JsonScanCursor {
+  i: number;
+  readonly text: string;
+}
+
 const CLI_VERSION_RE = /export\s+const\s+VERSION\s*=\s*"([^"]+)"/;
 
 const MCP_VERSION_RE = /version:\s*"([^"]+)"/;
@@ -80,6 +85,8 @@ const RAW_WALL_CLOCK_RE = /expect\(\s*(?:performance|Date)\.now\(\)\s*-\s*[^)]+\
 const LINE_COMMENT_RE = /^\s*\/\//;
 
 const GENERATOR_FOREIGN_OUTPUTS: Readonly<Record<string, readonly string[]>> = { "packages/site-runtime: bun run build-artifacts.ts --check": [...(HISTORY_OUTPUT_FILES), ...(DOCS_OUTPUT_FILES), ...(DOCS_OUTPUT_PREFIXES)], "packages/site-runtime: bun run build-docs.ts --check": [...(HISTORY_OUTPUT_FILES), ...(ARTIFACT_OUTPUT_FILES), ...(ARTIFACT_OUTPUT_PREFIXES)] };
+
+const WHITESPACE_RE = /\s/;
 
 const isImportClauseTypeOnly = (clause: ImportClause | undefined): boolean => {
   if (clause === undefined) {
@@ -779,4 +786,111 @@ export const collectRawWallClockAssertions = (repoRoot: string): readonly RawWal
     }
   }
   return out;
+};
+
+const skipJsonWs = (cursor: JsonScanCursor): void => {
+  while ((cursor.i < cursor.text.length) && WHITESPACE_RE.test((cursor.text[cursor.i] ?? ""))) {
+    cursor.i = cursor.i + 1;
+  }
+};
+
+const readJsonString = (cursor: JsonScanCursor): string | undefined => {
+  if (cursor.text[cursor.i] !== "\"") {
+    return undefined;
+  }
+  const start = cursor.i;
+  cursor.i = cursor.i + 1;
+  while (cursor.i < cursor.text.length) {
+    const ch = cursor.text[cursor.i];
+    cursor.i = cursor.i + 1;
+    if (ch === "\\") {
+      cursor.i = cursor.i + 1;
+      continue;
+    }
+    if (ch === "\"") {
+      try {
+        return JSON.parse(cursor.text.slice(start, cursor.i)) as string;
+      } catch (_err) {
+        return undefined;
+      }
+    }
+  }
+  return undefined;
+};
+
+const scanJsonObject = (cursor: JsonScanCursor, duplicates: Set<string>): void => {
+  cursor.i = cursor.i + 1;
+  const seen = new Set<string>();
+  while (cursor.i < cursor.text.length) {
+    skipJsonWs(cursor);
+    if (cursor.text[cursor.i] === "}") {
+      cursor.i = cursor.i + 1;
+      return;
+    }
+    const key = readJsonString(cursor);
+    if (key === undefined) {
+      cursor.i = cursor.i + 1;
+      return;
+    }
+    if (seen.has(key)) {
+      duplicates.add(key);
+    } else {
+      seen.add(key);
+    }
+    skipJsonWs(cursor);
+    if (cursor.text[cursor.i] === ":") {
+      cursor.i = cursor.i + 1;
+    }
+    scanJsonValue(cursor, duplicates);
+    skipJsonWs(cursor);
+    if (cursor.text[cursor.i] === ",") {
+      cursor.i = cursor.i + 1;
+    }
+  }
+};
+
+const scanJsonArray = (cursor: JsonScanCursor, duplicates: Set<string>): void => {
+  cursor.i = cursor.i + 1;
+  while (cursor.i < cursor.text.length) {
+    skipJsonWs(cursor);
+    if (cursor.text[cursor.i] === "]") {
+      cursor.i = cursor.i + 1;
+      return;
+    }
+    scanJsonValue(cursor, duplicates);
+    skipJsonWs(cursor);
+    if (cursor.text[cursor.i] === ",") {
+      cursor.i = cursor.i + 1;
+    }
+  }
+};
+
+const scanJsonValue = (cursor: JsonScanCursor, duplicates: Set<string>): void => {
+  skipJsonWs(cursor);
+  const ch = cursor.text[cursor.i];
+  if (ch === "{") {
+    scanJsonObject(cursor, duplicates);
+    return;
+  }
+  if (ch === "[") {
+    scanJsonArray(cursor, duplicates);
+    return;
+  }
+  if (ch === "\"") {
+    readJsonString(cursor);
+    return;
+  }
+  while (cursor.i < cursor.text.length) {
+    const next = cursor.text[cursor.i] ?? "";
+    if ((((next === ",") || (next === "}")) || (next === "]")) || WHITESPACE_RE.test(next)) {
+      return;
+    }
+    cursor.i = cursor.i + 1;
+  }
+};
+
+export const findDuplicateJsonKeys = (text: string): readonly string[] => {
+  const duplicates = new Set<string>();
+  scanJsonValue({ "i": 0, text }, duplicates);
+  return ([...(duplicates)]).sort();
 };

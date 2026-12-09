@@ -215,10 +215,10 @@ describe("Mission Control Asynchronous Continuous Verification & Zero Git Hooks"
     }
   );
 
-  it("removes git hooks permanently, unsets core.hooksPath on prepare, and uses fast targeted merge validation", () => {
+  it("removes git hooks permanently, unsets core.hooksPath on prepare, and uses fast policy-gated merge validation", () => {
     expect(existsSync(join(REPOSITORY, ".husky"))).toBe(false);
     expect(DEFAULT_MERGE_VALIDATE_CMD).toBe(
-      "bun run extract --changed --check && bun run typecheck && bun run check"
+      "bun run extract --changed --check && bun run typecheck && bun run check && bun run policy --new-only"
     );
     expect(ASYNC_VERIFY_MAIN_CHECKS.map((c) => c.id)).toEqual([
       "extract",

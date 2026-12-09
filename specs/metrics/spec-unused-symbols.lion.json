@@ -20,6 +20,7 @@
         "importLocalBindingName",
         "isPrivateTypeDecl",
         "isSideEffectBindingName",
+        "nextFixpointLiveCount",
         "shouldFlagUnusedClass",
         "shouldFlagUnusedConstant",
         "shouldFlagUnusedFunction",
@@ -1351,8 +1352,30 @@
           true
         ],
         [
+          "define",
+          "totalPrivate",
+          [
+            ".",
+            "privateDeps",
+            "size"
+          ]
+        ],
+        [
+          "let",
+          "liveCount",
+          0
+        ],
+        [
           "while",
-          "changed",
+          [
+            "and",
+            "changed",
+            [
+              "number/lessThan",
+              "liveCount",
+              "totalPrivate"
+            ]
+          ],
           [
             "block",
             [
@@ -1411,6 +1434,15 @@
                       "set/add!",
                       "expanded",
                       "symName"
+                    ],
+                    [
+                      "set!",
+                      "liveCount",
+                      [
+                        "nextFixpointLiveCount",
+                        "liveCount",
+                        "totalPrivate"
+                      ]
                     ],
                     [
                       "for-of",

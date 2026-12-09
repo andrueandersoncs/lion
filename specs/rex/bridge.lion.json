@@ -908,6 +908,11 @@
         ],
         [
           "let",
+          "controlAttached",
+          false
+        ],
+        [
+          "let",
           "wsHandshakeOk",
           false
         ],
@@ -940,66 +945,194 @@
               [
                 "block",
                 [
-                  "define",
-                  "ticketRes",
+                  "let",
+                  "ticket",
                   [
-                    "as",
-                    [
-                      "ts/await",
-                      [
-                        ".call",
-                        "client",
-                        "callApi",
-                        [
-                          "quote",
-                          "data.connect"
-                        ],
-                        {
-                          "block_id": "rawBlockId",
-                          "data_ref_id": [
-                            "quote",
-                            "terminal"
-                          ],
-                          "session_id": "rawSessionId",
-                          "subprotocol": "REX_DATA_SUBPROTOCOL"
-                        }
-                      ]
-                    ],
-                    "{ readonly ticket?: string }"
+                    "quote",
+                    ""
                   ]
                 ],
                 [
-                  "define",
-                  "ticket",
+                  "if",
                   [
-                    "if",
+                    "and",
+                    "useControlWs",
                     [
-                      "=",
+                      "!=",
+                      "controlManager",
                       [
-                        "typeof",
+                        "undefined"
+                      ]
+                    ]
+                  ],
+                  [
+                    "block",
+                    [
+                      "try",
+                      [
+                        "block",
                         [
-                          "?.",
-                          "ticketRes",
-                          "ticket"
+                          "define",
+                          "ctrlRes",
+                          [
+                            "ts/await",
+                            [
+                              ".call",
+                              "controlManager",
+                              "issueDataTicket",
+                              "rawSessionId",
+                              "rawBlockId",
+                              [
+                                "quote",
+                                "terminal"
+                              ],
+                              "REX_DATA_SUBPROTOCOL"
+                            ]
+                          ]
+                        ],
+                        [
+                          "if",
+                          [
+                            "and",
+                            [
+                              "=",
+                              [
+                                "typeof",
+                                [
+                                  "?.",
+                                  "ctrlRes",
+                                  "ticket"
+                                ]
+                              ],
+                              [
+                                "quote",
+                                "string"
+                              ]
+                            ],
+                            [
+                              "number/greaterThan",
+                              [
+                                ".",
+                                [
+                                  "as",
+                                  [
+                                    ".",
+                                    "ctrlRes",
+                                    "ticket"
+                                  ],
+                                  "string"
+                                ],
+                                "length"
+                              ],
+                              0
+                            ]
+                          ],
+                          [
+                            "block",
+                            [
+                              "set!",
+                              "ticket",
+                              [
+                                "as",
+                                [
+                                  ".",
+                                  "ctrlRes",
+                                  "ticket"
+                                ],
+                                "string"
+                              ]
+                            ],
+                            [
+                              "set!",
+                              "controlAttached",
+                              true
+                            ]
+                          ]
                         ]
                       ],
+                      "_ctrlErr",
                       [
-                        "quote",
-                        "string"
+                        "block"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "=",
+                    [
+                      ".",
+                      "ticket",
+                      "length"
+                    ],
+                    0
+                  ],
+                  [
+                    "block",
+                    [
+                      "define",
+                      "ticketRes",
+                      [
+                        "as",
+                        [
+                          "ts/await",
+                          [
+                            ".call",
+                            "client",
+                            "callApi",
+                            [
+                              "quote",
+                              "data.connect"
+                            ],
+                            {
+                              "block_id": "rawBlockId",
+                              "data_ref_id": [
+                                "quote",
+                                "terminal"
+                              ],
+                              "session_id": "rawSessionId",
+                              "subprotocol": "REX_DATA_SUBPROTOCOL"
+                            }
+                          ]
+                        ],
+                        "{ readonly ticket?: string }"
                       ]
                     ],
                     [
-                      "as",
+                      "set!",
+                      "ticket",
                       [
-                        ".",
-                        "ticketRes",
-                        "ticket"
-                      ],
-                      "string"
-                    ],
-                    [
-                      "quote",
-                      ""
+                        "if",
+                        [
+                          "=",
+                          [
+                            "typeof",
+                            [
+                              "?.",
+                              "ticketRes",
+                              "ticket"
+                            ]
+                          ],
+                          [
+                            "quote",
+                            "string"
+                          ]
+                        ],
+                        [
+                          "as",
+                          [
+                            ".",
+                            "ticketRes",
+                            "ticket"
+                          ],
+                          "string"
+                        ],
+                        [
+                          "quote",
+                          ""
+                        ]
+                      ]
                     ]
                   ]
                 ],
@@ -1221,7 +1354,8 @@
               "type": [
                 "quote",
                 "mode"
-              ]
+              ],
+              "controlAttached": "controlAttached"
             }
           ]
         ],
@@ -1300,6 +1434,14 @@
         [
           "dataEndpoint",
           "RexDataEndpoint | undefined"
+        ],
+        [
+          "controlManager",
+          "RexControlSessionManager | undefined"
+        ],
+        [
+          "useControlWs",
+          "boolean"
         ]
       ],
       "returns": "Promise<void>",
@@ -1428,6 +1570,41 @@
           [
             "new",
             "Set<Duplex>"
+          ]
+        ],
+        [
+          "define",
+          "controlEndpoint",
+          [
+            "??",
+            [
+              ".",
+              "options",
+              "controlEndpoint"
+            ],
+            [
+              "??",
+              [
+                ".",
+                "options",
+                "dataEndpoint"
+              ],
+              {
+                "socketPath": [
+                  "defaultRexSocketPath"
+                ]
+              }
+            ]
+          ]
+        ],
+        [
+          "define",
+          "controlManager",
+          [
+            "createRexControlSessionManager",
+            {
+              "endpoint": "controlEndpoint"
+            }
           ]
         ],
         [
@@ -2432,64 +2609,195 @@
                       "block",
                       [
                         "define",
-                        "ticketRes",
+                        "useControlForTarget",
                         [
-                          "as",
+                          "or",
                           [
-                            "ts/await",
+                            "=",
                             [
-                              ".call",
-                              [
-                                ".",
-                                "target",
-                                "client"
-                              ],
-                              "callApi",
-                              [
-                                "quote",
-                                "data.connect"
-                              ],
-                              {
-                                "block_id": [
-                                  ".",
-                                  "target",
-                                  "rawBlockId"
-                                ],
-                                "data_ref_id": [
-                                  "quote",
-                                  "terminal"
-                                ],
-                                "session_id": [
-                                  ".",
-                                  "target",
-                                  "rawSessionId"
-                                ],
-                                "subprotocol": [
-                                  "quote",
-                                  "rex.data.terminal.v1"
-                                ]
-                              }
+                              ".",
+                              "target",
+                              "hostId"
+                            ],
+                            "REX_LOCAL_HOST_ID"
+                          ],
+                          [
+                            "!=",
+                            [
+                              ".",
+                              "options",
+                              "controlEndpoint"
+                            ],
+                            [
+                              "undefined"
                             ]
                           ],
-                          "{ readonly ticket?: string }"
+                          [
+                            "!=",
+                            [
+                              ".",
+                              "options",
+                              "dataEndpoint"
+                            ],
+                            [
+                              "undefined"
+                            ]
+                          ]
                         ]
                       ],
                       [
-                        "set!",
-                        "ticketIssued",
+                        "if",
+                        "useControlForTarget",
                         [
-                          "=",
+                          "block",
                           [
-                            "typeof",
+                            "try",
                             [
-                              "?.",
-                              "ticketRes",
-                              "ticket"
+                              "block",
+                              [
+                                "define",
+                                "ctrlRes",
+                                [
+                                  "ts/await",
+                                  [
+                                    ".call",
+                                    "controlManager",
+                                    "issueDataTicket",
+                                    [
+                                      ".",
+                                      "target",
+                                      "rawSessionId"
+                                    ],
+                                    [
+                                      ".",
+                                      "target",
+                                      "rawBlockId"
+                                    ],
+                                    [
+                                      "quote",
+                                      "terminal"
+                                    ],
+                                    "REX_DATA_SUBPROTOCOL"
+                                  ]
+                                ]
+                              ],
+                              [
+                                "set!",
+                                "ticketIssued",
+                                [
+                                  "and",
+                                  [
+                                    "=",
+                                    [
+                                      "typeof",
+                                      [
+                                        "?.",
+                                        "ctrlRes",
+                                        "ticket"
+                                      ]
+                                    ],
+                                    [
+                                      "quote",
+                                      "string"
+                                    ]
+                                  ],
+                                  [
+                                    "number/greaterThan",
+                                    [
+                                      ".",
+                                      [
+                                        "as",
+                                        [
+                                          ".",
+                                          "ctrlRes",
+                                          "ticket"
+                                        ],
+                                        "string"
+                                      ],
+                                      "length"
+                                    ],
+                                    0
+                                  ]
+                                ]
+                              ]
+                            ],
+                            "_ctrlErr",
+                            [
+                              "block"
+                            ]
+                          ]
+                        ]
+                      ],
+                      [
+                        "if",
+                        [
+                          "not",
+                          "ticketIssued"
+                        ],
+                        [
+                          "block",
+                          [
+                            "define",
+                            "ticketRes",
+                            [
+                              "as",
+                              [
+                                "ts/await",
+                                [
+                                  ".call",
+                                  [
+                                    ".",
+                                    "target",
+                                    "client"
+                                  ],
+                                  "callApi",
+                                  [
+                                    "quote",
+                                    "data.connect"
+                                  ],
+                                  {
+                                    "block_id": [
+                                      ".",
+                                      "target",
+                                      "rawBlockId"
+                                    ],
+                                    "data_ref_id": [
+                                      "quote",
+                                      "terminal"
+                                    ],
+                                    "session_id": [
+                                      ".",
+                                      "target",
+                                      "rawSessionId"
+                                    ],
+                                    "subprotocol": [
+                                      "quote",
+                                      "rex.data.terminal.v1"
+                                    ]
+                                  }
+                                ]
+                              ],
+                              "{ readonly ticket?: string }"
                             ]
                           ],
                           [
-                            "quote",
-                            "string"
+                            "set!",
+                            "ticketIssued",
+                            [
+                              "=",
+                              [
+                                "typeof",
+                                [
+                                  "?.",
+                                  "ticketRes",
+                                  "ticket"
+                                ]
+                              ],
+                              [
+                                "quote",
+                                "string"
+                              ]
+                            ]
                           ]
                         ]
                       ]
@@ -6019,6 +6327,41 @@
                     ".",
                     "options",
                     "dataEndpoint"
+                  ],
+                  "controlManager",
+                  [
+                    "or",
+                    [
+                      "=",
+                      [
+                        ".",
+                        "target",
+                        "hostId"
+                      ],
+                      "REX_LOCAL_HOST_ID"
+                    ],
+                    [
+                      "!=",
+                      [
+                        ".",
+                        "options",
+                        "controlEndpoint"
+                      ],
+                      [
+                        "undefined"
+                      ]
+                    ],
+                    [
+                      "!=",
+                      [
+                        ".",
+                        "options",
+                        "dataEndpoint"
+                      ],
+                      [
+                        "undefined"
+                      ]
+                    ]
                   ]
                 ],
                 "catch",
@@ -6079,6 +6422,11 @@
                   ".call",
                   "federation",
                   "dispose"
+                ],
+                [
+                  ".call",
+                  "controlManager",
+                  "close"
                 ],
                 [
                   "for-of",
@@ -7852,18 +8200,21 @@
         "encodeBridgePtyFrame",
         "encodeWsFrame",
         "openRexDataStream",
-        "sanitizePtyDeltaChunk"
+        "sanitizePtyDeltaChunk",
+        "createRexControlSessionManager"
       ],
       "typeNames": [
         "RexDataEndpoint",
-        "RexDataStreamHandle"
+        "RexDataStreamHandle",
+        "RexControlSessionManager"
       ]
     },
     {
       "from": "./federation-kernel.ts",
       "names": [
         "parseServerFlagList",
-        "splitFederatedId"
+        "splitFederatedId",
+        "REX_LOCAL_HOST_ID"
       ],
       "typeNames": [
         "RexFederatedHostView"
@@ -7890,7 +8241,7 @@
     }
   ],
   "interfaces": {
-    "RexBridgeOptions": "{\n  readonly activeServer?: string;\n  readonly authToken?: string;\n  readonly client?: RexClient;\n  readonly clientFactory?: (server?: string) => RexClient;\n  readonly conductor?: RexWorkspaceConductor;\n  readonly corsOrigins?: readonly string[];\n  readonly dataEndpoint?: RexDataEndpoint;\n  readonly host?: string;\n  readonly port?: number;\n  readonly seedDemoIfNoServer?: boolean;\n  readonly servers?: readonly string[];\n  readonly streamEvents?: boolean;\n}",
+    "RexBridgeOptions": "{\n  readonly activeServer?: string;\n  readonly authToken?: string;\n  readonly client?: RexClient;\n  readonly clientFactory?: (server?: string) => RexClient;\n  readonly conductor?: RexWorkspaceConductor;\n  readonly controlEndpoint?: RexDataEndpoint;\n  readonly corsOrigins?: readonly string[];\n  readonly dataEndpoint?: RexDataEndpoint;\n  readonly host?: string;\n  readonly port?: number;\n  readonly seedDemoIfNoServer?: boolean;\n  readonly servers?: readonly string[];\n  readonly streamEvents?: boolean;\n}",
     "RexBridgeHandle": "{\n  readonly activeHostId: () => string;\n  readonly authToken: string;\n  readonly close: () => Promise<void>;\n  readonly conductor: RexWorkspaceConductor;\n  readonly host: string;\n  readonly port: number;\n  readonly removeHost: (hostId: string) => Promise<RexHostSwitchResult>;\n  readonly switchHost: (serverArg: string, label?: string) => Promise<RexHostSwitchResult>;\n  readonly syncFromRex: () => Promise<{\n    readonly activeHostId: string;\n    readonly apiRevision: number | null;\n    readonly connected: boolean;\n    readonly hosts: readonly RexFederatedHostView[];\n    readonly tier: \"tier1-documented\" | \"tier2-live\";\n  }>;\n  readonly url: string;\n}",
     "RexCliActionOptions": "{\n  readonly action: string;\n  readonly bridgeUrl: string;\n  readonly configPath?: string;\n  readonly host: string;\n  readonly port: number;\n  readonly server?: string;\n  readonly skipReload: boolean;\n}"
   },

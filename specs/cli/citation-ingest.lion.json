@@ -119,7 +119,17 @@
             "required": ["sinceRevision"],
             "type": "object"
           },
-          "name": "lion_facts_since_written"
+          "name": "lion_facts_since_written",
+          "outputSchema": {
+            "properties": {
+              "addedFacts": { "type": "array" },
+              "invalidatedFactIds": { "type": "array" },
+              "needsRefresh": { "type": "boolean" },
+              "sinceRevision": { "type": "integer" }
+            },
+            "required": ["needsRefresh", "sinceRevision"],
+            "type": "object"
+          }
         }
       ]
     }

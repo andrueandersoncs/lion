@@ -1459,6 +1459,33 @@
                       "ghost"
                     ]
                   }
+                ],
+                [
+                  "ui/button",
+                  {
+                    "action": {
+                      "preset": [
+                        "quote",
+                        "workflow-optics-smt"
+                      ],
+                      "type": [
+                        "quote",
+                        "board-eval-preset"
+                      ]
+                    },
+                    "id": [
+                      "quote",
+                      "ops-bp-optics-smt"
+                    ],
+                    "label": [
+                      "quote",
+                      "Optics SMT"
+                    ],
+                    "variant": [
+                      "quote",
+                      "ghost"
+                    ]
+                  }
                 ]
               ],
               [

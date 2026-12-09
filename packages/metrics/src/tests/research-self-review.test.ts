@@ -26,8 +26,8 @@ import {
 import { openSharedQueueSession } from "../queue-cli.ts";
 import { updateInboxLeadStatus } from "../research-execute-helpers.ts";
 import {
-  loadResearchRoadmap,
   promoteRoadmapCandidatesToQueue,
+  type ResearchRoadmapReport,
 } from "../research-promote.ts";
 import {
   computeJaccardPermille,
@@ -342,10 +342,66 @@ describe("Autonomous Research Fail-Closed Self-Review, Semantic Dedup & Auto-Lan
             )
           ).toBe(true);
 
-          // Dynamically pick an examined open Stage-1 candidate from the live research model
-          const roadmap = loadResearchRoadmap(REPOSITORY, "alexnot");
-          const targetCand = roadmap.items.find((it) => !it.isUnexamined);
-          expect(targetCand).toBeDefined();
+          // Build a deterministic preloaded roadmap fixture so this test exercises
+          // promoteRoadmapCandidatesToQueue semantic dedup, runId filtering, and live
+          // enqueue without replaying the 212-step live research model.
+          const runId = `run-${slug}`;
+          const dupCandidateId = `bayesian-posterior-abstain-${slug}`;
+          const dupTitle =
+            "Bayesian posterior calibration gate for autonomous tool abstention";
+          const distinctCandidateId = `incremental-prolly-diff-${slug}`;
+          const distinctTitle =
+            "Incremental prolly tree structural diff index for journal snapshots";
+          const otherRunCandidateId = `other-run-candidate-${slug}`;
+          const roadmap: ResearchRoadmapReport = {
+            items: [
+              {
+                blockedByCandidates: [],
+                candidateId: dupCandidateId,
+                caveats: ["calibration-drift"],
+                isUnexamined: false,
+                liveProbeIds: ["probe-calibration-1"],
+                magnitude: "M",
+                mitigations: ["Recalibrate thresholds on holdout slices"],
+                runId,
+                stage: 1,
+                taskId: `res-${dupCandidateId}`,
+                title: dupTitle,
+                verdict: "worth adopting",
+              },
+              {
+                blockedByCandidates: [],
+                candidateId: distinctCandidateId,
+                caveats: [],
+                isUnexamined: false,
+                liveProbeIds: ["probe-prolly-1"],
+                magnitude: "S",
+                mitigations: [],
+                runId,
+                stage: 1,
+                taskId: `res-${distinctCandidateId}`,
+                title: distinctTitle,
+                verdict: "worth adopting",
+              },
+              {
+                blockedByCandidates: [],
+                candidateId: otherRunCandidateId,
+                caveats: [],
+                isUnexamined: false,
+                liveProbeIds: ["probe-other-1"],
+                magnitude: "S",
+                mitigations: [],
+                runId: "unrelated-run",
+                stage: 1,
+                taskId: `res-${otherRunCandidateId}`,
+                title: "Unrelated run candidate excluded by runId filter",
+                verdict: "worth adopting",
+              },
+            ],
+            modelPath: join(tmp, "fixture-model.json"),
+            runFilter: undefined,
+            totalOpen: 3,
+          };
 
           // Pre-seed an open task with a different task ID but near-identical domain title
           const handle = await openSharedQueueSession(REPOSITORY, storePath, {
@@ -357,7 +413,7 @@ describe("Autonomous Research Fail-Closed Self-Review, Semantic Dedup & Auto-Lan
               createdAtMs: Date.now(),
               id: `custom-existing-${slug}`,
               magnitude: "M",
-              title: `Implement [alexnot] custom-dup: ${targetCand?.title ?? ""} (see research/runs/alexnot/report.md; 2 caveats, 3 live probes)`,
+              title: `Implement [${runId}] custom-dup: ${dupTitle} (see research/runs/${runId}/report.md; 2 caveats, 3 live probes)`,
             });
           } finally {
             handle.close();
@@ -369,19 +425,60 @@ describe("Autonomous Research Fail-Closed Self-Review, Semantic Dedup & Auto-Lan
           );
           expect(queueSummary).toContain(`custom-existing-${slug}`);
 
-          // Dry-run promotion on alexnot MUST classify the near-duplicate candidate as skipped_duplicate
-          const promo = await promoteRoadmapCandidatesToQueue({
+          // Dry-run promotion MUST filter by runId, skip the near-duplicate, and plan the distinct candidate
+          const promoDry = await promoteRoadmapCandidatesToQueue({
             dryRun: true,
             repoRoot: REPOSITORY,
-            runId: "alexnot",
+            roadmap,
+            runId,
             storePath,
           });
-          const dupRow = promo.results.find(
-            (r) =>
-              r.candidateId === targetCand?.candidateId &&
-              r.status === "skipped_duplicate"
-          );
-          expect(dupRow).toBeDefined();
+          expect(promoDry.enqueuedCount).toBe(0);
+          expect(promoDry.skippedCount).toBe(1);
+          expect(
+            promoDry.results.find(
+              (r) =>
+                r.candidateId === dupCandidateId &&
+                r.status === "skipped_duplicate"
+            )
+          ).toBeDefined();
+          expect(
+            promoDry.results.find(
+              (r) =>
+                r.candidateId === distinctCandidateId &&
+                r.status === "planned_dry_run"
+            )
+          ).toBeDefined();
+          expect(
+            promoDry.results.some((r) => r.candidateId === otherRunCandidateId)
+          ).toBe(false);
+
+          // Live promotion MUST still skip the near-duplicate while enqueuing the distinct candidate
+          const promoLive = await promoteRoadmapCandidatesToQueue({
+            dryRun: false,
+            repoRoot: REPOSITORY,
+            roadmap,
+            runId,
+            storePath,
+          });
+          expect(promoLive.enqueuedCount).toBe(1);
+          expect(promoLive.skippedCount).toBe(1);
+          expect(
+            promoLive.results.find(
+              (r) =>
+                r.candidateId === dupCandidateId &&
+                r.status === "skipped_duplicate"
+            )
+          ).toBeDefined();
+          expect(
+            promoLive.results.find(
+              (r) =>
+                r.candidateId === distinctCandidateId && r.status === "enqueued"
+            )
+          ).toBeDefined();
+          expect(
+            promoLive.results.some((r) => r.candidateId === otherRunCandidateId)
+          ).toBe(false);
         } finally {
           rmSync(tmp, { force: true, recursive: true });
         }
