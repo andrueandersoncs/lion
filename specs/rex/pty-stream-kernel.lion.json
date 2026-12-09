@@ -118,161 +118,398 @@
       "export": true,
       "type": "string",
       "value": "lion.auth."
+    },
+    {
+      "doc": "Canonical WebSocket subprotocol for Rex /api/control JSON RPC and event sessions.",
+      "export": true,
+      "name": "REX_CONTROL_SUBPROTOCOL",
+      "type": "string",
+      "value": "rex.control.v1"
+    },
+    {
+      "doc": "Maximum byte length for a Rex /api/control client hello frame (must stay under 512 bytes, uncompressed).",
+      "export": true,
+      "name": "REX_CONTROL_HELLO_MAX_BYTES",
+      "type": "number",
+      "value": 512
+    },
+    {
+      "doc": "Minimum max_message_bytes limit guaranteed by Rex /api/control welcome frames (64 KiB).",
+      "export": true,
+      "name": "REX_CONTROL_MIN_MAX_MESSAGE_BYTES",
+      "type": "number",
+      "value": 65536
     }
   ],
   "functions": [
     {
       "name": "isPtyChunkWithin64KiB",
       "doc": "Returns true iff a live PTY chunk byte length is within [0, 65536] (64 KiB cap).",
-      "params": [["byteLen", "number"]],
+      "params": [
+        [
+          "byteLen",
+          "number"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "and",
-        ["number/greaterThanOrEqualTo", "byteLen", 0],
-        ["number/lessThanOrEqualTo", "byteLen", 65536]
+        [
+          "number/greaterThanOrEqualTo",
+          "byteLen",
+          0
+        ],
+        [
+          "number/lessThanOrEqualTo",
+          "byteLen",
+          65536
+        ]
       ]
     },
     {
       "name": "isSub50MsFlushWindow",
       "doc": "Returns true iff a coalescing flush interval in milliseconds is strictly positive and strictly under 50 ms.",
-      "params": [["flushMs", "number"]],
+      "params": [
+        [
+          "flushMs",
+          "number"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "and",
-        ["number/greaterThan", "flushMs", 0],
-        ["number/lessThan", "flushMs", 50]
+        [
+          "number/greaterThan",
+          "flushMs",
+          0
+        ],
+        [
+          "number/lessThan",
+          "flushMs",
+          50
+        ]
       ]
     },
     {
       "name": "isValidDataTicketByteLen",
       "doc": "Returns true iff decoded data.connect ticket bytes equal exactly 16 bytes.",
-      "params": [["byteLen", "number"]],
+      "params": [
+        [
+          "byteLen",
+          "number"
+        ]
+      ],
       "returns": "boolean",
-      "body": ["=", "byteLen", 16]
+      "body": [
+        "=",
+        "byteLen",
+        16
+      ]
     },
     {
       "name": "isValidWelcomeFrameLen",
       "doc": "Returns true iff a Rex /api/data WELCOME frame has at least 32 bytes.",
-      "params": [["byteLen", "number"]],
+      "params": [
+        [
+          "byteLen",
+          "number"
+        ]
+      ],
       "returns": "boolean",
-      "body": ["number/greaterThanOrEqualTo", "byteLen", 32]
+      "body": [
+        "number/greaterThanOrEqualTo",
+        "byteLen",
+        32
+      ]
     },
     {
       "name": "isValidRejectFrame",
       "doc": "Returns true iff a Rex /api/data frame is a canonical 2-byte REJECT [0x00, 0x01..=0x07].",
       "params": [
-        ["byteLen", "number"],
-        ["firstByte", "number"],
-        ["reasonByte", "number"]
+        [
+          "byteLen",
+          "number"
+        ],
+        [
+          "firstByte",
+          "number"
+        ],
+        [
+          "reasonByte",
+          "number"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "and",
-        ["=", "byteLen", 2],
-        ["=", "firstByte", 0],
-        ["number/greaterThanOrEqualTo", "reasonByte", 1],
-        ["number/lessThanOrEqualTo", "reasonByte", 7]
+        [
+          "=",
+          "byteLen",
+          2
+        ],
+        [
+          "=",
+          "firstByte",
+          0
+        ],
+        [
+          "number/greaterThanOrEqualTo",
+          "reasonByte",
+          1
+        ],
+        [
+          "number/lessThanOrEqualTo",
+          "reasonByte",
+          7
+        ]
       ]
     },
     {
       "name": "classifyDataRejectReason",
       "doc": "Maps a Rex /api/data REJECT reason byte (0x01..=0x07) to a deterministic diagnostic string.",
-      "params": [["code", "number"]],
+      "params": [
+        [
+          "code",
+          "number"
+        ]
+      ],
       "returns": "string",
       "body": [
         "cond",
-        [["=", "code", 1], ["quote", "unknown_or_consumed_ticket"]],
-        [["=", "code", 2], ["quote", "expired_ticket"]],
-        [["=", "code", 3], ["quote", "unauthorized"]],
-        [["=", "code", 4], ["quote", "block_unavailable"]],
-        [["=", "code", 5], ["quote", "stream_limit_exceeded"]],
-        [["=", "code", 6], ["quote", "resume_unavailable"]],
-        [["=", "code", 7], ["quote", "subprotocol_mismatch"]],
-        ["else", ["quote", "unknown_reject"]]
+        [
+          [
+            "=",
+            "code",
+            1
+          ],
+          [
+            "quote",
+            "unknown_or_consumed_ticket"
+          ]
+        ],
+        [
+          [
+            "=",
+            "code",
+            2
+          ],
+          [
+            "quote",
+            "expired_ticket"
+          ]
+        ],
+        [
+          [
+            "=",
+            "code",
+            3
+          ],
+          [
+            "quote",
+            "unauthorized"
+          ]
+        ],
+        [
+          [
+            "=",
+            "code",
+            4
+          ],
+          [
+            "quote",
+            "block_unavailable"
+          ]
+        ],
+        [
+          [
+            "=",
+            "code",
+            5
+          ],
+          [
+            "quote",
+            "stream_limit_exceeded"
+          ]
+        ],
+        [
+          [
+            "=",
+            "code",
+            6
+          ],
+          [
+            "quote",
+            "resume_unavailable"
+          ]
+        ],
+        [
+          [
+            "=",
+            "code",
+            7
+          ],
+          [
+            "quote",
+            "subprotocol_mismatch"
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            "unknown_reject"
+          ]
+        ]
       ]
     },
     {
       "name": "isGhosttySnapshotPrefix",
       "doc": "Returns true iff an initial /api/data payload starts with the 8-byte GHOSTSNP snapshot magic.",
-      "params": [["headAscii", "string"]],
+      "params": [
+        [
+          "headAscii",
+          "string"
+        ]
+      ],
       "returns": "boolean",
-      "body": ["string/startsWith", "headAscii", "GHOSTSNP"]
+      "body": [
+        "string/startsWith",
+        "headAscii",
+        "GHOSTSNP"
+      ]
     },
     {
       "name": "classifyPtyTransportState",
       "doc": "Selects binary-pty-live iff connected on tier2-live with an issued data.connect ticket, successful WELCOME handshake, and active stream; falls back cleanly to sse-vt-snapshot when connected otherwise, or demo-vt offline.",
       "params": [
-        ["connected", "boolean"],
-        ["tier", "string"],
-        ["ticketIssued", "boolean"],
-        ["wsHandshakeOk", "boolean"],
-        ["streamActive", "boolean"]
+        [
+          "connected",
+          "boolean"
+        ],
+        [
+          "tier",
+          "string"
+        ],
+        [
+          "ticketIssued",
+          "boolean"
+        ],
+        [
+          "wsHandshakeOk",
+          "boolean"
+        ],
+        [
+          "streamActive",
+          "boolean"
+        ]
       ],
       "returns": "RexPtyTransportState",
       "body": [
         "cond",
-        [["not", "connected"], ["quote", "demo-vt"]],
+        [
+          [
+            "not",
+            "connected"
+          ],
+          [
+            "quote",
+            "demo-vt"
+          ]
+        ],
         [
           [
             "and",
-            ["value/equals?", "tier", ["quote", "tier2-live"]],
+            [
+              "value/equals?",
+              "tier",
+              [
+                "quote",
+                "tier2-live"
+              ]
+            ],
             "ticketIssued",
             "wsHandshakeOk",
             "streamActive"
           ],
-          ["quote", "binary-pty-live"]
+          [
+            "quote",
+            "binary-pty-live"
+          ]
         ],
-        ["else", ["quote", "sse-vt-snapshot"]]
+        [
+          "else",
+          [
+            "quote",
+            "sse-vt-snapshot"
+          ]
+        ]
       ]
     },
     {
       "name": "shouldCoalescePtyFlush",
       "doc": "Returns true iff buffered PTY bytes should flush immediately (hit maxChunkBytes ceiling or elapsedMs >= flushWindowMs).",
       "params": [
-        ["bufferedBytes", "number"],
-        ["elapsedMs", "number"],
-        ["maxChunkBytes", "number"],
-        ["flushWindowMs", "number"]
+        [
+          "bufferedBytes",
+          "number"
+        ],
+        [
+          "elapsedMs",
+          "number"
+        ],
+        [
+          "maxChunkBytes",
+          "number"
+        ],
+        [
+          "flushWindowMs",
+          "number"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "and",
-        ["number/greaterThan", "bufferedBytes", 0],
+        [
+          "number/greaterThan",
+          "bufferedBytes",
+          0
+        ],
         [
           "or",
-          ["number/greaterThanOrEqualTo", "bufferedBytes", "maxChunkBytes"],
-          ["number/greaterThanOrEqualTo", "elapsedMs", "flushWindowMs"]
+          [
+            "number/greaterThanOrEqualTo",
+            "bufferedBytes",
+            "maxChunkBytes"
+          ],
+          [
+            "number/greaterThanOrEqualTo",
+            "elapsedMs",
+            "flushWindowMs"
+          ]
         ]
       ]
     },
     {
       "name": "hasTerminalV1Subprotocol",
       "doc": "Returns true iff a comma-separated Sec-WebSocket-Protocol header includes rex.data.terminal.v1.",
-      "params": [["headerValue", "string"]],
+      "params": [
+        [
+          "headerValue",
+          "string"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "begin",
-        ["define", "parts", ["string/split", "headerValue", ","]],
         [
           "define",
-          "matches",
+          "parts",
           [
-            "array/filter",
-            "parts",
-            ["lambda", ["p"], ["value/equals?", ["string/trim", "p"], "rex.data.terminal.v1"]]
+            "string/split",
+            "headerValue",
+            ","
           ]
         ],
-        ["number/greaterThan", ["array/length", "matches"], 0]
-      ]
-    },
-    {
-      "name": "extractWsAuthTokenFromSubprotocol",
-      "doc": "Extracts the bearer token from a Sec-WebSocket-Protocol entry prefixed with lion.auth., or empty string if absent.",
-      "params": [["headerValue", "string"]],
-      "returns": "string",
-      "body": [
-        "begin",
-        ["define", "parts", ["string/split", "headerValue", ","]],
         [
           "define",
           "matches",
@@ -281,36 +518,263 @@
             "parts",
             [
               "lambda",
-              ["p"],
-              ["string/startsWith", ["string/trim", "p"], "lion.auth."]
+              [
+                "p"
+              ],
+              [
+                "value/equals?",
+                [
+                  "string/trim",
+                  "p"
+                ],
+                "rex.data.terminal.v1"
+              ]
+            ]
+          ]
+        ],
+        [
+          "number/greaterThan",
+          [
+            "array/length",
+            "matches"
+          ],
+          0
+        ]
+      ]
+    },
+    {
+      "name": "extractWsAuthTokenFromSubprotocol",
+      "doc": "Extracts the bearer token from a Sec-WebSocket-Protocol entry prefixed with lion.auth., or empty string if absent.",
+      "params": [
+        [
+          "headerValue",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "begin",
+        [
+          "define",
+          "parts",
+          [
+            "string/split",
+            "headerValue",
+            ","
+          ]
+        ],
+        [
+          "define",
+          "matches",
+          [
+            "array/filter",
+            "parts",
+            [
+              "lambda",
+              [
+                "p"
+              ],
+              [
+                "string/startsWith",
+                [
+                  "string/trim",
+                  "p"
+                ],
+                "lion.auth."
+              ]
             ]
           ]
         ],
         [
           "cond",
           [
-            ["number/greaterThan", ["array/length", "matches"], 0],
+            [
+              "number/greaterThan",
+              [
+                "array/length",
+                "matches"
+              ],
+              0
+            ],
             [
               "string/join",
               [
                 "array/map",
-                ["array/slice", "matches", 0, 1],
+                [
+                  "array/slice",
+                  "matches",
+                  0,
+                  1
+                ],
                 [
                   "lambda",
-                  ["hit"],
+                  [
+                    "hit"
+                  ],
                   [
                     "begin",
-                    ["define", "trimmed", ["string/trim", "hit"]],
-                    ["string/slice", "trimmed", 10, ["string/length", "trimmed"]]
+                    [
+                      "define",
+                      "trimmed",
+                      [
+                        "string/trim",
+                        "hit"
+                      ]
+                    ],
+                    [
+                      "string/slice",
+                      "trimmed",
+                      10,
+                      [
+                        "string/length",
+                        "trimmed"
+                      ]
+                    ]
                   ]
                 ]
               ],
               ""
             ]
           ],
-          ["else", ""]
+          [
+            "else",
+            ""
+          ]
         ]
       ]
+    },
+    {
+      "body": [
+        "begin",
+        [
+          "define",
+          "parts",
+          [
+            "string/split",
+            "headerValue",
+            ","
+          ]
+        ],
+        [
+          "define",
+          "matches",
+          [
+            "array/filter",
+            "parts",
+            [
+              "lambda",
+              [
+                "p"
+              ],
+              [
+                "value/equals?",
+                [
+                  "string/trim",
+                  "p"
+                ],
+                "rex.control.v1"
+              ]
+            ]
+          ]
+        ],
+        [
+          "number/greaterThan",
+          [
+            "array/length",
+            "matches"
+          ],
+          0
+        ]
+      ],
+      "doc": "Returns true iff a comma-separated Sec-WebSocket-Protocol header includes rex.control.v1.",
+      "name": "hasControlV1Subprotocol",
+      "params": [
+        [
+          "headerValue",
+          "string"
+        ]
+      ],
+      "returns": "boolean"
+    },
+    {
+      "body": [
+        "and",
+        [
+          "number/greaterThan",
+          "byteLen",
+          0
+        ],
+        [
+          "number/lessThanOrEqualTo",
+          "byteLen",
+          512
+        ]
+      ],
+      "doc": "Returns true iff a serialized Rex /api/control hello JSON frame is non-empty and within the 512-byte ceiling.",
+      "name": "isValidControlHelloBytes",
+      "params": [
+        [
+          "byteLen",
+          "number"
+        ]
+      ],
+      "returns": "boolean"
+    },
+    {
+      "body": [
+        "and",
+        [
+          "value/equals?",
+          "protocol",
+          [
+            "quote",
+            "rex.control.v1"
+          ]
+        ],
+        [
+          "number/greaterThanOrEqualTo",
+          "maxMessageBytes",
+          65536
+        ]
+      ],
+      "doc": "Returns true iff a Rex /api/control welcome message negotiates rex.control.v1 with max_message_bytes >= 65536.",
+      "name": "isValidControlWelcome",
+      "params": [
+        [
+          "protocol",
+          "string"
+        ],
+        [
+          "maxMessageBytes",
+          "number"
+        ]
+      ],
+      "returns": "boolean"
+    },
+    {
+      "body": [
+        "and",
+        "controlReady",
+        "bootstrapped",
+        "sessionAttached"
+      ],
+      "doc": "Returns true iff a persistent /api/control WebSocket is open, bootstrapped via session.bootstrap, and attached to the target session via session.attach so data.connect will not fail with conflict.",
+      "name": "canIssueControlDataConnect",
+      "params": [
+        [
+          "controlReady",
+          "boolean"
+        ],
+        [
+          "bootstrapped",
+          "boolean"
+        ],
+        [
+          "sessionAttached",
+          "boolean"
+        ]
+      ],
+      "returns": "boolean"
     }
   ],
   "theorems": [
@@ -318,68 +782,529 @@
       "name": "isPtyChunkWithin64KiB and isSub50MsFlushWindow enforce 64 KiB chunk ceiling and sub-50ms flush window",
       "goal": [
         "and",
-        ["=", ["isPtyChunkWithin64KiB", 0], true],
-        ["=", ["isPtyChunkWithin64KiB", 65536], true],
-        ["=", ["isPtyChunkWithin64KiB", 65537], false],
-        ["=", ["isPtyChunkWithin64KiB", -1], false],
-        ["=", ["isSub50MsFlushWindow", 16], true],
-        ["=", ["isSub50MsFlushWindow", 49], true],
-        ["=", ["isSub50MsFlushWindow", 50], false],
-        ["=", ["isSub50MsFlushWindow", 0], false]
+        [
+          "=",
+          [
+            "isPtyChunkWithin64KiB",
+            0
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isPtyChunkWithin64KiB",
+            65536
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isPtyChunkWithin64KiB",
+            65537
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "isPtyChunkWithin64KiB",
+            -1
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "isSub50MsFlushWindow",
+            16
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isSub50MsFlushWindow",
+            49
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isSub50MsFlushWindow",
+            50
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "isSub50MsFlushWindow",
+            0
+          ],
+          false
+        ]
       ]
     },
     {
       "name": "Rex /api/data HELLO ticket, WELCOME, REJECT, and GHOSTSNP frame validators match wire specification",
       "goal": [
         "and",
-        ["=", ["isValidDataTicketByteLen", 16], true],
-        ["=", ["isValidDataTicketByteLen", 15], false],
-        ["=", ["isValidDataTicketByteLen", 32], false],
-        ["=", ["isValidWelcomeFrameLen", 32], true],
-        ["=", ["isValidWelcomeFrameLen", 31], false],
-        ["=", ["isValidRejectFrame", 2, 0, 1], true],
-        ["=", ["isValidRejectFrame", 2, 0, 7], true],
-        ["=", ["isValidRejectFrame", 2, 0, 0], false],
-        ["=", ["isValidRejectFrame", 2, 0, 8], false],
-        ["=", ["isValidRejectFrame", 2, 1, 1], false],
-        ["=", ["classifyDataRejectReason", 1], "unknown_or_consumed_ticket"],
-        ["=", ["classifyDataRejectReason", 7], "subprotocol_mismatch"],
-        ["=", ["classifyDataRejectReason", 99], "unknown_reject"],
-        ["=", ["isGhosttySnapshotPrefix", "GHOSTSNP\u0000\u0001"], true],
-        ["=", ["isGhosttySnapshotPrefix", "\u001b[32mhi"], false]
+        [
+          "=",
+          [
+            "isValidDataTicketByteLen",
+            16
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isValidDataTicketByteLen",
+            15
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "isValidDataTicketByteLen",
+            32
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "isValidWelcomeFrameLen",
+            32
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isValidWelcomeFrameLen",
+            31
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "isValidRejectFrame",
+            2,
+            0,
+            1
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isValidRejectFrame",
+            2,
+            0,
+            7
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isValidRejectFrame",
+            2,
+            0,
+            0
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "isValidRejectFrame",
+            2,
+            0,
+            8
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "isValidRejectFrame",
+            2,
+            1,
+            1
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "classifyDataRejectReason",
+            1
+          ],
+          "unknown_or_consumed_ticket"
+        ],
+        [
+          "=",
+          [
+            "classifyDataRejectReason",
+            7
+          ],
+          "subprotocol_mismatch"
+        ],
+        [
+          "=",
+          [
+            "classifyDataRejectReason",
+            99
+          ],
+          "unknown_reject"
+        ],
+        [
+          "=",
+          [
+            "isGhosttySnapshotPrefix",
+            "GHOSTSNP\u0000\u0001"
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isGhosttySnapshotPrefix",
+            "\u001b[32mhi"
+          ],
+          false
+        ]
       ]
     },
     {
       "name": "classifyPtyTransportState upgrades to binary-pty-live only with Tier-2, ticket, WELCOME, and active stream",
       "goal": [
         "and",
-        ["=", ["classifyPtyTransportState", false, "tier2-live", true, true, true], ["quote", "demo-vt"]],
-        ["=", ["classifyPtyTransportState", true, "tier2-live", true, true, true], ["quote", "binary-pty-live"]],
-        ["=", ["classifyPtyTransportState", true, "tier2-live", false, true, true], ["quote", "sse-vt-snapshot"]],
-        ["=", ["classifyPtyTransportState", true, "tier2-live", true, false, true], ["quote", "sse-vt-snapshot"]],
-        ["=", ["classifyPtyTransportState", true, "tier2-live", true, true, false], ["quote", "sse-vt-snapshot"]],
-        ["=", ["classifyPtyTransportState", true, "tier1-documented", true, true, true], ["quote", "sse-vt-snapshot"]]
+        [
+          "=",
+          [
+            "classifyPtyTransportState",
+            false,
+            "tier2-live",
+            true,
+            true,
+            true
+          ],
+          [
+            "quote",
+            "demo-vt"
+          ]
+        ],
+        [
+          "=",
+          [
+            "classifyPtyTransportState",
+            true,
+            "tier2-live",
+            true,
+            true,
+            true
+          ],
+          [
+            "quote",
+            "binary-pty-live"
+          ]
+        ],
+        [
+          "=",
+          [
+            "classifyPtyTransportState",
+            true,
+            "tier2-live",
+            false,
+            true,
+            true
+          ],
+          [
+            "quote",
+            "sse-vt-snapshot"
+          ]
+        ],
+        [
+          "=",
+          [
+            "classifyPtyTransportState",
+            true,
+            "tier2-live",
+            true,
+            false,
+            true
+          ],
+          [
+            "quote",
+            "sse-vt-snapshot"
+          ]
+        ],
+        [
+          "=",
+          [
+            "classifyPtyTransportState",
+            true,
+            "tier2-live",
+            true,
+            true,
+            false
+          ],
+          [
+            "quote",
+            "sse-vt-snapshot"
+          ]
+        ],
+        [
+          "=",
+          [
+            "classifyPtyTransportState",
+            true,
+            "tier1-documented",
+            true,
+            true,
+            true
+          ],
+          [
+            "quote",
+            "sse-vt-snapshot"
+          ]
+        ]
       ]
     },
     {
       "name": "shouldCoalescePtyFlush flushes on 64 KiB fill or sub-50ms deadline and never on empty buffers",
       "goal": [
         "and",
-        ["=", ["shouldCoalescePtyFlush", 0, 100, 65536, 16], false],
-        ["=", ["shouldCoalescePtyFlush", 128, 10, 65536, 16], false],
-        ["=", ["shouldCoalescePtyFlush", 128, 16, 65536, 16], true],
-        ["=", ["shouldCoalescePtyFlush", 65536, 1, 65536, 16], true]
+        [
+          "=",
+          [
+            "shouldCoalescePtyFlush",
+            0,
+            100,
+            65536,
+            16
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "shouldCoalescePtyFlush",
+            128,
+            10,
+            65536,
+            16
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "shouldCoalescePtyFlush",
+            128,
+            16,
+            65536,
+            16
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "shouldCoalescePtyFlush",
+            65536,
+            1,
+            65536,
+            16
+          ],
+          true
+        ]
       ]
     },
     {
       "name": "Sec-WebSocket-Protocol parser validates rex.data.terminal.v1 and extracts lion.auth bearer tokens",
       "goal": [
         "and",
-        ["=", ["hasTerminalV1Subprotocol", "rex.data.terminal.v1, lion.auth.tok123"], true],
-        ["=", ["hasTerminalV1Subprotocol", "lion.auth.tok123"], false],
-        ["=", ["extractWsAuthTokenFromSubprotocol", "rex.data.terminal.v1, lion.auth.tok123"], "tok123"],
-        ["=", ["extractWsAuthTokenFromSubprotocol", "rex.data.terminal.v1"], ""]
+        [
+          "=",
+          [
+            "hasTerminalV1Subprotocol",
+            "rex.data.terminal.v1, lion.auth.tok123"
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "hasTerminalV1Subprotocol",
+            "lion.auth.tok123"
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "extractWsAuthTokenFromSubprotocol",
+            "rex.data.terminal.v1, lion.auth.tok123"
+          ],
+          "tok123"
+        ],
+        [
+          "=",
+          [
+            "extractWsAuthTokenFromSubprotocol",
+            "rex.data.terminal.v1"
+          ],
+          ""
+        ]
       ]
+    },
+    {
+      "goal": [
+        "and",
+        [
+          "=",
+          [
+            "hasControlV1Subprotocol",
+            "rex.control.v1"
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "hasControlV1Subprotocol",
+            "rex.data.terminal.v1, rex.control.v1"
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "hasControlV1Subprotocol",
+            "rex.data.terminal.v1"
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "isValidControlHelloBytes",
+            1
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isValidControlHelloBytes",
+            512
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isValidControlHelloBytes",
+            0
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "isValidControlHelloBytes",
+            513
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "isValidControlWelcome",
+            "rex.control.v1",
+            1048576
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isValidControlWelcome",
+            "rex.control.v1",
+            65536
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isValidControlWelcome",
+            "rex.control.v1",
+            65535
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "isValidControlWelcome",
+            "other.v1",
+            1048576
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "canIssueControlDataConnect",
+            true,
+            true,
+            true
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "canIssueControlDataConnect",
+            false,
+            true,
+            true
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "canIssueControlDataConnect",
+            true,
+            false,
+            true
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "canIssueControlDataConnect",
+            true,
+            true,
+            false
+          ],
+          false
+        ]
+      ],
+      "name": "Rex /api/control hello, welcome, subprotocol, and session.bootstrap + session.attach readiness predicates hold"
     }
   ]
 }

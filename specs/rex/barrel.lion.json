@@ -373,7 +373,14 @@
           "isValidDataTicketByteLen",
           "isValidRejectFrame",
           "isValidWelcomeFrameLen",
-          "shouldCoalescePtyFlush"
+          "shouldCoalescePtyFlush",
+          "REX_CONTROL_HELLO_MAX_BYTES",
+          "REX_CONTROL_MIN_MAX_MESSAGE_BYTES",
+          "REX_CONTROL_SUBPROTOCOL",
+          "canIssueControlDataConnect",
+          "hasControlV1Subprotocol",
+          "isValidControlHelloBytes",
+          "isValidControlWelcome"
         ],
         "reExportTypeNames": [
           "RexPtyTransportState"
@@ -392,7 +399,10 @@
           "encodeWsFrame",
           "openRexDataStream",
           "parseRexDataHandshakeReply",
-          "sanitizePtyDeltaChunk"
+          "sanitizePtyDeltaChunk",
+          "buildRexControlHelloPayload",
+          "createRexControlSessionManager",
+          "openRexControlConnection"
         ],
         "reExportTypeNames": [
           "RexDataEndpoint",
@@ -402,7 +412,12 @@
           "RexDataStreamOptions",
           "WsDecodeStep",
           "WsFrameDecoder",
-          "WsFrameHeader"
+          "WsFrameHeader",
+          "RexControlConnection",
+          "RexControlConnectionOptions",
+          "RexControlDataTicket",
+          "RexControlSessionManager",
+          "RexControlWelcome"
         ]
       },
       {
