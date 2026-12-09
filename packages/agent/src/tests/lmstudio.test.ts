@@ -3,9 +3,9 @@ import { Effect, Schema } from "effect";
 import { parseHeadlessAgentArgs } from "../headless.ts";
 import {
   computeLmStudioCompactThreshold,
+  computeLmStudioOutputBudget,
   createLmStudioModelAdapter,
   isLmStudioModelId,
-  LMSTUDIO_DEFAULT_COMPACT_THRESHOLD,
   LMSTUDIO_DEFAULT_CONTEXT_WINDOW,
   LMSTUDIO_DEFAULT_MODEL_ID,
   LMSTUDIO_PRICING_PER_MILLION,
@@ -79,7 +79,7 @@ describe("LM Studio local OpenAI-compatible provider (packages/agent/src/lmstudi
       expect(resolved.modelId).toBe(qwenId);
       expect(resolved.contextWindow).toBe(LMSTUDIO_DEFAULT_CONTEXT_WINDOW);
       expect(resolved.compactThreshold).toBe(
-        LMSTUDIO_DEFAULT_COMPACT_THRESHOLD
+        computeLmStudioCompactThreshold(LMSTUDIO_DEFAULT_CONTEXT_WINDOW)
       );
       expect(resolved.pricingPerMillionTokens).toEqual(
         LMSTUDIO_PRICING_PER_MILLION
@@ -150,5 +150,62 @@ describe("LM Studio local OpenAI-compatible provider (packages/agent/src/lmstudi
         expect(resp.usage?.reasoningTokens).toBe(10);
       }),
     { arbitrary: { runs: 10 } }
+  );
+
+  it.prop(
+    "the output budget plus the compaction threshold always fits the context window, and a 32K window gets 8192 output tokens for reasoning",
+    {
+      window: Schema.Int.check(
+        Schema.isBetween({ maximum: 1_048_576, minimum: 8192 })
+      ),
+    },
+    ({ window }) => {
+      const out = computeLmStudioOutputBudget(window);
+      expect(out).toBeGreaterThanOrEqual(2048);
+      expect(out).toBeLessThanOrEqual(16_384);
+      expect(computeLmStudioCompactThreshold(window) + out).toBeLessThanOrEqual(
+        window
+      );
+      expect(computeLmStudioOutputBudget(32_768)).toBe(8192);
+    }
+  );
+
+  it.effect.prop(
+    "summarize falls back to the transcript when the model spends its whole budget reasoning and returns empty content, and sends the derived output budget",
+    {
+      content: Schema.Literals(["", "   ", "\n"]),
+      note: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(40)),
+    },
+    ({ content, note }) =>
+      Effect.gen(function* () {
+        let sentMax = -1;
+        const fakeFetch = ((_url: string, init?: RequestInit) => {
+          sentMax = (JSON.parse(String(init?.body)) as { max_tokens: number })
+            .max_tokens;
+          return Promise.resolve(
+            new Response(
+              JSON.stringify({
+                choices: [
+                  {
+                    finish_reason: "length",
+                    message: { content, reasoning_content: "thinking" },
+                  },
+                ],
+              }),
+              { status: 200 }
+            )
+          );
+        }) as unknown as typeof fetch;
+        const adapter = createLmStudioModelAdapter({
+          contextWindow: 32_768,
+          fetch: fakeFetch,
+        });
+        const summary = yield* adapter.summarize([
+          { content: note, role: "user", seq: 1, tokens: 1 },
+        ]);
+        expect(summary.length).toBeGreaterThan(0);
+        expect(summary).toContain(note.slice(0, 20));
+        expect(sentMax).toBe(8192);
+      })
   );
 });

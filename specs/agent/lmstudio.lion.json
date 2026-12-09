@@ -28,7 +28,7 @@
     }
   ],
   "interfaces": {
-    "LmStudioModelAdapterOptions": "{\n  readonly baseURL?: string | undefined;\n  readonly enableShellExec?: boolean | undefined;\n  readonly fetch?: typeof fetch | undefined;\n  readonly maxOutputTokens?: number | undefined;\n  readonly modelId?: string | undefined;\n  readonly systemPrompt?: string | undefined;\n  readonly temperature?: number | undefined;\n}",
+    "LmStudioModelAdapterOptions": "{\n  readonly baseURL?: string | undefined;\n  readonly contextWindow?: number | undefined;\n  readonly enableShellExec?: boolean | undefined;\n  readonly fetch?: typeof fetch | undefined;\n  readonly maxOutputTokens?: number | undefined;\n  readonly modelId?: string | undefined;\n  readonly systemPrompt?: string | undefined;\n  readonly temperature?: number | undefined;\n}",
     "ParsedLmStudioToolTurn": "{\n  readonly cleanText: string;\n  readonly toolCalls: readonly AgentToolCall[];\n}"
   },
   "constants": [
@@ -55,12 +55,6 @@
       "export": true,
       "type": "number",
       "value": 32768
-    },
-    {
-      "name": "LMSTUDIO_DEFAULT_COMPACT_THRESHOLD",
-      "export": true,
-      "type": "number",
-      "value": 18000
     },
     {
       "name": "LMSTUDIO_DEFAULT_CONTEXT_LIMIT",
@@ -127,6 +121,34 @@
                 55
               ],
               100
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "computeLmStudioOutputBudget",
+      "export": true,
+      "doc": "Pure kernel computation of the per-turn output token budget for an LM Studio context window: a quarter of the window clamped to [2048, 16384]. Reasoning models spend completion tokens on reasoning before any answer or tool call, so a fixed 2048 budget truncated turns (finish_reason=length, empty content); with the 55% compaction threshold the input plus this budget still fits the window (80% of it at most).",
+      "params": [
+        [
+          "contextWindow",
+          "number"
+        ]
+      ],
+      "returns": "number",
+      "body": [
+        "number/max",
+        2048,
+        [
+          "number/min",
+          16384,
+          [
+            "number/floor",
+            [
+              "number/divide",
+              "contextWindow",
+              4
             ]
           ]
         ]
@@ -1676,7 +1698,18 @@
               "options",
               "maxOutputTokens"
             ],
-            2048
+            [
+              "computeLmStudioOutputBudget",
+              [
+                "??",
+                [
+                  ".",
+                  "options",
+                  "contextWindow"
+                ],
+                "LMSTUDIO_DEFAULT_CONTEXT_WINDOW"
+              ]
+            ]
           ]
         ],
         [
@@ -2871,7 +2904,7 @@
                                           [
                                             "kv",
                                             "max_tokens",
-                                            512
+                                            "maxOutputTokens"
                                           ],
                                           [
                                             "kv",
@@ -2983,7 +3016,8 @@
                             ]
                           ],
                           [
-                            "return",
+                            "define",
+                            "summaryText",
                             [
                               ".call",
                               [
@@ -3012,14 +3046,39 @@
                                   "content"
                                 ],
                                 [
+                                  "quote",
+                                  ""
+                                ]
+                              ],
+                              "trim"
+                            ]
+                          ],
+                          [
+                            "return",
+                            [
+                              "cond",
+                              [
+                                [
+                                  "number/greaterThan",
+                                  [
+                                    ".",
+                                    "summaryText",
+                                    "length"
+                                  ],
+                                  0
+                                ],
+                                "summaryText"
+                              ],
+                              [
+                                "else",
+                                [
                                   ".call",
                                   "transcript",
                                   "slice",
                                   0,
                                   2000
                                 ]
-                              ],
-                              "trim"
+                              ]
                             ]
                           ]
                         ]
@@ -3070,6 +3129,81 @@
             32768
           ],
           32768
+        ]
+      ]
+    },
+    {
+      "name": "computeLmStudioOutputBudget gives 8192 for 32K, stays within [2048, 16384], and the 55% compaction threshold plus the output budget fits inside the context window",
+      "goal": [
+        "and",
+        [
+          "=",
+          [
+            "computeLmStudioOutputBudget",
+            32768
+          ],
+          8192
+        ],
+        [
+          "=",
+          [
+            "computeLmStudioOutputBudget",
+            4096
+          ],
+          2048
+        ],
+        [
+          "=",
+          [
+            "computeLmStudioOutputBudget",
+            1000000
+          ],
+          16384
+        ],
+        [
+          "number/lessThanOrEqualTo",
+          [
+            "number/add",
+            [
+              "computeLmStudioCompactThreshold",
+              32768
+            ],
+            [
+              "computeLmStudioOutputBudget",
+              32768
+            ]
+          ],
+          32768
+        ],
+        [
+          "number/lessThanOrEqualTo",
+          [
+            "number/add",
+            [
+              "computeLmStudioCompactThreshold",
+              131072
+            ],
+            [
+              "computeLmStudioOutputBudget",
+              131072
+            ]
+          ],
+          131072
+        ],
+        [
+          "number/lessThanOrEqualTo",
+          [
+            "number/add",
+            [
+              "computeLmStudioCompactThreshold",
+              8192
+            ],
+            [
+              "computeLmStudioOutputBudget",
+              8192
+            ]
+          ],
+          8192
         ]
       ]
     }
