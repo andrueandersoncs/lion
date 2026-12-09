@@ -227,6 +227,12 @@
       ]
     },
     {
+      "from": "@/logic/bisim-kernel",
+      "names": [
+        "checkBisimulationCertificate"
+      ]
+    },
+    {
       "from": "@/logic/temporal",
       "names": [
         "checkLivenessCertificate",
@@ -330,6 +336,21 @@
         [
           "...",
           "THEORY_CERT_VERIFIERS"
+        ],
+        [
+          "kv",
+          "bisimulation",
+          [
+            "lambda",
+            [
+              "proof"
+            ],
+            [
+              "checkBisimulationCertificate",
+              "proof",
+              "verifyProofValue"
+            ]
+          ]
         ],
         [
           "kv",

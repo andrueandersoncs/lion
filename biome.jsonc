@@ -199,6 +199,8 @@
       "!packages/core/src/logic/aggregates.ts",
       "!packages/core/src/logic/algorithms.ts",
       "!packages/core/src/logic/asof-join.ts",
+      "!packages/core/src/logic/bisim-kernel.ts",
+      "!packages/core/src/logic/bisim.ts",
       "!packages/core/src/logic/bmc.ts",
       "!packages/core/src/logic/calc-kernel.ts",
       "!packages/core/src/logic/calc-ops.ts",
