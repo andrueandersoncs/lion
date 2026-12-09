@@ -59,6 +59,8 @@
       "!packages/agent/src/declarative-workflow.ts",
       "!packages/agent/src/diagnostics.ts",
       "!packages/agent/src/dogfood-runner.ts",
+      "!packages/agent/src/equilibrium-auditor-kernel.ts",
+      "!packages/agent/src/equilibrium-auditor.ts",
       "!packages/agent/src/governance-kernel.ts",
       "!packages/agent/src/governance.ts",
       "!packages/agent/src/grounding.ts",

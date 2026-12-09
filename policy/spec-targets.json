@@ -41,6 +41,14 @@
       "target": "packages/agent/src/dogfood-runner.ts"
     },
     {
+      "spec": "specs/agent/equilibrium-auditor-kernel.lion.json",
+      "target": "packages/agent/src/equilibrium-auditor-kernel.ts"
+    },
+    {
+      "spec": "specs/agent/equilibrium-auditor.lion.json",
+      "target": "packages/agent/src/equilibrium-auditor.ts"
+    },
+    {
       "spec": "specs/agent/governance-kernel.lion.json",
       "target": "packages/agent/src/governance-kernel.ts"
     },
@@ -3100,6 +3108,8 @@
     "packages/agent/src/declarative-workflow.ts",
     "packages/agent/src/diagnostics.ts",
     "packages/agent/src/dogfood-runner.ts",
+    "packages/agent/src/equilibrium-auditor-kernel.ts",
+    "packages/agent/src/equilibrium-auditor.ts",
     "packages/agent/src/governance-kernel.ts",
     "packages/agent/src/governance.ts",
     "packages/agent/src/grounding.ts",

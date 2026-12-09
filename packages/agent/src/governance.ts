@@ -12,6 +12,9 @@ import type { AgentModelPricing, AgentModelRequest, AgentModelResponse, AgentMod
 import { hookEffectPrecedenceRank, isBudgetPoolExceeded } from "./runtime-kernel.ts";
 import { dailyRemainingMicroUsd, proposalCanAutoApply, proposalCanRequeueAfterRejection, workloadWithinDailyCap } from "./governance-kernel.ts";
 
+export { clampAuditExecutionSteps, classifyEquilibriumAlignment, computeHicksWelfareGap, DEFAULT_EQUILIBRIUM_AUDIT_MAX_STEPS, type EquilibriumAlignmentStatus, HARD_EQUILIBRIUM_AUDIT_MAX_STEPS, isSelectionDomainWithinBound, isSelectionProfileCountWithinBound, MAX_SELECTION_ACTIONS_PER_AGENT, MAX_SELECTION_PROFILES, shouldBlockProtocolDeployment } from "./equilibrium-auditor-kernel.ts";
+export { auditBoardSelectionGame, auditEquilibriumWithReparametrization, auditSelectionEquilibrium, auditWorkflowOpticEquilibrium, buildBoardSelectionGameProgram, buildSelectionEquilibriumProgram, DEFAULT_EQUILIBRIUM_AUDIT_LIMITS, EQUILIBRIUM_AUDIT_SCOPE_LIMITATIONS, type EquilibriumProfile, type EquilibriumProofCertificate, type EquilibriumReparametrizationComparison, MATCHING_PENNIES_GAME, PRISONERS_DILEMMA_GAME, type SelectionEquilibriumAuditOptions, type SelectionEquilibriumAuditResult, type SelectionPayoffCell, type SelectionRelationGame, STAG_HUNT_GAME, type WorkflowOpticEquilibriumSpec } from "./equilibrium-auditor.ts";
+
 export interface BudgetPoolOptions {
   readonly maxCalls?: number;
   readonly maxCostUsd?: number;
