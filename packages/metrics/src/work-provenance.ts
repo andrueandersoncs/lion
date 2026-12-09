@@ -7,7 +7,7 @@
 
 import { Effect } from "effect";
 import type { LionRuntimeSession } from "@lionlang/cli/runtime";
-import { isCompleteTaskProvenance } from "./ops-autonomy-kernel.ts";
+import { isCompleteTaskProvenance, shouldBackfillTaskProvenance } from "./ops-autonomy-kernel.ts";
 import { qStr, queryRows } from "./work-queue-hitl.ts";
 
 export interface WorkTaskProvenanceInput {
@@ -177,28 +177,50 @@ export const normalizeTaskOriginKind = (raw: string | undefined, fallback: WorkT
 
 export const inferDefaultTaskProvenance = (taskId: string, title: string): WorkTaskProvenanceInput => {
   const lowId = taskId.toLowerCase();
+  const safeRat = ((title.trim() || taskId)).slice(0, 240);
   if (lowId.startsWith("qa-fix-")) {
-    return { "enqueuedBy": "qa-capture", "goalId": "first-pass-qa-100", "originKind": "qa_fix", "originRef": taskId, "rationale": title.slice(0, 240) };
+    return { "enqueuedBy": "qa-capture", "goalId": "first-pass-qa-100", "originKind": "qa_fix", "originRef": taskId, "rationale": safeRat };
   }
   if (lowId.startsWith("qa-capture-")) {
-    return { "enqueuedBy": "post-landing-conductor", "goalId": "zero-prompt-closure-100", "originKind": "qa_capture", "originRef": taskId, "rationale": title.slice(0, 240) };
+    return { "enqueuedBy": "post-landing-conductor", "goalId": "zero-prompt-closure-100", "originKind": "qa_capture", "originRef": taskId, "rationale": safeRat };
   }
   if (lowId.startsWith("cleanup-")) {
-    return { "enqueuedBy": "post-landing-conductor", "goalId": "zero-prompt-closure-100", "originKind": "cleanup", "originRef": taskId, "rationale": title.slice(0, 240) };
+    return { "enqueuedBy": "post-landing-conductor", "goalId": "zero-prompt-closure-100", "originKind": "cleanup", "originRef": taskId, "rationale": safeRat };
   }
   if (lowId.startsWith("wire-")) {
-    return { "enqueuedBy": "post-landing-conductor", "goalId": "zero-prompt-closure-100", "originKind": "wire_up", "originRef": taskId, "rationale": title.slice(0, 240) };
+    return { "enqueuedBy": "post-landing-conductor", "goalId": "zero-prompt-closure-100", "originKind": "wire_up", "originRef": taskId, "rationale": safeRat };
   }
   if (lowId.startsWith("reconcile-")) {
-    return { "enqueuedBy": "merge-queue", "goalId": DEFAULT_NORTH_STAR_GOAL_ID, "originKind": "reconcile", "originRef": taskId, "rationale": title.slice(0, 240) };
+    return { "enqueuedBy": "merge-queue", "goalId": DEFAULT_NORTH_STAR_GOAL_ID, "originKind": "reconcile", "originRef": taskId, "rationale": safeRat };
   }
   if (lowId.startsWith("followup-")) {
-    return { "enqueuedBy": "worker", "goalId": "zero-prompt-closure-100", "originKind": "followup", "originRef": taskId, "rationale": title.slice(0, 240) };
+    return { "enqueuedBy": "worker", "goalId": "zero-prompt-closure-100", "originKind": "followup", "originRef": taskId, "rationale": safeRat };
   }
   if (lowId.startsWith("res-")) {
-    return { "enqueuedBy": "research-promote", "goalId": DEFAULT_NORTH_STAR_GOAL_ID, "originKind": "research", "originRef": taskId, "rationale": title.slice(0, 240) };
+    return { "enqueuedBy": "research-promote", "goalId": DEFAULT_NORTH_STAR_GOAL_ID, "originKind": "research", "originRef": taskId, "rationale": safeRat };
   }
-  return { "enqueuedBy": "operator", "goalId": DEFAULT_NORTH_STAR_GOAL_ID, "originKind": "human", "originRef": taskId, "rationale": title.slice(0, 240) };
+  if (lowId.startsWith("speed-")) {
+    return { "enqueuedBy": "session-bottleneck-conductor", "goalId": "iteration-speed-fast", "originKind": "metric_hill_climb", "originRef": taskId, "rationale": safeRat };
+  }
+  if (lowId.startsWith("consolidate-")) {
+    return { "enqueuedBy": "ops-consolidator", "goalId": "power-density-100", "originKind": "metric_hill_climb", "originRef": taskId, "rationale": safeRat };
+  }
+  if (lowId.startsWith("hill-") || lowId.startsWith("goal-")) {
+    return { "enqueuedBy": "ops-zero-click-conductor", "goalId": DEFAULT_NORTH_STAR_GOAL_ID, "originKind": "goal_optimization", "originRef": taskId, "rationale": safeRat };
+  }
+  if (lowId.startsWith("fix-main-")) {
+    return { "enqueuedBy": "ops-async-verify-conductor", "goalId": "main-async-verify-100", "originKind": "async_verify", "originRef": taskId, "rationale": safeRat };
+  }
+  if (lowId.startsWith("fix-alignment-")) {
+    return { "enqueuedBy": "ops-alignment-conductor", "goalId": "intent-alignment-100", "originKind": "alignment_eval", "originRef": taskId, "rationale": safeRat };
+  }
+  if (lowId.startsWith("fix-eval-")) {
+    return { "enqueuedBy": "ops-self-eval-conductor", "goalId": DEFAULT_NORTH_STAR_GOAL_ID, "originKind": "self_eval", "originRef": taskId, "rationale": safeRat };
+  }
+  if (lowId.startsWith("fix-ceiling-")) {
+    return { "enqueuedBy": "ops-ceiling-conductor", "goalId": "zero-agent-friction", "originKind": "policy_ceiling", "originRef": taskId, "rationale": safeRat };
+  }
+  return { "enqueuedBy": "operator", "goalId": DEFAULT_NORTH_STAR_GOAL_ID, "originKind": "human", "originRef": taskId, "rationale": safeRat };
 };
 
 export const validateTaskProvenance = (taskId: string, title: string, input?: WorkTaskProvenanceInput | undefined): WorkTaskProvenanceRow => {
@@ -369,4 +391,44 @@ export const queryWorkFeatureWiring = async (session: LionRuntimeSession): Promi
   }
   out.sort(((a, b) => b.updatedMs - a.updatedMs));
   return out;
+};
+
+/** Idempotently backfills missing work/task_provenance facts in native Lion Datalog for any legacy unattributed tasks using deterministic prefix-based inferDefaultTaskProvenance. */
+export const backfillMissingTaskProvenanceOnSession = async (session: LionRuntimeSession, tasks: readonly { readonly createdAt?: number | undefined; readonly id: string; readonly title: string }[] | undefined = undefined, _storePath: string | undefined = undefined): Promise<readonly string[]> => {
+  const existingProvs = await queryTaskProvenance(session);
+  const existingIds = new Set<string>();
+  for (const p of existingProvs) {
+    existingIds.add(p.taskId);
+  }
+  let sourceTasks = [] as { readonly createdAt?: number | undefined; readonly id: string; readonly title: string }[];
+  if (tasks !== undefined) {
+    for (const t of tasks) {
+      sourceTasks.push(t);
+    }
+  } else if (session.database.relations.has("work/task")) {
+    const rawRows = await queryRows(session, ["query", ["work/task", "?id", "?title", "?_m", "?_s", "?at"]]);
+    for (const r of rawRows) {
+      sourceTasks.push({ "createdAt": Number((r["at"] ?? 0)), "id": String((r["id"] ?? "")), "title": String((r["title"] ?? "")) });
+    }
+  }
+  const missingAtoms = [] as unknown[];
+  const backfilledIds = [] as string[];
+  const seenIds = new Set<string>();
+  const nowMs = Date.now();
+  for (const t of sourceTasks) {
+    const tid = t.id.trim();
+    if (seenIds.has(tid) || !(shouldBackfillTaskProvenance(existingIds.has(tid), (tid.length > 0)))) {
+      continue;
+    }
+    seenIds.add(tid);
+    const prov = validateTaskProvenance(tid, t.title);
+    const recMs = (t.createdAt !== undefined) && (t.createdAt > 0) ? t.createdAt : nowMs;
+    const row = { "enqueuedBy": prov.enqueuedBy, "goalId": prov.goalId, "originKind": prov.originKind, "originRef": prov.originRef, "rationale": prov.rationale, "recordedMs": recMs, "taskId": tid };
+    missingAtoms.push(["work/task_provenance", qStr(tid), qStr(row.originKind), qStr(row.originRef), qStr(row.enqueuedBy), qStr(row.rationale), qStr(row.goalId), recMs]);
+    backfilledIds.push(tid);
+  }
+  if (missingAtoms.length > 0) {
+    await commitWithRelationDecl(session, "work/task_provenance", missingAtoms);
+  }
+  return backfilledIds;
 };

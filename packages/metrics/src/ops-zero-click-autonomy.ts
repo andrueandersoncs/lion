@@ -27,10 +27,11 @@ import { captureQaVideoForTask } from "./qa-video-capture.ts";
 import { type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
 import { drainPendingSessionBottlenecksOnSession } from "./session-bottleneck.ts";
 import { drainConsolidationOpportunitiesOnSession } from "./consolidator.ts";
-import { queryTaskProvenance } from "./work-provenance.ts";
+import { backfillMissingTaskProvenanceOnSession, queryTaskProvenance } from "./work-provenance.ts";
 import { enqueueMergeItem, enqueueWorkTask, queryRows } from "./work-queue.ts";
 
 export interface OpsZeroClickTickReport {
+  readonly backfilledProvenanceTasks?: readonly string[] | undefined;
   readonly capturedQaVideos: readonly string[];
   readonly enqueuedConsolidationTasks?: readonly string[] | undefined;
   readonly enqueuedGoalTasks: readonly string[];
@@ -115,9 +116,10 @@ export const reconcileOpsZeroClickAutonomyTick = async (repoRoot: string, storeP
   const effectiveStorePath = storePath ?? resolveSharedProjectDbPath(repoRoot);
   const lastTick = ZERO_CLICK_LAST_TICK_BY_STORE.get(effectiveStorePath) ?? 0;
   if (!(force) && ((nowMs - lastTick) < DEFAULT_ZERO_CLICK_TICK_COOLDOWN_MS)) {
-    return { "capturedQaVideos": [], "enqueuedConsolidationTasks": [], "enqueuedGoalTasks": [], "enqueuedOrphanBranches": [], "enqueuedSessionBottlenecks": [], "enqueuedVelocityTasks": [], "prunedBranches": [], "prunedMergeItems": 0 };
+    return { "backfilledProvenanceTasks": [], "capturedQaVideos": [], "enqueuedConsolidationTasks": [], "enqueuedGoalTasks": [], "enqueuedOrphanBranches": [], "enqueuedSessionBottlenecks": [], "enqueuedVelocityTasks": [], "prunedBranches": [], "prunedMergeItems": 0 };
   }
   ZERO_CLICK_LAST_TICK_BY_STORE.set(effectiveStorePath, nowMs);
+  const backfilledProvenanceTasks = [] as string[];
   const enqueuedVelocityTasks = [] as string[];
   const enqueuedSessionBottlenecks = [] as string[];
   const enqueuedConsolidationTasks = [] as string[];
@@ -149,6 +151,17 @@ export const reconcileOpsZeroClickAutonomyTick = async (repoRoot: string, storeP
       enqueuedConsolidationTasks.push(cid);
     }
   } catch (_ccErr) {
+    undefined;
+  }
+  try {
+    const provCount = snap.autonomyData?.provenanceRows?.length ?? 0;
+    if ((snap.tasks.length > 0) && (provCount < snap.tasks.length)) {
+      const bfIds = await withSharedQueueRetry(repoRoot, effectiveStorePath, (async (h: SharedQueueSessionHandle) => await backfillMissingTaskProvenanceOnSession(h.session, snap.tasks, effectiveStorePath)));
+      for (const bfId of bfIds) {
+        backfilledProvenanceTasks.push(bfId);
+      }
+    }
+  } catch (_bfErr) {
     undefined;
   }
   try {
@@ -333,5 +346,5 @@ export const reconcileOpsZeroClickAutonomyTick = async (repoRoot: string, storeP
   } catch (_qaErr) {
     undefined;
   }
-  return { capturedQaVideos, enqueuedConsolidationTasks, enqueuedGoalTasks, enqueuedOrphanBranches, enqueuedSessionBottlenecks, enqueuedVelocityTasks, prunedBranches, prunedMergeItems };
+  return { backfilledProvenanceTasks, capturedQaVideos, enqueuedConsolidationTasks, enqueuedGoalTasks, enqueuedOrphanBranches, enqueuedSessionBottlenecks, enqueuedVelocityTasks, prunedBranches, prunedMergeItems };
 };

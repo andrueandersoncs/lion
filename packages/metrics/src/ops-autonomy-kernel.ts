@@ -11,6 +11,9 @@
  * - [prove] computeAlignedAutonomyIndexPct reaches 100 iff every measured dimension is at least 100 (proved: true, proof/valid?: true)
  * - [prove] canSpawnPostLandingTask strictly forbids depth > 1 loops and duplicate enqueues (proved: true, proof/valid?: true)
  * - [prove] shouldTriggerQaFixTask triggers iff QA failed and no fix exists (proved: true, proof/valid?: true)
+ * - [prove] computeFirstPassQaPct is honest (-1) when unmeasured and strictly bounded in [0, 100] across positive review counts (proved: true, proof/valid?: true)
+ * - [prove] computeFirstPassQaPct reaches 100 iff firstPassAlignedTasks >= reviewedTaskCount across positive review counts (proved: true, proof/valid?: true)
+ * - [prove] shouldBackfillTaskProvenance triggers iff task has valid id and lacks complete provenance (proved: true, proof/valid?: true)
  */
 
 export const DEFAULT_OPS_PAGE_SIZE: number = 20;
@@ -93,3 +96,11 @@ export const canSpawnPostLandingTask = (isDerivedParent: boolean, alreadyExists:
 /** Returns true iff automated Playwright QA failed (!passed) and no fix task already exists for that task+commit. */
 export const shouldTriggerQaFixTask = (passed: boolean, fixAlreadyExists: boolean): boolean =>
   !(passed) && !(fixAlreadyExists);
+
+/** Computes honest First-Pass Live QA Acceptance percentage in [0, 100] from per-task first QA review outcomes (distinct from worker lease claim epoch), returning -1 when no tasks have been reviewed. */
+export const computeFirstPassQaPct = (firstPassAlignedTasks: number, reviewedTaskCount: number): number =>
+  reviewedTaskCount <= 0 ? -1 : Math.floor((((firstPassAlignedTasks < 0 ? 0 : (firstPassAlignedTasks > reviewedTaskCount ? reviewedTaskCount : firstPassAlignedTasks)) * 100) / reviewedTaskCount));
+
+/** Zero-click provenance backfill gate: triggers iff a task has a valid taskId and lacks complete work/task_provenance. */
+export const shouldBackfillTaskProvenance = (hasCompleteProvenance: boolean, hasTaskId: boolean): boolean =>
+  !(hasCompleteProvenance) && hasTaskId;

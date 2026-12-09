@@ -17,6 +17,12 @@
       ]
     },
     {
+      "from": "./ops-autonomy-kernel.ts",
+      "names": [
+        "computeFirstPassQaPct"
+      ]
+    },
+    {
       "from": "./ops-kernel.ts",
       "names": [
         "alignmentMisalignmentWeight",
@@ -6205,12 +6211,6 @@
         ],
         [
           "let",
-          "firstPassAlignedQa",
-          0,
-          "number"
-        ],
-        [
-          "let",
           "qaTotalCount",
           0,
           "number"
@@ -6524,39 +6524,6 @@
                     ]
                   ]
                 ]
-              ]
-            ]
-          ]
-        ],
-        [
-          "for-of",
-          "firstRev",
-          [
-            ".call",
-            "firstQaReviewByTask",
-            "values"
-          ],
-          [
-            "if",
-            [
-              "=",
-              [
-                ".",
-                "firstRev",
-                "verdict"
-              ],
-              [
-                "quote",
-                "aligned"
-              ]
-            ],
-            [
-              "set!",
-              "firstPassAlignedQa",
-              [
-                "number/add",
-                "firstPassAlignedQa",
-                1
               ]
             ]
           ]
@@ -7043,41 +7010,69 @@
           ]
         ],
         [
+          "let",
+          "firstPassAlignedTasks",
+          0,
+          "number"
+        ],
+        [
+          "for-of",
+          "firstRev",
+          [
+            ".call",
+            "firstQaReviewByTask",
+            "values"
+          ],
+          [
+            "if",
+            [
+              "=",
+              [
+                ".",
+                "firstRev",
+                "verdict"
+              ],
+              [
+                "quote",
+                "aligned"
+              ]
+            ],
+            [
+              "set!",
+              "firstPassAlignedTasks",
+              [
+                "number/add",
+                "firstPassAlignedTasks",
+                1
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "rawFirstPassQa",
+          [
+            "computeFirstPassQaPct",
+            "firstPassAlignedTasks",
+            [
+              ".",
+              "firstQaReviewByTask",
+              "size"
+            ]
+          ]
+        ],
+        [
           "define",
           "firstPassQaPct",
           [
             "if",
             [
-              "number/greaterThan",
-              [
-                ".",
-                "firstQaReviewByTask",
-                "size"
-              ],
+              "number/lessThan",
+              "rawFirstPassQa",
               0
             ],
-            [
-              ".call",
-              [
-                "global",
-                "Math"
-              ],
-              "floor",
-              [
-                "number/divide",
-                [
-                  "number/multiply",
-                  "firstPassAlignedQa",
-                  100
-                ],
-                [
-                  ".",
-                  "firstQaReviewByTask",
-                  "size"
-                ]
-              ]
-            ],
-            null
+            null,
+            "rawFirstPassQa"
           ]
         ],
         [

@@ -778,17 +778,22 @@
           "row",
           "provenanceRows",
           [
-            "block",
+            "set-index!",
+            "provenanceByTask",
             [
-              "set-index!",
-              "provenanceByTask",
-              [
-                ".",
-                "row",
-                "taskId"
-              ],
-              "row"
+              ".",
+              "row",
+              "taskId"
             ],
+            "row"
+          ]
+        ],
+        [
+          "for-of",
+          "row",
+          "provenanceRows",
+          [
+            "block",
             [
               "if",
               [
@@ -1060,6 +1065,70 @@
             "cond",
             [
               [
+                "and",
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      ".",
+                      "stats",
+                      "autonomyRatePct"
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      ".",
+                      "stats",
+                      "autonomyRatePct"
+                    ],
+                    [
+                      "null"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                ".call",
+                [
+                  "global",
+                  "Math"
+                ],
+                "max",
+                0,
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Math"
+                  ],
+                  "min",
+                  100,
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Math"
+                    ],
+                    "round",
+                    [
+                      ".",
+                      "stats",
+                      "autonomyRatePct"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              [
                 "number/greaterThan",
                 [
                   ".",
@@ -1114,7 +1183,15 @@
           "attributedCount",
           [
             ".",
-            "provenanceRows",
+            [
+              ".call",
+              [
+                "global",
+                "Object"
+              ],
+              "keys",
+              "provenanceByTask"
+            ],
             "length"
           ]
         ],
@@ -4312,7 +4389,7 @@
     "OpsQaMediaSummary": "{\n  readonly passed: boolean;\n  readonly posterUrl?: string | undefined;\n  readonly summary: string;\n  readonly videoUrl?: string | undefined;\n}",
     "OpsAutonomyDimensions": "{\n  readonly activeAgents: number;\n  readonly autonomyRatePct: number;\n  readonly derivedClosureTasks: number;\n  readonly firstPassQaPct: number;\n  readonly intentAlignmentPct: number;\n  readonly totalEvents: number;\n  readonly totalTasks: number;\n  readonly zeroPromptClosurePct: number;\n}",
     "OpsAutonomySnapshotSlice": "{\n  readonly agentEvents: readonly CoordAgentEventRecord[];\n  readonly alignedAutonomyIndexPct: number;\n  readonly asyncVerify?: OpsAsyncVerifySummary | undefined;\n  readonly consolidation?: OpsConsolidationSummary | undefined;\n  readonly dimensions: OpsAutonomyDimensions;\n  readonly featureWiring: readonly WorkFeatureWiringRow[];\n  readonly goalFeedback: readonly WorkGoalFeedbackRow[];\n  readonly goals: readonly OpsGoalViewRow[];\n  readonly iterationSpeed: OpsIterationSpeedSummary;\n  readonly liveLocks: readonly CoordLockRecord[];\n  readonly liveSessions: readonly CoordSessionRecord[];\n  readonly metricSamples: readonly WorkMetricSampleRow[];\n  readonly provenanceByTask: Readonly<Record<string, WorkTaskProvenanceRow>>;\n  readonly provenanceRows: readonly WorkTaskProvenanceRow[];\n  readonly qaArtifacts: readonly WorkQaArtifactRow[];\n  readonly qaMediaByTask: Readonly<Record<string, OpsQaMediaSummary>>;\n  readonly sessionCompletions?: readonly CoordSessionCompletionRecord[] | undefined;\n}",
-    "OpsAutonomyBaseStats": "{\n  readonly agentFrictionCount: number;\n  readonly completedTasks: number;\n  readonly firstPassQaPct: number | null;\n  readonly intentAlignmentPct: number | null;\n  readonly totalTasks: number;\n}",
+    "OpsAutonomyBaseStats": "{\n  readonly agentFrictionCount: number;\n  readonly autonomyRatePct?: number | null | undefined;\n  readonly completedTasks: number;\n  readonly firstPassQaPct: number | null;\n  readonly intentAlignmentPct: number | null;\n  readonly totalTasks: number;\n}",
     "OpsPaginatedSlice": "<T> {\n  readonly endIndex: number;\n  readonly items: readonly T[];\n  readonly page: number;\n  readonly pageSize: number;\n  readonly startIndex: number;\n  readonly total: number;\n  readonly totalPages: number;\n}",
     "OpsAutonomyActionContext": "{\n  readonly authToken?: string | undefined;\n  readonly opsBaseUrl?: string | undefined;\n  readonly repoRoot: string;\n  readonly storePath?: string | undefined;\n}",
     "OpsAutonomyActionResult": "{\n  readonly handled: boolean;\n  readonly message?: string | undefined;\n  readonly nextPageSizes?: Readonly<Record<string, number>> | undefined;\n  readonly nextPages?: Readonly<Record<string, number>> | undefined;\n  readonly tone?: \"error\" | \"ok\" | \"warn\" | undefined;\n}"
