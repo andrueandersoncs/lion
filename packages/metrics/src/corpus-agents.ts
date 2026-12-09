@@ -57,23 +57,17 @@ export const attemptLine = (attempt: Attempt): string =>
 export const attemptsOf = (text: string): Attempt[] =>
   (text.split("\n")).flatMap(((line) => {
   try {
-    {
-      const value = JSON.parse(line) as unknown;
-      if ((((typeof value) === "object") && (value !== null)) && ((typeof ((value as Attempt)).ok) === "boolean")) {
-        {
-          const __d0 = value as Attempt;
-          const error = __d0.error;
-          const ok = __d0.ok;
-          const program = __d0.program;
-          return [{ ...(((typeof error) === "string" ? { error } : {  })), ok, ...((program === undefined ? {  } : { program })) }];
-        }
-      }
-      return [];
+    const value = JSON.parse(line) as unknown;
+    if ((((typeof value) === "object") && (value !== null)) && ((typeof ((value as Attempt)).ok) === "boolean")) {
+      const __d0 = value as Attempt;
+      const error = __d0.error;
+      const ok = __d0.ok;
+      const program = __d0.program;
+      return [{ ...(((typeof error) === "string" ? { error } : {  })), ok, ...((program === undefined ? {  } : { program })) }];
     }
+    return [];
   } catch (_err) {
-    {
-      return [];
-    }
+    return [];
   }
 }));
 

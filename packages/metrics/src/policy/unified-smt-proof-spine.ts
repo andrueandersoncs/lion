@@ -18,16 +18,14 @@ export const UNIFIED_SMT_PROOF_SPINE_EXTENSION: PolicyExtensionSpec = { "collect
 const collectUnifiedSmtProofSpineAtoms = (repoRoot: string): readonly unknown[] => {
   const atoms: unknown[] = [];
   for (const m of REQUIRED_SMT_SPINE_MARKERS) {
-    {
-      const abs = join(repoRoot, m.file);
-      if (!(existsSync(abs))) {
-        atoms.push(["unified_smt_proof_spine_problem", ["quote", m.file], ["quote", `${"missing file for "}${m.label}`]]);
-        continue;
-      }
-      const text = readFileSync(abs, "utf8");
-      if (!(text.includes(m.needle))) {
-        atoms.push(["unified_smt_proof_spine_problem", ["quote", m.file], ["quote", `${"missing marker "}${m.label}`]]);
-      }
+    const abs = join(repoRoot, m.file);
+    if (!(existsSync(abs))) {
+      atoms.push(["unified_smt_proof_spine_problem", ["quote", m.file], ["quote", `${"missing file for "}${m.label}`]]);
+      continue;
+    }
+    const text = readFileSync(abs, "utf8");
+    if (!(text.includes(m.needle))) {
+      atoms.push(["unified_smt_proof_spine_problem", ["quote", m.file], ["quote", `${"missing marker "}${m.label}`]]);
     }
   }
   return atoms;

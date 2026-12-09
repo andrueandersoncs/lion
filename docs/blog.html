@@ -18,7 +18,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=f5025d4124">
+    <link rel="stylesheet" href="styles.css?v=5c05eb7a99">
     <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns=&#39;http://www.w3.org/2000/svg&#39; viewBox=&#39;0 0 100 100&#39;&gt;&lt;text y=&#39;.9em&#39; font-size=&#39;90&#39;&gt;🦁&lt;/text&gt;&lt;/svg&gt;">
     <style>
 .blog-page { min-height: 100vh; display: flex; flex-direction: column; }
@@ -87,7 +87,7 @@
   .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
 }
     </style>
-    <script type="module" src="script.js?v=f5025d4124"></script>
+    <script type="module" src="script.js?v=5c05eb7a99"></script>
   </head>
   <body class="blog-page">
     <!-- Generated from Lion docs-model/blog/ by `bun run docs`. Edit `docs-model/blog/*.json`, not this file. -->
@@ -189,6 +189,13 @@
           <h2 class="blog-card-title">5x Faster AI Sessions: Zero-Echo AST Patching, 38ms Hooks, Scoped Probe Caches &amp; Sharded Mission Control</h2>
           <p class="blog-card-summary">Eliminates the 5 structural bottlenecks that slowed Lion agent sessions to 30+ minutes: scoped history probe dist-cache invalidation (94–99.8% hit rate on non-core edits), a kernel-verified zero-echo JSON/Lion AST outline &amp; patcher across CLI, MCP, and @lionlang/agent, a 62 KB zero-Effect hook.mjs runner (6.1x faster + Read PostToolUse removed), 4-way parallel browser-overflow oracle + stale affected retrace cap, and sharding Mission Control&#39;s 36,322-line app.lion.json into 6 per-tab modules.</p>
           <div class="blog-tags"><span class="blog-tag">performance</span><span class="blog-tag">dx</span><span class="blog-tag">ast-patching</span><span class="blog-tag">hooks</span><span class="blog-tag">mission-control</span><span class="blog-tag">formal-verification</span><span class="blog-tag">tla+</span></div>
+          <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
+        </a>
+<a class="blog-card" href="blog/single-writer-lion-datalog-rpc-and-zero-starvation-hot-reload.html">
+          <div class="blog-card-meta"><time datetime="2026-12-08">2026-12-08</time><span>·</span><span>3 min read</span></div>
+          <h2 class="blog-card-title">Single-Writer Lion Datalog RPC &amp; Zero-Starvation Detached Hot-Reload</h2>
+          <p class="blog-card-summary">Eliminates raw SQLite shadow work-queue tables outright by hosting one hot in-memory JournaledDatabase inside Mission Control&#39;s active Conductor over authenticated loopback RPC (/api/datalog/*), migrating legacy rows losslessly into Lion Datalog and detaching worker/merger/research children across hot-reloads with zero fleet starvation.</p>
+          <div class="blog-tags"><span class="blog-tag">datalog</span><span class="blog-tag">mission-control</span><span class="blog-tag">autonomy</span><span class="blog-tag">hot-reload</span><span class="blog-tag">formal-verification</span><span class="blog-tag">tla+</span></div>
           <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
         </a>
 <a class="blog-card" href="blog/uncapped-autonomous-research.html">

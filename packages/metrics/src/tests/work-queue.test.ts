@@ -17,6 +17,7 @@ import {
   enqueueWorkTask,
   isLeaseExpired,
   nextLeaseEpoch,
+  normalizeWorkBoardKind,
   pathsOverlap,
   postBoardMessage,
   queryBoardPosts,
@@ -28,6 +29,7 @@ import {
   releaseWorkLease,
   renewWorkLease,
   reopenWorkTaskForRetry,
+  resolveWorkBoardChannel,
   scopeModesConflict,
   scopesConflict,
 } from "../work-queue.ts";
@@ -475,7 +477,7 @@ describe("CALM fenced work-queue primitives and invariants", () => {
   );
 
   it.effect.prop(
-    "enforces append-only work/board_post channel cap, zero-token work/stalled_task watchdog, and role ACL isolation",
+    "enforces unified board/message channel cap, zero-token work/stalled_task watchdog, and role ACL isolation",
     {
       agentId: segArb,
       bodyToken: segArb,
@@ -487,6 +489,8 @@ describe("CALM fenced work-queue primitives and invariants", () => {
         await Effect.runPromise(
           session.commit(["begin", PROJECT_DB_ONTOLOGY, WORK_QUEUE_ONTOLOGY])
         );
+        expect(session.database.relations.has("board/message")).toBe(true);
+        expect(session.database.relations.has("work/board_post")).toBe(false);
 
         await enqueueWorkTask(session, {
           createdAtMs: 1000,
@@ -505,7 +509,7 @@ describe("CALM fenced work-queue primitives and invariants", () => {
         const fresh = await queryStalledTasks(session, 1500);
         expect(fresh.some((s) => s.taskId === "t-board")).toBe(false);
 
-        // Silent past default 900_000ms threshold with no board posts -> flagged as stalled (0 tokens)
+        // Silent past default 900_000ms threshold with no board messages -> flagged as stalled (0 tokens)
         const silentInitial = await queryStalledTasks(session, 1_000_000);
         expect(
           silentInitial.some(
@@ -514,7 +518,7 @@ describe("CALM fenced work-queue primitives and invariants", () => {
           )
         ).toBe(true);
 
-        // Posting a progress update clears the stall alert immediately
+        // Posting a progress update writes directly to canonical board/message and clears the stall alert immediately
         for (let i = 0; i < postCount; i += 1) {
           await postBoardMessage(session, {
             author: agentId,
@@ -527,13 +531,39 @@ describe("CALM fenced work-queue primitives and invariants", () => {
         }
         const posts = await queryBoardPosts(session, "t-board");
         expect(posts.length).toBe(postCount);
+        expect(posts.every((p) => p.kind === "note")).toBe(true);
+
+        // Verify facts landed in canonical board/message and derived work/task_board_message_count
+        const canonicalMsgs = await queryRows(session, [
+          "query",
+          [
+            "board/message",
+            "?id",
+            "?ch",
+            "?au",
+            "?kind",
+            "?body",
+            "?_rep",
+            ["quote", "t-board"],
+            "?_path",
+            "?_ts",
+          ],
+        ]);
+        expect(canonicalMsgs.length).toBe(postCount);
+        expect(canonicalMsgs.every((m) => m.ch === "coordination")).toBe(true);
+        const countRows = await queryRows(session, [
+          "query",
+          ["work/task_board_message_count", ["quote", "t-board"], "?c"],
+        ]);
+        expect(Number(countRows[0]?.c ?? 0)).toBe(postCount);
+
         const afterPost = await queryStalledTasks(
           session,
           1_000_000 + postCount * 1000
         );
         expect(afterPost.some((s) => s.taskId === "t-board")).toBe(false);
 
-        // Silent again past 900_000ms after last board post -> flagged as no_recent_progress
+        // Silent again past 900_000ms after last board message -> flagged as no_recent_progress
         const silentAgain = await queryStalledTasks(
           session,
           1_000_000 + postCount * 1000 + 905_000
@@ -544,10 +574,11 @@ describe("CALM fenced work-queue primitives and invariants", () => {
           )
         ).toBe(true);
 
-        // Role ACL checks: workers can post to board/milestone, NOT verification_gate/brief
+        // Role ACL checks: workers can post to board/message & milestone, NOT legacy work/board_post, verification_gate, or brief
         const workerRels =
           projectDbPermissionsForRole("worker").writableRelations;
-        expect(workerRels).toContain("work/board_post");
+        expect(workerRels).toContain("board/message");
+        expect(workerRels).not.toContain("work/board_post");
         expect(workerRels).toContain("work/milestone");
         expect(workerRels).not.toContain("work/verification_gate");
         expect(workerRels).not.toContain("work/brief");
@@ -559,5 +590,105 @@ describe("CALM fenced work-queue primitives and invariants", () => {
         ).toContain("work/brief");
       }),
     { arbitrary: { runs: 8 } }
+  );
+
+  it.effect.prop(
+    "normalizes legacy work/board_post kinds and channels into canonical board/message and enforces <= 64 task-scoped cap without blocking general channel messages",
+    {
+      kind: Arbitrary.schema(
+        Schema.Literals([
+          "status",
+          "human",
+          "verifier",
+          "watchdog",
+          "blocker",
+          "handoff",
+          "note",
+          "question",
+          "answer",
+          "claim",
+          "decision",
+          "proof",
+          "alert",
+          "resolution",
+        ])
+      ),
+      slug: segArb,
+    },
+    ({ kind, slug }) =>
+      Effect.promise(async () => {
+        const canonical = normalizeWorkBoardKind(kind);
+        expect([
+          "note",
+          "question",
+          "answer",
+          "handoff",
+          "claim",
+          "decision",
+          "blocker",
+          "proof",
+          "alert",
+          "resolution",
+        ]).toContain(canonical);
+        const channel = resolveWorkBoardChannel(canonical);
+        expect(["blockers", "handoffs", "proofs", "coordination"]).toContain(
+          channel
+        );
+        expect(resolveWorkBoardChannel(canonical, `  ${slug}  `)).toBe(slug);
+
+        const session = await Effect.runPromise(LionRuntimeSession.create({}));
+        await Effect.runPromise(
+          session.commit(["begin", PROJECT_DB_ONTOLOGY, WORK_QUEUE_ONTOLOGY])
+        );
+
+        // General board/message with empty task_id does NOT count toward per-task cap or queryBoardPosts()
+        await Effect.runPromise(
+          session.commit([
+            "fact",
+            [
+              "board/message",
+              ["quote", `gen-${slug}`],
+              ["quote", "general"],
+              ["quote", `agent-${slug}`],
+              ["quote", "note"],
+              ["quote", "general chatter"],
+              ["quote", ""],
+              ["quote", ""],
+              ["quote", ""],
+              500,
+            ],
+          ])
+        );
+        expect(await queryBoardPosts(session)).toEqual([]);
+
+        // Commit 64 task-scoped messages in one batch -> allowed; 65th fails closed via kernel invariant
+        const batchFacts: unknown[] = [];
+        for (let i = 0; i < 64; i += 1) {
+          batchFacts.push([
+            "board/message",
+            ["quote", `cap-${slug}-${i}`],
+            ["quote", channel],
+            ["quote", `agent-${slug}`],
+            ["quote", canonical],
+            ["quote", `msg ${i}`],
+            ["quote", ""],
+            ["quote", `task-${slug}`],
+            ["quote", ""],
+            1000 + i,
+          ]);
+        }
+        await Effect.runPromise(session.commit(["fact", ...batchFacts]));
+        await expect(
+          postBoardMessage(session, {
+            author: `agent-${slug}`,
+            body: "overflow 65th message",
+            createdMs: 2000,
+            kind,
+            postId: `cap-${slug}-64`,
+            taskId: `task-${slug}`,
+          })
+        ).rejects.toThrow();
+      }),
+    { arbitrary: { runs: 6 } }
   );
 });

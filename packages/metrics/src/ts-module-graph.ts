@@ -36,14 +36,12 @@ export const resolveRelativeTsFile = (repository: string, fromRel: string, speci
   const withoutJs = rawTarget.replace(JS_EXT_RE, "");
   const candidates = rawTarget === withoutJs ? [rawTarget, `${rawTarget}.ts`, `${rawTarget}.tsx`, join(rawTarget, "index.ts"), join(rawTarget, "index.tsx")] : [rawTarget, `${withoutJs}.ts`, `${withoutJs}.tsx`];
   for (const candidate of candidates) {
-    {
-      const rel = (relative(repository, candidate)).replaceAll("\\", "/");
-      if (rel.startsWith("..") || isAbsolute(rel) || ((scopePrefix.length > 0) && !(rel.startsWith(scopePrefix)))) {
-        continue;
-      }
-      if (existsSync(candidate) && (statSync(candidate)).isFile()) {
-        return rel;
-      }
+    const rel = (relative(repository, candidate)).replaceAll("\\", "/");
+    if (rel.startsWith("..") || isAbsolute(rel) || ((scopePrefix.length > 0) && !(rel.startsWith(scopePrefix)))) {
+      continue;
+    }
+    if (existsSync(candidate) && (statSync(candidate)).isFile()) {
+      return rel;
     }
   }
   return undefined;
@@ -81,17 +79,13 @@ export const resolveLocalTsClosure = (repository: string, entryPath: string): re
   const visited = new Set([entryRel]) as Set<string>;
   const queue = [entryRel] as string[];
   while (queue.length > 0) {
-    {
-      const cur = queue.shift() as string;
-      const sf = ctx.parseSourceFile(cur);
-      for (const spec of collectLocalSpecifiersFromSourceFile(sf, false)) {
-        {
-          const target = resolveRelativeTsFile(repository, cur, spec, scopePrefix);
-          if ((target !== undefined) && !((visited).has(target))) {
-            (visited).add(target);
-            queue.push(target);
-          }
-        }
+    const cur = queue.shift() as string;
+    const sf = ctx.parseSourceFile(cur);
+    for (const spec of collectLocalSpecifiersFromSourceFile(sf, false)) {
+      const target = resolveRelativeTsFile(repository, cur, spec, scopePrefix);
+      if ((target !== undefined) && !((visited).has(target))) {
+        (visited).add(target);
+        queue.push(target);
       }
     }
   }
@@ -109,22 +103,18 @@ export const collectExportsWithStarReExports = (repository: string, entryPath: s
   const visited = new Set([entryRel]) as Set<string>;
   const queue = [[entryRel, initialSource]] as (readonly [string, string])[];
   while (queue.length > 0) {
-    {
-      const pair = queue.shift() as readonly [string, string];
-      const cur = pair[0];
-      const src = pair[1];
-      for (const spec of collectLocalSpecifiers(src, true)) {
-        {
-          const target = resolveRelativeTsFile(repository, cur, spec, scopePrefix);
-          if ((target !== undefined) && !((visited).has(target))) {
-            (visited).add(target);
-            const targetSource = ctx.readText(target);
-            for (const name of extractExports(targetSource)) {
-              (names).add(name);
-            }
-            queue.push([target, targetSource]);
-          }
+    const pair = queue.shift() as readonly [string, string];
+    const cur = pair[0];
+    const src = pair[1];
+    for (const spec of collectLocalSpecifiers(src, true)) {
+      const target = resolveRelativeTsFile(repository, cur, spec, scopePrefix);
+      if ((target !== undefined) && !((visited).has(target))) {
+        (visited).add(target);
+        const targetSource = ctx.readText(target);
+        for (const name of extractExports(targetSource)) {
+          (names).add(name);
         }
+        queue.push([target, targetSource]);
       }
     }
   }
@@ -149,12 +139,10 @@ export const collectFunctionClonesFromSourceFile = (sf: SourceFile, location: st
       const lmap = new Map<string, string>();
       let pidx: number = 0;
       for (const param of node.parameters) {
-        {
-          if (isIdentifier(param.name)) {
-            (lmap).set(param.name.text, `$p${pidx}`);
-          }
-          pidx += 1;
+        if (isIdentifier(param.name)) {
+          (lmap).set(param.name.text, `$p${pidx}`);
         }
+        pidx += 1;
       }
       const h = sha16(JSON.stringify(normalizeTsNode(body, lmap)));
       const bucket = (cloneMap).get(h) ?? ([] as TsFunctionCloneItem[]);

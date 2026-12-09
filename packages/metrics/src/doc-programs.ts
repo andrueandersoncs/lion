@@ -16,15 +16,11 @@ const isProgram = (value: unknown): boolean =>
 export const programsIn = (text: string): readonly (readonly [line: number, program: unknown])[] =>
   ([...(text.matchAll(BLOCK))]).flatMap(((found) => {
   try {
-    {
-      const program = JSON.parse((found[1] ?? "")) as unknown;
-      const line = ((text.slice(0, found.index)).split("\n")).length;
-      return isProgram(program) ? [([line, program] as const)] : [];
-    }
+    const program = JSON.parse((found[1] ?? "")) as unknown;
+    const line = ((text.slice(0, found.index)).split("\n")).length;
+    return isProgram(program) ? [([line, program] as const)] : [];
   } catch (_err) {
-    {
-      return [];
-    }
+    return [];
   }
 }));
 

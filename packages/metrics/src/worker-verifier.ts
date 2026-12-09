@@ -156,37 +156,25 @@ export const extractWorkerTraceCommands = (diffText: string, logText: string, ro
   let step = 1;
   let currentDiffFile = "";
   for (const line of diffText.split("\n")) {
-    {
-      const headerPath = parseDiffGitHeaderPath(line);
-      if (headerPath !== undefined) {
-        {
-          currentDiffFile = headerPath;
-          continue;
-        }
-      }
-      const isAdded = line.startsWith("+") && !(line.startsWith("+++"));
-      if (shouldScanAntiMockDiffLine(isAdded, isAntiMockSkippedDiffPath(currentDiffFile))) {
-        {
-          const body = (line.slice(1)).trim();
-          if (body.length > 0) {
-            {
-              records.push({ "passed": true, "rollout": rolloutId, "scope": "edit", step, "text": body.slice(0, 240) });
-              step += 1;
-            }
-          }
-        }
+    const headerPath = parseDiffGitHeaderPath(line);
+    if (headerPath !== undefined) {
+      currentDiffFile = headerPath;
+      continue;
+    }
+    const isAdded = line.startsWith("+") && !(line.startsWith("+++"));
+    if (shouldScanAntiMockDiffLine(isAdded, isAntiMockSkippedDiffPath(currentDiffFile))) {
+      const body = (line.slice(1)).trim();
+      if (body.length > 0) {
+        records.push({ "passed": true, "rollout": rolloutId, "scope": "edit", step, "text": body.slice(0, 240) });
+        step += 1;
       }
     }
   }
   for (const line of logText.split("\n")) {
-    {
-      const trimmed = line.trim();
-      if (trimmed.length > 0) {
-        {
-          records.push({ "passed": true, "rollout": rolloutId, "scope": "command", step, "text": trimmed.slice(0, 240) });
-          step += 1;
-        }
-      }
+    const trimmed = line.trim();
+    if (trimmed.length > 0) {
+      records.push({ "passed": true, "rollout": rolloutId, "scope": "command", step, "text": trimmed.slice(0, 240) });
+      step += 1;
     }
   }
   return records;
@@ -208,16 +196,12 @@ export const shouldFlagNoVerifyLogLine = (isCommandLine: boolean, hasNoVerifyFla
 export const parseDiffGitHeaderPath = (line: string): string | undefined => {
   const clean = line.endsWith("\r") ? line.slice(0, -1) : line;
   if (clean.startsWith("diff --git ")) {
-    {
-      const match = DIFF_GIT_HEADER_RE.exec(clean);
-      return (match !== null) && (match[1] !== undefined) ? match[1] : "";
-    }
+    const match = DIFF_GIT_HEADER_RE.exec(clean);
+    return (match !== null) && (match[1] !== undefined) ? match[1] : "";
   }
   if (clean.startsWith("+++ ")) {
-    {
-      const match = DIFF_PLUS_HEADER_RE.exec(clean);
-      return (match !== null) && (match[1] !== undefined) ? match[1] : undefined;
-    }
+    const match = DIFF_PLUS_HEADER_RE.exec(clean);
+    return (match !== null) && (match[1] !== undefined) ? match[1] : undefined;
   }
   return undefined;
 };
@@ -235,23 +219,17 @@ export const detectAntiMockShortcuts = (diffText: string, logText = ""): readonl
   const hits = [] as string[];
   let currentDiffFile = "";
   for (const line of diffText.split("\n")) {
-    {
-      const headerPath = parseDiffGitHeaderPath(line);
-      if (headerPath !== undefined) {
-        {
-          currentDiffFile = headerPath;
-          continue;
-        }
-      }
-      const isAdded = line.startsWith("+") && !(line.startsWith("+++"));
-      if (shouldScanAntiMockDiffLine(isAdded, isAntiMockSkippedDiffPath(currentDiffFile))) {
-        {
-          const body = line.slice(1);
-          for (const rule of ANTI_MOCK_PATTERNS) {
-            if (rule.pattern.test(body)) {
-              hits.push(`${rule.label}: ${(body.trim()).slice(0, 80)}`);
-            }
-          }
+    const headerPath = parseDiffGitHeaderPath(line);
+    if (headerPath !== undefined) {
+      currentDiffFile = headerPath;
+      continue;
+    }
+    const isAdded = line.startsWith("+") && !(line.startsWith("+++"));
+    if (shouldScanAntiMockDiffLine(isAdded, isAntiMockSkippedDiffPath(currentDiffFile))) {
+      const body = line.slice(1);
+      for (const rule of ANTI_MOCK_PATTERNS) {
+        if (rule.pattern.test(body)) {
+          hits.push(`${rule.label}: ${(body.trim()).slice(0, 80)}`);
         }
       }
     }
@@ -298,22 +276,16 @@ export const runIndependentVerificationGate = async (params: WorkerVerificationG
   let lastCritique: string | undefined = undefined;
   let verifiedOk = true;
   if (params.verifyTask !== undefined) {
-    {
-      verifiedOk = false;
-      while (canRunVerifierCritiqueRound(critiqueRounds, maxRounds)) {
-        {
-          critiqueRounds += 1;
-          const vRes = await params.verifyTask({ "branch": params.branch, "changedFiles": params.changedFiles, "diffText": params.diffText, "epoch": params.epoch, evidenceHash, integrityMode, "round": critiqueRounds, "taskId": params.taskId, "taskTitle": params.taskTitle, verifierId, verifierModel, "worktreeDir": params.worktreeDir });
-          if (vRes.ok) {
-            {
-              verifiedOk = true;
-              lastCritique = undefined;
-              break;
-            }
-          } else {
-            lastCritique = vRes.critique ?? "independent verifier rejected patch";
-          }
-        }
+    verifiedOk = false;
+    while (canRunVerifierCritiqueRound(critiqueRounds, maxRounds)) {
+      critiqueRounds += 1;
+      const vRes = await params.verifyTask({ "branch": params.branch, "changedFiles": params.changedFiles, "diffText": params.diffText, "epoch": params.epoch, evidenceHash, integrityMode, "round": critiqueRounds, "taskId": params.taskId, "taskTitle": params.taskTitle, verifierId, verifierModel, "worktreeDir": params.worktreeDir });
+      if (vRes.ok) {
+        verifiedOk = true;
+        lastCritique = undefined;
+        break;
+      } else {
+        lastCritique = vRes.critique ?? "independent verifier rejected patch";
       }
     }
   }
@@ -324,12 +296,10 @@ export const runIndependentVerificationGate = async (params: WorkerVerificationG
 export const checkMergeCandidateVerificationGate = (gates: readonly WorkVerificationGateRow[], taskId: string, epoch: number, workerId: string | undefined, requireGate: boolean): { readonly admitted: boolean; readonly reason?: string } => {
   const matching = gates.filter(((g) => (g.taskId === taskId) && (g.epoch === epoch)));
   if (matching.length === 0) {
-    {
-      if (requireGate) {
-        return { "admitted": false, "reason": `missing current-epoch work/verification_gate for ${taskId}@e${epoch}` };
-      }
-      return { "admitted": true };
+    if (requireGate) {
+      return { "admitted": false, "reason": `missing current-epoch work/verification_gate for ${taskId}@e${epoch}` };
     }
+    return { "admitted": true };
   }
   const latest = matching[0];
   if (latest === undefined) {
@@ -370,17 +340,15 @@ export const buildWorkerRunTraceIngestProgram = (input: WorkerTraceRunInput, exi
 /** Non-fatally ingests a worker run execution trace into the shared SQLite Unified Project Database. */
 export const recordWorkerRunTrace = async (session: LionRuntimeSession, input: WorkerTraceRunInput): Promise<boolean> => {
   try {
-    {
-      const existing = new Set<string>(session.database.relations.keys());
-      const built = buildWorkerRunTraceIngestProgram(input, existing);
-      await Effect.runPromise(session.commit(built.program));
-      const existingAfter = new Set<string>(session.database.relations.keys());
-      const distilled = buildAutoDistilledWorkerMemoryProgram(input, existingAfter);
-      if (distilled.wroteFacts) {
-        await Effect.runPromise(session.commit(distilled.program));
-      }
-      return true;
+    const existing = new Set<string>(session.database.relations.keys());
+    const built = buildWorkerRunTraceIngestProgram(input, existing);
+    await Effect.runPromise(session.commit(built.program));
+    const existingAfter = new Set<string>(session.database.relations.keys());
+    const distilled = buildAutoDistilledWorkerMemoryProgram(input, existingAfter);
+    if (distilled.wroteFacts) {
+      await Effect.runPromise(session.commit(distilled.program));
     }
+    return true;
   } catch (_traceErr) {
     return false;
   }
@@ -390,34 +358,30 @@ export const recordWorkerRunTrace = async (session: LionRuntimeSession, input: W
 export const formatAgentStreamLogLines = (stream: "stderr" | "stdout", chunk: string): readonly string[] => {
   const out = [] as string[];
   for (const raw of chunk.split("\n")) {
-    {
-      const line = raw.trim();
-      if (line.length === 0) {
-        continue;
-      }
-      if (line.startsWith("{")) {
-        try {
-          {
-            const obj = JSON.parse(line) as Record<string, unknown>;
-            const typ = String((obj["type"] ?? ""));
-            if ((typ === "tool_use") || (typ === "tool_call")) {
-              out.push(`tool: ${String((obj["name"] ?? obj["tool"]))}`);
-            }
-            if (typ === "result") {
-              out.push(`result: ${String((obj["subtype"] ?? "done"))}`);
-            }
-            if (typ === "error") {
-              out.push(`error: ${String((obj["message"] ?? obj["error"]))}`);
-            }
-          }
-        } catch (_jsonErr) {
-          if (stream === "stderr") {
-            out.push(line);
-          }
+    const line = raw.trim();
+    if (line.length === 0) {
+      continue;
+    }
+    if (line.startsWith("{")) {
+      try {
+        const obj = JSON.parse(line) as Record<string, unknown>;
+        const typ = String((obj["type"] ?? ""));
+        if ((typ === "tool_use") || (typ === "tool_call")) {
+          out.push(`tool: ${String((obj["name"] ?? obj["tool"]))}`);
         }
-      } else if (stream === "stderr") {
-        out.push(line);
+        if (typ === "result") {
+          out.push(`result: ${String((obj["subtype"] ?? "done"))}`);
+        }
+        if (typ === "error") {
+          out.push(`error: ${String((obj["message"] ?? obj["error"]))}`);
+        }
+      } catch (_jsonErr) {
+        if (stream === "stderr") {
+          out.push(line);
+        }
       }
+    } else if (stream === "stderr") {
+      out.push(line);
     }
   }
   return out;

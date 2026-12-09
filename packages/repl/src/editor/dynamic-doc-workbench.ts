@@ -98,10 +98,8 @@ export const reduceDynamicDocAction = (state: DynamicDocWorkbenchState, action: 
     }
     const draft = {  } as Record<string, string>;
     for (const col of target.columns) {
-      {
-        const fv = target.fields[col];
-        draft[col] = fv === undefined ? "" : String(fv);
-      }
+      const fv = target.fields[col];
+      draft[col] = fv === undefined ? "" : String(fv);
     }
     return { ...(state), "editDraft": draft, "editingId": target.id };
   }
@@ -121,11 +119,9 @@ export const reduceDynamicDocAction = (state: DynamicDocWorkbenchState, action: 
     }
     const merged = {  } as Record<string, DynamicFieldValue>;
     for (const col of target.columns) {
-      {
-        const prevVal = target.fields[col];
-        const draftVal = state.editDraft[col];
-        merged[col] = draftVal !== undefined ? parseFieldInput(draftVal, prevVal) : (prevVal ?? "");
-      }
+      const prevVal = target.fields[col];
+      const draftVal = state.editDraft[col];
+      merged[col] = draftVal !== undefined ? parseFieldInput(draftVal, prevVal) : (prevVal ?? "");
     }
     const nextStatus = nextSuggestionStatus(target.status, "edit", target.ambiguous);
     const nextOverrides = { ...(state.overrides) } as Record<string, SuggestionOverride>;

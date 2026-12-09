@@ -35,10 +35,8 @@ if (import.meta.main) {
   const parsed = parseWorkerArgs(rawArgv);
   const isChild = process.env.LION_WORKER_CHILD === "1";
   if (parsed.watch && !(parsed.noHotReload) && !(parsed.help) && (parsed.unknownFlags.length === 0) && !(isChild)) {
-    {
-      const code = await runSupervisedHotReloadLoop({ "argv": rawArgv, "childEnvKey": "LION_WORKER_CHILD", "entryScript": "packages/metrics/worker.ts", "label": "worker", "repoRoot": REPOSITORY });
-      process.exit(code);
-    }
+    const code = await runSupervisedHotReloadLoop({ "argv": rawArgv, "childEnvKey": "LION_WORKER_CHILD", "entryScript": "packages/metrics/worker.ts", "label": "worker", "repoRoot": REPOSITORY });
+    process.exit(code);
   } else {
     await runWorkerCli({ ...(parsed), "exitOnHotReload": parsed.watch && !(parsed.noHotReload) && isChild });
   }

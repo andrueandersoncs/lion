@@ -186,172 +186,140 @@ export const loadImprovementRecord = (repoRoot: string): ImprovementRecord => {
   const notes = [] as ImprovementNoteSummary[];
   let totalObservations = 0;
   for (const file of files) {
-    {
-      let parsed = undefined as unknown;
-      try {
-        {
-          parsed = JSON.parse(readFileSync(join(notesDir, file), "utf8"));
-        }
-      } catch (_err) {
-        {
-          continue;
-        }
-      }
-      if (!(isPlainRecord(parsed))) {
+    let parsed = undefined as unknown;
+    try {
+      parsed = JSON.parse(readFileSync(join(notesDir, file), "utf8"));
+    } catch (_err) {
+      continue;
+    }
+    if (!(isPlainRecord(parsed))) {
+      continue;
+    }
+    const id = file.slice(0, -5);
+    const order = extractNoteOrder(file);
+    const rawScores = Array.isArray(parsed.scores) ? (parsed.scores as readonly unknown[]) : [];
+    const rawProblems = Array.isArray(parsed.problems) ? (parsed.problems as readonly unknown[]) : [];
+    const rawDirections = Array.isArray(parsed.directions) ? (parsed.directions as readonly unknown[]) : [];
+    const rawBeliefs = Array.isArray(parsed.beliefs) ? (parsed.beliefs as readonly unknown[]) : [];
+    const rawObservations = Array.isArray(parsed.observations) ? (parsed.observations as readonly unknown[]) : [];
+    const kinds = [] as string[];
+    const highlights = [] as string[];
+    const triesSet = new Set() as Set<string>;
+    if (rawScores.length > 0) {
+      kinds.push("scores");
+    }
+    if (rawProblems.length > 0) {
+      kinds.push("problems");
+    }
+    if (rawDirections.length > 0) {
+      kinds.push("directions");
+    }
+    if (rawBeliefs.length > 0) {
+      kinds.push("beliefs");
+    }
+    if (rawObservations.length > 0) {
+      kinds.push("observations");
+    }
+    for (const item of rawScores) {
+      if (!(isPlainRecord(item))) {
         continue;
       }
-      const id = file.slice(0, -5);
-      const order = extractNoteOrder(file);
-      const rawScores = Array.isArray(parsed.scores) ? (parsed.scores as readonly unknown[]) : [];
-      const rawProblems = Array.isArray(parsed.problems) ? (parsed.problems as readonly unknown[]) : [];
-      const rawDirections = Array.isArray(parsed.directions) ? (parsed.directions as readonly unknown[]) : [];
-      const rawBeliefs = Array.isArray(parsed.beliefs) ? (parsed.beliefs as readonly unknown[]) : [];
-      const rawObservations = Array.isArray(parsed.observations) ? (parsed.observations as readonly unknown[]) : [];
-      const kinds = [] as string[];
-      const highlights = [] as string[];
-      const triesSet = new Set() as Set<string>;
-      if (rawScores.length > 0) {
-        kinds.push("scores");
+      const key = canonicalQuestionKey(item.question);
+      if (!(scoreMap.has(key))) {
+        const better = item.better === "higher" ? ("higher" as "higher" | "lower") : ("lower" as "higher" | "lower");
+        const requiresCount = Array.isArray(item.requires) ? ((item.requires as readonly unknown[])).length : 0;
+        scoreMap.set(key, { better, key, "label": formatQuestionLabel(item.question), "observationCount": 0, requiresCount });
       }
-      if (rawProblems.length > 0) {
-        kinds.push("problems");
-      }
-      if (rawDirections.length > 0) {
-        kinds.push("directions");
-      }
-      if (rawBeliefs.length > 0) {
-        kinds.push("beliefs");
-      }
-      if (rawObservations.length > 0) {
-        kinds.push("observations");
-      }
-      for (const item of rawScores) {
-        {
-          if (!(isPlainRecord(item))) {
-            continue;
-          }
-          const key = canonicalQuestionKey(item.question);
-          if (!(scoreMap.has(key))) {
-            {
-              const better = item.better === "higher" ? ("higher" as "higher" | "lower") : ("lower" as "higher" | "lower");
-              const requiresCount = Array.isArray(item.requires) ? ((item.requires as readonly unknown[])).length : 0;
-              scoreMap.set(key, { better, key, "label": formatQuestionLabel(item.question), "observationCount": 0, requiresCount });
-            }
-          }
-        }
-      }
-      for (const item of rawProblems) {
-        {
-          if (!(isPlainRecord(item))) {
-            continue;
-          }
-          const pid = (typeof item.id) === "string" ? (item.id as string) : id;
-          const stmt = (typeof item.statement) === "string" ? (item.statement as string) : "";
-          problems.push({ "id": pid, "noteFile": file, "questionLabel": formatQuestionLabel(item.question), "statement": stmt, "targetValue": formatMetricValue(item.value) });
-          if ((highlights.length < 3) && (stmt.length > 0)) {
-            highlights.push(`Problem ${pid}: ${stmt}`);
-          }
-        }
-      }
-      for (const item of rawDirections) {
-        {
-          if (!(isPlainRecord(item))) {
-            continue;
-          }
-          const did = (typeof item.id) === "string" ? (item.id as string) : id;
-          const stmt = (typeof item.statement) === "string" ? (item.statement as string) : "";
-          const addresses = Array.isArray(item.addresses) ? ((item.addresses as readonly unknown[])).map(((a) => String(a))) : [];
-          const needsCount = Array.isArray(item.needs) ? ((item.needs as readonly unknown[])).length : 0;
-          const patience = (typeof item.patience) === "number" ? (item.patience as number) : undefined;
-          if (!(directionMap.has(did))) {
-            directionMap.set(did, { addresses, "beliefCount": 0, "id": did, needsCount, "noteFile": file, "observationNotes": 0, ...((patience !== undefined ? { patience } : {  })), "statement": stmt });
-          }
-          if ((highlights.length < 3) && (stmt.length > 0)) {
-            highlights.push(`Direction ${did}: ${stmt}`);
-          }
-        }
-      }
-      for (const item of rawBeliefs) {
-        {
-          if (!(isPlainRecord(item))) {
-            continue;
-          }
-          const bid = (typeof item.id) === "string" ? (item.id as string) : id;
-          const stmt = (typeof item.statement) === "string" ? (item.statement as string) : "";
-          const tries = (typeof item.tries) === "string" ? (item.tries as string) : undefined;
-          const predictsCount = Array.isArray(item.predicts) ? ((item.predicts as readonly unknown[])).length : 0;
-          beliefs.push({ "id": bid, "noteFile": file, predictsCount, "statement": stmt, ...((tries !== undefined ? { tries } : {  })) });
-          if (tries) {
-            {
-              triesSet.add(tries);
-              const dir = directionMap.get(tries);
-              if (dir) {
-                dir.beliefCount = dir.beliefCount + 1;
-              }
-            }
-          }
-          if ((highlights.length < 3) && (stmt.length > 0)) {
-            highlights.push(stmt);
-          }
-        }
-      }
-      const obsTriesInNote = new Set() as Set<string>;
-      for (const item of rawObservations) {
-        {
-          if (!(isPlainRecord(item))) {
-            continue;
-          }
-          totalObservations += 1;
-          const tries = (typeof item.tries) === "string" ? (item.tries as string) : undefined;
-          if (tries) {
-            {
-              triesSet.add(tries);
-              obsTriesInNote.add(tries);
-            }
-          }
-          const key = canonicalQuestionKey(item.question);
-          const score = scoreMap.get(key);
-          const src = (typeof item.source) === "string" ? (item.source as string) : id;
-          const val = item.value;
-          if (score && (((typeof val) === "number") || ((typeof val) === "string"))) {
-            {
-              const typedVal = val as number | string;
-              score.observationCount = score.observationCount + 1;
-              if (score.firstValue === undefined) {
-                {
-                  score.firstValue = typedVal;
-                  score.firstSource = src;
-                }
-              }
-              score.latestValue = typedVal;
-              score.latestSource = src;
-              if ((typeof typedVal) === "number") {
-                {
-                  if (((typeof score.bestValue) !== "number") || isBetterMetricValue(score.better, typedVal, (score.bestValue as number))) {
-                    {
-                      score.bestValue = typedVal;
-                      score.bestSource = src;
-                    }
-                  }
-                }
-              }
-              if (highlights.length < 3) {
-                highlights.push(`${score.label} = ${formatMetricValue(typedVal)}`);
-              }
-            }
-          }
-        }
-      }
-      for (const tried of obsTriesInNote) {
-        {
-          const dir = directionMap.get(tried);
-          if (dir) {
-            dir.observationNotes = dir.observationNotes + 1;
-          }
-        }
-      }
-      notes.push({ "beliefCount": rawBeliefs.length, "directionCount": rawDirections.length, file, highlights, id, kinds, "observationCount": rawObservations.length, order, "problemCount": rawProblems.length, "scoreCount": rawScores.length, "title": humanizeNoteId(id), "tries": ([...(triesSet)]).sort() });
     }
+    for (const item of rawProblems) {
+      if (!(isPlainRecord(item))) {
+        continue;
+      }
+      const pid = (typeof item.id) === "string" ? (item.id as string) : id;
+      const stmt = (typeof item.statement) === "string" ? (item.statement as string) : "";
+      problems.push({ "id": pid, "noteFile": file, "questionLabel": formatQuestionLabel(item.question), "statement": stmt, "targetValue": formatMetricValue(item.value) });
+      if ((highlights.length < 3) && (stmt.length > 0)) {
+        highlights.push(`Problem ${pid}: ${stmt}`);
+      }
+    }
+    for (const item of rawDirections) {
+      if (!(isPlainRecord(item))) {
+        continue;
+      }
+      const did = (typeof item.id) === "string" ? (item.id as string) : id;
+      const stmt = (typeof item.statement) === "string" ? (item.statement as string) : "";
+      const addresses = Array.isArray(item.addresses) ? ((item.addresses as readonly unknown[])).map(((a) => String(a))) : [];
+      const needsCount = Array.isArray(item.needs) ? ((item.needs as readonly unknown[])).length : 0;
+      const patience = (typeof item.patience) === "number" ? (item.patience as number) : undefined;
+      if (!(directionMap.has(did))) {
+        directionMap.set(did, { addresses, "beliefCount": 0, "id": did, needsCount, "noteFile": file, "observationNotes": 0, ...((patience !== undefined ? { patience } : {  })), "statement": stmt });
+      }
+      if ((highlights.length < 3) && (stmt.length > 0)) {
+        highlights.push(`Direction ${did}: ${stmt}`);
+      }
+    }
+    for (const item of rawBeliefs) {
+      if (!(isPlainRecord(item))) {
+        continue;
+      }
+      const bid = (typeof item.id) === "string" ? (item.id as string) : id;
+      const stmt = (typeof item.statement) === "string" ? (item.statement as string) : "";
+      const tries = (typeof item.tries) === "string" ? (item.tries as string) : undefined;
+      const predictsCount = Array.isArray(item.predicts) ? ((item.predicts as readonly unknown[])).length : 0;
+      beliefs.push({ "id": bid, "noteFile": file, predictsCount, "statement": stmt, ...((tries !== undefined ? { tries } : {  })) });
+      if (tries) {
+        triesSet.add(tries);
+        const dir = directionMap.get(tries);
+        if (dir) {
+          dir.beliefCount = dir.beliefCount + 1;
+        }
+      }
+      if ((highlights.length < 3) && (stmt.length > 0)) {
+        highlights.push(stmt);
+      }
+    }
+    const obsTriesInNote = new Set() as Set<string>;
+    for (const item of rawObservations) {
+      if (!(isPlainRecord(item))) {
+        continue;
+      }
+      totalObservations += 1;
+      const tries = (typeof item.tries) === "string" ? (item.tries as string) : undefined;
+      if (tries) {
+        triesSet.add(tries);
+        obsTriesInNote.add(tries);
+      }
+      const key = canonicalQuestionKey(item.question);
+      const score = scoreMap.get(key);
+      const src = (typeof item.source) === "string" ? (item.source as string) : id;
+      const val = item.value;
+      if (score && (((typeof val) === "number") || ((typeof val) === "string"))) {
+        const typedVal = val as number | string;
+        score.observationCount = score.observationCount + 1;
+        if (score.firstValue === undefined) {
+          score.firstValue = typedVal;
+          score.firstSource = src;
+        }
+        score.latestValue = typedVal;
+        score.latestSource = src;
+        if ((typeof typedVal) === "number") {
+          if (((typeof score.bestValue) !== "number") || isBetterMetricValue(score.better, typedVal, (score.bestValue as number))) {
+            score.bestValue = typedVal;
+            score.bestSource = src;
+          }
+        }
+        if (highlights.length < 3) {
+          highlights.push(`${score.label} = ${formatMetricValue(typedVal)}`);
+        }
+      }
+    }
+    for (const tried of obsTriesInNote) {
+      const dir = directionMap.get(tried);
+      if (dir) {
+        dir.observationNotes = dir.observationNotes + 1;
+      }
+    }
+    notes.push({ "beliefCount": rawBeliefs.length, "directionCount": rawDirections.length, file, highlights, id, kinds, "observationCount": rawObservations.length, order, "problemCount": rawProblems.length, "scoreCount": rawScores.length, "title": humanizeNoteId(id), "tries": ([...(triesSet)]).sort() });
   }
   return { "beliefs": ([...(beliefs)]).reverse(), "directions": [...(directionMap.values())], "notes": ([...(notes)]).reverse(), problems, "scores": [...(scoreMap.values())], totalObservations };
 };

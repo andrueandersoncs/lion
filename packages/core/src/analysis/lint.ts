@@ -148,10 +148,8 @@ export const extractHoles = (program: unknown): readonly { readonly kind: "hole"
   walkLionAst(program, ((node, ctx) => {
   const desc = describeExtractedHole(node, pathToPointer(ctx.path));
   if (desc !== null) {
-    {
-      holes.push(desc);
-      return false;
-    }
+    holes.push(desc);
+    return false;
   }
 }), { "trackPath": true, "trackScope": false });
   return holes;

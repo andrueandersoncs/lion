@@ -50,19 +50,17 @@ export const readSiteCatalogEntries = (repoRoot: string): readonly CatalogEntryS
   }
   const out = [] as CatalogEntrySummary[];
   for (let i = 1; i < val.length; i += 1) {
-    {
-      const item = val[i];
-      if (((typeof item) !== "object") || (item === null) || Array.isArray(item)) {
-        continue;
-      }
-      const rec = item as Record<string, unknown>;
-      const id = unwrapQuotedString(rec.id);
-      const slug = unwrapQuotedString(rec.slug);
-      const exampleFile = unwrapQuotedString(rec.exampleFile);
-      const group = unwrapQuotedString(rec.group);
-      if (id.length > 0) {
-        out.push({ exampleFile, group, id, slug });
-      }
+    const item = val[i];
+    if (((typeof item) !== "object") || (item === null) || Array.isArray(item)) {
+      continue;
+    }
+    const rec = item as Record<string, unknown>;
+    const id = unwrapQuotedString(rec.id);
+    const slug = unwrapQuotedString(rec.slug);
+    const exampleFile = unwrapQuotedString(rec.exampleFile);
+    const group = unwrapQuotedString(rec.group);
+    if (id.length > 0) {
+      out.push({ exampleFile, group, id, slug });
     }
   }
   return out;
@@ -80,32 +78,26 @@ export const collectSiteCatalogSyncAtoms = (repoRoot: string): readonly unknown[
   const indexHtml = readTextOrEmpty(join(repoRoot, "docs/index.html"));
   const docsHtml = readTextOrEmpty(join(repoRoot, "docs/docs.html"));
   if (existsSync(artifactsDir)) {
-    {
-      for (const file of ((readdirSync(artifactsDir)).filter(((f) => f.endsWith(".html")))).sort()) {
-        {
-          atoms.push(["site_artifact_file", ["quote", file]]);
-        }
-      }
+    for (const file of ((readdirSync(artifactsDir)).filter(((f) => f.endsWith(".html")))).sort()) {
+      atoms.push(["site_artifact_file", ["quote", file]]);
     }
   }
   for (const entry of entries) {
-    {
-      atoms.push(["site_catalog_entry", ["quote", entry.id], ["quote", entry.slug], ["quote", entry.exampleFile], ["quote", entry.group]]);
-      if (existsSync(join(repoRoot, "packages/examples", entry.exampleFile))) {
-        atoms.push(["site_example_exists", ["quote", entry.exampleFile]]);
-      }
-      if (playgroundHtml.includes(`"id":"${entry.id}"`)) {
-        atoms.push(["site_playground_has_id", ["quote", entry.id]]);
-      }
-      if (indexHtml.includes(`playground.html#preset=${entry.id}`)) {
-        atoms.push(["site_index_has_preset", ["quote", entry.id]]);
-      }
-      if (indexHtml.includes(`artifacts/${entry.slug}`)) {
-        atoms.push(["site_index_has_artifact", ["quote", entry.slug]]);
-      }
-      if (docsHtml.includes(`artifacts/${entry.slug}`)) {
-        atoms.push(["site_docs_has_artifact", ["quote", entry.slug]]);
-      }
+    atoms.push(["site_catalog_entry", ["quote", entry.id], ["quote", entry.slug], ["quote", entry.exampleFile], ["quote", entry.group]]);
+    if (existsSync(join(repoRoot, "packages/examples", entry.exampleFile))) {
+      atoms.push(["site_example_exists", ["quote", entry.exampleFile]]);
+    }
+    if (playgroundHtml.includes(`"id":"${entry.id}"`)) {
+      atoms.push(["site_playground_has_id", ["quote", entry.id]]);
+    }
+    if (indexHtml.includes(`playground.html#preset=${entry.id}`)) {
+      atoms.push(["site_index_has_preset", ["quote", entry.id]]);
+    }
+    if (indexHtml.includes(`artifacts/${entry.slug}`)) {
+      atoms.push(["site_index_has_artifact", ["quote", entry.slug]]);
+    }
+    if (docsHtml.includes(`artifacts/${entry.slug}`)) {
+      atoms.push(["site_docs_has_artifact", ["quote", entry.slug]]);
     }
   }
   return atoms;

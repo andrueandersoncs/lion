@@ -28,19 +28,13 @@ export const writePlanScaffoldFiles = (repository: string, scaffold: PlanScaffol
   const probePath = join(probesDir, `${topic}.json`);
   const frictionPath = join(frictionDir, `${topic}.json`);
   if (existsSync(notePath)) {
-    {
-      return { "ok": false, "text": `Refusing to overwrite existing plan note: ${notePath}` };
-    }
+    return { "ok": false, "text": `Refusing to overwrite existing plan note: ${notePath}` };
   }
   if (existsSync(probePath)) {
-    {
-      return { "ok": false, "text": `Refusing to overwrite existing probe file: ${probePath}` };
-    }
+    return { "ok": false, "text": `Refusing to overwrite existing probe file: ${probePath}` };
   }
   if ((friction !== undefined) && existsSync(frictionPath)) {
-    {
-      return { "ok": false, "text": `Refusing to overwrite existing friction ledger: ${frictionPath}` };
-    }
+    return { "ok": false, "text": `Refusing to overwrite existing friction ledger: ${frictionPath}` };
   }
   mkdirSync(notesDir, { "recursive": true });
   mkdirSync(probesDir, { "recursive": true });
@@ -48,11 +42,9 @@ export const writePlanScaffoldFiles = (repository: string, scaffold: PlanScaffol
   writeFileSync(probePath, `${JSON.stringify(probes, null, 2)}\n`, "utf8");
   const created = [`Created history/notes/${topic}.json`, `Created history/research/probes/${topic}.json`];
   if (friction !== undefined) {
-    {
-      mkdirSync(frictionDir, { "recursive": true });
-      writeFileSync(frictionPath, `${JSON.stringify(friction, null, 2)}\n`, "utf8");
-      created.push(`Created policy/friction/${topic}.json`);
-    }
+    mkdirSync(frictionDir, { "recursive": true });
+    writeFileSync(frictionPath, `${JSON.stringify(friction, null, 2)}\n`, "utf8");
+    created.push(`Created policy/friction/${topic}.json`);
   }
   return { "ok": true, "text": ([...(created), `Next: bun run history plan ${topic}`, cheatsheet]).join("\n") };
 };

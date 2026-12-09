@@ -73,43 +73,27 @@ const populateReachFacts = (db: LogicDatabase, map: ReachMap): string[] => {
   const pkgSet = db.facts.get("reached_pkg");
   const repoTests = [] as string[];
   for (const entry of map.tests) {
-    {
-      if (entry.repository) {
-        {
-          repoTests.push(entry.test);
-        }
+    if (entry.repository) {
+      repoTests.push(entry.test);
+    }
+    if (fileSet !== undefined) {
+      for (const file of entry.reaches) {
+        const tuple = [file, entry.test] as const;
+        fileSet.addKeyed(valueKey(tuple), tuple);
       }
-      if (fileSet !== undefined) {
-        {
-          for (const file of entry.reaches) {
-            {
-              const tuple = [file, entry.test] as const;
-              fileSet.addKeyed(valueKey(tuple), tuple);
-            }
-          }
-        }
+    }
+    if (pkgSet !== undefined) {
+      for (const pkg of entry.packages) {
+        const tuple = [pkg, entry.test] as const;
+        pkgSet.addKeyed(valueKey(tuple), tuple);
       }
-      if (pkgSet !== undefined) {
-        {
-          for (const pkg of entry.packages) {
-            {
-              const tuple = [pkg, entry.test] as const;
-              pkgSet.addKeyed(valueKey(tuple), tuple);
-            }
-          }
-        }
-      }
-      if (fnSet !== undefined) {
-        {
-          for (const __item0 of entry.functions ?? []) {
-            {
-              const file = __item0[0];
-              const fn = __item0[1];
-              const tuple = [file, fn, entry.test] as const;
-              fnSet.addKeyed(valueKey(tuple), tuple);
-            }
-          }
-        }
+    }
+    if (fnSet !== undefined) {
+      for (const __item0 of entry.functions ?? []) {
+        const file = __item0[0];
+        const fn = __item0[1];
+        const tuple = [file, fn, entry.test] as const;
+        fnSet.addKeyed(valueKey(tuple), tuple);
       }
     }
   }
@@ -129,15 +113,11 @@ export const buildSpilledReachIndex = (map: ReachMap, options: {
   const repoTests = populateReachFacts(db, map);
   const spilledRelations = [] as string[];
   for (const rel of ["reached_file", "reached_fn", "reached_pkg"]) {
-    {
-      const rowCount = (db.facts.get(rel))?.size ?? 0;
-      if (rowCount > 0) {
-        {
-          const memtableLimit = options.memtableLimit ?? Math.max(DEFAULT_REACH_MEMTABLE_LIMIT, rowCount);
-          yield* spillRelation(db, rel, blockStore, { memtableLimit, prollyOptions });
-          spilledRelations.push(rel);
-        }
-      }
+    const rowCount = (db.facts.get(rel))?.size ?? 0;
+    if (rowCount > 0) {
+      const memtableLimit = options.memtableLimit ?? Math.max(DEFAULT_REACH_MEMTABLE_LIMIT, rowCount);
+      yield* spillRelation(db, rel, blockStore, { memtableLimit, prollyOptions });
+      spilledRelations.push(rel);
     }
   }
   return { blockStore, "commit": map.commit, db, "fingerprint": mapFingerprint(map), repoTests, spilledRelations, "testsMeta": map.tests.map(((t) => ({ "package": t.package, "seconds": t.seconds, "test": t.test }))) };
@@ -153,13 +133,9 @@ export const saveSpilledReachIndex = (map: ReachMap, dir: string, options: {
   const blockStore = new ObjectStoreBlockStore(objectStore, "blocks/");
   const index = yield* buildSpilledReachIndex(map, { blockStore, ...((options.memtableLimit === undefined ? {  } : { "memtableLimit": options.memtableLimit })), ...((options.prollyOptions === undefined ? {  } : { "prollyOptions": options.prollyOptions })) });
   for (const rel of index.spilledRelations) {
-    {
-      const spine = index.db.spines.get(rel) as LsmSpine | undefined;
-      if (spine !== undefined) {
-        {
-          yield* saveSpineToObjectStore(spine, objectStore, `spines/${rel}.json`);
-        }
-      }
+    const spine = index.db.spines.get(rel) as LsmSpine | undefined;
+    if (spine !== undefined) {
+      yield* saveSpineToObjectStore(spine, objectStore, `spines/${rel}.json`);
     }
   }
   const meta = { "commit": map.commit, ...((index.fingerprint === undefined ? {  } : { "fingerprint": index.fingerprint })), "repoTests": index.repoTests, "spilledRelations": index.spilledRelations, "testsMeta": index.testsMeta ?? [] };
@@ -171,9 +147,7 @@ export const loadSpilledReachIndex = (dir: string): Effect.Effect<SpilledReachIn
   Effect.gen(function* () {
   const metaPath = join(dir, META_FILE);
   if (!(existsSync(metaPath))) {
-    {
-      return undefined;
-    }
+    return undefined;
   }
   const meta = JSON.parse(readFileSync(metaPath, "utf8")) as PersistedReachMeta;
   const objectStore = new FsObjectStore(dir);
@@ -181,13 +155,9 @@ export const loadSpilledReachIndex = (dir: string): Effect.Effect<SpilledReachIn
   const db = new LogicDatabase();
   yield* run(["begin", ...(REACH_SCHEMA)], stdlib, { "database": db });
   for (const rel of meta.spilledRelations) {
-    {
-      const spine = yield* loadSpineFromObjectStore(objectStore, `spines/${rel}.json`);
-      if (spine !== undefined) {
-        {
-          db.spines.set(rel, spine);
-        }
-      }
+    const spine = yield* loadSpineFromObjectStore(objectStore, `spines/${rel}.json`);
+    if (spine !== undefined) {
+      db.spines.set(rel, spine);
     }
   }
   return { blockStore, "commit": meta.commit, db, ...((meta.fingerprint === undefined ? {  } : { "fingerprint": meta.fingerprint })), "repoTests": meta.repoTests, "spilledRelations": meta.spilledRelations, "testsMeta": meta.testsMeta };
@@ -196,24 +166,18 @@ export const loadSpilledReachIndex = (dir: string): Effect.Effect<SpilledReachIn
 const addHits = (db: LogicDatabase, goal: unknown, picked: Set<string>): Effect.Effect<void, unknown> =>
   Effect.map(run(["find", "?t", goal], stdlib, { "database": db }), ((hits) => {
   for (const test of hits as string[]) {
-    {
-      picked.add(test);
-    }
+    picked.add(test);
   }
 }));
 
 const repoTestMatches = (test: string, files: readonly string[], probePaths: readonly string[] | undefined): boolean => {
   if (files.length === 0) {
-    {
-      return false;
-    }
+    return false;
   }
   const staticScopes = READS_SCOPE_MAP.get(test);
   const runsProbes = RUNS_PROBES_TESTS.has(test);
   if (((staticScopes === undefined) && !(runsProbes)) || (runsProbes && (probePaths === undefined))) {
-    {
-      return true;
-    }
+    return true;
   }
   const allScopes = [...((staticScopes ?? [])), ...((runsProbes ? (probePaths ?? []) : []))];
   return files.some(((file) => allScopes.some(((scope) => matchesRepositoryScope(file, scope)))));
@@ -232,21 +196,15 @@ export const querySpilledAffected = (index: SpilledReachIndex, query: {
 })))]))];
   const picked = new Set<string>(index.repoTests.filter(((test) => repoTestMatches(test, changedFiles, query.probePaths))));
   if (query.files.length > 0) {
-    {
-      yield* addHits(index.db, ["and", ["in", "?f", ["quote", [...(query.files)]]], ["reached_file", "?f", "?t"]], picked);
-    }
+    yield* addHits(index.db, ["and", ["in", "?f", ["quote", [...(query.files)]]], ["reached_file", "?f", "?t"]], picked);
   }
   for (const __item2 of query.functions ?? []) {
-    {
-      const file = __item2[0];
-      const fn = __item2[1];
-      yield* addHits(index.db, ["and", ["=", "?f", q(file)], ["=", "?fn", q(fn)], ["reached_fn", "?f", "?fn", "?t"]], picked);
-    }
+    const file = __item2[0];
+    const fn = __item2[1];
+    yield* addHits(index.db, ["and", ["=", "?f", q(file)], ["=", "?fn", q(fn)], ["reached_fn", "?f", "?fn", "?t"]], picked);
   }
   if ((query.packages !== undefined) && (query.packages.length > 0)) {
-    {
-      yield* addHits(index.db, ["and", ["in", "?p", ["quote", [...(query.packages)]]], ["reached_pkg", "?p", "?t"]], picked);
-    }
+    yield* addHits(index.db, ["and", ["in", "?p", ["quote", [...(query.packages)]]], ["reached_pkg", "?p", "?t"]], picked);
   }
   return { "hydratedSpines": index.db.hydratedSpines.size, "tests": ([...(picked)]).sort() };
 });

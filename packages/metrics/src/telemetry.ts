@@ -27,24 +27,18 @@ export const logCheck = (logged: Logged, file: string = TELEMETRY): void => {
 export const loggedOf = (text: string): Logged[] =>
   (text.split("\n")).flatMap(((line) => {
   try {
-    {
-      const value = JSON.parse(line) as Partial<Logged>;
-      return ((((typeof value.check) === "string") && ((typeof value.passed) === "boolean")) && ((typeof value.tree) === "string")) && ((typeof value.seconds) === "number") ? [{ "check": value.check, "passed": value.passed, "seconds": value.seconds, "tree": value.tree }] : [];
-    }
+    const value = JSON.parse(line) as Partial<Logged>;
+    return ((((typeof value.check) === "string") && ((typeof value.passed) === "boolean")) && ((typeof value.tree) === "string")) && ((typeof value.seconds) === "number") ? [{ "check": value.check, "passed": value.passed, "seconds": value.seconds, "tree": value.tree }] : [];
   } catch (_err) {
-    {
-      return [];
-    }
+    return [];
   }
 }));
 
 export const flakyOf = (runs: readonly Logged[]): string[] => {
   const outcomes = new Map<string, Set<boolean>>();
   for (const run of runs) {
-    {
-      const key = `${run.tree} ${run.check}`;
-      outcomes.set(key, ((outcomes.get(key) ?? new Set())).add(run.passed));
-    }
+    const key = `${run.tree} ${run.check}`;
+    outcomes.set(key, ((outcomes.get(key) ?? new Set())).add(run.passed));
   }
   return ([...(new Set((runs.filter(((run) => (outcomes.get(`${run.tree} ${run.check}`))?.size === 2))).map(((run) => run.check))))]).sort();
 };
@@ -54,18 +48,12 @@ export const readLogged = (file: string = TELEMETRY): Logged[] =>
 
 export const passedChecksForTree = (runs: readonly Logged[], tree: string): ReadonlySet<string> => {
   if ((tree === "") || (tree === "unknown")) {
-    {
-      return new Set();
-    }
+    return new Set();
   }
   const latest = new Map<string, boolean>();
   for (const run of runs) {
-    {
-      if (run.tree === tree) {
-        {
-          latest.set(run.check, run.passed);
-        }
-      }
+    if (run.tree === tree) {
+      latest.set(run.check, run.passed);
     }
   }
   const passed = new Set<string>();

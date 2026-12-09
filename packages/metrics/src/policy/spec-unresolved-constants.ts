@@ -23,18 +23,16 @@ export const collectSpecUnresolvedConstants = (repoRoot: string): readonly SpecU
   const files = listSpecFilesRecursive(repoRoot);
   const records = [] as SpecUnresolvedConstantRecord[];
   for (const absPath of files) {
-    {
-      let parsed: unknown = undefined;
-      try {
-        parsed = JSON.parse(readFileSync(absPath, "utf8"));
-      } catch (_err) {
-        continue;
-      }
-      const specRef = (relative(repoRoot, absPath)).replaceAll("\\", "/");
-      const hits = findUnresolvedSpecConstants(parsed);
-      for (const hit of hits) {
-        records.push({ "detail": formatUnresolvedSpecConstantDiagnostic(hit), specRef });
-      }
+    let parsed: unknown = undefined;
+    try {
+      parsed = JSON.parse(readFileSync(absPath, "utf8"));
+    } catch (_err) {
+      continue;
+    }
+    const specRef = (relative(repoRoot, absPath)).replaceAll("\\", "/");
+    const hits = findUnresolvedSpecConstants(parsed);
+    for (const hit of hits) {
+      records.push({ "detail": formatUnresolvedSpecConstantDiagnostic(hit), specRef });
     }
   }
   return records;

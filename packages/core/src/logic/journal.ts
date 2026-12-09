@@ -763,13 +763,9 @@ export class JournaledDatabase extends JournalView {
   const scrubbedTxHistory = (prevCheckpoint !== undefined) && (prevCheckpoint.txHistory !== undefined) ? encodeWire(this._database.txLog) : undefined;
   const checkpoint = yield* this.buildCheckpointSnapshot({ ...((scrubbedTxHistory === undefined ? {  } : { "txHistory": scrubbedTxHistory })) });
   if (this.store.replaceHistory !== undefined) {
-    {
-      yield* this.store.replaceHistory(checkpoint);
-    }
+    yield* this.store.replaceHistory(checkpoint);
   } else {
-    {
-      yield* this.store.saveCheckpoint(checkpoint);
-    }
+    yield* this.store.saveCheckpoint(checkpoint);
   }
   return record;
 }));

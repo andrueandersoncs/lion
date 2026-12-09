@@ -24,7 +24,12 @@ import {
 import { collectToolingFileSizeMeasurements } from "../policy/tooling-file-size-ceiling.ts";
 import {
   intBetween,
+  makeSampleFormalProofs,
   makeSyntheticSnapshot,
+  OPS_CEILING_SPLIT_TARGETS,
+  REMOVED_OPS_UI_IDS,
+  REQUIRED_OPS_FORMAL_PROOFS,
+  REQUIRED_OPS_PROOF_KINDS,
   slugArb,
   tabArb,
 } from "./ops-control-plane-fixtures.ts";
@@ -163,13 +168,7 @@ describe("Lion Mission Control (ops-kernel, ops-ui, formal proofs)", () => {
           m.actual,
         ])
       );
-      for (const path of [
-        "packages/metrics/src/tests/ops-control-plane.test.ts",
-        "packages/metrics/src/tests/ops-control-plane-fixtures.ts",
-        "packages/metrics/src/tests/ops-control-plane-server.test.ts",
-        "packages/metrics/src/merge-queue-cli.ts",
-        "packages/metrics/src/spec-lift.ts",
-      ]) {
+      for (const path of OPS_CEILING_SPLIT_TARGETS) {
         const lines = measured.get(path);
         expect(lines).toBeDefined();
         expect(lines ?? 1000).toBeLessThan(850);
@@ -183,58 +182,7 @@ describe("Lion Mission Control (ops-kernel, ops-ui, formal proofs)", () => {
     expect(checks.length).toBeGreaterThanOrEqual(62);
     expect(createDefaultOpsUiState().drafts.workerTimeoutSec).toBe("0");
     expect(createDefaultOpsUiState().autonomy.autoLandBranches).toBe(true);
-    for (const reqName of [
-      "fleet_snapshot_slot_conservation",
-      "fleet_ops_telemetry_safety",
-      "worker_merge_typecheck_gate",
-      "merge_item_branch_dedup_uniqueness",
-      "merge_rejection_dedup_safety",
-      "merge_duplicate_branch_bug_caught",
-      "card_sibling_vertical_separation_smt",
-      "worker_timeout_unlimited_default",
-      "external_worker_visibility_soundness",
-      "lease_active_claimed_only",
-      "autonomy_budget_and_overlap_guard",
-      "auto_promote_gate_fail_closed",
-      "auto_land_merge_queue_guard",
-      "followup_enqueue_bounded_no_storm",
-      "research_auto_land_requires_12_gates",
-      "worker_default_immediate_land",
-      "worker_wip_checkpoint_safety",
-      "worker_wip_discard_bug_caught",
-      "research_quality_gate_fail_closed",
-      "research_execution_gate_safety",
-      "unverified_research_auto_land_bug_caught",
-      "research_stage_without_exec_bug_caught",
-      "research_execution_liveness",
-      "research_execution_refinement",
-      "auto_promote_unexamined_bypass_caught",
-      "auto_background_sync_safety",
-      "worker_restart_visibility_safety",
-      "worker_restart_blind_spot_bug_caught",
-      "multitab_view_isolation_safety",
-      "multitab_shared_clobber_bug_caught",
-      "run_archive_non_destructive_safety",
-      "external_worker_log_tail_liveness",
-      "auto_land_and_reconcile_safety",
-      "auto_land_liveness",
-      "ops_jaz_eval_staging_sound",
-      "ops_jaz_eval_staging_safety",
-      "ops_jaz_eval_overlap_bug_caught",
-      "ops_jaz_eval_staging_liveness",
-      "ops_jaz_eval_staging_refinement",
-      "guardrail_utility_decay_sound",
-      "guardrail_decay_safety",
-      "guardrail_premature_demotion_bug_caught",
-      "guardrail_decay_liveness",
-      "guardrail_decay_refinement",
-      "autonomous_memory_storage_sound",
-      "autonomous_memory_auto_decay_sound",
-      "autonomous_memory_lifecycle_safety",
-      "autonomous_memory_taint_bypass_bug_caught",
-      "autonomous_memory_storage_liveness",
-      "autonomous_memory_storage_refinement",
-    ]) {
+    for (const reqName of REQUIRED_OPS_FORMAL_PROOFS) {
       expect(checks.some((c) => c.name === reqName && c.holds && c.valid)).toBe(
         true
       );
@@ -244,12 +192,9 @@ describe("Lion Mission Control (ops-kernel, ops-ui, formal proofs)", () => {
       expect(c.valid).toBe(true);
     }
     const kinds = new Set(checks.map((c) => c.kind));
-    expect(kinds.has("proof/prove")).toBe(true);
-    expect(kinds.has("proof/smt")).toBe(true);
-    expect(kinds.has("TLA+ proof/invariant")).toBe(true);
-    expect(kinds.has("TLA+ proof/bmc (neg)")).toBe(true);
-    expect(kinds.has("TLA+ proof/liveness")).toBe(true);
-    expect(kinds.has("TLA+ proof/refines")).toBe(true);
+    for (const reqKind of REQUIRED_OPS_PROOF_KINDS) {
+      expect(kinds.has(reqKind)).toBe(true);
+    }
   });
 
   it.effect.prop(
@@ -268,28 +213,14 @@ describe("Lion Mission Control (ops-kernel, ops-ui, formal proofs)", () => {
           activeTab: tab,
           toast: { message: `Loaded ${tab}`, tone: "ok" as const },
         };
-        const sampleProofs = [
-          {
-            detail: "Verified inductive safety invariant",
-            holds: true,
-            kind: "TLA+ proof/invariant",
-            name: `inv-${slug}`,
-            valid: true,
-          },
-        ];
-        const tree = buildOpsDashboardUi(snap, state, sampleProofs);
+        const tree = buildOpsDashboardUi(
+          snap,
+          state,
+          makeSampleFormalProofs(slug)
+        );
         const serialized = JSON.stringify(tree);
         expect(serialized).toContain("ops-toast-dismiss");
-        for (const removedId of [
-          "ops-btn-refresh",
-          "ops-updated-badge",
-          "ops-act-clock",
-          "ops-btn-clock",
-          "ops-res-refresh-rm",
-          "ops-btn-verify-models",
-          "ops-quick-actions-card",
-          "ops-mq-auto-sweep",
-        ]) {
+        for (const removedId of REMOVED_OPS_UI_IDS) {
           expect(serialized).not.toContain(removedId);
         }
         expect(serialized).not.toContain("HITL");

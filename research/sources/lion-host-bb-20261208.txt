@@ -1,0 +1,52 @@
+Lion live UI anti-slop host audit (birep/LLM_UI_SMELLS) — HEAD 59ec5a4b5 (@lionlang/core@0.27.0), 2026-12-08
+
+=== 1. @lionlang/ui Formal Verification Baseline ===
+ui_builtin_formal_skills: 10
+ui_craft_datalog_rules: 20
+ui_vdom_datalog_rules: 5
+ui_stylesheet_datalog_rules: 11
+ui_self_declared_anti_slop_flags: 4
+ui_structural_smells_covered_of_8: 1
+ui_structural_emoji_rule_present: 1
+ui_structural_card_inception_rule_present: 0
+ui_structural_eyebrow_rule_present: 0
+ui_structural_marketing_copy_rule_present: 0
+ui_structural_pulse_css_rule_present: 0
+ui_structural_purple_hex_rule_present: 0
+ui_stylesheet_reduced_motion_rule_present: 0
+ui_stylesheet_requires_auto_fit_grid: 1
+ui_verify_emits_ui_node_parent_edge: 1
+ui_craft_has_stale_waiver_rule: 1
+
+=== 2. Live Lion Site & UI Stylesheet Smell Audit ===
+site_index_pulse_dot_instances: 1
+site_index_ambient_glow_instances: 1
+site_index_shine_gradient_text_instances: 1
+site_index_eyebrow_kicker_instances: 4
+site_updates_eyebrow_rules: 2
+site_blog_kicker_rules: 3
+site_blog_135deg_gradient_rules: 1
+site_blog_left_accent_border_rules: 1
+docs_css_infinite_animations: 4
+docs_css_keyframes_total: 8
+docs_css_backdrop_blur_rules: 2
+docs_css_bg_clip_text_rules: 2
+docs_css_reduced_motion_guards: 2
+docs_css_reduced_motion_universal_guard: 1
+ui_css_infinite_animations: 2
+ui_css_infinite_unprotected_by_reduced_motion: 2
+ui_hero_eyebrow_baked_pulse: 1
+ui_css_default_sans_is_inter: 1
+ui_css_backdrop_blur_rules: 1
+ui_css_reduced_motion_guards: 1
+ui_css_second_order_palette_tells: 4
+
+=== 3. Agent Skills Catalog, DESIGN.md & @lionlang/core Boundary ===
+repo_skill_directories_total: 4
+repo_has_lion_skills_root: 1
+repo_has_lion_ui_skill: 0
+repl_design_md_warm_washi_intentional: 1
+repl_design_md_condensed_sans: 1
+core_non_test_ts_files: 176
+core_forbidden_ui_smell_scraper_hits: 0
+core_forbidden_ui_dep_hits: 0

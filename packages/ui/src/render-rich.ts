@@ -103,35 +103,27 @@ const filterPaletteItems: (items: readonly Record<string, unknown>[], lowerQ: st
   const index = new LexicalIndex({ "kind": "identifier", "version": 1 });
   const hays = [] as string[];
   for (let i = 0; i < items.length; i += 1) {
-    {
-      const it = items[i] as Record<string, unknown>;
-      const hay = (`${str(it.label)} ${str(it.group)} ${str(it.keywords)}`).toLowerCase();
-      hays.push(hay);
-      index.addDocument(i, hay);
-    }
+    const it = items[i] as Record<string, unknown>;
+    const hay = (`${str(it.label)} ${str(it.group)} ${str(it.keywords)}`).toLowerCase();
+    hays.push(hay);
+    index.addDocument(i, hay);
   }
   const bm25 = index.searchBm25(lowerQ, { "limit": items.length });
   const hits = bm25.length > 0 ? bm25 : index.searchFuzzy(lowerQ, { "fuzziness": 1, "limit": items.length });
   const seen = new Set<number>();
   const out = [] as Record<string, unknown>[];
   for (const hit of hits) {
-    {
-      const idx = Number(hit.id);
-      const item = items[idx];
-      if ((item !== undefined) && !(seen.has(idx))) {
-        {
-          seen.add(idx);
-          out.push(item);
-        }
-      }
+    const idx = Number(hit.id);
+    const item = items[idx];
+    if ((item !== undefined) && !(seen.has(idx))) {
+      seen.add(idx);
+      out.push(item);
     }
   }
   for (let i = 0; i < items.length; i += 1) {
     if (!(seen.has(i)) && ((hays[i] ?? "")).includes(lowerQ)) {
-      {
-        seen.add(i);
-        out.push((items[i] as Record<string, unknown>));
-      }
+      seen.add(i);
+      out.push((items[i] as Record<string, unknown>));
     }
   }
   return out;
@@ -190,12 +182,10 @@ export const safeDataset = (raw: unknown): Record<string, string> => {
   }
   const out = {  } as Record<string, string>;
   for (const entry of Object.entries((raw as Record<string, unknown>))) {
-    {
-      const k = entry[0];
-      const v = entry[1];
-      if (SAFE_DATA_KEY_RE.test(k) && (((typeof v) === "string") || (((typeof v) === "number") || ((typeof v) === "boolean")))) {
-        out[k] = String(v);
-      }
+    const k = entry[0];
+    const v = entry[1];
+    if (SAFE_DATA_KEY_RE.test(k) && (((typeof v) === "string") || (((typeof v) === "number") || ((typeof v) === "boolean")))) {
+      out[k] = String(v);
     }
   }
   return out;
@@ -216,13 +206,11 @@ const findCodeSpanClose = (raw: string, afterOpen: number, tickCount: number): n
   let pos = afterOpen;
   while (pos < raw.length) {
     if (raw.charCodeAt(pos) === 96) {
-      {
-        const run = countBackticksAt(raw, pos);
-        if (run === tickCount) {
-          return pos;
-        }
-        pos += run;
+      const run = countBackticksAt(raw, pos);
+      if (run === tickCount) {
+        return pos;
       }
+      pos += run;
     } else {
       pos += 1;
     }
@@ -236,20 +224,18 @@ const matchInlineKbd = (raw: string, pos: number): readonly [string, number] | u
   }
   let k = pos + 2;
   while (k < raw.length) {
-    {
-      const ch = raw.charCodeAt(k);
-      if ((ch === 93) && (raw.charCodeAt((k + 1)) === 93)) {
-        if (k > (pos + 2)) {
-          return [raw.slice((pos + 2), k), (k + 2)];
-        } else {
-          return undefined;
-        }
-      }
-      if ((ch === 91) || (ch === 93) || (ch === 10)) {
+    const ch = raw.charCodeAt(k);
+    if ((ch === 93) && (raw.charCodeAt((k + 1)) === 93)) {
+      if (k > (pos + 2)) {
+        return [raw.slice((pos + 2), k), (k + 2)];
+      } else {
         return undefined;
       }
-      k += 1;
     }
+    if ((ch === 91) || (ch === 93) || (ch === 10)) {
+      return undefined;
+    }
+    k += 1;
   }
   return undefined;
 };
@@ -257,34 +243,26 @@ const matchInlineKbd = (raw: string, pos: number): readonly [string, number] | u
 const matchInlineLink = (raw: string, pos: number): readonly [string, string, number] | undefined => {
   let k = pos + 1;
   while (k < raw.length) {
-    {
-      const ch = raw.charCodeAt(k);
-      if (ch === 96) {
-        {
-          const run = countBackticksAt(raw, k);
-          const close = findCodeSpanClose(raw, (k + run), run);
-          k = close !== -1 ? (close + run) : (k + run);
+    const ch = raw.charCodeAt(k);
+    if (ch === 96) {
+      const run = countBackticksAt(raw, k);
+      const close = findCodeSpanClose(raw, (k + run), run);
+      k = close !== -1 ? (close + run) : (k + run);
+    } else if (ch === 91) {
+      return undefined;
+    } else if (ch === 93) {
+      if ((k > (pos + 1)) && (raw.charCodeAt((k + 1)) === 40)) {
+        let hEnd = k + 2;
+        while ((hEnd < raw.length) && (raw.charCodeAt(hEnd) !== 41) && !(isInlineWhitespace(raw.charCodeAt(hEnd)))) {
+          hEnd += 1;
         }
-      } else if (ch === 91) {
-        return undefined;
-      } else if (ch === 93) {
-        {
-          if ((k > (pos + 1)) && (raw.charCodeAt((k + 1)) === 40)) {
-            {
-              let hEnd = k + 2;
-              while ((hEnd < raw.length) && (raw.charCodeAt(hEnd) !== 41) && !(isInlineWhitespace(raw.charCodeAt(hEnd)))) {
-                hEnd += 1;
-              }
-              if ((hEnd > (k + 2)) && (hEnd < raw.length) && (raw.charCodeAt(hEnd) === 41)) {
-                return [raw.slice((pos + 1), k), raw.slice((k + 2), hEnd), (hEnd + 1)];
-              }
-            }
-          }
-          return undefined;
+        if ((hEnd > (k + 2)) && (hEnd < raw.length) && (raw.charCodeAt(hEnd) === 41)) {
+          return [raw.slice((pos + 1), k), raw.slice((k + 2), hEnd), (hEnd + 1)];
         }
-      } else {
-        k += 1;
       }
+      return undefined;
+    } else {
+      k += 1;
     }
   }
   return undefined;
@@ -296,30 +274,24 @@ const matchInlineBold = (raw: string, pos: number): readonly [string, number] | 
   }
   let k = pos + 2;
   while (k < raw.length) {
-    {
-      const ch = raw.charCodeAt(k);
-      if (ch === 96) {
-        {
-          const run = countBackticksAt(raw, k);
-          const close = findCodeSpanClose(raw, (k + run), run);
-          k = close !== -1 ? (close + run) : (k + run);
-        }
-      } else if ((ch === 42) && (raw.charCodeAt((k + 1)) === 42)) {
-        {
-          let sEnd = k + 2;
-          while ((sEnd < raw.length) && (raw.charCodeAt(sEnd) === 42)) {
-            sEnd += 1;
-          }
-          const closeAt = sEnd - 2;
-          if (closeAt > (pos + 2)) {
-            return [raw.slice((pos + 2), closeAt), sEnd];
-          } else {
-            return undefined;
-          }
-        }
-      } else {
-        k += 1;
+    const ch = raw.charCodeAt(k);
+    if (ch === 96) {
+      const run = countBackticksAt(raw, k);
+      const close = findCodeSpanClose(raw, (k + run), run);
+      k = close !== -1 ? (close + run) : (k + run);
+    } else if ((ch === 42) && (raw.charCodeAt((k + 1)) === 42)) {
+      let sEnd = k + 2;
+      while ((sEnd < raw.length) && (raw.charCodeAt(sEnd) === 42)) {
+        sEnd += 1;
       }
+      const closeAt = sEnd - 2;
+      if (closeAt > (pos + 2)) {
+        return [raw.slice((pos + 2), closeAt), sEnd];
+      } else {
+        return undefined;
+      }
+    } else {
+      k += 1;
     }
   }
   return undefined;
@@ -335,25 +307,21 @@ const matchInlineItalic = (raw: string, pos: number): readonly [string, number] 
   }
   let k = pos + 1;
   while (k < raw.length) {
-    {
-      const ch = raw.charCodeAt(k);
-      if (ch === 96) {
-        {
-          const run = countBackticksAt(raw, k);
-          const close = findCodeSpanClose(raw, (k + run), run);
-          k = close !== -1 ? (close + run) : (k + run);
-        }
-      } else if (ch === 42) {
-        if (k > (pos + 1)) {
-          return [raw.slice((pos + 1), k), (k + 1)];
-        } else {
-          return undefined;
-        }
-      } else if ((ch === 10) || (ch === 60) || (ch === 62)) {
-        return undefined;
+    const ch = raw.charCodeAt(k);
+    if (ch === 96) {
+      const run = countBackticksAt(raw, k);
+      const close = findCodeSpanClose(raw, (k + run), run);
+      k = close !== -1 ? (close + run) : (k + run);
+    } else if (ch === 42) {
+      if (k > (pos + 1)) {
+        return [raw.slice((pos + 1), k), (k + 1)];
       } else {
-        k += 1;
+        return undefined;
       }
+    } else if ((ch === 10) || (ch === 60) || (ch === 62)) {
+      return undefined;
+    } else {
+      k += 1;
     }
   }
   return undefined;
@@ -369,89 +337,65 @@ export const parseInlineProse = (raw: string): DomVChild[] => {
   }
 };
   while (pos < raw.length) {
-    {
-      const ch = raw.charCodeAt(pos);
-      if (ch === 96) {
-        {
-          const run = countBackticksAt(raw, pos);
-          const close = findCodeSpanClose(raw, (pos + run), run);
-          if (close !== -1) {
-            {
-              flushPlain(pos);
-              out.push(h("code", {  }, normalizeCodeSpanContent(raw.slice((pos + run), close))));
-              pos = close + run;
-              plainStart = pos;
-            }
-          } else {
-            pos += run;
-          }
-        }
-      } else if (ch === 91) {
-        {
-          const kbdMatch = matchInlineKbd(raw, pos);
-          if (kbdMatch !== undefined) {
-            {
-              flushPlain(pos);
-              out.push(h("kbd", {  }, kbdMatch[0]));
-              pos = kbdMatch[1];
-              plainStart = pos;
-            }
-          } else {
-            {
-              const linkMatch = matchInlineLink(raw, pos);
-              if (linkMatch !== undefined) {
-                {
-                  flushPlain(pos);
-                  const href = sanitizeHref(linkMatch[1]);
-                  const isExt = href.startsWith("https://") || href.startsWith("http://");
-                  out.push(h("a", { "attrs": (isExt ? { href, "rel": "noopener", "target": "_blank" } : { href }) }, parseInlineProse(linkMatch[0])));
-                  pos = linkMatch[2];
-                  plainStart = pos;
-                }
-              } else {
-                pos += 1;
-              }
-            }
-          }
-        }
-      } else if (ch === 42) {
-        {
-          const boldMatch = matchInlineBold(raw, pos);
-          if (boldMatch !== undefined) {
-            {
-              flushPlain(pos);
-              out.push(h("strong", {  }, parseInlineProse(boldMatch[0])));
-              pos = boldMatch[1];
-              plainStart = pos;
-            }
-          } else if (raw.charCodeAt((pos + 1)) === 42) {
-            pos += 2;
-          } else {
-            {
-              const emMatch = matchInlineItalic(raw, pos);
-              if (emMatch !== undefined) {
-                {
-                  flushPlain(pos);
-                  out.push(h("em", {  }, parseInlineProse(emMatch[0])));
-                  pos = emMatch[1];
-                  plainStart = pos;
-                }
-              } else {
-                pos += 1;
-              }
-            }
-          }
-        }
-      } else if (ch === 10) {
-        {
-          flushPlain(pos);
-          out.push(h("br", {  }));
-          pos += 1;
-          plainStart = pos;
-        }
+    const ch = raw.charCodeAt(pos);
+    if (ch === 96) {
+      const run = countBackticksAt(raw, pos);
+      const close = findCodeSpanClose(raw, (pos + run), run);
+      if (close !== -1) {
+        flushPlain(pos);
+        out.push(h("code", {  }, normalizeCodeSpanContent(raw.slice((pos + run), close))));
+        pos = close + run;
+        plainStart = pos;
       } else {
-        pos += 1;
+        pos += run;
       }
+    } else if (ch === 91) {
+      const kbdMatch = matchInlineKbd(raw, pos);
+      if (kbdMatch !== undefined) {
+        flushPlain(pos);
+        out.push(h("kbd", {  }, kbdMatch[0]));
+        pos = kbdMatch[1];
+        plainStart = pos;
+      } else {
+        const linkMatch = matchInlineLink(raw, pos);
+        if (linkMatch !== undefined) {
+          flushPlain(pos);
+          const href = sanitizeHref(linkMatch[1]);
+          const isExt = href.startsWith("https://") || href.startsWith("http://");
+          out.push(h("a", { "attrs": (isExt ? { href, "rel": "noopener", "target": "_blank" } : { href }) }, parseInlineProse(linkMatch[0])));
+          pos = linkMatch[2];
+          plainStart = pos;
+        } else {
+          pos += 1;
+        }
+      }
+    } else if (ch === 42) {
+      const boldMatch = matchInlineBold(raw, pos);
+      if (boldMatch !== undefined) {
+        flushPlain(pos);
+        out.push(h("strong", {  }, parseInlineProse(boldMatch[0])));
+        pos = boldMatch[1];
+        plainStart = pos;
+      } else if (raw.charCodeAt((pos + 1)) === 42) {
+        pos += 2;
+      } else {
+        const emMatch = matchInlineItalic(raw, pos);
+        if (emMatch !== undefined) {
+          flushPlain(pos);
+          out.push(h("em", {  }, parseInlineProse(emMatch[0])));
+          pos = emMatch[1];
+          plainStart = pos;
+        } else {
+          pos += 1;
+        }
+      }
+    } else if (ch === 10) {
+      flushPlain(pos);
+      out.push(h("br", {  }));
+      pos += 1;
+      plainStart = pos;
+    } else {
+      pos += 1;
     }
   }
   flushPlain(raw.length);
@@ -517,52 +461,46 @@ const lowerGraphEdges = (edges: readonly GraphEdgeSpec[], positions: ReadonlyMap
   const out = [] as DomVChild[];
   const t = clampDiffProgress(diffProgress);
   for (const edge of edges) {
-    {
-      const p1 = (positions).get(edge.from);
-      const p2 = (positions).get(edge.to);
-      if (!((p1 && p2))) {
-        continue;
-      }
-      const focusCls = edgeFocusClass(hasFocus, edge, selected);
-      const isSkipOrBack = (p2.rank <= p1.rank) || (Math.abs((p2.rank - p1.rank)) > 1);
-      let d: string;
-      let labelX: number;
-      let labelY: number;
-      let edgeLen: number;
-      if (isSkipOrBack) {
-        {
-          const startX = p1.x;
-          const startY = p1.y - (p1.h / 2);
-          const endX = p2.x;
-          const endY = (p2.y - (p2.h / 2)) - 4;
-          const archLift = Math.min(92, (48 + (Math.abs((p2.rank - p1.rank)) * 12)));
-          const ctrlX = (startX + endX) / 2;
-          const ctrlY = Math.min(startY, endY) - archLift;
-          d = `M ${startX} ${startY} Q ${ctrlX} ${ctrlY} ${endX} ${endY}`;
-          labelX = ctrlX;
-          labelY = ((startY + (2 * ctrlY)) + endY) / 4;
-          edgeLen = Math.ceil((Math.hypot((endX - startX), (endY - startY)) * 1.35));
-        }
-      } else {
-        {
-          const start = clipRayToBox(p1, p2.x, p2.y, 1);
-          const end = clipRayToBox(p2, p1.x, p1.y, 4);
-          d = `M ${start.x} ${start.y} L ${end.x} ${end.y}`;
-          labelX = (start.x + end.x) / 2;
-          labelY = ((start.y + end.y) / 2) - 15;
-          edgeLen = Math.ceil(Math.max(1, Math.hypot((end.x - start.x), (end.y - start.y))));
-        }
-      }
-      const ch = edge.ch ?? "same";
-      const strokeDashoffset = diffEdgeStrokeDashoffset(ch, edgeLen, t);
-      const diffCls = ch === "add" ? "is-diff-add" : (ch === "del" ? "is-diff-del" : "");
-      const groupOpacity = ch === "del" ? (1 - t) : (ch === "add" ? (t > 0 ? 1 : 0) : 1);
-      const effTone = edge.broken ? "error" : edge.tone;
-      const pillW = Math.ceil(((edge.label.length * 6.5) + 14));
-      const pillH = 18;
-      const pathAttrs = { "class": (`lion-ui-graph-edge ${toneClass(effTone)} ${isSkipOrBack ? "is-arc" : ""} ${focusCls} ${diffCls}`).trim(), d, "data-diff-ch": ch, "data-path-len": edgeLen, "fill": "none", "marker-end": `url(#${edgeMarkerId(effTone)})`, "stroke-dasharray": (ch === "add" ? edgeLen : undefined), "stroke-dashoffset": (ch === "add" ? strokeDashoffset : undefined) };
-      (out).push(h("g", { "attrs": { "class": (`lion-ui-graph-edge-group ${focusCls} ${diffCls}`).trim(), "data-diff-ch": ch }, "ns": "svg", "style": ((ch === "add") || (ch === "del") ? { "opacity": String(groupOpacity) } : undefined) }, svgEl("path", pathAttrs), (edge.label ? svgEl("rect", { "class": (`lion-ui-graph-edge-pill ${toneClass(effTone)}`).trim(), "height": pillH, "rx": 5, "width": pillW, "x": (labelX - (pillW / 2)), "y": (labelY - (pillH / 2)) }) : null), (edge.label ? svgEl("text", { "class": (`lion-ui-graph-edge-label ${toneClass(effTone)}`).trim(), "dominant-baseline": "central", "text-anchor": "middle", "x": labelX, "y": labelY }, edge.label) : null), (edge.broken ? svgEl("g", { "class": "lion-ui-graph-violation-badge" }, svgEl("rect", { "class": "lion-ui-graph-violation-pill", "height": 16, "rx": 8, "width": 44, "x": (labelX - 22), "y": (labelY + 12) }), svgEl("text", { "class": "lion-ui-graph-violation-text", "dominant-baseline": "central", "text-anchor": "middle", "x": labelX, "y": (labelY + 20) }, "! rule")) : null)));
+    const p1 = (positions).get(edge.from);
+    const p2 = (positions).get(edge.to);
+    if (!((p1 && p2))) {
+      continue;
     }
+    const focusCls = edgeFocusClass(hasFocus, edge, selected);
+    const isSkipOrBack = (p2.rank <= p1.rank) || (Math.abs((p2.rank - p1.rank)) > 1);
+    let d: string;
+    let labelX: number;
+    let labelY: number;
+    let edgeLen: number;
+    if (isSkipOrBack) {
+      const startX = p1.x;
+      const startY = p1.y - (p1.h / 2);
+      const endX = p2.x;
+      const endY = (p2.y - (p2.h / 2)) - 4;
+      const archLift = Math.min(92, (48 + (Math.abs((p2.rank - p1.rank)) * 12)));
+      const ctrlX = (startX + endX) / 2;
+      const ctrlY = Math.min(startY, endY) - archLift;
+      d = `M ${startX} ${startY} Q ${ctrlX} ${ctrlY} ${endX} ${endY}`;
+      labelX = ctrlX;
+      labelY = ((startY + (2 * ctrlY)) + endY) / 4;
+      edgeLen = Math.ceil((Math.hypot((endX - startX), (endY - startY)) * 1.35));
+    } else {
+      const start = clipRayToBox(p1, p2.x, p2.y, 1);
+      const end = clipRayToBox(p2, p1.x, p1.y, 4);
+      d = `M ${start.x} ${start.y} L ${end.x} ${end.y}`;
+      labelX = (start.x + end.x) / 2;
+      labelY = ((start.y + end.y) / 2) - 15;
+      edgeLen = Math.ceil(Math.max(1, Math.hypot((end.x - start.x), (end.y - start.y))));
+    }
+    const ch = edge.ch ?? "same";
+    const strokeDashoffset = diffEdgeStrokeDashoffset(ch, edgeLen, t);
+    const diffCls = ch === "add" ? "is-diff-add" : (ch === "del" ? "is-diff-del" : "");
+    const groupOpacity = ch === "del" ? (1 - t) : (ch === "add" ? (t > 0 ? 1 : 0) : 1);
+    const effTone = edge.broken ? "error" : edge.tone;
+    const pillW = Math.ceil(((edge.label.length * 6.5) + 14));
+    const pillH = 18;
+    const pathAttrs = { "class": (`lion-ui-graph-edge ${toneClass(effTone)} ${isSkipOrBack ? "is-arc" : ""} ${focusCls} ${diffCls}`).trim(), d, "data-diff-ch": ch, "data-path-len": edgeLen, "fill": "none", "marker-end": `url(#${edgeMarkerId(effTone)})`, "stroke-dasharray": (ch === "add" ? edgeLen : undefined), "stroke-dashoffset": (ch === "add" ? strokeDashoffset : undefined) };
+    (out).push(h("g", { "attrs": { "class": (`lion-ui-graph-edge-group ${focusCls} ${diffCls}`).trim(), "data-diff-ch": ch }, "ns": "svg", "style": ((ch === "add") || (ch === "del") ? { "opacity": String(groupOpacity) } : undefined) }, svgEl("path", pathAttrs), (edge.label ? svgEl("rect", { "class": (`lion-ui-graph-edge-pill ${toneClass(effTone)}`).trim(), "height": pillH, "rx": 5, "width": pillW, "x": (labelX - (pillW / 2)), "y": (labelY - (pillH / 2)) }) : null), (edge.label ? svgEl("text", { "class": (`lion-ui-graph-edge-label ${toneClass(effTone)}`).trim(), "dominant-baseline": "central", "text-anchor": "middle", "x": labelX, "y": labelY }, edge.label) : null), (edge.broken ? svgEl("g", { "class": "lion-ui-graph-violation-badge" }, svgEl("rect", { "class": "lion-ui-graph-violation-pill", "height": 16, "rx": 8, "width": 44, "x": (labelX - 22), "y": (labelY + 12) }), svgEl("text", { "class": "lion-ui-graph-violation-text", "dominant-baseline": "central", "text-anchor": "middle", "x": labelX, "y": (labelY + 20) }, "! rule")) : null)));
   }
   return out;
 };
@@ -612,14 +550,12 @@ const lowerGraphNodes = (nodes: readonly GraphNodeSpec[], edges: readonly GraphE
   const neighbors = collectNeighbors(edges, selected);
   const out = [] as DomVChild[];
   for (const n of nodes) {
-    {
-      const p = (positions).get(n.id);
-      if (!(p)) {
-        continue;
-      }
-      const focusCls = graphNodeFocusClass(hasFocus, n.id, selected, neighbors);
-      (out).push(lowerSingleGraphNode(n, p, focusCls, action, onAction, diffProgress));
+    const p = (positions).get(n.id);
+    if (!(p)) {
+      continue;
     }
+    const focusCls = graphNodeFocusClass(hasFocus, n.id, selected, neighbors);
+    (out).push(lowerSingleGraphNode(n, p, focusCls, action, onAction, diffProgress));
   }
   return out;
 };
@@ -629,13 +565,11 @@ const parseGroupParents = (raw: unknown): ReadonlyMap<string, string> => {
   if (Array.isArray(raw)) {
     for (const item of raw) {
       if ((typeof (item) === "object" && (item) !== null && !Array.isArray(item)) && !(((item) === null))) {
-        {
-          const rec = item as Record<string, unknown>;
-          const id = str(rec.id);
-          const parent = str(rec.parent);
-          if ((id !== "") && (parent !== "")) {
-            (out).set(id, parent);
-          }
+        const rec = item as Record<string, unknown>;
+        const id = str(rec.id);
+        const parent = str(rec.parent);
+        if ((id !== "") && (parent !== "")) {
+          (out).set(id, parent);
         }
       }
     }
@@ -661,19 +595,15 @@ const applyInlineGraphDiffProgress = (rootEl: Element | null, progress: number):
     pctLabel.textContent = `${Math.round((t * 100))}%`;
   }
   for (const el of Array.from(rootEl.querySelectorAll("[data-diff-ch]"))) {
-    {
-      const ch = el.getAttribute("data-diff-ch") ?? "same";
-      const lenAttr = el.getAttribute("data-path-len");
-      if (!(((lenAttr) === null))) {
-        {
-          const len = Number(lenAttr);
-          if (ch === "add") {
-            el.setAttribute("stroke-dashoffset", String(diffEdgeStrokeDashoffset(ch, len, t)));
-          }
-        }
-      } else if ((ch === "add") || (ch === "del")) {
-        (((el as HTMLElement)).style).setProperty("opacity", String(((ch === "add") && el.classList.contains("lion-ui-graph-edge-group") ? (t > 0 ? 1 : 0) : diffNodeOpacity(ch, t))));
+    const ch = el.getAttribute("data-diff-ch") ?? "same";
+    const lenAttr = el.getAttribute("data-path-len");
+    if (!(((lenAttr) === null))) {
+      const len = Number(lenAttr);
+      if (ch === "add") {
+        el.setAttribute("stroke-dashoffset", String(diffEdgeStrokeDashoffset(ch, len, t)));
       }
+    } else if ((ch === "add") || (ch === "del")) {
+      (((el as HTMLElement)).style).setProperty("opacity", String(((ch === "add") && el.classList.contains("lion-ui-graph-edge-group") ? (t > 0 ? 1 : 0) : diffNodeOpacity(ch, t))));
     }
   }
 };
@@ -683,10 +613,8 @@ export const lowerHero: RichLowerer = (node, ctx) => {
   const badges = Array.isArray(node.props.badges) ? node.props.badges : [];
   return h("header", { "className": nodeClass(ctx, "hero", "lion-ui-hero", node), "dataset": { "uiKey": key, "uiKind": "hero" }, key }, (node.props.eyebrow ? h("div", { "className": "lion-ui-hero-eyebrow" }, str(node.props.eyebrow)) : null), (node.props.title ? h("h1", { "className": "lion-ui-hero-title" }, str(node.props.title)) : null), (node.props.subtitle ? h("p", { "className": "lion-ui-hero-subtitle" }, str(node.props.subtitle)) : null), (badges.length > 0 ? h("div", { "className": "lion-ui-hero-badges" }, badges.map(((item) => {
   if ((((typeof item) === "object") && (item !== null)) && !(Array.isArray(item))) {
-    {
-      const rec = item as Record<string, unknown>;
-      return h("span", { "className": (`lion-ui-badge ${toneClass(rec.tone)}`).trim() }, str(rec.label));
-    }
+    const rec = item as Record<string, unknown>;
+    return h("span", { "className": (`lion-ui-badge ${toneClass(rec.tone)}`).trim() }, str(rec.label));
   }
   return h("span", { "className": "lion-ui-badge" }, str(item));
 }))) : null), (node.children.length > 0 ? h("div", { "className": "lion-ui-hero-actions", "key": "actions" }, node.children.map(ctx.lowerChild)) : null));
@@ -820,10 +748,8 @@ export const lowerDialog: RichLowerer = (node, ctx) => {
   }
 }), "keydown": ((event) => {
   if (((event as KeyboardEvent)).key === "Escape") {
-    {
-      event.preventDefault();
-      dismiss();
-    }
+    event.preventDefault();
+    dismiss();
   }
 }) }), key, "modalOpen": open }, h("div", { "className": "lion-ui-dialog-surface", "key": "surface" }, h("div", { "className": "lion-ui-dialog-head", "dataset": { "dialogHead": "" }, "key": "head" }, h("h2", { "attrs": { "id": titleId }, "className": "lion-ui-dialog-title", "dataset": { "dialogTitle": "" } }, titleText), (closeAction === undefined ? null : h("button", { "attrs": { "aria-label": str(node.props.closeLabel, "Close dialog") }, "className": "lion-ui-dialog-close", "dataset": { "dialogClose": "", ...(((typeof closeAction) === "string" ? { "uxAction": closeAction } : {  })) }, "events": { "click": (() => dismiss()) }, "type": "button" }, "×"))), h("div", { "className": "lion-ui-dialog-body", "dataset": { "dialogBody": "" }, "key": "body" }, node.children.map(ctx.lowerChild))));
 };
@@ -907,10 +833,8 @@ export const lowerPalette: RichLowerer = (node, ctx) => {
   }
 }), "keydown": ((event) => {
   if (((event as KeyboardEvent)).key === "Escape") {
-    {
-      event.preventDefault();
-      dismiss();
-    }
+    event.preventDefault();
+    dismiss();
   }
 }) }), key, "modalOpen": open }, h("div", { "className": "lion-ui-dialog-surface lion-ui-palette-surface", "key": "surface" }, h("div", { "className": "lion-ui-palette-head", "key": "head" }, h("h2", { "attrs": { "id": titleId }, "className": "lion-ui-sr-only" }, titleText), h("input", { "attrs": { "aria-label": titleText, placeholder }, "className": "lion-ui-input lion-ui-palette-input", "events": ((queryAction !== undefined) && ctx.onAction ? { "input": ((_ev, el) => (ctx.onAction)?.(queryAction, ((el as HTMLInputElement)).value)) } : undefined), "key": "search", "skipValueWhenFocused": true, "type": "search", "value": query }), (closeAction === undefined ? null : h("button", { "attrs": { "aria-label": "Close command palette" }, "className": "lion-ui-dialog-close", "events": { "click": (() => dismiss()) }, "type": "button" }, "×"))), h("div", { "attrs": { "aria-label": titleText, "role": "listbox" }, "className": "lion-ui-palette-list", "key": "list" }, (filtered.length > 0 ? filtered.map(((item) => {
   const itemId = str(((item.id ?? item.value) ?? item.label));

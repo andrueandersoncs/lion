@@ -189,14 +189,12 @@ const propagateDependencies = (deps: ReadonlyMap<string, ReadonlySet<string>>, c
     changed = false;
     for (const [headName, bodyDeps] of deps) {
       for (const d of bodyDeps) {
-        {
-          const prev = (tiers).get(headName) ?? "cartesian";
-          const depTier = (tiers).get(d) ?? "cartesian";
-          const joined = joinEffectTiers(prev, depTier);
-          if (joined !== prev) {
-            (tiers).set(headName, joined);
-            changed = true;
-          }
+        const prev = (tiers).get(headName) ?? "cartesian";
+        const depTier = (tiers).get(d) ?? "cartesian";
+        const joined = joinEffectTiers(prev, depTier);
+        if (joined !== prev) {
+          (tiers).set(headName, joined);
+          changed = true;
         }
       }
       if ((coordinated).has(headName)) {

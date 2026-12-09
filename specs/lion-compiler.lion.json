@@ -15324,8 +15324,96 @@
       ]
     },
     {
+      "name": "unwrapBlockForms",
+      "doc": "Unwraps redundant single-element `block` or `begin` wrappers around a statement sequence already enclosed in braces.",
+      "export": false,
+      "nullAsUndefined": true,
+      "params": [
+        [
+          "forms",
+          "unknown"
+        ]
+      ],
+      "returns": "readonly unknown[]",
+      "body": [
+        "cond",
+        [
+          [
+            "and",
+            [
+              "=",
+              [
+                "array/length",
+                "forms"
+              ],
+              1
+            ],
+            [
+              "value/array?",
+              [
+                "array/at",
+                "forms",
+                0
+              ]
+            ],
+            [
+              "or",
+              [
+                "value/equals?",
+                [
+                  "array/at",
+                  [
+                    "array/at",
+                    "forms",
+                    0
+                  ],
+                  0
+                ],
+                [
+                  "quote",
+                  "block"
+                ]
+              ],
+              [
+                "value/equals?",
+                [
+                  "array/at",
+                  [
+                    "array/at",
+                    "forms",
+                    0
+                  ],
+                  0
+                ],
+                [
+                  "quote",
+                  "begin"
+                ]
+              ]
+            ]
+          ],
+          [
+            "unwrapBlockForms",
+            [
+              "array/slice",
+              [
+                "array/at",
+                "forms",
+                0
+              ],
+              1
+            ]
+          ]
+        ],
+        [
+          "else",
+          "forms"
+        ]
+      ]
+    },
+    {
       "name": "emitStmtBlock",
-      "doc": "Emits either a `begin` statement sequence or a single statement.",
+      "doc": "Emits either a `begin`/`block` statement sequence or a single statement.",
       "export": false,
       "nullAsUndefined": true,
       "params": [
@@ -15357,32 +15445,42 @@
               "form"
             ],
             [
-              "value/equals?",
+              "or",
               [
-                "array/at",
-                "form",
-                0
+                "value/equals?",
+                [
+                  "array/at",
+                  "form",
+                  0
+                ],
+                [
+                  "quote",
+                  "begin"
+                ]
               ],
               [
-                "quote",
-                "begin"
+                "value/equals?",
+                [
+                  "array/at",
+                  "form",
+                  0
+                ],
+                [
+                  "quote",
+                  "block"
+                ]
               ]
-            ],
-            [
-              "number/greaterThanOrEqualTo",
-              [
-                "array/length",
-                "form"
-              ],
-              2
             ]
           ],
           [
             "emitStmtSequence",
             [
-              "array/slice",
-              "form",
-              1
+              "unwrapBlockForms",
+              [
+                "array/slice",
+                "form",
+                1
+              ]
             ],
             "env",
             "indent",
@@ -16052,9 +16150,12 @@
           [
             "emitStmtSequence",
             [
-              "array/slice",
-              "form",
-              3
+              "unwrapBlockForms",
+              [
+                "array/slice",
+                "form",
+                3
+              ]
             ],
             "loopEnv",
             [
@@ -16175,9 +16276,12 @@
           [
             "emitStmtSequence",
             [
-              "array/slice",
-              "form",
-              4
+              "unwrapBlockForms",
+              [
+                "array/slice",
+                "form",
+                4
+              ]
             ],
             "loopEnv",
             [
@@ -17028,9 +17132,12 @@
           [
             "emitStmtSequence",
             [
-              "array/slice",
-              "form",
-              4
+              "unwrapBlockForms",
+              [
+                "array/slice",
+                "form",
+                4
+              ]
             ],
             "loopEnv",
             [
@@ -17425,9 +17532,12 @@
             [
               "emitStmtSequence",
               [
-                "array/slice",
-                "form",
-                2
+                "unwrapBlockForms",
+                [
+                  "array/slice",
+                  "form",
+                  2
+                ]
               ],
               "env",
               [
@@ -18278,9 +18388,12 @@
                   [
                     "emitStmtSequence",
                     [
-                      "array/slice",
-                      "form",
-                      1
+                      "unwrapBlockForms",
+                      [
+                        "array/slice",
+                        "form",
+                        1
+                      ]
                     ],
                     "env",
                     [
@@ -18741,9 +18854,12 @@
               [
                 "emitStmtSequence",
                 [
-                  "array/slice",
-                  "body",
-                  1
+                  "unwrapBlockForms",
+                  [
+                    "array/slice",
+                    "body",
+                    1
+                  ]
                 ],
                 "env",
                 "indent",
