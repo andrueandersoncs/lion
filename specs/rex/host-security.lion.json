@@ -115,6 +115,79 @@
         "(?:sk-[A-Za-z0-9_-]{12,}|ghp_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|Bearer\\s+[A-Za-z0-9._-]{16,}|(?:api[_-]?key|password|secret|token)\\s*[:=]\\s*[\"']?[^\\s\"'$}{]{8,})",
         "gi"
       ]
+    },
+    {
+      "name": "REPO_GIT_ENV_KEYS",
+      "export": true,
+      "type": "ReadonlySet<string>",
+      "runtimeOnly": true,
+      "value": [
+        "new",
+        "Set<string>",
+        [
+          "array/make",
+          [
+            "quote",
+            "GIT_ALTERNATE_OBJECT_DIRECTORIES"
+          ],
+          [
+            "quote",
+            "GIT_COMMON_DIR"
+          ],
+          [
+            "quote",
+            "GIT_CONFIG"
+          ],
+          [
+            "quote",
+            "GIT_CONFIG_COUNT"
+          ],
+          [
+            "quote",
+            "GIT_CONFIG_PARAMETERS"
+          ],
+          [
+            "quote",
+            "GIT_DIR"
+          ],
+          [
+            "quote",
+            "GIT_GRAFT_FILE"
+          ],
+          [
+            "quote",
+            "GIT_IMPLICIT_WORK_TREE"
+          ],
+          [
+            "quote",
+            "GIT_INDEX_FILE"
+          ],
+          [
+            "quote",
+            "GIT_NO_REPLACE_OBJECTS"
+          ],
+          [
+            "quote",
+            "GIT_OBJECT_DIRECTORY"
+          ],
+          [
+            "quote",
+            "GIT_PREFIX"
+          ],
+          [
+            "quote",
+            "GIT_REPLACE_REF_BASE"
+          ],
+          [
+            "quote",
+            "GIT_SHALLOW_FILE"
+          ],
+          [
+            "quote",
+            "GIT_WORK_TREE"
+          ]
+        ]
+      ]
     }
   ],
   "functions": [
@@ -609,6 +682,92 @@
               "quote",
               "[REDACTED]"
             ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "cleanGitEnv",
+      "export": true,
+      "doc": "Returns a copy of sourceEnv (defaulting to process.env) stripped of all 15 canonical repository-pinning GIT_* hook variables.",
+      "params": [
+        [
+          "sourceEnv?",
+          "Readonly<Record<string, string | undefined>>"
+        ]
+      ],
+      "returns": "NodeJS.ProcessEnv",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "base",
+          [
+            "??",
+            "sourceEnv",
+            [
+              ".",
+              [
+                "global",
+                "process"
+              ],
+              "env"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "pairs",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "[string, string | undefined][]"
+          ]
+        ],
+        [
+          "for-of",
+          "entry",
+          [
+            "object/entries",
+            [
+              "as",
+              "base",
+              "Record<string, string | undefined>"
+            ]
+          ],
+          [
+            "if",
+            [
+              "not",
+              [
+                "set/has?",
+                "REPO_GIT_ENV_KEYS",
+                [
+                  "index",
+                  "entry",
+                  0
+                ]
+              ]
+            ],
+            [
+              "array/push!",
+              "pairs",
+              "entry"
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "as",
+            [
+              "object/fromEntries",
+              "pairs"
+            ],
+            "NodeJS.ProcessEnv"
           ]
         ]
       ]

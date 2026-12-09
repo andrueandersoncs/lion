@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Single-Writer Lion Datalog RPC &amp; Zero-Starvation Detached Hot-Reload — Lion Blog</title>
+    <meta name="description" content="Eliminates raw SQLite shadow work-queue tables outright by hosting one hot in-memory JournaledDatabase inside Mission Control&#39;s active Conductor over authenticated loopback RPC (/api/datalog/*), migrating legacy rows losslessly into Lion Datalog and detaching worker/merger/research children across hot-reloads with zero fleet starvation.">
+    <meta name="theme-color" content="#09090b">
+    <link rel="canonical" href="https://lionlang.dev/blog/single-writer-lion-datalog-rpc-and-zero-starvation-hot-reload.html">
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="Lion">
+    <meta property="og:url" content="https://lionlang.dev/blog/single-writer-lion-datalog-rpc-and-zero-starvation-hot-reload.html">
+    <meta property="og:title" content="Single-Writer Lion Datalog RPC &amp; Zero-Starvation Detached Hot-Reload">
+    <meta property="og:description" content="Eliminates raw SQLite shadow work-queue tables outright by hosting one hot in-memory JournaledDatabase inside Mission Control&#39;s active Conductor over authenticated loopback RPC (/api/datalog/*), migrating legacy rows losslessly into Lion Datalog and detaching worker/merger/research children across hot-reloads with zero fleet starvation.">
+    <meta property="article:published_time" content="2026-12-08">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Single-Writer Lion Datalog RPC &amp; Zero-Starvation Detached Hot-Reload">
+    <meta name="twitter:description" content="Eliminates raw SQLite shadow work-queue tables outright by hosting one hot in-memory JournaledDatabase inside Mission Control&#39;s active Conductor over authenticated loopback RPC (/api/datalog/*), migrating legacy rows losslessly into Lion Datalog and detaching worker/merger/research children across hot-reloads with zero fleet starvation.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../styles.css?v=5a821aa633">
+    <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns=&#39;http://www.w3.org/2000/svg&#39; viewBox=&#39;0 0 100 100&#39;&gt;&lt;text y=&#39;.9em&#39; font-size=&#39;90&#39;&gt;🦁&lt;/text&gt;&lt;/svg&gt;">
+    <style>
+.blog-page { min-height: 100vh; display: flex; flex-direction: column; }
+.blog-main { flex: 1; width: 100%; max-width: 920px; margin: 0 auto; padding: 6.5rem 1.5rem 5rem; }
+.blog-main-article { max-width: 820px; }
+.blog-back { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.88rem; font-weight: 500; color: var(--muted); text-decoration: none; margin-bottom: 1.5rem; transition: color 0.2s; }
+.blog-back:hover { color: var(--accent-bright); }
+.blog-hero { margin-bottom: 2.75rem; padding-bottom: 2rem; border-bottom: 1px solid var(--border); }
+.blog-kicker { display: inline-flex; align-items: center; gap: 0.45rem; font-family: var(--font-mono); font-size: 0.78rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent-bright); background: var(--accent-muted); border: 1px solid rgba(245, 158, 11, 0.28); border-radius: 999px; padding: 0.24rem 0.75rem; margin-bottom: 1rem; }
+.blog-title { font-size: clamp(1.95rem, 4.4vw, 3rem); font-weight: 800; line-height: 1.12; letter-spacing: -0.03em; color: var(--foreground); margin-bottom: 1rem; overflow-wrap: anywhere; }
+.blog-lead { font-size: 1.12rem; line-height: 1.68; color: var(--muted); max-width: 68ch; }
+.blog-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.1rem; margin-top: 1.25rem; font-size: 0.86rem; color: var(--muted); font-family: var(--font-mono); }
+.blog-tags { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 1rem; }
+.blog-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--accent-bright); background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.24); border-radius: 999px; padding: 0.16rem 0.62rem; }
+.blog-share-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.65rem; margin-top: 1.45rem; }
+.blog-btn { display: inline-flex; align-items: center; gap: 0.45rem; font-family: var(--font-sans); font-size: 0.85rem; font-weight: 600; padding: 0.5rem 0.95rem; border-radius: var(--radius-sm); text-decoration: none; cursor: pointer; transition: border-color 0.2s, background-color 0.2s, color 0.2s; border: 1px solid var(--border-strong); background: var(--card-solid); color: var(--foreground); }
+.blog-btn:hover { border-color: var(--accent); color: var(--accent-bright); }
+.blog-btn-primary { background: linear-gradient(135deg, var(--accent-bright), var(--accent)); border-color: transparent; color: var(--background); }
+.blog-btn-primary:hover { filter: brightness(1.06); color: var(--background); border-color: transparent; }
+.blog-index-grid { display: grid; gap: 1.35rem; }
+.blog-card { display: block; padding: 1.65rem; border-radius: var(--radius); border: 1px solid var(--border); background: var(--card); text-decoration: none; transition: border-color 0.2s, transform 0.2s; }
+.blog-card:hover { border-color: rgba(245, 158, 11, 0.5); transform: translateY(-2px); }
+.blog-card-meta { display: flex; flex-wrap: wrap; gap: 0.5rem 0.9rem; font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted); margin-bottom: 0.65rem; }
+.blog-card-title { font-size: 1.38rem; font-weight: 700; line-height: 1.28; letter-spacing: -0.02em; color: var(--foreground); margin-bottom: 0.6rem; overflow-wrap: anywhere; }
+.blog-card-summary { font-size: 0.98rem; line-height: 1.65; color: var(--muted); margin-bottom: 1rem; }
+.blog-card-cta { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.88rem; font-weight: 600; color: var(--accent-bright); }
+.blog-article { display: flex; flex-direction: column; gap: 1.15rem; font-size: 1.03rem; line-height: 1.78; color: #d4d4d8; }
+.blog-article > * { min-width: 0; }
+.blog-article h2 { font-size: 1.48rem; font-weight: 700; line-height: 1.25; letter-spacing: -0.02em; color: var(--foreground); margin: 1.85rem 0 0.2rem; padding-top: 0.35rem; border-top: 1px solid rgba(39, 39, 42, 0.7); }
+.blog-article h3 { font-size: 1.14rem; font-weight: 700; line-height: 1.35; color: var(--foreground); margin: 1.1rem 0 0.1rem; }
+.blog-article p { margin: 0; overflow-wrap: anywhere; }
+.blog-article strong { color: var(--foreground); font-weight: 650; }
+.blog-article a { color: var(--accent-bright); text-decoration: underline; text-underline-offset: 3px; }
+.blog-article a:hover { color: var(--foreground); }
+.blog-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.85rem; margin: 0.6rem 0; }
+.blog-metric { padding: 1rem 1.1rem; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--card-solid); min-width: 0; }
+.blog-metric-value { font-family: var(--font-mono); font-size: clamp(1.02rem, 1.9vw, 1.24rem); font-weight: 700; color: var(--accent-bright); line-height: 1.2; margin-bottom: 0.3rem; overflow-wrap: anywhere; }
+.blog-metric-label { font-size: 0.84rem; font-weight: 600; color: var(--foreground); overflow-wrap: anywhere; }
+.blog-metric-note { font-size: 0.78rem; color: var(--muted); margin-top: 0.22rem; line-height: 1.4; overflow-wrap: anywhere; }
+.blog-table-wrap { width: 100%; max-width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--card-solid); margin: 0.5rem 0; }
+.blog-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; text-align: left; }
+.blog-table th, .blog-table td { padding: 0.7rem 0.9rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+.blog-table th { font-family: var(--font-mono); font-size: 0.78rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); background: rgba(255, 255, 255, 0.025); }
+.blog-table tr:last-child td { border-bottom: none; }
+.blog-code-wrap { margin: 0.4rem 0; max-width: 100%; }
+.blog-code-label { font-family: var(--font-mono); font-size: 0.76rem; color: var(--muted); margin-bottom: 0.4rem; }
+.blog-code-wrap .code-block { max-width: 100%; overflow-x: auto; }
+.blog-code-wrap .code-block pre { overflow-x: auto; }
+.blog-code-wrap .code-block pre code { display: inline-block; min-width: 100%; }
+.blog-article :not(pre) > code { overflow-wrap: anywhere; word-break: break-word; white-space: break-spaces; }
+.blog-callout { padding: 1.05rem 1.2rem; border-radius: var(--radius-sm); border: 1px solid rgba(245, 158, 11, 0.3); border-left: 3px solid var(--accent); background: rgba(245, 158, 11, 0.06); margin: 0.5rem 0; }
+.blog-callout-warn { border-color: rgba(248, 113, 113, 0.32); border-left-color: #f87171; background: rgba(248, 113, 113, 0.06); }
+.blog-callout-info { border-color: var(--border-strong); border-left-color: #60a5fa; background: rgba(96, 165, 250, 0.06); }
+.blog-callout-emerald { border-color: rgba(16, 185, 129, 0.32); border-left-color: #10b981; background: rgba(16, 185, 129, 0.06); }
+.blog-callout-title { font-weight: 700; font-size: 0.9rem; color: var(--foreground); margin-bottom: 0.35rem; }
+.blog-list { padding-left: 1.35rem; display: grid; gap: 0.55rem; margin: 0.25rem 0; }
+.blog-list li { overflow-wrap: anywhere; }
+.blog-cta-box { margin-top: 2.5rem; padding: 1.5rem; border-radius: var(--radius); border: 1px solid var(--border); background: var(--card); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }
+.blog-cta-copy h2 { font-size: 1.1rem; font-weight: 700; color: var(--foreground); margin-bottom: 0.25rem; }
+.blog-cta-copy p { font-size: 0.9rem; color: var(--muted); }
+.blog-page .footer-bottom a { color: var(--accent-bright); text-decoration: none; }
+.blog-page .footer-bottom a:hover { text-decoration: underline; }
+@media (max-width: 640px) {
+  .blog-main { padding: 5.5rem 1rem 3.5rem; }
+  .blog-card { padding: 1.2rem; }
+  .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
+}
+    </style>
+    <script type="module" src="../script.js?v=5a821aa633"></script>
+  </head>
+  <body class="blog-page">
+    <!-- Generated from Lion docs-model/blog/single-writer-lion-datalog-rpc-and-zero-starvation-hot-reload.json by `bun run docs`. Edit the Lion source, not this file. -->
+    <div class="vignette" aria-hidden="true"></div>
+<nav class="nav is-scrolled">
+      <div class="nav-content">
+        <a href="../index.html" class="logo" aria-label="Lion home">
+          <span class="logo-mark" aria-hidden="true">[ ]</span>
+          <span class="logo-icon">Lion</span>
+        </a>
+        <div class="nav-links">
+          <a href="../playground.html">Studio</a>
+          <a href="../docs.html">Docs</a>
+          <a href="../artifacts/capability-atlas.html">Capabilities</a>
+          <a href="../updates.html">Updates</a>
+          <a href="../llms.txt">llms.txt</a>
+          <a href="https://github.com/andrueandersoncs/lion" target="_blank" rel="noopener" class="nav-github"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>GitHub</a>
+        </div>
+        <button type="button" class="mobile-menu-btn" aria-label="Toggle menu" aria-expanded="false" aria-controls="mobile-menu">
+          <span></span>
+          <span></span>
+          <span></span>
+        </button>
+      </div>
+      <div class="mobile-menu" id="mobile-menu">
+        <a href="../playground.html">Studio</a>
+        <a href="../docs.html">Docs</a>
+        <a href="../artifacts/capability-atlas.html">Capabilities</a>
+        <a href="../updates.html">Updates</a>
+        <a href="../llms.txt">llms.txt</a>
+        <a href="https://github.com/andrueandersoncs/lion" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </nav>
+    <main class="blog-main blog-main-article">
+      <a class="blog-back" href="../blog.html">← All blog posts</a>
+      <header class="blog-hero">
+        <span class="blog-kicker">Lion Engineering</span>
+        <h1 class="blog-title">Single-Writer Lion Datalog RPC &amp; Zero-Starvation Detached Hot-Reload</h1>
+        <p class="blog-lead">Eliminates raw SQLite shadow work-queue tables outright by hosting one hot in-memory JournaledDatabase inside Mission Control&#39;s active Conductor over authenticated loopback RPC (/api/datalog/*), migrating legacy rows losslessly into Lion Datalog and detaching worker/merger/research children across hot-reloads with zero fleet starvation.</p>
+        <div class="blog-meta"><time datetime="2026-12-08">2026-12-08</time><span>·</span><span>3 min read</span></div>
+        <div class="blog-tags"><span class="blog-tag">datalog</span><span class="blog-tag">mission-control</span><span class="blog-tag">autonomy</span><span class="blog-tag">hot-reload</span><span class="blog-tag">formal-verification</span><span class="blog-tag">tla+</span></div>
+        <div class="blog-share-bar">
+          <a class="blog-btn blog-btn-primary" href="https://x.com/intent/tweet?text=Single-Writer%20Lion%20Datalog%20RPC%20%26%20Zero-Starvation%20Detached%20Hot-Reload&amp;url=https%3A%2F%2Flionlang.dev%2Fblog%2Fsingle-writer-lion-datalog-rpc-and-zero-starvation-hot-reload.html" target="_blank" rel="noopener">Share on X →</a>
+          <button type="button" class="blog-btn" data-copy-text="https://lionlang.dev/blog/single-writer-lion-datalog-rpc-and-zero-starvation-hot-reload.html">Copy link</button>
+        </div>
+      </header>
+      <article class="blog-article">
+<div data-ui-key="" data-ui-kind="prose"><p>When dozens of autonomous workers, merge-queue cycles, and research scouts share one Unified Project Database (<code>lion-project.sqlite</code>), two architectural failure modes emerge if each process opens the backing journal independently: (1) cold-replaying tens of megabytes of uncompacted <code>lion_objects</code> and fighting over multi-process <code>claimWriter()</code> epoch fences, and (2) drifting into shadow SQLite tables (<code>lion_work_*</code>) that split state away from Lion Datalog so live queue facts can no longer participate in <code>query</code>, <code>why</code>, <code>assuming</code>, or <code>proof/*</code>.</p><p>A second structural bottleneck hit Mission Control self-upgrades: because child workers and merge-queue runs previously shared attached stdio pipes, every commit landing on <code>main</code> forced <code>ops-server</code> to stall all new launches and drain active workers to <code>0</code> before exiting with code <code>75</code>, starving a 16-worker fleet for 15–20 minutes on every landing.</p><p>We solved both classes from first principles with <strong>0 <code>@lionlang/core</code> LOC</strong>: raw SQLite shadow tables (<code>work-queue-sqlite.ts</code>, <code>-926</code> LOC) are permanently deleted and banned by policy; Mission Control's active Conductor now hosts <strong>one</strong> hot in-memory writable <code>JournaledDatabase</code> behind an authenticated loopback Lion Datalog RPC (<code>/api/datalog/*</code> + zero-hop in-process registry); and all workers, merge-queue runners, and researchers spawn as detached file-logged processes that survive Mission Control hot-reloads cleanly.</p></div>
+<div class="blog-metrics">
+<div class="blog-metric"><div class="blog-metric-value">0 shadow tables</div><div class="blog-metric-label">Shadow SQLite Tables</div><div class="blog-metric-note">Deleted work-queue-sqlite.ts (-926 LOC), auto-migrated legacy rows into Lion Datalog, and dropped lion_work_* permanently</div></div>
+<div class="blog-metric"><div class="blog-metric-value">Single-writer RPC</div><div class="blog-metric-label">Datalog Writer Architecture</div><div class="blog-metric-note">One serialized hot JournaledDatabase in Mission Control with authenticated loopback RPC &amp; in-process fast path</div></div>
+<div class="blog-metric"><div class="blog-metric-value">0 workers killed</div><div class="blog-metric-label">Hot-Reload Fleet Downtime</div><div class="blog-metric-note">Detached file-logged child processes handed off across exit-75 restarts via state file with zero killed workers</div></div>
+<div class="blog-metric"><div class="blog-metric-value">14 / 14 proved</div><div class="blog-metric-label">Formal &amp; TLA+ Verification</div><div class="blog-metric-note">5 extracted kernel theorems + 4 formal/SMT proofs + 5 TLA+ safety/BMC/liveness/refines + 0 policy violations</div></div>
+</div>
+<h2 id="1-one-unified-lion-datalog-truth-via-single-writer-loopback-rpc">1. One Unified Lion Datalog Truth via Single-Writer Loopback RPC</h2>
+<div data-ui-key="" data-ui-kind="prose"><p><code>specs/metrics/datalog-rpc.lion.json</code> hosts a single writable <code>JournaledDatabase</code> inside Mission Control's active Conductor behind a FIFO-serialized write queue (<code>runSerialized</code>) and authenticated loopback endpoints (<code>/api/datalog/meta</code>, <code>/api/datalog/eval</code>, <code>/api/datalog/commit</code>, <code>/api/datalog/compact</code>, <code>/api/datalog/guardrails</code>) using lossless <code>@lionlang/core/evaluation/wire</code> encoding. Mode-<code>0600</code> atomic discovery (<code>&lt;storePath&gt;.datalog-rpc.json</code>) lets every CLI process (<code>queue</code>, <code>worker</code>, <code>merge-queue</code>, <code>ops</code>) attach transparently as a <code>LionRuntimeSession</code> proxy, preserving optimistic concurrency (<code>409 ConflictError</code> with <code>currentRevision</code> + <code>syncReplica()</code> retry) while eliminating cold WAL replays and writer epoch fencing.</p><p><code>specs/metrics/datalog-legacy-migrate.lion.json</code> automatically detects any pre-existing <code>lion_work_*</code> shadow tables on first writable open, commits all tasks, leases, heartbeats, and merge items atomically into native Lion Datalog (<code>work/task</code>, <code>work/lease</code>, <code>work/worker_heartbeat</code>, <code>work/merge_item</code>), and strictly post-commit drops all four legacy shadow tables permanently. <code>specs/metrics/policy-worker-autonomy-guards.lion.json</code> permanently forbids reintroducing <code>work-queue-sqlite</code> or <code>lion_work_*</code> references anywhere in the worker, queue, snapshot, or merge-queue layers.</p></div>
+<h2 id="2-zero-starvation-detached-hot-reload">2. Zero-Starvation Detached Hot-Reload</h2>
+<div data-ui-key="" data-ui-kind="prose"><p><code>specs/metrics/ops-detached-procs.lion.json</code> spawns Mission Control child runs (<code>worker</code>, <code>merge-queue</code>, <code>research</code>, <code>scout</code>, <code>digest</code>) with <code>detached: true</code>, file-backed logs under <code>.cache/ops-server/logs/</code>, and <code>child.unref()</code>. When <code>main</code> advances and <code>ops-server</code> detects a code fingerprint change, <code>countAttachedRunningProcs(procs)</code> is already <code>0</code>, so the Conductor persists live detached PIDs to <code>.cache/ops-server/detached-procs-&lt;port&gt;.json</code> and hands off to the supervisor in seconds. On reboot, the updated Conductor adopts every live PID, resumes log tailing, and avoids duplicate spawns—while explicit user stops or non-hot-reload shutdowns still send process-group <code>SIGTERM</code> cleanly.</p></div>
+<div class="blog-code-wrap"><div class="blog-code-label">Exhaustive 8-state Lion proof that detached handoff happens strictly during hot-reload</div><div class="code-block"><pre><code data-highlight="lion">[
+  &quot;begin&quot;,
+  [&quot;define&quot;, &quot;keep_detached_on_shutdown&quot;, [&quot;lambda&quot;, [&quot;hotReload&quot;, &quot;detached&quot;, &quot;running&quot;], [&quot;and&quot;, &quot;hotReload&quot;, &quot;detached&quot;, &quot;running&quot;]]],
+  [&quot;define&quot;, &quot;cert&quot;, [&quot;proof/prove&quot;, [&quot;not&quot;, [&quot;exists&quot;, [[&quot;?h&quot;, &quot;value/boolean?&quot;], [&quot;?d&quot;, &quot;value/boolean?&quot;], [&quot;?r&quot;, &quot;value/boolean?&quot;]], [&quot;and&quot;, [&quot;or&quot;, [&quot;not&quot;, &quot;?h&quot;], [&quot;not&quot;, &quot;?d&quot;], [&quot;not&quot;, &quot;?r&quot;]], [&quot;keep_detached_on_shutdown&quot;, &quot;?h&quot;, &quot;?d&quot;, &quot;?r&quot;]]]]]],
+  [&quot;proof/valid?&quot;, &quot;cert&quot;]
+]</code></pre></div></div>
+<h2 id="3-formal-tla-verification">3. Formal &amp; TLA+ Verification</h2>
+<div data-ui-key="" data-ui-kind="prose"><p><code>packages/metrics/ops/proofs/pure-datalog-rpc-and-hot-reload.formal.lion.json</code> proves fail-closed loopback RPC endpoint validation, exhaustive 8-state detached handoff safety, read-only legacy migration safety, and a DPLL(T) <code>proof/smt</code> UNSAT certificate proving single-writer slot serialization cannot lose committed writes. <code>pure-datalog-rpc-and-hot-reload.tla.lion.json</code> verifies inductive invariants (<code>shadow_tables == 0</code>, zero lost work on hot-reload), catches both shadow-table split-brain and killed-worker bugs via negative <code>proof/bmc</code> counterexamples, proves eventual queue completion under weak fairness (<code>wf</code>), and checks refinement onto monotonic queue burn-down.</p></div>
+      </article>
+      <aside class="blog-cta-box" aria-label="Share and explore">
+        <div class="blog-cta-copy">
+          <h2>Try it or share this post</h2>
+          <p>Every benchmark, proof, and spec in this post lives in the Lion monorepo.</p>
+        </div>
+        <div class="blog-share-bar" style="margin-top: 0;">
+          <a class="blog-btn blog-btn-primary" href="https://x.com/intent/tweet?text=Single-Writer%20Lion%20Datalog%20RPC%20%26%20Zero-Starvation%20Detached%20Hot-Reload&amp;url=https%3A%2F%2Flionlang.dev%2Fblog%2Fsingle-writer-lion-datalog-rpc-and-zero-starvation-hot-reload.html" target="_blank" rel="noopener">Share on X →</a>
+          <a class="blog-btn" href="../blog.html">All posts</a>
+          <a class="blog-btn" href="../docs.html">Read docs</a>
+        </div>
+      </aside>
+    </main>
+<footer class="footer">
+      <div class="footer-content">
+        <div class="footer-logo">
+          <span class="logo-icon">Lion</span>
+          <p>Executable JSON. Verifiable logic.</p>
+        </div>
+        <div class="footer-links">
+          <div class="footer-column">
+            <h4>Resources</h4>
+            <a href="../playground.html">Lion Studio</a>
+            <a href="../docs.html">Documentation</a>
+            <a href="../updates.html">Updates</a>
+            <a href="../blog.html">Blog</a>
+            <a href="../research.html">Research</a>
+            <a href="../improvement.html">Improvement</a>
+            <a href="../llms.txt">llms.txt</a>
+            <a href="../changelog.html">Changelog</a>
+          </div>
+          <div class="footer-column">
+            <h4>Community</h4>
+            <a href="https://github.com/andrueandersoncs/lion" target="_blank" rel="noopener">GitHub</a>
+            <a href="https://github.com/andrueandersoncs/lion/issues" target="_blank" rel="noopener">Issues</a>
+            <a href="https://github.com/andrueandersoncs/lion/pulls" target="_blank" rel="noopener">Contribute</a>
+          </div>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p>Lion is released under the MIT License. Blog posts are authored in Lion under <a href="https://github.com/andrueandersoncs/lion/tree/main/docs-model/blog" target="_blank" rel="noopener">docs-model/blog/</a> and generated via <code>bun run docs</code>.</p>
+      </div>
+    </footer>
+  </body>
+</html>

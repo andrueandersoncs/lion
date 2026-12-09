@@ -308,7 +308,7 @@
         "define",
         "pol",
         [
-          "repo/read",
+          "repo/read-closure",
           "packages/metrics/src/policy.ts"
         ]
       ],

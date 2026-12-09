@@ -1,0 +1,269 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "comprehensiveness_proof",
+      "birep-bb865b2799d3f86d55fde62d7911af",
+      28,
+      28,
+      "research/probes/bb-comprehensiveness-proof.json"
+    ],
+    [
+      "candidate",
+      "bb-wcag-motivated-telemetry-and-css-anti-slop",
+      "Upgrade @lionlang/ui verifyUiStylesheet and craft-rules from self-declared booleans to structural CSS/token detection of WCAG SC 2.2.2 perpetual pulse animations, background-clip: text, decorative blur blobs, and generic indigo/violet 135deg monoculture"
+    ],
+    [
+      "candidate",
+      "bb-structural-card-inception-and-layout-rhythm",
+      "Add recursive Datalog ancestor rules in specs/ui/craft-rules.lion.json to detect nested card inception (card inside card depth >= 2), decorative side/fingernail accents, and homogeneous card-grid monoculture"
+    ],
+    [
+      "candidate",
+      "bb-motivated-copy-and-eyebrow-linter",
+      "Add opt-in waivable Datalog copy-hygiene rules in specs/ui/craft-rules.lion.json catching tactical monospace eyebrows, performative marketing buzzwords, disabled instruction buttons, and backend/DB context leakage"
+    ],
+    [
+      "candidate",
+      "bb-motivated-ui-agent-skill-and-palette-audit",
+      "Author a compact <=400-token progressive-disclosure skills/lion-ui/SKILL.md encoding the Motivated Move rule, Filmmaker 7-check audit, and second-order palette monoculture guard routed through lion-skills-root"
+    ],
+    [
+      "candidate",
+      "bb-site-and-ops-anti-slop-remediation-gate",
+      "Remediate lionlang.dev landing/site renderers and UI stylesheet defaults (pulse-dot, ambient-glow, infinite shine gradient-text, section-badge eyebrows) and wire Stage-1 CSS/copy gates into site-runtime CI"
+    ],
+    [
+      "candidate",
+      "bb-formal-emoji-craft-and-a11y-baseline",
+      "Existing @lionlang/ui formal Datalog baseline: emoji-as-UI-icon blocking (EMOJI_RE), first-order cliché display-font blocking, pure neutral blocking, GPU compositor-only motion, WCAG contrast, and 5 VDOM ARIA rules"
+    ],
+    [
+      "candidate",
+      "bb-unwaivable-aesthetic-blacklist",
+      "Hard-ban warm paper palettes, editorial serifs, eyebrows, and card grids globally without rule_waiver or DESIGN.md themeRationale override"
+    ],
+    [
+      "candidate",
+      "bb-llm-prose-only-ui-rubric-gate",
+      "Use uncalibrated LLM-as-a-judge prose checklists (such as pasting LLM_UI_SMELLS.md directly) as the sole blocking CI UI verification gate"
+    ],
+    [
+      "candidate",
+      "bb-prose-and-css-smell-linter-in-core",
+      "Embed HTML/CSS scraping, live browser font/animation probing, and LLM copy-slop grading inside @lionlang/core"
+    ],
+    ["weighed_in", "bb-wcag-motivated-telemetry-and-css-anti-slop", "birep-bb865b2799d3f86d55fde62d7911af"],
+    ["weighed_in", "bb-structural-card-inception-and-layout-rhythm", "birep-bb865b2799d3f86d55fde62d7911af"],
+    ["weighed_in", "bb-motivated-copy-and-eyebrow-linter", "birep-bb865b2799d3f86d55fde62d7911af"],
+    ["weighed_in", "bb-motivated-ui-agent-skill-and-palette-audit", "birep-bb865b2799d3f86d55fde62d7911af"],
+    ["weighed_in", "bb-site-and-ops-anti-slop-remediation-gate", "birep-bb865b2799d3f86d55fde62d7911af"],
+    ["weighed_in", "bb-formal-emoji-craft-and-a11y-baseline", "birep-bb865b2799d3f86d55fde62d7911af"],
+    ["weighed_in", "bb-unwaivable-aesthetic-blacklist", "birep-bb865b2799d3f86d55fde62d7911af"],
+    ["weighed_in", "bb-llm-prose-only-ui-rubric-gate", "birep-bb865b2799d3f86d55fde62d7911af"],
+    ["weighed_in", "bb-prose-and-css-smell-linter-in-core", "birep-bb865b2799d3f86d55fde62d7911af"],
+
+    ["uses", "bb-wcag-motivated-telemetry-and-css-anti-slop", "structural CSS and token anti-slop verification rules"],
+    ["uses", "bb-structural-card-inception-and-layout-rhythm", "recursive Datalog card-inception and homogeneous-grid rules"],
+    ["uses", "bb-motivated-copy-and-eyebrow-linter", "waivable Datalog copy-hygiene, eyebrow, and leakage rules"],
+    ["uses", "bb-motivated-ui-agent-skill-and-palette-audit", "progressive-disclosure lion-ui Agent Skill and second-order palette audit"],
+    ["uses", "bb-site-and-ops-anti-slop-remediation-gate", "site-runtime and UI stylesheet anti-slop remediation and CI gate"],
+    ["uses", "bb-formal-emoji-craft-and-a11y-baseline", "existing @lionlang/ui Datalog craft, motion, and VDOM ARIA verification"],
+    ["uses", "bb-unwaivable-aesthetic-blacklist", "unwaivable global aesthetic blacklist without rule_waiver"],
+    ["uses", "bb-llm-prose-only-ui-rubric-gate", "uncalibrated LLM prose checklist as sole blocking CI UI gate"],
+    ["uses", "bb-prose-and-css-smell-linter-in-core", "in-core CSS scraping, browser probing, and LLM copy-slop grading"],
+
+    ["offers", "bb-wcag-motivated-telemetry-and-css-anti-slop", "structural CSS and token anti-slop verification for infinite pulse telemetry, gradient text, blur blobs, and generic purple monoculture"],
+    ["offers", "bb-structural-card-inception-and-layout-rhythm", "structural Datalog detection of nested card inception and homogeneous card-grid monoculture"],
+    ["offers", "bb-motivated-copy-and-eyebrow-linter", "waivable Datalog copy-hygiene checks for tactical monospace eyebrows, marketing buzzwords, and backend context leakage"],
+    ["offers", "bb-motivated-ui-agent-skill-and-palette-audit", "progressive-disclosure lion-ui Agent Skill with Filmmaker 7-check audit and second-order palette monoculture guidance"],
+    ["offers", "bb-site-and-ops-anti-slop-remediation-gate", "remediated lionlang.dev landing and UI defaults free of unmotivated pulse-dot, ambient-glow, infinite gradient-text shine, and section-badge eyebrows"],
+    ["offers", "bb-formal-emoji-craft-and-a11y-baseline", "formal Datalog emoji-as-UI-icon blocking, cliché display-font checks, GPU compositor-only motion, and post-lowering VDOM ARIA verification"],
+    ["offers", "bb-unwaivable-aesthetic-blacklist", "unwaivable global blacklist banning warm paper palettes, editorial serifs, eyebrows, and card grids without rule_waiver override"],
+    ["offers", "bb-llm-prose-only-ui-rubric-gate", "blocking CI UI verification gate driven solely by uncalibrated LLM prose checklist prompts without deterministic Datalog rules"],
+    ["offers", "bb-prose-and-css-smell-linter-in-core", "in-core CSS scraping, live browser font/animation probing, and LLM copy-slop grading inside @lionlang/core"],
+
+    ["on", "bb-site-and-ops-anti-slop-remediation-gate", "structural CSS and token anti-slop verification for infinite pulse telemetry, gradient text, blur blobs, and generic purple monoculture"],
+
+    ["concern", "bb-c-legitimate-in-flight-spinner"],
+    ["concern", "bb-c-css-static-dynamic-class-gap"],
+    ["concern", "bb-c-catalog-grid-false-positive"],
+    ["concern", "bb-c-visual-rhythm-non-formalizable"],
+    ["concern", "bb-c-technical-domain-copy-false-positives"],
+    ["concern", "bb-c-semantic-context-leakage-undetectable"],
+    ["concern", "bb-c-second-order-convergence-drift"],
+    ["concern", "bb-c-skill-routing-token-overhead"],
+    ["concern", "bb-c-brand-identity-regression-risk"],
+    ["concern", "bb-c-generated-html-churn"],
+    ["concern", "bb-c-disables-rule-waiver-and-design-md"],
+    ["concern", "bb-c-nondeterministic-verbosity-biased-dual-gate"],
+
+    ["concern_meta", "bb-c-legitimate-in-flight-spinner", "gateable_tradeoff", "always_on"],
+    ["concern_meta", "bb-c-css-static-dynamic-class-gap", "inherent_limit", "always_on"],
+    ["concern_meta", "bb-c-catalog-grid-false-positive", "gateable_tradeoff", "always_on"],
+    ["concern_meta", "bb-c-visual-rhythm-non-formalizable", "inherent_limit", "always_on"],
+    ["concern_meta", "bb-c-technical-domain-copy-false-positives", "gateable_tradeoff", "opt_in_mode"],
+    ["concern_meta", "bb-c-semantic-context-leakage-undetectable", "inherent_limit", "always_on"],
+    ["concern_meta", "bb-c-second-order-convergence-drift", "inherent_limit", "always_on"],
+    ["concern_meta", "bb-c-skill-routing-token-overhead", "gateable_tradeoff", "opt_in_mode"],
+    ["concern_meta", "bb-c-brand-identity-regression-risk", "gateable_tradeoff", "always_on"],
+    ["concern_meta", "bb-c-generated-html-churn", "inherent_limit", "always_on"],
+    ["concern_meta", "bb-c-disables-rule-waiver-and-design-md", "composability_break", "always_on"],
+    ["concern_meta", "bb-c-nondeterministic-verbosity-biased-dual-gate", "complexity_cost", "always_on"],
+
+    ["mitigation", "bb-c-legitimate-in-flight-spinner", "Exempt badges marked inFlight=true or carrying a pause/stop control or explicit rule_waiver per WCAG 2.2 SC 2.2.2 Note 4"],
+    ["mitigation", "bb-c-catalog-grid-false-positive", "Enforce card-grid monoculture at the UiNode tree layer (never banning CSS repeat(auto-fit, ...) required by css/rigid-multi-column-grid), exempt dense catalog/gallery grids via rule_waiver or surfaceMode=operate, and calibrate false-positive rate with calibrateSkills"],
+    ["mitigation", "bb-c-technical-domain-copy-false-positives", "Skip code/terminal/pre nodes, keep copy lints opt-in/waivable via rule_waiver, and require negative technical-prose calibration tests"],
+    ["mitigation", "bb-c-skill-routing-token-overhead", "Keep skills/lion-ui/SKILL.md under 200 lines (~400 tokens) and load strictly on demand via lion-skills-root max-3 progressive disclosure"],
+    ["mitigation", "bb-c-brand-identity-regression-risk", "Gate landing-page and default-theme edits behind Playwright visual diffs and explicit DESIGN.md token rationale before regenerating docs/"],
+
+    ["alternative_in_lion", "bb-unwaivable-aesthetic-blacklist", "@lionlang/ui rule_waiver governance and DESIGN.md themeRationale"],
+    ["alternative_in_lion", "bb-llm-prose-only-ui-rubric-gate", "@lionlang/ui hard Datalog/SMT layer separated from optional @lionlang/typesafe-ai empirical rubrics"],
+    ["alternative_in_lion", "bb-prose-and-css-smell-linter-in-core", "@lionlang/ui outer-package static Datalog/CSS verification keeping @lionlang/core strictly in-memory"],
+
+    ["assumption", "bb-a-anti-slop-flags-inspect-css", "Initial assumption: @lionlang/ui already covers all 8 LLM UI Smells structurally via ANTI_SLOP_FLAGS"],
+    ["assumption", "bb-a-lionlang-dev-free-of-pulse-and-glow", "Initial assumption: lionlang.dev landing page already has 0 unmotivated pulse-dot telemetry instances"],
+    ["assumption", "bb-a-repo-already-has-lion-ui-skill", "Initial assumption: Lion's skills/ catalog already includes a progressive-disclosure lion-ui Agent Skill"],
+    ["assumption", "bb-a-ui-already-blocks-emoji-icons", "Initial assumption: @lionlang/ui already enforces formal Datalog emoji-as-UI-icon blocking and VDOM ARIA checks"],
+
+    ["expects", "bb-a-anti-slop-flags-inspect-css", { "counted": "bb ui structural smells covered of 8" }, 8],
+    ["expects", "bb-a-lionlang-dev-free-of-pulse-and-glow", { "counted": "bb site index pulse dot instances" }, 0],
+    ["expects", "bb-a-repo-already-has-lion-ui-skill", { "counted": "bb repo has lion ui skill" }, 1],
+    ["expects", "bb-a-ui-already-blocks-emoji-icons", { "lion has": "formal Datalog emoji-as-UI-icon blocking, cliché display-font checks, GPU compositor-only motion, and post-lowering VDOM ARIA verification" }, true],
+
+    ["obligation", "bb-ob-wcag-pulse-and-card-safety", "Formally prove WCAG 2.2 SC 2.2.2 duration/iteration pulse non-compliance (proof/prove), parent-child card-inception depth UNSAT (proof/smt), progressive-disclosure break-even UNSAT below 90% UI turns (proof/smt), 5-transition waiver-governance safety + stale-waiver BMC detection (proof/invariant, proof/bmc), and multi-hop Datalog card inception through intermediate layout containers (proof/valid? = true)"],
+    ["obligation", "bb-ob-skill-token-and-coverage-bounds", "Prove exact progressive-disclosure lion-ui token bounds ([800, 1600] on-demand vs [4000, 40000] prompt tax and [2400, 36000] net tokens saved across 10-100 turns with 0-3 UI turns) and formal smell coverage ([75%, 100%]) via proof/bounds (proof/valid? = true)"],
+    ["obligation", "bb-ob-live-lion-ui-smell-audit", "Audit live Lion HEAD across @lionlang/ui, @lionlang/site-runtime, docs/styles.css, skills/, packages/repl/DESIGN.md, and @lionlang/core, quantifying exact existing rules, self-declared flags, and live smell counts"],
+    ["obligation", "bb-ob-guardrails-caveats-and-comprehensiveness", "Verify 28/28 grounded scope items kernel-certified comprehensive (bb-comprehensiveness-proof.json), 0 unexamined adoptions, and mechanical deferral/rejection of all 3 anti-pattern guardrails"],
+
+    ["lead", "bb-lead-primary-gist", "Read complete verbatim primary gist birep/LLM_UI_SMELLS.md and its 27 community comments", 4],
+    ["lead", "bb-lead-independent-corroboration", "Corroborate distributional convergence, RLHF verbosity/flamboyance bias, WCAG SC 2.2.2 blinking/pulsing rules, and plain-language UX principles across independent external primary publishers", 4],
+    ["lead", "bb-lead-lion-live-audit", "Measure live Lion HEAD UI verification rules, site/UI stylesheets, Agent Skills catalog, and execute formal + comprehensiveness proofs", 4],
+
+    ["pursues", "bb-lead-primary-gist", { "covers": "waivable Datalog copy-hygiene checks for tactical monospace eyebrows, marketing buzzwords, and backend context leakage", "by": "waivable Datalog copy-hygiene, eyebrow, and leakage rules" }],
+    ["pursues", "bb-lead-independent-corroboration", { "covers": "structural CSS and token anti-slop verification for infinite pulse telemetry, gradient text, blur blobs, and generic purple monoculture", "by": "structural CSS and token anti-slop verification rules" }],
+    ["pursues", "bb-lead-lion-live-audit", { "counted": "bb kernel valid formal proofs" }]
+  ],
+  [
+    "invariant",
+    [
+      "and",
+      ["weighed_in", "?c", ["quote", "birep-bb865b2799d3f86d55fde62d7911af"]],
+      ["unexamined_adoption", "?c"]
+    ],
+    { "assert": "none" }
+  ],
+  [
+    "rule",
+    ["closed_obligation", "bb-ob-wcag-pulse-and-card-safety", "proved", "?detail"],
+    ["stated", { "counted": "bb kernel valid formal proofs" }, "?kValid"],
+    ["stated", { "counted": "bb datalog active smell count" }, "?dSmells"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "All ",
+        ["number/toString", "?kValid"],
+        " kernel-verified proofs (proof/valid? = true) certify WCAG SC 2.2.2 multi-cycle pulse non-compliance (proof/prove), parent-child card-inception UNSAT (proof/smt), progressive-disclosure <90% UI-turn break-even UNSAT (proof/smt), 5-transition waiver-governance inductive invariant (proof/invariant), stale-waiver regression detection (proof/bmc depth 2), and multi-hop Datalog anti-slop detection catching ",
+        ["number/toString", "?dSmells"],
+        " unwaived smells through intermediate layout containers while respecting active in-flight badges and waived DESIGN.md themes"
+      ]
+    ]
+  ],
+  [
+    "rule",
+    ["closed_obligation", "bb-ob-skill-token-and-coverage-bounds", "proved", "?detail"],
+    ["stated", { "counted": "bb prompt tax non ui min" }, "?taxMin"],
+    ["stated", { "counted": "bb prompt tax non ui max" }, "?taxMax"],
+    ["stated", { "counted": "bb progressive ui skill min" }, "?skMin"],
+    ["stated", { "counted": "bb progressive ui skill max" }, "?skMax"],
+    ["stated", { "counted": "bb progressive net savings min" }, "?savMin"],
+    ["stated", { "counted": "bb progressive net savings max" }, "?savMax"],
+    ["stated", { "counted": "bb smell coverage pct min" }, "?covMin"],
+    ["stated", { "counted": "bb smell coverage pct max" }, "?covMax"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "Exact integer proof/bounds (proof/valid? = true) prove permanent system-prompt injection wastes [",
+        ["number/toString", "?taxMin"],
+        ", ",
+        ["number/toString", "?taxMax"],
+        "] tokens across 10-100 non-UI turns vs [",
+        ["number/toString", "?skMin"],
+        ", ",
+        ["number/toString", "?skMax"],
+        "] tokens on-demand for 1-3 progressive-disclosure skills (saving [",
+        ["number/toString", "?savMin"],
+        ", ",
+        ["number/toString", "?savMax"],
+        "] net tokens across 10-100 turns with 0-3 UI turns), while Stage-1 structural rules expand formal smell coverage from 1/8 (12.5%) to [",
+        ["number/toString", "?covMin"],
+        "%, ",
+        ["number/toString", "?covMax"],
+        "%]"
+      ]
+    ]
+  ],
+  [
+    "rule",
+    ["closed_obligation", "bb-ob-live-lion-ui-smell-audit", "proved", "?detail"],
+    ["stated", { "counted": "bb ui craft datalog rules" }, "?craft"],
+    ["stated", { "counted": "bb ui self declared anti slop flags" }, "?flags"],
+    ["stated", { "counted": "bb ui structural smells covered of 8" }, "?cov"],
+    ["stated", { "counted": "bb site index pulse dot instances" }, "?pulse"],
+    ["stated", { "counted": "bb site index eyebrow kicker instances" }, "?eye"],
+    ["stated", { "counted": "bb docs css infinite animations" }, "?inf"],
+    ["stated", { "counted": "bb ui css infinite unprotected by reduced motion" }, "?unprot"],
+    ["stated", { "counted": "bb core non test ts files" }, "?coreN"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "Live HEAD audit quantifies ",
+        ["number/toString", "?craft"],
+        " @lionlang/ui craft rules and ",
+        ["number/toString", "?flags"],
+        " self-declared ANTI_SLOP_FLAGS covering only ",
+        ["number/toString", "?cov"],
+        "/8 smells structurally, alongside ",
+        ["number/toString", "?pulse"],
+        " live landing-page pulse-dot, ",
+        ["number/toString", "?eye"],
+        " index eyebrow/kicker tags, ",
+        ["number/toString", "?inf"],
+        " docs/styles.css infinite animations, ",
+        ["number/toString", "?unprot"],
+        "/2 packages/ui/src/styles.css infinite animations omitted from prefers-reduced-motion, 0 lion-ui Agent Skill, and 0 forbidden UI scrapers/deps across ",
+        ["number/toString", "?coreN"],
+        " @lionlang/core files"
+      ]
+    ]
+  ],
+  [
+    "rule",
+    ["closed_obligation", "bb-ob-guardrails-caveats-and-comprehensiveness", "proved", "?detail"],
+    ["verdict", "bb-unwaivable-aesthetic-blacklist", "defer (breaks composability)"],
+    ["verdict", "bb-llm-prose-only-ui-rubric-gate", "defer (high complexity)"],
+    ["verdict", "bb-prose-and-css-smell-linter-in-core", "conflicts with what Lion guarantees"],
+    ["verdict", "bb-formal-emoji-craft-and-a11y-baseline", "Lion does this already"],
+    ["comprehensiveness_proof", "birep-bb865b2799d3f86d55fde62d7911af", "?u", "?c", "?_"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "All 5 recommended outer-package adoptions (4 Stage 1 + 1 Stage 2, 0 @lionlang/core LOC) carry typed caveats and mitigations (unexamined_adoption = 0); all 3 guardrails are mechanically deferred/rejected; and ",
+        ["number/toString", "?c"],
+        "/",
+        ["number/toString", "?u"],
+        " grounded scope items are kernel-certified comprehensive"
+      ]
+    ]
+  ],
+  "bb-framed"
+]

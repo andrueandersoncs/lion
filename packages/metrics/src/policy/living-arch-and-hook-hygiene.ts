@@ -30,22 +30,16 @@ export const evaluateArchModelDatalog = (modelRaw: string): readonly ArchModelDa
   const db = new LogicDatabase();
   Effect.runSync(run(modelExpr, stdlib, { "database": db }));
   if (db.relations.has("layer_violation")) {
-    {
-      const lvRows = Effect.runSync(run(["find", { "reason": "?r", "src": "?s", "tgt": "?t" }, ["layer_violation", "?s", "?t", "?r"]], stdlib, { "database": db })) as readonly { readonly reason: unknown; readonly src: unknown; readonly tgt: unknown }[];
-      for (const row of lvRows) {
-        (problems).push({ "kind": "layer_violation", "message": String(row.reason), "subject": `${String(row.src)} -> ${String(row.tgt)}` });
-      }
+    const lvRows = Effect.runSync(run(["find", { "reason": "?r", "src": "?s", "tgt": "?t" }, ["layer_violation", "?s", "?t", "?r"]], stdlib, { "database": db })) as readonly { readonly reason: unknown; readonly src: unknown; readonly tgt: unknown }[];
+    for (const row of lvRows) {
+      (problems).push({ "kind": "layer_violation", "message": String(row.reason), "subject": `${String(row.src)} -> ${String(row.tgt)}` });
     }
   }
   if (db.relations.has("in_cycle")) {
-    {
-      const cycleNodes = Effect.runSync(run(["find", "?n", ["in_cycle", "?n"]], stdlib, { "database": db })) as readonly unknown[];
-      for (const node of cycleNodes) {
-        {
-          const nodeId = String(node);
-          (problems).push({ "kind": "in_cycle", "message": `architecture cycle involves ${nodeId}`, "subject": nodeId });
-        }
-      }
+    const cycleNodes = Effect.runSync(run(["find", "?n", ["in_cycle", "?n"]], stdlib, { "database": db })) as readonly unknown[];
+    for (const node of cycleNodes) {
+      const nodeId = String(node);
+      (problems).push({ "kind": "in_cycle", "message": `architecture cycle involves ${nodeId}`, "subject": nodeId });
     }
   }
   return problems;
@@ -80,25 +74,21 @@ export const collectLivingArchAndHookHygieneAtoms = (repoRoot: string): readonly
   const evidencePath = join(root, ".lion", "evidence.json");
   if (existsSync(modelPath)) {
     try {
-      {
-        const modelRaw = readFileSync(modelPath, "utf8");
-        const modelJson = JSON.parse(modelRaw);
-        const evJson = existsSync(evidencePath) ? JSON.parse(readFileSync(evidencePath, "utf8")) : modelJson;
-        const evidence = extractAnchorsFromJson(evJson);
-        const modeledEdges = extractModeledEdgesFromJson(modelJson);
-        const summary = verifyAnchorsInRepo({ evidence, modeledEdges, "reflexion": true, "repoRoot": root, "strictSecrets": true });
-        for (const prob of summary.problems) {
-          (atoms).push(["living_arch_problem", ["quote", prob.subject], ["quote", prob.kind], ["quote", prob.message]]);
-        }
-        for (const dprob of evaluateArchModelDatalog(modelRaw)) {
-          (atoms).push(["living_arch_problem", ["quote", dprob.subject], ["quote", dprob.kind], ["quote", dprob.message]]);
-        }
+      const modelRaw = readFileSync(modelPath, "utf8");
+      const modelJson = JSON.parse(modelRaw);
+      const evJson = existsSync(evidencePath) ? JSON.parse(readFileSync(evidencePath, "utf8")) : modelJson;
+      const evidence = extractAnchorsFromJson(evJson);
+      const modeledEdges = extractModeledEdgesFromJson(modelJson);
+      const summary = verifyAnchorsInRepo({ evidence, modeledEdges, "reflexion": true, "repoRoot": root, "strictSecrets": true });
+      for (const prob of summary.problems) {
+        (atoms).push(["living_arch_problem", ["quote", prob.subject], ["quote", prob.kind], ["quote", prob.message]]);
+      }
+      for (const dprob of evaluateArchModelDatalog(modelRaw)) {
+        (atoms).push(["living_arch_problem", ["quote", dprob.subject], ["quote", dprob.kind], ["quote", dprob.message]]);
       }
     } catch (err) {
-      {
-        const errMsg = err instanceof Error ? err.message : String(err);
-        (atoms).push(["living_arch_problem", ["quote", ".lion/model.json"], ["quote", "parse_error"], ["quote", errMsg]]);
-      }
+      const errMsg = err instanceof Error ? err.message : String(err);
+      (atoms).push(["living_arch_problem", ["quote", ".lion/model.json"], ["quote", "parse_error"], ["quote", errMsg]]);
     }
   }
   const gitignorePath = join(root, ".gitignore");

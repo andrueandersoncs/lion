@@ -291,7 +291,7 @@
       [
         "define",
         "verifySrc",
-        ["repo/read", "packages/ui/src/verify.ts"]
+        ["repo/read-closure", "packages/ui/src/verify.ts"]
       ],
       [
         "define",

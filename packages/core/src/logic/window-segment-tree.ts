@@ -112,21 +112,17 @@ const combineStates = (kind: MergeKind, a: unknown, b: unknown): unknown => {
     return sum((a as LionNumber), (b as LionNumber));
   }
   if (kind === "mean") {
-    {
-      const ma = a as MeanState;
-      const mb = b as MeanState;
-      return { "n": (ma.n + mb.n), "total": sum(ma.total, mb.total) };
-    }
+    const ma = a as MeanState;
+    const mb = b as MeanState;
+    return { "n": (ma.n + mb.n), "total": sum(ma.total, mb.total) };
   }
   if ((kind === "argMax") || (kind === "argMin")) {
-    {
-      const pa = a as readonly [unknown, unknown];
-      const pb = b as readonly [unknown, unknown];
-      const keyCmp = compareValues(pb[0], pa[0]);
-      const dirCmp = kind === "argMax" ? keyCmp : (-1 * keyCmp);
-      const preferB = (dirCmp > 0) || ((dirCmp === 0) && (compareValues(pb[1], pa[1]) < 0));
-      return preferB ? pb : pa;
-    }
+    const pa = a as readonly [unknown, unknown];
+    const pb = b as readonly [unknown, unknown];
+    const keyCmp = compareValues(pb[0], pa[0]);
+    const dirCmp = kind === "argMax" ? keyCmp : (-1 * keyCmp);
+    const preferB = (dirCmp > 0) || ((dirCmp === 0) && (compareValues(pb[1], pa[1]) < 0));
+    return preferB ? pb : pa;
   }
   const agg = aggregator(kind);
   return agg.join !== undefined ? agg.join(a, b) : agg.fold([a, b]);
@@ -134,10 +130,8 @@ const combineStates = (kind: MergeKind, a: unknown, b: unknown): unknown => {
 
 const finalizeState = (kind: MergeKind, state: unknown): unknown => {
   if (kind === "mean") {
-    {
-      const m = state as MeanState;
-      return quotient(m.total, m.n);
-    }
+    const m = state as MeanState;
+    return quotient(m.total, m.n);
   }
   if ((kind === "argMax") || (kind === "argMin")) {
     return ((state as readonly [unknown, unknown]))[1];
@@ -193,10 +187,8 @@ const foldLevelSlice = (tree: WindowSegmentTree, startOffset: number, from: numb
     if (curHas) {
       curAcc = combineStates(tree.kind, curAcc, node);
     } else {
-      {
-        curAcc = node;
-        curHas = true;
-      }
+      curAcc = node;
+      curHas = true;
     }
   }
   return { "acc": curAcc, "hasAcc": curHas };
@@ -218,24 +210,20 @@ export const queryWindowRange = (tree: WindowSegmentTree, begin: number, end: nu
     const nextAligned = windowLevelSize(lo) * TREE_FANOUT;
     const leftStop = nextAligned < hi ? nextAligned : hi;
     if ((nextAligned !== lo) || ((lo + TREE_FANOUT) > hi)) {
-      {
-        const folded = foldLevelSlice(tree, startOffset, lo, leftStop, hasAcc, acc);
-        hasAcc = folded.hasAcc;
-        acc = folded.acc;
-        lo = leftStop;
-      }
+      const folded = foldLevelSlice(tree, startOffset, lo, leftStop, hasAcc, acc);
+      hasAcc = folded.hasAcc;
+      acc = folded.acc;
+      lo = leftStop;
     }
     if (lo >= hi) {
       break;
     }
     const prevAligned = Math.floor((hi / TREE_FANOUT)) * TREE_FANOUT;
     if (hi > prevAligned) {
-      {
-        const folded = foldLevelSlice(tree, startOffset, prevAligned, hi, hasAcc, acc);
-        hasAcc = folded.hasAcc;
-        acc = folded.acc;
-        hi = prevAligned;
-      }
+      const folded = foldLevelSlice(tree, startOffset, prevAligned, hi, hasAcc, acc);
+      hasAcc = folded.hasAcc;
+      acc = folded.acc;
+      hi = prevAligned;
     }
     lo = Math.floor((lo / TREE_FANOUT));
     hi = Math.floor((hi / TREE_FANOUT));
@@ -249,16 +237,12 @@ export const slidingWindowAggregate = (values: readonly unknown[], kind: MergeKi
   const n = values.length;
   const out = [] as unknown[];
   if ((n >= WINDOW_TREE_THRESHOLD) && canUseWindowSegmentTree(kind)) {
-    {
-      const tree = buildWindowSegmentTree(values, kind);
-      if (tree !== undefined) {
-        {
-          for (let i = 0; i < n; i += 1) {
-            out.push(queryWindowRange(tree, (i - before), ((i + after) + 1)));
-          }
-          return out;
-        }
+    const tree = buildWindowSegmentTree(values, kind);
+    if (tree !== undefined) {
+      for (let i = 0; i < n; i += 1) {
+        out.push(queryWindowRange(tree, (i - before), ((i + after) + 1)));
       }
+      return out;
     }
   }
   const agg = aggregator(kind);
@@ -384,10 +368,8 @@ const buildHeadRow = (rule: CompiledRule, plan: WindowPlan, leftTuple: readonly 
     if (i === plan.aggPos) {
       row.push(aggVal);
     } else {
-      {
-        const hArg = rule.head.args[i];
-        row.push((hArg instanceof LogicVariable ? leftTuple[(plan.leftVars.get(hArg.name) as number)] : hArg));
-      }
+      const hArg = rule.head.args[i];
+      row.push((hArg instanceof LogicVariable ? leftTuple[(plan.leftVars.get(hArg.name) as number)] : hArg));
     }
   }
   return row;
@@ -436,10 +418,8 @@ const partitionLeftWindows = (rule: CompiledRule, plan: WindowPlan, leftRows: Wi
     const pk = partitionKeyOf(tuple, plan.leftPartitionCols);
     let bucket = leftParts.get(pk);
     if (bucket === undefined) {
-      {
-        bucket = [] as (readonly unknown[])[];
-        leftParts.set(pk, bucket);
-      }
+      bucket = [] as (readonly unknown[])[];
+      leftParts.set(pk, bucket);
     }
     bucket.push(tuple);
   }
@@ -469,10 +449,8 @@ export const tryWindowTreeRule = (rule: CompiledRule, getRows: (name: string) =>
     }
     let bucket = rightParts.get(pk);
     if (bucket === undefined) {
-      {
-        bucket = [] as WindowEntry[];
-        rightParts.set(pk, bucket);
-      }
+      bucket = [] as WindowEntry[];
+      rightParts.set(pk, bucket);
     }
     bucket.push({ "orderValue": tuple[plan.rightOrderCol], "value": tuple[plan.rightValueCol] });
   }

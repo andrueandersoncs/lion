@@ -19,7 +19,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../styles.css?v=f5025d4124">
+    <link rel="stylesheet" href="../styles.css?v=5a821aa633">
     <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns=&#39;http://www.w3.org/2000/svg&#39; viewBox=&#39;0 0 100 100&#39;&gt;&lt;text y=&#39;.9em&#39; font-size=&#39;90&#39;&gt;🦁&lt;/text&gt;&lt;/svg&gt;">
     <style>
 .blog-page { min-height: 100vh; display: flex; flex-direction: column; }
@@ -88,7 +88,7 @@
   .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
 }
     </style>
-    <script type="module" src="../script.js?v=f5025d4124"></script>
+    <script type="module" src="../script.js?v=5a821aa633"></script>
   </head>
   <body class="blog-page">
     <!-- Generated from Lion docs-model/blog/asynchronous-verification-zero-git-hooks.json by `bun run docs`. Edit the Lion source, not this file. -->
@@ -148,7 +148,7 @@
 <div class="blog-code-wrap"><div class="blog-code-label">Kernel-verified deduplicated auto-remediation guard in Lion</div><div class="code-block"><pre><code data-highlight="lion">[
   &quot;begin&quot;,
   [&quot;define&quot;, &quot;should_enqueue_fix&quot;, [&quot;lambda&quot;, [&quot;passed&quot;, &quot;active&quot;, &quot;soFar&quot;, &quot;cap&quot;], [&quot;and&quot;, [&quot;not&quot;, &quot;passed&quot;], [&quot;not&quot;, &quot;active&quot;], [&quot;number/greaterThan&quot;, &quot;cap&quot;, 0], [&quot;number/greaterThanOrEqualTo&quot;, &quot;soFar&quot;, 0], [&quot;number/lessThan&quot;, &quot;soFar&quot;, &quot;cap&quot;]]]],
-  [&quot;define&quot;, &quot;cert&quot;, [&quot;proof/prove&quot;, [&quot;not&quot;, [&quot;exists&quot;, [[&quot;?p&quot;, &quot;value/boolean?&quot;], [&quot;?a&quot;, &quot;value/boolean?&quot;], [&quot;?s&quot;, &quot;value/integer?&quot;], [&quot;?c&quot;, &quot;value/integer?&quot;]], [&quot;and&quot;, [&quot;or&quot;, &quot;?p&quot;, &quot;?a&quot;, [&quot;number/lessThanOrEqualTo&quot;, &quot;?c&quot;, 0], [&quot;number/lessThan&quot;, &quot;?s&quot;, 0], [&quot;number/greaterThanOrEqualTo&quot;, &quot;?s&quot;, &quot;?c&quot;]], [&quot;should_enqueue_fix&quot;, &quot;?p&quot;, &quot;?a&quot;, &quot;?s&quot;, &quot;?c&quot;]]]]],
+  [&quot;define&quot;, &quot;cert&quot;, [&quot;proof/prove&quot;, [&quot;not&quot;, [&quot;exists&quot;, [[&quot;?p&quot;, &quot;value/boolean?&quot;], [&quot;?a&quot;, &quot;value/boolean?&quot;], [&quot;?s&quot;, &quot;value/integer?&quot;], [&quot;?c&quot;, &quot;value/integer?&quot;]], [&quot;and&quot;, [&quot;or&quot;, &quot;?p&quot;, &quot;?a&quot;, [&quot;number/lessThanOrEqualTo&quot;, &quot;?c&quot;, 0], [&quot;number/lessThan&quot;, &quot;?s&quot;, 0], [&quot;number/greaterThanOrEqualTo&quot;, &quot;?s&quot;, &quot;?c&quot;]], [&quot;should_enqueue_fix&quot;, &quot;?p&quot;, &quot;?a&quot;, &quot;?s&quot;, &quot;?c&quot;]]]]]],
   [&quot;proof/valid?&quot;, &quot;cert&quot;]
 ]</code></pre></div></div>
 <h2 id="2-formal-comprehensiveness-tla-convergence-and-policy-lock">2. Formal Comprehensiveness, TLA+ Convergence, and Policy Lock</h2>

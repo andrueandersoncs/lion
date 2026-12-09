@@ -149,13 +149,11 @@ export const buildDiagnosticBundle = (input: DiagnosticBundleInput): DiagnosticB
   const transcriptJson = redactDiagnosticText(JSON.stringify(input.transcript, null, 2), redactOpts);
   const files = { "summary.json": summaryJson, "transcript.json": transcriptJson };
   if (input.outputPath !== undefined) {
-    {
-      const dir = dirname(input.outputPath);
-      mkdirSync(dir, { "mode": 448, "recursive": true });
-      const bundlePayload = JSON.stringify({ createdAt, envNames, files, "localOnly": true, "privacyWarning": DIAGNOSTIC_PRIVACY_WARNING }, null, 2);
-      writeFileSync(input.outputPath, bundlePayload, { "encoding": "utf8", "mode": 384 });
-      chmodSync(input.outputPath, 384);
-    }
+    const dir = dirname(input.outputPath);
+    mkdirSync(dir, { "mode": 448, "recursive": true });
+    const bundlePayload = JSON.stringify({ createdAt, envNames, files, "localOnly": true, "privacyWarning": DIAGNOSTIC_PRIVACY_WARNING }, null, 2);
+    writeFileSync(input.outputPath, bundlePayload, { "encoding": "utf8", "mode": 384 });
+    chmodSync(input.outputPath, 384);
   }
   return { createdAt, envNames, files, "localOnly": true as const, ...((input.outputPath === undefined ? {  } : { "outputPath": input.outputPath })), "privacyWarning": DIAGNOSTIC_PRIVACY_WARNING };
 };

@@ -15,16 +15,10 @@
       "typeNames": [
         "LionRuntimeSession"
       ]
-    },
-    {
-      "from": "./work-queue-sqlite.ts",
-      "names": [
-        "mirrorSessionTaskExpedite"
-      ]
     }
   ],
   "interfaces": {
-    "WorkBoardPostInput": "{\n  readonly author: string;\n  readonly body: string;\n  readonly createdMs?: number;\n  readonly kind: \"blocker\" | \"handoff\" | \"human\" | \"status\" | \"verifier\" | \"watchdog\";\n  readonly postId: string;\n  readonly taskId: string;\n}",
+    "WorkBoardPostInput": "{\n  readonly author: string;\n  readonly body: string;\n  readonly channel?: string;\n  readonly createdMs?: number;\n  readonly kind: \"alert\" | \"answer\" | \"blocker\" | \"claim\" | \"decision\" | \"handoff\" | \"human\" | \"note\" | \"proof\" | \"question\" | \"resolution\" | \"status\" | \"verifier\" | \"watchdog\";\n  readonly path?: string;\n  readonly postId: string;\n  readonly replyTo?: string;\n  readonly taskId: string;\n}",
     "WorkBoardPostRow": "{\n  readonly author: string;\n  readonly body: string;\n  readonly createdMs: number;\n  readonly kind: string;\n  readonly postId: string;\n  readonly taskId: string;\n}",
     "WorkStalledTaskRow": "{\n  readonly agentId: string;\n  readonly epoch: number;\n  readonly reason: string;\n  readonly taskId: string;\n}",
     "WorkVerificationGateInput": "{\n  readonly cheatingFlags: number;\n  readonly epoch: number;\n  readonly evidenceHash: string;\n  readonly integrityMode: \"benchmark\" | \"standard\" | \"strict\";\n  readonly taskId: string;\n  readonly verdict: \"blocked_cheating\" | \"failed\" | \"passed\";\n  readonly verifiedMs?: number;\n  readonly verifierId: string;\n  readonly verifierModel: string;\n}",
@@ -188,7 +182,7 @@
     },
     {
       "name": "postBoardMessage",
-      "doc": "Appends a typed coordination post to the CALM work/board_post feed (enforced <= 64 posts per task by kernel invariant).",
+      "doc": "Appends a typed coordination post to the canonical board/message ontology (enforced <= 64 task-scoped messages per task by kernel invariant).",
       "export": true,
       "async": true,
       "runtimeOnly": true,
@@ -204,54 +198,75 @@
       ],
       "returns": "Promise<number>",
       "body": [
-        "commitFactRev",
-        "session",
+        "begin",
         [
-          "array/make",
+          "define",
+          "kind",
           [
-            "quote",
-            "work/board_post"
-          ],
-          [
-            "qStr",
-            [
-              ".",
-              "post",
-              "postId"
-            ]
-          ],
-          [
-            "qStr",
-            [
-              ".",
-              "post",
-              "taskId"
-            ]
-          ],
-          [
-            "qStr",
-            [
-              ".",
-              "post",
-              "author"
-            ]
-          ],
-          [
-            "qStr",
+            "normalizeWorkBoardKind",
             [
               ".",
               "post",
               "kind"
             ]
-          ],
+          ]
+        ],
+        [
+          "define",
+          "channel",
           [
-            "qStr",
+            "resolveWorkBoardChannel",
+            "kind",
             [
               ".",
               "post",
-              "body"
+              "channel"
             ]
-          ],
+          ]
+        ],
+        [
+          "define",
+          "replyTo",
+          [
+            ".call",
+            [
+              "??",
+              [
+                ".",
+                "post",
+                "replyTo"
+              ],
+              [
+                "quote",
+                ""
+              ]
+            ],
+            "trim"
+          ]
+        ],
+        [
+          "define",
+          "path",
+          [
+            ".call",
+            [
+              "??",
+              [
+                ".",
+                "post",
+                "path"
+              ],
+              [
+                "quote",
+                ""
+              ]
+            ],
+            "trim"
+          ]
+        ],
+        [
+          "define",
+          "createdMs",
           [
             "??",
             [
@@ -268,12 +283,78 @@
               "now"
             ]
           ]
+        ],
+        [
+          "return",
+          [
+            "ts/await",
+            [
+              "commitFactRev",
+              "session",
+              [
+                "array/make",
+                [
+                  "quote",
+                  "board/message"
+                ],
+                [
+                  "qStr",
+                  [
+                    ".",
+                    "post",
+                    "postId"
+                  ]
+                ],
+                [
+                  "qStr",
+                  "channel"
+                ],
+                [
+                  "qStr",
+                  [
+                    ".",
+                    "post",
+                    "author"
+                  ]
+                ],
+                [
+                  "qStr",
+                  "kind"
+                ],
+                [
+                  "qStr",
+                  [
+                    ".",
+                    "post",
+                    "body"
+                  ]
+                ],
+                [
+                  "qStr",
+                  "replyTo"
+                ],
+                [
+                  "qStr",
+                  [
+                    ".",
+                    "post",
+                    "taskId"
+                  ]
+                ],
+                [
+                  "qStr",
+                  "path"
+                ],
+                "createdMs"
+              ]
+            ]
+          ]
         ]
       ]
     },
     {
       "name": "queryBoardPosts",
-      "doc": "Queries append-only work/board_post facts ordered newest-first, optionally filtered by taskId.",
+      "doc": "Queries task-scoped canonical board/message facts (plus any legacy work/board_post rows in older WALs) ordered newest-first, optionally filtered by taskId.",
       "export": true,
       "async": true,
       "runtimeOnly": true,
@@ -292,211 +373,178 @@
         "begin",
         [
           "define",
-          "atom",
+          "out",
           [
-            "cond",
+            "as",
             [
-              [
-                "=",
-                "taskId",
-                [
-                  "undefined"
-                ]
-              ],
-              [
-                "array/make",
-                [
-                  "quote",
-                  "work/board_post"
-                ],
-                [
-                  "quote",
-                  "?post_id"
-                ],
-                [
-                  "quote",
-                  "?task_id"
-                ],
-                [
-                  "quote",
-                  "?author"
-                ],
-                [
-                  "quote",
-                  "?kind"
-                ],
-                [
-                  "quote",
-                  "?body"
-                ],
-                [
-                  "quote",
-                  "?created_ms"
-                ]
-              ]
+              "array/make"
             ],
-            [
-              "else",
-              [
-                "array/make",
-                [
-                  "quote",
-                  "work/board_post"
-                ],
-                [
-                  "quote",
-                  "?post_id"
-                ],
-                [
-                  "qStr",
-                  "taskId"
-                ],
-                [
-                  "quote",
-                  "?author"
-                ],
-                [
-                  "quote",
-                  "?kind"
-                ],
-                [
-                  "quote",
-                  "?body"
-                ],
-                [
-                  "quote",
-                  "?created_ms"
-                ]
-              ]
-            ]
+            "WorkBoardPostRow[]"
           ]
         ],
         [
           "define",
-          "rows",
+          "seen",
           [
-            "ts/await",
-            [
-              "queryRows",
-              "session",
-              [
-                "array/make",
-                [
-                  "quote",
-                  "query"
-                ],
-                "atom"
-              ]
-            ]
+            "new",
+            "Set<string>"
           ]
         ],
         [
-          "return",
+          "if",
           [
             ".call",
             [
-              ".call",
-              "rows",
-              "map",
+              ".",
               [
-                "lambda",
+                ".",
+                "session",
+                "database"
+              ],
+              "relations"
+            ],
+            "has",
+            [
+              "quote",
+              "board/message"
+            ]
+          ],
+          [
+            "block",
+            [
+              "define",
+              "atom",
+              [
+                "cond",
                 [
-                  "r"
+                  [
+                    "=",
+                    "taskId",
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    "array/make",
+                    [
+                      "quote",
+                      "board/message"
+                    ],
+                    [
+                      "quote",
+                      "?post_id"
+                    ],
+                    [
+                      "quote",
+                      "?_ch"
+                    ],
+                    [
+                      "quote",
+                      "?author"
+                    ],
+                    [
+                      "quote",
+                      "?kind"
+                    ],
+                    [
+                      "quote",
+                      "?body"
+                    ],
+                    [
+                      "quote",
+                      "?_reply"
+                    ],
+                    [
+                      "quote",
+                      "?task_id"
+                    ],
+                    [
+                      "quote",
+                      "?_path"
+                    ],
+                    [
+                      "quote",
+                      "?created_ms"
+                    ]
+                  ]
                 ],
-                {
-                  "author": [
-                    "ts/call",
+                [
+                  "else",
+                  [
+                    "array/make",
                     [
-                      "global",
-                      "String"
+                      "quote",
+                      "board/message"
                     ],
                     [
-                      "??",
-                      [
-                        ".",
-                        "r",
-                        "author"
-                      ],
-                      [
-                        "quote",
-                        ""
-                      ]
-                    ]
-                  ],
-                  "body": [
-                    "ts/call",
-                    [
-                      "global",
-                      "String"
+                      "quote",
+                      "?post_id"
                     ],
                     [
-                      "??",
-                      [
-                        ".",
-                        "r",
-                        "body"
-                      ],
-                      [
-                        "quote",
-                        ""
-                      ]
-                    ]
-                  ],
-                  "createdMs": [
-                    "ts/call",
-                    [
-                      "global",
-                      "Number"
+                      "quote",
+                      "?_ch"
                     ],
                     [
-                      "??",
-                      [
-                        ".",
-                        "r",
-                        "created_ms"
-                      ],
-                      0
-                    ]
-                  ],
-                  "kind": [
-                    "ts/call",
-                    [
-                      "global",
-                      "String"
+                      "quote",
+                      "?author"
                     ],
                     [
-                      "??",
-                      [
-                        ".",
-                        "r",
-                        "kind"
-                      ],
-                      [
-                        "quote",
-                        "status"
-                      ]
-                    ]
-                  ],
-                  "postId": [
-                    "ts/call",
-                    [
-                      "global",
-                      "String"
+                      "quote",
+                      "?kind"
                     ],
                     [
-                      "??",
-                      [
-                        ".",
-                        "r",
-                        "post_id"
-                      ],
-                      [
-                        "quote",
-                        ""
-                      ]
+                      "quote",
+                      "?body"
+                    ],
+                    [
+                      "quote",
+                      "?_reply"
+                    ],
+                    [
+                      "qStr",
+                      "taskId"
+                    ],
+                    [
+                      "quote",
+                      "?_path"
+                    ],
+                    [
+                      "quote",
+                      "?created_ms"
                     ]
-                  ],
-                  "taskId": [
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "rows",
+              [
+                "ts/await",
+                [
+                  "queryRows",
+                  "session",
+                  [
+                    "array/make",
+                    [
+                      "quote",
+                      "query"
+                    ],
+                    "atom"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "for-of",
+              "r",
+              "rows",
+              [
+                "block",
+                [
+                  "define",
+                  "rowTaskId",
+                  [
                     "cond",
                     [
                       [
@@ -531,9 +579,447 @@
                       "taskId"
                     ]
                   ]
-                }
+                ],
+                [
+                  "if",
+                  [
+                    "!=",
+                    "rowTaskId",
+                    [
+                      "quote",
+                      ""
+                    ]
+                  ],
+                  [
+                    "block",
+                    [
+                      "define",
+                      "postId",
+                      [
+                        "ts/call",
+                        [
+                          "global",
+                          "String"
+                        ],
+                        [
+                          "??",
+                          [
+                            ".",
+                            "r",
+                            "post_id"
+                          ],
+                          [
+                            "quote",
+                            ""
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "if",
+                      [
+                        "not",
+                        [
+                          ".call",
+                          "seen",
+                          "has",
+                          "postId"
+                        ]
+                      ],
+                      [
+                        "block",
+                        [
+                          ".call",
+                          "seen",
+                          "add",
+                          "postId"
+                        ],
+                        [
+                          ".call",
+                          "out",
+                          "push",
+                          {
+                            "author": [
+                              "ts/call",
+                              [
+                                "global",
+                                "String"
+                              ],
+                              [
+                                "??",
+                                [
+                                  ".",
+                                  "r",
+                                  "author"
+                                ],
+                                [
+                                  "quote",
+                                  ""
+                                ]
+                              ]
+                            ],
+                            "body": [
+                              "ts/call",
+                              [
+                                "global",
+                                "String"
+                              ],
+                              [
+                                "??",
+                                [
+                                  ".",
+                                  "r",
+                                  "body"
+                                ],
+                                [
+                                  "quote",
+                                  ""
+                                ]
+                              ]
+                            ],
+                            "createdMs": [
+                              "ts/call",
+                              [
+                                "global",
+                                "Number"
+                              ],
+                              [
+                                "??",
+                                [
+                                  ".",
+                                  "r",
+                                  "created_ms"
+                                ],
+                                0
+                              ]
+                            ],
+                            "kind": [
+                              "ts/call",
+                              [
+                                "global",
+                                "String"
+                              ],
+                              [
+                                "??",
+                                [
+                                  ".",
+                                  "r",
+                                  "kind"
+                                ],
+                                [
+                                  "quote",
+                                  "note"
+                                ]
+                              ]
+                            ],
+                            "postId": "postId",
+                            "taskId": "rowTaskId"
+                          }
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            ".call",
+            [
+              ".",
+              [
+                ".",
+                "session",
+                "database"
+              ],
+              "relations"
+            ],
+            "has",
+            [
+              "quote",
+              "work/board_post"
+            ]
+          ],
+          [
+            "block",
+            [
+              "define",
+              "legacyAtom",
+              [
+                "cond",
+                [
+                  [
+                    "=",
+                    "taskId",
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    "array/make",
+                    [
+                      "quote",
+                      "work/board_post"
+                    ],
+                    [
+                      "quote",
+                      "?post_id"
+                    ],
+                    [
+                      "quote",
+                      "?task_id"
+                    ],
+                    [
+                      "quote",
+                      "?author"
+                    ],
+                    [
+                      "quote",
+                      "?kind"
+                    ],
+                    [
+                      "quote",
+                      "?body"
+                    ],
+                    [
+                      "quote",
+                      "?created_ms"
+                    ]
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "array/make",
+                    [
+                      "quote",
+                      "work/board_post"
+                    ],
+                    [
+                      "quote",
+                      "?post_id"
+                    ],
+                    [
+                      "qStr",
+                      "taskId"
+                    ],
+                    [
+                      "quote",
+                      "?author"
+                    ],
+                    [
+                      "quote",
+                      "?kind"
+                    ],
+                    [
+                      "quote",
+                      "?body"
+                    ],
+                    [
+                      "quote",
+                      "?created_ms"
+                    ]
+                  ]
+                ]
               ]
             ],
+            [
+              "define",
+              "legacyRows",
+              [
+                "ts/await",
+                [
+                  "queryRows",
+                  "session",
+                  [
+                    "array/make",
+                    [
+                      "quote",
+                      "query"
+                    ],
+                    "legacyAtom"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "for-of",
+              "r",
+              "legacyRows",
+              [
+                "block",
+                [
+                  "define",
+                  "postId",
+                  [
+                    "ts/call",
+                    [
+                      "global",
+                      "String"
+                    ],
+                    [
+                      "??",
+                      [
+                        ".",
+                        "r",
+                        "post_id"
+                      ],
+                      [
+                        "quote",
+                        ""
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "not",
+                    [
+                      ".call",
+                      "seen",
+                      "has",
+                      "postId"
+                    ]
+                  ],
+                  [
+                    "block",
+                    [
+                      ".call",
+                      "seen",
+                      "add",
+                      "postId"
+                    ],
+                    [
+                      ".call",
+                      "out",
+                      "push",
+                      {
+                        "author": [
+                          "ts/call",
+                          [
+                            "global",
+                            "String"
+                          ],
+                          [
+                            "??",
+                            [
+                              ".",
+                              "r",
+                              "author"
+                            ],
+                            [
+                              "quote",
+                              ""
+                            ]
+                          ]
+                        ],
+                        "body": [
+                          "ts/call",
+                          [
+                            "global",
+                            "String"
+                          ],
+                          [
+                            "??",
+                            [
+                              ".",
+                              "r",
+                              "body"
+                            ],
+                            [
+                              "quote",
+                              ""
+                            ]
+                          ]
+                        ],
+                        "createdMs": [
+                          "ts/call",
+                          [
+                            "global",
+                            "Number"
+                          ],
+                          [
+                            "??",
+                            [
+                              ".",
+                              "r",
+                              "created_ms"
+                            ],
+                            0
+                          ]
+                        ],
+                        "kind": [
+                          "ts/call",
+                          [
+                            "global",
+                            "String"
+                          ],
+                          [
+                            "??",
+                            [
+                              ".",
+                              "r",
+                              "kind"
+                            ],
+                            [
+                              "quote",
+                              "note"
+                            ]
+                          ]
+                        ],
+                        "postId": "postId",
+                        "taskId": [
+                          "cond",
+                          [
+                            [
+                              "=",
+                              "taskId",
+                              [
+                                "undefined"
+                              ]
+                            ],
+                            [
+                              "ts/call",
+                              [
+                                "global",
+                                "String"
+                              ],
+                              [
+                                "??",
+                                [
+                                  ".",
+                                  "r",
+                                  "task_id"
+                                ],
+                                [
+                                  "quote",
+                                  ""
+                                ]
+                              ]
+                            ]
+                          ],
+                          [
+                            "else",
+                            "taskId"
+                          ]
+                        ]
+                      }
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            ".call",
+            "out",
             "sort",
             [
               "lambda",
@@ -3989,12 +4475,6 @@
           ]
         ],
         [
-          "mirrorSessionTaskExpedite",
-          "session",
-          "taskId",
-          true
-        ],
-        [
           "return",
           [
             "ts/call",
@@ -4230,12 +4710,6 @@
           ]
         ],
         [
-          "mirrorSessionTaskExpedite",
-          "session",
-          "taskId",
-          false
-        ],
-        [
           "return",
           [
             "ts/call",
@@ -4254,6 +4728,284 @@
                 ".",
                 "session",
                 "revision"
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "normalizeWorkBoardKind",
+      "doc": "Maps legacy work/board_post kinds (status, human, verifier, watchdog) and canonical board/message kinds onto the canonical board/message kind vocabulary.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "rawKind",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "begin",
+        [
+          "define",
+          "k",
+          [
+            ".call",
+            [
+              ".call",
+              "rawKind",
+              "trim"
+            ],
+            "toLowerCase"
+          ]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [
+              [
+                "or",
+                [
+                  "=",
+                  "k",
+                  [
+                    "quote",
+                    "note"
+                  ]
+                ],
+                [
+                  "=",
+                  "k",
+                  [
+                    "quote",
+                    "question"
+                  ]
+                ],
+                [
+                  "=",
+                  "k",
+                  [
+                    "quote",
+                    "answer"
+                  ]
+                ],
+                [
+                  "=",
+                  "k",
+                  [
+                    "quote",
+                    "handoff"
+                  ]
+                ],
+                [
+                  "=",
+                  "k",
+                  [
+                    "quote",
+                    "claim"
+                  ]
+                ],
+                [
+                  "=",
+                  "k",
+                  [
+                    "quote",
+                    "decision"
+                  ]
+                ],
+                [
+                  "=",
+                  "k",
+                  [
+                    "quote",
+                    "blocker"
+                  ]
+                ],
+                [
+                  "=",
+                  "k",
+                  [
+                    "quote",
+                    "proof"
+                  ]
+                ],
+                [
+                  "=",
+                  "k",
+                  [
+                    "quote",
+                    "alert"
+                  ]
+                ],
+                [
+                  "=",
+                  "k",
+                  [
+                    "quote",
+                    "resolution"
+                  ]
+                ]
+              ],
+              "k"
+            ],
+            [
+              [
+                "=",
+                "k",
+                [
+                  "quote",
+                  "verifier"
+                ]
+              ],
+              [
+                "quote",
+                "decision"
+              ]
+            ],
+            [
+              [
+                "=",
+                "k",
+                [
+                  "quote",
+                  "watchdog"
+                ]
+              ],
+              [
+                "quote",
+                "alert"
+              ]
+            ],
+            [
+              "else",
+              [
+                "quote",
+                "note"
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "resolveWorkBoardChannel",
+      "doc": "Resolves the canonical board/message channel from an optional explicit channel or canonical message kind.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "kind",
+          "string"
+        ],
+        [
+          "explicitChannel?",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "begin",
+        [
+          "define",
+          "ch",
+          [
+            ".call",
+            [
+              ".call",
+              [
+                "??",
+                "explicitChannel",
+                [
+                  "quote",
+                  ""
+                ]
+              ],
+              "trim"
+            ],
+            "toLowerCase"
+          ]
+        ],
+        [
+          "if",
+          [
+            "number/greaterThan",
+            [
+              ".",
+              "ch",
+              "length"
+            ],
+            0
+          ],
+          [
+            "return",
+            "ch"
+          ]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [
+              [
+                "or",
+                [
+                  "=",
+                  "kind",
+                  [
+                    "quote",
+                    "blocker"
+                  ]
+                ],
+                [
+                  "=",
+                  "kind",
+                  [
+                    "quote",
+                    "alert"
+                  ]
+                ]
+              ],
+              [
+                "quote",
+                "blockers"
+              ]
+            ],
+            [
+              [
+                "=",
+                "kind",
+                [
+                  "quote",
+                  "handoff"
+                ]
+              ],
+              [
+                "quote",
+                "handoffs"
+              ]
+            ],
+            [
+              [
+                "=",
+                "kind",
+                [
+                  "quote",
+                  "proof"
+                ]
+              ],
+              [
+                "quote",
+                "proofs"
+              ]
+            ],
+            [
+              "else",
+              [
+                "quote",
+                "coordination"
               ]
             ]
           ]

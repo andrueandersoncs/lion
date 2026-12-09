@@ -64,52 +64,36 @@ const isProofAstForm = (x: unknown): boolean =>
 
 const stripDocFields = (node: unknown): unknown => {
   if (Array.isArray(node)) {
-    {
-      return node.map(stripDocFields);
-    }
+    return node.map(stripDocFields);
   }
   if ((node !== null) && ((typeof node) === "object")) {
-    {
-      const out = {  } as Record<string, unknown>;
-      for (const pair of Object.entries((node as Record<string, unknown>))) {
-        {
-          const k = pair[0];
-          if ((k === "doc") || (k === "description")) {
-            {
-              continue;
-            }
-          }
-          out[k] = stripDocFields(pair[1]);
-        }
+    const out = {  } as Record<string, unknown>;
+    for (const pair of Object.entries((node as Record<string, unknown>))) {
+      const k = pair[0];
+      if ((k === "doc") || (k === "description")) {
+        continue;
       }
-      return out;
+      out[k] = stripDocFields(pair[1]);
     }
+    return out;
   }
   return node;
 };
 
 const summarizeAstInterface = (form: unknown): unknown => {
   if (!(Array.isArray(form)) || (form.length === 0)) {
-    {
-      return form;
-    }
+    return form;
   }
   const head = form[0];
   if ((head === "define") && (form.length >= 3)) {
-    {
-      const rhs = form[2];
-      if (Array.isArray(rhs) && (rhs[0] === "lambda")) {
-        {
-          return rhs.length >= 4 ? ["define", form[1], ["lambda", rhs[1], "...", rhs[3]]] : ["define", form[1], ["lambda", rhs[1], "..."]];
-        }
-      }
-      return ["define", form[1], "..."];
+    const rhs = form[2];
+    if (Array.isArray(rhs) && (rhs[0] === "lambda")) {
+      return rhs.length >= 4 ? ["define", form[1], ["lambda", rhs[1], "...", rhs[3]]] : ["define", form[1], ["lambda", rhs[1], "..."]];
     }
+    return ["define", form[1], "..."];
   }
   if ((head === "rule") && (form.length >= 2)) {
-    {
-      return ["rule", form[1], "..."];
-    }
+    return ["rule", form[1], "..."];
   }
   return form;
 };
@@ -120,12 +104,10 @@ const hideProofAstNodes = (node: unknown): unknown =>
 const collectAstSymbols = (node: unknown, out: Set<string>, bound: ReadonlySet<string>): void =>
   walkLionAst(node, ((cur, ctx) => {
   if ((typeof cur) === "string") {
-    {
-      if (!((((cur as string)).startsWith("?") || ctx.bound.has((cur as string))))) {
-        out.add((cur as string));
-      }
-      return;
+    if (!((((cur as string)).startsWith("?") || ctx.bound.has((cur as string))))) {
+      out.add((cur as string));
     }
+    return;
   }
   if (Array.isArray(cur) && (cur.length > 0) && ((typeof cur[0]) === "string") && (cur[0] !== "quote") && (cur[0] !== "lambda")) {
     out.add((cur[0] as string));
@@ -134,25 +116,17 @@ const collectAstSymbols = (node: unknown, out: Set<string>, bound: ReadonlySet<s
 
 const classifyAstForm = (form: unknown, index: number): { readonly kind: StructuralDefKind; readonly name: string } => {
   if (!(Array.isArray(form)) || ((typeof form[0]) !== "string")) {
-    {
-      return { "kind": "expression", "name": `expr_${index}` };
-    }
+    return { "kind": "expression", "name": `expr_${index}` };
   }
   const head = form[0] as string;
   if (((head === "define") || (head === "relation") || (head === "schema")) && ((typeof form[1]) === "string")) {
-    {
-      return { "kind": (head as StructuralDefKind), "name": (form[1] as string) };
-    }
+    return { "kind": (head as StructuralDefKind), "name": (form[1] as string) };
   }
   if ((head === "rule") && Array.isArray(form[1]) && ((typeof ((form[1] as readonly unknown[]))[0]) === "string")) {
-    {
-      return { "kind": "rule", "name": `rule:${((form[1] as readonly unknown[]))[0] as string}#${index}` };
-    }
+    return { "kind": "rule", "name": `rule:${((form[1] as readonly unknown[]))[0] as string}#${index}` };
   }
   if ((head === "invariant") || (head === "fact")) {
-    {
-      return { "kind": (head as StructuralDefKind), "name": `${head}#${index}` };
-    }
+    return { "kind": (head as StructuralDefKind), "name": `${head}#${index}` };
   }
   return { "kind": "expression", "name": `expr_${index}` };
 };
@@ -178,17 +152,13 @@ export const extractStructuralDefinitions = (program: unknown): readonly Structu
 const addSliceMatches = (defs: readonly StructuralAstDefinition[], byName: ReadonlyMap<string, StructuralAstDefinition>, target: string, picked: Set<StructuralAstDefinition>): void => {
   const focus = byName.get(target);
   if (focus === undefined) {
-    {
-      return;
-    }
+    return;
   }
   picked.add(focus);
   for (const dep of focus.deps) {
-    {
-      const d = byName.get(dep);
-      if (d !== undefined) {
-        picked.add(d);
-      }
+    const d = byName.get(dep);
+    if (d !== undefined) {
+      picked.add(d);
     }
   }
   for (const cand of defs) {
@@ -200,35 +170,25 @@ const addSliceMatches = (defs: readonly StructuralAstDefinition[], byName: Reado
 
 const matchAstSelector = (defs: readonly StructuralAstDefinition[], selector?: string): readonly StructuralAstDefinition[] => {
   if ((selector === undefined) || (selector.trim() === "")) {
-    {
-      return defs;
-    }
+    return defs;
   }
   const parts = ((selector.split(",")).map(((s) => s.trim()))).filter(((s) => s.length > 0));
   const picked = new Set<StructuralAstDefinition>();
   const byName = new Map(defs.map(((d) => [d.name, d])));
   for (const part of parts) {
-    {
-      if (part.startsWith("slice:")) {
-        {
-          addSliceMatches(defs, byName, part.slice(6), picked);
+    if (part.startsWith("slice:")) {
+      addSliceMatches(defs, byName, part.slice(6), picked);
+    } else if (part.endsWith("*")) {
+      const prefix = part.slice(0, -1);
+      for (const d of defs) {
+        if (d.name.startsWith(prefix)) {
+          picked.add(d);
         }
-      } else if (part.endsWith("*")) {
-        {
-          const prefix = part.slice(0, -1);
-          for (const d of defs) {
-            if (d.name.startsWith(prefix)) {
-              picked.add(d);
-            }
-          }
-        }
-      } else {
-        {
-          const exact = byName.get(part);
-          if (exact !== undefined) {
-            picked.add(exact);
-          }
-        }
+      }
+    } else {
+      const exact = byName.get(part);
+      if (exact !== undefined) {
+        picked.add(exact);
       }
     }
   }
@@ -240,14 +200,10 @@ export const renderLionView = (program: unknown, level: number, proofs: boolean,
   const clamped = clampViewDisclosureLevel(level);
   const defs = matchAstSelector(extractStructuralDefinitions(program), select);
   if (clamped === 0) {
-    {
-      return (defs.map(((d) => `${d.kind.padEnd(10)} ${d.name}  @${d.codeHash}#${d.pointer || "/"}  deps=[${d.deps.join(", ")}]  holes=${d.holes.length}`))).join("\n");
-    }
+    return (defs.map(((d) => `${d.kind.padEnd(10)} ${d.name}  @${d.codeHash}#${d.pointer || "/"}  deps=[${d.deps.join(", ")}]  holes=${d.holes.length}`))).join("\n");
   }
   if (clamped === 1) {
-    {
-      return JSON.stringify(defs.map(((d) => ({ "hash": d.interfaceHash, "interface": d.interfaceForm, "kind": d.kind, "name": d.name, "pointer": d.pointer }))), null, 2);
-    }
+    return JSON.stringify(defs.map(((d) => ({ "hash": d.interfaceHash, "interface": d.interfaceForm, "kind": d.kind, "name": d.name, "pointer": d.pointer }))), null, 2);
   }
   const rendered = defs.map(((d) => proofs ? d.form : hideProofAstNodes(d.form)));
   return JSON.stringify((rendered.length === 1 ? rendered[0] : ["begin", ...(rendered)]), null, 2);
@@ -255,25 +211,19 @@ export const renderLionView = (program: unknown, level: number, proofs: boolean,
 
 const reattachHiddenProofForms = (oldForm: unknown, newForm: unknown): unknown => {
   if (!((Array.isArray(oldForm) && (oldForm[0] === "begin") && Array.isArray(newForm) && (newForm[0] === "begin")))) {
-    {
-      return newForm;
-    }
+    return newForm;
   }
   const oldProofs = (oldForm.slice(1)).filter(isProofAstForm);
   const hasNewProofs = (newForm.slice(1)).some(isProofAstForm);
   if ((oldProofs.length > 0) && !(hasNewProofs)) {
-    {
-      return ["begin", ...(newForm.slice(1)), ...(oldProofs)];
-    }
+    return ["begin", ...(newForm.slice(1)), ...(oldProofs)];
   }
   return newForm;
 };
 
 const defineLambdaArity = (form: unknown): number | undefined => {
   if (Array.isArray(form) && (form[0] === "define") && Array.isArray(form[2]) && (((form[2] as readonly unknown[]))[0] === "lambda") && Array.isArray(((form[2] as readonly unknown[]))[1])) {
-    {
-      return ((((form[2] as readonly unknown[]))[1] as readonly unknown[])).length;
-    }
+    return ((((form[2] as readonly unknown[]))[1] as readonly unknown[])).length;
   }
   return undefined;
 };
@@ -290,15 +240,11 @@ const convertBrokenArityCalls = (node: unknown, fnName: string, expectedArity: n
 
 const inferTopLevelFormName = (form: unknown): string | undefined => {
   if (!(Array.isArray(form))) {
-    {
-      return undefined;
-    }
+    return undefined;
   }
   const head = form[0];
   if (((head === "define") || (head === "relation") || (head === "schema")) && ((typeof form[1]) === "string")) {
-    {
-      return form[1] as string;
-    }
+    return form[1] as string;
   }
   return undefined;
 };
@@ -307,10 +253,8 @@ const applyStructuralFormUpdate = (forms: unknown[], defs: readonly StructuralAs
   const targetName = targetNameOpt ?? inferTopLevelFormName(incomingForm);
   const idx = (targetName !== undefined) && (targetName.length > 0) ? defs.findIndex(((d) => d.name === targetName)) : -1;
   if (idx < 0) {
-    {
-      forms.push(incomingForm);
-      return 0;
-    }
+    forms.push(incomingForm);
+    return 0;
   }
   const oldForm = forms[idx];
   const mergedForm = replaceProofs ? incomingForm : reattachHiddenProofForms(oldForm, incomingForm);
@@ -318,9 +262,7 @@ const applyStructuralFormUpdate = (forms: unknown[], defs: readonly StructuralAs
   const oldArity = defineLambdaArity(oldForm);
   const newArity = defineLambdaArity(mergedForm);
   if (!((convertPending && (targetName !== undefined) && (oldArity !== undefined) && (newArity !== undefined) && (oldArity !== newArity)))) {
-    {
-      return 0;
-    }
+    return 0;
   }
   const counter = [0] as number[];
   for (let i = 0; i < forms.length; i += 1) {
@@ -338,29 +280,21 @@ const renameLambdaAst = (program: readonly unknown[], oldName: string, newName: 
   if ((typeof params) === "string") {
     nextShadow.add((params as string));
   } else if (Array.isArray(params)) {
-    {
-      mappedParams = params.map(((p) => {
+    mappedParams = params.map(((p) => {
   if ((typeof p) === "string") {
-    {
-      nextShadow.add((p as string));
-      return p;
-    }
+    nextShadow.add((p as string));
+    return p;
   }
   if (Array.isArray(p) && ((typeof p[0]) === "string")) {
-    {
-      nextShadow.add((p[0] as string));
-      return p.length >= 2 ? [p[0], renameSymbolInAst(p[1], oldName, newName, shadowed)] : p;
-    }
+    nextShadow.add((p[0] as string));
+    return p.length >= 2 ? [p[0], renameSymbolInAst(p[1], oldName, newName, shadowed)] : p;
   }
   return p;
 }));
-    }
   }
   const mappedBody = renameSymbolInAst(program[2], oldName, newName, nextShadow);
   if (program.length >= 4) {
-    {
-      return ["lambda", mappedParams, mappedBody, renameSymbolInAst(program[3], oldName, newName, shadowed)];
-    }
+    return ["lambda", mappedParams, mappedBody, renameSymbolInAst(program[3], oldName, newName, shadowed)];
   }
   return ["lambda", mappedParams, mappedBody];
 };
@@ -369,48 +303,32 @@ const renameLambdaAst = (program: readonly unknown[], oldName: string, newName: 
 export const renameSymbolInAst = (program: unknown, oldName: string, newName: string, shadowed?: ReadonlySet<string>): unknown => {
   const seenShadow = shadowed ?? new Set<string>();
   if ((typeof program) === "string") {
-    {
-      return (program === oldName) && !(seenShadow.has(oldName)) ? newName : program;
-    }
+    return (program === oldName) && !(seenShadow.has(oldName)) ? newName : program;
   }
   if (Array.isArray(program)) {
-    {
-      if ((program.length === 0) || (program[0] === "quote")) {
-        {
-          return program;
-        }
-      }
-      if ((program[0] === "lambda") && (program.length >= 3)) {
-        {
-          return renameLambdaAst(program, oldName, newName, seenShadow);
-        }
-      }
-      return program.map(((item) => renameSymbolInAst(item, oldName, newName, seenShadow)));
+    if ((program.length === 0) || (program[0] === "quote")) {
+      return program;
     }
+    if ((program[0] === "lambda") && (program.length >= 3)) {
+      return renameLambdaAst(program, oldName, newName, seenShadow);
+    }
+    return program.map(((item) => renameSymbolInAst(item, oldName, newName, seenShadow)));
   }
   if ((program !== null) && ((typeof program) === "object")) {
-    {
-      return Object.fromEntries((Object.entries((program as Record<string, unknown>))).map(((pair) => [pair[0], renameSymbolInAst(pair[1], oldName, newName, seenShadow)])));
-    }
+    return Object.fromEntries((Object.entries((program as Record<string, unknown>))).map(((pair) => [pair[0], renameSymbolInAst(pair[1], oldName, newName, seenShadow)])));
   }
   return program;
 };
 
 const resolveWorkspaceTargetFiles = (workspace: WorkspaceAdapter, args: Readonly<Record<string, unknown>>): Effect.Effect<readonly string[], Error> => {
   if (Array.isArray(args.paths)) {
-    {
-      return Effect.succeed((((args.paths as readonly unknown[])).map(((p) => String(p)))).filter(((s) => s.length > 0)));
-    }
+    return Effect.succeed((((args.paths as readonly unknown[])).map(((p) => String(p)))).filter(((s) => s.length > 0)));
   }
   if (((typeof args.path) === "string") && (((args.path as string)).length > 0)) {
-    {
-      return Effect.succeed([(args.path as string)]);
-    }
+    return Effect.succeed([(args.path as string)]);
   }
   if (workspace.globFiles === undefined) {
-    {
-      return Effect.fail(new Error("Provide path or paths (workspace.globFiles is unavailable)."));
-    }
+    return Effect.fail(new Error("Provide path or paths (workspace.globFiles is unavailable)."));
   }
   const pat = (typeof args.pattern) === "string" ? (args.pattern as string) : "**/*.json";
   return workspace.globFiles(pat, ".", 100);
@@ -430,9 +348,7 @@ export const runLionViewTool = (workspace: WorkspaceAdapter, args: Readonly<Reco
 /** Executes the atomic, fail-closed workspace-confined lion-edit structural AST mutation tool. */
 export const runLionEditTool = (workspace: WorkspaceAdapter, args: Readonly<Record<string, unknown>>): Effect.Effect<StructuralEditResult, Error> => {
   if (workspace.writeFile === undefined) {
-    {
-      return Effect.fail(new Error("lion-edit requires workspace.writeFile."));
-    }
+    return Effect.fail(new Error("lion-edit requires workspace.writeFile."));
   }
   const writeFn = workspace.writeFile;
   const filePath = String((args.path ?? ""));
@@ -446,25 +362,17 @@ export const runLionEditTool = (workspace: WorkspaceAdapter, args: Readonly<Reco
   let pendingHoles = 0;
   let removeMissing = false;
   if (removeName !== undefined) {
-    {
-      const rmIdx = defs.findIndex(((d) => d.name === removeName));
-      if (rmIdx === -1) {
-        {
-          removeMissing = true;
-        }
-      } else {
-        {
-          forms.splice(rmIdx, 1);
-        }
-      }
+    const rmIdx = defs.findIndex(((d) => d.name === removeName));
+    if (rmIdx === -1) {
+      removeMissing = true;
+    } else {
+      forms.splice(rmIdx, 1);
     }
   } else {
-    {
-      const formText = String((args.formJson ?? ""));
-      const incoming = yield* Effect.try({ "catch": ((e) => new Error(`Invalid formJson: ${String(e)}`)), "try": (() => parseLionProgramSync(formText)) });
-      const targetName = (typeof args.name) === "string" ? (args.name as string) : undefined;
-      pendingHoles = applyStructuralFormUpdate(forms, defs, incoming, targetName, (args.proofs === true), (args.pending === true));
-    }
+    const formText = String((args.formJson ?? ""));
+    const incoming = yield* Effect.try({ "catch": ((e) => new Error(`Invalid formJson: ${String(e)}`)), "try": (() => parseLionProgramSync(formText)) });
+    const targetName = (typeof args.name) === "string" ? (args.name as string) : undefined;
+    pendingHoles = applyStructuralFormUpdate(forms, defs, incoming, targetName, (args.proofs === true), (args.pending === true));
   }
   const candidate = (forms.length === 1 ? forms[0] : ["begin", ...(forms)]) as LionExpressionType;
   const hardErrors = removeMissing ? [`Definition "${removeName ?? ""}" not found.`] : ((flattenAnalysis(analyze(candidate, stdlib))).filter(((n) => n.diagnostic !== undefined))).map(((n) => `${n.pointer || "/"}: ${n.diagnostic}`));
@@ -473,9 +381,7 @@ export const runLionEditTool = (workspace: WorkspaceAdapter, args: Readonly<Reco
   const recommendedTool = decideLionEditTool(filePath, isBegin);
   const toolClass = decideStructuralToolClass("lion-edit");
   if (decision === "reject") {
-    {
-      return { "errors": hardErrors, "ok": false, "path": filePath, "pendingHoles": 0, recommendedTool, toolClass, "warnings": [] };
-    }
+    return { "errors": hardErrors, "ok": false, "path": filePath, "pendingHoles": 0, recommendedTool, toolClass, "warnings": [] };
   }
   yield* writeFn(filePath, `${JSON.stringify(candidate, null, 2)}\n`);
   return { "errors": [], "ok": true, "path": filePath, pendingHoles, recommendedTool, toolClass, "warnings": lintWarnings.map(((w) => `warning ${w.at}: ${w.warning}`)) };
@@ -485,18 +391,14 @@ export const runLionEditTool = (workspace: WorkspaceAdapter, args: Readonly<Reco
 /** Executes capture-avoiding semantic symbol rename across a workspace Lion JSON program after static verification. */
 export const runLionRenameTool = (workspace: WorkspaceAdapter, args: Readonly<Record<string, unknown>>): Effect.Effect<unknown, Error> => {
   if (workspace.writeFile === undefined) {
-    {
-      return Effect.fail(new Error("lion-rename requires workspace.writeFile."));
-    }
+    return Effect.fail(new Error("lion-rename requires workspace.writeFile."));
   }
   const writeFn = workspace.writeFile;
   const filePath = String((args.path ?? ""));
   const oldName = String((args.oldName ?? ""));
   const newName = String((args.newName ?? ""));
   if ((oldName.length === 0) || (newName.length === 0)) {
-    {
-      return Effect.fail(new Error("lion-rename requires non-empty oldName and newName."));
-    }
+    return Effect.fail(new Error("lion-rename requires non-empty oldName and newName."));
   }
   return Effect.gen(function* () {
   const raw = yield* workspace.readFile(filePath);
@@ -504,9 +406,7 @@ export const runLionRenameTool = (workspace: WorkspaceAdapter, args: Readonly<Re
   const updated = renameSymbolInAst(prog, oldName, newName) as LionExpressionType;
   const hardErrors = ((flattenAnalysis(analyze(updated, stdlib))).filter(((n) => n.diagnostic !== undefined))).map(((n) => `${n.pointer || "/"}: ${n.diagnostic}`));
   if (decideCheckedEditCommit(hardErrors.length, false) === "reject") {
-    {
-      return { "errors": hardErrors, "from": oldName, "ok": false, "path": filePath, "to": newName };
-    }
+    return { "errors": hardErrors, "from": oldName, "ok": false, "path": filePath, "to": newName };
   }
   yield* writeFn(filePath, `${JSON.stringify(updated, null, 2)}\n`);
   return { "errors": [], "from": oldName, "ok": true, "path": filePath, "to": newName };
@@ -520,33 +420,23 @@ export const runLionRefsTool = (workspace: WorkspaceAdapter, args: Readonly<Reco
   const files = yield* resolveWorkspaceTargetFiles(workspace, args);
   const hits = [] as StructuralSearchHit[];
   for (const file of files) {
-    {
-      const readRes = yield* Effect.result(workspace.readFile(file));
-      if (readRes._tag !== "Success") {
-        {
-          continue;
-        }
-      }
-      try {
-        {
-          const prog = parseLionProgramSync(readRes.success);
-          for (const def of extractStructuralDefinitions(prog)) {
-            walkLionAst(def.form, ((cur, ctx) => {
-  if (((typeof cur) === "string") && (cur === targetName)) {
-    {
-      const fullPath = [...((def.index > 0 ? [def.index] : [])), ...(ctx.path)];
-      const ptr = pathToPointer(fullPath);
-      hits.push({ file, "kind": ((def.name === targetName) && (fullPath.length <= 2) ? "definition" : "reference"), "location": `${def.name}@${def.codeHash}#${ptr || "/"}`, "name": def.name, "pointer": ptr, "summary": JSON.stringify(def.interfaceForm) });
+    const readRes = yield* Effect.result(workspace.readFile(file));
+    if (readRes._tag !== "Success") {
+      continue;
     }
+    try {
+      const prog = parseLionProgramSync(readRes.success);
+      for (const def of extractStructuralDefinitions(prog)) {
+        walkLionAst(def.form, ((cur, ctx) => {
+  if (((typeof cur) === "string") && (cur === targetName)) {
+    const fullPath = [...((def.index > 0 ? [def.index] : [])), ...(ctx.path)];
+    const ptr = pathToPointer(fullPath);
+    hits.push({ file, "kind": ((def.name === targetName) && (fullPath.length <= 2) ? "definition" : "reference"), "location": `${def.name}@${def.codeHash}#${ptr || "/"}`, "name": def.name, "pointer": ptr, "summary": JSON.stringify(def.interfaceForm) });
   }
 }), { "trackPath": true, "trackScope": false });
-          }
-        }
-      } catch (_parseErr) {
-        {
-          continue;
-        }
       }
+    } catch (_parseErr) {
+      continue;
     }
   }
   return hits;
@@ -564,35 +454,23 @@ export const runLionFindTool = (workspace: WorkspaceAdapter, args: Readonly<Reco
   const files = yield* resolveWorkspaceTargetFiles(workspace, args);
   const hits = [] as StructuralSearchHit[];
   for (const file of files) {
-    {
-      const readRes = yield* Effect.result(workspace.readFile(file));
-      if (readRes._tag !== "Success") {
-        {
+    const readRes = yield* Effect.result(workspace.readFile(file));
+    if (readRes._tag !== "Success") {
+      continue;
+    }
+    try {
+      const prog = parseLionProgramSync(readRes.success);
+      for (const def of extractStructuralDefinitions(prog)) {
+        if ((kindFilter !== undefined) && (def.kind !== kindFilter)) {
           continue;
         }
-      }
-      try {
-        {
-          const prog = parseLionProgramSync(readRes.success);
-          for (const def of extractStructuralDefinitions(prog)) {
-            {
-              if ((kindFilter !== undefined) && (def.kind !== kindFilter)) {
-                {
-                  continue;
-                }
-              }
-              const matched = matcher !== undefined ? matcher.test(def.name) : (def.name.toLowerCase()).includes(queryLower);
-              if (matched) {
-                hits.push({ file, "kind": def.kind, "location": `${def.name}@${def.codeHash}#${def.pointer || "/"}`, "name": def.name, "pointer": def.pointer, "summary": JSON.stringify(def.interfaceForm) });
-              }
-            }
-          }
-        }
-      } catch (_parseErr) {
-        {
-          continue;
+        const matched = matcher !== undefined ? matcher.test(def.name) : (def.name.toLowerCase()).includes(queryLower);
+        if (matched) {
+          hits.push({ file, "kind": def.kind, "location": `${def.name}@${def.codeHash}#${def.pointer || "/"}`, "name": def.name, "pointer": def.pointer, "summary": JSON.stringify(def.interfaceForm) });
         }
       }
+    } catch (_parseErr) {
+      continue;
     }
   }
   return hits;
@@ -609,10 +487,8 @@ export const runLionHolesTool = (workspace: WorkspaceAdapter, args: Readonly<Rec
   const pendingCount = (staticHoles.filter(((h) => h.kind === "pending"))).length;
   const doneDecision = decidePendingEditAction("done", (pendingCount > 0), pendingCount) as PendingEditDecision;
   if (args.live === true) {
-    {
-      const liveReport = yield* runIncomplete(prog, stdlib);
-      return { "canFinalizePending": (doneDecision === "done"), "holes": staticHoles, "live": liveReport, "path": filePath, pendingCount };
-    }
+    const liveReport = yield* runIncomplete(prog, stdlib);
+    return { "canFinalizePending": (doneDecision === "done"), "holes": staticHoles, "live": liveReport, "path": filePath, pendingCount };
   }
   return { "canFinalizePending": (doneDecision === "done"), "holes": staticHoles, "path": filePath, pendingCount };
 });
@@ -621,9 +497,7 @@ export const runLionHolesTool = (workspace: WorkspaceAdapter, args: Readonly<Rec
 /** Atomically moves a named top-level Lion definition from srcPath to dstPath after checking both resulting programs with @lionlang/core analyze. */
 export const runLionMoveTool = (workspace: WorkspaceAdapter, args: Readonly<Record<string, unknown>>): Effect.Effect<unknown, Error> => {
   if (workspace.writeFile === undefined) {
-    {
-      return Effect.fail(new Error("lion-move requires workspace.writeFile."));
-    }
+    return Effect.fail(new Error("lion-move requires workspace.writeFile."));
   }
   const writeFn = workspace.writeFile;
   const srcPath = String((args.srcPath ?? ""));
@@ -638,9 +512,7 @@ export const runLionMoveTool = (workspace: WorkspaceAdapter, args: Readonly<Reco
   const defs = extractStructuralDefinitions(srcProg);
   const idx = defs.findIndex(((d) => d.name === defName));
   if (decideCheckedEditCommit(0, (idx === -1)) === "reject") {
-    {
-      return { dstPath, "errors": [`Definition "${defName}" not found in ${srcPath}`], "moved": defName, "ok": false, srcPath };
-    }
+    return { dstPath, "errors": [`Definition "${defName}" not found in ${srcPath}`], "moved": defName, "ok": false, srcPath };
   }
   const moved = (srcForms.splice(idx, 1))[0];
   const dstForms = (Array.isArray(dstProg) && (dstProg[0] === "begin") ? [...(((dstProg as readonly unknown[])).slice(1))] : [dstProg]) as unknown[];
@@ -649,9 +521,7 @@ export const runLionMoveTool = (workspace: WorkspaceAdapter, args: Readonly<Reco
   const nextDst = (dstForms.length === 1 ? dstForms[0] : ["begin", ...(dstForms)]) as LionExpressionType;
   const dstErrors = ((flattenAnalysis(analyze(nextDst, stdlib))).filter(((n) => n.diagnostic !== undefined))).map(((n) => `${n.pointer || "/"}: ${n.diagnostic}`));
   if (decideCheckedEditCommit(dstErrors.length, false) === "reject") {
-    {
-      return { dstPath, "errors": dstErrors, "moved": defName, "ok": false, srcPath };
-    }
+    return { dstPath, "errors": dstErrors, "moved": defName, "ok": false, srcPath };
   }
   yield* writeFn(srcPath, `${JSON.stringify(nextSrc, null, 2)}\n`);
   yield* writeFn(dstPath, `${JSON.stringify(nextDst, null, 2)}\n`);
@@ -663,43 +533,31 @@ export const runLionMoveTool = (workspace: WorkspaceAdapter, args: Readonly<Reco
 export const runLionDocTool = (workspace: WorkspaceAdapter, args: Readonly<Record<string, unknown>>): Effect.Effect<string, Error> => {
   const topic = ((typeof args.topic) === "string") && ((((args.topic as string)).trim()).length > 0) ? ((args.topic as string)).trim() : undefined;
   if (topic === undefined) {
-    {
-      return Effect.succeed((["Lion Offline Docs — use lion-doc with a topic (e.g. array/map, proof/prove, proof/invariant).", "", "Documented stdlib functions with measured Cost clauses:", ...((Object.entries(AGENT_STDLIB_COSTS)).map(((pair) => `  ${pair[0].padEnd(22)} ${pair[1]}`)))]).join("\n"));
-    }
+    return Effect.succeed((["Lion Offline Docs — use lion-doc with a topic (e.g. array/map, proof/prove, proof/invariant).", "", "Documented stdlib functions with measured Cost clauses:", ...((Object.entries(AGENT_STDLIB_COSTS)).map(((pair) => `  ${pair[0].padEnd(22)} ${pair[1]}`)))]).join("\n"));
   }
   return Effect.gen(function* () {
   const lines = [] as string[];
   const directCost = AGENT_STDLIB_COSTS[topic];
   if (directCost !== undefined) {
-    {
-      lines.push(`# ${topic}`, "", directCost);
-    }
+    lines.push(`# ${topic}`, "", directCost);
   }
   const fullRes = yield* Effect.result(workspace.readFile("docs/llms-full.txt"));
   if (fullRes._tag === "Success") {
-    {
-      const escaped = topic.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-      const headingRe = new RegExp(`^###?\\s+\`?${escaped}\`?\\b`, "im");
-      const match = headingRe.exec(fullRes.success);
-      if (match !== null) {
-        {
-          const snippet = ((fullRes.success.slice(match.index, (match.index + 1600))).split("\n## "))[0] ?? "";
-          lines.push("", snippet.trim());
-        }
-      }
+    const escaped = topic.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const headingRe = new RegExp(`^###?\\s+\`?${escaped}\`?\\b`, "im");
+    const match = headingRe.exec(fullRes.success);
+    if (match !== null) {
+      const snippet = ((fullRes.success.slice(match.index, (match.index + 1600))).split("\n## "))[0] ?? "";
+      lines.push("", snippet.trim());
     }
   }
   if (lines.length === 0) {
-    {
-      const topicLower = topic.toLowerCase();
-      const matches = (Object.keys(AGENT_STDLIB_COSTS)).filter(((k) => (k.toLowerCase()).includes(topicLower)));
-      if (matches.length > 0) {
-        {
-          return (matches.map(((m) => `${m}: ${AGENT_STDLIB_COSTS[m]}`))).join("\n");
-        }
-      }
-      return `No offline documentation entry found for "${topic}". Call lion-doc with topic=null to list topics.`;
+    const topicLower = topic.toLowerCase();
+    const matches = (Object.keys(AGENT_STDLIB_COSTS)).filter(((k) => (k.toLowerCase()).includes(topicLower)));
+    if (matches.length > 0) {
+      return (matches.map(((m) => `${m}: ${AGENT_STDLIB_COSTS[m]}`))).join("\n");
     }
+    return `No offline documentation entry found for "${topic}". Call lion-doc with topic=null to list topics.`;
   }
   return (lines.join("\n")).trim();
 });
@@ -709,9 +567,7 @@ export const runLionDocTool = (workspace: WorkspaceAdapter, args: Readonly<Recor
 export const runStructuralAstTool = (toolName: string, workspace: WorkspaceAdapter, args: Readonly<Record<string, unknown>>, capAndSpillOutput: (tool: string, value: unknown) => unknown): Effect.Effect<unknown, Error> => {
   const toolClass = decideStructuralToolClass(toolName);
   if (toolClass === "unknown") {
-    {
-      return Effect.fail(new Error(`Unknown structural Lion tool "${toolName}".`));
-    }
+    return Effect.fail(new Error(`Unknown structural Lion tool "${toolName}".`));
   }
   switch (toolName) {
     case "lion-view":

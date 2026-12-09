@@ -15,6 +15,7 @@ import {
   recordIntentSignal,
   toggleUserPrinciple,
 } from "../ops-alignment.ts";
+import { checkAlignmentEvalHealth } from "../ops-conductor.ts";
 import {
   alignmentMisalignmentWeight,
   classifyQaSurfaceFromPath,
@@ -554,6 +555,190 @@ describe("Unified single-queue selective QA & measurable intent alignment", () =
         }
       }),
     { arbitrary: { runs: 4 } }
+  );
+
+  it.effect.prop(
+    "firstPassQaPct measures first human QA pass per task rather than worker lease epoch === 1 and exposes untruncated qaReviewCount",
+    {
+      epochOneCount: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ maximum: 13, minimum: 8 }))
+      ),
+      retriedWorkerCount: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ maximum: 6, minimum: 5 }))
+      ),
+      retryEpoch: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ maximum: 5, minimum: 2 }))
+      ),
+      slug: Arbitrary.schema(Schema.String.check(Schema.isPattern(SLUG_RE))),
+    },
+    ({ epochOneCount, retriedWorkerCount, retryEpoch, slug }) =>
+      Effect.promise(async () => {
+        const tmpDir = mkdtempSync(join(tmpdir(), "lion-fpqa-epoch-"));
+        const dbPath = join(tmpDir, "queue.sqlite");
+        try {
+          const handle = await openSharedQueueSession(REPOSITORY, dbPath);
+          try {
+            const totalFirstPass = epochOneCount + retriedWorkerCount;
+            const taskMeta: {
+              readonly id: string;
+              readonly status: string;
+              readonly title: string;
+            }[] = [];
+
+            for (let i = 0; i < totalFirstPass; i += 1) {
+              const tid = `fp-${slug}-${i}`;
+              const ep = i < epochOneCount ? 1 : retryEpoch;
+              const title = `UI polish ${slug} #${i}`;
+              await enqueueWorkTask(handle.session, {
+                id: tid,
+                magnitude: "S",
+                title,
+              });
+              await settleMergeItemAndTaskAtomic(handle.session, {
+                baseSha: "aaa111",
+                branch: `worker/${tid}-e${ep}`,
+                epoch: ep,
+                headSha: `bbb${i}`,
+                id: `mq-${tid}-e${ep}`,
+                outcome: "merged",
+                qaSurface: "ui",
+                qaTouchedSummary: "packages/metrics/ops/app.lion.json",
+                requiresManualQa: true,
+              });
+              await approveTaskQa(
+                handle.session,
+                tid,
+                `Approved on first human QA pass (${i})`
+              );
+              taskMeta.push({ id: tid, status: "done", title });
+            }
+
+            const snapAllFirstPass = await collectOpsAlignmentSnapshot(
+              handle.session,
+              taskMeta,
+              [],
+              []
+            );
+            expect(snapAllFirstPass.intentAlignmentPct).toBe(100);
+            expect(snapAllFirstPass.firstPassQaPct).toBe(100);
+            expect(snapAllFirstPass.qaReviewCount).toBe(totalFirstPass);
+            expect(snapAllFirstPass.recentReviews.length).toBeLessThanOrEqual(
+              12
+            );
+
+            // Fail a retried-worker task on its first human QA pass (epoch >= 2), then fix and approve at epoch + 1
+            const failTid = `fp-fail-${slug}`;
+            const failTitle = `UI polish retry-fail ${slug}`;
+            await enqueueWorkTask(handle.session, {
+              id: failTid,
+              magnitude: "S",
+              title: failTitle,
+            });
+            await settleMergeItemAndTaskAtomic(handle.session, {
+              baseSha: "aaa111",
+              branch: `worker/${failTid}-e${retryEpoch}`,
+              epoch: retryEpoch,
+              headSha: "ccc111",
+              id: `mq-${failTid}-e${retryEpoch}`,
+              outcome: "merged",
+              qaSurface: "ui",
+              qaTouchedSummary: "packages/metrics/ops/app.lion.json",
+              requiresManualQa: true,
+            });
+            await failTaskQa(
+              handle.session,
+              failTid,
+              "defect_regression",
+              `First QA pass failed for ${slug}`
+            );
+            await settleMergeItemAndTaskAtomic(handle.session, {
+              baseSha: "ccc111",
+              branch: `worker/${failTid}-e${retryEpoch + 1}`,
+              epoch: retryEpoch + 1,
+              headSha: "ddd222",
+              id: `mq-${failTid}-e${retryEpoch + 1}`,
+              outcome: "merged",
+              qaSurface: "ui",
+              qaTouchedSummary: "packages/metrics/ops/app.lion.json",
+              requiresManualQa: true,
+            });
+            await approveTaskQa(
+              handle.session,
+              failTid,
+              `Approved on second human QA pass for ${slug}`
+            );
+            taskMeta.push({ id: failTid, status: "done", title: failTitle });
+
+            const snapAfterOneFail = await collectOpsAlignmentSnapshot(
+              handle.session,
+              taskMeta,
+              [],
+              []
+            );
+            expect(snapAfterOneFail.qaReviewCount).toBe(totalFirstPass + 2);
+            expect(snapAfterOneFail.firstPassQaPct).toBe(
+              Math.floor((totalFirstPass * 100) / (totalFirstPass + 1))
+            );
+          } finally {
+            await handle.close();
+          }
+
+          // checkAlignmentEvalHealth must NOT false-alarm when all tasks pass on first human QA pass
+          const tmpHealthyDir = mkdtempSync(
+            join(tmpdir(), "lion-fpqa-healthy-")
+          );
+          const healthyDbPath = join(tmpHealthyDir, "queue.sqlite");
+          try {
+            const h2 = await openSharedQueueSession(REPOSITORY, healthyDbPath);
+            try {
+              const totalHealthy = epochOneCount + retriedWorkerCount;
+              for (let i = 0; i < totalHealthy; i += 1) {
+                const tid = `ok-${slug}-${i}`;
+                const ep = i < epochOneCount ? 1 : retryEpoch;
+                await enqueueWorkTask(h2.session, {
+                  id: tid,
+                  magnitude: "S",
+                  title: `Healthy UI ${slug} #${i}`,
+                });
+                await settleMergeItemAndTaskAtomic(h2.session, {
+                  baseSha: "aaa111",
+                  branch: `worker/${tid}-e${ep}`,
+                  epoch: ep,
+                  headSha: `eee${i}`,
+                  id: `mq-${tid}-e${ep}`,
+                  outcome: "merged",
+                  qaSurface: "ui",
+                  qaTouchedSummary: "packages/metrics/ops/app.lion.json",
+                  requiresManualQa: true,
+                });
+                await approveTaskQa(h2.session, tid, "Aligned");
+              }
+            } finally {
+              await h2.close();
+            }
+            const health = await checkAlignmentEvalHealth(
+              REPOSITORY,
+              healthyDbPath,
+              "9b9d5786abcd",
+              3,
+              80,
+              true
+            );
+            expect(health.alignmentScorePct).toBe(100);
+            expect(health.firstPassQaPct).toBe(100);
+            expect(health.alignmentVerdicts).toBe(
+              epochOneCount + retriedWorkerCount
+            );
+            expect(health.alignmentRegressed).toBe(false);
+            expect(health.enqueuedAlignmentTaskId).toBeUndefined();
+          } finally {
+            rmSync(tmpHealthyDir, { force: true, recursive: true });
+          }
+        } finally {
+          rmSync(tmpDir, { force: true, recursive: true });
+        }
+      }),
+    { arbitrary: { runs: 2 } }
   );
 
   it("formal-spec and tla-model pass 100% including all 6 selective QA and intent alignment proofs", () => {

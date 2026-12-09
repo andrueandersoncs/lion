@@ -42,17 +42,11 @@ export const stepRequiresComprehensivenessProof = (stepFile: string): boolean =>
 
 const findFrameRelationArity = (program: unknown, relName: string): number => {
   if (!(Array.isArray(program))) {
-    {
-      return 0;
-    }
+    return 0;
   }
   for (const form of program) {
-    {
-      if (Array.isArray(form) && (form[0] === "relation") && (form[1] === relName) && Array.isArray(form[2])) {
-        {
-          return form[2].length;
-        }
-      }
+    if (Array.isArray(form) && (form[0] === "relation") && (form[1] === relName) && Array.isArray(form[2])) {
+      return form[2].length;
     }
   }
   return 0;
@@ -60,36 +54,22 @@ const findFrameRelationArity = (program: unknown, relName: string): number => {
 
 const scanStepFacts = (stepFile: string, program: unknown, proofs: Map<string, ComprehensivenessProofRecord>, mandatedRuns: Set<string>): void => {
   if (!(Array.isArray(program))) {
-    {
-      return;
-    }
+    return;
   }
   const isMandated = stepRequiresComprehensivenessProof(stepFile);
   for (const form of program) {
-    {
-      if (!(Array.isArray(form)) || (form[0] !== "fact")) {
-        {
-          continue;
-        }
+    if (!(Array.isArray(form)) || (form[0] !== "fact")) {
+      continue;
+    }
+    for (const atom of form.slice(1)) {
+      if (!(Array.isArray(atom))) {
+        continue;
       }
-      for (const atom of form.slice(1)) {
-        {
-          if (!(Array.isArray(atom))) {
-            {
-              continue;
-            }
-          }
-          if (isMandated && (atom[0] === "weighed_in") && ((typeof atom[2]) === "string")) {
-            {
-              mandatedRuns.add(atom[2]);
-            }
-          }
-          if ((atom[0] === "comprehensiveness_proof") && ((typeof atom[1]) === "string") && ((typeof atom[2]) === "number") && ((typeof atom[3]) === "number") && ((typeof atom[4]) === "string")) {
-            {
-              proofs.set(atom[1], { "covered": atom[3], "probePath": atom[4], "run": atom[1], stepFile, "universe": atom[2] });
-            }
-          }
-        }
+      if (isMandated && (atom[0] === "weighed_in") && ((typeof atom[2]) === "string")) {
+        mandatedRuns.add(atom[2]);
+      }
+      if ((atom[0] === "comprehensiveness_proof") && ((typeof atom[1]) === "string") && ((typeof atom[2]) === "number") && ((typeof atom[3]) === "number") && ((typeof atom[4]) === "string")) {
+        proofs.set(atom[1], { "covered": atom[3], "probePath": atom[4], "run": atom[1], stepFile, "universe": atom[2] });
       }
     }
   }
@@ -98,36 +78,24 @@ const scanStepFacts = (stepFile: string, program: unknown, proofs: Map<string, C
 /** Validates that a registered comprehensiveness proof path exists inside research/probes/ and contains proof/prove, proof/valid?, and counterfactual assuming checks. */
 export const validateComprehensivenessProbeFile = (repoRoot: string, record: ComprehensivenessProofRecord): string | undefined => {
   if (!(isValidComprehensivenessCounts(record.universe, record.covered))) {
-    {
-      return `invalid coverage counts covered=${record.covered} universe=${record.universe}`;
-    }
+    return `invalid coverage counts covered=${record.covered} universe=${record.universe}`;
   }
   if (!(record.probePath.startsWith("research/probes/")) || !(record.probePath.endsWith(".json")) || record.probePath.includes("..")) {
-    {
-      return `probe path must live under research/probes/*.json, got ${record.probePath}`;
-    }
+    return `probe path must live under research/probes/*.json, got ${record.probePath}`;
   }
   const fullPath = join(repoRoot, record.probePath);
   if (!(existsSync(fullPath))) {
-    {
-      return `missing Lion comprehensiveness proof file ${record.probePath}`;
-    }
+    return `missing Lion comprehensiveness proof file ${record.probePath}`;
   }
   const raw = readFileSync(fullPath, "utf8");
   if (!(raw.includes("\"proof/prove\""))) {
-    {
-      return "comprehensiveness proof must include proof/prove obligations";
-    }
+    return "comprehensiveness proof must include proof/prove obligations";
   }
   if (!(raw.includes("\"proof/valid?\""))) {
-    {
-      return "comprehensiveness proof must verify obligations with proof/valid?";
-    }
+    return "comprehensiveness proof must verify obligations with proof/valid?";
   }
   if (!(raw.includes("\"assuming\""))) {
-    {
-      return "comprehensiveness proof must include a counterfactual assuming omission check";
-    }
+    return "comprehensiveness proof must include a counterfactual assuming omission check";
   }
   return undefined;
 };
@@ -136,51 +104,35 @@ export const validateComprehensivenessProbeFile = (repoRoot: string, record: Com
 export const collectResearchComprehensivenessProofAtoms = (repoRoot: string): readonly unknown[] => {
   const atoms = [] as unknown[];
   for (const rel of FRAME_FILES) {
-    {
-      const full = join(repoRoot, rel);
-      if (existsSync(full)) {
-        {
-          const parsed = JSON.parse(readFileSync(full, "utf8"));
-          const cpArity = findFrameRelationArity(parsed, "comprehensiveness_proof");
-          const icArity = findFrameRelationArity(parsed, "incomplete_comprehensiveness");
-          atoms.push(["research_comp_frame_relation", ["quote", rel], ["quote", "comprehensiveness_proof"], (cpArity === 4 ? 4 : 0)]);
-          atoms.push(["research_comp_frame_relation", ["quote", rel], ["quote", "incomplete_comprehensiveness"], (icArity === 3 ? 3 : 0)]);
-        }
-      }
+    const full = join(repoRoot, rel);
+    if (existsSync(full)) {
+      const parsed = JSON.parse(readFileSync(full, "utf8"));
+      const cpArity = findFrameRelationArity(parsed, "comprehensiveness_proof");
+      const icArity = findFrameRelationArity(parsed, "incomplete_comprehensiveness");
+      atoms.push(["research_comp_frame_relation", ["quote", rel], ["quote", "comprehensiveness_proof"], (cpArity === 4 ? 4 : 0)]);
+      atoms.push(["research_comp_frame_relation", ["quote", rel], ["quote", "incomplete_comprehensiveness"], (icArity === 3 ? 3 : 0)]);
     }
   }
   const stepsDir = join(repoRoot, RESEARCH_STEPS_REL);
   if (!(existsSync(stepsDir))) {
-    {
-      return atoms;
-    }
+    return atoms;
   }
   const proofs = new Map<string, ComprehensivenessProofRecord>();
   const mandatedRuns = new Set<string>();
   const stepFiles = ((readdirSync(stepsDir)).filter(((f) => f.endsWith(".json")))).sort();
   for (const sf of stepFiles) {
-    {
-      const parsed = JSON.parse(readFileSync(join(stepsDir, sf), "utf8"));
-      scanStepFacts(sf, parsed, proofs, mandatedRuns);
-    }
+    const parsed = JSON.parse(readFileSync(join(stepsDir, sf), "utf8"));
+    scanStepFacts(sf, parsed, proofs, mandatedRuns);
   }
   for (const run of (Array.from(mandatedRuns)).sort()) {
-    {
-      if (!(proofs.has(run))) {
-        {
-          atoms.push(["research_comp_issue", ["quote", "missing-proof"], ["quote", run], ["quote", "no comprehensiveness_proof fact registered for research run"]]);
-        }
-      }
+    if (!(proofs.has(run))) {
+      atoms.push(["research_comp_issue", ["quote", "missing-proof"], ["quote", run], ["quote", "no comprehensiveness_proof fact registered for research run"]]);
     }
   }
   for (const rec of Array.from(proofs.values())) {
-    {
-      const err = validateComprehensivenessProbeFile(repoRoot, rec);
-      if (err !== undefined) {
-        {
-          atoms.push(["research_comp_issue", ["quote", "invalid-proof"], ["quote", rec.run], ["quote", err]]);
-        }
-      }
+    const err = validateComprehensivenessProbeFile(repoRoot, rec);
+    if (err !== undefined) {
+      atoms.push(["research_comp_issue", ["quote", "invalid-proof"], ["quote", rec.run], ["quote", err]]);
     }
   }
   return atoms;

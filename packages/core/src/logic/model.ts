@@ -1431,11 +1431,9 @@ const flow = (model: Model, body: readonly Literal[], at: number, answers: reado
   }
   const ie = ieJoinBlock(model, body, at, reader, optimistic);
   if (ie !== undefined) {
-    {
-      const ieRun = runIeJoinBlock(model, body, ie, answers, reader, sink, optimistic);
-      if (ieRun !== undefined) {
-        return ieRun;
-      }
+    const ieRun = runIeJoinBlock(model, body, ie, answers, reader, sink, optimistic);
+    if (ieRun !== undefined) {
+      return ieRun;
     }
   }
   return matchRows(model, literal, answers, (rows ?? seen(model, literal.relation.name, optimistic)), on, meet, latersOf(model, body, at, reader, optimistic), body, at);
@@ -1990,10 +1988,8 @@ const emitIeJoinBatches = (batches: readonly (readonly Vars[])[], afterBlock: Si
     for (const matched of group) {
       out.push(matched);
       if (out.length >= BATCH) {
-        {
-          yield* afterBlock(out);
-          out = [];
-        }
+        yield* afterBlock(out);
+        out = [];
       }
     }
   }
@@ -2032,10 +2028,8 @@ const emitJoinBlockBatches = (atoms: readonly JoinAtom[], answers: readonly Vars
     for (const matched of orderedJoinMatches(atoms, vars)) {
       out.push(matched);
       if (out.length >= BATCH) {
-        {
-          yield* afterBlock(out);
-          out = [];
-        }
+        yield* afterBlock(out);
+        out = [];
       }
     }
   }
@@ -2322,28 +2316,22 @@ export class TupleSet {
   lookupRange(bounds: RangeBounds, eager = false, boundPositions?: readonly number[], boundValues?: readonly unknown[], maxCount?: number): readonly Tuple[] | undefined {
     let idx = this.rangeIndexes.get(bounds.position);
     if (idx === undefined) {
-      {
-        if (!(eager) && (this.rangeProbes?.has(bounds.position) !== true)) {
-          {
-            if (this.rangeProbes === undefined) {
-              this.rangeProbes = new Set<number>();
-            }
-            ((this.rangeProbes as Set<number>)).add(bounds.position);
-            return undefined;
-          }
+      if (!(eager) && (this.rangeProbes?.has(bounds.position) !== true)) {
+        if (this.rangeProbes === undefined) {
+          this.rangeProbes = new Set<number>();
         }
-        const initial: (readonly [string, Tuple, number])[] = [];
-        for (let slot = 0; slot < this.rows.length; slot += 1) {
-          const row = this.rows[slot];
-          if (row !== undefined) {
-            {
-              initial.push([(this.keys[slot] as string), row, slot]);
-            }
-          }
-        }
-        idx = new SortedColumnIndex(bounds.position, initial);
-        this.rangeIndexes.set(bounds.position, idx);
+        ((this.rangeProbes as Set<number>)).add(bounds.position);
+        return undefined;
       }
+      const initial: (readonly [string, Tuple, number])[] = [];
+      for (let slot = 0; slot < this.rows.length; slot += 1) {
+        const row = this.rows[slot];
+        if (row !== undefined) {
+          initial.push([(this.keys[slot] as string), row, slot]);
+        }
+      }
+      idx = new SortedColumnIndex(bounds.position, initial);
+      this.rangeIndexes.set(bounds.position, idx);
     }
     return idx.lookupRange(bounds, boundPositions, boundValues, maxCount);
   }

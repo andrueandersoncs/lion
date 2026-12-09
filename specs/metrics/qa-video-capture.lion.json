@@ -88,6 +88,57 @@
           ]
         ],
         [
+          "define",
+          "companionBlog",
+          [
+            "findCompanionBlogHtmlPath",
+            "repoRoot",
+            [
+              "template",
+              [
+                "??",
+                "taskId",
+                [
+                  "quote",
+                  ""
+                ]
+              ],
+              [
+                "quote",
+                " "
+              ],
+              "touchedSummary"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              "=",
+              "companionBlog",
+              [
+                "undefined"
+              ]
+            ]
+          ],
+          [
+            "block",
+            [
+              "return",
+              [
+                "template",
+                [
+                  "quote",
+                  "file://"
+                ],
+                "companionBlog"
+              ]
+            ]
+          ]
+        ],
+        [
           "if",
           [
             ".call",
@@ -300,6 +351,10 @@
         ],
         [
           "opsBaseUrl?",
+          "string | undefined"
+        ],
+        [
+          "taskId?",
           "string | undefined"
         ]
       ],
@@ -537,6 +592,7 @@
       "runtimeOnly": true
     },
     {
+      "async": true,
       "body": [
         "begin",
         [
@@ -622,7 +678,7 @@
         ],
         [
           "define",
-          "targetUrl",
+          "rawTargetUrl",
           [
             "??",
             [
@@ -658,9 +714,24 @@
                 ".",
                 "options",
                 "opsBaseUrl"
+              ],
+              [
+                ".",
+                "options",
+                "taskId"
               ]
             ]
           ]
+        ],
+        [
+          "let",
+          "targetUrl",
+          "rawTargetUrl"
+        ],
+        [
+          "let-decl",
+          "staticServer",
+          "StaticQaServerHandle | undefined"
         ],
         [
           "define",
@@ -712,16 +783,6 @@
           "PlaywrightBrowserLike | undefined"
         ],
         [
-          "let-decl",
-          "staticServer",
-          "StaticQaServerHandle | undefined"
-        ],
-        [
-          "let",
-          "navUrl",
-          "targetUrl"
-        ],
-        [
           "try",
           [
             "block",
@@ -729,7 +790,7 @@
               "if",
               [
                 ".call",
-                "targetUrl",
+                "rawTargetUrl",
                 "startsWith",
                 [
                   "quote",
@@ -745,7 +806,7 @@
                     "ts/await",
                     [
                       "startStaticQaServerForFileUrl",
-                      "targetUrl",
+                      "rawTargetUrl",
                       [
                         ".",
                         "options",
@@ -756,7 +817,7 @@
                 ],
                 [
                   "set!",
-                  "navUrl",
+                  "targetUrl",
                   [
                     ".",
                     "staticServer",
@@ -831,7 +892,7 @@
                 ],
                 [
                   ".call",
-                  "targetUrl",
+                  "rawTargetUrl",
                   "startsWith",
                   [
                     "quote",
@@ -1045,7 +1106,7 @@
                   ".call",
                   "page",
                   "goto",
-                  "navUrl",
+                  "targetUrl",
                   {
                     "timeout": 20000,
                     "waitUntil": [
@@ -1078,7 +1139,7 @@
                 "and",
                 [
                   ".call",
-                  "navUrl",
+                  "targetUrl",
                   "startsWith",
                   [
                     "quote",
@@ -2187,8 +2248,541 @@
         ]
       ],
       "returns": "Promise<QaVideoCaptureResult>",
-      "runtimeOnly": true,
-      "async": true
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        "begin",
+        [
+          "define",
+          "blogDir",
+          [
+            "join",
+            "repoRoot",
+            [
+              "quote",
+              "docs"
+            ],
+            [
+              "quote",
+              "blog"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              "existsSync",
+              "blogDir"
+            ]
+          ],
+          [
+            "return",
+            [
+              "undefined"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "entries",
+          [
+            ".call",
+            [
+              ".call",
+              [
+                "readdirSync",
+                "blogDir"
+              ],
+              "filter",
+              [
+                "lambda",
+                [
+                  "f"
+                ],
+                [
+                  ".call",
+                  "f",
+                  "endsWith",
+                  [
+                    "quote",
+                    ".html"
+                  ]
+                ]
+              ]
+            ],
+            "sort"
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            [
+              ".",
+              "entries",
+              "length"
+            ],
+            0
+          ],
+          [
+            "return",
+            [
+              "undefined"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "lower",
+          [
+            ".call",
+            "hintText",
+            "toLowerCase"
+          ]
+        ],
+        [
+          "for-of",
+          "f",
+          "entries",
+          [
+            "block",
+            [
+              "define",
+              "slug",
+              [
+                ".call",
+                [
+                  ".call",
+                  "f",
+                  "slice",
+                  0,
+                  [
+                    "number/subtract",
+                    [
+                      ".",
+                      "f",
+                      "length"
+                    ],
+                    5
+                  ]
+                ],
+                "toLowerCase"
+              ]
+            ],
+            [
+              "if",
+              [
+                "or",
+                [
+                  "or",
+                  [
+                    ".call",
+                    "lower",
+                    "includes",
+                    [
+                      "template",
+                      [
+                        "quote",
+                        "blog/"
+                      ],
+                      "f"
+                    ]
+                  ],
+                  [
+                    ".call",
+                    "lower",
+                    "includes",
+                    [
+                      "template",
+                      [
+                        "quote",
+                        "blog/"
+                      ],
+                      "slug",
+                      [
+                        "quote",
+                        ".json"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "and",
+                  [
+                    "number/greaterThan",
+                    [
+                      ".",
+                      "slug",
+                      "length"
+                    ],
+                    0
+                  ],
+                  [
+                    ".call",
+                    "lower",
+                    "includes",
+                    "slug"
+                  ]
+                ]
+              ],
+              [
+                "return",
+                [
+                  "join",
+                  "blogDir",
+                  "f"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "stopWords",
+          [
+            "new",
+            "Set",
+            [
+              "array/make",
+              [
+                "quote",
+                "verify"
+              ],
+              [
+                "quote",
+                "live"
+              ],
+              [
+                "quote",
+                "capture"
+              ],
+              [
+                "quote",
+                "walkthrough"
+              ],
+              [
+                "quote",
+                "video"
+              ],
+              [
+                "quote",
+                "branch"
+              ],
+              [
+                "quote",
+                "worker"
+              ],
+              [
+                "quote",
+                "task"
+              ],
+              [
+                "quote",
+                "auto"
+              ],
+              [
+                "quote",
+                "manual"
+              ],
+              [
+                "quote",
+                "docs"
+              ],
+              [
+                "quote",
+                "site"
+              ],
+              [
+                "quote",
+                "blog"
+              ],
+              [
+                "quote",
+                "index"
+              ],
+              [
+                "quote",
+                "updates"
+              ],
+              [
+                "quote",
+                "lion"
+              ],
+              [
+                "quote",
+                "page"
+              ],
+              [
+                "quote",
+                "html"
+              ],
+              [
+                "quote",
+                "json"
+              ],
+              [
+                "quote",
+                "from"
+              ],
+              [
+                "quote",
+                "with"
+              ],
+              [
+                "quote",
+                "that"
+              ],
+              [
+                "quote",
+                "this"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "rawTokens",
+          [
+            ".call",
+            "lower",
+            "split",
+            [
+              "new",
+              "RegExp",
+              [
+                "quote",
+                "[^a-z0-9]+"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "tokens",
+          [
+            ".call",
+            [
+              "global",
+              "Array"
+            ],
+            "from",
+            [
+              "new",
+              "Set",
+              [
+                ".call",
+                "rawTokens",
+                "filter",
+                [
+                  "lambda",
+                  [
+                    "t"
+                  ],
+                  [
+                    "and",
+                    [
+                      "number/greaterThanOrEqualTo",
+                      [
+                        ".",
+                        "t",
+                        "length"
+                      ],
+                      4
+                    ],
+                    [
+                      "not",
+                      [
+                        ".call",
+                        "stopWords",
+                        "has",
+                        "t"
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "number/lessThan",
+            [
+              ".",
+              "tokens",
+              "length"
+            ],
+            2
+          ],
+          [
+            "return",
+            [
+              "undefined"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "minRequired",
+          [
+            "if",
+            [
+              "number/greaterThanOrEqualTo",
+              [
+                ".",
+                "tokens",
+                "length"
+              ],
+              3
+            ],
+            3,
+            2
+          ]
+        ],
+        [
+          "let-decl",
+          "bestFile",
+          "string | undefined"
+        ],
+        [
+          "let",
+          "bestScore",
+          0
+        ],
+        [
+          "for-of",
+          "f",
+          "entries",
+          [
+            "block",
+            [
+              "define",
+              "slug",
+              [
+                ".call",
+                [
+                  ".call",
+                  "f",
+                  "slice",
+                  0,
+                  [
+                    "number/subtract",
+                    [
+                      ".",
+                      "f",
+                      "length"
+                    ],
+                    5
+                  ]
+                ],
+                "toLowerCase"
+              ]
+            ],
+            [
+              "let",
+              "score",
+              0
+            ],
+            [
+              "for-of",
+              "tok",
+              "tokens",
+              [
+                "if",
+                [
+                  ".call",
+                  "slug",
+                  "includes",
+                  "tok"
+                ],
+                [
+                  "set!",
+                  "score",
+                  [
+                    "number/add",
+                    "score",
+                    1
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "number/greaterThan",
+                "score",
+                "bestScore"
+              ],
+              [
+                "block",
+                [
+                  "set!",
+                  "bestScore",
+                  "score"
+                ],
+                [
+                  "set!",
+                  "bestFile",
+                  "f"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              "not",
+              [
+                "=",
+                "bestFile",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "bestScore",
+              "minRequired"
+            ]
+          ],
+          [
+            "return",
+            [
+              "join",
+              "blogDir",
+              "bestFile"
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "undefined"
+          ]
+        ]
+      ],
+      "export": true,
+      "name": "findCompanionBlogHtmlPath",
+      "params": [
+        [
+          "repoRoot",
+          "string"
+        ],
+        [
+          "hintText",
+          "string"
+        ]
+      ],
+      "returns": "string | undefined",
+      "runtimeOnly": true
     },
     {
       "name": "startStaticQaServerForFileUrl",

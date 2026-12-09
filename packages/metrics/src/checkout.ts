@@ -23,9 +23,7 @@ export const withCheckout = <A,E,R>(commit: string, use: (directory: string) => 
   const directory = join(REPOSITORY, "out/metrics", commit.slice(0, 12));
   return Effect.acquireUseRelease(Effect.sync((() => {
   if (existsSync(directory)) {
-    {
-      removeCheckout(directory);
-    }
+    removeCheckout(directory);
   }
   git("worktree", "add", "--detach", directory, commit);
   return directory;
@@ -38,34 +36,24 @@ const listed = (...args: string[]): string[] =>
 export const copyWorkingTree = (name: string, build: readonly string[] = []): string => {
   const directory = join(REPOSITORY, "out/metrics", name);
   if (existsSync(directory)) {
-    {
-      removeCheckout(directory);
-    }
+    removeCheckout(directory);
   }
   git("worktree", "add", "--detach", directory, "HEAD");
   const changed = [...(listed("diff", "--name-only", "HEAD")), ...(listed("ls-files", "--others", "--exclude-standard"))];
   for (const path of changed) {
-    {
-      const from = join(REPOSITORY, path);
-      const to = join(directory, path);
-      if (existsSync(from)) {
-        {
-          mkdirSync(dirname(to), { "recursive": true });
-          cpSync(from, to);
-        }
-      } else {
-        {
-          rmSync(to, { "force": true });
-        }
-      }
+    const from = join(REPOSITORY, path);
+    const to = join(directory, path);
+    if (existsSync(from)) {
+      mkdirSync(dirname(to), { "recursive": true });
+      cpSync(from, to);
+    } else {
+      rmSync(to, { "force": true });
     }
   }
   const run = (command: string, args: readonly string[]) => execFileSync(command, args, { "cwd": directory, "stdio": "pipe" });
   run("bun", ["install"]);
   for (const each of build) {
-    {
-      run("bunx", ["turbo", "build", `--filter=${each}`]);
-    }
+    run("bunx", ["turbo", "build", `--filter=${each}`]);
   }
   return directory;
 };

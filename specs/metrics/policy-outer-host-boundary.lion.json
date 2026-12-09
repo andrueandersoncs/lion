@@ -1,5 +1,5 @@
 {
-  "description": "Modular policy extension enforcing: 1. Per-package thin host-boundary ratchets across all 10 workspace packages (classifying every non-test `.ts`/`.tsx` file into generated-from-lion-spec, pure-extractable, host-io, ts-ast-tooling, ui-jsx, stage0-seed, or generated-external, and ratcheting pure-extractable and host-boundary counts). 2. Acyclic staged bootstrap stratification: Stage-0 compiler seed files (`extract-ts-core.ts`, `extract-ts-barrel.ts`) must never be spec-generated and must never import `lion-compiler.ts`, `extract-ts.ts`, or outer spec targets; runtime imports across bootstrap layers must form a DAG (0 cycles). 3. Single spec-target manifest synchronization (`policy/spec-targets.json`, `.gitattributes`, and `biome.jsonc` stay in sync with `specs/**\\/*.lion.json`).",
+  "description": "Modular policy extension enforcing: 1. Per-package thin host-boundary ratchets across all 10 workspace packages (classifying every non-test `.ts`/`.tsx` file into generated-from-lion-spec, pure-extractable, host-io, ts-ast-tooling, ui-jsx, stage0-seed, or generated-external, and ratcheting pure-extractable and host-boundary counts). 2. Acyclic staged bootstrap stratification: Stage-0 compiler seed files (`extract-ts-core.ts`, `extract-ts-barrel.ts`, `extract-ts-stmts.ts`) must never be spec-generated and must never import `lion-compiler.ts`, `extract-ts.ts`, or outer spec targets; runtime imports across bootstrap layers must form a DAG (0 cycles). 3. Single spec-target manifest synchronization (`policy/spec-targets.json`, `.gitattributes`, and `biome.jsonc` stay in sync with `specs/**\\/*.lion.json`).",
   "functions": [
     {
       "body": [
@@ -2727,6 +2727,10 @@
           [
             "quote",
             "packages/metrics/src/extract-ts-barrel.ts"
+          ],
+          [
+            "quote",
+            "packages/metrics/src/extract-ts-stmts.ts"
           ]
         ]
       ]

@@ -75,43 +75,33 @@ export interface StaticQaServerHandle { readonly close: () => Promise<void>; rea
 export const resolveSharedQaMediaDir = (repoRoot: string, storePath?: string | undefined): string =>
   join(dirname(resolveSharedProjectDbPath(repoRoot, storePath)), "lion-qa-media");
 
-export const selectDefaultQaTargetUrl = (repoRoot: string, surface: string, touchedSummary: string, opsBaseUrl?: string | undefined): string => {
+export const selectDefaultQaTargetUrl = (repoRoot: string, surface: string, touchedSummary: string, opsBaseUrl?: string | undefined, taskId?: string | undefined): string => {
   const lower = (`${surface} ${touchedSummary}`).toLowerCase();
   if ((opsBaseUrl && (opsBaseUrl.length > 0)) && lower.includes("ops")) {
-    {
-      return opsBaseUrl;
-    }
+    return opsBaseUrl;
+  }
+  const companionBlog = findCompanionBlogHtmlPath(repoRoot, `${taskId ?? ""} ${touchedSummary}`);
+  if (companionBlog !== undefined) {
+    return `file://${companionBlog}`;
   }
   if (lower.includes("updates")) {
-    {
-      const updatesPath = join(repoRoot, "docs", "updates.html");
-      if (existsSync(updatesPath)) {
-        {
-          return `file://${updatesPath}`;
-        }
-      }
+    const updatesPath = join(repoRoot, "docs", "updates.html");
+    if (existsSync(updatesPath)) {
+      return `file://${updatesPath}`;
     }
   }
   if ((lower.includes("docs") || lower.includes("site")) || lower.includes("blog")) {
-    {
-      const indexPath = join(repoRoot, "docs", "index.html");
-      if (existsSync(indexPath)) {
-        {
-          return `file://${indexPath}`;
-        }
-      }
+    const indexPath = join(repoRoot, "docs", "index.html");
+    if (existsSync(indexPath)) {
+      return `file://${indexPath}`;
     }
   }
   if (opsBaseUrl && (opsBaseUrl.length > 0)) {
-    {
-      return opsBaseUrl;
-    }
+    return opsBaseUrl;
   }
   const fallbackIndex = join(repoRoot, "docs", "index.html");
   if (existsSync(fallbackIndex)) {
-    {
-      return `file://${fallbackIndex}`;
-    }
+    return `file://${fallbackIndex}`;
   }
   return "about:blank";
 };
@@ -124,9 +114,7 @@ export const buildQaMediaStem = (taskId: string, epoch: number, commitSha: strin
 
 export const findLatestVideoFileInDir = (dir: string): string | undefined => {
   if (!(existsSync(dir))) {
-    {
-      return undefined;
-    }
+    return undefined;
   }
   const files = (((readdirSync(dir)).filter(((f) => f.endsWith(".webm") || f.endsWith(".mp4")))).map(((f) => ({ "mtime": (statSync(join(dir, f))).mtimeMs, "name": f })))).sort(((a, b) => b.mtime - a.mtime));
   return files[0]?.name;
@@ -138,7 +126,9 @@ export const captureQaVideoForTask = async (session: LionRuntimeSession | undefi
   const stem = buildQaMediaStem(options.taskId, options.epoch, options.commitSha);
   const tempVidDir = join(mediaDir, `.tmp-${stem}-${Date.now()}`);
   mkdirSync(tempVidDir, { "recursive": true });
-  const targetUrl = options.targetUrl ?? selectDefaultQaTargetUrl(options.repoRoot, options.surface, (options.touchedSummary ?? ""), options.opsBaseUrl);
+  const rawTargetUrl = options.targetUrl ?? selectDefaultQaTargetUrl(options.repoRoot, options.surface, (options.touchedSummary ?? ""), options.opsBaseUrl, options.taskId);
+  let targetUrl = rawTargetUrl;
+  let staticServer: StaticQaServerHandle | undefined;
   const consoleErrors: string[] = [] as string[];
   const pageErrors: string[] = [] as string[];
   let oraclePassed = true;
@@ -146,169 +136,157 @@ export const captureQaVideoForTask = async (session: LionRuntimeSession | undefi
   let videoFile: string | undefined;
   let posterFile: string | undefined;
   let browser: PlaywrightBrowserLike | undefined;
-  let staticServer: StaticQaServerHandle | undefined;
-  let navUrl = targetUrl;
   try {
-    {
-      if (targetUrl.startsWith("file://")) {
-        {
-          staticServer = await startStaticQaServerForFileUrl(targetUrl, options.repoRoot);
-          navUrl = staticServer.url;
-        }
-      }
-      const pw = ((await import("playwright")) as unknown) as PlaywrightModuleLike;
-      browser = await pw.chromium.launch({ "headless": true });
-      const extraHeaders: Record<string, string> = {  } as Record<string, string>;
-      if (options.authToken && targetUrl.startsWith("http")) {
-        {
-          extraHeaders["Authorization"] = `Bearer ${options.authToken}`;
-        }
-      }
-      const ctx = await browser.newContext({ "extraHTTPHeaders": extraHeaders, "recordVideo": { "dir": tempVidDir, "size": { "height": QA_VIDEO_HEIGHT, "width": QA_VIDEO_WIDTH } }, "viewport": { "height": QA_VIDEO_HEIGHT, "width": QA_VIDEO_WIDTH } });
-      const page = await ctx.newPage();
-      page.on("console", ((msg: unknown) => {
+    if (rawTargetUrl.startsWith("file://")) {
+      staticServer = await startStaticQaServerForFileUrl(rawTargetUrl, options.repoRoot);
+      targetUrl = staticServer.url;
+    }
+    const pw = ((await import("playwright")) as unknown) as PlaywrightModuleLike;
+    browser = await pw.chromium.launch({ "headless": true });
+    const extraHeaders: Record<string, string> = {  } as Record<string, string>;
+    if (options.authToken && rawTargetUrl.startsWith("http")) {
+      extraHeaders["Authorization"] = `Bearer ${options.authToken}`;
+    }
+    const ctx = await browser.newContext({ "extraHTTPHeaders": extraHeaders, "recordVideo": { "dir": tempVidDir, "size": { "height": QA_VIDEO_HEIGHT, "width": QA_VIDEO_WIDTH } }, "viewport": { "height": QA_VIDEO_HEIGHT, "width": QA_VIDEO_WIDTH } });
+    const page = await ctx.newPage();
+    page.on("console", ((msg: unknown) => {
   const m = msg as { readonly text?: () => string; readonly type?: () => string };
   if ((m.type)?.() === "error") {
-    {
-      consoleErrors.push((((m.text)?.() ?? "console.error")).slice(0, 240));
-    }
+    consoleErrors.push((((m.text)?.() ?? "console.error")).slice(0, 240));
   }
 }));
-      page.on("pageerror", ((err: unknown) => {
+    page.on("pageerror", ((err: unknown) => {
   return pageErrors.push(((err instanceof Error ? err.message : String(err))).slice(0, 240));
 }));
-      const resp = await page.goto(navUrl, { "timeout": 20_000, "waitUntil": "domcontentloaded" });
-      const status = (resp?.status)?.() ?? 200;
-      if (navUrl.startsWith("http") && (status >= 400)) {
-        {
-          pageErrors.push(`HTTP ${status} loading ${targetUrl}`);
-        }
+    const resp = await page.goto(targetUrl, { "timeout": 20_000, "waitUntil": "domcontentloaded" });
+    const status = (resp?.status)?.() ?? 200;
+    if (targetUrl.startsWith("http") && (status >= 400)) {
+      pageErrors.push(`HTTP ${status} loading ${targetUrl}`);
+    }
+    await page.waitForTimeout(700);
+    const posterCandidate = `${stem}.png`;
+    if (isQaMediaFilenameAllowed(posterCandidate)) {
+      await page.screenshot({ "fullPage": false, "path": join(mediaDir, posterCandidate) });
+      posterFile = posterCandidate;
+    }
+    try {
+      const snap = await page.evaluate(`(${BROWSER_SNAPSHOT_SCRIPT})("qa-capture")`);
+      if (((snap !== null) && ((typeof snap) === "object")) && Array.isArray(((snap as { readonly horizontalOverflow?: boolean; readonly nodes?: readonly { readonly occluded?: boolean; readonly overflowsContainer?: boolean; readonly visible?: boolean }[] })).nodes)) {
+        const typedSnap = snap as { readonly horizontalOverflow?: boolean; readonly nodes?: readonly { readonly occluded?: boolean; readonly overflowsContainer?: boolean; readonly visible?: boolean }[] };
+        const badNodes = ((typedSnap.nodes ?? [])).filter(((n) => (n.visible === true) && ((n.overflowsContainer === true) || (n.occluded === true))));
+        const vCount = badNodes.length + (typedSnap.horizontalOverflow === true ? 1 : 0);
+        oracleViolations = vCount;
+        oraclePassed = vCount === 0;
       }
-      await page.waitForTimeout(700);
-      const posterCandidate = `${stem}.png`;
-      if (isQaMediaFilenameAllowed(posterCandidate)) {
-        {
-          await page.screenshot({ "fullPage": false, "path": join(mediaDir, posterCandidate) });
-          posterFile = posterCandidate;
-        }
-      }
-      try {
-        {
-          const snap = await page.evaluate(`(${BROWSER_SNAPSHOT_SCRIPT})("qa-capture")`);
-          if (((snap !== null) && ((typeof snap) === "object")) && Array.isArray(((snap as { readonly horizontalOverflow?: boolean; readonly nodes?: readonly { readonly occluded?: boolean; readonly overflowsContainer?: boolean; readonly visible?: boolean }[] })).nodes)) {
-            {
-              const typedSnap = snap as { readonly horizontalOverflow?: boolean; readonly nodes?: readonly { readonly occluded?: boolean; readonly overflowsContainer?: boolean; readonly visible?: boolean }[] };
-              const badNodes = ((typedSnap.nodes ?? [])).filter(((n) => (n.visible === true) && ((n.overflowsContainer === true) || (n.occluded === true))));
-              const vCount = badNodes.length + (typedSnap.horizontalOverflow === true ? 1 : 0);
-              oracleViolations = vCount;
-              oraclePassed = vCount === 0;
-            }
-          }
-        }
-      } catch (_oracleErr) {
-        {
+    } catch (_oracleErr) {
 
-        }
-      }
-      await page.evaluate("window.scrollTo(0, Math.min(480, document.body.scrollHeight))");
-      await page.waitForTimeout(450);
-      await page.evaluate("window.scrollTo(0, 0)");
-      await page.waitForTimeout(350);
-      const vidHandle = page.video();
-      await ctx.close();
-      const rawVidPath = vidHandle ? (await vidHandle.path()) : undefined;
-      const videoCandidate = `${stem}.webm`;
-      if ((rawVidPath && existsSync(rawVidPath)) && isQaMediaFilenameAllowed(videoCandidate)) {
-        {
-          copyFileSync(rawVidPath, join(mediaDir, videoCandidate));
-          videoFile = videoCandidate;
-        }
-      } else {
-        {
-          const fallbackVid = findLatestVideoFileInDir(tempVidDir);
-          if (fallbackVid && isQaMediaFilenameAllowed(videoCandidate)) {
-            {
-              copyFileSync(join(tempVidDir, fallbackVid), join(mediaDir, videoCandidate));
-              videoFile = videoCandidate;
-            }
-          }
-        }
+    }
+    await page.evaluate("window.scrollTo(0, Math.min(480, document.body.scrollHeight))");
+    await page.waitForTimeout(450);
+    await page.evaluate("window.scrollTo(0, 0)");
+    await page.waitForTimeout(350);
+    const vidHandle = page.video();
+    await ctx.close();
+    const rawVidPath = vidHandle ? (await vidHandle.path()) : undefined;
+    const videoCandidate = `${stem}.webm`;
+    if ((rawVidPath && existsSync(rawVidPath)) && isQaMediaFilenameAllowed(videoCandidate)) {
+      copyFileSync(rawVidPath, join(mediaDir, videoCandidate));
+      videoFile = videoCandidate;
+    } else {
+      const fallbackVid = findLatestVideoFileInDir(tempVidDir);
+      if (fallbackVid && isQaMediaFilenameAllowed(videoCandidate)) {
+        copyFileSync(join(tempVidDir, fallbackVid), join(mediaDir, videoCandidate));
+        videoFile = videoCandidate;
       }
     }
   } catch (err) {
-    {
-      pageErrors.push((err instanceof Error ? err.message : String(err)));
-    }
+    pageErrors.push((err instanceof Error ? err.message : String(err)));
   } finally {
-    {
-      if (browser !== undefined) {
-        {
-          try {
-            {
-              await browser.close();
-            }
-          } catch (_closeErr) {
-            {
-              undefined;
-            }
-          }
-        }
-      }
-      if (staticServer !== undefined) {
-        {
-          try {
-            {
-              await staticServer.close();
-            }
-          } catch (_srvErr) {
-            {
-              undefined;
-            }
-          }
-        }
-      }
+    if (browser !== undefined) {
       try {
-        {
-          rmSync(tempVidDir, { "force": true, "recursive": true });
-        }
-      } catch (_rmErr) {
-        {
-          undefined;
-        }
+        await browser.close();
+      } catch (_closeErr) {
+        undefined;
       }
+    }
+    if (staticServer !== undefined) {
+      try {
+        await staticServer.close();
+      } catch (_srvErr) {
+        undefined;
+      }
+    }
+    try {
+      rmSync(tempVidDir, { "force": true, "recursive": true });
+    } catch (_rmErr) {
+      undefined;
     }
   }
   const passed = (((consoleErrors.length === 0) && (pageErrors.length === 0)) && (oracleViolations === 0)) && (videoFile !== undefined);
   const summary = passed ? `Automated Playwright QA passed on ${targetUrl} (0 console errors, 0 page errors, 0 oracle violations)` : `Automated Playwright QA FAILED on ${targetUrl}: consoleErrors=${consoleErrors.length}, pageErrors=${pageErrors.length}, oracleViolations=${oracleViolations}${pageErrors[0] ? ` (${pageErrors[0].slice(0, 120)})` : ""}`;
   let fixTaskId: string | undefined;
   if (session !== undefined) {
-    {
-      const nowMs = Date.now();
-      if (videoFile !== undefined) {
-        {
-          await recordWorkQaArtifact(session, { "artifactId": `${stem}-video`, "commitSha": options.commitSha, "createdMs": nowMs, "epoch": options.epoch, "kind": "video", passed, "relFile": videoFile, summary, "taskId": options.taskId });
-        }
-      }
-      if (posterFile !== undefined) {
-        {
-          await recordWorkQaArtifact(session, { "artifactId": `${stem}-poster`, "commitSha": options.commitSha, "createdMs": nowMs, "epoch": options.epoch, "kind": "poster", passed, "relFile": posterFile, summary, "taskId": options.taskId });
-        }
-      }
-      if (!(passed)) {
-        {
-          const candidateFixId = `qa-fix-${(sanitizeBranchSegment(options.taskId)).slice(0, 36)}-${(sanitizeBranchSegment(options.commitSha)).slice(0, 8)}`;
-          const existing = await queryRows(session, ["query", ["work/task", ["quote", candidateFixId], "?_t", "?_m", "?_s", "?_c"]]);
-          if (shouldTriggerQaFixTask(passed, (existing.length > 0))) {
-            {
-              await enqueueWorkTask(session, { "createdAtMs": nowMs, "id": candidateFixId, "magnitude": "M", "provenance": { "enqueuedBy": "qa-video-capture", "goalId": "first-pass-qa-100", "originKind": "qa_fix", "originRef": `${options.taskId}@${options.commitSha.slice(0, 8)}`, "rationale": summary.slice(0, 320) }, "title": `Fix automated live QA failure for ${options.taskId}: ${summary.slice(0, 160)}` });
-              fixTaskId = candidateFixId;
-            }
-          }
-        }
+    const nowMs = Date.now();
+    if (videoFile !== undefined) {
+      await recordWorkQaArtifact(session, { "artifactId": `${stem}-video`, "commitSha": options.commitSha, "createdMs": nowMs, "epoch": options.epoch, "kind": "video", passed, "relFile": videoFile, summary, "taskId": options.taskId });
+    }
+    if (posterFile !== undefined) {
+      await recordWorkQaArtifact(session, { "artifactId": `${stem}-poster`, "commitSha": options.commitSha, "createdMs": nowMs, "epoch": options.epoch, "kind": "poster", passed, "relFile": posterFile, summary, "taskId": options.taskId });
+    }
+    if (!(passed)) {
+      const candidateFixId = `qa-fix-${(sanitizeBranchSegment(options.taskId)).slice(0, 36)}-${(sanitizeBranchSegment(options.commitSha)).slice(0, 8)}`;
+      const existing = await queryRows(session, ["query", ["work/task", ["quote", candidateFixId], "?_t", "?_m", "?_s", "?_c"]]);
+      if (shouldTriggerQaFixTask(passed, (existing.length > 0))) {
+        await enqueueWorkTask(session, { "createdAtMs": nowMs, "id": candidateFixId, "magnitude": "M", "provenance": { "enqueuedBy": "qa-video-capture", "goalId": "first-pass-qa-100", "originKind": "qa_fix", "originRef": `${options.taskId}@${options.commitSha.slice(0, 8)}`, "rationale": summary.slice(0, 320) }, "title": `Fix automated live QA failure for ${options.taskId}: ${summary.slice(0, 160)}` });
+        fixTaskId = candidateFixId;
       }
     }
   }
   return { consoleErrors, fixTaskId, oraclePassed, oracleViolations, pageErrors, passed, posterFile, summary, targetUrl, videoFile };
+};
+
+export const findCompanionBlogHtmlPath = (repoRoot: string, hintText: string): string | undefined => {
+  const blogDir = join(repoRoot, "docs", "blog");
+  if (!(existsSync(blogDir))) {
+    return undefined;
+  }
+  const entries = ((readdirSync(blogDir)).filter(((f) => f.endsWith(".html")))).sort();
+  if (entries.length === 0) {
+    return undefined;
+  }
+  const lower = hintText.toLowerCase();
+  for (const f of entries) {
+    const slug = (f.slice(0, (f.length - 5))).toLowerCase();
+    if ((lower.includes(`blog/${f}`) || lower.includes(`blog/${slug}.json`)) || ((slug.length > 0) && lower.includes(slug))) {
+      return join(blogDir, f);
+    }
+  }
+  const stopWords = new Set(["verify", "live", "capture", "walkthrough", "video", "branch", "worker", "task", "auto", "manual", "docs", "site", "blog", "index", "updates", "lion", "page", "html", "json", "from", "with", "that", "this"]);
+  const rawTokens = lower.split(new RegExp("[^a-z0-9]+"));
+  const tokens = Array.from(new Set(rawTokens.filter(((t) => (t.length >= 4) && !(stopWords.has(t))))));
+  if (tokens.length < 2) {
+    return undefined;
+  }
+  const minRequired = tokens.length >= 3 ? 3 : 2;
+  let bestFile: string | undefined;
+  let bestScore = 0;
+  for (const f of entries) {
+    const slug = (f.slice(0, (f.length - 5))).toLowerCase();
+    let score = 0;
+    for (const tok of tokens) {
+      if (slug.includes(tok)) {
+        score += 1;
+      }
+    }
+    if (score > bestScore) {
+      bestScore = score;
+      bestFile = f;
+    }
+  }
+  if ((bestFile !== undefined) && (bestScore >= minRequired)) {
+    return join(blogDir, bestFile);
+  }
+  return undefined;
 };
 
 /** Serves a local file:// QA target over an ephemeral loopback 127.0.0.1 HTTP server so ES modules and relative assets load without file:// CORS errors. */
@@ -327,42 +305,30 @@ export const startStaticQaServerForFileUrl = async (fileUrl: string, repoRoot: s
   const rawPath = (rawUrl.split("?"))[0] ?? "/";
   let rel = rawPath === "/" ? "index.html" : rawPath;
   while (rel.startsWith("/")) {
-    {
-      rel = rel.slice(1);
-    }
+    rel = rel.slice(1);
   }
   try {
-    {
-      rel = decodeURIComponent(rel);
-    }
+    rel = decodeURIComponent(rel);
   } catch (_decodeErr) {
-    {
-      res.writeHead(400);
-      res.end("Bad Request");
-      return undefined;
-    }
+    res.writeHead(400);
+    res.end("Bad Request");
+    return undefined;
   }
   if (!(isSafeQaStaticRelPath(rel))) {
-    {
-      res.writeHead(403);
-      res.end("Forbidden");
-      return undefined;
-    }
+    res.writeHead(403);
+    res.end("Forbidden");
+    return undefined;
   }
   const abs = resolve(serveRoot, rel);
   if ((abs !== serveRoot) && !(abs.startsWith(servePrefix))) {
-    {
-      res.writeHead(403);
-      res.end("Forbidden");
-      return undefined;
-    }
+    res.writeHead(403);
+    res.end("Forbidden");
+    return undefined;
   }
   if (!(existsSync(abs)) || !((statSync(abs)).isFile())) {
-    {
-      res.writeHead(404);
-      res.end("Not found");
-      return undefined;
-    }
+    res.writeHead(404);
+    res.end("Not found");
+    return undefined;
   }
   res.writeHead(200, { "Content-Type": mimeTypeForQaStaticPath(abs) });
   return res.end(readFileSync(abs));

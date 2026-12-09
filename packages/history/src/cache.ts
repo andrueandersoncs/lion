@@ -80,39 +80,23 @@ export const isHistoryCacheDisabled = (): boolean =>
 export const probeInputPaths = (program: unknown, repository?: string, builtPackages?: readonly string[]): readonly string[] | undefined => {
   const paths = new Set<string>(RUNTIME_INPUTS);
   for (const call of extractStaticRepoCalls(program)) {
-    {
-      if ((call.op === "repo/run") || (call.arg === undefined)) {
-        {
-          return undefined;
-        }
-      }
-      if (CACHE_READ_OPS.has(call.op)) {
-        {
-          paths.add(call.arg);
-          if ((repository !== undefined) && ((call.op === "repo/read-closure") || (call.op === "repo/exports"))) {
-            {
-              for (const dep of resolveLocalTsClosure(repository, call.arg)) {
-                {
-                  paths.add(dep);
-                }
-              }
-            }
-          }
+    if ((call.op === "repo/run") || (call.arg === undefined)) {
+      return undefined;
+    }
+    if (CACHE_READ_OPS.has(call.op)) {
+      paths.add(call.arg);
+      if ((repository !== undefined) && ((call.op === "repo/read-closure") || (call.op === "repo/exports"))) {
+        for (const dep of resolveLocalTsClosure(repository, call.arg)) {
+          paths.add(dep);
         }
       }
     }
   }
   if (repository !== undefined) {
-    {
-      const builtPkgs = new Set<string>((builtPackages !== undefined ? builtPackages : discoverDistBuiltPackages(repository)));
-      for (const pkg of extractReferencedWorkspacePackages([...(paths)])) {
-        {
-          if (builtPkgs.has(pkg)) {
-            {
-              paths.add(`packages/${pkg}/dist`);
-            }
-          }
-        }
+    const builtPkgs = new Set<string>((builtPackages !== undefined ? builtPackages : discoverDistBuiltPackages(repository)));
+    for (const pkg of extractReferencedWorkspacePackages([...(paths)])) {
+      if (builtPkgs.has(pkg)) {
+        paths.add(`packages/${pkg}/dist`);
       }
     }
   }
@@ -123,38 +107,24 @@ export const probeInputPaths = (program: unknown, repository?: string, builtPack
 export const extractReferencedWorkspacePackages = (inputPaths: readonly string[]): readonly string[] => {
   const pkgs = new Set<string>();
   for (const p of inputPaths) {
-    {
-      const norm = p.replace(/^\.\//, "");
-      if (norm.startsWith("packages/")) {
-        {
-          const seg = (norm.split("/"))[1];
-          if (seg && (seg !== "*")) {
-            {
-              pkgs.add(seg);
-            }
-          }
+    const norm = p.replace(/^\.\//, "");
+    if (norm.startsWith("packages/")) {
+      const seg = (norm.split("/"))[1];
+      if (seg && (seg !== "*")) {
+        pkgs.add(seg);
+      }
+    }
+    if (norm.startsWith("specs/")) {
+      const parts = norm.split("/");
+      if (parts.length >= 3) {
+        const seg = parts[1];
+        if (seg && (seg !== "*")) {
+          pkgs.add(seg);
         }
       }
-      if (norm.startsWith("specs/")) {
-        {
-          const parts = norm.split("/");
-          if (parts.length >= 3) {
-            {
-              const seg = parts[1];
-              if (seg && (seg !== "*")) {
-                {
-                  pkgs.add(seg);
-                }
-              }
-            }
-          }
-        }
-      }
-      if (norm.startsWith("docs/") || norm.startsWith("docs-model/")) {
-        {
-          pkgs.add("site-runtime");
-        }
-      }
+    }
+    if (norm.startsWith("docs/") || norm.startsWith("docs-model/")) {
+      pkgs.add("site-runtime");
     }
   }
   return ([...(pkgs)]).sort();
@@ -170,22 +140,14 @@ const walkFilesSorted = (dir: string): string[] => {
   const out = [] as string[];
   const entries = (readdirSync(dir, { "withFileTypes": true })).sort(((a, b) => a.name < b.name ? -1 : Number((a.name > b.name))));
   for (const entry of entries) {
-    {
-      if (SKIPPED_DIRS.has(entry.name)) {
-        {
-          continue;
-        }
-      }
-      const full = join(dir, entry.name);
-      if (entry.isDirectory()) {
-        {
-          out.push(...(walkFilesSorted(full)));
-        }
-      } else if (entry.isFile()) {
-        {
-          out.push(full);
-        }
-      }
+    if (SKIPPED_DIRS.has(entry.name)) {
+      continue;
+    }
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      out.push(...(walkFilesSorted(full)));
+    } else if (entry.isFile()) {
+      out.push(full);
     }
   }
   return out;
@@ -195,41 +157,29 @@ export const hashRepositoryPath = (repository: string, relPath: string, memo: Ma
   const normalized = HAS_GLOB.test(relPath) ? globBaseDir(relPath) : relPath;
   const cached = memo.get(normalized);
   if (cached !== undefined) {
-    {
-      return cached;
-    }
+    return cached;
   }
   const full = resolve(repository, normalized);
   const rel = relative(repository, full);
   if ((rel.startsWith("..") || isAbsolute(rel)) || !(existsSync(full))) {
-    {
-      memo.set(normalized, "missing");
-      return "missing";
-    }
+    memo.set(normalized, "missing");
+    return "missing";
   }
   const hash = createHash("sha256");
   const stat = statSync(full);
   if (stat.isFile()) {
-    {
-      hash.update("F\u0000");
-      hash.update(readFileSync(full));
-    }
+    hash.update("F\u0000");
+    hash.update(readFileSync(full));
   } else if (stat.isDirectory()) {
-    {
-      hash.update("D\u0000");
-      for (const file of walkFilesSorted(full)) {
-        {
-          hash.update(((relative(repository, file)).split(sep)).join("/"));
-          hash.update("\u0000");
-          hash.update(readFileSync(file));
-          hash.update("\u0000");
-        }
-      }
+    hash.update("D\u0000");
+    for (const file of walkFilesSorted(full)) {
+      hash.update(((relative(repository, file)).split(sep)).join("/"));
+      hash.update("\u0000");
+      hash.update(readFileSync(file));
+      hash.update("\u0000");
     }
   } else {
-    {
-      hash.update("O\u0000");
-    }
+    hash.update("O\u0000");
   }
   const digest = hash.digest("hex");
   memo.set(normalized, digest);
@@ -246,21 +196,17 @@ export const probeFingerprint = (repository: string, probe: Probe, memo: Map<str
 })();
   const paths = probeInputPaths(probe.program, repository, builtList);
   if (paths === undefined) {
-    {
-      return undefined;
-    }
+    return undefined;
   }
   const hash = createHash("sha256");
   hash.update(`v${CACHE_VERSION}\u0000`);
   hash.update(JSON.stringify(probe));
   hash.update("\u0000");
   for (const path of paths) {
-    {
-      hash.update(path);
-      hash.update("=");
-      hash.update(hashRepositoryPath(repository, path, memo));
-      hash.update("\n");
-    }
+    hash.update(path);
+    hash.update("=");
+    hash.update(hashRepositoryPath(repository, path, memo));
+    hash.update("\n");
   }
   return hash.digest("hex");
 };
@@ -270,15 +216,11 @@ const cacheDirOf = (repository: string, folder: string = RESEARCH) =>
 
 export const sharedHistoryCacheDir = (repository: string, folder: string = RESEARCH): string | undefined => {
   if (folder !== RESEARCH) {
-    {
-      return undefined;
-    }
+    return undefined;
   }
   const common = (runGit(repository, ["rev-parse", "--git-common-dir"]))?.trim();
   if (!(common)) {
-    {
-      return undefined;
-    }
+    return undefined;
   }
   const resolved = resolve(repository, common);
   const canonical = existsSync(resolved) ? realpathSync(resolved) : resolved;
@@ -290,27 +232,17 @@ export const writeHistoryFileAtomic = (file: string, content: string): void => {
   mkdirSync(dir, { "recursive": true });
   const tmp = `${file}.tmp.${process.pid}.${(randomBytes(6)).toString("hex")}`;
   try {
-    {
-      writeFileSync(tmp, content);
-      renameSync(tmp, file);
-    }
+    writeFileSync(tmp, content);
+    renameSync(tmp, file);
   } catch (error) {
-    {
-      try {
-        {
-          if (existsSync(tmp)) {
-            {
-              unlinkSync(tmp);
-            }
-          }
-        }
-      } catch (_err) {
-        {
-
-        }
+    try {
+      if (existsSync(tmp)) {
+        unlinkSync(tmp);
       }
-      throw error;
+    } catch (_err) {
+
     }
+    throw error;
   }
 };
 
@@ -347,9 +279,7 @@ const writeVersionedEntryCache = <T>(repository: string, fileName: string, entri
       const merged = { "entries": { ...(readVersionedEntryCacheFile<T>(sharedFile)), ...(entries) }, "version": CACHE_VERSION };
       writeHistoryFileAtomic(sharedFile, `${JSON.stringify(merged)}\n`);
     } catch (_err) {
-      {
 
-      }
     }
   }
 };
@@ -362,13 +292,9 @@ export const writeProbeCache = (repository: string, entries: Record<string, Cach
 
 const runGit = (repository: string, args: readonly string[]): string | undefined => {
   try {
-    {
-      return execFileSync("git", ["-c", "core.quotePath=false", ...(args)], { "cwd": repository, "encoding": "utf8", "env": ownEnvironment(), "maxBuffer": ((64 * 1024) * 1024), "stdio": ["ignore", "pipe", "pipe"] });
-    }
+    return execFileSync("git", ["-c", "core.quotePath=false", ...(args)], { "cwd": repository, "encoding": "utf8", "env": ownEnvironment(), "maxBuffer": ((64 * 1024) * 1024), "stdio": ["ignore", "pipe", "pipe"] });
   } catch (_err) {
-    {
-      return undefined;
-    }
+    return undefined;
   }
 };
 
@@ -379,31 +305,21 @@ const dirtyPathsFromPorcelain = (raw: string): string[] => {
   const paths = new Set<string>();
   const records = raw.split("\u0000");
   for (let i = 0; i < records.length; i += 1) {
-    {
-      const rec = records[i] ?? "";
-      if (rec.length < 4) {
-        {
-          continue;
-        }
+    const rec = records[i] ?? "";
+    if (rec.length < 4) {
+      continue;
+    }
+    const xy = rec.slice(0, 2);
+    const first = rec.slice(3);
+    if (first.length > 0) {
+      paths.add(first);
+    }
+    if (xy.includes("R") || xy.includes("C")) {
+      const second = records[(i + 1)];
+      if ((second !== undefined) && (second.length > 0)) {
+        paths.add(second);
       }
-      const xy = rec.slice(0, 2);
-      const first = rec.slice(3);
-      if (first.length > 0) {
-        {
-          paths.add(first);
-        }
-      }
-      if (xy.includes("R") || xy.includes("C")) {
-        {
-          const second = records[(i + 1)];
-          if ((second !== undefined) && (second.length > 0)) {
-            {
-              paths.add(second);
-            }
-          }
-          i += 1;
-        }
-      }
+      i += 1;
     }
   }
   return ([...(paths)]).sort();
@@ -415,18 +331,14 @@ export const filterStagedHistoryRenames = (rawDiff: string): string =>
 export const historyFingerprint = (repository: string, folder: string = RESEARCH, now: Date = new Date()): string | undefined => {
   const head = runGit(repository, ["rev-parse", "--verify", "-q", "HEAD"]);
   if (head === undefined) {
-    {
-      return undefined;
-    }
+    return undefined;
   }
   const mergeHead = runGit(repository, ["rev-parse", "--verify", "-q", "MERGE_HEAD"]) ?? "";
   const tags = runGit(repository, ["for-each-ref", "--format=%(refname:short)%09%(objectname)%09%(*objectname)", "refs/tags"]) ?? "";
   const stagedHistoryRenames = filterStagedHistoryRenames((runGit(repository, ["diff", "--cached", "-M100%", "--diff-filter=R", "--name-status", "HEAD", "--", "history/"]) ?? ""));
   const status = runGit(repository, ["status", "--porcelain=v1", "--untracked-files=all", "-z"]);
   if (status === undefined) {
-    {
-      return undefined;
-    }
+    return undefined;
   }
   const hash = createHash("sha256");
   hash.update(`v${CACHE_VERSION}\n`);
@@ -437,49 +349,33 @@ export const historyFingerprint = (repository: string, folder: string = RESEARCH
   hash.update(`STAGED_HISTORY_RENAMES=${stagedHistoryRenames}\n`);
   hash.update(`DIST=${distFreshnessDigest(repository)}\n`);
   for (const rel of dirtyPathsFromPorcelain(status)) {
-    {
-      if (isIgnoredForHistoryKey(rel, folder)) {
-        {
-          continue;
-        }
-      }
-      const full = join(repository, rel);
-      hash.update(`FILE=${rel}\u0000`);
-      if (existsSync(full) && (statSync(full)).isFile()) {
-        {
-          hash.update(readFileSync(full));
-        }
-      } else {
-        {
-          hash.update("<absent>");
-        }
-      }
-      hash.update("\u0000");
+    if (isIgnoredForHistoryKey(rel, folder)) {
+      continue;
     }
+    const full = join(repository, rel);
+    hash.update(`FILE=${rel}\u0000`);
+    if (existsSync(full) && (statSync(full)).isFile()) {
+      hash.update(readFileSync(full));
+    } else {
+      hash.update("<absent>");
+    }
+    hash.update("\u0000");
   }
   return hash.digest("hex");
 };
 
 const readReportCacheFile = (file: string): ReportCacheFile | undefined => {
   if (!(existsSync(file))) {
-    {
-      return undefined;
-    }
+    return undefined;
   }
   try {
-    {
-      const parsed = JSON.parse(readFileSync(file, "utf8")) as ReportCacheFile;
-      if (((parsed.version === CACHE_VERSION) && ((typeof parsed.entries) === "object")) && (parsed.entries !== null)) {
-        {
-          return parsed;
-        }
-      }
-      return undefined;
+    const parsed = JSON.parse(readFileSync(file, "utf8")) as ReportCacheFile;
+    if (((parsed.version === CACHE_VERSION) && ((typeof parsed.entries) === "object")) && (parsed.entries !== null)) {
+      return parsed;
     }
+    return undefined;
   } catch (_err) {
-    {
-      return undefined;
-    }
+    return undefined;
   }
 };
 
@@ -492,13 +388,9 @@ const mergeReportCacheEntries = (existing: Record<string, CachedHistoryReport>, 
   keys.push(next.fingerprint);
   const start = keys.length > MAX_REPORT_CACHE_ENTRIES ? (keys.length - MAX_REPORT_CACHE_ENTRIES) : 0;
   for (const key of keys.slice(start)) {
-    {
-      const item = key === next.fingerprint ? next : existing[key];
-      if (isValidCachedHistoryReport(item)) {
-        {
-          merged[key] = item as CachedHistoryReport;
-        }
-      }
+    const item = key === next.fingerprint ? next : existing[key];
+    if (isValidCachedHistoryReport(item)) {
+      merged[key] = item as CachedHistoryReport;
     }
   }
   return merged;
@@ -509,27 +401,19 @@ export const readReportCache = (repository: string, folder: string = RESEARCH, f
   const sharedDir = sharedHistoryCacheDir(repository, folder);
   const shared = sharedDir === undefined ? undefined : readReportCacheFile(join(sharedDir, "report.json"));
   if (fingerprint !== undefined) {
-    {
-      const localHit = local === undefined ? undefined : local.entries[fingerprint];
-      if (isValidCachedHistoryReport(localHit) && (localHit?.fingerprint === fingerprint)) {
-        {
-          return localHit;
-        }
-      }
-      const sharedHit = shared === undefined ? undefined : shared.entries[fingerprint];
-      if (isValidCachedHistoryReport(sharedHit) && (sharedHit?.fingerprint === fingerprint)) {
-        {
-          return sharedHit;
-        }
-      }
-      return undefined;
+    const localHit = local === undefined ? undefined : local.entries[fingerprint];
+    if (isValidCachedHistoryReport(localHit) && (localHit?.fingerprint === fingerprint)) {
+      return localHit;
     }
+    const sharedHit = shared === undefined ? undefined : shared.entries[fingerprint];
+    if (isValidCachedHistoryReport(sharedHit) && (sharedHit?.fingerprint === fingerprint)) {
+      return sharedHit;
+    }
+    return undefined;
   }
   const localLatest = (local !== undefined) && (local.latest !== undefined) ? local.entries[local.latest] : undefined;
   if (isValidCachedHistoryReport(localLatest)) {
-    {
-      return localLatest;
-    }
+    return localLatest;
   }
   const sharedLatest = (shared !== undefined) && (shared.latest !== undefined) ? shared.entries[shared.latest] : undefined;
   return isValidCachedHistoryReport(sharedLatest) ? sharedLatest : undefined;
@@ -543,19 +427,13 @@ export const writeReportCache = (repository: string, entry: Omit<CachedHistoryRe
   writeHistoryFileAtomic(localFile, `${JSON.stringify(localPayload)}\n`);
   const sharedDir = sharedHistoryCacheDir(repository, folder);
   if (sharedDir !== undefined) {
-    {
-      try {
-        {
-          const sharedFile = join(sharedDir, "report.json");
-          const sharedExisting = (readReportCacheFile(sharedFile))?.entries ?? {  };
-          const sharedPayload = { "entries": mergeReportCacheEntries(sharedExisting, payload), "latest": payload.fingerprint, "version": CACHE_VERSION };
-          writeHistoryFileAtomic(sharedFile, `${JSON.stringify(sharedPayload)}\n`);
-        }
-      } catch (_err) {
-        {
+    try {
+      const sharedFile = join(sharedDir, "report.json");
+      const sharedExisting = (readReportCacheFile(sharedFile))?.entries ?? {  };
+      const sharedPayload = { "entries": mergeReportCacheEntries(sharedExisting, payload), "latest": payload.fingerprint, "version": CACHE_VERSION };
+      writeHistoryFileAtomic(sharedFile, `${JSON.stringify(sharedPayload)}\n`);
+    } catch (_err) {
 
-        }
-      }
     }
   }
 };
@@ -574,18 +452,14 @@ export const checkCachedPages = (repository: string, pages: Pages): readonly str
 export const historyQueryFingerprint = (repository: string, query: unknown, folder: string = RESEARCH): string | undefined => {
   const base = historyFingerprint(repository, folder);
   if (base === undefined) {
-    {
-      return undefined;
-    }
+    return undefined;
   }
   const memo = new Map<string, string>();
   const hash = createHash("sha256");
   hash.update(`v${CACHE_VERSION}\n`);
   hash.update(`BASE=${base}\n`);
   for (const rel of QUERY_CODE_INPUTS) {
-    {
-      hash.update(`${rel}=${hashRepositoryPath(repository, rel, memo)}\n`);
-    }
+    hash.update(`${rel}=${hashRepositoryPath(repository, rel, memo)}\n`);
   }
   hash.update(`QUERY=${JSON.stringify(query)}\n`);
   return hash.digest("hex");

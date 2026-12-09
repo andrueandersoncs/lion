@@ -56,14 +56,10 @@ export const selectSignalForwardTargets = (selfPid: number, selfPgid: number, de
   const seen = new Set<number>();
   const targets = [] as number[];
   for (const d of descendants) {
-    {
-      const tgt = classifySignalKillTarget(selfPid, selfPgid, d.pid, d.pgid);
-      if ((tgt !== 0) && !(seen.has(tgt))) {
-        {
-          seen.add(tgt);
-          targets.push(tgt);
-        }
-      }
+    const tgt = classifySignalKillTarget(selfPid, selfPgid, d.pid, d.pgid);
+    if ((tgt !== 0) && !(seen.has(tgt))) {
+      seen.add(tgt);
+      targets.push(tgt);
     }
   }
   return targets;
@@ -73,21 +69,19 @@ export const selectSignalForwardTargets = (selfPid: number, selfPgid: number, de
 export const parsePsProcessTable = (rawStdout: string): readonly { readonly command: string; readonly pgid: number; readonly pid: number; readonly ppid: number }[] => {
   const rows = [] as { readonly command: string; readonly pgid: number; readonly pid: number; readonly ppid: number }[];
   for (const rawLine of rawStdout.split("\n")) {
-    {
-      const line = rawLine.trim();
-      if (line.length === 0) {
-        continue;
-      }
-      const parts = line.split(/\s+/);
-      if (parts.length < 3) {
-        continue;
-      }
-      const pid = Number.parseInt((parts[0] ?? ""), 10);
-      const ppid = Number.parseInt((parts[1] ?? ""), 10);
-      const pgid = Number.parseInt((parts[2] ?? ""), 10);
-      if (Number.isFinite(pid) && Number.isFinite(ppid) && Number.isFinite(pgid) && (pid > 0)) {
-        rows.push({ "command": (parts.slice(3)).join(" "), pgid, pid, ppid });
-      }
+    const line = rawLine.trim();
+    if (line.length === 0) {
+      continue;
+    }
+    const parts = line.split(/\s+/);
+    if (parts.length < 3) {
+      continue;
+    }
+    const pid = Number.parseInt((parts[0] ?? ""), 10);
+    const ppid = Number.parseInt((parts[1] ?? ""), 10);
+    const pgid = Number.parseInt((parts[2] ?? ""), 10);
+    if (Number.isFinite(pid) && Number.isFinite(ppid) && Number.isFinite(pgid) && (pid > 0)) {
+      rows.push({ "command": (parts.slice(3)).join(" "), pgid, pid, ppid });
     }
   }
   return rows;
@@ -104,11 +98,9 @@ export const collectDescendantProcesses = (rootPid: number, table: readonly { re
     idx += 1;
     for (const row of table) {
       if ((row.ppid === cur) && !(visited.has(row.pid))) {
-        {
-          visited.add(row.pid);
-          queue.push(row.pid);
-          out.push(row);
-        }
+        visited.add(row.pid);
+        queue.push(row.pid);
+        out.push(row);
       }
     }
   }
@@ -150,14 +142,12 @@ export const commitWorkerWipCheckpoint = (wtDir: string, branch: string, agentId
   const msg = `wip(worker): ${taskId} (epoch ${epoch}, ${reason})`;
   const cRes = gitInDir(wtDir, ["commit", "--no-verify", "-m", msg]);
   if (cRes.ok) {
-    {
-      const line = `[${agentId}] saved partial WIP checkpoint on branch ${branch} (${reason})`;
-      process.stderr.write(`${line}\n`);
-      if (workerLogPath !== undefined) {
-        appendWorkerLogLine(workerLogPath, line);
-      }
-      return true;
+    const line = `[${agentId}] saved partial WIP checkpoint on branch ${branch} (${reason})`;
+    process.stderr.write(`${line}\n`);
+    if (workerLogPath !== undefined) {
+      appendWorkerLogLine(workerLogPath, line);
     }
+    return true;
   }
   return false;
 };
@@ -168,11 +158,9 @@ export const handleTrappedWorkerSignal = (sig: "SIGINT" | "SIGTERM", activeWorkt
   const checkpointedTasks = [] as string[];
   for (const entry of activeWorktrees.values()) {
     if (!(entry.checkpointed)) {
-      {
-        entry.checkpointed = true;
-        if (commitWorkerWipCheckpoint(entry.wtDir, entry.branch, entry.agentId, entry.taskId, entry.epoch, `${sig} checkpoint`, entry.workerLogPath)) {
-          checkpointedTasks.push(entry.taskId);
-        }
+      entry.checkpointed = true;
+      if (commitWorkerWipCheckpoint(entry.wtDir, entry.branch, entry.agentId, entry.taskId, entry.epoch, `${sig} checkpoint`, entry.workerLogPath)) {
+        checkpointedTasks.push(entry.taskId);
       }
     }
   }
@@ -192,11 +180,9 @@ export const installWorkerSignalTraps = (activeWorktrees: Map<string, ActiveWork
   let handled: boolean = false;
   const dispatch = (sig: "SIGINT" | "SIGTERM") => {
   if (shouldTrapWorkerSignal(sig, handled)) {
-    {
-      handled = true;
-      onTrapped(sig);
-      handleTrappedWorkerSignal(sig, activeWorktrees, exitOnSignal, onSignalShutdown);
-    }
+    handled = true;
+    onTrapped(sig);
+    handleTrappedWorkerSignal(sig, activeWorktrees, exitOnSignal, onSignalShutdown);
   }
 };
   const onTerm = () => dispatch("SIGTERM");
