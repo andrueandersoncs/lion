@@ -40,6 +40,7 @@ import { containsHostOnlyRelationWrite, createTraceMemoryFacade, HOST_ONLY_TRACE
 import { type CompileWorkflowRequest, type CompileWorkflowResult, createHostWorkflowBridge, type DispatchWorkflowResult, type HostDispatchWorkflowRequest } from "./workflow-compiler.ts";
 import { canPrefetchReadOnlyBatch, clampToolBatchConcurrency, isReadOnlyParallelAct } from "./tool-batch-kernel.ts";
 import { type AgentApprovalAction, type AgentApprovalMode, type AgentCheckResult, type AgentContractVerification, type AgentPhaseLatency, type AgentStatus, type AgentTurnResult, type ChildPendingApprovalEvent, type CodeletAdapter, createNodeShellAdapter, createNodeWorkspace, type ExportDiagnosticBundleOptions, type ForkSubagentOptions, formatGrepFilesOutput, type MetaOptimizeRequest, type MetaOptimizeResult, type ModelAdapter, type PermissionMatchMode, type PermissionRuleKind, type ShellAdapter, sliceReadFileContent, type SubagentForkOptions, type SubagentInvokeRequest, type SubagentInvokeResult, type ToolCatalogEntry, type WorkspaceAdapter } from "./runtime-tools.ts";
+import { createPolynomialInterfaceFacade, type PolynomialInterfaceFacade, type PolynomialToolInterfaceTree } from "./polynomial-tool-interface.ts";
 
 export { buildDiagnosticBundle, collectRedactionSecrets, DIAGNOSTIC_PRIVACY_WARNING, DIAGNOSTIC_REDACTED, type DiagnosticBundle, type DiagnosticBundleInput, redactDiagnosticText, redactSessionNonce } from "./diagnostics.ts";
 export type { CurationProposal, ProposalEnqueueDecision, ProposalStatus, WorkloadBudgetStatus, WorkloadDailyCapsUsd, WorkloadKind } from "./governance.ts";
@@ -54,6 +55,8 @@ export { auditSentenceGrounding } from "./grounding.ts";
 export { createAgentRexShellAdapter, isRexShellAdapter, type ResolveAgentRexShellOptions, resolveDefaultAgentShellAdapter } from "./rex-shell-wiring.ts";
 export { type AgentApprovalAction, type AgentApprovalMode, type AgentCheckResult, type AgentContractVerification, type AgentHeldAction, type AgentPendingApproval, type AgentPhaseLatency, type AgentStatus, type AgentTurnResult, type ChildPendingApproval, type ChildPendingApprovalEvent, type CodeletAdapter, createEmptyPhaseLatency, createMemoryWorkspace, createNodeShellAdapter, createNodeWorkspace, type ExportDiagnosticBundleOptions, type ForkSubagentOptions, formatGrepFilesOutput, grepTextLinesWithContext, type MetaOptimizeCandidate, type MetaOptimizeIterationScore, type MetaOptimizeRequest, type MetaOptimizeResult, type MetaOptimizeTask, type MetaOptimizeYardstickConfig, type ModelAdapter, type NodeShellAdapterOptions, type PermissionMatchMode, type PermissionRuleKind, type ShellAdapter, sliceReadFileContent, type SubagentForkOptions, type SubagentInvokeRequest, type SubagentInvokeResult, type SubagentTrajectorySlice, type ToolCatalogEntry, type WorkspaceAdapter } from "./runtime-tools.ts";
 export { isReadOnlyParallelAct, isReadOnlyParallelTool, isReadOnlyShellCommand } from "./tool-batch-kernel.ts";
+export { canCommitEpochReshape, computeEpochReshapeNextEpoch, estimateCatalogSchemaTokens, isActiveSchemaEpochSafe, isFiniteTreeDepthWithinBound } from "./polynomial-tool-interface-kernel.ts";
+export { approvePolynomialReshape, beginPolynomialTurn, buildPolynomialInterfaceFacts, buildPolynomialStateFactAtom, checkPolynomialEpochSafety, commitEpochGatedReshape, computePolynomialTokenSavings, createInitialPolynomialEpochState, createPolynomialInterfaceFacade, DEFAULT_AGENT_POLYNOMIAL_TREE, DEFAULT_TOKENS_PER_TOOL_SCHEMA, finishPolynomialTurn, getActivePolynomialPositions, getActivePolynomialToolNames, type PolynomialDirectionCheckResult, type PolynomialEpochRuntimeState, type PolynomialInterfaceFacade, type PolynomialInterfaceState, type PolynomialReshapeOutcome, type PolynomialTokenSavings, type PolynomialToolInterfaceTree, type PolynomialToolPosition, type PolynomialTreeValidationResult, stagePolynomialReshape, type ToolDirectionSchema, validatePolynomialInterfaceTree, validateToolOutputAgainstDirection } from "./polynomial-tool-interface.ts";
 
 export interface AgentHostOptions {
   readonly agentId?: string;
@@ -89,6 +92,7 @@ export interface AgentHostOptions {
     readonly argv: readonly string[];
     readonly cwd?: string;
   };
+  readonly polynomialInterfaceTree?: PolynomialToolInterfaceTree;
   readonly pricingPerMillionTokens?: AgentModelPricing;
   readonly queryLimits?: ExecutionLimits;
   readonly rejectFinishOnUnobservedOutput?: boolean;
@@ -248,6 +252,7 @@ export interface AgentHost {
     readonly phase: string;
     readonly revision: number;
   };
+  readonly polynomialInterface?: PolynomialInterfaceFacade | undefined;
   readonly previewAssuming: (
     changesOrJson: unknown,
     goalOrJson: unknown
@@ -356,6 +361,7 @@ interface ResolvedHostBuildOptions {
     readonly argv: readonly string[];
     readonly cwd?: string;
   };
+  readonly polynomialInterfaceTree?: PolynomialToolInterfaceTree;
   readonly pricingPerMillionTokens?: AgentModelPricing;
   readonly queryLimits: ExecutionLimits;
   readonly rejectFinishOnUnobservedOutput: boolean;
@@ -470,6 +476,9 @@ const buildAgentHost = (journal: JournaledDatabase, options: ResolvedHostBuildOp
     return { "error": (err instanceof Error ? err.message : String(err)), "ok": false, "revision": journal.revision };
   }
 };
+  const polynomialInterface = options.polynomialInterfaceTree === undefined ? undefined : createPolynomialInterfaceFacade(options.polynomialInterfaceTree, ((factAtom) => {
+  hostCommit(["fact", factAtom]);
+}), readLatestSystemPromptEpoch(journal));
   const commitMemoryRestricted = (programOrJson: unknown) => {
   try {
     const program = parseJsonIfString(programOrJson);
@@ -864,7 +873,7 @@ const buildAgentHost = (journal: JournaledDatabase, options: ResolvedHostBuildOp
   frozenEpoch = epoch;
   const resourceMeter = getResourceMeter();
   const activeSystemPrompt = resolveActiveSystemPrompt(journal, options.systemPrompt);
-  const baseRequest: AgentModelRequest = { ...((codelets.length === 0 ? {  } : { codelets })), ...((ctx.compactionSummary === undefined ? {  } : { "compactionSummary": ctx.compactionSummary })), decisions, "evictedL0Count": l0.evictedCount, frozenMemory, "l0Entries": l0.entries, memoryDelta, messages, notes, resourceMeter, ...((activeSystemPrompt === undefined ? {  } : { "systemPrompt": activeSystemPrompt })), turnSeq };
+  const baseRequest: AgentModelRequest = { ...((codelets.length === 0 ? {  } : { codelets })), ...((ctx.compactionSummary === undefined ? {  } : { "compactionSummary": ctx.compactionSummary })), decisions, "evictedL0Count": l0.evictedCount, frozenMemory, "l0Entries": l0.entries, memoryDelta, messages, notes, resourceMeter, ...((activeSystemPrompt === undefined ? {  } : { "systemPrompt": activeSystemPrompt })), ...((polynomialInterface === undefined ? {  } : { "activePolynomialState": (polynomialInterface.getState()).activeState, "activePolynomialTools": polynomialInterface.getActiveToolNames(), "activeSchemaEpoch": (polynomialInterface.getState()).activeSchemaEpoch })), turnSeq };
   return yield* executeGuardedInfer(baseRequest);
 })), "tool": ((payload) => {
   const rec = payload as {
@@ -960,7 +969,21 @@ const buildAgentHost = (journal: JournaledDatabase, options: ResolvedHostBuildOp
     const tokens = estimateTokens(text);
     await Effect.runPromise(journal.commit(["fact", ["message", userSeq, "user", quoteData(text), tokens]], { ...((submitOptions.idempotencyKey === undefined ? {  } : { "idempotencyKey": submitOptions.idempotencyKey })) }));
   }
-  const runResult = await Effect.runPromise(reconcileWithParallelReads((submitOptions.maxSteps ?? 16)));
+  if (polynomialInterface !== undefined) {
+    polynomialInterface.beginTurn();
+  }
+  let runResult = undefined as any;
+  try {
+    runResult = await Effect.runPromise(reconcileWithParallelReads((submitOptions.maxSteps ?? 16)));
+  } catch (turnErr) {
+    if (polynomialInterface !== undefined) {
+      polynomialInterface.finishTurn();
+    }
+    throw turnErr;
+  }
+  if (polynomialInterface !== undefined) {
+    polynomialInterface.finishTurn();
+  }
   if (pendingFatalError !== undefined) {
     const fatal = pendingFatalError;
     pendingFatalError = undefined;
@@ -1211,11 +1234,11 @@ const buildAgentHost = (journal: JournaledDatabase, options: ResolvedHostBuildOp
   const b = await getBoard();
   return await b.snapshot(snapOpts);
 };
-  return { "auditSentenceGrounding": auditSentenceGroundingMethod, checkLion, clearPermissionRule, commitMemory, compileTraceWorkflow, consolidateMemory, curateContext, decideApproval, decideChildApproval, dispatchCompiledWorkflow, exportAtif, exportDiagnosticBundle, exportReplayTurns, forkSubagent, getContext, getL0Context, getResourceMeter, getStatus, getUsageSummary, invokeSubagent, invokeSubagentsParallel, journal, "listPersistedHelpers": listHelpers, mergeSubagent, metaOptimize, pause, previewAssuming, previewNextActs, proposalQueue, queryMemory, requestOverflowCompaction, resume, setApprovalMode, setPermissionRule, signUserSteer, steer, submitUserMessage, traceMemory, verifyContract, verifySignedSteer, waitForAgentEvent, watchStatus, workloadBudget, "agentId": options.agentId, commitBoard, evalBoard, getBoard, getBoardSnapshot, postBoardMessage };
+  return { "auditSentenceGrounding": auditSentenceGroundingMethod, checkLion, clearPermissionRule, commitMemory, compileTraceWorkflow, consolidateMemory, curateContext, decideApproval, decideChildApproval, dispatchCompiledWorkflow, exportAtif, exportDiagnosticBundle, exportReplayTurns, forkSubagent, getContext, getL0Context, getResourceMeter, getStatus, getUsageSummary, invokeSubagent, invokeSubagentsParallel, journal, "listPersistedHelpers": listHelpers, mergeSubagent, metaOptimize, pause, polynomialInterface, previewAssuming, previewNextActs, proposalQueue, queryMemory, requestOverflowCompaction, resume, setApprovalMode, setPermissionRule, signUserSteer, steer, submitUserMessage, traceMemory, verifyContract, verifySignedSteer, waitForAgentEvent, watchStatus, workloadBudget, "agentId": options.agentId, commitBoard, evalBoard, getBoard, getBoardSnapshot, postBoardMessage };
 };
 
 const resolveHostBuildOptions = (opts: AgentHostOptions): ResolvedHostBuildOptions =>
-  ({ ...(omitUndefined({ "attestationSecretKey": opts.attestationSecretKey, "budgetPool": opts.budgetPool, "codelet": opts.codelet, "contextWindow": opts.contextWindow, "contextWindowWarnFraction": opts.contextWindowWarnFraction, "contextWindowWarningText": opts.contextWindowWarningText, "dailyUsdCap": opts.dailyUsdCap, "maxToolSteps": (opts.maxToolSteps === undefined ? undefined : Math.floor(opts.maxToolSteps)), "onPendingApproval": opts.onPendingApproval, "osc7501": opts.osc7501, "osc7577Resume": opts.osc7577Resume, "pricingPerMillionTokens": opts.pricingPerMillionTokens, "returnSchema": opts.returnSchema, "shell": opts.shell, "systemPrompt": opts.systemPrompt, "validateReturn": opts.validateReturn, "workspaceRoot": opts.workspaceRoot })), "concurrencySemaphore": Semaphore.makeUnsafe(Math.max(1, Math.floor((opts.maxConcurrency ?? 4)))), "contextLimit": opts.contextLimit ?? 40, "depth": Math.max(0, Math.floor((opts.depth ?? 0))), "hooks": opts.hooks ?? [], "l0MaxChars": opts.l0MaxChars ?? 25_000, "l0MaxEntries": opts.l0MaxEntries ?? 20, "maxDepth": Math.max(0, Math.floor((opts.maxDepth ?? 3))), "maxRetrievalRows": opts.maxRetrievalRows ?? 25, "maxReturnValidationRetries": Math.max(0, Math.floor((opts.maxReturnValidationRetries ?? 2))), "maxSpillBytes": opts.maxSpillBytes ?? 524_288, "maxSpillEntries": opts.maxSpillEntries ?? 32, "maxToolOutputChars": opts.maxToolOutputChars ?? 8000, "model": opts.model ?? defaultModelAdapter, "nowMs": opts.nowMs ?? Date.now, "queryLimits": opts.queryLimits ?? DEFAULT_QUERY_LIMITS, "rejectFinishOnUnobservedOutput": opts.rejectFinishOnUnobservedOutput === true, "agentId": opts.agentId ?? "lion-agent", "boardSlot": createSharedBoardSlot(opts.board), "workspace": opts.workspace ?? createNodeWorkspace() });
+  ({ ...(omitUndefined({ "attestationSecretKey": opts.attestationSecretKey, "budgetPool": opts.budgetPool, "codelet": opts.codelet, "contextWindow": opts.contextWindow, "contextWindowWarnFraction": opts.contextWindowWarnFraction, "contextWindowWarningText": opts.contextWindowWarningText, "dailyUsdCap": opts.dailyUsdCap, "maxToolSteps": (opts.maxToolSteps === undefined ? undefined : Math.floor(opts.maxToolSteps)), "onPendingApproval": opts.onPendingApproval, "osc7501": opts.osc7501, "osc7577Resume": opts.osc7577Resume, "polynomialInterfaceTree": opts.polynomialInterfaceTree, "pricingPerMillionTokens": opts.pricingPerMillionTokens, "returnSchema": opts.returnSchema, "shell": opts.shell, "systemPrompt": opts.systemPrompt, "validateReturn": opts.validateReturn, "workspaceRoot": opts.workspaceRoot })), "concurrencySemaphore": Semaphore.makeUnsafe(Math.max(1, Math.floor((opts.maxConcurrency ?? 4)))), "contextLimit": opts.contextLimit ?? 40, "depth": Math.max(0, Math.floor((opts.depth ?? 0))), "hooks": opts.hooks ?? [], "l0MaxChars": opts.l0MaxChars ?? 25_000, "l0MaxEntries": opts.l0MaxEntries ?? 20, "maxDepth": Math.max(0, Math.floor((opts.maxDepth ?? 3))), "maxRetrievalRows": opts.maxRetrievalRows ?? 25, "maxReturnValidationRetries": Math.max(0, Math.floor((opts.maxReturnValidationRetries ?? 2))), "maxSpillBytes": opts.maxSpillBytes ?? 524_288, "maxSpillEntries": opts.maxSpillEntries ?? 32, "maxToolOutputChars": opts.maxToolOutputChars ?? 8000, "model": opts.model ?? defaultModelAdapter, "nowMs": opts.nowMs ?? Date.now, "queryLimits": opts.queryLimits ?? DEFAULT_QUERY_LIMITS, "rejectFinishOnUnobservedOutput": opts.rejectFinishOnUnobservedOutput === true, "agentId": opts.agentId ?? "lion-agent", "boardSlot": createSharedBoardSlot(opts.board), "workspace": opts.workspace ?? createNodeWorkspace() });
 
 export const createAgentHost = (storeOrOptions?: JournalStore | AgentHostOptions): Effect.Effect<AgentHost, unknown> =>
   Effect.gen(function* () {

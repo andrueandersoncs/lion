@@ -135,6 +135,56 @@
         "shouldAutoFlagDemotion",
         "shouldDistillContrastiveBounce"
       ]
+    },
+    {
+      "from": "./polynomial-tool-interface-kernel.ts",
+      "names": [
+        "canCommitEpochReshape",
+        "computeEpochReshapeNextEpoch",
+        "estimateCatalogSchemaTokens",
+        "isActiveSchemaEpochSafe",
+        "isFiniteTreeDepthWithinBound"
+      ]
+    },
+    {
+      "from": "./polynomial-tool-interface.ts",
+      "names": [
+        "DEFAULT_AGENT_POLYNOMIAL_TREE",
+        "DEFAULT_TOKENS_PER_TOOL_SCHEMA",
+        "approvePolynomialReshape",
+        "beginPolynomialTurn",
+        "buildPolynomialInterfaceFacts",
+        "buildPolynomialStateFactAtom",
+        "checkPolynomialEpochSafety",
+        "commitEpochGatedReshape",
+        "computePolynomialTokenSavings",
+        "createInitialPolynomialEpochState",
+        "createPolynomialInterfaceFacade",
+        "finishPolynomialTurn",
+        "getActivePolynomialPositions",
+        "getActivePolynomialToolNames",
+        "stagePolynomialReshape",
+        "validatePolynomialInterfaceTree",
+        "validateToolOutputAgainstDirection"
+      ],
+      "typeNames": [
+        "PolynomialDirectionCheckResult",
+        "PolynomialEpochRuntimeState",
+        "PolynomialInterfaceFacade",
+        "PolynomialInterfaceState",
+        "PolynomialReshapeOutcome",
+        "PolynomialTokenSavings",
+        "PolynomialToolInterfaceTree",
+        "PolynomialToolPosition",
+        "PolynomialTreeValidationResult",
+        "ToolDirectionSchema"
+      ]
+    },
+    {
+      "from": "./context-helpers.ts",
+      "names": [
+        "getToolDirectionSchema"
+      ]
     }
   ],
   "functions": [],

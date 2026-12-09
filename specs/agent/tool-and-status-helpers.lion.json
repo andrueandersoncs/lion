@@ -109,6 +109,14 @@
         "ShellAdapter",
         "WorkspaceAdapter"
       ]
+    },
+    {
+      "from": "./polynomial-tool-interface.ts",
+      "names": [
+        "buildPolynomialInterfaceFacts",
+        "createInitialPolynomialEpochState",
+        "validatePolynomialInterfaceTree"
+      ]
     }
   ],
   "interfaces": {
@@ -5315,17 +5323,6 @@
       ]
     },
     {
-      "name": "buildInitialAgentConfigFacts",
-      "export": true,
-      "doc": "Builds initial bootstrap config, system_prompt, and tool_schema facts for a fresh AgentHost journal.",
-      "params": [
-        [
-          "opts",
-          "AgentHostOptions"
-        ]
-      ],
-      "returns": "unknown[]",
-      "runtimeOnly": true,
       "body": [
         "begin",
         [
@@ -5561,40 +5558,198 @@
           "entry",
           "catalog",
           [
-            "stmt",
+            "block",
             [
-              ".call",
-              "facts",
-              "push",
+              "stmt",
               [
-                "array/make",
+                ".call",
+                "facts",
+                "push",
                 [
-                  "quote",
-                  "tool_schema"
+                  "array/make",
+                  [
+                    "quote",
+                    "tool_schema"
+                  ],
+                  [
+                    "quoteData",
+                    [
+                      ".",
+                      "entry",
+                      "name"
+                    ]
+                  ],
+                  [
+                    "quoteData",
+                    [
+                      ".",
+                      "entry",
+                      "description"
+                    ]
+                  ],
+                  [
+                    "quoteData",
+                    [
+                      ".",
+                      "entry",
+                      "parametersJson"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "!=",
+                [
+                  ".",
+                  "entry",
+                  "directionSchema"
                 ],
                 [
-                  "quoteData",
-                  [
-                    ".",
-                    "entry",
-                    "name"
-                  ]
-                ],
+                  "undefined"
+                ]
+              ],
+              [
+                "stmt",
                 [
-                  "quoteData",
+                  ".call",
+                  "facts",
+                  "push",
                   [
-                    ".",
-                    "entry",
-                    "description"
+                    "array/make",
+                    [
+                      "quote",
+                      "tool_direction_schema"
+                    ],
+                    [
+                      "quoteData",
+                      [
+                        ".",
+                        "entry",
+                        "name"
+                      ]
+                    ],
+                    [
+                      "quoteData",
+                      [
+                        ".call",
+                        [
+                          "global",
+                          "JSON"
+                        ],
+                        "stringify",
+                        [
+                          ".",
+                          "entry",
+                          "directionSchema"
+                        ]
+                      ]
+                    ]
                   ]
-                ],
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "!=",
+            [
+              ".",
+              "opts",
+              "polynomialInterfaceTree"
+            ],
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "block",
+            [
+              "define",
+              "check",
+              [
+                "validatePolynomialInterfaceTree",
                 [
-                  "quoteData",
+                  ".",
+                  "opts",
+                  "polynomialInterfaceTree"
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "not",
+                [
+                  ".",
+                  "check",
+                  "ok"
+                ]
+              ],
+              [
+                "throw",
+                [
+                  "new",
+                  "Error",
                   [
-                    ".",
-                    "entry",
-                    "parametersJson"
+                    "string/concat",
+                    [
+                      "quote",
+                      "Invalid polynomialInterfaceTree: "
+                    ],
+                    [
+                      ".call",
+                      [
+                        ".",
+                        "check",
+                        "errors"
+                      ],
+                      "join",
+                      [
+                        "quote",
+                        "; "
+                      ]
+                    ]
                   ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "initialPolyState",
+              [
+                "createInitialPolynomialEpochState",
+                [
+                  ".",
+                  "opts",
+                  "polynomialInterfaceTree"
+                ],
+                0
+              ]
+            ],
+            [
+              "for-of",
+              "polyFact",
+              [
+                "buildPolynomialInterfaceFacts",
+                [
+                  ".",
+                  "opts",
+                  "polynomialInterfaceTree"
+                ],
+                "initialPolyState"
+              ],
+              [
+                "stmt",
+                [
+                  ".call",
+                  "facts",
+                  "push",
+                  "polyFact"
                 ]
               ]
             ]
@@ -5604,7 +5759,18 @@
           "return",
           "facts"
         ]
-      ]
+      ],
+      "doc": "Builds initial bootstrap config, system_prompt, tool_schema, tool_direction_schema, and optional polynomial tool-interface tree facts for a fresh AgentHost journal.",
+      "export": true,
+      "name": "buildInitialAgentConfigFacts",
+      "params": [
+        [
+          "opts",
+          "AgentHostOptions"
+        ]
+      ],
+      "returns": "unknown[]",
+      "runtimeOnly": true
     }
   ],
   "theorems": []
