@@ -18,7 +18,7 @@ import { gitExec, isExternalMergeQueueLockActive, reconcileMergeQueueInRepo } fr
 import { dispatchOpsBoardAction } from "./ops-board.ts";
 import { maybeLaunchOpsAsyncVerify } from "./ops-async-verify.ts";
 import { formatOpsCompactDbMessage, formatOpsSelfEvalToast, type OpsConductorStatus, type OpsSelfEvalEntry, readOpsConductorStatus, releaseOpsConductorLease, runOpsScheduledCompaction, runOpsSelfEvalCycle, shouldLaunchOpsAutoCompaction, shouldLaunchOpsScheduledSelfEval, tryAcquireOrRenewOpsConductor } from "./ops-conductor.ts";
-import { buildOpsJazEvalArgs, clampAutoWorkerCount, clampOpsPort, computeAutoDrainRetryCooldownMs, computeAutoDrainSlotsForMaxParallelism, DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES, HOT_RELOAD_EXIT_CODE, isAllowedOpsAction, MAX_AUTO_WORKER_CONCURRENCY, MAX_OPS_TOAST_STACK, normalizeOpsJazEvalSuite, pruneExpiredOpsToasts, pushOpsToast, shouldAdvanceWorkClock, shouldAutoDrainWorkersAtMaxParallelism, shouldAutoLandMergeQueue, shouldPauseConductorSpawnsForHotReload, shouldRunConductorAutonomy, shouldSpawnOpsJazEval, shouldTriggerScheduledResearch, shouldTripAutoDrainCircuitBreaker } from "./ops-kernel.ts";
+import { buildOpsJazEvalArgs, clampAutoWorkerCount, clampOpsPort, computeAutoDrainRetryCooldownMs, computeAutoDrainSlotsForMaxParallelism, DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES, HOT_RELOAD_EXIT_CODE, isAllowedOpsAction, MAX_AUTO_WORKER_CONCURRENCY, MAX_OPS_TOAST_STACK, normalizeOpsJazEvalSuite, pruneExpiredOpsToasts, pushOpsToast, shouldAdvanceWorkClock, shouldAutoDrainWorkersAtMaxParallelism, shouldAutoLandMergeQueue, shouldPauseConductorSpawnsForHotReload, shouldRunConductorAutonomy, shouldRunScheduledMergeSweep, shouldSpawnOpsJazEval, shouldTriggerScheduledResearch, shouldTripAutoDrainCircuitBreaker } from "./ops-kernel.ts";
 import { collectOpsSnapshot, type OpsSnapshot } from "./ops-snapshot.ts";
 import { archiveWorkerRunReportFiles, broadcastOpsSseClients, buildOpsAutoDrainCmdArgs, buildOpsDashboardUi, buildOpsMergeQueueArgs, buildOpsResearchSpawnSpec, buildOpsWorkerCmdArgs, computeDirtyOpsSseTabs, computeOpsTabFingerprint, createDefaultOpsUiState, evaluateOpsRequestAdmission, handleOpsMergeItemAction, handleOpsTeamworkAction, normalizeOpsTabValue, type OpsProofCheckResult, type OpsUiState, persistOpsTokenFile, runOpsFormalVerificationAsync, sendOpsAdmissionRejection, sendOpsJson as sendJson, tryServeOpsStaticGet } from "./ops-ui.ts";
 import { applyOpsManagedExitCircuitBreaker, applyOpsUiLocalAction, autoIntegratePendingResearchBranches, buildOpsAutoLandSpawnArgs, computePendingStartupWorkerSlots, handleOpsAlignmentAction, handleOpsHttpApiRoute, type ManagedProcRecord, prepareOpsRetryRun, reconcileOpsAutonomousMemoriesOnStore, runOpsBranchAction, runOpsQueueAndInboxActions, shutdownOpsServerResources, spawnOpsManagedProcess, stopManagedOpsProcess } from "./ops-server-helpers.ts";
@@ -533,11 +533,13 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   const nowMs = Date.now();
   const cooldownMs = computeOpsMergeLandCooldownMs(autoCfg, nowMs);
   const elapsedMs = autoCfg.lastAutoLandAtMs === 0 ? cooldownMs : (nowMs - autoCfg.lastAutoLandAtMs);
-  if ((cooldownMs < 0) || !(shouldAutoLandMergeQueue(autoCfg.autoLandBranches, queuedCount, runningMerge, elapsedMs, cooldownMs))) {
+  const sweepElapsedMs = autoCfg.lastMergeSweepAtMs === 0 ? (autoCfg.mergeSweepIntervalMin * 60_000) : (nowMs - autoCfg.lastMergeSweepAtMs);
+  const scheduledSweepReady = shouldRunScheduledMergeSweep(autoCfg.mergeSweepIntervalMin, runningMerge, queuedCount, sweepElapsedMs);
+  if ((cooldownMs < 0) || !((shouldAutoLandMergeQueue(autoCfg.autoLandBranches, queuedCount, runningMerge, elapsedMs, cooldownMs) || scheduledSweepReady))) {
     return false;
   }
   spawnManaged("merge-queue", mqArgs);
-  uiState = { ...(uiState), "autonomy": { ...(autoCfg), "lastAutoLandAtMs": nowMs } };
+  uiState = { ...(uiState), "autonomy": { ...(autoCfg), "lastAutoLandAtMs": nowMs, "lastMergeSweepAtMs": scheduledSweepReady ? nowMs : autoCfg.lastMergeSweepAtMs } };
   return true;
 };
   const runBackgroundTick = async () => {

@@ -136,7 +136,9 @@
         "classifyWorkTaskLane",
         "defaultMergeItemDiagnosticReason",
         "opsQueueDisplayGroup",
-        "workTaskLaneLabel"
+        "taskStatusTone",
+        "workTaskLaneLabel",
+        "workTaskLaneTone"
       ]
     },
     {
@@ -2581,6 +2583,33 @@
                       ]
                     ],
                     "status": "st",
+                    "statusTone": [
+                      "taskStatusTone",
+                      "st",
+                      [
+                        ".call",
+                        "blockedSet",
+                        "has",
+                        "tid"
+                      ],
+                      [
+                        "and",
+                        [
+                          "=",
+                          "st",
+                          [
+                            "quote",
+                            "claimed"
+                          ]
+                        ],
+                        [
+                          ".call",
+                          "expiredSet",
+                          "has",
+                          "tid"
+                        ]
+                      ]
+                    ],
                     "qaSurface": [
                       ".",
                       [
@@ -2641,6 +2670,13 @@
                     ],
                     "scheduleLane": [
                       "workTaskLaneLabel",
+                      [
+                        "classifyWorkTaskLane",
+                        "tid"
+                      ]
+                    ],
+                    "scheduleLaneTone": [
+                      "workTaskLaneTone",
                       [
                         "classifyWorkTaskLane",
                         "tid"

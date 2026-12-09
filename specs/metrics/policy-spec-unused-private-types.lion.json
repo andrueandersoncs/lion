@@ -34,6 +34,7 @@
       "from": "../spec-unused-private-types-kernel.ts",
       "fromSpec": "specs/metrics/spec-unused-private-types-kernel.lion.json",
       "names": [
+        "advancePrivateTypeFixpoint",
         "extractExportNameLocalBinding",
         "extractPrivateDeclHeaderSuffix",
         "extractPrivateDeclName",
@@ -1597,8 +1598,25 @@
           true
         ],
         [
+          "let",
+          "liveTypeProgress",
+          0
+        ],
+        [
           "while",
-          "changed",
+          [
+            "and",
+            "changed",
+            [
+              "number/lessThanOrEqualTo",
+              "liveTypeProgress",
+              [
+                ".",
+                "privTypes",
+                "length"
+              ]
+            ]
+          ],
           [
             "block",
             [
@@ -1772,6 +1790,19 @@
                       "expandedTypes",
                       "add",
                       "tKey"
+                    ],
+                    [
+                      "set!",
+                      "liveTypeProgress",
+                      [
+                        "advancePrivateTypeFixpoint",
+                        "liveTypeProgress",
+                        [
+                          ".",
+                          "privTypes",
+                          "length"
+                        ]
+                      ]
                     ],
                     [
                       "for-of",
