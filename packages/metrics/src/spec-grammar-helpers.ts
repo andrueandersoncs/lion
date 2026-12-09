@@ -288,6 +288,22 @@ export const findBareUndefinedOrNullStrings = (expr: unknown, where: string): re
     visit(node[2]);
     return;
   }
+  if (h === "cond") {
+    for (let i = 1; i < node.length; i += 1) {
+      const clause = node[i];
+      if (Array.isArray(clause)) {
+        if ((clause.length > 0) && (clause[0] !== "else")) {
+          visit(clause[0]);
+        }
+        for (let j = 1; j < clause.length; j += 1) {
+          visit(clause[j]);
+        }
+      } else {
+        visit(clause);
+      }
+    }
+    return;
+  }
   for (let i = 1; i < node.length; i += 1) {
     visit(node[i]);
   }

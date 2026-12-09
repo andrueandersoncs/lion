@@ -42,6 +42,7 @@ export interface PromoteCandidatesOptions {
   readonly candidateIds?: readonly string[];
   readonly dryRun?: boolean;
   readonly repoRoot?: string;
+  readonly roadmap?: ResearchRoadmapReport | undefined;
   readonly runId?: string | undefined;
   readonly storePath?: string | undefined;
 }
@@ -222,9 +223,12 @@ export const promoteRoadmapCandidatesToQueue = async (options: PromoteCandidates
   const allStage1 = options.allStage1 === true;
   const hasRunFilter = (options.runId !== undefined) && (options.runId.length > 0);
   const hasCandidateFilter = wantCandidates.length > 0;
-  const roadmap = loadResearchRoadmap(repoRoot, options.runId);
+  const roadmap = options.roadmap ?? loadResearchRoadmap(repoRoot, options.runId);
   const selected = [] as RoadmapCandidateItem[];
   for (const item of roadmap.items) {
+    if (hasRunFilter && (item.runId !== options.runId)) {
+      continue;
+    }
     const matchesCandidateFilter = hasCandidateFilter && wantCandidates.includes(item.candidateId);
     if (!(shouldSelectRoadmapCandidate(item.stage, allStage1, hasRunFilter, hasCandidateFilter, matchesCandidateFilter))) {
       continue;
