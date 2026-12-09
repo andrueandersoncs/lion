@@ -11,10 +11,13 @@ import { call } from "@/evaluation/special-forms/function";
 import type { LogicDatabase } from "@/logic/database";
 import { Model } from "@/logic/model";
 import { proveGoal, verifyProof } from "@/logic/proof";
-import { DeferredCall, forAllGoal, isPlainObject, LogicForm, LogicVariable } from "@/logic/terms";
-import { classifyVerdictCode, meetsRequireProven, selectReleaseCertHashMode } from "@/logic/verify-kernel";
+import { DeferredCall, forAllGoal, isPlainObject, LogicForm, LogicVariable, sameValue } from "@/logic/terms";
+import { classifyCoinductiveVerdictCode, classifyVerdictCode, meetsRequireProven, selectReleaseCertHashMode } from "@/logic/verify-kernel";
 import { sha256Utf8 } from "@/modules/lib/encoding";
 import { proofSpecLogicError, proofSpecMsg } from "@/logic/solver";
+import { Delayed } from "@/evaluation/special-forms/delay";
+import type { EvaluationError } from "@/types/evaluation";
+import type { LionEnvironmentService } from "@/services/evaluation";
 
 const VERDICT_NAMES: readonly string[] = ["failed", "incomplete", "assumed", "fuzzed", "proven"];
 
@@ -233,6 +236,144 @@ const buildVerifySummary = (name: string, hasFailure: boolean, hasHole: boolean,
   return { name, verdict, "verdictCode": code, "meetsRequireProven": meetsRequireProven(code, allowAssumed), foundBy, tested, discarded, "counterexample": counterexample ?? null, "proof": proof ?? null, "valid": isValid };
 };
 
+const unfoldCoinductive = (val: unknown, unfoldFn: unknown): Effect.Effect<unknown, EvaluationError, LionEnvironmentService> => {
+  if (unfoldFn !== undefined) {
+    return call(unfoldFn, val);
+  }
+  if (val instanceof Delayed) {
+    return val.force();
+  }
+  return Effect.succeed(val);
+};
+
+const eqUptoLayer = (childDepth: number, a: unknown, b: unknown, eqSpec: Record<string, unknown>): Effect.Effect<boolean, EvaluationError, LionEnvironmentService> =>
+  Effect.gen(function* () {
+  if ((a instanceof Delayed) || (b instanceof Delayed)) {
+    return yield* eqUptoMatch(childDepth, a, b, eqSpec);
+  }
+  if (Array.isArray(a) && Array.isArray(b)) {
+    if (a.length !== b.length) {
+      return false;
+    }
+    for (let i = 0; i < a.length; i += 1) {
+      if (!((yield* eqUptoLayer(childDepth, a[i], b[i], eqSpec)))) {
+        return false;
+      }
+    }
+    return true;
+  }
+  if (isPlainObject(a) && isPlainObject(b)) {
+    const keys = Object.keys(a);
+    if (keys.length !== (Object.keys(b)).length) {
+      return false;
+    }
+    for (const k of keys) {
+      if (!(Object.hasOwn(b, k)) || !((yield* eqUptoLayer(childDepth, a[k], b[k], eqSpec)))) {
+        return false;
+      }
+    }
+    return true;
+  }
+  return sameValue(a, b);
+});
+
+const eqUptoMatch = (depth: number, left: unknown, right: unknown, eqSpec: Record<string, unknown>): Effect.Effect<boolean, EvaluationError, LionEnvironmentService> =>
+  Effect.gen(function* () {
+  if (depth <= 0) {
+    return true;
+  }
+  if (eqSpec.check !== undefined) {
+    return (yield* call(eqSpec.check, depth, left, right)) === true;
+  }
+  const lx = yield* unfoldCoinductive(left, eqSpec.unfold);
+  const ly = yield* unfoldCoinductive(right, eqSpec.unfold);
+  if (eqSpec.lift !== undefined) {
+    const rel = (a: unknown, b: unknown) => eqUptoMatch((depth - 1), a, b, eqSpec);
+    return (yield* call(eqSpec.lift, rel, lx, ly)) === true;
+  }
+  if ((eqSpec.zip !== undefined) && (eqSpec.every !== undefined)) {
+    const zipped = yield* call(eqSpec.zip, lx, ly);
+    if ((zipped === null) || (zipped === undefined)) {
+      return false;
+    }
+    const pairPred = (pair: unknown) => Array.isArray(pair) ? eqUptoMatch((depth - 1), pair[0], pair[1], eqSpec) : Effect.succeed(false);
+    return (yield* call(eqSpec.every, pairPred, zipped)) === true;
+  }
+  return yield* eqUptoLayer((depth - 1), lx, ly, eqSpec);
+});
+
+const runEqUptoRefuter = (eqSpec: Record<string, unknown>, depth: number) =>
+  Effect.gen(function* () {
+  for (let d = 1; d <= depth; d += 1) {
+    const step = yield* Effect.result(eqUptoMatch(d, eqSpec.left, eqSpec.right, eqSpec));
+    if (step._tag === "Failure") {
+      return { "failed": true, "tested": d, "eqUptoPassed": false, "counterexample": { "depth": d, "error": String(step.failure) } };
+    }
+    if (step.success !== true) {
+      return { "failed": true, "tested": d, "eqUptoPassed": false, "counterexample": { "depth": d, "kind": "eq-upto-divergence" } };
+    }
+  }
+  return { "failed": false, "tested": depth, "eqUptoPassed": depth > 0, "counterexample": undefined };
+});
+
+const parseEqUptoDepth = (eqSpec: Record<string, unknown>): number | undefined => {
+  const raw = eqSpec.depth !== undefined ? eqSpec.depth : (eqSpec.k !== undefined ? eqSpec.k : 8);
+  return ((typeof raw) === "number") && Number.isInteger(raw) && (raw >= 0) ? raw : undefined;
+};
+
+const tryCoinductionPhase = (database: LogicDatabase, spec: Record<string, unknown>) =>
+  Effect.gen(function* () {
+  if (spec.goal !== undefined) {
+    const solved = yield* trySolverPhase(database, spec.goal);
+    const valid = solved.proved && (solved.proof !== undefined) && verifyProof(solved.proof);
+    return { "coindProved": valid, "failed": solved.failed, "counterexample": solved.counterexample, "proof": solved.proof, "foundBy": solved.foundBy };
+  }
+  if ((spec.coinductionProof !== undefined) && verifyProof(spec.coinductionProof)) {
+    return { "coindProved": true, "failed": false, "counterexample": undefined, "proof": spec.coinductionProof, "foundBy": "coinduction-certificate" };
+  }
+  return { "coindProved": false, "failed": false, "counterexample": undefined, "proof": undefined, "foundBy": "none" };
+});
+
+const buildCoinductiveSummary = (cfg: ReturnType<typeof parseVerifySpec>, hasFailure: boolean, coindProved: boolean, eqUptoPassed: boolean, depth: number, tested: number, foundBy: string, counterexample: unknown, proof: unknown) => {
+  const code = classifyCoinductiveVerdictCode(hasFailure, cfg.hasHole, cfg.hasAssumed, coindProved, eqUptoPassed);
+  const verdict = VERDICT_NAMES[code] ?? "incomplete";
+  const isValid = !(hasFailure) && coindProved && (proof !== undefined) && verifyProof(proof);
+  const refuted = hasFailure && ((foundBy === "eq-upto-refuter") || (foundBy === "cross-check-prover-bug"));
+  return { "name": cfg.name, verdict, "verdictCode": code, "meetsRequireProven": meetsRequireProven(code, cfg.allowAssumed), foundBy, tested, "discarded": 0, "counterexample": counterexample ?? null, "proof": proof ?? null, "valid": isValid, "eqUpto": { depth, "checkedDepth": tested, "passed": !(hasFailure) && eqUptoPassed, refuted } };
+};
+
+const verifyCoinductive = (database: LogicDatabase, spec: Record<string, unknown>, cfg: ReturnType<typeof parseVerifySpec>) =>
+  Effect.gen(function* () {
+  const eqSpec = spec.eqUpto;
+  if (!(isPlainObject(eqSpec))) {
+    return yield* verifySpecError("proof/verify", "eqUpto record");
+  }
+  const depth = parseEqUptoDepth(eqSpec);
+  if (depth === undefined) {
+    return yield* verifySpecError("proof/verify", "eqUpto depth");
+  }
+  const skipExec = cfg.hasHole || cfg.hasAssumed;
+  const phase = skipExec ? { "coindProved": false, "failed": false, "counterexample": undefined, "proof": undefined, "foundBy": "none" } : (yield* tryCoinductionPhase(database, spec));
+  let hasFailure = phase.failed;
+  let counterexample = phase.counterexample as unknown;
+  let foundBy = phase.foundBy;
+  let tested = 0;
+  let eqUptoPassed = false;
+  if (!(skipExec) && !(hasFailure)) {
+    const ref = yield* runEqUptoRefuter(eqSpec, depth);
+    tested = ref.tested;
+    eqUptoPassed = ref.eqUptoPassed;
+    if (ref.failed) {
+      hasFailure = true;
+      counterexample = ref.counterexample;
+      foundBy = phase.coindProved ? "cross-check-prover-bug" : "eq-upto-refuter";
+    } else if (!(phase.coindProved) && eqUptoPassed) {
+      foundBy = "eq-upto-bounded";
+    }
+  }
+  return buildCoinductiveSummary(cfg, hasFailure, phase.coindProved, eqUptoPassed, depth, tested, foundBy, counterexample, phase.proof);
+});
+
 /** Runs graduated verification (proven / fuzzed / failed / incomplete / assumed) with solver-to-fuzzer fallback, proven cross-checking, and --require proven policy evaluation. */
 export const verifyFunction = (database: LogicDatabase, spec: unknown) =>
   Effect.gen(function* () {
@@ -240,6 +381,9 @@ export const verifyFunction = (database: LogicDatabase, spec: unknown) =>
     return yield* verifySpecError("proof/verify", "spec record");
   }
   const cfg = parseVerifySpec(spec);
+  if (spec.eqUpto !== undefined) {
+    return yield* verifyCoinductive(database, spec, cfg);
+  }
   const skipExec = cfg.hasHole || cfg.hasAssumed;
   const solved = yield* trySolverPhase(database, (skipExec ? undefined : spec.goal));
   let hasFailure = solved.failed;
