@@ -1,0 +1,42 @@
+Lion host audit for queue-everything at HEAD 0396ce14f
+
+Section 1 - Autonomy decision gates
+gates_defined=62
+gates_classified=62
+gates_unclassified=0
+gates_already_enqueue_or_hash_key=9
+gates_inline_predicates=21
+gates_run_side_effects_outside_queue=32
+
+Section 2 - Jobs Mission Control spawns directly
+spawned_job_kinds=13
+spawned_jobs=check,extract,history,jaz-eval,merge-queue,policy,proc-eval,quality,research-runner,research-scout,test,typecheck,worker
+
+Section 3 - Lock files used for coordination
+lion_lock_files=4
+lock_files=.merge.lock,.write.lock,conductor.json,lion-merge-queue.lock
+
+Section 4 - Merge queue runs (Mission Control logs)
+merge_runs_finished=22
+merge_runs_landed_items=49
+merge_runs_rejected_items=39
+branches_rejected_in_two_or_more_runs=5
+max_runs_rejecting_one_branch=9
+
+Section 5 - Queue audit of 2026-12-09 (every work/task against git)
+tasks_total=423
+tasks_done=304
+done_verified_on_main=255
+done_closed_as_duplicate=24
+done_not_finished=25
+tasks_merging=75
+tasks_open_or_claimed=44
+
+Section 6 - Hand check of the done-but-unfinished tasks, and design facts
+done_hand_checked=25
+done_landed_via_merge_main=19
+done_empty_never_implemented=6
+llm_conflict_resolver_gates=2
+datalog_rpc_single_writer=1
+lm_studio_parallel_slots=4
+graph_cycles_relation=1

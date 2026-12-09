@@ -5,6 +5,7 @@ import { describe, expect, it } from "@effect/vitest";
 import type { ModelAdapter } from "@lionlang/agent/runtime";
 import { Arbitrary, Effect, Schema } from "effect";
 import {
+  estimateTokenCostUsd,
   isLionAgentRunner,
   resolveAgentBinary,
   resolveRunnerKind,
@@ -41,6 +42,8 @@ describe("Unified @lionlang/agent runner across workers, evals, Mission Control,
       expect(resolveRunnerKind("lion")).toBe("lion");
       expect(resolveRunnerKind("agy")).toBe("agy");
       expect(resolveRunnerKind("claude")).toBe("lion");
+      expect(resolveRunnerKind("CLAUDE")).toBe("lion");
+      expect(resolveRunnerKind(`claude-${unknownName}`)).toBe("lion");
       expect(resolveRunnerKind("cmd")).toBe("cmd");
       expect(resolveRunnerKind(unknownName)).toBe("lion");
 
@@ -52,6 +55,37 @@ describe("Unified @lionlang/agent runner across workers, evals, Mission Control,
       expect(resolveAgentBinary("lion-agent")).toBe("@lionlang/agent");
       expect(resolveAgentBinary("lion")).toBe("@lionlang/agent");
       expect(resolveAgentBinary("cmd")).toBe("sh");
+
+      // Legacy Claude model pricing tiers (opus/sonnet) are removed; only Gemini 4 Neon / Flash pricing applies
+      const medCost = estimateTokenCostUsd(
+        "gemini-4-neon-medium",
+        1_000_000,
+        100_000,
+        0,
+        0
+      );
+      const highCost = estimateTokenCostUsd(
+        "gemini-4-neon-high",
+        1_000_000,
+        100_000,
+        0,
+        0
+      );
+      const flashCost = estimateTokenCostUsd(
+        "gemini-4-neon-flash",
+        1_000_000,
+        100_000,
+        0,
+        0
+      );
+      expect(highCost).toBeGreaterThan(medCost);
+      expect(medCost).toBeGreaterThan(flashCost);
+      expect(estimateTokenCostUsd("opus", 1_000_000, 100_000, 0, 0)).toBe(
+        medCost
+      );
+      expect(estimateTokenCostUsd("sonnet", 1_000_000, 100_000, 0, 0)).toBe(
+        medCost
+      );
     },
     { arbitrary: { runs: 16 } }
   );
@@ -246,11 +280,35 @@ describe("Unified @lionlang/agent runner across workers, evals, Mission Control,
       "utf8"
     );
     const opsAppSrc = readOpsAppSourceBundle(REPOSITORY).combinedText;
+    const agentRunnerSpecSrc = readFileSync(
+      join(REPOSITORY, "specs/metrics/agent-runner.lion.json"),
+      "utf8"
+    );
+    const agentRunnerSrc = readFileSync(
+      join(REPOSITORY, "packages/metrics/src/agent-runner.ts"),
+      "utf8"
+    );
+    const procEvalSpecSrc = readFileSync(
+      join(REPOSITORY, "specs/metrics/proc-eval-engine.lion.json"),
+      "utf8"
+    );
+    const procEvalSrc = readFileSync(
+      join(REPOSITORY, "packages/metrics/src/proc-eval.ts"),
+      "utf8"
+    );
 
     expect(corpusRunSrc).not.toContain('spawn("claude"');
     expect(skillEvalSrc).not.toContain('spawn("claude"');
     expect(jazEvalSrc).not.toContain('spawn("claude"');
     expect(jazEvalSrc).not.toContain("../../agent/src/");
+    expect(agentRunnerSpecSrc.toLowerCase()).not.toContain("claude");
+    expect(agentRunnerSpecSrc).not.toContain('"opus"');
+    expect(agentRunnerSpecSrc).not.toContain('"sonnet"');
+    expect(agentRunnerSrc.toLowerCase()).not.toContain("claude");
+    expect(agentRunnerSrc).not.toContain('"opus"');
+    expect(agentRunnerSrc).not.toContain('"sonnet"');
+    expect(procEvalSpecSrc).not.toContain("agy|claude|cmd");
+    expect(procEvalSrc).not.toContain("agy|claude|cmd");
     expect(opsAppSrc).not.toContain('"ops-w-runner"');
     expect(opsAppSrc).not.toContain('"ops-res-runner"');
     expect(opsAppSrc).toContain("Lion Agent");

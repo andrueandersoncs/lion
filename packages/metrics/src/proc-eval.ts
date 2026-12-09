@@ -532,9 +532,9 @@ const runSingleEvalWorktreeJob = async (options: LiveAgentSuiteOptions, task: Pr
   return trace;
 };
 
-/** Runs headless agents (defaulting to Antigravity CLI `agy` with `stream-json` parsing; pluggable `--runner agy|claude|cmd`) across parallel isolated detached git worktrees with deterministic per-task executable graders. */
+/** Runs headless agents (defaulting to Lion Agent `@lionlang/agent` with pluggable `--runner lion|lion-agent|agy|cmd` and `stream-json` parsing) across parallel isolated detached git worktrees with deterministic per-task executable graders. */
 export const runLiveAgentProcedureSuite = async (options: LiveAgentSuiteOptions): Promise<readonly ProcedureTrace[]> => {
-  const runner = options.runner ?? "agy";
+  const runner = options.runner ?? "lion";
   const resolvedBin = resolveAgentBinary(runner, options.runnerBin);
   mkdirSync(options.outDir, { "recursive": true });
   const hfiChecklistSize = Math.max(1, (loadHumanFrictionChecklist(options.repoRoot)).length);
