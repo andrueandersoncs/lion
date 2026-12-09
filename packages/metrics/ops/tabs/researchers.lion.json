@@ -2574,7 +2574,7 @@
               ],
               "subtitle": [
                 "quote",
-                "Drop one or more related arXiv papers, repos, or article URLs into research/inbox.json (title, domain, and level auto-fill automatically) — the autonomous Conductor dispatches a full 12-gate Lion deep dive immediately."
+                "Drop one or more related arXiv papers, repos, or article URLs into shared untracked runtime storage (keeping git-tracked research/inbox.json immutable; title, domain, and level auto-fill automatically) — the autonomous Conductor dispatches a full 12-gate Lion deep dive immediately."
               ],
               "title": [
                 "string/concat",
