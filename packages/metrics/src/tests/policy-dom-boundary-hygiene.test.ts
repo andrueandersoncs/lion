@@ -40,12 +40,16 @@ const DOM_FREE_SPECIFIERS = [
   "@lionlang/ui/geometry-scene",
   "@lionlang/ui/artifact",
   "@lionlang/ui/bindings",
+  "@lionlang/ui/dynamic-document",
+  "@lionlang/ui/dynamic-document-kernel",
   "@lionlang/ui/session",
   "@lionlang/ui/ssr",
   "@lionlang/ui/verify",
   "@lionlang/ui/compile",
   "../../ui/src/geometry-scene.ts",
   "../../ui/src/artifact.ts",
+  "../../ui/src/dynamic-document.ts",
+  "../../ui/src/dynamic-document-kernel.ts",
 ] as const;
 
 const DOM_GLOBALS = [
@@ -240,6 +244,42 @@ export const ${fnName} = (obj: { readonly ${domGlobal}: string }, ${domGlobal}: 
       }
     },
     { arbitrary: { runs: 15 } }
+  );
+
+  it.prop(
+    "dynamic-document.ts and dynamic-document-kernel.ts are registered in DOM_FREE_UI_SUBPATH_FILES, allowed as DOM-free imports, and audited for browser globals",
+    {
+      domGlobal: domGlobalArb,
+      subpathFile: Arbitrary.schema(
+        Schema.Literals([
+          "packages/ui/src/dynamic-document.ts",
+          "packages/ui/src/dynamic-document-kernel.ts",
+        ] as const)
+      ),
+    },
+    ({ domGlobal, subpathFile }) => {
+      expect(DOM_FREE_UI_SUBPATH_FILES).toContain(subpathFile);
+      const subpathName = subpathFile
+        .replace(UI_SRC_PREFIX_RE, "")
+        .replace(TS_EXT_RE, "");
+      expect(
+        classifyBrowserDomSpecifier(
+          "packages/cli/src/index.ts",
+          `@lionlang/ui/${subpathName}`
+        )
+      ).toBeUndefined();
+      const liveSource = readFileSync(join(REPOSITORY, subpathFile), "utf8");
+      expect(auditDomFreeUiSubpathForGlobals(subpathFile, liveSource)).toEqual(
+        []
+      );
+      expect(
+        auditDomFreeUiSubpathForGlobals(
+          subpathFile,
+          `export const leaked = () => ${domGlobal};`
+        )
+      ).toEqual([{ filePath: subpathFile, globalName: domGlobal }]);
+    },
+    { arbitrary: { runs: 20 } }
   );
 
   it("live repository passes dom-boundary-hygiene with zero violations", () => {

@@ -20,6 +20,10 @@ import {
 import { sanitizedGitEnv } from "@lionlang/agent/subagent-worktree";
 import { run } from "@lionlang/core/evaluation/evaluate";
 import { stdlib } from "@lionlang/core/modules";
+import {
+  REPO_GIT_ENV_KEYS as REX_REPO_GIT_ENV_KEYS,
+  cleanGitEnv as rexCleanGitEnv,
+} from "@lionlang/rex/host-security";
 import { Arbitrary, Effect, Schema } from "effect";
 import { cleanGitEnv as cliCleanGitEnv } from "../../../cli/src/arch-ops.ts";
 import {
@@ -98,6 +102,7 @@ describe("unified git-env, atomic FS, worktree lifecycle, SubQ pricing, and agen
     },
     ({ customKey, customVal, gitKey }) => {
       expect(REPO_GIT_ENV_KEYS.size).toBe(15);
+      expect(REX_REPO_GIT_ENV_KEYS).toEqual(REPO_GIT_ENV_KEYS);
       expect(isCompleteGitEnvStripCount(REPO_GIT_ENV_KEYS.size)).toBe(true);
       const dirty: NodeJS.ProcessEnv = {
         [customKey]: customVal,
@@ -106,13 +111,18 @@ describe("unified git-env, atomic FS, worktree lifecycle, SubQ pricing, and agen
       const cleaned = cleanGitEnv(dirty);
       expect(cleaned[gitKey]).toBeUndefined();
       expect(cleaned[customKey]).toBe(customVal);
+      expect(rexCleanGitEnv(dirty)).toEqual(cleaned);
+      expect(cliCleanGitEnv(dirty)).toEqual(cleaned);
+      expect(sanitizedGitEnv(dirty)).toEqual(cleaned);
 
       // Verify cli and agent scrubbers also strip all 15 vars including GIT_IMPLICIT_WORK_TREE
       const prev = process.env[gitKey];
       try {
         process.env[gitKey] = "/tmp/leaked-hook";
-        expect(cliCleanGitEnv()[gitKey]).toBeUndefined();
-        expect(sanitizedGitEnv()[gitKey]).toBeUndefined();
+        const cliCleaned = cliCleanGitEnv();
+        const agentCleaned = sanitizedGitEnv();
+        expect(Object.hasOwn(cliCleaned, gitKey)).toBe(false);
+        expect(Object.hasOwn(agentCleaned, gitKey)).toBe(false);
       } finally {
         if (prev === undefined) {
           Reflect.deleteProperty(process.env, gitKey);

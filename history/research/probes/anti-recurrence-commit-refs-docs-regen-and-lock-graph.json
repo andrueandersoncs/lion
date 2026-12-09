@@ -5,7 +5,7 @@
     "program": [
       "begin",
       ["define", "recordSrc", ["repo/read", "packages/history/src/record.ts"]],
-      ["define", "planSrc", ["repo/read", "packages/history/src/plan.ts"]],
+      ["define", "planSrc", ["repo/read-closure", "packages/history/src/plan.ts"]],
       [
         "cond",
         [

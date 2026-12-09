@@ -769,18 +769,6 @@
           "Record<string, WorkTaskProvenanceRow>"
         ],
         [
-          "define",
-          "mergedProvenanceRows",
-          [
-            "as",
-            [
-              "array/make"
-            ],
-            "WorkTaskProvenanceRow[]"
-          ],
-          "WorkTaskProvenanceRow[]"
-        ],
-        [
           "let",
           "derivedClosureTasks",
           0
@@ -790,138 +778,15 @@
           "row",
           "provenanceRows",
           [
-            "block",
+            "set-index!",
+            "provenanceByTask",
             [
-              "set-index!",
-              "provenanceByTask",
-              [
-                ".",
-                "row",
-                "taskId"
-              ],
-              "row"
+              ".",
+              "row",
+              "taskId"
             ],
-            [
-              ".call",
-              "mergedProvenanceRows",
-              "push",
-              "row"
-            ]
+            "row"
           ]
-        ],
-        [
-          "try",
-          [
-            "block",
-            [
-              "define",
-              "sqProvs",
-              [
-                "querySqliteTaskProvenance",
-                "storePath"
-              ]
-            ],
-            [
-              "for-of",
-              "sr",
-              "sqProvs",
-              [
-                "if",
-                [
-                  "=",
-                  [
-                    "index",
-                    "provenanceByTask",
-                    [
-                      ".",
-                      "sr",
-                      "taskId"
-                    ]
-                  ],
-                  [
-                    "undefined"
-                  ]
-                ],
-                [
-                  "block",
-                  [
-                    "define",
-                    "normRow",
-                    {
-                      "enqueuedBy": [
-                        ".",
-                        "sr",
-                        "enqueuedBy"
-                      ],
-                      "goalId": [
-                        ".",
-                        "sr",
-                        "goalId"
-                      ],
-                      "originKind": [
-                        "normalizeTaskOriginKind",
-                        [
-                          ".",
-                          "sr",
-                          "originKind"
-                        ],
-                        [
-                          "quote",
-                          "human"
-                        ]
-                      ],
-                      "originRef": [
-                        ".",
-                        "sr",
-                        "originRef"
-                      ],
-                      "rationale": [
-                        ".",
-                        "sr",
-                        "rationale"
-                      ],
-                      "recordedMs": [
-                        ".",
-                        "sr",
-                        "recordedMs"
-                      ],
-                      "taskId": [
-                        ".",
-                        "sr",
-                        "taskId"
-                      ]
-                    },
-                    "WorkTaskProvenanceRow"
-                  ],
-                  [
-                    "set-index!",
-                    "provenanceByTask",
-                    [
-                      ".",
-                      "normRow",
-                      "taskId"
-                    ],
-                    "normRow"
-                  ],
-                  [
-                    ".call",
-                    "mergedProvenanceRows",
-                    "push",
-                    "normRow"
-                  ]
-                ]
-              ]
-            ]
-          ],
-          "_sqProvErr",
-          [
-            "undefined"
-          ]
-        ],
-        [
-          "set!",
-          "provenanceRows",
-          "mergedProvenanceRows"
         ],
         [
           "for-of",
@@ -4465,7 +4330,6 @@
       "names": [
         "DEFAULT_AUTONOMY_GOALS",
         "enqueueWorkTask",
-        "normalizeTaskOriginKind",
         "queryTaskProvenance",
         "queryWorkFeatureWiring",
         "queryWorkGoalFeedback",
@@ -4514,12 +4378,6 @@
       "fromSpec": "specs/metrics/ops-async-verify.lion.json",
       "names": ["loadOpsAsyncVerifySummary"],
       "typeNames": ["OpsAsyncVerifySummary"]
-    },
-    {
-      "from": "./work-queue-sqlite.ts",
-      "names": [
-        "querySqliteTaskProvenance"
-      ]
     },
     {
       "from": "./sources.ts",

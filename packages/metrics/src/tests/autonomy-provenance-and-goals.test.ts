@@ -50,10 +50,6 @@ import {
   upsertWorkGoal,
   type WorkTaskOriginKind,
 } from "../work-queue.ts";
-import {
-  bootstrapSqliteQueueFromFacts,
-  querySqliteTaskProvenance,
-} from "../work-queue-sqlite.ts";
 import { formatActiveGoalsPromptBlock } from "../worker-cli-helpers.ts";
 
 const intBetween = (min: number, max: number) =>
@@ -344,7 +340,7 @@ describe("ops-autonomy-kernel & WAL provenance/goals/QA-media/agent-events", () 
   );
 
   it.effect.prop(
-    "aligned-autonomy-100 fixes: per-task first-pass QA ignores lease retry epochs, autonomyRatePct uses landed alignment rate, enqueue mirrors SQLite provenance, and zero-click tick backfills legacy unattributed tasks to 100% closure",
+    "aligned-autonomy-100 fixes: per-task first-pass QA ignores lease retry epochs, autonomyRatePct uses landed alignment rate, enqueue persists Datalog provenance, and zero-click tick backfills legacy unattributed tasks to 100% closure",
     {
       openBacklog: intBetween(1, 3),
       retryEpoch: intBetween(2, 4),
@@ -384,15 +380,10 @@ describe("ops-autonomy-kernel & WAL provenance/goals/QA-media/agent-events", () 
                 ],
               ])
             );
-            bootstrapSqliteQueueFromFacts(
-              storePath,
-              handle.session.database.facts
-            );
+            // Legacy tasks without work/task_provenance MUST NOT be counted as attributed provenance
+            expect(await queryTaskProvenance(handle.session)).toEqual([]);
 
-            // Legacy bootstrap rows have empty rationale and MUST NOT be counted as complete SQLite provenance
-            expect(querySqliteTaskProvenance(storePath)).toEqual([]);
-
-            // 2. Enqueue new task via enqueueWorkTask -> must mirror full provenance into lion_work_tasks
+            // 2. Enqueue new task via enqueueWorkTask -> must persist full provenance in Lion Datalog
             await enqueueWorkTask(handle.session, {
               createdAtMs: 1_700_000_001_000,
               id: autoDoneId,
@@ -402,17 +393,17 @@ describe("ops-autonomy-kernel & WAL provenance/goals/QA-media/agent-events", () 
                 goalId: "aligned-autonomy-100",
                 originKind: "human",
                 originRef: `ref-${slug}`,
-                rationale: `Verify SQLite provenance mirror for ${slug}`,
+                rationale: `Verify Datalog provenance persistence for ${slug}`,
               },
               title: `Auto done task ${slug}`,
             });
-            const sqProvsAfterEnq = querySqliteTaskProvenance(storePath);
-            const mirrored = sqProvsAfterEnq.find(
+            const provsAfterEnq = await queryTaskProvenance(handle.session);
+            const persisted = provsAfterEnq.find(
               (p) => p.taskId === autoDoneId
             );
-            expect(mirrored?.enqueuedBy).toBe("property-test");
-            expect(mirrored?.originKind).toBe("human");
-            expect(mirrored?.rationale).toContain(slug);
+            expect(persisted?.enqueuedBy).toBe("property-test");
+            expect(persisted?.originKind).toBe("human");
+            expect(persisted?.rationale).toContain(slug);
 
             // Land autoDoneId automatically (no manual QA)
             const cAuto = await claimWorkTask(handle.session, {
@@ -618,15 +609,22 @@ describe("ops-autonomy-kernel & WAL provenance/goals/QA-media/agent-events", () 
           expect(tick1.backfilledProvenanceTasks).toContain(legacyFollowupId);
           expect(tick1.backfilledProvenanceTasks).toContain(legacyResId);
 
-          // Verify SQLite and Datalog both hold inferred provenance for legacy tasks
-          const sqProvsAfterBf = querySqliteTaskProvenance(storePath);
-          expect(
-            sqProvsAfterBf.find((p) => p.taskId === legacyFollowupId)
-              ?.originKind
-          ).toBe("followup");
-          expect(
-            sqProvsAfterBf.find((p) => p.taskId === legacyResId)?.originKind
-          ).toBe("research");
+          // Verify Datalog holds inferred provenance for legacy tasks
+          const roAfterBf = await openSharedQueueSession(tmp, storePath, {
+            readOnly: true,
+          });
+          try {
+            const provsAfterBf = await queryTaskProvenance(roAfterBf.session);
+            expect(
+              provsAfterBf.find((p) => p.taskId === legacyFollowupId)
+                ?.originKind
+            ).toBe("followup");
+            expect(
+              provsAfterBf.find((p) => p.taskId === legacyResId)?.originKind
+            ).toBe("research");
+          } finally {
+            await roAfterBf.close();
+          }
 
           // Snapshot AFTER backfill: zeroPromptClosurePct === 100 and alignedAutonomyIndexPct improved!
           const snapAfter = await collectOpsSnapshot({

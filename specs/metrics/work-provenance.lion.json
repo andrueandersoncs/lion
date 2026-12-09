@@ -4195,7 +4195,7 @@
       "export": true,
       "async": true,
       "runtimeOnly": true,
-      "doc": "Idempotently backfills missing work/task_provenance facts (and mirrors to lion_work_tasks) for any legacy unattributed tasks using deterministic prefix-based inferDefaultTaskProvenance.",
+      "doc": "Idempotently backfills missing work/task_provenance facts in native Lion Datalog for any legacy unattributed tasks using deterministic prefix-based inferDefaultTaskProvenance.",
       "params": [
         [
           "session",
@@ -4209,7 +4209,7 @@
           ]
         ],
         [
-          "storePath",
+          "_storePath",
           "string | undefined",
           [
             "undefined"
@@ -4440,17 +4440,6 @@
               "array/make"
             ],
             "unknown[]"
-          ]
-        ],
-        [
-          "define",
-          "backfilledRows",
-          [
-            "as",
-            [
-              "array/make"
-            ],
-            "WorkTaskProvenanceRow[]"
           ]
         ],
         [
@@ -4691,12 +4680,6 @@
             ],
             [
               ".call",
-              "backfilledRows",
-              "push",
-              "row"
-            ],
-            [
-              ".call",
               "backfilledIds",
               "push",
               "tid"
@@ -4724,52 +4707,6 @@
                 "work/task_provenance"
               ],
               "missingAtoms"
-            ]
-          ]
-        ],
-        [
-          "define",
-          "effectiveStore",
-          [
-            "??",
-            "storePath",
-            [
-              "resolveOperationalQueueStorePath",
-              "session"
-            ]
-          ]
-        ],
-        [
-          "if",
-          [
-            "and",
-            [
-              "!=",
-              "effectiveStore",
-              [
-                "undefined"
-              ]
-            ],
-            [
-              "number/greaterThan",
-              [
-                ".",
-                "backfilledRows",
-                "length"
-              ],
-              0
-            ]
-          ],
-          [
-            "try",
-            [
-              "updateSqliteTaskProvenanceBatch",
-              "effectiveStore",
-              "backfilledRows"
-            ],
-            "_sqBfErr",
-            [
-              "undefined"
             ]
           ]
         ],
@@ -4809,13 +4746,6 @@
       "names": [
         "qStr",
         "queryRows"
-      ]
-    },
-    {
-      "from": "./work-queue-sqlite.ts",
-      "names": [
-        "resolveOperationalQueueStorePath",
-        "updateSqliteTaskProvenanceBatch"
       ]
     }
   ],

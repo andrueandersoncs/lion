@@ -23,7 +23,7 @@ export interface DomGlobalViolation {
 
 export const NODE_ONLY_PACKAGES: readonly string[] = ["core", "cli", "history", "metrics", "rex", "site-runtime", "typesafe-ai"];
 
-export const DOM_FREE_UI_SUBPATH_FILES: readonly string[] = ["packages/ui/src/artifact.ts", "packages/ui/src/bindings.ts", "packages/ui/src/compile.ts", "packages/ui/src/geometry-scene.ts", "packages/ui/src/hole-inspect.ts", "packages/ui/src/html.ts", "packages/ui/src/oracle.ts", "packages/ui/src/proof-inspect.ts", "packages/ui/src/session.ts", "packages/ui/src/share-codec.ts", "packages/ui/src/skills.ts", "packages/ui/src/ssr.ts", "packages/ui/src/types.ts", "packages/ui/src/verify.ts", "packages/ui/src/viewport-controller.ts", "packages/ui/src/viewport-kernel.ts", "packages/ui/src/worker-rpc.ts"];
+export const DOM_FREE_UI_SUBPATH_FILES: readonly string[] = ["packages/ui/src/artifact.ts", "packages/ui/src/bindings.ts", "packages/ui/src/compile.ts", "packages/ui/src/dynamic-document.ts", "packages/ui/src/dynamic-document-kernel.ts", "packages/ui/src/geometry-scene.ts", "packages/ui/src/hole-inspect.ts", "packages/ui/src/html.ts", "packages/ui/src/oracle.ts", "packages/ui/src/proof-inspect.ts", "packages/ui/src/session.ts", "packages/ui/src/share-codec.ts", "packages/ui/src/skills.ts", "packages/ui/src/ssr.ts", "packages/ui/src/types.ts", "packages/ui/src/verify.ts", "packages/ui/src/viewport-controller.ts", "packages/ui/src/viewport-kernel.ts", "packages/ui/src/worker-rpc.ts"];
 
 const BROWSER_DOM_PACKAGE_SPECIFIERS: ReadonlySet<string> = new Set(["@lionlang/ui", "@lionlang/ui/dom", "@lionlang/ui/browser-runtime", "@lionlang/ui/vdom", "@lionlang/ui/lower-ui", "@lionlang/ui/static-viewer.js", "@lionlang/repl"]);
 
@@ -67,10 +67,8 @@ export const auditNodeImportsForDomLeaks = (relPath: string, sourceText: string)
   const checkSpec = (spec: string) => {
   const target = classifyBrowserDomSpecifier(relPath, spec);
   if (!(((target) === undefined)) && !((seen).has(spec))) {
-    {
-      (seen).add(spec);
-      (found).push({ "filePath": relPath, "specifier": spec, "targetModule": target });
-    }
+    (seen).add(spec);
+    (found).push({ "filePath": relPath, "specifier": spec, "targetModule": target });
   }
   return;
 };
@@ -82,11 +80,9 @@ export const auditNodeImportsForDomLeaks = (relPath: string, sourceText: string)
     checkSpec(node.moduleSpecifier.text);
   }
   if (isCallExpression(node) && (node.expression.kind === SyntaxKind.ImportKeyword) && (node.arguments.length > 0)) {
-    {
-      const arg0 = node.arguments[0];
-      if (!(((arg0) === undefined)) && isStringLiteral(arg0)) {
-        checkSpec(arg0.text);
-      }
+    const arg0 = node.arguments[0];
+    if (!(((arg0) === undefined)) && isStringLiteral(arg0)) {
+      checkSpec(arg0.text);
     }
   }
   forEachChild(node, ((child) => {
@@ -109,10 +105,8 @@ const isNonGlobalIdentifierPosition = (node: Identifier): boolean => {
 
 const collectBindingNames = (bindingNode: Node, out: Set<string>): void => {
   if (isIdentifier(bindingNode)) {
-    {
-      (out).add(bindingNode.text);
-      return;
-    }
+    (out).add(bindingNode.text);
+    return;
   }
   forEachChild(bindingNode, ((child) => {
   if (isBindingElement(child)) {
@@ -129,26 +123,22 @@ export const auditDomFreeUiSubpathForGlobals = (relPath: string, sourceText: str
   const visit = (node: Node, shadowed: ReadonlySet<string>) => {
   let nextShadowed = shadowed;
   if (isArrowFunction(node) || isFunctionDeclaration(node) || isFunctionExpression(node) || isMethodDeclaration(node)) {
-    {
-      const scoped = new Set<string>(shadowed);
-      for (const p of node.parameters) {
-        collectBindingNames(p.name, scoped);
-      }
-      nextShadowed = scoped;
+    const scoped = new Set<string>(shadowed);
+    for (const p of node.parameters) {
+      collectBindingNames(p.name, scoped);
     }
+    nextShadowed = scoped;
   }
   if (isBlock(node) || isSourceFile(node)) {
-    {
-      const scoped = new Set<string>(nextShadowed);
-      for (const st of node.statements) {
-        if (isVariableStatement(st)) {
-          for (const d of st.declarationList.declarations) {
-            collectBindingNames(d.name, scoped);
-          }
+    const scoped = new Set<string>(nextShadowed);
+    for (const st of node.statements) {
+      if (isVariableStatement(st)) {
+        for (const d of st.declarationList.declarations) {
+          collectBindingNames(d.name, scoped);
         }
       }
-      nextShadowed = scoped;
     }
+    nextShadowed = scoped;
   }
   if (isIdentifier(node) && (BROWSER_DOM_GLOBALS).has(node.text) && !((nextShadowed).has(node.text)) && !(isNonGlobalIdentifierPosition(node))) {
     (seen).add(node.text);
@@ -170,18 +160,16 @@ const walkTsFiles = (absDir: string, relDir: string, out: string[]): void => {
   }
   const entries = (readdirSync(absDir, { "withFileTypes": true })).sort(((a, b) => a.name.localeCompare(b.name)));
   for (const entry of entries) {
-    {
-      const name = entry.name;
-      if ((name === "node_modules") || (name === "dist") || name.startsWith(".")) {
-        continue;
-      }
-      const childAbs = join(absDir, name);
-      const childRel = `${relDir}/${name}`;
-      if (entry.isDirectory()) {
-        walkTsFiles(childAbs, childRel, out);
-      } else if (entry.isFile() && (name.endsWith(".ts") || name.endsWith(".tsx")) && !(name.endsWith(".d.ts"))) {
-        (out).push(childRel);
-      }
+    const name = entry.name;
+    if ((name === "node_modules") || (name === "dist") || name.startsWith(".")) {
+      continue;
+    }
+    const childAbs = join(absDir, name);
+    const childRel = `${relDir}/${name}`;
+    if (entry.isDirectory()) {
+      walkTsFiles(childAbs, childRel, out);
+    } else if (entry.isFile() && (name.endsWith(".ts") || name.endsWith(".tsx")) && !(name.endsWith(".d.ts"))) {
+      (out).push(childRel);
     }
   }
 };
@@ -190,30 +178,24 @@ const walkTsFiles = (absDir: string, relDir: string, out: string[]): void => {
 export const collectDomBoundaryHygieneAtoms = (repoRoot: string): readonly unknown[] => {
   const atoms = [] as unknown[];
   for (const pkg of NODE_ONLY_PACKAGES) {
-    {
-      const relRoot = `packages/${pkg}`;
-      const files = [] as string[];
-      walkTsFiles(join(repoRoot, relRoot), relRoot, files);
-      for (const relPath of files) {
-        {
-          const src = readFileSync(join(repoRoot, relPath), "utf8");
-          for (const v of auditNodeImportsForDomLeaks(relPath, src)) {
-            (atoms).push(["node_imports_browser_dom_module", ["quote", v.filePath], ["quote", v.specifier], ["quote", v.targetModule]]);
-          }
-        }
+    const relRoot = `packages/${pkg}`;
+    const files = [] as string[];
+    walkTsFiles(join(repoRoot, relRoot), relRoot, files);
+    for (const relPath of files) {
+      const src = readFileSync(join(repoRoot, relPath), "utf8");
+      for (const v of auditNodeImportsForDomLeaks(relPath, src)) {
+        (atoms).push(["node_imports_browser_dom_module", ["quote", v.filePath], ["quote", v.specifier], ["quote", v.targetModule]]);
       }
     }
   }
   for (const uiRel of DOM_FREE_UI_SUBPATH_FILES) {
-    {
-      const absUi = join(repoRoot, uiRel);
-      if (!(existsSync(absUi))) {
-        continue;
-      }
-      const src = readFileSync(absUi, "utf8");
-      for (const v of auditDomFreeUiSubpathForGlobals(uiRel, src)) {
-        (atoms).push(["dom_free_ui_subpath_uses_browser_global", ["quote", v.filePath], ["quote", v.globalName]]);
-      }
+    const absUi = join(repoRoot, uiRel);
+    if (!(existsSync(absUi))) {
+      continue;
+    }
+    const src = readFileSync(absUi, "utf8");
+    for (const v of auditDomFreeUiSubpathForGlobals(uiRel, src)) {
+      (atoms).push(["dom_free_ui_subpath_uses_browser_global", ["quote", v.filePath], ["quote", v.globalName]]);
     }
   }
   return atoms;

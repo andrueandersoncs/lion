@@ -35,6 +35,12 @@
       "names": [
         "FACTS_SINCE_WRITTEN_TOOL"
       ]
+    },
+    {
+      "from": "@lionlang/rex",
+      "names": [
+        "REX_MCP_TOOLS"
+      ]
     }
   ],
   "interfaces": {
@@ -44,7 +50,8 @@
     "LionMcpOptions": "{\n  /** Optional bearer token forwarded when syncing with authenticated peers. */\n  readonly authToken?: string;\n  /** Auto-compact the journal after every N committed revisions (0 disables). */\n  readonly compactEvery?: number;\n  readonly environment?: Record<string, unknown>;\n  /** Coalesce concurrent main-branch commits within this window (ms) into one batched WAL write. */\n  readonly groupCommitMs?: number;\n  readonly limits?: ExecutionLimits;\n  /** Optional object-store journal handle enabling GC and zero-copy cloning. */\n  readonly objectStoreJournal?: ObjectStoreJournalStore;\n  /** Optional operator-only secret required to authorize lion_memory_approve HITL approvals/rejections. */\n  readonly operatorToken?: string;\n  readonly permissions?: DatabasePermissions;\n  /** Optional Raft-style quorum WAL consensus cluster configuration. */\n  readonly quorum?: QuorumPeerConfig;\n  /** When true, opens an SWMR read-only `ReadReplica` instead of a writer. */\n  readonly replica?: boolean;\n  /** Optional domain scope confining reads and ui:// resources via native db/filter isolation. */\n  readonly scopeDomain?: string;\n  /** Automatically spill any base relation with at least this many facts into an out-of-core `LsmSpine` (0 disables). */\n  readonly spillThreshold?: number;\n  readonly store?: JournalStore;\n}",
     "ProllyDiffItem": "{\n  readonly beforeForm?: unknown;\n  readonly confluent?: boolean;\n  readonly form: unknown;\n  readonly key: string;\n  readonly kind: \"define\" | \"fact\" | \"invariant\" | \"relation\" | \"rule\" | \"schema\";\n  readonly relation?: string;\n}",
     "ConsistencyOptionBag": "{\n  readonly allowFallback?: boolean;\n  readonly consistency?: ReadConsistency;\n  readonly maxStalenessMs?: number;\n  readonly minRevision?: number;\n}",
-    "WriterConsistencyOptionBag": "{\n  readonly consistency?: ReadConsistency;\n  readonly minRevision?: number;\n}"
+    "WriterConsistencyOptionBag": "{\n  readonly consistency?: ReadConsistency;\n  readonly minRevision?: number;\n}",
+    "McpToolDefinition": "{\n  readonly description: string;\n  readonly inputSchema: Readonly<Record<string, unknown>>;\n  readonly name: string;\n}"
   },
   "constants": [
     {
@@ -71,7 +78,7 @@
     {
       "name": "TOOL_DEFINITIONS",
       "export": true,
-      "type": "readonly Readonly<Record<string, unknown>>[]",
+      "type": "readonly McpToolDefinition[]",
       "runtimeOnly": true,
       "value": [
         "array/make",
@@ -855,7 +862,11 @@
             "name": "lion_workflow_compile"
           }
         ],
-        "FACTS_SINCE_WRITTEN_TOOL"
+        "FACTS_SINCE_WRITTEN_TOOL",
+        [
+          "spread",
+          "REX_MCP_TOOLS"
+        ]
       ]
     }
   ],

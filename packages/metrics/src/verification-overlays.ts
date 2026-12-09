@@ -103,13 +103,11 @@ export const validateOverlayConfig = (config: OverlayConfig, knownFiles: Readonl
     errors.push(`invalid overlay tier: ${config.tier}`);
   }
   for (const entry of config.skip_tests ?? []) {
-    {
-      if ((entry.pattern.trim()).length === 0) {
-        errors.push("skip_tests entry requires non-empty pattern");
-      }
-      if (!(hasValidSkipReason(entry.reason))) {
-        errors.push(`skip_tests entry "${entry.pattern}" requires a non-empty reason`);
-      }
+    if ((entry.pattern.trim()).length === 0) {
+      errors.push("skip_tests entry requires non-empty pattern");
+    }
+    if (!(hasValidSkipReason(entry.reason))) {
+      errors.push(`skip_tests entry "${entry.pattern}" requires a non-empty reason`);
     }
   }
   if (knownFiles !== undefined) {
@@ -131,15 +129,13 @@ export const loadOverlayConfigs = (configDir: string): readonly OverlayConfig[] 
   const knownFiles = new Set<string>(files);
   const configs = [] as OverlayConfig[];
   for (const fileName of files) {
-    {
-      const raw = JSON.parse(readFileSync(join(configDir, fileName), "utf8")) as Omit<OverlayConfig, "fileName">;
-      const cfg = { ...(raw), fileName } as OverlayConfig;
-      const errs = validateOverlayConfig(cfg, knownFiles);
-      if (errs.length > 0) {
-        throw new Error(`Invalid verification overlay ${fileName}: ${errs.join("; ")}`);
-      }
-      configs.push(cfg);
+    const raw = JSON.parse(readFileSync(join(configDir, fileName), "utf8")) as Omit<OverlayConfig, "fileName">;
+    const cfg = { ...(raw), fileName } as OverlayConfig;
+    const errs = validateOverlayConfig(cfg, knownFiles);
+    if (errs.length > 0) {
+      throw new Error(`Invalid verification overlay ${fileName}: ${errs.join("; ")}`);
     }
+    configs.push(cfg);
   }
   return configs;
 };
@@ -147,22 +143,18 @@ export const loadOverlayConfigs = (configDir: string): readonly OverlayConfig[] 
 const collectInheritedSkips = (current: OverlayConfig, byFile: ReadonlyMap<string, OverlayConfig>, active: Set<string>, visited: Set<string>, out: ResolvedSkipEntry[]): void => {
   active.add(current.fileName);
   for (const parentFile of current.inherit_skip_tests ?? []) {
-    {
-      if (active.has(parentFile)) {
-        throw new Error(`Cycle detected in inherit_skip_tests involving ${parentFile}`);
-      }
-      const parentCfg = byFile.get(parentFile);
-      if (parentCfg === undefined) {
-        throw new Error(`Missing inherited overlay config: ${parentFile}`);
-      }
-      if (!(visited.has(parentFile))) {
-        {
-          collectInheritedSkips(parentCfg, byFile, active, visited, out);
-          visited.add(parentFile);
-          for (const skip of parentCfg.skip_tests ?? []) {
-            out.push({ "inheritedFrom": parentFile, "isInherited": true, "pattern": skip.pattern, "reason": skip.reason });
-          }
-        }
+    if (active.has(parentFile)) {
+      throw new Error(`Cycle detected in inherit_skip_tests involving ${parentFile}`);
+    }
+    const parentCfg = byFile.get(parentFile);
+    if (parentCfg === undefined) {
+      throw new Error(`Missing inherited overlay config: ${parentFile}`);
+    }
+    if (!(visited.has(parentFile))) {
+      collectInheritedSkips(parentCfg, byFile, active, visited, out);
+      visited.add(parentFile);
+      for (const skip of parentCfg.skip_tests ?? []) {
+        out.push({ "inheritedFrom": parentFile, "isInherited": true, "pattern": skip.pattern, "reason": skip.reason });
       }
     }
   }
@@ -196,13 +188,11 @@ const checkWarningsOnProgram = (program: unknown, database: LogicDatabase): Effe
   const warnings = [] as string[];
   const nodes = flattenAnalysis(analyze((program as LionExpressionType), stdlib));
   for (const node of nodes) {
-    {
-      if (node.diagnostic !== undefined) {
-        warnings.push(`diagnostic: ${node.diagnostic}`);
-      }
-      if (node.warning !== undefined) {
-        warnings.push(`warning: ${node.warning}`);
-      }
+    if (node.diagnostic !== undefined) {
+      warnings.push(`diagnostic: ${node.diagnostic}`);
+    }
+    if (node.warning !== undefined) {
+      warnings.push(`warning: ${node.warning}`);
     }
   }
   const linted = yield* lint(program, [], database);
@@ -242,11 +232,9 @@ const verifyForcedSpillOnCase = (testCase: OverlayCase, overlay: OverlayConfig, 
   }
   const spineOpts = { "compactionThreshold": (overlay.spine_compaction_threshold ?? 2), "maxCachedBlocks": (overlay.spine_max_cached_blocks ?? 2), "memtableLimit": (overlay.spine_memtable_limit ?? 2) };
   for (const relName of dbSpill.facts.keys()) {
-    {
-      const spExit = yield* Effect.exit(spillRelation(dbSpill, relName, new MemoryBlockStore(), spineOpts));
-      if (Exit.isFailure(spExit)) {
-        return `spillRelation failed on ${relName}`;
-      }
+    const spExit = yield* Effect.exit(spillRelation(dbSpill, relName, new MemoryBlockStore(), spineOpts));
+    if (Exit.isFailure(spExit)) {
+      return `spillRelation failed on ${relName}`;
     }
   }
   evictSpilledRelations(dbSpill);
@@ -270,57 +258,45 @@ export const executeOverlayOnCase = (overlay: OverlayConfig, testCase: OverlayCa
   }
   const mainCanon = canonical(mainRes.value);
   if (overlay.mode === "compiled-vs-interpreter") {
-    {
-      const interpVal = metaEval(testCase.program, {  });
-      if (canonical(interpVal) !== mainCanon) {
-        return "compiled run() diverged from metaEval() interpreter";
-      }
+    const interpVal = metaEval(testCase.program, {  });
+    if (canonical(interpVal) !== mainCanon) {
+      return "compiled run() diverged from metaEval() interpreter";
     }
   }
   if (overlay.compare_against_goal_directed === true) {
-    {
-      const altDb = new LogicDatabase({ "goalDirected": !((overlay.goal_directed ?? true)) });
-      const altRes = yield* runCaseInDatabase(testCase, altDb);
-      if (!(altRes.ok)) {
-        return "goalDirected differential counterpart failed";
-      }
-      if (canonical(altRes.value) !== mainCanon) {
-        return "goalDirected=true diverged from goalDirected=false";
-      }
+    const altDb = new LogicDatabase({ "goalDirected": !((overlay.goal_directed ?? true)) });
+    const altRes = yield* runCaseInDatabase(testCase, altDb);
+    if (!(altRes.ok)) {
+      return "goalDirected differential counterpart failed";
+    }
+    if (canonical(altRes.value) !== mainCanon) {
+      return "goalDirected=true diverged from goalDirected=false";
     }
   }
   if (overlay.verify_plan === true) {
-    {
-      const p1 = verifyCompileRulesPass(dbMain);
-      const p2 = verifyStrataSccPass(dbMain);
-      const p3 = verifyMagicSetsPass(dbMain);
-      if (!((p1.ok && p2.ok && p3.ok))) {
-        return "per-pass plan verification reported structural defects";
-      }
+    const p1 = verifyCompileRulesPass(dbMain);
+    const p2 = verifyStrataSccPass(dbMain);
+    const p3 = verifyMagicSetsPass(dbMain);
+    if (!((p1.ok && p2.ok && p3.ok))) {
+      return "per-pass plan verification reported structural defects";
     }
   }
   if (overlay.verify_wire_roundtrip === true) {
-    {
-      const wRep = yield* verifyWireStatementRoundTrip(testCase.program);
-      if (!(wRep.ok)) {
-        return "wire/wire-DAG statement round-trip verification failed";
-      }
+    const wRep = yield* verifyWireStatementRoundTrip(testCase.program);
+    if (!(wRep.ok)) {
+      return "wire/wire-DAG statement round-trip verification failed";
     }
   }
   if (overlay.warnings_as_errors === true) {
-    {
-      const warns = yield* checkWarningsOnProgram(testCase.program, dbMain);
-      if (warns.length > 0) {
-        return `warnings-as-errors: ${warns.join("; ")}`;
-      }
+    const warns = yield* checkWarningsOnProgram(testCase.program, dbMain);
+    if (warns.length > 0) {
+      return `warnings-as-errors: ${warns.join("; ")}`;
     }
   }
   if (overlay.force_lsm_spill === true) {
-    {
-      const spillErr = yield* verifyForcedSpillOnCase(testCase, overlay, mainCanon);
-      if (spillErr !== undefined) {
-        return spillErr;
-      }
+    const spillErr = yield* verifyForcedSpillOnCase(testCase, overlay, mainCanon);
+    if (spillErr !== undefined) {
+      return spillErr;
     }
   }
   return undefined;
@@ -339,38 +315,32 @@ export const runOverlayMatrix = (configs: readonly OverlayConfig[], profile: CiP
   let failed: number = 0;
   let skipped: number = 0;
   for (const overlay of configs) {
-    {
-      if (!(shouldRunOverlayInProfile(overlay.tier, profile))) {
+    if (!(shouldRunOverlayInProfile(overlay.tier, profile))) {
+      continue;
+    }
+    if ((filterOverlay !== undefined) && (overlay.name !== filterOverlay)) {
+      continue;
+    }
+    overlaysRun.push(overlay.name);
+    const skips = resolveEffectiveSkips(overlay, byFile);
+    for (const testCase of cases) {
+      const directMatch = skips.find(((s: ResolvedSkipEntry) => !(s.isInherited) && matchesSkipEntry(testCase, s.pattern)));
+      const inheritedMatch = skips.find(((s: ResolvedSkipEntry) => s.isInherited && matchesSkipEntry(testCase, s.pattern)));
+      const decision = classifySkipStatus((directMatch !== undefined), (inheritedMatch !== undefined));
+      if (decision !== "run") {
+        const matchedSkip = directMatch ?? inheritedMatch;
+        skipped += 1;
+        outcomes.push({ "detail": (matchedSkip !== undefined ? matchedSkip.reason : "skipped"), "overlay": overlay.name, "passed": true, "skipDecision": decision, "skipPattern": (matchedSkip !== undefined ? matchedSkip.pattern : undefined), "testName": testCase.name });
         continue;
       }
-      if ((filterOverlay !== undefined) && (overlay.name !== filterOverlay)) {
-        continue;
+      const err = yield* executeOverlayOnCase(overlay, testCase);
+      const ok = err === undefined;
+      if (ok) {
+        passed += 1;
+      } else {
+        failed += 1;
       }
-      overlaysRun.push(overlay.name);
-      const skips = resolveEffectiveSkips(overlay, byFile);
-      for (const testCase of cases) {
-        {
-          const directMatch = skips.find(((s: ResolvedSkipEntry) => !(s.isInherited) && matchesSkipEntry(testCase, s.pattern)));
-          const inheritedMatch = skips.find(((s: ResolvedSkipEntry) => s.isInherited && matchesSkipEntry(testCase, s.pattern)));
-          const decision = classifySkipStatus((directMatch !== undefined), (inheritedMatch !== undefined));
-          if (decision !== "run") {
-            {
-              const matchedSkip = directMatch ?? inheritedMatch;
-              skipped += 1;
-              outcomes.push({ "detail": (matchedSkip !== undefined ? matchedSkip.reason : "skipped"), "overlay": overlay.name, "passed": true, "skipDecision": decision, "skipPattern": (matchedSkip !== undefined ? matchedSkip.pattern : undefined), "testName": testCase.name });
-              continue;
-            }
-          }
-          const err = yield* executeOverlayOnCase(overlay, testCase);
-          const ok = err === undefined;
-          if (ok) {
-            passed += 1;
-          } else {
-            failed += 1;
-          }
-          outcomes.push({ "detail": (err ?? "ok"), "overlay": overlay.name, "passed": ok, "skipDecision": "run", "testName": testCase.name });
-        }
-      }
+      outcomes.push({ "detail": (err ?? "ok"), "overlay": overlay.name, "passed": ok, "skipDecision": "run", "testName": testCase.name });
     }
   }
   return { failed, "ok": (failed === 0), outcomes, overlaysRun, passed, profile, skipped };
@@ -382,20 +352,16 @@ export const planSkipCleanup = (configs: readonly OverlayConfig[], cases: readon
   const suggestions = [] as SkipCleanupSuggestion[];
   for (const overlay of configs) {
     for (const skip of overlay.skip_tests ?? []) {
-      {
-        const matched = cases.filter(((c: OverlayCase) => matchesSkipEntry(c, skip.pattern)));
-        let allPassed: boolean = true;
-        for (const c of matched) {
-          {
-            const err = yield* executeOverlayOnCase(overlay, c);
-            if (err !== undefined) {
-              allPassed = false;
-            }
-          }
+      const matched = cases.filter(((c: OverlayCase) => matchesSkipEntry(c, skip.pattern)));
+      let allPassed: boolean = true;
+      for (const c of matched) {
+        const err = yield* executeOverlayOnCase(overlay, c);
+        if (err !== undefined) {
+          allPassed = false;
         }
-        if (shouldPruneSkipEntry(false, (matched.length > 0), allPassed)) {
-          suggestions.push({ "fileName": overlay.fileName, "overlay": overlay.name, "pattern": skip.pattern, "reason": skip.reason });
-        }
+      }
+      if (shouldPruneSkipEntry(false, (matched.length > 0), allPassed)) {
+        suggestions.push({ "fileName": overlay.fileName, "overlay": overlay.name, "pattern": skip.pattern, "reason": skip.reason });
       }
     }
   }
@@ -412,23 +378,19 @@ export const cleanupOverlaySkips = (configDir: string, cases: readonly OverlayCa
   }
   const byFile = new Map<string, Set<string>>();
   for (const s of suggestions) {
-    {
-      const set = byFile.get(s.fileName) ?? new Set<string>();
-      set.add(s.pattern);
-      byFile.set(s.fileName, set);
-    }
+    const set = byFile.get(s.fileName) ?? new Set<string>();
+    set.add(s.pattern);
+    byFile.set(s.fileName, set);
   }
   for (const entry of byFile.entries()) {
-    {
-      const fileName = entry[0];
-      const patterns = entry[1];
-      const absPath = join(configDir, fileName);
-      const raw = JSON.parse(readFileSync(absPath, "utf8")) as Record<string, unknown>;
-      const existing = (raw["skip_tests"] ?? []) as readonly SkipEntry[];
-      const kept = existing.filter(((e: SkipEntry) => !(patterns.has(e.pattern))));
-      const updated = { ...(raw), "skip_tests": kept };
-      writeFileSync(absPath, `${JSON.stringify(updated, null, 2)}\n`);
-    }
+    const fileName = entry[0];
+    const patterns = entry[1];
+    const absPath = join(configDir, fileName);
+    const raw = JSON.parse(readFileSync(absPath, "utf8")) as Record<string, unknown>;
+    const existing = (raw["skip_tests"] ?? []) as readonly SkipEntry[];
+    const kept = existing.filter(((e: SkipEntry) => !(patterns.has(e.pattern))));
+    const updated = { ...(raw), "skip_tests": kept };
+    writeFileSync(absPath, `${JSON.stringify(updated, null, 2)}\n`);
   }
   return suggestions;
 });

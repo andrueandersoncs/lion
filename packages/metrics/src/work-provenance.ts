@@ -9,7 +9,6 @@ import { Effect } from "effect";
 import type { LionRuntimeSession } from "@lionlang/cli/runtime";
 import { isCompleteTaskProvenance, shouldBackfillTaskProvenance } from "./ops-autonomy-kernel.ts";
 import { qStr, queryRows } from "./work-queue-hitl.ts";
-import { resolveOperationalQueueStorePath, updateSqliteTaskProvenanceBatch } from "./work-queue-sqlite.ts";
 
 export interface WorkTaskProvenanceInput {
   readonly enqueuedBy: string;
@@ -231,9 +230,7 @@ export const validateTaskProvenance = (taskId: string, title: string, input?: Wo
   const enqueuedBy = src.enqueuedBy.trim();
   const rationale = src.rationale.trim();
   if (!(isCompleteTaskProvenance(originKindValid, (originRef.length > 0), (enqueuedBy.length > 0), (rationale.length > 0)))) {
-    {
-      throw new Error(`Invalid work/task_provenance for ${taskId}: require valid originKind, non-empty originRef, enqueuedBy, and rationale.`);
-    }
+    throw new Error(`Invalid work/task_provenance for ${taskId}: require valid originKind, non-empty originRef, enqueuedBy, and rationale.`);
   }
   const goalIdRaw = ((src.goalId ?? DEFAULT_NORTH_STAR_GOAL_ID)).trim();
   return { "enqueuedBy": enqueuedBy.slice(0, 120), "goalId": (goalIdRaw.length > 0 ? goalIdRaw.slice(0, 120) : DEFAULT_NORTH_STAR_GOAL_ID), "originKind": src.originKind, "originRef": originRef.slice(0, 180), "rationale": rationale.slice(0, 400), "recordedMs": (src.recordedMs ?? Date.now()), taskId };
@@ -241,9 +238,7 @@ export const validateTaskProvenance = (taskId: string, title: string, input?: Wo
 
 export const buildMissingRelationDeclForm = (session: LionRuntimeSession, relationName: string): readonly unknown[] | undefined => {
   if (session.database.relations.has(relationName)) {
-    {
-      return undefined;
-    }
+    return undefined;
   }
   return COMPANION_RELATION_DECLS[relationName];
 };
@@ -252,9 +247,7 @@ const commitWithRelationDecl = async (session: LionRuntimeSession, relationName:
   const forms: unknown[] = [] as unknown[];
   const decl = buildMissingRelationDeclForm(session, relationName);
   if (decl !== undefined) {
-    {
-      forms.push(decl);
-    }
+    forms.push(decl);
   }
   forms.push(["fact", ...(factAtoms)]);
   const res = await Effect.runPromise(session.commit((forms.length === 1 ? (forms[0] as readonly unknown[]) : ["begin", ...(forms)])));
@@ -263,16 +256,12 @@ const commitWithRelationDecl = async (session: LionRuntimeSession, relationName:
 
 export const queryTaskProvenance = async (session: LionRuntimeSession): Promise<readonly WorkTaskProvenanceRow[]> => {
   if (!(session.database.relations.has("work/task_provenance"))) {
-    {
-      return [];
-    }
+    return [];
   }
   const rows = await queryRows(session, ["query", ["work/task_provenance", "?tid", "?ok", "?oref", "?by", "?rat", "?gid", "?ts"]]);
   const out: WorkTaskProvenanceRow[] = [] as WorkTaskProvenanceRow[];
   for (const r of rows) {
-    {
-      out.push({ "enqueuedBy": String((r.by ?? "")), "goalId": String((r.gid ?? DEFAULT_NORTH_STAR_GOAL_ID)), "originKind": normalizeTaskOriginKind(String((r.ok ?? "human"))), "originRef": String((r.oref ?? "")), "rationale": String((r.rat ?? "")), "recordedMs": Number((r.ts ?? 0)), "taskId": String((r.tid ?? "")) });
-    }
+    out.push({ "enqueuedBy": String((r.by ?? "")), "goalId": String((r.gid ?? DEFAULT_NORTH_STAR_GOAL_ID)), "originKind": normalizeTaskOriginKind(String((r.ok ?? "human"))), "originRef": String((r.oref ?? "")), "rationale": String((r.rat ?? "")), "recordedMs": Number((r.ts ?? 0)), "taskId": String((r.tid ?? "")) });
   }
   return out;
 };
@@ -285,20 +274,16 @@ export const upsertWorkGoal = async (session: LionRuntimeSession, goal: WorkGoal
 
 export const queryWorkGoals = async (session: LionRuntimeSession): Promise<readonly WorkGoalRow[]> => {
   if (!(session.database.relations.has("work/goal"))) {
-    {
-      return [];
-    }
+    return [];
   }
   const rows = await queryRows(session, ["query", ["work/goal", "?gid", "?title", "?kind", "?metric", "?target", "?dir", "?status", "?ts"]]);
   const out: WorkGoalRow[] = [] as WorkGoalRow[];
   for (const r of rows) {
-    {
-      const dirRaw = String((r.dir ?? "up"));
-      const direction: WorkGoalDirection = (dirRaw === "down") || (dirRaw === "target") ? dirRaw : "up";
-      const stRaw = String((r.status ?? "active"));
-      const status: WorkGoalStatus = ((stRaw === "achieved") || (stRaw === "paused")) || (stRaw === "retired") ? stRaw : "active";
-      out.push({ direction, "goalId": String((r.gid ?? "")), "kind": String((r.kind ?? "metric")), "metricName": String((r.metric ?? "")), status, "targetValue": Number((r.target ?? 100)), "title": String((r.title ?? "")), "updatedMs": Number((r.ts ?? 0)) });
-    }
+    const dirRaw = String((r.dir ?? "up"));
+    const direction: WorkGoalDirection = (dirRaw === "down") || (dirRaw === "target") ? dirRaw : "up";
+    const stRaw = String((r.status ?? "active"));
+    const status: WorkGoalStatus = ((stRaw === "achieved") || (stRaw === "paused")) || (stRaw === "retired") ? stRaw : "active";
+    out.push({ direction, "goalId": String((r.gid ?? "")), "kind": String((r.kind ?? "metric")), "metricName": String((r.metric ?? "")), status, "targetValue": Number((r.target ?? 100)), "title": String((r.title ?? "")), "updatedMs": Number((r.ts ?? 0)) });
   }
   out.sort(((a, b) => a.goalId.localeCompare(b.goalId)));
   return out;
@@ -310,18 +295,12 @@ export const ensureDefaultAutonomyGoals = async (session: LionRuntimeSession): P
   const missingAtoms: unknown[] = [] as unknown[];
   const nowMs = Date.now();
   for (const g of DEFAULT_AUTONOMY_GOALS) {
-    {
-      if (!(existingIds.has(g.goalId))) {
-        {
-          missingAtoms.push(["work/goal", qStr(g.goalId), qStr(g.title), qStr(g.kind), qStr(g.metricName), g.targetValue, qStr(g.direction), qStr((g.status ?? "active")), nowMs]);
-        }
-      }
+    if (!(existingIds.has(g.goalId))) {
+      missingAtoms.push(["work/goal", qStr(g.goalId), qStr(g.title), qStr(g.kind), qStr(g.metricName), g.targetValue, qStr(g.direction), qStr((g.status ?? "active")), nowMs]);
     }
   }
   if (missingAtoms.length === 0) {
-    {
-      return session.revision;
-    }
+    return session.revision;
   }
   return commitWithRelationDecl(session, "work/goal", missingAtoms);
 };
@@ -331,16 +310,12 @@ export const recordWorkMetricSample = async (session: LionRuntimeSession, sample
 
 export const queryWorkMetricSamples = async (session: LionRuntimeSession): Promise<readonly WorkMetricSampleRow[]> => {
   if (!(session.database.relations.has("work/metric_sample"))) {
-    {
-      return [];
-    }
+    return [];
   }
   const rows = await queryRows(session, ["query", ["work/metric_sample", "?sid", "?metric", "?val", "?unit", "?src", "?ts"]]);
   const out: WorkMetricSampleRow[] = [] as WorkMetricSampleRow[];
   for (const r of rows) {
-    {
-      out.push({ "metricName": String((r.metric ?? "")), "recordedMs": Number((r.ts ?? 0)), "sampleId": String((r.sid ?? "")), "source": String((r.src ?? "")), "unit": String((r.unit ?? "")), "value": Number((r.val ?? 0)) });
-    }
+    out.push({ "metricName": String((r.metric ?? "")), "recordedMs": Number((r.ts ?? 0)), "sampleId": String((r.sid ?? "")), "source": String((r.src ?? "")), "unit": String((r.unit ?? "")), "value": Number((r.val ?? 0)) });
   }
   out.sort(((a, b) => b.recordedMs - a.recordedMs));
   return out;
@@ -352,22 +327,16 @@ export const recordWorkGoalFeedback = async (session: LionRuntimeSession, fb: Wo
   const forms: unknown[] = [] as unknown[];
   const fbDecl = buildMissingRelationDeclForm(session, "work/goal_feedback");
   if (fbDecl !== undefined) {
-    {
-      forms.push(fbDecl);
-    }
+    forms.push(fbDecl);
   }
   const facts: unknown[] = [["work/goal_feedback", qStr(feedbackId), qStr(fb.goalId), qStr(fb.action), (fb.targetOverride ?? -1), (fb.weightDelta ?? 0), qStr((fb.note.trim()).slice(0, 400)), ts]];
   const goals = await queryWorkGoals(session);
   const targetGoal = goals.find(((g) => g.goalId === fb.goalId));
   if (targetGoal !== undefined) {
-    {
-      const nextStatus: WorkGoalStatus = fb.action === "pause" ? "paused" : (fb.action === "resume" ? "active" : targetGoal.status);
-      const nextTarget = ((fb.action === "adjust_target") && (fb.targetOverride !== undefined)) && Number.isFinite(fb.targetOverride) ? fb.targetOverride : targetGoal.targetValue;
-      if ((nextStatus !== targetGoal.status) || (nextTarget !== targetGoal.targetValue)) {
-        {
-          facts.push(["work/goal", qStr(targetGoal.goalId), qStr(targetGoal.title), qStr(targetGoal.kind), qStr(targetGoal.metricName), nextTarget, qStr(targetGoal.direction), qStr(nextStatus), ts]);
-        }
-      }
+    const nextStatus: WorkGoalStatus = fb.action === "pause" ? "paused" : (fb.action === "resume" ? "active" : targetGoal.status);
+    const nextTarget = ((fb.action === "adjust_target") && (fb.targetOverride !== undefined)) && Number.isFinite(fb.targetOverride) ? fb.targetOverride : targetGoal.targetValue;
+    if ((nextStatus !== targetGoal.status) || (nextTarget !== targetGoal.targetValue)) {
+      facts.push(["work/goal", qStr(targetGoal.goalId), qStr(targetGoal.title), qStr(targetGoal.kind), qStr(targetGoal.metricName), nextTarget, qStr(targetGoal.direction), qStr(nextStatus), ts]);
     }
   }
   forms.push(["fact", ...(facts)]);
@@ -377,18 +346,14 @@ export const recordWorkGoalFeedback = async (session: LionRuntimeSession, fb: Wo
 
 export const queryWorkGoalFeedback = async (session: LionRuntimeSession): Promise<readonly WorkGoalFeedbackRow[]> => {
   if (!(session.database.relations.has("work/goal_feedback"))) {
-    {
-      return [];
-    }
+    return [];
   }
   const rows = await queryRows(session, ["query", ["work/goal_feedback", "?fid", "?gid", "?act", "?tov", "?wd", "?note", "?ts"]]);
   const out: WorkGoalFeedbackRow[] = [] as WorkGoalFeedbackRow[];
   for (const r of rows) {
-    {
-      const actRaw = String((r.act ?? "endorse"));
-      const action: WorkGoalFeedbackAction = ((((actRaw === "adjust_target") || (actRaw === "boost_priority")) || (actRaw === "pause")) || (actRaw === "resume")) || (actRaw === "steer_intent") ? actRaw : "endorse";
-      out.push({ action, "feedbackId": String((r.fid ?? "")), "goalId": String((r.gid ?? "")), "note": String((r.note ?? "")), "recordedMs": Number((r.ts ?? 0)), "targetOverride": Number((r.tov ?? -1)), "weightDelta": Number((r.wd ?? 0)) });
-    }
+    const actRaw = String((r.act ?? "endorse"));
+    const action: WorkGoalFeedbackAction = ((((actRaw === "adjust_target") || (actRaw === "boost_priority")) || (actRaw === "pause")) || (actRaw === "resume")) || (actRaw === "steer_intent") ? actRaw : "endorse";
+    out.push({ action, "feedbackId": String((r.fid ?? "")), "goalId": String((r.gid ?? "")), "note": String((r.note ?? "")), "recordedMs": Number((r.ts ?? 0)), "targetOverride": Number((r.tov ?? -1)), "weightDelta": Number((r.wd ?? 0)) });
   }
   out.sort(((a, b) => b.recordedMs - a.recordedMs));
   return out;
@@ -399,18 +364,14 @@ export const recordWorkQaArtifact = async (session: LionRuntimeSession, art: Wor
 
 export const queryWorkQaArtifacts = async (session: LionRuntimeSession): Promise<readonly WorkQaArtifactRow[]> => {
   if (!(session.database.relations.has("work/qa_artifact"))) {
-    {
-      return [];
-    }
+    return [];
   }
   const rows = await queryRows(session, ["query", ["work/qa_artifact", "?aid", "?tid", "?ep", "?sha", "?kind", "?file", "?sum", "?pass", "?ts"]]);
   const out: WorkQaArtifactRow[] = [] as WorkQaArtifactRow[];
   for (const r of rows) {
-    {
-      const kindRaw = String((r.kind ?? "report"));
-      const kind: WorkQaArtifactKind = (kindRaw === "video") || (kindRaw === "poster") ? kindRaw : "report";
-      out.push({ "artifactId": String((r.aid ?? "")), "commitSha": String((r.sha ?? "")), "createdMs": Number((r.ts ?? 0)), "epoch": Number((r.ep ?? 1)), kind, "passed": (Number((r.pass ?? 0)) === 1), "relFile": String((r.file ?? "")), "summary": String((r.sum ?? "")), "taskId": String((r.tid ?? "")) });
-    }
+    const kindRaw = String((r.kind ?? "report"));
+    const kind: WorkQaArtifactKind = (kindRaw === "video") || (kindRaw === "poster") ? kindRaw : "report";
+    out.push({ "artifactId": String((r.aid ?? "")), "commitSha": String((r.sha ?? "")), "createdMs": Number((r.ts ?? 0)), "epoch": Number((r.ep ?? 1)), kind, "passed": (Number((r.pass ?? 0)) === 1), "relFile": String((r.file ?? "")), "summary": String((r.sum ?? "")), "taskId": String((r.tid ?? "")) });
   }
   out.sort(((a, b) => b.createdMs - a.createdMs));
   return out;
@@ -421,23 +382,19 @@ export const recordWorkFeatureWiring = async (session: LionRuntimeSession, wirin
 
 export const queryWorkFeatureWiring = async (session: LionRuntimeSession): Promise<readonly WorkFeatureWiringRow[]> => {
   if (!(session.database.relations.has("work/feature_wiring"))) {
-    {
-      return [];
-    }
+    return [];
   }
   const rows = await queryRows(session, ["query", ["work/feature_wiring", "?fid", "?area", "?ops", "?amd", "?st", "?ts"]]);
   const out: WorkFeatureWiringRow[] = [] as WorkFeatureWiringRow[];
   for (const r of rows) {
-    {
-      out.push({ "agentsMdWired": (Number((r.amd ?? 0)) === 1), "area": String((r.area ?? "")), "dogfoodStatus": String((r.st ?? "pending")), "featureId": String((r.fid ?? "")), "opsWired": (Number((r.ops ?? 0)) === 1), "updatedMs": Number((r.ts ?? 0)) });
-    }
+    out.push({ "agentsMdWired": (Number((r.amd ?? 0)) === 1), "area": String((r.area ?? "")), "dogfoodStatus": String((r.st ?? "pending")), "featureId": String((r.fid ?? "")), "opsWired": (Number((r.ops ?? 0)) === 1), "updatedMs": Number((r.ts ?? 0)) });
   }
   out.sort(((a, b) => b.updatedMs - a.updatedMs));
   return out;
 };
 
-/** Idempotently backfills missing work/task_provenance facts (and mirrors to lion_work_tasks) for any legacy unattributed tasks using deterministic prefix-based inferDefaultTaskProvenance. */
-export const backfillMissingTaskProvenanceOnSession = async (session: LionRuntimeSession, tasks: readonly { readonly createdAt?: number | undefined; readonly id: string; readonly title: string }[] | undefined = undefined, storePath: string | undefined = undefined): Promise<readonly string[]> => {
+/** Idempotently backfills missing work/task_provenance facts in native Lion Datalog for any legacy unattributed tasks using deterministic prefix-based inferDefaultTaskProvenance. */
+export const backfillMissingTaskProvenanceOnSession = async (session: LionRuntimeSession, tasks: readonly { readonly createdAt?: number | undefined; readonly id: string; readonly title: string }[] | undefined = undefined, _storePath: string | undefined = undefined): Promise<readonly string[]> => {
   const existingProvs = await queryTaskProvenance(session);
   const existingIds = new Set<string>();
   for (const p of existingProvs) {
@@ -445,49 +402,33 @@ export const backfillMissingTaskProvenanceOnSession = async (session: LionRuntim
   }
   let sourceTasks = [] as { readonly createdAt?: number | undefined; readonly id: string; readonly title: string }[];
   if (tasks !== undefined) {
-    {
-      for (const t of tasks) {
-        sourceTasks.push(t);
-      }
+    for (const t of tasks) {
+      sourceTasks.push(t);
     }
   } else if (session.database.relations.has("work/task")) {
-    {
-      const rawRows = await queryRows(session, ["query", ["work/task", "?id", "?title", "?_m", "?_s", "?at"]]);
-      for (const r of rawRows) {
-        sourceTasks.push({ "createdAt": Number((r["at"] ?? 0)), "id": String((r["id"] ?? "")), "title": String((r["title"] ?? "")) });
-      }
+    const rawRows = await queryRows(session, ["query", ["work/task", "?id", "?title", "?_m", "?_s", "?at"]]);
+    for (const r of rawRows) {
+      sourceTasks.push({ "createdAt": Number((r["at"] ?? 0)), "id": String((r["id"] ?? "")), "title": String((r["title"] ?? "")) });
     }
   }
   const missingAtoms = [] as unknown[];
-  const backfilledRows = [] as WorkTaskProvenanceRow[];
   const backfilledIds = [] as string[];
   const seenIds = new Set<string>();
   const nowMs = Date.now();
   for (const t of sourceTasks) {
-    {
-      const tid = t.id.trim();
-      if (seenIds.has(tid) || !(shouldBackfillTaskProvenance(existingIds.has(tid), (tid.length > 0)))) {
-        continue;
-      }
-      seenIds.add(tid);
-      const prov = validateTaskProvenance(tid, t.title);
-      const recMs = (t.createdAt !== undefined) && (t.createdAt > 0) ? t.createdAt : nowMs;
-      const row = { "enqueuedBy": prov.enqueuedBy, "goalId": prov.goalId, "originKind": prov.originKind, "originRef": prov.originRef, "rationale": prov.rationale, "recordedMs": recMs, "taskId": tid };
-      missingAtoms.push(["work/task_provenance", qStr(tid), qStr(row.originKind), qStr(row.originRef), qStr(row.enqueuedBy), qStr(row.rationale), qStr(row.goalId), recMs]);
-      backfilledRows.push(row);
-      backfilledIds.push(tid);
+    const tid = t.id.trim();
+    if (seenIds.has(tid) || !(shouldBackfillTaskProvenance(existingIds.has(tid), (tid.length > 0)))) {
+      continue;
     }
+    seenIds.add(tid);
+    const prov = validateTaskProvenance(tid, t.title);
+    const recMs = (t.createdAt !== undefined) && (t.createdAt > 0) ? t.createdAt : nowMs;
+    const row = { "enqueuedBy": prov.enqueuedBy, "goalId": prov.goalId, "originKind": prov.originKind, "originRef": prov.originRef, "rationale": prov.rationale, "recordedMs": recMs, "taskId": tid };
+    missingAtoms.push(["work/task_provenance", qStr(tid), qStr(row.originKind), qStr(row.originRef), qStr(row.enqueuedBy), qStr(row.rationale), qStr(row.goalId), recMs]);
+    backfilledIds.push(tid);
   }
   if (missingAtoms.length > 0) {
     await commitWithRelationDecl(session, "work/task_provenance", missingAtoms);
-  }
-  const effectiveStore = storePath ?? resolveOperationalQueueStorePath(session);
-  if ((effectiveStore !== undefined) && (backfilledRows.length > 0)) {
-    try {
-      updateSqliteTaskProvenanceBatch(effectiveStore, backfilledRows);
-    } catch (_sqBfErr) {
-      undefined;
-    }
   }
   return backfilledIds;
 };

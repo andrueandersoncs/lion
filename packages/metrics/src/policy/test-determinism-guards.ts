@@ -41,19 +41,15 @@ const isPropCallExpression = (expr: Node): boolean => {
 const findNumRunsLine = (sf: SourceFile, obj: ObjectLiteralExpression): number | undefined => {
   for (const prop of obj.properties) {
     if (isPropertyAssignment(prop)) {
-      {
-        const propName = prop.name;
-        const key = isIdentifier(propName) || isStringLiteral(propName) ? propName.text : "";
-        if (key === "numRuns") {
-          return lineOf(sf, prop);
-        }
-        if (((key === "arbitrary") || (key === "fastCheck")) && isObjectLiteralExpression(prop.initializer)) {
-          {
-            const nested = findNumRunsLine(sf, prop.initializer);
-            if (nested !== undefined) {
-              return nested;
-            }
-          }
+      const propName = prop.name;
+      const key = isIdentifier(propName) || isStringLiteral(propName) ? propName.text : "";
+      if (key === "numRuns") {
+        return lineOf(sf, prop);
+      }
+      if (((key === "arbitrary") || (key === "fastCheck")) && isObjectLiteralExpression(prop.initializer)) {
+        const nested = findNumRunsLine(sf, prop.initializer);
+        if (nested !== undefined) {
+          return nested;
         }
       }
     }
@@ -67,50 +63,38 @@ export const auditTestDeterminismSource = (relPath: string, sourceText: string):
   const findings = [] as TestDeterminismFinding[];
   const stack = [{ "inLoop": false, "node": (sf as Node) }] as { readonly inLoop: boolean; readonly node: Node }[];
   while (stack.length > 0) {
-    {
-      const frame = stack.pop();
-      if (frame === undefined) {
-        continue;
-      }
-      const node = frame.node;
-      const nextInLoop = frame.inLoop || isWhileStatement(node) || isForStatement(node) || isDoStatement(node) || isForOfStatement(node) || isForInStatement(node);
-      if (isCallExpression(node)) {
-        {
-          const expr = node.expression;
-          if (isPropCallExpression(expr)) {
-            for (const arg of node.arguments) {
-              if (isObjectLiteralExpression(arg)) {
-                {
-                  const badLine = findNumRunsLine(sf, arg);
-                  if (badLine !== undefined) {
-                    findings.push({ "detail": `line ${badLine}: invalid @effect/vitest option \`numRuns\` (use \`{ arbitrary: { runs: N } }\`)`, "kind": "invalid-prop-numruns", "line": badLine });
-                  }
-                }
-              }
-            }
-          }
-          if (!(nextInLoop) && isIdentifier(expr) && (expr.text === "setTimeout") && (node.arguments.length >= 2)) {
-            {
-              const delayArg = node.arguments[1];
-              if ((delayArg !== undefined) && isNumericLiteral(delayArg)) {
-                {
-                  const ms = Number(delayArg.text);
-                  if (ms >= MIN_STANDALONE_TEST_SLEEP_MS) {
-                    {
-                      const ln = lineOf(sf, node);
-                      findings.push({ "detail": `line ${ln}: standalone setTimeout(${ms}ms) sleep outside polling loop`, "kind": "unbounded-test-sleep", "line": ln });
-                    }
-                  }
-                }
-              }
+    const frame = stack.pop();
+    if (frame === undefined) {
+      continue;
+    }
+    const node = frame.node;
+    const nextInLoop = frame.inLoop || isWhileStatement(node) || isForStatement(node) || isDoStatement(node) || isForOfStatement(node) || isForInStatement(node);
+    if (isCallExpression(node)) {
+      const expr = node.expression;
+      if (isPropCallExpression(expr)) {
+        for (const arg of node.arguments) {
+          if (isObjectLiteralExpression(arg)) {
+            const badLine = findNumRunsLine(sf, arg);
+            if (badLine !== undefined) {
+              findings.push({ "detail": `line ${badLine}: invalid @effect/vitest option \`numRuns\` (use \`{ arbitrary: { runs: N } }\`)`, "kind": "invalid-prop-numruns", "line": badLine });
             }
           }
         }
       }
-      forEachChild(node, ((child: Node) => {
+      if (!(nextInLoop) && isIdentifier(expr) && (expr.text === "setTimeout") && (node.arguments.length >= 2)) {
+        const delayArg = node.arguments[1];
+        if ((delayArg !== undefined) && isNumericLiteral(delayArg)) {
+          const ms = Number(delayArg.text);
+          if (ms >= MIN_STANDALONE_TEST_SLEEP_MS) {
+            const ln = lineOf(sf, node);
+            findings.push({ "detail": `line ${ln}: standalone setTimeout(${ms}ms) sleep outside polling loop`, "kind": "unbounded-test-sleep", "line": ln });
+          }
+        }
+      }
+    }
+    forEachChild(node, ((child: Node) => {
   stack.push({ "inLoop": nextInLoop, "node": child });
 }));
-    }
   }
   findings.sort(((a: TestDeterminismFinding, b: TestDeterminismFinding) => a.line !== b.line ? (a.line - b.line) : a.kind.localeCompare(b.kind)));
   return findings;
@@ -121,18 +105,16 @@ const walkTestFiles = (dir: string, out: string[]): void => {
     return;
   }
   for (const entry of readdirSync(dir, { "withFileTypes": true })) {
-    {
-      const name = entry.name;
-      if ((name === "node_modules") || (name === "dist") || (name === ".turbo")) {
-        continue;
-      }
-      const full = join(dir, name);
-      if (entry.isDirectory()) {
-        walkTestFiles(full, out);
-      }
-      if (entry.isFile() && TEST_FILE_RE.test(name)) {
-        out.push(full);
-      }
+    const name = entry.name;
+    if ((name === "node_modules") || (name === "dist") || (name === ".turbo")) {
+      continue;
+    }
+    const full = join(dir, name);
+    if (entry.isDirectory()) {
+      walkTestFiles(full, out);
+    }
+    if (entry.isFile() && TEST_FILE_RE.test(name)) {
+      out.push(full);
     }
   }
 };
@@ -144,13 +126,11 @@ export const collectTestDeterminismGuardsAtoms = (repoRoot: string): readonly un
   files.sort();
   const atoms = [] as unknown[];
   for (const filePath of files) {
-    {
-      const relPath = (relative(repoRoot, filePath)).replaceAll("\\", "/");
-      const text = readFileSync(filePath, "utf8");
-      const findings = auditTestDeterminismSource(relPath, text);
-      for (const f of findings) {
-        atoms.push([(f.kind === "invalid-prop-numruns" ? "invalid_prop_numruns" : "unbounded_test_sleep"), ["quote", relPath], ["quote", f.detail]]);
-      }
+    const relPath = (relative(repoRoot, filePath)).replaceAll("\\", "/");
+    const text = readFileSync(filePath, "utf8");
+    const findings = auditTestDeterminismSource(relPath, text);
+    for (const f of findings) {
+      atoms.push([(f.kind === "invalid-prop-numruns" ? "invalid_prop_numruns" : "unbounded_test_sleep"), ["quote", relPath], ["quote", f.detail]]);
     }
   }
   return atoms;

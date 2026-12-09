@@ -35,9 +35,7 @@ export const parseLockfileWorkspaceVersions = (lockfileText: string): Readonly<R
   try {
     parsed = parseJsonWithTrailingCommas(lockfileText) as LockfileShape;
   } catch (err) {
-    {
-      return {  };
-    }
+    return {  };
   }
   if (!(parsed) || !(parsed.workspaces)) {
     return {  };
@@ -45,17 +43,15 @@ export const parseLockfileWorkspaceVersions = (lockfileText: string): Readonly<R
   const workspaces = parsed.workspaces;
   const out = {  } as Record<string, string>;
   for (const key of (Object.keys(workspaces)).sort()) {
-    {
-      if (key === "") {
-        continue;
-      }
-      const entry = workspaces[key];
-      if (!(entry)) {
-        continue;
-      }
-      if (((typeof entry.name) === "string") && (((entry.name as string)).length > 0) && ((typeof entry.version) === "string")) {
-        out[(entry.name as string)] = entry.version as string;
-      }
+    if (key === "") {
+      continue;
+    }
+    const entry = workspaces[key];
+    if (!(entry)) {
+      continue;
+    }
+    if (((typeof entry.name) === "string") && (((entry.name as string)).length > 0) && ((typeof entry.version) === "string")) {
+      out[(entry.name as string)] = entry.version as string;
     }
   }
   return out;
@@ -65,14 +61,12 @@ export const parseLockfileWorkspaceVersions = (lockfileText: string): Readonly<R
 export const auditLockfileWorkspaceVersions = (declaredVersions: Readonly<Record<string, string>>, lockVersions: Readonly<Record<string, string>>): readonly LockfileWorkspaceVersionRecord[] => {
   const out = [] as LockfileWorkspaceVersionRecord[];
   for (const pkg of (Object.keys(declaredVersions)).sort()) {
-    {
-      const pkgVersion = declaredVersions[pkg];
-      if (!(pkgVersion)) {
-        continue;
-      }
-      const lockfileVersion = lockVersions[pkg] ?? "(missing)";
-      out.push({ lockfileVersion, pkg, pkgVersion });
+    const pkgVersion = declaredVersions[pkg];
+    if (!(pkgVersion)) {
+      continue;
     }
+    const lockfileVersion = lockVersions[pkg] ?? "(missing)";
+    out.push({ lockfileVersion, pkg, pkgVersion });
   }
   return out;
 };
@@ -85,25 +79,21 @@ export const collectDeclaredWorkspaceVersions = (repoRoot: string): Readonly<Rec
   }
   const declared = {  } as Record<string, string>;
   for (const entry of readdirSync(packagesDir, { "withFileTypes": true })) {
-    {
-      if (!(entry.isDirectory())) {
-        continue;
-      }
-      const pkgPath = join(packagesDir, entry.name, "package.json");
-      if (!(existsSync(pkgPath))) {
-        continue;
-      }
-      let manifest = undefined as PkgManifestShape | undefined;
-      try {
-        manifest = JSON.parse(readFileSync(pkgPath, "utf8")) as PkgManifestShape;
-      } catch (err) {
-        {
-          continue;
-        }
-      }
-      if (manifest && ((typeof manifest.name) === "string") && ((typeof manifest.version) === "string") && (((manifest.version as string)).length > 0)) {
-        declared[(manifest.name as string)] = manifest.version as string;
-      }
+    if (!(entry.isDirectory())) {
+      continue;
+    }
+    const pkgPath = join(packagesDir, entry.name, "package.json");
+    if (!(existsSync(pkgPath))) {
+      continue;
+    }
+    let manifest = undefined as PkgManifestShape | undefined;
+    try {
+      manifest = JSON.parse(readFileSync(pkgPath, "utf8")) as PkgManifestShape;
+    } catch (err) {
+      continue;
+    }
+    if (manifest && ((typeof manifest.name) === "string") && ((typeof manifest.version) === "string") && (((manifest.version as string)).length > 0)) {
+      declared[(manifest.name as string)] = manifest.version as string;
     }
   }
   return declared;

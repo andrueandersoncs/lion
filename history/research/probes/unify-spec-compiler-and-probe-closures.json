@@ -4,7 +4,7 @@
     "area": "metrics",
     "program": [
       "begin",
-      ["define", "stage0", ["repo/read", "packages/metrics/src/extract-ts-core.ts"]],
+      ["define", "stage0", ["repo/read-closure", "packages/metrics/src/extract-ts-core.ts"]],
       ["define", "stage1", ["repo/read", "specs/lion-compiler.lion.json"]],
       ["define", "rules", ["repo/read", "specs/metrics/spec-grammar-rules.lion.json"]],
       [

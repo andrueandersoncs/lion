@@ -120,15 +120,13 @@ export class DiskCacheIndex {
     this.entries.delete(key);
     const idx = this.order.indexOf(key);
     if (idx >= 0) {
-      {
-        this.order.splice(idx, 1);
-        if (this.order.length === 0) {
-          this.hand = 0;
-        } else if (idx < this.hand) {
-          this.hand = this.hand - 1;
-        } else if (this.hand >= this.order.length) {
-          this.hand = 0;
-        }
+      this.order.splice(idx, 1);
+      if (this.order.length === 0) {
+        this.hand = 0;
+      } else if (idx < this.hand) {
+        this.hand = this.hand - 1;
+      } else if (this.hand >= this.order.length) {
+        this.hand = 0;
       }
     }
     this.bytesUsed = Math.max(0, (this.bytesUsed - entry.sizeBytes));
@@ -146,17 +144,13 @@ export class DiskCacheIndex {
     let bestTenant = undefined as string | undefined;
     let bestRatio = 0;
     for (const pair of this.tenantBytes.entries()) {
-      {
-        const tenant = pair[0];
-        const used = pair[1];
-        const weight = Math.max(0.01, (this.tenantWeights[tenant] ?? 1));
-        const ratio = used / weight;
-        if (ratio > bestRatio) {
-          {
-            bestRatio = ratio;
-            bestTenant = tenant;
-          }
-        }
+      const tenant = pair[0];
+      const used = pair[1];
+      const weight = Math.max(0.01, (this.tenantWeights[tenant] ?? 1));
+      const ratio = used / weight;
+      if (ratio > bestRatio) {
+        bestRatio = ratio;
+        bestTenant = tenant;
       }
     }
     return this.tenantBytes.size > 1 ? bestTenant : undefined;
@@ -165,33 +159,27 @@ export class DiskCacheIndex {
   private evictInPass(preferTenant: string | undefined): DiskCacheEntry | undefined {
     const maxSteps = (this.order.length * 2) + 1;
     for (let step = 0; step < maxSteps; step += 1) {
-      {
-        if (this.order.length === 0) {
-          break;
-        }
-        const idx = this.hand % this.order.length;
-        const key = this.order[idx];
-        if (key === undefined) {
-          break;
-        }
-        const entry = this.entries.get(key);
-        this.hand = (idx + 1) % this.order.length;
-        if ((entry === undefined) || this.isPinned(key) || ((preferTenant !== undefined) && (entry.tenant !== preferTenant))) {
-          continue;
-        }
-        if (entry.visited) {
-          {
-            entry.visited = false;
-            continue;
-          }
-        }
-        const removed = this.removeEntry(key);
-        if (removed !== undefined) {
-          {
-            this.evictions = this.evictions + 1;
-            return removed;
-          }
-        }
+      if (this.order.length === 0) {
+        break;
+      }
+      const idx = this.hand % this.order.length;
+      const key = this.order[idx];
+      if (key === undefined) {
+        break;
+      }
+      const entry = this.entries.get(key);
+      this.hand = (idx + 1) % this.order.length;
+      if ((entry === undefined) || this.isPinned(key) || ((preferTenant !== undefined) && (entry.tenant !== preferTenant))) {
+        continue;
+      }
+      if (entry.visited) {
+        entry.visited = false;
+        continue;
+      }
+      const removed = this.removeEntry(key);
+      if (removed !== undefined) {
+        this.evictions = this.evictions + 1;
+        return removed;
       }
     }
     return undefined;
@@ -204,11 +192,9 @@ export class DiskCacheIndex {
     }
     const preferTenant = this.pickOverQuotaTenant();
     if (preferTenant !== undefined) {
-      {
-        const picked = this.evictInPass(preferTenant);
-        if (picked !== undefined) {
-          return picked;
-        }
+      const picked = this.evictInPass(preferTenant);
+      if (picked !== undefined) {
+        return picked;
       }
     }
     return this.evictInPass(undefined);
@@ -254,12 +240,10 @@ export const defaultShouldCacheKey = (key: string): boolean => {
 export const defaultTenantFromKey = (key: string): string => {
   const clean = normalizeObjectKey(key);
   if (clean.startsWith("tenants/")) {
-    {
-      const rest = clean.slice(8);
-      const slash = rest.indexOf("/");
-      if (slash > 0) {
-        return rest.slice(0, slash);
-      }
+    const rest = clean.slice(8);
+    const slash = rest.indexOf("/");
+    if (slash > 0) {
+      return rest.slice(0, slash);
     }
   }
   return "default";
@@ -307,11 +291,9 @@ export const diskRangeBlockKey = (key: string, blockBytes: number, blockIndex: n
 export const mergeWarmSetEntries = (previous: readonly WarmSetEntry[], current: readonly { readonly hits: number; readonly key: string }[], decay: number, maxEntries: number): readonly WarmSetEntry[] => {
   const merged = new Map<string, number>();
   for (const item of previous) {
-    {
-      const decayed = item.score * decay;
-      if (decayed >= 0.1) {
-        merged.set(item.key, decayed);
-      }
+    const decayed = item.score * decay;
+    if (decayed >= 0.1) {
+      merged.set(item.key, decayed);
     }
   }
   for (const entry of current) {
@@ -375,11 +357,9 @@ const compareQueryPair = (a: readonly [string, string], b: readonly [string, str
 export const parseListBucketXml = (xml: string): { readonly keys: readonly string[]; readonly nextToken: string | undefined } => {
   const keys = [] as string[];
   for (const match of xml.matchAll(XML_KEY_TAG)) {
-    {
-      const rawKey = match[1];
-      if (rawKey !== undefined) {
-        keys.push(decodeXmlEntities(rawKey));
-      }
+    const rawKey = match[1];
+    if (rawKey !== undefined) {
+      keys.push(decodeXmlEntities(rawKey));
     }
   }
   if (!(XML_TRUNCATED_TAG.test(xml))) {
@@ -473,12 +453,10 @@ export class S3ObjectStore implements ObjectStore {
     if (this.forcePathStyle) {
       base = cleanKey === "" ? `${this.endpoint}/${encodeUriSegment(this.bucket)}` : `${this.endpoint}/${encodeUriSegment(this.bucket)}/${encodeUriPath(cleanKey)}`;
     } else {
-      {
-        const parsed = new URL(this.endpoint);
-        parsed.hostname = `${this.bucket}.${parsed.hostname}`;
-        const originBase = (parsed.toString()).replace(TRAILING_SLASHES, "");
-        base = cleanKey === "" ? originBase : `${originBase}/${encodeUriPath(cleanKey)}`;
-      }
+      const parsed = new URL(this.endpoint);
+      parsed.hostname = `${this.bucket}.${parsed.hostname}`;
+      const originBase = (parsed.toString()).replace(TRAILING_SLASHES, "");
+      base = cleanKey === "" ? originBase : `${originBase}/${encodeUriPath(cleanKey)}`;
     }
     const url = new URL(base);
     if (query !== undefined) {
@@ -547,22 +525,20 @@ export class S3ObjectStore implements ObjectStore {
   const keys = [] as string[];
   let token = undefined as string | undefined;
   while (true) {
-    {
-      const query = { "list-type": "2", "prefix": normalized } as Record<string, string>;
-      if (token !== undefined) {
-        (query)["continuation-token"] = token;
-      }
-      const res = await this.request("GET", this.buildUrl(undefined, query));
-      if (!(res.ok)) {
-        throw new Error(`HTTP ${res.status} ${res.statusText}`);
-      }
-      const page = parseListBucketXml((await res.text()));
-      keys.push(...(page.keys));
-      if (page.nextToken === undefined) {
-        break;
-      }
-      token = page.nextToken;
+    const query = { "list-type": "2", "prefix": normalized } as Record<string, string>;
+    if (token !== undefined) {
+      (query)["continuation-token"] = token;
     }
+    const res = await this.request("GET", this.buildUrl(undefined, query));
+    if (!(res.ok)) {
+      throw new Error(`HTTP ${res.status} ${res.statusText}`);
+    }
+    const page = parseListBucketXml((await res.text()));
+    keys.push(...(page.keys));
+    if (page.nextToken === undefined) {
+      break;
+    }
+    token = page.nextToken;
   }
   keys.sort();
   return keys;

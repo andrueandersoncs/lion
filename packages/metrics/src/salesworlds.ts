@@ -65,11 +65,9 @@ export const DEFAULT_SALESWORLDS_CASES: readonly SalesWorldsCase[] = [{"asOfDay"
 export const buildSalesWorldsGovernanceProgram = (swCase: SalesWorldsCase): readonly unknown[] => {
   const forms = ["begin", ["relation","crm_rec",["doc_id","deal_id","slot","val","state","auth","eff"],{"key":["doc_id"]}], ["relation","crm_revoked",["doc_id"],{"key":["doc_id"]}], ["relation","crm_eligible",["doc_id","deal_id","slot","val","auth","eff"]], ["relation","crm_beaten",["doc_id"]], ["relation","crm_winner",["deal_id","slot","val","doc_id"]], ["rule", ["crm_eligible","?d","?deal","?s","?v","?a","?e"], ["crm_rec","?d","?deal","?s","?v","active","?a","?e"], ["number/lessThanOrEqualTo", "?e", swCase.asOfDay], ["not",["crm_revoked","?d"]]], ["rule",["crm_beaten","?d1"],["crm_eligible","?d1","?deal","?s","?v1","?a1","?e1"],["crm_eligible","?d2","?deal","?s","?v2","?a2","?e2"],["or",["number/greaterThan","?a2","?a1"],["and",["=","?a2","?a1"],["number/greaterThan","?e2","?e1"]],["and",["=","?a2","?a1"],["=","?e2","?e1"],["string/greaterThan","?d2","?d1"]]]], ["rule",["crm_winner","?deal","?s","?v","?d"],["crm_eligible","?d","?deal","?s","?v","?a","?e"],["not",["crm_beaten","?d"]]]] as unknown[];
   for (const rec of swCase.records) {
-    {
-      forms.push(["fact", ["crm_rec", ["quote", rec.docId], ["quote", rec.dealId], ["quote", rec.slot], ["quote", rec.value], ["quote", rec.state], rec.authorityRank, rec.effectiveDay]]);
-      if (rec.revoked === true) {
-        forms.push(["fact", ["crm_revoked", ["quote", rec.docId]]]);
-      }
+    forms.push(["fact", ["crm_rec", ["quote", rec.docId], ["quote", rec.dealId], ["quote", rec.slot], ["quote", rec.value], ["quote", rec.state], rec.authorityRank, rec.effectiveDay]]);
+    if (rec.revoked === true) {
+      forms.push(["fact", ["crm_revoked", ["quote", rec.docId]]]);
     }
   }
   return forms;
@@ -91,31 +89,27 @@ export const evaluateSalesWorldsCase = (swCase: SalesWorldsCase): Effect.Effect<
   let proofsValid = 0;
   let unsupportedCitations = 0;
   for (const [key, expectedVal] of expectedEntries) {
-    {
-      const got = winnerByKey.get(key);
-      if ((got !== undefined) && (got.val === expectedVal)) {
-        resolvedCorrect += 1;
-        const colonIdx = key.indexOf(":");
-        const dealId = key.slice(0, colonIdx);
-        const slot = key.slice((colonIdx + 1));
-        const proofOk = yield* run((["proof/valid?", ["why", ["crm_winner", ["quote", dealId], ["quote", slot], ["quote", got.val], ["quote", got.doc]]]] as never), (stdlib as never), { "database": db });
-        if (proofOk === true) {
-          proofsValid += 1;
-        } else {
-          unsupportedCitations += 1;
-        }
+    const got = winnerByKey.get(key);
+    if ((got !== undefined) && (got.val === expectedVal)) {
+      resolvedCorrect += 1;
+      const colonIdx = key.indexOf(":");
+      const dealId = key.slice(0, colonIdx);
+      const slot = key.slice((colonIdx + 1));
+      const proofOk = yield* run((["proof/valid?", ["why", ["crm_winner", ["quote", dealId], ["quote", slot], ["quote", got.val], ["quote", got.doc]]]] as never), (stdlib as never), { "database": db });
+      if (proofOk === true) {
+        proofsValid += 1;
       } else {
         unsupportedCitations += 1;
       }
+    } else {
+      unsupportedCitations += 1;
     }
   }
   let trapClaimsAccepted = 0;
   for (const trap of swCase.trapClaims) {
-    {
-      const got = winnerByKey.get(`${trap.dealId}:${trap.slot}`);
-      if ((got !== undefined) && (got.val === trap.trapValue)) {
-        trapClaimsAccepted += 1;
-      }
+    const got = winnerByKey.get(`${trap.dealId}:${trap.slot}`);
+    if ((got !== undefined) && (got.val === trap.trapValue)) {
+      trapClaimsAccepted += 1;
     }
   }
   const totalContradictions = expectedEntries.length;
@@ -135,16 +129,14 @@ export const runSalesWorldsEval = (cases: readonly SalesWorldsCase[] = DEFAULT_S
   let totalProofsValid = 0;
   let totalTrapClaimsAccepted = 0;
   for (const swCase of cases) {
-    {
-      const rep = yield* evaluateSalesWorldsCase(swCase);
-      caseReports.push(rep);
-      if (rep.passed) {
-        passedCases += 1;
-      }
-      totalNet += rep.netScorePermille;
-      totalProofsValid += rep.proofsValid;
-      totalTrapClaimsAccepted += rep.trapClaimsAccepted;
+    const rep = yield* evaluateSalesWorldsCase(swCase);
+    caseReports.push(rep);
+    if (rep.passed) {
+      passedCases += 1;
     }
+    totalNet += rep.netScorePermille;
+    totalProofsValid += rep.proofsValid;
+    totalTrapClaimsAccepted += rep.trapClaimsAccepted;
   }
   const totalCases = cases.length;
   const avgNetScorePermille = totalCases === 0 ? 0 : Math.round((totalNet / totalCases));

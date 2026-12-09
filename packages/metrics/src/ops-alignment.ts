@@ -98,6 +98,7 @@ export interface OpsAlignmentSummary {
   readonly principles: readonly OpsUserPrincipleItem[];
   readonly proposedPrinciples: readonly OpsUserPrincipleItem[];
   readonly proposedPrinciplesCount: number;
+  readonly qaReviewCount?: number | undefined;
   readonly ratedDecisions: number;
   readonly recentReviews: readonly OpsQaReviewItem[];
   readonly recentSignals: readonly OpsIntentSignalItem[];
@@ -116,40 +117,34 @@ export const extractWriteScopePathsFromTitle = (title: string): readonly string[
   const out = [] as string[];
   let cursor: number = 0;
   while (cursor < title.length) {
-    {
-      const start = title.indexOf("[scope:", cursor);
-      if (start < 0) {
-        break;
-      }
-      const end = title.indexOf("]", start);
-      if (end < 0) {
-        break;
-      }
-      const body = (title.slice((start + 7), end)).trim();
-      let mode: string = "write";
-      for (const rawTok of body.split(",")) {
-        {
-          const tok = rawTok.trim();
-          if (tok.length === 0) {
-            continue;
-          }
-          if (tok.startsWith("write:")) {
-            {
-              mode = "write";
-              const wp = (tok.slice(6)).trim();
-              if (wp.length > 0) {
-                out.push(wp);
-              }
-            }
-          } else if (tok.startsWith("read:")) {
-            mode = "read";
-          } else if (mode === "write") {
-            out.push(tok);
-          }
-        }
-      }
-      cursor = end + 1;
+    const start = title.indexOf("[scope:", cursor);
+    if (start < 0) {
+      break;
     }
+    const end = title.indexOf("]", start);
+    if (end < 0) {
+      break;
+    }
+    const body = (title.slice((start + 7), end)).trim();
+    let mode: string = "write";
+    for (const rawTok of body.split(",")) {
+      const tok = rawTok.trim();
+      if (tok.length === 0) {
+        continue;
+      }
+      if (tok.startsWith("write:")) {
+        mode = "write";
+        const wp = (tok.slice(6)).trim();
+        if (wp.length > 0) {
+          out.push(wp);
+        }
+      } else if (tok.startsWith("read:")) {
+        mode = "read";
+      } else if (mode === "write") {
+        out.push(tok);
+      }
+    }
+    cursor = end + 1;
   }
   return out;
 };
@@ -164,11 +159,9 @@ export const extractMentionedRepoPathsFromTitle = (title: string): readonly stri
   const parts = stripped.split(new RegExp("[\\s,;()\\[\\]{}`'\"+]+"));
   const out = [] as string[];
   for (const raw of parts) {
-    {
-      const tok = (raw.trim()).replace(new RegExp("^\\./|[.:]+$", "g"), "");
-      if (isKnownRepoPathToken(tok)) {
-        out.push(tok);
-      }
+    const tok = (raw.trim()).replace(new RegExp("^\\./|[.:]+$", "g"), "");
+    if (isKnownRepoPathToken(tok)) {
+      out.push(tok);
     }
   }
   return out;
@@ -194,18 +187,12 @@ export const classifyPathsQaSurface = (paths: readonly string[], title: string):
   let bestSurface: OpsQaSurface = "internal";
   const ufSet = new Set<string>();
   for (const rawPath of paths) {
-    {
-      const p = rawPath.trim();
-      if (p.length > 0) {
-        {
-          const surf = classifyQaSurfaceFromPath(p);
-          if (surf !== "internal") {
-            {
-              ufSet.add(p);
-              bestSurface = mergeQaSurfaces(bestSurface, surf);
-            }
-          }
-        }
+    const p = rawPath.trim();
+    if (p.length > 0) {
+      const surf = classifyQaSurfaceFromPath(p);
+      if (surf !== "internal") {
+        ufSet.add(p);
+        bestSurface = mergeQaSurfaces(bestSurface, surf);
       }
     }
   }
@@ -232,25 +219,19 @@ export const classifyBranchQaSurface = (repoRoot: string, baseSha: string, headS
   if (mode === "explicit_paths") {
     paths = [...(explicitPaths)];
   } else if (mode === "three_dot_diff") {
-    {
-      const dRes = gitExec(repoRoot, ["diff", "--name-only", `${baseSha}...${headSha}`]);
-      if (dRes.ok) {
-        paths = ((dRes.stdout.split("\n")).map(((l: string) => l.trim()))).filter(((l: string) => l.length > 0));
-      } else {
-        {
-          const fbRes = gitExec(repoRoot, ["show", "-m", "--first-parent", "--pretty=format:", "--name-only", headSha]);
-          if (fbRes.ok) {
-            paths = ((fbRes.stdout.split("\n")).map(((l: string) => l.trim()))).filter(((l: string) => l.length > 0));
-          }
-        }
+    const dRes = gitExec(repoRoot, ["diff", "--name-only", `${baseSha}...${headSha}`]);
+    if (dRes.ok) {
+      paths = ((dRes.stdout.split("\n")).map(((l: string) => l.trim()))).filter(((l: string) => l.length > 0));
+    } else {
+      const fbRes = gitExec(repoRoot, ["show", "-m", "--first-parent", "--pretty=format:", "--name-only", headSha]);
+      if (fbRes.ok) {
+        paths = ((fbRes.stdout.split("\n")).map(((l: string) => l.trim()))).filter(((l: string) => l.length > 0));
       }
     }
   } else if (mode === "head_show") {
-    {
-      const sRes = gitExec(repoRoot, ["show", "-m", "--first-parent", "--pretty=format:", "--name-only", headSha]);
-      if (sRes.ok) {
-        paths = ((sRes.stdout.split("\n")).map(((l: string) => l.trim()))).filter(((l: string) => l.length > 0));
-      }
+    const sRes = gitExec(repoRoot, ["show", "-m", "--first-parent", "--pretty=format:", "--name-only", headSha]);
+    if (sRes.ok) {
+      paths = ((sRes.stdout.split("\n")).map(((l: string) => l.trim()))).filter(((l: string) => l.length > 0));
     }
   }
   return classifyPathsQaSurface(paths, taskTitle);
@@ -261,12 +242,10 @@ export const settleMergedItemWithSelectiveQa = async (session: LionRuntimeSessio
   const taskId = extractTaskIdFromMergeItem(req.id, req.branch);
   let title: string = "";
   if (taskId !== undefined) {
-    {
-      const tRows = await queryRows(session, ["query", ["work/task", qStr(taskId), "?title", "?_mag", "?_st", "?_cr"]]);
-      const firstRow = tRows[0];
-      if (firstRow !== undefined) {
-        title = String((firstRow.title ?? ""));
-      }
+    const tRows = await queryRows(session, ["query", ["work/task", qStr(taskId), "?title", "?_mag", "?_st", "?_cr"]]);
+    const firstRow = tRows[0];
+    if (firstRow !== undefined) {
+      title = String((firstRow.title ?? ""));
     }
   }
   const cls = classifyBranchQaSurface(repoRoot, req.baseSha, req.headSha, title, (req.touchedPaths ?? []));
@@ -287,15 +266,11 @@ export const approveTaskQa = async (session: LionRuntimeSession, taskId: string,
   }
   let epoch: number = 1;
   if (session.database.relations.has("work/qa_gate")) {
-    {
-      const gates = await queryRows(session, ["query", ["work/qa_gate", qStr(taskId), "?ep", "?_sha", "?_s", "?_t", "?_m", "?_ts"]]);
-      for (const g of gates) {
-        {
-          const gep = Number((g.ep ?? 1));
-          if (gep > epoch) {
-            epoch = gep;
-          }
-        }
+    const gates = await queryRows(session, ["query", ["work/qa_gate", qStr(taskId), "?ep", "?_sha", "?_s", "?_t", "?_m", "?_ts"]]);
+    for (const g of gates) {
+      const gep = Number((g.ep ?? 1));
+      if (gep > epoch) {
+        epoch = gep;
       }
     }
   }
@@ -309,7 +284,7 @@ export const approveTaskQa = async (session: LionRuntimeSession, taskId: string,
   return { "revision": Number((res.revision ?? session.revision)), taskId };
 };
 
-/** Human-only live QA rejection: records misaligned work/qa_review with structured mismatchKind, reopens work/task to open (preserving monotonic lease epoch), logs human friction for HFI, and posts verbatim feedback to work/board_post. */
+/** Human-only live QA rejection: records misaligned work/qa_review with structured mismatchKind, reopens work/task to open (preserving monotonic lease epoch), logs human friction for HFI, and posts verbatim feedback to canonical board/message. */
 export const failTaskQa = async (session: LionRuntimeSession, taskId: string, mismatchKind: string, note = ""): Promise<{ readonly mismatchKind: string; readonly proposedPrincipleId?: string | undefined; readonly revision: number; readonly taskId: string }> => {
   const baseRev = session.revision;
   const taskRows = await queryRows(session, ["query", ["work/task", qStr(taskId), "?title", "?mag", "?status", "?created"]]);
@@ -324,15 +299,11 @@ export const failTaskQa = async (session: LionRuntimeSession, taskId: string, mi
   const kind = normalizeMismatchKind(mismatchKind);
   let epoch: number = 1;
   if (session.database.relations.has("work/qa_gate")) {
-    {
-      const gates = await queryRows(session, ["query", ["work/qa_gate", qStr(taskId), "?ep", "?_sha", "?_s", "?_t", "?_m", "?_ts"]]);
-      for (const g of gates) {
-        {
-          const gep = Number((g.ep ?? 1));
-          if (gep > epoch) {
-            epoch = gep;
-          }
-        }
+    const gates = await queryRows(session, ["query", ["work/qa_gate", qStr(taskId), "?ep", "?_sha", "?_s", "?_t", "?_m", "?_ts"]]);
+    for (const g of gates) {
+      const gep = Number((g.ep ?? 1));
+      if (gep > epoch) {
+        epoch = gep;
       }
     }
   }
@@ -340,14 +311,10 @@ export const failTaskQa = async (session: LionRuntimeSession, taskId: string, mi
   let leaseAgent: string = "human-qa";
   let leaseEpoch: number = epoch;
   for (const lr of existingLeases) {
-    {
-      const lep = Number((lr.ep ?? 0));
-      if (lep >= leaseEpoch) {
-        {
-          leaseEpoch = lep;
-          leaseAgent = String((lr.agent ?? leaseAgent));
-        }
-      }
+    const lep = Number((lr.ep ?? 0));
+    if (lep >= leaseEpoch) {
+      leaseEpoch = lep;
+      leaseAgent = String((lr.agent ?? leaseAgent));
     }
   }
   const nowMs = Date.now();
@@ -358,8 +325,8 @@ export const failTaskQa = async (session: LionRuntimeSession, taskId: string, mi
     forms.push(["relation", "work/qa_review", ["task_id", "epoch", "verdict", "mismatch_kind", "note", "reviewed_ms"], { "certified": true, "key": ["task_id", "epoch"] }]);
   }
   const facts: unknown[] = [["work/qa_review", qStr(taskId), epoch, qStr("misaligned"), qStr(kind), qStr(cleanNote), nowMs], ["work/task", qStr(taskId), qStr(String((taskRow.title ?? ""))), qStr(String((taskRow.mag ?? "S"))), qStr("open"), Number((taskRow.created ?? 0))], ["work/lease", qStr(taskId), qStr(leaseAgent), leaseEpoch, 0], ["work/friction_event", qStr(`fr-qa-fail-${taskId}-e${epoch}-${nowMs}`), qStr("human-operator"), qStr("human"), qStr(kind), qStr(cleanNote), epoch]];
-  if (session.database.relations.has("work/board_post")) {
-    facts.push(["work/board_post", qStr(`qa-fail-${taskId}-e${epoch}-${nowMs}`), qStr(taskId), qStr("human-operator"), qStr("human"), qStr(`[Live QA Failed: ${kind}] ${cleanNote}`), nowMs]);
+  if (session.database.relations.has("board/message")) {
+    facts.push(["board/message", qStr(`qa-fail-${taskId}-e${epoch}-${nowMs}`), qStr("blockers"), qStr("human-operator"), qStr("alert"), qStr(`[Live QA Failed: ${kind}] ${cleanNote}`), qStr(""), qStr(taskId), qStr(""), nowMs]);
   }
   forms.push(["fact", ...(facts)]);
   const res = await Effect.runPromise(session.commit(["begin", ...(forms)], { "expectedRevision": baseRev }));
@@ -411,24 +378,18 @@ export const toggleUserPrinciple = async (session: LionRuntimeSession, principle
   let title: string = "";
   let statement: string = "";
   if (session.database.relations.has("work/user_principle")) {
-    {
-      const rows = await queryRows(session, ["query", ["work/user_principle", qStr(principleId), "?title", "?stmt", "?_act", "?_ts"]]);
-      const first = rows[0];
-      if (first !== undefined) {
-        {
-          title = String((first.title ?? ""));
-          statement = String((first.stmt ?? ""));
-        }
-      }
+    const rows = await queryRows(session, ["query", ["work/user_principle", qStr(principleId), "?title", "?stmt", "?_act", "?_ts"]]);
+    const first = rows[0];
+    if (first !== undefined) {
+      title = String((first.title ?? ""));
+      statement = String((first.stmt ?? ""));
     }
   }
   if (title.length === 0) {
     for (const d of DEFAULT_USER_PRINCIPLES) {
       if (d.principleId === principleId) {
-        {
-          title = d.title;
-          statement = d.statement;
-        }
+        title = d.title;
+        statement = d.statement;
       }
     }
   }
@@ -451,31 +412,23 @@ export const queryUserPrinciples = async (session: LionRuntimeSession): Promise<
     byId.set(d.principleId, d);
   }
   if (session.database.relations.has("work/user_principle")) {
-    {
-      const rows = await queryRows(session, ["query", ["work/user_principle", "?pid", "?title", "?stmt", "?act", "?ts"]]);
-      for (const r of rows) {
-        {
-          const pid = String((r.pid ?? ""));
-          if (pid.length > 0) {
-            {
-              const actNum = Number((r.act ?? 0));
-              const status = (actNum === 1 ? "active" : (actNum === 2 ? "proposed" : (actNum < 0 ? "dismissed" : "paused"))) as "active" | "dismissed" | "paused" | "proposed";
-              byId.set(pid, { "active": (status === "active"), "principleId": pid, "statement": String((r.stmt ?? "")), status, "title": String((r.title ?? "")), "updatedMs": Number((r.ts ?? 0)) });
-            }
-          }
-        }
+    const rows = await queryRows(session, ["query", ["work/user_principle", "?pid", "?title", "?stmt", "?act", "?ts"]]);
+    for (const r of rows) {
+      const pid = String((r.pid ?? ""));
+      if (pid.length > 0) {
+        const actNum = Number((r.act ?? 0));
+        const status = (actNum === 1 ? "active" : (actNum === 2 ? "proposed" : (actNum < 0 ? "dismissed" : "paused"))) as "active" | "dismissed" | "paused" | "proposed";
+        byId.set(pid, { "active": (status === "active"), "principleId": pid, "statement": String((r.stmt ?? "")), status, "title": String((r.title ?? "")), "updatedMs": Number((r.ts ?? 0)) });
       }
     }
   }
   const all = (Array.from(byId.values())).filter(((p: OpsUserPrincipleItem) => p.status !== "dismissed"));
   all.sort(((a: OpsUserPrincipleItem, b: OpsUserPrincipleItem) => {
   if (a.active !== b.active) {
-    {
-      if (a.active) {
-        return -1;
-      }
-      return 1;
+    if (a.active) {
+      return -1;
     }
+    return 1;
   }
   return a.principleId.localeCompare(b.principleId);
 }));
@@ -499,63 +452,49 @@ export const collectOpsAlignmentSnapshot = async (session: LionRuntimeSession, t
   let autoDoneCount: number = 0;
   let manualGateCount: number = 0;
   if (session.database.relations.has("work/qa_gate")) {
-    {
-      const gRows = await queryRows(session, ["query", ["work/qa_gate", "?tid", "?ep", "?sha", "?surf", "?touched", "?mode", "?ts"]]);
-      for (const g of gRows) {
-        {
-          const tid = String((g.tid ?? ""));
-          const ep = Number((g.ep ?? 1));
-          const prev = gateByTask.get(tid);
-          if ((prev === undefined) || (ep >= prev.epoch)) {
-            gateByTask.set(tid, { "commitSha": String((g.sha ?? "")), "epoch": ep, "landedMs": Number((g.ts ?? 0)), "mode": String((g.mode ?? "auto_done")), "surface": String((g.surf ?? "internal")), "touchedSummary": String((g.touched ?? "")) });
-          }
-        }
+    const gRows = await queryRows(session, ["query", ["work/qa_gate", "?tid", "?ep", "?sha", "?surf", "?touched", "?mode", "?ts"]]);
+    for (const g of gRows) {
+      const tid = String((g.tid ?? ""));
+      const ep = Number((g.ep ?? 1));
+      const prev = gateByTask.get(tid);
+      if ((prev === undefined) || (ep >= prev.epoch)) {
+        gateByTask.set(tid, { "commitSha": String((g.sha ?? "")), "epoch": ep, "landedMs": Number((g.ts ?? 0)), "mode": String((g.mode ?? "auto_done")), "surface": String((g.surf ?? "internal")), "touchedSummary": String((g.touched ?? "")) });
       }
     }
   }
   const reviews: OpsQaReviewItem[] = [];
   if (session.database.relations.has("work/qa_review")) {
-    {
-      const rRows = await queryRows(session, ["query", ["work/qa_review", "?tid", "?ep", "?v", "?mk", "?note", "?ts"]]);
-      for (const r of rRows) {
-        reviews.push({ "epoch": Number((r.ep ?? 1)), "mismatchKind": String((r.mk ?? "none")), "note": String((r.note ?? "")), "reviewedMs": Number((r.ts ?? 0)), "taskId": String((r.tid ?? "")), "verdict": String((r.v ?? "aligned")) });
-      }
+    const rRows = await queryRows(session, ["query", ["work/qa_review", "?tid", "?ep", "?v", "?mk", "?note", "?ts"]]);
+    for (const r of rRows) {
+      reviews.push({ "epoch": Number((r.ep ?? 1)), "mismatchKind": String((r.mk ?? "none")), "note": String((r.note ?? "")), "reviewedMs": Number((r.ts ?? 0)), "taskId": String((r.tid ?? "")), "verdict": String((r.v ?? "aligned")) });
     }
   }
   reviews.sort(((a: OpsQaReviewItem, b: OpsQaReviewItem) => b.reviewedMs - a.reviewedMs));
   const signals: OpsIntentSignalItem[] = [];
   if (session.database.relations.has("work/intent_signal")) {
-    {
-      const sRows = await queryRows(session, ["query", ["work/intent_signal", "?sid", "?tid", "?kind", "?al", "?note", "?ts"]]);
-      for (const s of sRows) {
-        signals.push({ "aligned": (Number((s.al ?? 0)) > 0), "kind": String((s.kind ?? "")), "note": String((s.note ?? "")), "recordedMs": Number((s.ts ?? 0)), "signalId": String((s.sid ?? "")), "taskId": String((s.tid ?? "")) });
-      }
+    const sRows = await queryRows(session, ["query", ["work/intent_signal", "?sid", "?tid", "?kind", "?al", "?note", "?ts"]]);
+    for (const s of sRows) {
+      signals.push({ "aligned": (Number((s.al ?? 0)) > 0), "kind": String((s.kind ?? "")), "note": String((s.note ?? "")), "recordedMs": Number((s.ts ?? 0)), "signalId": String((s.sid ?? "")), "taskId": String((s.tid ?? "")) });
     }
   }
   signals.sort(((a: OpsIntentSignalItem, b: OpsIntentSignalItem) => b.recordedMs - a.recordedMs));
   const pendingQaItems: OpsPendingQaItem[] = [];
   let manualQaDoneCount: number = 0;
   for (const t of tasks) {
-    {
-      const gate = gateByTask.get(t.id);
-      if (t.status === "awaiting_qa") {
-        {
-          manualGateCount += 1;
-          const gSha = gate !== undefined ? gate.commitSha : "";
-          const gSurf = gate !== undefined ? gate.surface : "ui";
-          const gTouched = gate !== undefined ? gate.touchedSummary : "UI/CLI surface change on main";
-          const qaInfo = inspectLandedQaCommit(repoRoot, gSha, gSurf, gTouched, opsPort);
-          pendingQaItems.push({ "blogPath": qaInfo.blogPath, "changedFiles": qaInfo.changedFiles, "commitSha": gSha, "commitSubject": qaInfo.commitSubject, "diffPreview": qaInfo.diffPreview, "diffStat": qaInfo.diffStat, "epoch": (gate !== undefined ? gate.epoch : 1), "fileStat": qaInfo.fileStat, "landedMs": (gate !== undefined ? gate.landedMs : 0), "surface": gSurf, "taskId": t.id, "title": t.title, "touchedSummary": gTouched, "verifyTarget": qaInfo.verifyTarget });
-        }
-      } else if (t.status === "done") {
-        if ((gate !== undefined) && (gate.mode === "manual_qa")) {
-          {
-            manualGateCount += 1;
-            manualQaDoneCount += 1;
-          }
-        } else {
-          autoDoneCount += 1;
-        }
+    const gate = gateByTask.get(t.id);
+    if (t.status === "awaiting_qa") {
+      manualGateCount += 1;
+      const gSha = gate !== undefined ? gate.commitSha : "";
+      const gSurf = gate !== undefined ? gate.surface : "ui";
+      const gTouched = gate !== undefined ? gate.touchedSummary : "UI/CLI surface change on main";
+      const qaInfo = inspectLandedQaCommit(repoRoot, gSha, gSurf, gTouched, opsPort);
+      pendingQaItems.push({ "blogPath": qaInfo.blogPath, "changedFiles": qaInfo.changedFiles, "commitSha": gSha, "commitSubject": qaInfo.commitSubject, "diffPreview": qaInfo.diffPreview, "diffStat": qaInfo.diffStat, "epoch": (gate !== undefined ? gate.epoch : 1), "fileStat": qaInfo.fileStat, "landedMs": (gate !== undefined ? gate.landedMs : 0), "surface": gSurf, "taskId": t.id, "title": t.title, "touchedSummary": gTouched, "verifyTarget": qaInfo.verifyTarget });
+    } else if (t.status === "done") {
+      if ((gate !== undefined) && (gate.mode === "manual_qa")) {
+        manualGateCount += 1;
+        manualQaDoneCount += 1;
+      } else {
+        autoDoneCount += 1;
       }
     }
   }
@@ -569,90 +508,73 @@ export const collectOpsAlignmentSnapshot = async (session: LionRuntimeSession, t
   let defectRegression: number = 0;
   let overengineeredScope: number = 0;
   let qaTotalCount: number = 0;
-  const earliestQaReviewByTask = new Map<string, OpsQaReviewItem>();
+  const firstQaReviewByTask = new Map<string, OpsQaReviewItem>();
   for (const rev of reviews) {
-    {
-      qaTotalCount += 1;
-      const prevEarliest = earliestQaReviewByTask.get(rev.taskId);
-      if ((prevEarliest === undefined) || (rev.reviewedMs < prevEarliest.reviewedMs) || ((rev.reviewedMs === prevEarliest.reviewedMs) && (rev.epoch < prevEarliest.epoch))) {
-        earliestQaReviewByTask.set(rev.taskId, rev);
-      }
-      if (rev.verdict === "aligned") {
-        {
-          alignedCount += 1;
-          alignedWeight += 2;
-        }
+    qaTotalCount += 1;
+    const revTaskKey = rev.taskId.length > 0 ? rev.taskId : `anon-${qaTotalCount}`;
+    const prevFirstRev = firstQaReviewByTask.get(revTaskKey);
+    if ((prevFirstRev === undefined) || ((rev.epoch < prevFirstRev.epoch) || ((rev.epoch === prevFirstRev.epoch) && (rev.reviewedMs < prevFirstRev.reviewedMs)))) {
+      firstQaReviewByTask.set(revTaskKey, rev);
+    }
+    if (rev.verdict === "aligned") {
+      alignedCount += 1;
+      alignedWeight += 2;
+    } else {
+      misalignedCount += 1;
+      const w = alignmentMisalignmentWeight(rev.mismatchKind);
+      misalignedWeight += (w > 0 ? w : 1);
+      if (rev.mismatchKind === "wrong_intent") {
+        wrongIntent += 1;
+      } else if (rev.mismatchKind === "mental_model_gap") {
+        mentalModelGap += 1;
+      } else if (rev.mismatchKind === "defect_regression") {
+        defectRegression += 1;
+      } else if (rev.mismatchKind === "overengineered_scope") {
+        overengineeredScope += 1;
       } else {
-        {
-          misalignedCount += 1;
-          const w = alignmentMisalignmentWeight(rev.mismatchKind);
-          misalignedWeight += (w > 0 ? w : 1);
-          if (rev.mismatchKind === "wrong_intent") {
-            wrongIntent += 1;
-          } else if (rev.mismatchKind === "mental_model_gap") {
-            mentalModelGap += 1;
-          } else if (rev.mismatchKind === "defect_regression") {
-            defectRegression += 1;
-          } else if (rev.mismatchKind === "overengineered_scope") {
-            overengineeredScope += 1;
-          } else {
-            wrongIntent += 1;
-          }
-        }
+        wrongIntent += 1;
       }
     }
   }
   for (const sig of signals) {
     if (sig.aligned) {
-      {
-        alignedCount += 1;
-        alignedWeight += 1;
-      }
+      alignedCount += 1;
+      alignedWeight += 1;
     } else {
-      {
-        misalignedCount += 1;
-        const sw = alignmentMisalignmentWeight(sig.kind);
-        misalignedWeight += (sw > 0 ? sw : 1);
-        if (sig.kind === "wrong_intent") {
-          wrongIntent += 1;
-        } else if (sig.kind === "mental_model_gap") {
-          mentalModelGap += 1;
-        } else if (sig.kind === "defect_regression") {
-          defectRegression += 1;
-        } else if (sig.kind === "overengineered_scope") {
-          overengineeredScope += 1;
-        } else {
-          wrongIntent += 1;
-        }
+      misalignedCount += 1;
+      const sw = alignmentMisalignmentWeight(sig.kind);
+      misalignedWeight += (sw > 0 ? sw : 1);
+      if (sig.kind === "wrong_intent") {
+        wrongIntent += 1;
+      } else if (sig.kind === "mental_model_gap") {
+        mentalModelGap += 1;
+      } else if (sig.kind === "defect_regression") {
+        defectRegression += 1;
+      } else if (sig.kind === "overengineered_scope") {
+        overengineeredScope += 1;
+      } else {
+        wrongIntent += 1;
       }
     }
   }
   for (const br of briefs) {
     if (br.status === "approved") {
-      {
-        alignedCount += 1;
-        alignedWeight += 1;
-      }
+      alignedCount += 1;
+      alignedWeight += 1;
     } else if (br.status === "rejected") {
-      {
-        misalignedCount += 1;
-        misalignedWeight += 2;
-        wrongIntent += 1;
-      }
+      misalignedCount += 1;
+      misalignedWeight += 2;
+      wrongIntent += 1;
     }
   }
   for (const cd of childDecisions) {
     if (cd.decision === "approve") {
-      {
-        alignedCount += 1;
-        alignedWeight += 1;
-      }
+      alignedCount += 1;
+      alignedWeight += 1;
     } else if (cd.decision === "deny") {
-      {
-        misalignedCount += 1;
-        misalignedWeight += 2;
-        wrongIntent += 1;
-      }
+      misalignedCount += 1;
+      misalignedWeight += 2;
+      wrongIntent += 1;
     }
   }
   const ratedDecisions = alignedCount + misalignedCount;
@@ -664,19 +586,19 @@ export const collectOpsAlignmentSnapshot = async (session: LionRuntimeSession, t
   const interventionsPerLandedTask = totalLandedCount > 0 ? (Math.round(((ratedDecisions / totalLandedCount) * 100)) / 100) : 0;
   const preventableInterventionPct = ratedDecisions > 0 ? Math.floor(((misalignedCount * 100) / ratedDecisions)) : null;
   let firstPassAlignedTasks: number = 0;
-  for (const firstRev of earliestQaReviewByTask.values()) {
+  for (const firstRev of firstQaReviewByTask.values()) {
     if (firstRev.verdict === "aligned") {
       firstPassAlignedTasks += 1;
     }
   }
-  const rawFirstPassQa = computeFirstPassQaPct(firstPassAlignedTasks, earliestQaReviewByTask.size);
+  const rawFirstPassQa = computeFirstPassQaPct(firstPassAlignedTasks, firstQaReviewByTask.size);
   const firstPassQaPct = rawFirstPassQa < 0 ? null : rawFirstPassQa;
   const clarityDenom = qaTotalCount + signals.length;
   const mentalModelClarityPct = clarityDenom > 0 ? Math.max(0, Math.floor((((clarityDenom - mentalModelGap) * 100) / clarityDenom))) : null;
   const confidence: "high" | "low" | "medium" | "unmeasured" = ratedDecisions === 0 ? "unmeasured" : (ratedDecisions < 5 ? "low" : (ratedDecisions < 15 ? "medium" : "high"));
   const proposedPrinciples = principles.filter(((p: OpsUserPrincipleItem) => p.status === "proposed"));
   const settledPrinciples = principles.filter(((p: OpsUserPrincipleItem) => p.status !== "proposed"));
-  return { alignedCount, autoDoneCount, autonomyRatePct, confidence, firstPassQaPct, intentAlignmentPct, interventionsPerLandedTask, manualQaDoneCount, mentalModelClarityPct, misalignedCount, "mismatchBreakdown": { defectRegression, mentalModelGap, overengineeredScope, wrongIntent }, "pendingQaCount": pendingQaItems.length, pendingQaItems, preventableInterventionPct, "principles": settledPrinciples, ratedDecisions, "recentReviews": reviews.slice(0, 12), "recentSignals": signals.slice(0, 12), totalLandedCount, proposedPrinciples, "proposedPrinciplesCount": proposedPrinciples.length };
+  return { alignedCount, autoDoneCount, autonomyRatePct, confidence, firstPassQaPct, intentAlignmentPct, interventionsPerLandedTask, manualQaDoneCount, mentalModelClarityPct, misalignedCount, "mismatchBreakdown": { defectRegression, mentalModelGap, overengineeredScope, wrongIntent }, "pendingQaCount": pendingQaItems.length, pendingQaItems, preventableInterventionPct, "principles": settledPrinciples, ratedDecisions, "recentReviews": reviews.slice(0, 12), "recentSignals": signals.slice(0, 12), totalLandedCount, proposedPrinciples, "proposedPrinciplesCount": proposedPrinciples.length, "qaReviewCount": qaTotalCount };
 };
 
 /** Extracts UI/CLI-ranked changedFiles, commitSubject, per-file stat, bounded inline diffPreview, optional docs blog walkthrough path, shortstat diffStat, and deterministic 10-second verifyTarget for an awaiting_qa task (memoized per immutable commit SHA). */
@@ -684,11 +606,9 @@ export const inspectLandedQaCommit = (repoRoot: string, commitSha: string, surfa
   const normSurf = ((surface === "ui") || (surface === "cli") || (surface === "user-facing") ? surface : "internal") as OpsQaSurface;
   const cacheKey = `${repoRoot}|${commitSha}|${normSurf}|${opsPort}`;
   if ((repoRoot.length > 0) && isValidGitCommitSha(commitSha)) {
-    {
-      const hit = QA_COMMIT_INSPECTION_CACHE.get(cacheKey);
-      if (hit !== undefined) {
-        return hit;
-      }
+    const hit = QA_COMMIT_INSPECTION_CACHE.get(cacheKey);
+    if (hit !== undefined) {
+      return hit;
     }
   }
   let allPaths: string[] = [] as string[];
@@ -698,40 +618,34 @@ export const inspectLandedQaCommit = (repoRoot: string, commitSha: string, surfa
   let diffPreview: string = "";
   let blogPath: string | undefined = undefined;
   if ((repoRoot.length > 0) && isValidGitCommitSha(commitSha)) {
-    {
-      const nRes = gitExec(repoRoot, ["show", "-m", "--first-parent", "--pretty=format:%s%n__LION_FILES__", "--name-only", commitSha]);
-      if (nRes.ok) {
-        {
-          const rawLines = nRes.stdout.split("\n");
-          const markerIdx = rawLines.indexOf("__LION_FILES__");
-          if (markerIdx > 0) {
-            commitSubject = ((rawLines[0] ?? "")).trim();
-          }
-          const fileSlice = markerIdx >= 0 ? rawLines.slice((markerIdx + 1)) : rawLines;
-          allPaths = (fileSlice.map(((l: string) => l.trim()))).filter(((l: string) => l.length > 0));
-        }
+    const nRes = gitExec(repoRoot, ["show", "-m", "--first-parent", "--pretty=format:%s%n__LION_FILES__", "--name-only", commitSha]);
+    if (nRes.ok) {
+      const rawLines = nRes.stdout.split("\n");
+      const markerIdx = rawLines.indexOf("__LION_FILES__");
+      if (markerIdx > 0) {
+        commitSubject = ((rawLines[0] ?? "")).trim();
       }
-      const sRes = gitExec(repoRoot, ["show", "-m", "--first-parent", "--shortstat", "--pretty=format:", commitSha]);
-      if (sRes.ok) {
-        diffStat = sRes.stdout.trim();
-      }
+      const fileSlice = markerIdx >= 0 ? rawLines.slice((markerIdx + 1)) : rawLines;
+      allPaths = (fileSlice.map(((l: string) => l.trim()))).filter(((l: string) => l.length > 0));
+    }
+    const sRes = gitExec(repoRoot, ["show", "-m", "--first-parent", "--shortstat", "--pretty=format:", commitSha]);
+    if (sRes.ok) {
+      diffStat = sRes.stdout.trim();
     }
   }
   const uiCliPaths = [] as string[];
   const codePaths = [] as string[];
   const otherPaths = [] as string[];
   for (const p of allPaths) {
-    {
-      if ((blogPath === undefined) && p.startsWith("docs/blog/") && p.endsWith(".html")) {
-        blogPath = p.slice(5);
-      }
-      if (classifyQaSurfaceFromPath(p) !== "internal") {
-        uiCliPaths.push(p);
-      } else if ((p.startsWith("packages/") || p.startsWith("specs/")) && !(p.includes("/tests/")) && !(p.endsWith(".test.ts"))) {
-        codePaths.push(p);
-      } else {
-        otherPaths.push(p);
-      }
+    if ((blogPath === undefined) && p.startsWith("docs/blog/") && p.endsWith(".html")) {
+      blogPath = p.slice(5);
+    }
+    if (classifyQaSurfaceFromPath(p) !== "internal") {
+      uiCliPaths.push(p);
+    } else if ((p.startsWith("packages/") || p.startsWith("specs/")) && !(p.includes("/tests/")) && !(p.endsWith(".test.ts"))) {
+      codePaths.push(p);
+    } else {
+      otherPaths.push(p);
     }
   }
   const rankedPaths = (uiCliPaths.concat(codePaths)).concat(otherPaths);
@@ -741,20 +655,16 @@ export const inspectLandedQaCommit = (repoRoot: string, commitSha: string, surfa
   }
   const previewTargets = ((uiCliPaths.length > 0 ? uiCliPaths : (codePaths.length > 0 ? codePaths : rankedPaths))).slice(0, 6);
   if ((repoRoot.length > 0) && isValidGitCommitSha(commitSha) && (previewTargets.length > 0)) {
-    {
-      const fsRes = gitExec(repoRoot, (["show", "-m", "--first-parent", "--stat=96", "--pretty=format:", commitSha, "--"]).concat(previewTargets));
-      if (fsRes.ok) {
-        fileStat = fsRes.stdout.trim();
-      }
-      const dpRes = gitExec(repoRoot, (["show", "-m", "--first-parent", "--no-color", "--pretty=format:", "--unified=2", commitSha, "--"]).concat(previewTargets));
-      if (dpRes.ok) {
-        {
-          const dpLines = (dpRes.stdout.trim()).split("\n");
-          const clipped = (dpLines.slice(0, 85)).join("\n");
-          const bounded = clipped.length > 5200 ? `${clipped.slice(0, 5200)}\n... (truncated — click Open Full Git Diff for complete patch)` : (dpLines.length > 85 ? `${clipped}\n... (${dpLines.length - 85} more lines — click Open Full Git Diff)` : clipped);
-          diffPreview = bounded;
-        }
-      }
+    const fsRes = gitExec(repoRoot, (["show", "-m", "--first-parent", "--stat=96", "--pretty=format:", commitSha, "--"]).concat(previewTargets));
+    if (fsRes.ok) {
+      fileStat = fsRes.stdout.trim();
+    }
+    const dpRes = gitExec(repoRoot, (["show", "-m", "--first-parent", "--no-color", "--pretty=format:", "--unified=2", commitSha, "--"]).concat(previewTargets));
+    if (dpRes.ok) {
+      const dpLines = (dpRes.stdout.trim()).split("\n");
+      const clipped = (dpLines.slice(0, 85)).join("\n");
+      const bounded = clipped.length > 5200 ? `${clipped.slice(0, 5200)}\n... (truncated — click Open Full Git Diff for complete patch)` : (dpLines.length > 85 ? `${clipped}\n... (${dpLines.length - 85} more lines — click Open Full Git Diff)` : clipped);
+      diffPreview = bounded;
     }
   }
   const hintText = uiCliPaths.length > 0 ? (uiCliPaths.slice(0, 6)).join(", ") : (changedFiles.length > 0 ? changedFiles.join(", ") : touchedSummary);
@@ -764,12 +674,10 @@ export const inspectLandedQaCommit = (repoRoot: string, commitSha: string, surfa
   const finalDiffPreview = diffPreview.length > 0 ? diffPreview : "No inline UI/CLI patch available (click Open Full Git Diff to inspect commit).";
   const result = { blogPath, changedFiles, commitSubject, "diffPreview": finalDiffPreview, "diffStat": finalStat, "fileStat": finalFileStat, verifyTarget };
   if ((repoRoot.length > 0) && isValidGitCommitSha(commitSha) && (allPaths.length > 0)) {
-    {
-      if (QA_COMMIT_INSPECTION_CACHE.size > 64) {
-        QA_COMMIT_INSPECTION_CACHE.clear();
-      }
-      QA_COMMIT_INSPECTION_CACHE.set(cacheKey, result);
+    if (QA_COMMIT_INSPECTION_CACHE.size > 64) {
+      QA_COMMIT_INSPECTION_CACHE.clear();
     }
+    QA_COMMIT_INSPECTION_CACHE.set(cacheKey, result);
   }
   return result;
 };
@@ -786,16 +694,12 @@ export const proposePrincipleFromFeedback = async (session: LionRuntimeSession, 
   const slug = rawSlug.length > 0 ? rawSlug.slice(0, 36) : "feedback";
   const pid = `p-prop-${slug}`;
   if (session.database.relations.has("work/user_principle")) {
-    {
-      const ex = await queryRows(session, ["query", ["work/user_principle", qStr(pid), "?_t", "?_s", "?act", "?_ts"]]);
-      const first = ex[0];
-      if (first !== undefined) {
-        {
-          const curAct = Number((first.act ?? 0));
-          if ((curAct === 1) || (curAct < 0)) {
-            return undefined;
-          }
-        }
+    const ex = await queryRows(session, ["query", ["work/user_principle", qStr(pid), "?_t", "?_s", "?act", "?_ts"]]);
+    const first = ex[0];
+    if (first !== undefined) {
+      const curAct = Number((first.act ?? 0));
+      if ((curAct === 1) || (curAct < 0)) {
+        return undefined;
       }
     }
   }
@@ -820,15 +724,11 @@ export const dismissUserPrinciple = async (session: LionRuntimeSession, principl
   let title: string = "";
   let statement: string = "";
   if (session.database.relations.has("work/user_principle")) {
-    {
-      const rows = await queryRows(session, ["query", ["work/user_principle", qStr(principleId), "?title", "?stmt", "?_act", "?_ts"]]);
-      const first = rows[0];
-      if (first !== undefined) {
-        {
-          title = String((first.title ?? ""));
-          statement = String((first.stmt ?? ""));
-        }
-      }
+    const rows = await queryRows(session, ["query", ["work/user_principle", qStr(principleId), "?title", "?stmt", "?_act", "?_ts"]]);
+    const first = rows[0];
+    if (first !== undefined) {
+      title = String((first.title ?? ""));
+      statement = String((first.stmt ?? ""));
     }
   }
   if (title.length === 0) {
@@ -851,11 +751,9 @@ export const readQaCommitFullDiff = (repoRoot: string, rawSha: string): { readon
   const codePatchRes = gitExec(repoRoot, ["show", "-m", "--first-parent", "--no-color", "--pretty=format:", "--patch", sha, "--", ".", ":(exclude)docs/*.html", ":(exclude)docs/artifacts/*", ":(exclude)docs/blog/*.html", ":(exclude)docs/llms*.txt", ":(exclude)CHANGELOG.md", ":(exclude)DECISIONS.md", ":(exclude)packages/examples/capability-atlas.json"]);
   let patchText: string = codePatchRes.ok && (codePatchRes.stdout.length > 0) ? codePatchRes.stdout : "";
   if (patchText.length === 0) {
-    {
-      const fullPatchRes = gitExec(repoRoot, ["show", "-m", "--first-parent", "--no-color", "--pretty=format:", "--patch", sha]);
-      if (fullPatchRes.ok) {
-        patchText = fullPatchRes.stdout;
-      }
+    const fullPatchRes = gitExec(repoRoot, ["show", "-m", "--first-parent", "--no-color", "--pretty=format:", "--patch", sha]);
+    if (fullPatchRes.ok) {
+      patchText = fullPatchRes.stdout;
     }
   }
   const text = patchText.length > 0 ? `${statRes.stdout}\n\n# Source & Spec Diff (generated docs/*.html, docs/artifacts/*, CHANGELOG/DECISIONS omitted from patch; see stat above)\n\n${patchText}` : statRes.stdout;
@@ -872,16 +770,12 @@ export const reconcileFalsePositivePendingQa = async (session: LionRuntimeSessio
   const gRows = await queryRows(session, ["query", ["work/qa_gate", "?tid", "?ep", "?sha", "?surf", "?touched", "?mode", "?ts"]]);
   const gateByTask = new Map<string, { readonly commitSha: string; readonly epoch: number; readonly landedMs: number }>();
   for (const g of gRows) {
-    {
-      const tid = String((g.tid ?? ""));
-      if (tid.length > 0) {
-        {
-          const ep = Number((g.ep ?? 1));
-          const prev = gateByTask.get(tid);
-          if ((prev === undefined) || (ep >= prev.epoch)) {
-            gateByTask.set(tid, { "commitSha": String((g.sha ?? "")), "epoch": ep, "landedMs": Number((g.ts ?? 0)) });
-          }
-        }
+    const tid = String((g.tid ?? ""));
+    if (tid.length > 0) {
+      const ep = Number((g.ep ?? 1));
+      const prev = gateByTask.get(tid);
+      if ((prev === undefined) || (ep >= prev.epoch)) {
+        gateByTask.set(tid, { "commitSha": String((g.sha ?? "")), "epoch": ep, "landedMs": Number((g.ts ?? 0)) });
       }
     }
   }
@@ -889,35 +783,31 @@ export const reconcileFalsePositivePendingQa = async (session: LionRuntimeSessio
   const graduated = [] as string[];
   let checked: number = 0;
   for (const t of tRows) {
-    {
-      if (String((t.st ?? "")) !== "awaiting_qa") {
-        continue;
-      }
-      checked += 1;
-      const tid = String((t.id ?? ""));
-      const title = String((t.title ?? ""));
-      const mag = String((t.mag ?? "M"));
-      const cr = Number((t.cr ?? 0));
-      const gate = gateByTask.get(tid);
-      if ((gate === undefined) || !(isValidGitCommitSha(gate.commitSha))) {
-        continue;
-      }
-      const sRes = gitExec(repoRoot, ["show", "-m", "--first-parent", "--pretty=format:", "--name-only", gate.commitSha]);
-      if (!(sRes.ok)) {
-        continue;
-      }
-      const paths = ((sRes.stdout.split("\n")).map(((l: string) => l.trim()))).filter(((l: string) => l.length > 0));
-      if (paths.length === 0) {
-        continue;
-      }
-      const cls = classifyPathsQaSurface(paths, title);
-      if (!(cls.requiresManualQa)) {
-        {
-          forms.push(["fact", ["work/task", qStr(tid), qStr(title), qStr(mag), qStr("done"), cr]]);
-          forms.push(["fact", ["work/qa_gate", qStr(tid), gate.epoch, qStr(gate.commitSha), qStr("internal"), qStr("Internal changes only (reconciled)"), qStr("auto_done"), gate.landedMs]]);
-          graduated.push(tid);
-        }
-      }
+    if (String((t.st ?? "")) !== "awaiting_qa") {
+      continue;
+    }
+    checked += 1;
+    const tid = String((t.id ?? ""));
+    const title = String((t.title ?? ""));
+    const mag = String((t.mag ?? "M"));
+    const cr = Number((t.cr ?? 0));
+    const gate = gateByTask.get(tid);
+    if ((gate === undefined) || !(isValidGitCommitSha(gate.commitSha))) {
+      continue;
+    }
+    const sRes = gitExec(repoRoot, ["show", "-m", "--first-parent", "--pretty=format:", "--name-only", gate.commitSha]);
+    if (!(sRes.ok)) {
+      continue;
+    }
+    const paths = ((sRes.stdout.split("\n")).map(((l: string) => l.trim()))).filter(((l: string) => l.length > 0));
+    if (paths.length === 0) {
+      continue;
+    }
+    const cls = classifyPathsQaSurface(paths, title);
+    if (!(cls.requiresManualQa)) {
+      forms.push(["fact", ["work/task", qStr(tid), qStr(title), qStr(mag), qStr("done"), cr]]);
+      forms.push(["fact", ["work/qa_gate", qStr(tid), gate.epoch, qStr(gate.commitSha), qStr("internal"), qStr("Internal changes only (reconciled)"), qStr("auto_done"), gate.landedMs]]);
+      graduated.push(tid);
     }
   }
   if (forms.length > 0) {

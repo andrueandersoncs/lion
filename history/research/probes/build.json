@@ -1057,7 +1057,7 @@
         "define",
         "s0",
         [
-          "repo/read",
+          "repo/read-closure",
           "packages/metrics/src/extract-ts-core.ts"
         ]
       ],

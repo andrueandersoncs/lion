@@ -17,17 +17,13 @@ export const runLionGatesCli = async (argv?: readonly string[]): Promise<number>
   const args = readArguments(effectiveArgv, []);
   assertKnownFlags("lion-gates", args, ["fmt", "check", "verify", "json", "help"]);
   if (args.flag("help")) {
-    {
-      console.log(USAGE);
-      return 0;
-    }
+    console.log(USAGE);
+    return 0;
   }
   const summary = await runAllLionCliGates(REPOSITORY, { "check": args.flag("check"), "fmt": args.flag("fmt"), "verify": args.flag("verify") });
   if (args.flag("json")) {
-    {
-      console.log(JSON.stringify(summary, null, 2));
-      return summary.ok ? 0 : 1;
-    }
+    console.log(JSON.stringify(summary, null, 2));
+    return summary.ok ? 0 : 1;
   }
   console.log(`${summary.ok ? "✓ Lion CLI gates passed" : "✗ Lion CLI gates failed"} (fmt=${summary.fmtFiles}, check=${summary.checkedFiles}, verify=${summary.verifiedFiles}, ${summary.quantity.msPerFile} ms/file, ${summary.quantity.filesPerSecond} files/s, budgetRatio=${summary.quantity.budgetRatio})`);
   for (const issue of summary.issues) {

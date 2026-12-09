@@ -81,21 +81,17 @@ export const hashRepoFile = (repoRoot: string, relPath: string): string => {
 export const computeProjectTreeKey = (repoRoot: string): string => {
   const head = spawnSync("git", ["rev-parse", "HEAD"], { "cwd": repoRoot, "encoding": "utf8", "env": cleanGitEnv() });
   if ((head.status === 0) && ((((head.stdout ?? "")).trim()).length > 0)) {
-    {
-      const status = spawnSync("git", ["status", "--porcelain"], { "cwd": repoRoot, "encoding": "utf8", "env": cleanGitEnv() });
-      const dirtyDigest = (((createHash("sha256")).update((status.stdout ?? ""))).digest("hex")).slice(0, 12);
-      return `${(((head.stdout ?? "")).trim()).slice(0, 12)}:${dirtyDigest}`;
-    }
+    const status = spawnSync("git", ["status", "--porcelain"], { "cwd": repoRoot, "encoding": "utf8", "env": cleanGitEnv() });
+    const dirtyDigest = (((createHash("sha256")).update((status.stdout ?? ""))).digest("hex")).slice(0, 12);
+    return `${(((head.stdout ?? "")).trim()).slice(0, 12)}:${dirtyDigest}`;
   }
   const h = createHash("sha256");
   for (const rel of ["history/notes", "policy/friction", "research/steps"]) {
     const dir = join(repoRoot, rel);
     if (existsSync(dir)) {
-      {
-        h.update(rel);
-        for (const f of (readdirSync(dir)).sort()) {
-          h.update(f);
-        }
+      h.update(rel);
+      for (const f of (readdirSync(dir)).sort()) {
+        h.update(f);
       }
     }
   }
@@ -109,13 +105,11 @@ const extractProbePathsFromExpr = (expr: unknown, out: Set<string>): void => {
   const head = expr[0];
   const isRepoRead = (head === "repo/read") || ((head === "repo/json") || ((head === "repo/exports") || (head === "repo/files")));
   if (isRepoRead) {
-    {
-      const arg = expr[1];
-      if (((typeof arg) === "string") && !(arg.startsWith("?"))) {
-        out.add(arg);
-      } else if (Array.isArray(arg) && (arg[0] === "quote") && ((typeof arg[1]) === "string")) {
-        out.add(arg[1]);
-      }
+    const arg = expr[1];
+    if (((typeof arg) === "string") && !(arg.startsWith("?"))) {
+      out.add(arg);
+    } else if (Array.isArray(arg) && (arg[0] === "quote") && ((typeof arg[1]) === "string")) {
+      out.add(arg[1]);
     }
   }
   for (const child of expr) {
@@ -164,14 +158,12 @@ const walkLionFacts = (node: unknown, onFact: (factAtom: readonly unknown[]) => 
     return;
   }
   if (node[0] === "fact") {
-    {
-      for (const raw of node.slice(1)) {
-        if (Array.isArray(raw) && ((typeof raw[0]) === "string")) {
-          onFact(raw);
-        }
+    for (const raw of node.slice(1)) {
+      if (Array.isArray(raw) && ((typeof raw[0]) === "string")) {
+        onFact(raw);
       }
-      return;
     }
+    return;
   }
   for (const child of node) {
     walkLionFacts(child, onFact);
@@ -209,31 +201,25 @@ export const collectUnifiedHistoryAtoms = (repoRoot: string): unknown[] => {
           noteArea = area;
         }
         if ((typeof s.decision) === "string") {
-          {
-            const chose = (typeof s.chose) === "string" ? s.chose : "";
-            const because = (typeof s.because) === "string" ? s.because : "";
-            if (firstChose === "") {
-              firstChose = chose;
-            }
-            atoms.push(["hist/decision", q(id), q(s.decision), q(area), q(chose), q(because)]);
+          const chose = (typeof s.chose) === "string" ? s.chose : "";
+          const because = (typeof s.because) === "string" ? s.because : "";
+          if (firstChose === "") {
+            firstChose = chose;
           }
+          atoms.push(["hist/decision", q(id), q(s.decision), q(area), q(chose), q(because)]);
         }
         if ((typeof s.rule) === "string") {
-          {
-            const stmt = (typeof s.statement) === "string" ? s.statement : s.rule;
-            atoms.push(["hist/rule", q(id), q(s.rule), q(area), q(stmt), (s.holds !== false)]);
-            for (const pred of s.predicts ?? []) {
-              if ((typeof pred.behavior) !== "string") {
-                continue;
-              }
-              for (const p of (probePaths).get(pred.behavior) ?? []) {
-                const edgeKey = `${s.rule}\u0000${p}`;
-                if (!(seenRuleFiles.has(edgeKey))) {
-                  {
-                    seenRuleFiles.add(edgeKey);
-                    atoms.push(["hist/rule_file", q(s.rule), q(p)]);
-                  }
-                }
+          const stmt = (typeof s.statement) === "string" ? s.statement : s.rule;
+          atoms.push(["hist/rule", q(id), q(s.rule), q(area), q(stmt), (s.holds !== false)]);
+          for (const pred of s.predicts ?? []) {
+            if ((typeof pred.behavior) !== "string") {
+              continue;
+            }
+            for (const p of (probePaths).get(pred.behavior) ?? []) {
+              const edgeKey = `${s.rule}\u0000${p}`;
+              if (!(seenRuleFiles.has(edgeKey))) {
+                seenRuleFiles.add(edgeKey);
+                atoms.push(["hist/rule_file", q(s.rule), q(p)]);
               }
             }
           }
@@ -256,10 +242,8 @@ export const collectUnifiedHistoryAtoms = (repoRoot: string): unknown[] => {
       const rel = JSON.parse(readFileSync(join(releasesDir, file), "utf8")) as { readonly ships?: readonly { readonly name?: unknown; readonly version?: unknown }[] };
       for (const item of rel.ships ?? []) {
         if (((typeof item.name) === "string") && ((typeof item.version) === "string")) {
-          {
-            atoms.push(["hist/release", q(id), q(item.name), q(item.version)]);
-            atoms.push(["history_release", q(id), q(item.name), q(item.version)]);
-          }
+          atoms.push(["hist/release", q(id), q(item.name), q(item.version)]);
+          atoms.push(["history_release", q(id), q(item.name), q(item.version)]);
         }
       }
     }
@@ -284,43 +268,33 @@ export const collectUnifiedResearchAtoms = (repoRoot: string): unknown[] => {
     walkLionFacts(parsed, ((raw) => {
   const rel = raw[0];
   if ((rel === "source") && (raw.length >= 6)) {
-    {
-      const id = unwrapAtomStr(raw[1]);
-      const title = unwrapAtomStr(raw[3]);
-      const pub = unwrapAtomStr(raw[4]);
-      const kind = unwrapAtomStr(raw[5]);
-      atoms.push(["res/source", q(id), q(title), q(pub), q(kind)]);
-      atoms.push(["research_source", q(id), q(title), q(pub), q(kind)]);
-    }
+    const id = unwrapAtomStr(raw[1]);
+    const title = unwrapAtomStr(raw[3]);
+    const pub = unwrapAtomStr(raw[4]);
+    const kind = unwrapAtomStr(raw[5]);
+    atoms.push(["res/source", q(id), q(title), q(pub), q(kind)]);
+    atoms.push(["research_source", q(id), q(title), q(pub), q(kind)]);
   } else if ((rel === "assumption") && (raw.length >= 3)) {
-    {
-      const id = unwrapAtomStr(raw[1]);
-      const stmt = unwrapAtomStr(raw[2]);
-      atoms.push(["res/assumption", q(id), q(stmt)]);
-      atoms.push(["research_assumption", q(id), q(stmt)]);
-    }
+    const id = unwrapAtomStr(raw[1]);
+    const stmt = unwrapAtomStr(raw[2]);
+    atoms.push(["res/assumption", q(id), q(stmt)]);
+    atoms.push(["research_assumption", q(id), q(stmt)]);
   } else if ((rel === "lead") && (raw.length >= 3)) {
-    {
-      const id = unwrapAtomStr(raw[1]);
-      const stmt = unwrapAtomStr(raw[2]);
-      atoms.push(["res/lead", q(id), q(stmt)]);
-      atoms.push(["research_lead", q(id), q(stmt)]);
-    }
+    const id = unwrapAtomStr(raw[1]);
+    const stmt = unwrapAtomStr(raw[2]);
+    atoms.push(["res/lead", q(id), q(stmt)]);
+    atoms.push(["research_lead", q(id), q(stmt)]);
   } else if ((rel === "candidate") && (raw.length >= 3)) {
     atoms.push(["res/candidate", q(unwrapAtomStr(raw[1])), q(unwrapAtomStr(raw[2])), q((raw.length >= 4 ? unwrapAtomStr(raw[3]) : "general"))]);
   } else if ((rel === "caveat") && (raw.length >= 5)) {
     atoms.push(["res/caveat", q(unwrapAtomStr(raw[1])), q(unwrapAtomStr(raw[2])), q(unwrapAtomStr(raw[3])), q(unwrapAtomStr(raw[4]))]);
   } else if ((rel === "offers") && (raw.length >= 3)) {
-    {
-      const cand = unwrapAtomStr(raw[1]);
-      const feat = unwrapAtomStr(raw[2]);
-      const key = `${cand}\u0000${feat}`;
-      if (!(seenOffers.has(key))) {
-        {
-          seenOffers.add(key);
-          atoms.push(["res/offer", q(cand), q(feat)]);
-        }
-      }
+    const cand = unwrapAtomStr(raw[1]);
+    const feat = unwrapAtomStr(raw[2]);
+    const key = `${cand}\u0000${feat}`;
+    if (!(seenOffers.has(key))) {
+      seenOffers.add(key);
+      atoms.push(["res/offer", q(cand), q(feat)]);
     }
   } else if ((rel === "lion") && (raw.length >= 3)) {
     atoms.push(["res/lion_has", q(unwrapAtomStr(raw[1])), ((raw[2] === true) || (unwrapAtomStr(raw[2]) === "true"))]);
@@ -375,9 +349,7 @@ export const collectUnifiedDocsAtoms = (repoRoot: string): unknown[] => {
   }
 }));
     } catch (err) {
-      {
 
-      }
     }
   }
   for (const file of walkJsonFiles(join(repoRoot, "docs-model/pages"))) {
@@ -392,9 +364,7 @@ export const collectUnifiedDocsAtoms = (repoRoot: string): unknown[] => {
         title = doc.title;
       }
     } catch (err) {
-      {
 
-      }
     }
     atoms.push(["doc/page", q(id), q(section), q(title), q(rel)]);
   }
@@ -412,11 +382,9 @@ export const collectUnifiedCodeAtoms = (repoRoot: string, options: { readonly ha
     try {
       const spec = JSON.parse(readFileSync(file, "utf8")) as { readonly target?: unknown };
       if ((typeof spec.target) === "string") {
-        {
-          const specRel = (relative(repoRoot, file)).replaceAll("\\", "/");
-          atoms.push(["code/spec_target", q(specRel), q(spec.target)]);
-          specTargets.add(spec.target);
-        }
+        const specRel = (relative(repoRoot, file)).replaceAll("\\", "/");
+        atoms.push(["code/spec_target", q(specRel), q(spec.target)]);
+        specTargets.add(spec.target);
       }
     } catch (err) {
       continue;
@@ -426,25 +394,19 @@ export const collectUnifiedCodeAtoms = (repoRoot: string, options: { readonly ha
     try {
       const reach = readMap();
       if (reach !== undefined) {
-        {
-          const seen = new Set<string>();
-          for (const t of reach.tests) {
-            for (const src of t.reaches) {
-              const key = `${t.test}\u0000${src}`;
-              if (!(seen.has(key))) {
-                {
-                  seen.add(key);
-                  atoms.push(["code/reaches", q(t.test), q(src)]);
-                }
-              }
+        const seen = new Set<string>();
+        for (const t of reach.tests) {
+          for (const src of t.reaches) {
+            const key = `${t.test}\u0000${src}`;
+            if (!(seen.has(key))) {
+              seen.add(key);
+              atoms.push(["code/reaches", q(t.test), q(src)]);
             }
           }
         }
       }
     } catch (err) {
-      {
 
-      }
     }
   }
   const toHash = new Set<string>((options.hashPaths ?? []));
@@ -504,12 +466,10 @@ export const resolveSharedProjectDbPath = (repoRoot: string = REPOSITORY, overri
   const repoCommonDir = resolveGitCommonDirSafe(repoRoot);
   const envPath = process.env.LION_PROJECT_DB;
   if ((envPath !== undefined) && ((envPath.trim()).length > 0)) {
-    {
-      const resolvedEnv = resolve(repoRoot, envPath);
-      const hostCommonDir = resolveGitCommonDirSafe(REPOSITORY);
-      if (shouldUseEnvProjectDb(repoCommonDir, hostCommonDir, canonicalPathSafe(resolvedEnv), canonicalPathSafe(repoRoot))) {
-        return resolvedEnv;
-      }
+    const resolvedEnv = resolve(repoRoot, envPath);
+    const hostCommonDir = resolveGitCommonDirSafe(REPOSITORY);
+    if (shouldUseEnvProjectDb(repoCommonDir, hostCommonDir, canonicalPathSafe(resolvedEnv), canonicalPathSafe(repoRoot))) {
+      return resolvedEnv;
     }
   }
   if (repoCommonDir.length > 0) {
@@ -569,23 +529,17 @@ export const collectReachedTestsForPaths = (repoRoot: string, targetPaths: reado
       for (const t of reach.tests) {
         for (const src of t.reaches) {
           if (targetSet.has(src)) {
-            {
-              const key = `${src}\u0000${t.test}`;
-              if (!(seen.has(key))) {
-                {
-                  seen.add(key);
-                  out.push({ "path": src, "test": t.test });
-                }
-              }
+            const key = `${src}\u0000${t.test}`;
+            if (!(seen.has(key))) {
+              seen.add(key);
+              out.push({ "path": src, "test": t.test });
             }
           }
         }
       }
     }
   } catch (reachErr) {
-    {
 
-    }
   }
   for (const rel of targetPaths) {
     if (!((rel.endsWith(".ts") || rel.endsWith(".tsx")))) {
@@ -600,14 +554,10 @@ export const collectReachedTestsForPaths = (repoRoot: string, targetPaths: reado
     const candidates = [`${dir}/tests/${stem}.test.ts`, `${dir}/src/tests/${stem}.test.ts`];
     for (const cand of candidates) {
       if (existsSync(join(repoRoot, cand))) {
-        {
-          const key = `${rel}\u0000${cand}`;
-          if (!(seen.has(key))) {
-            {
-              seen.add(key);
-              out.push({ "path": rel, "test": cand });
-            }
-          }
+        const key = `${rel}\u0000${cand}`;
+        if (!(seen.has(key))) {
+          seen.add(key);
+          out.push({ "path": rel, "test": cand });
         }
       }
     }
@@ -628,11 +578,9 @@ const stripPathSuffix = (filePath: string, isTest: boolean): string => {
   const parts = filePath.split("/");
   const base = parts[(parts.length - 1)] ?? "";
   if (isTest) {
-    {
-      const tIdx = base.indexOf(".test.");
-      if (tIdx > 0) {
-        return base.slice(0, tIdx);
-      }
+    const tIdx = base.indexOf(".test.");
+    if (tIdx > 0) {
+      return base.slice(0, tIdx);
     }
   }
   const dotIdx = base.lastIndexOf(".");
@@ -656,39 +604,29 @@ export const collectSpecOutlinesForPaths = (repoRoot: string, specPaths: readonl
     for (let i = 0; i < lines.length; i += 1) {
       const line = lines[i] ?? "";
       if (line.startsWith("  \"constants\":")) {
-        {
-          section = "constants";
-          constantsLine = i + 1;
-          continue;
-        }
+        section = "constants";
+        constantsLine = i + 1;
+        continue;
       }
       if (line.startsWith("  \"functions\":")) {
-        {
-          section = "functions";
-          continue;
-        }
+        section = "functions";
+        continue;
       }
       if (line.startsWith("  \"theorems\":")) {
-        {
-          section = "theorems";
-          theoremsLine = i + 1;
-          continue;
-        }
+        section = "theorems";
+        theoremsLine = i + 1;
+        continue;
       }
       if ((section === "functions") && ((line === "  ],") || (line === "  ]"))) {
-        {
-          insertFnLine = i + 1;
-          section = "";
-          continue;
-        }
+        insertFnLine = i + 1;
+        section = "";
+        continue;
       }
       if ((section === "functions") && line.startsWith("      \"name\": \"")) {
-        {
-          const rest = line.slice(15);
-          const qEnd = rest.indexOf("\"");
-          if (qEnd > 0) {
-            functions.push(`${rest.slice(0, qEnd)}@L${i + 1}`);
-          }
+        const rest = line.slice(15);
+        const qEnd = rest.indexOf("\"");
+        if (qEnd > 0) {
+          functions.push(`${rest.slice(0, qEnd)}@L${i + 1}`);
         }
       }
     }
@@ -702,60 +640,52 @@ export const formatProjectPrimeHuman = (summary: { readonly counts: { readonly d
   const c = summary.counts;
   const lines: string[] = [`Lion Unified Project Database primed (rev ${summary.revision}, fast=${summary.fast}, store=${summary.storePath})`, `  hist: ${c.histNotes} notes, ${c.histDecisions} decisions, ${c.histRules} rules`, `  res:  ${c.resSources} sources, ${c.resCandidates} candidates`, `  pol:  ${c.polFriction} friction lessons, ${c.polInvariants} modular invariants`, `  doc:  ${c.docGuidelines} guidelines, ${c.docPages} Diátaxis pages`, `  code: ${c.specTargets} spec targets | imp: ${c.impNotes} notes (judge isolated)`];
   if (summary.targetFiles.length > 0) {
-    {
-      const coreFindings = summary.preflight.filter(((f) => f.kind !== "reached_test"));
-      const sortedCore = ([...(coreFindings)]).sort(((a, b) => ((preflightKindRank(a.kind) - preflightKindRank(b.kind)) || a.path.localeCompare(b.path)) || a.ref.localeCompare(b.ref)));
-      lines.push(`\nPreflight (${summary.targetFiles.length} path(s), ${sortedCore.length} core finding(s)):`);
-      for (const f of sortedCore.slice(0, 40)) {
-        lines.push(`  [${f.kind}] ${f.path} -> ${f.ref}: ${f.detail}`);
+    const coreFindings = summary.preflight.filter(((f) => f.kind !== "reached_test"));
+    const sortedCore = ([...(coreFindings)]).sort(((a, b) => ((preflightKindRank(a.kind) - preflightKindRank(b.kind)) || a.path.localeCompare(b.path)) || a.ref.localeCompare(b.ref)));
+    lines.push(`\nPreflight (${summary.targetFiles.length} path(s), ${sortedCore.length} core finding(s)):`);
+    for (const f of sortedCore.slice(0, 40)) {
+      lines.push(`  [${f.kind}] ${f.path} -> ${f.ref}: ${f.detail}`);
+    }
+    const targetStems = new Set<string>(summary.targetFiles.map(((p) => stripPathSuffix(p, false))));
+    const reachedSet = new Set<string>();
+    for (const f of summary.preflight) {
+      if (f.kind === "reached_test") {
+        reachedSet.add(f.ref);
       }
-      const targetStems = new Set<string>(summary.targetFiles.map(((p) => stripPathSuffix(p, false))));
-      const reachedSet = new Set<string>();
-      for (const f of summary.preflight) {
-        if (f.kind === "reached_test") {
-          reachedSet.add(f.ref);
-        }
-      }
-      const reachedTests = (Array.from(reachedSet)).sort(((a, b) => {
+    }
+    const reachedTests = (Array.from(reachedSet)).sort(((a, b) => {
   const aDirect = targetStems.has(stripPathSuffix(a, true)) ? 0 : 1;
   const bDirect = targetStems.has(stripPathSuffix(b, true)) ? 0 : 1;
   return (aDirect - bDirect) || a.localeCompare(b);
 }));
-      if (reachedTests.length > 0) {
-        lines.push(`\nQuick test cmd: bunx vitest run ${(reachedTests.slice(0, 4)).join(" ")}`);
-      }
-      if (sortedCore.some(((f) => f.kind === "spec_generated"))) {
-        {
-          lines.push("Spec DSL tip: edit specs/*.lion.json (use \"for-range\", [\"object/spread\", [\"...\", x]], [\"cond\", ...]); verify with `bun run extract --changed && bun run extract --check && bun run policy && bun run check`.");
-          const specSet = new Set<string>();
-          for (const f of sortedCore) {
-            if (f.kind === "spec_generated") {
-              specSet.add(f.ref);
-            }
-          }
-          const outlines = collectSpecOutlinesForPaths(repoRoot, (Array.from(specSet)).slice(0, 4));
-          for (const ol of outlines) {
-            const fnPreview = ol.functions.length <= 8 ? ol.functions.join(", ") : `${(ol.functions.slice(0, 5)).join(", ")}, ..., ${(ol.functions.slice(-2)).join(", ")}`;
-            lines.push(`Spec outline: ${ol.specPath} (constants@L${ol.constantsLine} | insertFnBefore=L${ol.insertFnLine} | theorems@L${ol.theoremsLine} | fns[${ol.functions.length}]: ${fnPreview})`);
-          }
+    if (reachedTests.length > 0) {
+      lines.push(`\nQuick test cmd: bunx vitest run ${(reachedTests.slice(0, 4)).join(" ")}`);
+    }
+    if (sortedCore.some(((f) => f.kind === "spec_generated"))) {
+      lines.push("Spec DSL tip: edit specs/*.lion.json (use \"for-range\", [\"object/spread\", [\"...\", x]], [\"cond\", ...]); verify with `bun run extract --changed && bun run extract --check && bun run policy && bun run check`.");
+      const specSet = new Set<string>();
+      for (const f of sortedCore) {
+        if (f.kind === "spec_generated") {
+          specSet.add(f.ref);
         }
+      }
+      const outlines = collectSpecOutlinesForPaths(repoRoot, (Array.from(specSet)).slice(0, 4));
+      for (const ol of outlines) {
+        const fnPreview = ol.functions.length <= 8 ? ol.functions.join(", ") : `${(ol.functions.slice(0, 5)).join(", ")}, ..., ${(ol.functions.slice(-2)).join(", ")}`;
+        lines.push(`Spec outline: ${ol.specPath} (constants@L${ol.constantsLine} | insertFnBefore=L${ol.insertFnLine} | theorems@L${ol.theoremsLine} | fns[${ol.functions.length}]: ${fnPreview})`);
       }
     }
   }
   if (summary.staleObservations.length > 0) {
-    {
-      lines.push(`\nStale observations (${summary.staleObservations.length}):`);
-      for (const s of summary.staleObservations) {
-        lines.push(`  [STALE] agent=${s.agentId} path=${s.path} (${s.observedHash} -> ${s.currentHash})`);
-      }
+    lines.push(`\nStale observations (${summary.staleObservations.length}):`);
+    for (const s of summary.staleObservations) {
+      lines.push(`  [STALE] agent=${s.agentId} path=${s.path} (${s.observedHash} -> ${s.currentHash})`);
     }
   }
   if ((summary.memoryGuardrails !== undefined) && (summary.memoryGuardrails.length > 0)) {
-    {
-      lines.push(`\nMemory guardrails (${summary.memoryGuardrails.length}):`);
-      for (const mg of summary.memoryGuardrails) {
-        lines.push(`  [${mg.kind}:${mg.id}] (${mg.topic}) ${mg.text}`);
-      }
+    lines.push(`\nMemory guardrails (${summary.memoryGuardrails.length}):`);
+    for (const mg of summary.memoryGuardrails) {
+      lines.push(`  [${mg.kind}:${mg.id}] (${mg.topic}) ${mg.text}`);
     }
   }
   return `${lines.join("\n")}\n`;

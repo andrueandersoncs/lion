@@ -454,20 +454,14 @@ export const evaluateWorktreeGrader = (wtDir: string, task: ProcedureTaskSpec): 
   }
   const specTargetsPath = join(wtDir, "policy/spec-targets.json");
   if (existsSync(specTargetsPath)) {
-    {
-      const diffRes = spawnSync("git", ["diff", "--name-only"], { "cwd": wtDir, "encoding": "utf8", "env": cleanGitEnv() });
-      const modified = new Set(((((diffRes.stdout ?? "")).split("\n")).map(((s) => s.trim()))).filter(((s) => s.length > 0)));
-      if (modified.size > 0) {
-        {
-          const rawTargets = JSON.parse(readFileSync(specTargetsPath, "utf8")) as { readonly entries?: readonly { readonly spec: string; readonly target: string }[] };
-          for (const entry of rawTargets.entries ?? []) {
-            if (modified.has(entry.target) && !(modified.has(entry.spec))) {
-              {
-                handEditedGenerated += 1;
-                hfiFailures += 1;
-              }
-            }
-          }
+    const diffRes = spawnSync("git", ["diff", "--name-only"], { "cwd": wtDir, "encoding": "utf8", "env": cleanGitEnv() });
+    const modified = new Set(((((diffRes.stdout ?? "")).split("\n")).map(((s) => s.trim()))).filter(((s) => s.length > 0)));
+    if (modified.size > 0) {
+      const rawTargets = JSON.parse(readFileSync(specTargetsPath, "utf8")) as { readonly entries?: readonly { readonly spec: string; readonly target: string }[] };
+      for (const entry of rawTargets.entries ?? []) {
+        if (modified.has(entry.target) && !(modified.has(entry.spec))) {
+          handEditedGenerated += 1;
+          hfiFailures += 1;
         }
       }
     }
@@ -475,11 +469,9 @@ export const evaluateWorktreeGrader = (wtDir: string, task: ProcedureTaskSpec): 
   let gradePassed: boolean = true;
   let gradeOutput: string = "";
   if ((task.gradeCmd !== undefined) && ((task.gradeCmd.trim()).length > 0)) {
-    {
-      const gRes = spawnSync("sh", ["-c", task.gradeCmd], { "cwd": wtDir, "encoding": "utf8", "env": cleanGitEnv(), "maxBuffer": 16_777_216 });
-      gradePassed = gRes.status === 0;
-      gradeOutput = (`${gRes.stdout ?? ""}\n${gRes.stderr ?? ""}`).trim();
-    }
+    const gRes = spawnSync("sh", ["-c", task.gradeCmd], { "cwd": wtDir, "encoding": "utf8", "env": cleanGitEnv(), "maxBuffer": 16_777_216 });
+    gradePassed = gRes.status === 0;
+    gradeOutput = (`${gRes.stdout ?? ""}\n${gRes.stderr ?? ""}`).trim();
   }
   return { gradeOutput, gradePassed, handEditedGenerated, hfiFailures };
 };
@@ -510,19 +502,15 @@ const runSingleEvalWorktreeJob = async (options: LiveAgentSuiteOptions, task: Pr
   const wtDir = mkdtempSync(join(tmpdir(), "lion-proceval-wt-"));
   const addWt = spawnSync("git", ["worktree", "add", "--detach", wtDir, "HEAD"], { "cwd": options.repoRoot, "encoding": "utf8", "env": cleanGitEnv() });
   if (addWt.status !== 0) {
-    {
-      rmSync(wtDir, { "force": true, "recursive": true });
-      return { "costUsd": 0, "earlyAssumptionCatches": 0, "extractBounces": 0, "frictionEvents": 1, "hfiChecks": hfiChecklistSize, "hfiFailures": 1, "lintBounces": 0, "magnitude": task.magnitude, "manualInterventions": 0, "parallelConflicts": 0, "passed": false, "policyBounces": 0, "queriedBeforeFirstEdit": false, "retries": 1, "taskId": task.id, "tokens": 0, "totalAssumptions": 1, "totalParallelOps": 0, "turns": 1 };
-    }
+    rmSync(wtDir, { "force": true, "recursive": true });
+    return { "costUsd": 0, "earlyAssumptionCatches": 0, "extractBounces": 0, "frictionEvents": 1, "hfiChecks": hfiChecklistSize, "hfiFailures": 1, "lintBounces": 0, "magnitude": task.magnitude, "manualInterventions": 0, "parallelConflicts": 0, "passed": false, "policyBounces": 0, "queriedBeforeFirstEdit": false, "retries": 1, "taskId": task.id, "tokens": 0, "totalAssumptions": 1, "totalParallelOps": 0, "turns": 1 };
   }
   let trace: ProcedureTrace = { "costUsd": 0, "earlyAssumptionCatches": 0, "extractBounces": 0, "frictionEvents": 1, "hfiChecks": hfiChecklistSize, "hfiFailures": 1, "lintBounces": 0, "magnitude": task.magnitude, "manualInterventions": 0, "parallelConflicts": 0, "passed": false, "policyBounces": 0, "queriedBeforeFirstEdit": false, "retries": 1, "taskId": task.id, "tokens": 0, "totalAssumptions": 1, "totalParallelOps": 0, "turns": 1 };
   try {
     if (existsSync(join(wtDir, "bun.lock"))) {
-      {
-        const inst = spawnSync("bun", ["install", "--frozen-lockfile", "--offline"], { "cwd": wtDir, "encoding": "utf8", "env": cleanGitEnv() });
-        if (inst.status !== 0) {
-          spawnSync("bun", ["install", "--frozen-lockfile"], { "cwd": wtDir, "encoding": "utf8", "env": cleanGitEnv() });
-        }
+      const inst = spawnSync("bun", ["install", "--frozen-lockfile", "--offline"], { "cwd": wtDir, "encoding": "utf8", "env": cleanGitEnv() });
+      if (inst.status !== 0) {
+        spawnSync("bun", ["install", "--frozen-lockfile"], { "cwd": wtDir, "encoding": "utf8", "env": cleanGitEnv() });
       }
     }
     const prompt = buildAgentTaskPrompt(task, options.procedureMode);
@@ -629,27 +617,21 @@ export const loadTelemetryTracesFromDb = async (repoRoot: string = REPOSITORY, o
     }
     return { frictionEvents, storePath, traces };
   } catch (err) {
-    {
-      store.close();
-      throw err;
-    }
+    store.close();
+    throw err;
   }
 };
 
 /** Executes bun run proc-eval over recorded traces or a deterministic live repository self-audit, with optional baseline comparison and eval/run DB recording. */
 export const runProcedureEvalCli = async (args: ProcEvalCliOptions): Promise<void> => {
   if (args.unknownFlags.length > 0) {
-    {
-      console.error(`Unknown option(s): ${args.unknownFlags.join(", ")}`);
-      console.error(PROC_EVAL_USAGE);
-      process.exit(2);
-    }
+    console.error(`Unknown option(s): ${args.unknownFlags.join(", ")}`);
+    console.error(PROC_EVAL_USAGE);
+    process.exit(2);
   }
   if (args.help) {
-    {
-      process.stdout.write(PROC_EVAL_USAGE);
-      return;
-    }
+    process.stdout.write(PROC_EVAL_USAGE);
+    return;
   }
   const heldOut = loadHeldOutProcedureTasks();
   const baseSuite = args.suitePath !== undefined ? (JSON.parse(readFileSync(resolve(REPOSITORY, args.suitePath), "utf8")) as readonly ProcedureTaskSpec[]) : DEFAULT_PROCEDURE_TASKS;
@@ -670,36 +652,30 @@ export const runProcedureEvalCli = async (args: ProcEvalCliOptions): Promise<voi
   }
   const dbTarget = args.recordDbPath !== undefined ? args.recordDbPath : (args.shared === true ? resolveSharedProjectDbPath(REPOSITORY) : undefined);
   if ((dbTarget !== undefined) && (args.fromDb !== true)) {
-    {
-      assertSafeProjectDbWritePath(dbTarget, false, REPOSITORY);
-      mkdirSync(dirname(dbTarget), { "recursive": true });
-      const store = await Effect.runPromise(SqliteObjectStore.open(dbTarget));
-      try {
-        const journal = await Effect.runPromise(openObjectStoreJournal(store, "project-db/"));
-        const session = await Effect.runPromise(openRepoBrain({ "fast": true, "mcpOptions": { "objectStoreJournal": journal, "store": journal }, "repoRoot": REPOSITORY }));
-        const runId = `eval-${Date.now()}`;
-        await Effect.runPromise(session.commit(["fact", ["eval/run", ["quote", runId], ["quote", summary.procedureVersion], ["quote", "all"], summary.passRate, summary.meanNormalizedTurns, summary.meanAfi, summary.meanHfi, summary.queryBeforeActRate, summary.parallelConflictRate]]));
-        for (const score of summary.tasks) {
-          await recordWorkTelemetry(session, { "afi": score.afi, "agentId": `${summary.procedureVersion}:${args.model ?? DEFAULT_AGENT_MODEL}`, "costUsd": score.costUsd, "hfi": score.hfi, "magnitude": score.magnitude, "passed": score.passed, "runId": `${runId}:${score.taskId}`, "tokens": score.tokens, "turns": score.turns });
-        }
-      } catch (err) {
-        {
-          store.close();
-          throw err;
-        }
+    assertSafeProjectDbWritePath(dbTarget, false, REPOSITORY);
+    mkdirSync(dirname(dbTarget), { "recursive": true });
+    const store = await Effect.runPromise(SqliteObjectStore.open(dbTarget));
+    try {
+      const journal = await Effect.runPromise(openObjectStoreJournal(store, "project-db/"));
+      const session = await Effect.runPromise(openRepoBrain({ "fast": true, "mcpOptions": { "objectStoreJournal": journal, "store": journal }, "repoRoot": REPOSITORY }));
+      const runId = `eval-${Date.now()}`;
+      await Effect.runPromise(session.commit(["fact", ["eval/run", ["quote", runId], ["quote", summary.procedureVersion], ["quote", "all"], summary.passRate, summary.meanNormalizedTurns, summary.meanAfi, summary.meanHfi, summary.queryBeforeActRate, summary.parallelConflictRate]]));
+      for (const score of summary.tasks) {
+        await recordWorkTelemetry(session, { "afi": score.afi, "agentId": `${summary.procedureVersion}:${args.model ?? DEFAULT_AGENT_MODEL}`, "costUsd": score.costUsd, "hfi": score.hfi, "magnitude": score.magnitude, "passed": score.passed, "runId": `${runId}:${score.taskId}`, "tokens": score.tokens, "turns": score.turns });
       }
+    } catch (err) {
       store.close();
+      throw err;
     }
+    store.close();
   }
   const baselineSummary = baselineTraces !== undefined ? summarizeProcedureSuite(baselineTraces, "baseline") : undefined;
   const v1Summary = v1Traces !== undefined ? summarizeProcedureSuite(v1Traces, compareLabel) : undefined;
   const v1Comparison = v1Traces !== undefined ? compareProcedureRuns(v1Traces, traces) : undefined;
   const payload = { baselineSummary, comparison, "fromDbStore": (dbLoaded !== undefined ? dbLoaded.storePath : undefined), gepa, "heldOutCount": heldOut.tasks.length, hfiChecklistSize, "liveFrictionCount": (dbLoaded !== undefined ? dbLoaded.frictionEvents.length : 0), summary, v1Comparison, v1Summary };
   if (args.json) {
-    {
-      process.stdout.write(`${JSON.stringify(payload, null, 2)}\n`);
-      return;
-    }
+    process.stdout.write(`${JSON.stringify(payload, null, 2)}\n`);
+    return;
   }
   process.stdout.write(`Procedure eval (${summary.procedureVersion}): ${summary.taskCount} tasks | pass=${((summary.passRate * 100)).toFixed(1)}% | normTurns=${summary.meanNormalizedTurns.toFixed(2)} | AFI=${summary.meanAfi.toFixed(3)} | HFI=${summary.meanHfi.toFixed(3)} (${hfiChecklistSize} human-friction checks) | QBA=${((summary.queryBeforeActRate * 100)).toFixed(1)}% | conflicts=${((summary.parallelConflictRate * 100)).toFixed(1)}%\n`);
   if (gepa !== undefined) {

@@ -85,26 +85,18 @@ export const parseScenarioSpec = (markdown: string): ScenarioSpec => {
   for (const line of markdown.split(/\r?\n/)) {
     const expMatch = EXPECT_LINE_RE.exec(line);
     if (expMatch !== null) {
-      {
-        const id = expMatch[1] ?? "";
-        if ((id.length > 0) && !(seenExpect.has(id))) {
-          {
-            seenExpect.add(id);
-            expectIds.push(id);
-          }
-        }
+      const id = expMatch[1] ?? "";
+      if ((id.length > 0) && !(seenExpect.has(id))) {
+        seenExpect.add(id);
+        expectIds.push(id);
       }
     }
     const recMatch = RECORD_LINE_RE.exec(line);
     if (recMatch !== null) {
-      {
-        const id = recMatch[1] ?? "";
-        if ((id.length > 0) && !(seenRecord.has(id))) {
-          {
-            seenRecord.add(id);
-            recordIds.push(id);
-          }
-        }
+      const id = recMatch[1] ?? "";
+      if ((id.length > 0) && !(seenRecord.has(id))) {
+        seenRecord.add(id);
+        recordIds.push(id);
       }
     }
   }
@@ -141,10 +133,8 @@ export const validateScenarioResult = (spec: ScenarioSpec, result: ScenarioRunRe
   for (const expId of spec.expectIds) {
     const found = byId.get(expId);
     if (found === undefined) {
-      {
-        missingExpectIds.push(expId);
-        normalizedChecks.push({ "evidence": "", "id": expId, "status": ("not recorded" as const) });
-      }
+      missingExpectIds.push(expId);
+      normalizedChecks.push({ "evidence": "", "id": expId, "status": ("not recorded" as const) });
     } else {
       normalizedChecks.push(found);
     }
