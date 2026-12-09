@@ -15,7 +15,7 @@ import { type Tuple, TupleSet } from "@/logic/model";
 import { type ObjectStore, ObjectStoreBlockStore, readJsonObject, writeJsonObject } from "@/logic/object-store";
 import { type BlockCodec, columnarBlockCodec } from "@/logic/columnar-block-codec";
 import { type BlockCacheStats, type BlockStore, buildProllyTree, CachedBlockStore, getProllyEntry, MemoryBlockStore, type ProllyEntry, prollyOpError, type ProllyOptions, type ProllyRoot, readProllyEntries, scanProllyRange } from "@/logic/prolly";
-import { clampCompactionThreshold, clampLiveWeight, clampMaxCachedBlocks, clampMemtableLimit, retractWeightDelta, shouldCompactRuns, shouldFlushMemtable, zoneContainsPoint, zoneMayOverlap, zsetWeightStep } from "@/logic/spine-kernel";
+import { clampCompactionThreshold, clampLiveWeight, clampMaxCachedBlocks, clampMemtableLimit, clampStringBoundChars, classifyTagStatus, DEFAULT_STRING_BOUND_CHARS, isDominantTagLayer, retractWeightDelta, shouldCompactRuns, shouldFlushMemtable, shouldKeepFullHiBound, type TagStatus, UTF16_MAX_CHAR, zoneContainsPoint, zoneMayOverlap, zsetWeightStep } from "@/logic/spine-kernel";
 import { getOrSet, projectKey, valueKey } from "@/logic/terms";
 import { isNumber, toNearest } from "@/numbers/exact";
 
@@ -70,9 +70,21 @@ export interface SpineZoneMap {
   readonly min: number;
 }
 
+export interface SpineStringZoneMap {
+  readonly max: string;
+  readonly min: string;
+}
+
+export interface SpineTagCount {
+  readonly asserted: number;
+  readonly retracted: number;
+}
+
 export interface SpineRunMeta {
   readonly bloom: readonly number[];
   readonly bloomBits: number;
+  readonly colTagCounts?: Readonly<Record<string, Readonly<Record<string, SpineTagCount>>>>;
+  readonly strZoneMaps?: Readonly<Record<string, SpineStringZoneMap>>;
   readonly zoneMaps: Readonly<Record<string, SpineZoneMap>>;
 }
 
@@ -85,6 +97,36 @@ const DEFAULT_MAX_CACHED_BLOCKS = 256;
 const BLOOM_BITS = 256;
 
 const BLOOM_SEEDS = [17, 131, 257] as const;
+
+const truncateStringLo = (value: string, maxChars: number): string => {
+  const n = clampStringBoundChars(maxChars);
+  return value.length <= n ? value : value.slice(0, n);
+};
+
+const truncateStringHi = (value: string, maxChars: number): string => {
+  const n = clampStringBoundChars(maxChars);
+  const charAtN = value.length <= n ? -1 : value.charCodeAt(n);
+  return shouldKeepFullHiBound(value.length, n, charAtN) ? value : `${value.slice(0, n)}${String.fromCharCode(UTF16_MAX_CHAR)}`;
+};
+
+/** Classifies a column value tag across deduplicated Z-set layer headers as active, open, or inactive without scanning SST blocks. */
+export const classifyColumnTagAcrossLayers = (layers: readonly SpineTagCount[]): TagStatus => {
+  let totalRetracted = 0;
+  let hasAnyAsserted = false;
+  for (const layer of layers) {
+    totalRetracted += layer.retracted;
+    if (layer.asserted > 0) {
+      hasAnyAsserted = true;
+    }
+  }
+  let hasDominant = false;
+  for (const layer of layers) {
+    if (isDominantTagLayer(layer.asserted, (totalRetracted - layer.retracted))) {
+      hasDominant = true;
+    }
+  }
+  return classifyTagStatus(hasDominant, hasAnyAsserted);
+};
 
 const runMayMatchPositions = (meta: SpineRunMeta | undefined, positions: readonly number[], values: readonly unknown[]): boolean => {
   if (meta === undefined) {
@@ -102,6 +144,15 @@ const runMayMatchPositions = (meta: SpineRunMeta | undefined, positions: readonl
         return false;
       }
     }
+    if ((typeof val) === "string") {
+      const strZones = meta.strZoneMaps;
+      if (strZones !== undefined) {
+        const szm = strZones[`${pos}`];
+        if ((szm !== undefined) && ((val < szm.min) || (val > szm.max))) {
+          return false;
+        }
+      }
+    }
   }
   return true;
 };
@@ -109,20 +160,34 @@ const runMayMatchPositions = (meta: SpineRunMeta | undefined, positions: readonl
 const buildRunMeta = (rows: readonly (readonly [string, MemRow])[]): SpineRunMeta => {
   const words = (new Array<number>((BLOOM_BITS / 32))).fill(0);
   const zoneMaps = {  } as Record<string, SpineZoneMap>;
+  const strZoneMaps = {  } as Record<string, SpineStringZoneMap>;
+  const colTagCounts = {  } as Record<string, Record<string, SpineTagCount>>;
   for (const [key, row] of rows) {
     bloomAdd(words, BLOOM_BITS, key);
     for (let i = 0; i < row.tuple.length; i += 1) {
       const val = row.tuple[i];
+      const colKey = `${i}`;
+      const tag = typeof val;
+      const colTags = colTagCounts[colKey] === undefined ? ({  } as Record<string, SpineTagCount>) : (colTagCounts[colKey] as Record<string, SpineTagCount>);
+      colTagCounts[colKey] = colTags;
+      const prevTag = colTags[tag];
+      colTags[tag] = { "asserted": (prevTag === undefined ? 0 : prevTag.asserted) + (row.weight > 0 ? 1 : 0), "retracted": (prevTag === undefined ? 0 : prevTag.retracted) + (row.weight < 0 ? 1 : 0) };
       bloomAdd(words, BLOOM_BITS, `${i}:${valueKey(val)}`);
       if (isNumber(val)) {
         const num = toNearest(val);
-        const colKey = `${i}`;
         const prev = zoneMaps[colKey];
         zoneMaps[colKey] = prev === undefined ? { "max": num, "min": num } : { "max": Math.max(prev.max, num), "min": Math.min(prev.min, num) };
       }
+      if (tag === "string") {
+        const strVal = val as string;
+        const lo = truncateStringLo(strVal, DEFAULT_STRING_BOUND_CHARS);
+        const hi = truncateStringHi(strVal, DEFAULT_STRING_BOUND_CHARS);
+        const prevStr = strZoneMaps[colKey];
+        strZoneMaps[colKey] = prevStr === undefined ? { "max": hi, "min": lo } : { "max": hi > prevStr.max ? hi : prevStr.max, "min": lo < prevStr.min ? lo : prevStr.min };
+      }
     }
   }
-  return { "bloom": words, "bloomBits": BLOOM_BITS, zoneMaps };
+  return { "bloom": words, "bloomBits": BLOOM_BITS, colTagCounts, strZoneMaps, zoneMaps };
 };
 
 const bloomMayContain = (meta: SpineRunMeta, key: string): boolean => {

@@ -1072,7 +1072,7 @@
           ]
         ]
       ],
-      "export": false,
+      "export": true,
       "name": "checkProofCertificateValid",
       "params": [
         [

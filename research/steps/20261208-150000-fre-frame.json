@@ -5,8 +5,8 @@
     [
       "comprehensiveness_proof",
       "freehand",
-      24,
-      24,
+      26,
+      26,
       "research/probes/fre-comprehensiveness-proof.json"
     ],
 
@@ -212,12 +212,12 @@
     [
       "mitigation",
       "fre-c-shell-profile-requires-sandbox-confinement",
-      ["quote", "Activate frontier-shell-minimal strictly as an opt-in profile when an OS-sandboxed env-scrubbed ShellAdapter (sandbox-exec/bwrap) and policy invariants are configured, preserving guided-scaffold for lower-tier models and enforcing automated README/schema catalog count parity"]
+      ["quote", "Activate frontier-shell-minimal strictly as an opt-in profile when an OS-sandboxed env-scrubbed ShellAdapter is configured with osSandbox='auto' default (never silent 'none' in createNodeShellAdapter, forked shells, or dogfood-runner), explicit host $HOME credential file-read* deny rules in Seatbelt/bwrap, tier-respecting toolProtocol filtering in createAgyModelAdapter, and automated README/schema catalog count parity"]
     ],
     [
       "mitigation",
       "fre-c-provider-telemetry-schema-drift",
-      ["quote", "Require explicit tokenAccountingMode (inclusive vs exclusive) on each ModelAdapter, add optional cacheWrite pricing to AgentModelPricing and usage_log, clamp display cacheHitPercent to [0, 100] with drift alerts, and omit USD spend when provider pricing is unknown"]
+      ["quote", "Require explicit tokenAccountingMode (inclusive vs exclusive) on each ModelAdapter, preserve cache_creation_input_tokens in claude-code.ts and cacheWriteTokens in model-helpers.ts extractUsage, add optional cacheWrite pricing to AgentModelPricing and usage_log, clamp display cacheHitPercent to [0, 100] with drift alerts, and omit USD spend when provider pricing is unknown"]
     ],
     [
       "mitigation",
@@ -274,7 +274,7 @@
     [
       "obligation",
       "fre-ob-comprehensiveness-and-corroboration",
-      ["quote", "Certify 24/24 scope universe completeness via fre-comprehensiveness-proof.json (with counterfactual assuming omission checks) and multi-publisher corroboration resilience via proof/sensitivity"]
+      ["quote", "Certify 26/26 scope universe completeness via fre-comprehensiveness-proof.json (with counterfactual assuming omission checks) and multi-publisher corroboration resilience via proof/sensitivity"]
     ],
 
     [
@@ -419,11 +419,11 @@
         "string/concat",
         "Live host probe reproduces 384.5% cacheHitPercent overflow and ",
         ["number/toString", "?ubPct"],
-        "% cost underbilling ($0.4189 vs $1.2334) under exclusive-token providers; proof/prove certifies universal [0, 100]% boundedness for unified (u, r) accounting, while proof/bounds + proof/smt certify Anthropic 4-tier breakeven K >= ",
+        "% cost underbilling ($0.4189 vs $1.2334) under exclusive-token providers plus dropped cache_creation_input_tokens in claude-code.ts; proof/prove certifies universal exclusive underbilling and 4-tier [0, 100]% boundedness + cache-write billing soundness, while proof/bounds + proof/smt certify Anthropic 4-tier breakeven K >= ",
         ["number/toString", "?k50"],
-        " (50% prune) and K >= ",
+        " (50% prune, K <= 24 UNSAT) and K >= ",
         ["number/toString", "?k25"],
-        " (25% prune) with K <= 23 UNSAT"
+        " (25% prune, K <= 72 UNSAT)"
       ]
     ]
   ],
@@ -441,7 +441,7 @@
         ["number/toString", "?mmFiles"],
         " @lionlang/agent files support multimodal image blocks; proof/invariant certifies active_images <= 2 and monotonic l2_refs, proof/bmc catches unguarded screenshot blowup, and proof/refines preserves ready<->busy across all ",
         ["number/toString", "?nProofs"],
-        "/11 kernel-valid proofs"
+        "/12 kernel-valid proofs"
       ]
     ]
   ],

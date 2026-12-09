@@ -6,7 +6,7 @@
    "source",
    [
     "quote",
-    "lion-host-fre-20261208"
+    "lion-host-fre-20261209"
    ],
    [
     "quote",
@@ -14,7 +14,7 @@
    ],
    [
     "quote",
-    "Freehand live Lion host audit at HEAD 5f88648f (2026-12-08)"
+    "Freehand live Lion host audit at HEAD 7544428df (2026-12-09)"
    ],
    [
     "quote",
@@ -26,14 +26,14 @@
    ],
    [
     "quote",
-    20261208153000
+    20261209090000
    ]
   ],
   [
    "source",
    [
     "quote",
-    "lion-probes-fre-20261208"
+    "lion-probes-fre-20261209"
    ],
    [
     "quote",
@@ -41,7 +41,7 @@
    ],
    [
     "quote",
-    "Freehand formal proof suite and comprehensiveness proof (2026-12-08)"
+    "Freehand formal proof suite and 26-item comprehensiveness proof (2026-12-09)"
    ],
    [
     "quote",
@@ -53,7 +53,7 @@
    ],
    [
     "quote",
-    20261208153100
+    20261209090100
    ]
   ],
   [
@@ -64,17 +64,17 @@
    ],
    [
     "quote",
-    "lion-host-fre-20261208"
+    "lion-host-fre-20261209"
    ],
    [
     "quote",
-    "\"guidedWithShellToolCount\": 24"
+    "\"guidedWithShellToolCount\": 33"
    ],
    [
     "quote",
     {
      "counted": "fre guided with shell tool count",
-     "n": 24
+     "n": 33
     }
    ]
   ],
@@ -97,17 +97,17 @@
    ],
    [
     "quote",
-    "lion-host-fre-20261208"
+    "lion-host-fre-20261209"
    ],
    [
     "quote",
-    "\"frontierMinimalWithShellToolCount\": 16"
+    "\"frontierMinimalWithShellToolCount\": 25"
    ],
    [
     "quote",
     {
      "counted": "fre frontier minimal with shell tool count",
-     "n": 16
+     "n": 25
     }
    ]
   ],
@@ -130,17 +130,17 @@
    ],
    [
     "quote",
-    "lion-host-fre-20261208"
+    "lion-host-fre-20261209"
    ],
    [
     "quote",
-    "\"exposedInMemoryToolCount\": 23"
+    "\"exposedInMemoryToolCount\": 32"
    ],
    [
     "quote",
     {
      "counted": "fre exposed in memory tool count",
-     "n": 23
+     "n": 32
     }
    ]
   ],
@@ -163,17 +163,17 @@
    ],
    [
     "quote",
-    "lion-host-fre-20261208"
+    "lion-host-fre-20261209"
    ],
    [
     "quote",
-    "\"readmeToolCountDrift\": 7"
+    "\"readmeToolCountDrift\": 16"
    ],
    [
     "quote",
     {
      "counted": "fre readme tool count drift",
-     "n": 7
+     "n": 16
     }
    ]
   ],
@@ -196,17 +196,17 @@
    ],
    [
     "quote",
-    "lion-host-fre-20261208"
+    "lion-host-fre-20261209"
    ],
    [
     "quote",
-    "\"guidedPrefixTokens\": 1856"
+    "\"guidedPrefixTokens\": 3486"
    ],
    [
     "quote",
     {
      "counted": "fre guided prefix tokens",
-     "n": 1856
+     "n": 3486
     }
    ]
   ],
@@ -229,17 +229,17 @@
    ],
    [
     "quote",
-    "lion-host-fre-20261208"
+    "lion-host-fre-20261209"
    ],
    [
     "quote",
-    "\"frontierMinimalPrefixTokens\": 1486"
+    "\"frontierMinimalPrefixTokens\": 2913"
    ],
    [
     "quote",
     {
      "counted": "fre frontier minimal prefix tokens",
-     "n": 1486
+     "n": 2913
     }
    ]
   ],
@@ -262,17 +262,17 @@
    ],
    [
     "quote",
-    "lion-host-fre-20261208"
+    "lion-host-fre-20261209"
    ],
    [
     "quote",
-    "\"ultraMinimalPrefixTokens\": 720"
+    "\"ultraMinimalPrefixTokens\": 926"
    ],
    [
     "quote",
     {
      "counted": "fre ultra minimal prefix tokens",
-     "n": 720
+     "n": 926
     }
    ]
   ],
@@ -295,7 +295,7 @@
    ],
    [
     "quote",
-    "lion-host-fre-20261208"
+    "lion-host-fre-20261209"
    ],
    [
     "quote",
@@ -328,7 +328,7 @@
    ],
    [
     "quote",
-    "lion-host-fre-20261208"
+    "lion-host-fre-20261209"
    ],
    [
     "quote",
@@ -361,7 +361,7 @@
    ],
    [
     "quote",
-    "lion-host-fre-20261208"
+    "lion-host-fre-20261209"
    ],
    [
     "quote",
@@ -396,7 +396,7 @@
    ],
    [
     "quote",
-    "lion-host-fre-20261208"
+    "lion-host-fre-20261209"
    ],
    [
     "quote",
@@ -430,7 +430,7 @@
    ],
    [
     "quote",
-    "lion-host-fre-20261208"
+    "lion-host-fre-20261209"
    ],
    [
     "quote",
@@ -463,7 +463,7 @@
    ],
    [
     "quote",
-    "lion-host-fre-20261208"
+    "lion-host-fre-20261209"
    ],
    [
     "quote",
@@ -496,7 +496,7 @@
    ],
    [
     "quote",
-    "lion-host-fre-20261208"
+    "lion-host-fre-20261209"
    ],
    [
     "quote",
@@ -529,7 +529,7 @@
    ],
    [
     "quote",
-    "lion-host-fre-20261208"
+    "lion-host-fre-20261209"
    ],
    [
     "quote",
@@ -562,7 +562,7 @@
    ],
    [
     "quote",
-    "lion-host-fre-20261208"
+    "lion-host-fre-20261209"
    ],
    [
     "quote",
@@ -595,7 +595,7 @@
    ],
    [
     "quote",
-    "lion-host-fre-20261208"
+    "lion-host-fre-20261209"
    ],
    [
     "quote",
@@ -628,7 +628,7 @@
    ],
    [
     "quote",
-    "lion-host-fre-20261208"
+    "lion-host-fre-20261209"
    ],
    [
     "quote",
@@ -661,7 +661,7 @@
    ],
    [
     "quote",
-    "lion-host-fre-20261208"
+    "lion-host-fre-20261209"
    ],
    [
     "quote",
@@ -694,7 +694,7 @@
    ],
    [
     "quote",
-    "lion-host-fre-20261208"
+    "lion-host-fre-20261209"
    ],
    [
     "quote",
@@ -727,7 +727,7 @@
    ],
    [
     "quote",
-    "lion-host-fre-20261208"
+    "lion-host-fre-20261209"
    ],
    [
     "quote",
@@ -760,11 +760,11 @@
    ],
    [
     "quote",
-    "lion-host-fre-20261208"
+    "lion-host-fre-20261209"
    ],
    [
     "quote",
-    "\"coreZeroShellImports\": true"
+    "\"coreZeroIoImports\": true"
    ],
    [
     "quote",
@@ -793,17 +793,17 @@
    ],
    [
     "quote",
-    "lion-probes-fre-20261208"
+    "lion-probes-fre-20261209"
    ],
    [
     "quote",
-    "\"prefix_savings_guided_min\": 17040"
+    "\"prefix_savings_guided_min\": 38400"
    ],
    [
     "quote",
     {
      "counted": "fre prefix savings guided min tokens",
-     "n": 17040
+     "n": 38400
     }
    ]
   ],
@@ -826,17 +826,17 @@
    ],
    [
     "quote",
-    "lion-probes-fre-20261208"
+    "lion-probes-fre-20261209"
    ],
    [
     "quote",
-    "\"prefix_savings_guided_max\": 124960"
+    "\"prefix_savings_guided_max\": 281600"
    ],
    [
     "quote",
     {
      "counted": "fre prefix savings guided max tokens",
-     "n": 124960
+     "n": 281600
     }
    ]
   ],
@@ -859,17 +859,17 @@
    ],
    [
     "quote",
-    "lion-probes-fre-20261208"
+    "lion-probes-fre-20261209"
    ],
    [
     "quote",
-    "\"prefix_savings_frontier_min\": 11490"
+    "\"prefix_savings_frontier_min\": 29805"
    ],
    [
     "quote",
     {
      "counted": "fre prefix savings frontier min tokens",
-     "n": 11490
+     "n": 29805
     }
    ]
   ],
@@ -892,17 +892,17 @@
    ],
    [
     "quote",
-    "lion-probes-fre-20261208"
+    "lion-probes-fre-20261209"
    ],
    [
     "quote",
-    "\"prefix_savings_frontier_max\": 84260"
+    "\"prefix_savings_frontier_max\": 218570"
    ],
    [
     "quote",
     {
      "counted": "fre prefix savings frontier max tokens",
-     "n": 84260
+     "n": 218570
     }
    ]
   ],
@@ -925,7 +925,7 @@
    ],
    [
     "quote",
-    "lion-probes-fre-20261208"
+    "lion-probes-fre-20261209"
    ],
    [
     "quote",
@@ -958,7 +958,7 @@
    ],
    [
     "quote",
-    "lion-probes-fre-20261208"
+    "lion-probes-fre-20261209"
    ],
    [
     "quote",
@@ -991,17 +991,17 @@
    ],
    [
     "quote",
-    "lion-probes-fre-20261208"
+    "lion-probes-fre-20261209"
    ],
    [
     "quote",
-    "\"valid_proofs_count\": 11"
+    "\"valid_proofs_count\": 12"
    ],
    [
     "quote",
     {
      "counted": "fre valid formal proofs count",
-     "n": 11
+     "n": 12
     }
    ]
   ],
@@ -1024,7 +1024,7 @@
    ],
    [
     "quote",
-    "lion-probes-fre-20261208"
+    "lion-probes-fre-20261209"
    ],
    [
     "quote",
@@ -1057,11 +1057,11 @@
    ],
    [
     "quote",
-    "lion-probes-fre-20261208"
+    "lion-probes-fre-20261209"
    ],
    [
     "quote",
-    "\"unified_cache_hit_bounded_valid\": true"
+    "\"unified_4tier_accounting_valid\": true"
    ],
    [
     "quote",
@@ -1081,6 +1081,278 @@
    [
     "quote",
     "fre-formal-proofs.json"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fre-l32"
+   ],
+   [
+    "quote",
+    "lion-host-fre-20261209"
+   ],
+   [
+    "quote",
+    "\"darwinSandboxDeniesHomeRead\": false"
+   ],
+   [
+    "quote",
+    {
+     "covers": "fre-c-shell-profile-requires-sandbox-confinement",
+     "by": "minimal general-purpose shell and introspection tool surface with strict prefix-token budgeting",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fre-l32"
+   ],
+   [
+    "quote",
+    "run.mjs"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fre-l33"
+   ],
+   [
+    "quote",
+    "lion-host-fre-20261209"
+   ],
+   [
+    "quote",
+    "\"defaultOsSandboxMode\": \"none\""
+   ],
+   [
+    "quote",
+    {
+     "covers": "fre-c-shell-profile-requires-sandbox-confinement",
+     "by": "minimal general-purpose shell and introspection tool surface with strict prefix-token budgeting",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fre-l33"
+   ],
+   [
+    "quote",
+    "run.mjs"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fre-l34"
+   ],
+   [
+    "quote",
+    "lion-host-fre-20261209"
+   ],
+   [
+    "quote",
+    "\"agyAdapterIgnoresTierOption\": true"
+   ],
+   [
+    "quote",
+    {
+     "covers": "fre-c-weak-model-regression-under-minimal-tools",
+     "by": "minimal general-purpose shell and introspection tool surface with strict prefix-token budgeting",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fre-l34"
+   ],
+   [
+    "quote",
+    "run.mjs"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fre-l35"
+   ],
+   [
+    "quote",
+    "lion-host-fre-20261209"
+   ],
+   [
+    "quote",
+    "\"claudeNormalizerDropsCacheWrite\": true"
+   ],
+   [
+    "quote",
+    {
+     "covers": "fre-c-provider-telemetry-schema-drift",
+     "by": "unified inclusive-and-exclusive multi-provider token accounting with 4-tier cache-write pricing and KV-cache breakeven advisory",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fre-l35"
+   ],
+   [
+    "quote",
+    "run.mjs"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fre-l36"
+   ],
+   [
+    "quote",
+    "lion-host-fre-20261209"
+   ],
+   [
+    "quote",
+    "\"forkedShellOmitsOsSandbox\": true"
+   ],
+   [
+    "quote",
+    {
+     "covers": "fre-c-shell-profile-requires-sandbox-confinement",
+     "by": "minimal general-purpose shell and introspection tool surface with strict prefix-token budgeting",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fre-l36"
+   ],
+   [
+    "quote",
+    "run.mjs"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fre-l37"
+   ],
+   [
+    "quote",
+    "lion-host-fre-20261209"
+   ],
+   [
+    "quote",
+    "\"dogfoodRunnerOmitsOsSandbox\": true"
+   ],
+   [
+    "quote",
+    {
+     "covers": "fre-c-shell-profile-requires-sandbox-confinement",
+     "by": "minimal general-purpose shell and introspection tool surface with strict prefix-token budgeting",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fre-l37"
+   ],
+   [
+    "quote",
+    "run.mjs"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fre-l38"
+   ],
+   [
+    "quote",
+    "lion-host-fre-20261209"
+   ],
+   [
+    "quote",
+    "\"extractUsageDropsCacheWrite\": true"
+   ],
+   [
+    "quote",
+    {
+     "covers": "fre-c-provider-telemetry-schema-drift",
+     "by": "unified inclusive-and-exclusive multi-provider token accounting with 4-tier cache-write pricing and KV-cache breakeven advisory",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fre-l38"
+   ],
+   [
+    "quote",
+    "run.mjs"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fre-l39"
+   ],
+   [
+    "quote",
+    "lion-host-fre-20261209"
+   ],
+   [
+    "quote",
+    "\"linuxSandboxMountsRootReadOnly\": true"
+   ],
+   [
+    "quote",
+    {
+     "covers": "fre-c-shell-profile-requires-sandbox-confinement",
+     "by": "minimal general-purpose shell and introspection tool surface with strict prefix-token budgeting",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fre-l39"
+   ],
+   [
+    "quote",
+    "run.mjs"
    ]
   ]
  ],

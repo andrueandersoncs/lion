@@ -347,6 +347,50 @@
         "is": false
       },
       "where": "Appendix B"
+    },
+    {
+      "id": "fre-s28",
+      "source": "fre-paper-full",
+      "quote": "while running longer than Codex on TB-Science GPT-6-astra ( + 23.5 +23.5 min, p < 0.001 p<0.001 ), where Codex frequently terminates earlier with lower pass rates.",
+      "says": {
+        "covers": "fre-c-runtime-normalization-calibration-overhead",
+        "by": "stratified leave-one-out, adversarial baseline, dual-factor normalized runtime, and lockstep harness evaluation",
+        "is": false
+      },
+      "where": "Appendix G.3"
+    },
+    {
+      "id": "fre-s29",
+      "source": "fre-paper-full",
+      "quote": "Across the full 42-comparison family, 25/42 comparisons reach unadjusted p < 0.05 p<0.05 , 18/42 have two-level bootstrap 95% CIs strictly excluding zero, and 9/42 survive strict 42-test Holm–Bonferroni correction",
+      "says": {
+        "covers": "fre-c-small-n-lockstep-cherrypick-and-power-floor",
+        "by": "stratified leave-one-out, adversarial baseline, dual-factor normalized runtime, and lockstep harness evaluation",
+        "is": false
+      },
+      "where": "Appendix G.3"
+    },
+    {
+      "id": "fre-s30",
+      "source": "fre-paper-full",
+      "quote": "Removing context self-management ( w/o Self-Management ): Score differences are near zero on both benchmarks ( − 0.3 -0.3 pp on TB4, p = 1.00 p=1.00 ; + 0.3 +0.3 pp on ALE, p = 0.820 p=0.820 ). On ALE ( N = 105 N=105 ), the 90% TOST bootstrap interval [ − - 2.0, +2.6] pp lies entirely within the ± 3 \\pm 3 pp equivalence margin, formally confirming score equivalence",
+      "says": {
+        "covers": "fre-c-breakeven-advisory-depends-on-remaining-turn-estimate",
+        "by": "unified inclusive-and-exclusive multi-provider token accounting with 4-tier cache-write pricing and KV-cache breakeven advisory",
+        "is": false
+      },
+      "where": "Appendix G.4"
+    },
+    {
+      "id": "fre-s31",
+      "source": "fre-paper-full",
+      "quote": "a subset of baseline trials (notably Gemini CLI on Terminal-Bench 4 and 6–10 Codex/Claude Code trials per round on ALE) have incomplete harness-reported usage that represents a lower bound on true cost.",
+      "says": {
+        "covers": "fre-c-provider-telemetry-schema-drift",
+        "by": "unified inclusive-and-exclusive multi-provider token accounting with 4-tier cache-write pricing and KV-cache breakeven advisory",
+        "is": false
+      },
+      "where": "Appendix G.1"
     }
   ]
 }

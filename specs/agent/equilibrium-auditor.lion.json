@@ -36,6 +36,9 @@
     },
     {
       "from": "./board.ts",
+      "names": [
+        "checkProofCertificateValid"
+      ],
       "typeNames": [
         "AgentBoardAdapter"
       ]
@@ -618,54 +621,6 @@
       ]
     },
     {
-      "name": "checkProofCertValid",
-      "export": false,
-      "params": [
-        ["candidate", "unknown"]
-      ],
-      "returns": "boolean",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        [
-          "try",
-          [
-            "block",
-            [
-              "return",
-              [
-                "=",
-                [
-                  ".call",
-                  "Effect",
-                  "runSync",
-                  [
-                    "run",
-                    [
-                      "array/make",
-                      ["quote", "proof/valid?"],
-                      ["quote", "__cert"]
-                    ],
-                    [
-                      "object/spread",
-                      ["...", "safeStdlib"],
-                      ["prop", "__cert", "candidate"]
-                    ]
-                  ]
-                ],
-                true
-              ]
-            ]
-          ],
-          "_err",
-          [
-            "block",
-            ["return", false]
-          ]
-        ]
-      ]
-    },
-    {
       "name": "extractCert",
       "export": false,
       "params": [
@@ -706,7 +661,7 @@
         [
           "define",
           "valid",
-          ["and", "proved", ["checkProofCertValid", "rawCert"]]
+          ["and", "proved", ["checkProofCertificateValid", "rawCert"]]
         ],
         [
           "return",

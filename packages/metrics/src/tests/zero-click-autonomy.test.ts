@@ -14,6 +14,7 @@ import { describe, expect, it } from "@effect/vitest";
 import { appendCoordIterationTimingsBatch } from "@lionlang/cli/runtime";
 import { BROWSER_SNAPSHOT_SCRIPT } from "@lionlang/ui/oracle";
 import { Effect, Schema } from "effect";
+import { scaledVitestTimeout } from "../../../../vitest.shared.ts";
 import { cleanGitEnv } from "../git-env.ts";
 import { readIterationSpeedSummary } from "../iteration-speed-telemetry.ts";
 import { loadOpsAppProgram } from "../ops-app-loader.ts";
@@ -728,7 +729,7 @@ describe("Zero-Click Autonomous Mission Control: zero chore buttons & 100% auton
           ] as const;
           const tabEvidence: string[] = [];
           const initResp = await page.goto(`${srv.url}/#overview`, {
-            timeout: 20_000,
+            timeout: scaledVitestTimeout(20_000),
             waitUntil: "domcontentloaded",
           });
           expect(initResp?.status() ?? 200).toBeLessThan(400);
@@ -918,5 +919,5 @@ describe("Zero-Click Autonomous Mission Control: zero chore buttons & 100% auton
     } finally {
       rmSync(tmp, { force: true, recursive: true });
     }
-  }, 120_000);
+  });
 });

@@ -341,7 +341,7 @@ export const ensureBoardSchemaOnJournal = (journal: JournaledDatabase): Effect.E
   }
 });
 
-const checkProofCertificateValid = (candidate: unknown): boolean => {
+export const checkProofCertificateValid = (candidate: unknown): boolean => {
   try {
     return Effect.runSync(run(["proof/valid?", "__cert"], { ...(safeStdlib), "__cert": candidate })) === true;
   } catch (_err) {

@@ -1,6 +1,10 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { Effect } from "effect";
+import {
+  CLAUDE_CODE_PRICING_PER_MILLION,
+  normalizeClaudeCodeStreamEvent,
+} from "../../../packages/agent/src/claude-code.ts";
 import { DEFAULT_TOOL_CATALOG } from "../../../packages/agent/src/context-helpers.ts";
 import {
   computeUsageCostUsd,
@@ -44,6 +48,8 @@ const NORMALIZED_RUNTIME_RE =
   /normalizeRuntime|normalizedRuntime|rhoApi|rhoExec|intervalUnion/i;
 const LOCKSTEP_RUNNER_RE = /lockstep|runLockstep/i;
 const SHELL_IMPORT_RE = /node:child_process|child_process/;
+const CORE_IO_IMPORT_RE =
+  /node:child_process|child_process|node:fs|node:net|node:http|node:https/;
 const WHITESPACE_SPLIT_RE = /\s+/;
 const ULTRA_MINIMAL_KEYS = new Set([
   "context-curate",
@@ -53,7 +59,7 @@ const ULTRA_MINIMAL_KEYS = new Set([
 
 const root = resolve(import.meta.dirname, "../../..");
 const header = probeHeader(root, {
-  day: "2026-12-08",
+  day: "2026-12-09",
   title: "Freehand live Lion host audit",
 });
 
@@ -63,6 +69,15 @@ const agentReadme = readFileSync(
   "utf8"
 );
 const modelsSource = readFileSync(resolve(agentSrcDir, "models.ts"), "utf8");
+const modelHelpersSource = readFileSync(
+  resolve(agentSrcDir, "model-helpers.ts"),
+  "utf8"
+);
+const runtimeSource = readFileSync(resolve(agentSrcDir, "runtime.ts"), "utf8");
+const dogfoodRunnerSource = readFileSync(
+  resolve(agentSrcDir, "dogfood-runner.ts"),
+  "utf8"
+);
 const harnessSource = readFileSync(
   resolve(agentSrcDir, "harness.json"),
   "utf8"
@@ -87,7 +102,7 @@ const corePkgJson = JSON.parse(
   readFileSync(resolve(root, "packages/core/package.json"), "utf8")
 );
 
-// 1. Tool surface & static prefix token audit
+// 1. Tool surface, Agy tier-routing, & static prefix token audit
 const exposedInMemoryToolCount = Object.keys(AGENT_TOOL_SCHEMAS).length;
 const guidedWithShellToolCount = Object.keys(
   buildAgentToolSchemas({ enableShellExec: true, tier: "guided-scaffold" })
@@ -145,7 +160,17 @@ const hasFrontierShellMinimalProfile = Object.hasOwn(
   "frontier-shell-minimal"
 );
 
-// 2. Live multi-provider cache-hit >100% & cost underbilling reproduction
+const agyAdapterIdx = modelsSource.indexOf(
+  "export const createAgyModelAdapter"
+);
+const agyAdapterBody =
+  agyAdapterIdx >= 0 ? modelsSource.slice(agyAdapterIdx) : "";
+const agyAdapterIgnoresTierOption =
+  agyAdapterBody.length > 0 &&
+  !agyAdapterBody.includes("options.tier") &&
+  !agyAdapterBody.includes("buildAgentToolSchemas");
+
+// 2. Live multi-provider cache-hit >100%, cost underbilling, & cache-write drop audit
 const opusPricing = { cachedInput: 0.2, input: 4.0, output: 20.0 };
 const exclusiveUsageSample = {
   cachedTokens: 782_916,
@@ -253,9 +278,34 @@ const underbilledCostUsd =
 const underbilledPercent =
   Math.round((underbilledCostUsd / expectedExclusiveCostUsd) * 1000) / 10;
 
+const claudeNorm = normalizeClaudeCodeStreamEvent({
+  duration_ms: 1500,
+  is_error: false,
+  result: "ok",
+  session_id: "sess-1",
+  type: "result",
+  usage: {
+    cache_creation_input_tokens: 20_000,
+    cache_read_input_tokens: 50_000,
+    input_tokens: 1000,
+    output_tokens: 500,
+  },
+});
+const claudeNormUsage = claudeNorm?.result?.usage ?? {};
+const claudeNormalizerDropsCacheWrite =
+  claudeNormUsage.input_tokens === 71_000 &&
+  !("cache_write_tokens" in claudeNormUsage) &&
+  !("cache_creation_input_tokens" in claudeNormUsage);
+const claudePricingHasCacheWrite = Object.hasOwn(
+  CLAUDE_CODE_PRICING_PER_MILLION,
+  "cacheWrite"
+);
+const extractUsageDropsCacheWrite = !CACHE_WRITE_RE.test(modelHelpersSource);
+
 const hasCacheWritePricingField =
   CACHE_WRITE_RE.test(runtimeHelpersSource) ||
-  CACHE_WRITE_RE.test(protocolSource);
+  CACHE_WRITE_RE.test(protocolSource) ||
+  claudePricingHasCacheWrite;
 const hasCacheBreakevenAdvisoryInCurate =
   BREAKEVEN_RE.test(toolStatusSource) || BREAKEVEN_RE.test(protocolSource);
 
@@ -291,7 +341,7 @@ const hasNormalizedRuntimeAccounting =
   NORMALIZED_RUNTIME_RE.test(metricsStatsSource);
 const hasLockstepBenchmarkRunner = LOCKSTEP_RUNNER_RE.test(metricsStatsSource);
 
-// 5. Stage-1 security, truncation, curation, sandbox, and core purity checks
+// 5. Stage-1 security, truncation, curation, sandbox confinement, and core purity checks
 const toolRows = host.queryMemory([
   "query",
   ["tool_result", "call_ok_1", "?seq", "read-file", "ok", "?content"],
@@ -325,6 +375,13 @@ const hasAnySecretKey =
   "AUTH_TOKEN" in scrubbedEnv;
 const envSecretsScrubbed = !hasAnySecretKey && scrubbedEnv.PATH === "/usr/bin";
 
+const defaultSandbox = resolveOsSandboxSpawnArgs(
+  undefined,
+  "darwin",
+  "/bin/sh",
+  "echo ok",
+  "/tmp/ws"
+);
 const darwinSandbox = resolveOsSandboxSpawnArgs(
   "auto",
   "darwin",
@@ -339,13 +396,25 @@ const linuxSandbox = resolveOsSandboxSpawnArgs(
   "echo ok",
   "/tmp/ws"
 );
+const darwinSandboxDeniesHomeRead = darwinSandbox.args
+  .join(" ")
+  .includes("deny file-read*");
+const linuxSandboxMountsRootReadOnly =
+  linuxSandbox.args.includes("--ro-bind") && linuxSandbox.args.includes("/");
+const forkedShellOmitsOsSandbox = runtimeSource.includes(
+  "createNodeShellAdapter({ cwd })"
+);
+const dogfoodRunnerOmitsOsSandbox = dogfoodRunnerSource.includes(
+  'createNodeShellAdapter({ "cwd": options.cwd })'
+);
+
 const rogueWrite = host.queryMemory([
   "fact",
   ["agent_note", "rogue-fre", "sec", "bypass"],
 ]);
 const contract = host.verifyContract();
 
-const countShellImportsInDir = (dir) => {
+const countImportsMatchingInDir = (dir, pattern) => {
   let count = 0;
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     if (entry.name === "tests" || entry.name === "dist") {
@@ -353,34 +422,49 @@ const countShellImportsInDir = (dir) => {
     }
     const full = resolve(dir, entry.name);
     if (entry.isDirectory()) {
-      count += countShellImportsInDir(full);
+      count += countImportsMatchingInDir(full, pattern);
     } else if (entry.name.endsWith(".ts")) {
       const text = readFileSync(full, "utf8");
-      if (SHELL_IMPORT_RE.test(text)) {
+      if (pattern.test(text)) {
         count += 1;
       }
     }
   }
   return count;
 };
-const coreShellImportCount = countShellImportsInDir(
-  resolve(root, "packages/core/src")
+const coreShellImportCount = countImportsMatchingInDir(
+  resolve(root, "packages/core/src"),
+  SHELL_IMPORT_RE
+);
+const coreIoImportCount = countImportsMatchingInDir(
+  resolve(root, "packages/core/src"),
+  CORE_IO_IMPORT_RE
 );
 const coreZeroShellImports = coreShellImportCount === 0;
+const coreZeroIoImports = coreIoImportCount === 0;
 
 const payload = {
   agentFilesWithMultimodalImageSupport,
+  agyAdapterIgnoresTierOption,
   cacheHitExceeds100: meterUnderExclusiveUsage.cacheHitPercent > 100,
+  claudeNormalizerDropsCacheWrite,
+  claudePricingHasCacheWrite,
   contractRefines: contract.refines,
   contractValid: contract.valid,
   coreVersion: corePkgJson.version,
+  coreZeroIoImports,
   coreZeroShellImports,
   darwinOsSandboxCommand: darwinSandbox.command,
+  darwinSandboxDeniesHomeRead,
+  defaultOsSandboxMode: defaultSandbox.sandbox,
   defaultSystemPromptTokens,
   defaultSystemPromptWords,
+  dogfoodRunnerOmitsOsSandbox,
   envSecretsScrubbed,
   expectedExclusiveCostUsd,
   exposedInMemoryToolCount,
+  extractUsageDropsCacheWrite,
+  forkedShellOmitsOsSandbox,
   frontierMinimalPrefixTokens,
   frontierMinimalToolCount,
   frontierMinimalWithShellToolCount,
@@ -399,6 +483,7 @@ const payload = {
   hasShellExecSchema: Object.hasOwn(SHELL_EXEC_TOOL_SCHEMA, "shell-exec"),
   hasStrongestBaselineComparison,
   linuxOsSandboxCommand: linuxSandbox.command,
+  linuxSandboxMountsRootReadOnly,
   policyBlockedUnsafeCallsCount: turn.unsafeTools.length,
   queryMemoryBlocksWrites: !rogueWrite.ok,
   readFileCapped,
@@ -422,4 +507,4 @@ const payload = {
 };
 
 const output = `${header.line}\n== command: bun research/probes/freehand/run.mjs\n${JSON.stringify(payload, null, 2)}\n`;
-emitOrSnapshot(root, "research/sources/lion-host-fre-20261208.txt", output);
+emitOrSnapshot(root, "research/sources/lion-host-fre-20261209.txt", output);
