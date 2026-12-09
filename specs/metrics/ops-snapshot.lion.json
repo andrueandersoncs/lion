@@ -198,6 +198,14 @@
       "typeNames": [
         "ExternalMergeQueueLockInfo"
       ]
+    },
+    {
+      "from": "./ops-autonomy-kernel.ts",
+      "names": [
+        "frictionEventDedupKey",
+        "isActiveAgentFrictionEvent",
+        "parseFrictionEventTaskId"
+      ]
     }
   ],
   "interfaces": {
@@ -2902,34 +2910,9 @@
                     "resolvedStore",
                     {
                       "agentFrictionCount": [
-                        ".",
-                        [
-                          ".call",
-                          "fricRows",
-                          "filter",
-                          [
-                            "lambda",
-                            [
-                              "fr"
-                            ],
-                            [
-                              "=",
-                              [
-                                "index",
-                                "fr",
-                                [
-                                  "quote",
-                                  "source"
-                                ]
-                              ],
-                              [
-                                "quote",
-                                "agent"
-                              ]
-                            ]
-                          ]
-                        ],
-                        "length"
+                        "countActiveAgentFriction",
+                        "fricRows",
+                        "tasks"
                       ],
                       "autonomyRatePct": [
                         "if",
@@ -6636,6 +6619,221 @@
               "resolvedStore"
             ]
           }
+        ]
+      ]
+    },
+    {
+      "name": "countActiveAgentFriction",
+      "doc": "Counts deduplicated active unresolved agent friction events (excluding done tasks, retired non-quarantined task-quarantined rows, and duplicate reopen+failure pairs for the same task+epoch) while keeping full frictionEvents intact for audit.",
+      "export": true,
+      "params": [
+        [
+          "fricRows",
+          "readonly Record<string, unknown>[]"
+        ],
+        [
+          "tasks",
+          "readonly OpsTaskItem[]"
+        ]
+      ],
+      "returns": "number",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "statusById",
+          [
+            "new",
+            "Map<string, string>"
+          ]
+        ],
+        [
+          "for-of",
+          "t",
+          "tasks",
+          [
+            ".call",
+            "statusById",
+            "set",
+            [
+              ".",
+              "t",
+              "id"
+            ],
+            [
+              ".",
+              "t",
+              "status"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "seen",
+          [
+            "new",
+            "Set<string>"
+          ]
+        ],
+        [
+          "for-of",
+          "fr",
+          "fricRows",
+          [
+            "block",
+            [
+              "define",
+              "frId",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "String"
+                ],
+                [
+                  "??",
+                  [
+                    "index",
+                    "fr",
+                    [
+                      "quote",
+                      "id"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    ""
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "frSource",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "String"
+                ],
+                [
+                  "??",
+                  [
+                    "index",
+                    "fr",
+                    [
+                      "quote",
+                      "source"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    "agent"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "frCat",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "String"
+                ],
+                [
+                  "??",
+                  [
+                    "index",
+                    "fr",
+                    [
+                      "quote",
+                      "category"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    ""
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "taskId",
+              [
+                "parseFrictionEventTaskId",
+                "frId"
+              ]
+            ],
+            [
+              "define",
+              "taskStatus",
+              [
+                "cond",
+                [
+                  [
+                    "number/greaterThan",
+                    [
+                      ".",
+                      "taskId",
+                      "length"
+                    ],
+                    0
+                  ],
+                  [
+                    "??",
+                    [
+                      ".call",
+                      "statusById",
+                      "get",
+                      "taskId"
+                    ],
+                    [
+                      "quote",
+                      ""
+                    ]
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "quote",
+                    ""
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "isActiveAgentFrictionEvent",
+                "frSource",
+                "frCat",
+                "taskStatus"
+              ],
+              [
+                ".call",
+                "seen",
+                "add",
+                [
+                  "frictionEventDedupKey",
+                  "frId",
+                  "frCat"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            ".",
+            "seen",
+            "size"
+          ]
         ]
       ]
     }
