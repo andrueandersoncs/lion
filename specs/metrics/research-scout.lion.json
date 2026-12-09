@@ -105,6 +105,13 @@
         "DiskCachedObjectStore",
         "FsObjectStore"
       ]
+    },
+    {
+      "from": "./research-execute-helpers.ts",
+      "fromSpec": "specs/metrics/research-execute-helpers.lion.json",
+      "names": [
+        "readMergedResearchInboxRecords"
+      ]
     }
   ],
   "interfaces": {
@@ -1372,19 +1379,6 @@
         ],
         [
           "define",
-          "inboxPath",
-          [
-            "ts/call",
-            "join",
-            "repoRoot",
-            [
-              "quote",
-              "research/inbox.json"
-            ]
-          ]
-        ],
-        [
-          "define",
           "domains",
           [
             "new",
@@ -2096,58 +2090,47 @@
           ]
         ],
         [
-          "if",
+          "for-of",
+          "item",
           [
-            "ts/call",
-            "existsSync",
-            "inboxPath"
+            "readMergedResearchInboxRecords",
+            "repoRoot"
           ],
           [
             "block",
             [
               "define",
-              "inbox",
+              "st",
               [
-                "as",
+                "ts/call",
                 [
-                  ".call",
+                  "global",
+                  "String"
+                ],
+                [
+                  "or",
                   [
-                    "global",
-                    "JSON"
-                  ],
-                  "parse",
-                  [
-                    "ts/call",
-                    "readFileSync",
-                    "inboxPath",
+                    "index",
+                    "item",
                     [
                       "quote",
-                      "utf8"
+                      "status"
                     ]
+                  ],
+                  [
+                    "quote",
+                    "pending"
                   ]
-                ],
-                "{ readonly items?: readonly Record<string, unknown>[] }"
+                ]
               ]
             ],
             [
-              "for-of",
-              "item",
+              "define",
+              "hasBr",
               [
-                "or",
+                "number/greaterThan",
                 [
                   ".",
-                  "inbox",
-                  "items"
-                ],
-                [
-                  "array/make"
-                ]
-              ],
-              [
-                "block",
-                [
-                  "define",
-                  "st",
                   [
                     "ts/call",
                     [
@@ -2161,277 +2144,245 @@
                         "item",
                         [
                           "quote",
-                          "status"
+                          "branchName"
                         ]
                       ],
                       [
                         "quote",
-                        "pending"
+                        ""
                       ]
-                    ]
-                  ]
-                ],
-                [
-                  "define",
-                  "hasBr",
-                  [
-                    "number/greaterThan",
-                    [
-                      ".",
-                      [
-                        "ts/call",
-                        [
-                          "global",
-                          "String"
-                        ],
-                        [
-                          "or",
-                          [
-                            "index",
-                            "item",
-                            [
-                              "quote",
-                              "branchName"
-                            ]
-                          ],
-                          [
-                            "quote",
-                            ""
-                          ]
-                        ]
-                      ],
-                      "length"
-                    ],
-                    0
-                  ]
-                ],
-                [
-                  "define",
-                  "hasRun",
-                  [
-                    "number/greaterThan",
-                    [
-                      ".",
-                      [
-                        "ts/call",
-                        [
-                          "global",
-                          "String"
-                        ],
-                        [
-                          "or",
-                          [
-                            "index",
-                            "item",
-                            [
-                              "quote",
-                              "runId"
-                            ]
-                          ],
-                          [
-                            "quote",
-                            ""
-                          ]
-                        ]
-                      ],
-                      "length"
-                    ],
-                    0
-                  ]
-                ],
-                [
-                  "if",
-                  [
-                    "not",
-                    [
-                      "isInboxLeadPendingResearch",
-                      "st",
-                      "hasBr",
-                      "hasRun"
                     ]
                   ],
-                  [
-                    "continue"
-                  ]
+                  "length"
                 ],
+                0
+              ]
+            ],
+            [
+              "define",
+              "hasRun",
+              [
+                "number/greaterThan",
                 [
-                  "set!",
-                  "inboxCount",
+                  ".",
                   [
-                    "number/add",
-                    "inboxCount",
-                    1
-                  ]
-                ],
-                [
-                  "define",
-                  "url",
-                  [
-                    "canonicalizeUrl",
+                    "ts/call",
                     [
-                      "ts/call",
+                      "global",
+                      "String"
+                    ],
+                    [
+                      "or",
                       [
-                        "global",
-                        "String"
-                      ],
-                      [
-                        "or",
-                        [
-                          "index",
-                          "item",
-                          [
-                            "quote",
-                            "url"
-                          ]
-                        ],
+                        "index",
+                        "item",
                         [
                           "quote",
-                          ""
+                          "runId"
                         ]
+                      ],
+                      [
+                        "quote",
+                        ""
                       ]
                     ]
-                  ]
+                  ],
+                  "length"
                 ],
+                0
+              ]
+            ],
+            [
+              "if",
+              [
+                "not",
                 [
-                  ".call",
-                  "leads",
-                  "push",
-                  {
-                    "channel": [
-                      "quote",
-                      "inbox"
-                    ],
-                    "domain": [
-                      "ts/call",
+                  "isInboxLeadPendingResearch",
+                  "st",
+                  "hasBr",
+                  "hasRun"
+                ]
+              ],
+              [
+                "continue"
+              ]
+            ],
+            [
+              "set!",
+              "inboxCount",
+              [
+                "number/add",
+                "inboxCount",
+                1
+              ]
+            ],
+            [
+              "define",
+              "url",
+              [
+                "canonicalizeUrl",
+                [
+                  "ts/call",
+                  [
+                    "global",
+                    "String"
+                  ],
+                  [
+                    "or",
+                    [
+                      "index",
+                      "item",
                       [
-                        "global",
-                        "String"
-                      ],
-                      [
-                        "or",
-                        [
-                          "index",
-                          "item",
-                          [
-                            "quote",
-                            "domain"
-                          ]
-                        ],
-                        [
-                          "quote",
-                          "ai_agents_neurosymbolic"
-                        ]
-                      ]
-                    ],
-                    "id": [
-                      "ts/call",
-                      [
-                        "global",
-                        "String"
-                      ],
-                      [
-                        "or",
-                        [
-                          "index",
-                          "item",
-                          [
-                            "quote",
-                            "id"
-                          ]
-                        ],
-                        [
-                          "template",
-                          [
-                            "quote",
-                            "inbox-"
-                          ],
-                          "inboxCount"
-                        ]
-                      ]
-                    ],
-                    "isInbox": true,
-                    "level": [
-                      "ts/call",
-                      [
-                        "global",
-                        "String"
-                      ],
-                      [
-                        "or",
-                        [
-                          "index",
-                          "item",
-                          [
-                            "quote",
-                            "level"
-                          ]
-                        ],
-                        [
-                          "quote",
-                          "system"
-                        ]
-                      ]
-                    ],
-                    "leverageScore": 0.9,
-                    "noveltyScore": 0.9,
-                    "outOfModelMass": 0.5,
-                    "published": [
-                      "quote",
-                      ""
-                    ],
-                    "summary": [
-                      "ts/call",
-                      [
-                        "global",
-                        "String"
-                      ],
-                      [
-                        "or",
-                        [
-                          "index",
-                          "item",
-                          [
-                            "quote",
-                            "notes"
-                          ]
-                        ],
-                        [
-                          "index",
-                          "item",
-                          [
-                            "quote",
-                            "note"
-                          ]
-                        ],
-                        [
-                          "quote",
-                          ""
-                        ]
-                      ]
-                    ],
-                    "title": [
-                      "ts/call",
-                      [
-                        "global",
-                        "String"
-                      ],
-                      [
-                        "or",
-                        [
-                          "index",
-                          "item",
-                          [
-                            "quote",
-                            "title"
-                          ]
-                        ],
+                        "quote",
                         "url"
                       ]
                     ],
-                    "url": "url"
-                  }
+                    [
+                      "quote",
+                      ""
+                    ]
+                  ]
                 ]
               ]
+            ],
+            [
+              ".call",
+              "leads",
+              "push",
+              {
+                "channel": [
+                  "quote",
+                  "inbox"
+                ],
+                "domain": [
+                  "ts/call",
+                  [
+                    "global",
+                    "String"
+                  ],
+                  [
+                    "or",
+                    [
+                      "index",
+                      "item",
+                      [
+                        "quote",
+                        "domain"
+                      ]
+                    ],
+                    [
+                      "quote",
+                      "ai_agents_neurosymbolic"
+                    ]
+                  ]
+                ],
+                "id": [
+                  "ts/call",
+                  [
+                    "global",
+                    "String"
+                  ],
+                  [
+                    "or",
+                    [
+                      "index",
+                      "item",
+                      [
+                        "quote",
+                        "id"
+                      ]
+                    ],
+                    [
+                      "template",
+                      [
+                        "quote",
+                        "inbox-"
+                      ],
+                      "inboxCount"
+                    ]
+                  ]
+                ],
+                "isInbox": true,
+                "level": [
+                  "ts/call",
+                  [
+                    "global",
+                    "String"
+                  ],
+                  [
+                    "or",
+                    [
+                      "index",
+                      "item",
+                      [
+                        "quote",
+                        "level"
+                      ]
+                    ],
+                    [
+                      "quote",
+                      "system"
+                    ]
+                  ]
+                ],
+                "leverageScore": 0.9,
+                "noveltyScore": 0.9,
+                "outOfModelMass": 0.5,
+                "published": [
+                  "quote",
+                  ""
+                ],
+                "summary": [
+                  "ts/call",
+                  [
+                    "global",
+                    "String"
+                  ],
+                  [
+                    "or",
+                    [
+                      "index",
+                      "item",
+                      [
+                        "quote",
+                        "notes"
+                      ]
+                    ],
+                    [
+                      "index",
+                      "item",
+                      [
+                        "quote",
+                        "note"
+                      ]
+                    ],
+                    [
+                      "quote",
+                      ""
+                    ]
+                  ]
+                ],
+                "title": [
+                  "ts/call",
+                  [
+                    "global",
+                    "String"
+                  ],
+                  [
+                    "or",
+                    [
+                      "index",
+                      "item",
+                      [
+                        "quote",
+                        "title"
+                      ]
+                    ],
+                    "url"
+                  ]
+                ],
+                "url": "url"
+              }
             ]
           ]
         ],
