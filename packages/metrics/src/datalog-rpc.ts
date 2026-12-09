@@ -264,6 +264,14 @@ const sendWireJson = (res: ServerResponse, status: number, payload: unknown, cor
   res.end(stringifyWire(payload));
 };
 
+/** Measures the true on-disk footprint of a SQLite store as main file plus its -wal sidecar, so compaction savings account for uncheckpointed WAL pages. */
+export const measureSqliteStoreBytes = (storePath: string): number => {
+  const mainBytes = existsSync(storePath) ? (statSync(storePath)).size : 0;
+  const walPath = `${storePath}-wal`;
+  const walBytes = existsSync(walPath) ? (statSync(walPath)).size : 0;
+  return mainBytes + walBytes;
+};
+
 export const createDatalogRpcHost = async (options: {
   readonly openDirectWriter: () => Promise<DatalogRpcSessionHandle>;
   readonly selectGuardrails?: (
@@ -310,7 +318,7 @@ export const createDatalogRpcHost = async (options: {
   }
 };
   const compact = async (): Promise<DatalogRpcCompactResult> => runSerialized((async (h) => {
-  const beforeBytes = existsSync(resolvedStore) ? (statSync(resolvedStore)).size : 0;
+  const beforeBytes = measureSqliteStoreBytes(resolvedStore);
   const j = h.session.journal;
   const osj = h.session.objectStoreJournal;
   let checkpointRevision = h.session.revision;
@@ -325,9 +333,17 @@ export const createDatalogRpcHost = async (options: {
       deletedBlocks = gcRes.deletedBlocks;
       deletedManifests = gcRes.deletedManifests;
       deletedWalObjects = gcRes.deletedWalObjects;
+      const vacStore = osj.objectStore as { readonly vacuum?: () => void };
+      try {
+        if (vacStore.vacuum !== undefined) {
+          vacStore.vacuum();
+        }
+      } catch (_vacErr) {
+        undefined;
+      }
     }
   }
-  const afterBytes = existsSync(resolvedStore) ? (statSync(resolvedStore)).size : 0;
+  const afterBytes = measureSqliteStoreBytes(resolvedStore);
   return { afterBytes, beforeBytes, checkpointRevision, deletedBlocks, deletedManifests, deletedWalObjects, "storePath": resolvedStore };
 }));
   const handleHttpRequest = async (req: IncomingMessage, res: ServerResponse, pathOnly: string, reqMethod: string, corsOrigin: string | undefined): Promise<boolean> => {

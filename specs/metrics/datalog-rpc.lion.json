@@ -1923,6 +1923,92 @@
       "runtimeOnly": true
     },
     {
+      "name": "measureSqliteStoreBytes",
+      "export": true,
+      "runtimeOnly": true,
+      "doc": "Measures the true on-disk footprint of a SQLite store as main file plus its -wal sidecar, so compaction savings account for uncheckpointed WAL pages.",
+      "params": [
+        [
+          "storePath",
+          "string"
+        ]
+      ],
+      "returns": "number",
+      "body": [
+        "begin",
+        [
+          "define",
+          "mainBytes",
+          [
+            "cond",
+            [
+              [
+                "existsSync",
+                "storePath"
+              ],
+              [
+                ".",
+                [
+                  "statSync",
+                  "storePath"
+                ],
+                "size"
+              ]
+            ],
+            [
+              "else",
+              0
+            ]
+          ]
+        ],
+        [
+          "define",
+          "walPath",
+          [
+            "template",
+            "storePath",
+            [
+              "quote",
+              "-wal"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "walBytes",
+          [
+            "cond",
+            [
+              [
+                "existsSync",
+                "walPath"
+              ],
+              [
+                ".",
+                [
+                  "statSync",
+                  "walPath"
+                ],
+                "size"
+              ]
+            ],
+            [
+              "else",
+              0
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "number/add",
+            "mainBytes",
+            "walBytes"
+          ]
+        ]
+      ]
+    },
+    {
       "body": [
         "begin",
         [
@@ -2175,25 +2261,8 @@
                     "define",
                     "beforeBytes",
                     [
-                      "cond",
-                      [
-                        [
-                          "existsSync",
-                          "resolvedStore"
-                        ],
-                        [
-                          ".",
-                          [
-                            "statSync",
-                            "resolvedStore"
-                          ],
-                          "size"
-                        ]
-                      ],
-                      [
-                        "else",
-                        0
-                      ]
+                      "measureSqliteStoreBytes",
+                      "resolvedStore"
                     ]
                   ],
                   [
@@ -2350,6 +2419,45 @@
                               "gcRes",
                               "deletedWalObjects"
                             ]
+                          ],
+                          [
+                            "define",
+                            "vacStore",
+                            [
+                              "as",
+                              [
+                                ".",
+                                "osj",
+                                "objectStore"
+                              ],
+                              "{ readonly vacuum?: () => void }"
+                            ]
+                          ],
+                          [
+                            "try",
+                            [
+                              "if",
+                              [
+                                "!=",
+                                [
+                                  ".",
+                                  "vacStore",
+                                  "vacuum"
+                                ],
+                                [
+                                  "undefined"
+                                ]
+                              ],
+                              [
+                                ".call",
+                                "vacStore",
+                                "vacuum"
+                              ]
+                            ],
+                            "_vacErr",
+                            [
+                              "undefined"
+                            ]
                           ]
                         ]
                       ]
@@ -2359,25 +2467,8 @@
                     "define",
                     "afterBytes",
                     [
-                      "cond",
-                      [
-                        [
-                          "existsSync",
-                          "resolvedStore"
-                        ],
-                        [
-                          ".",
-                          [
-                            "statSync",
-                            "resolvedStore"
-                          ],
-                          "size"
-                        ]
-                      ],
-                      [
-                        "else",
-                        0
-                      ]
+                      "measureSqliteStoreBytes",
+                      "resolvedStore"
                     ]
                   ],
                   [

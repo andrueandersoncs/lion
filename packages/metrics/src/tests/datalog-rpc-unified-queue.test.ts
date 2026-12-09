@@ -981,4 +981,41 @@ describe("Pure Lion Datalog single-writer RPC, zero shadow SQLite tables, and ze
       }
     }
   );
+  it.effect.prop(
+    "single-writer RPC host compaction GCs superseded WAL objects and VACUUMs so the SQLite file actually shrinks",
+    { slug: slugArb },
+    ({ slug }) =>
+      Effect.promise(async () => {
+        const tmp = mkdtempSync(join(tmpdir(), `lion-rpc-vacuum-${slug}-`));
+        const storePath = join(tmp, "project.sqlite");
+        const host = await createDatalogRpcHost({
+          openDirectWriter: () =>
+            openSharedQueueSession(tmp, storePath, {
+              forceDirect: true,
+              readOnly: false,
+            }),
+          storePath,
+        });
+        try {
+          const pad = "x".repeat(4096);
+          for (let i = 0; i < 120; i += 1) {
+            await host.runSerialized(async (h) => {
+              await Effect.runPromise(
+                h.session.commit([
+                  "fact",
+                  ["work/clock", ["quote", `now-${i}-${pad}`], i],
+                ])
+              );
+            });
+          }
+          const res = await host.compact();
+          expect(res.deletedWalObjects).toBeGreaterThan(0);
+          expect(res.afterBytes).toBeLessThan(res.beforeBytes);
+        } finally {
+          host.close();
+          rmSync(tmp, { force: true, recursive: true });
+        }
+      }),
+    { arbitrary: { runs: 1 } }
+  );
 });
