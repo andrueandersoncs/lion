@@ -1,0 +1,470 @@
+{
+  "sources": [
+    {
+      "id": "ls-repo-readme",
+      "url": "https://github.com/leostera/spock",
+      "title": "leostera/spock README.md",
+      "publisher": "Leandro Ostera (Spock)",
+      "kind": "primary",
+      "published": 20261208
+    },
+    {
+      "id": "ls-paper-spock",
+      "url": "https://raw.githubusercontent.com/leostera/spock/main/paper/spock.tex",
+      "title": "Spock: Statically Typed Temporal Logic of Actions with Native Compilation, Automatic Proofs, and Trace Conformance (v0.13.0)",
+      "publisher": "Leandro Ostera (Spock)",
+      "kind": "primary",
+      "published": 20261205
+    },
+    {
+      "id": "ls-rfd0012-temporal",
+      "url": "https://raw.githubusercontent.com/leostera/spock/main/docs/rfds/RFD0012-branching-and-bounded-properties.md",
+      "title": "Spock RFD0012 - Branching paths and bounds in changes of state",
+      "publisher": "Leandro Ostera (Spock)",
+      "kind": "primary",
+      "published": 20261204
+    },
+    {
+      "id": "ls-rfd0009-proofs",
+      "url": "https://raw.githubusercontent.com/leostera/spock/main/docs/rfds/RFD0009-contracts-and-proofs.md",
+      "title": "Spock RFD0009 - Contracts, symbolic checking, and automatic proofs",
+      "publisher": "Leandro Ostera (Spock)",
+      "kind": "primary",
+      "published": 20261202
+    },
+    {
+      "id": "ls-rfd0010-gpu",
+      "url": "https://raw.githubusercontent.com/leostera/spock/main/docs/rfds/RFD0010-gpu-model-checking.md",
+      "title": "Spock RFD0010 - Bit-Packed and GPU-Accelerated Exact-State Model Checking",
+      "publisher": "Leandro Ostera (Spock)",
+      "kind": "primary",
+      "published": 20261205
+    },
+    {
+      "id": "ls-rfd0016-generate",
+      "url": "https://raw.githubusercontent.com/leostera/spock/main/docs/rfds/RFD0016-test-generation.md",
+      "title": "Spock RFD0016 - Model-derived test generation",
+      "publisher": "Leandro Ostera (Spock)",
+      "kind": "primary",
+      "published": 20261206
+    },
+    {
+      "id": "ls-rfd0021-suites",
+      "url": "https://raw.githubusercontent.com/leostera/spock/main/docs/rfds/RFD0021-unified-suites-and-proof-progress.md",
+      "title": "Spock RFD0021 - Unified suites and proof progress",
+      "publisher": "Leandro Ostera (Spock)",
+      "kind": "primary",
+      "published": 20261207
+    },
+    {
+      "id": "ls-semguard-bug",
+      "url": "https://raw.githubusercontent.com/leostera/spock/main/.semguard/rules/spock-bug-model.dl",
+      "title": "Spock Semguard Datalog Rule: spock-bug-model.dl",
+      "publisher": "Leandro Ostera (Spock)",
+      "kind": "primary",
+      "published": 20261208
+    },
+    {
+      "id": "ls-formal-readme",
+      "url": "https://raw.githubusercontent.com/leostera/spock/main/formal/TypedTLA/README.md",
+      "title": "Spock Typed TLA Lean 4 Mechanization README",
+      "publisher": "Leandro Ostera (Spock)",
+      "kind": "primary",
+      "published": 20261205
+    },
+    {
+      "id": "ls-migration-md",
+      "url": "https://raw.githubusercontent.com/leostera/spock/main/docs/migration.md",
+      "title": "Spock Migration Guide: Moving from 0.13.0 to main",
+      "publisher": "Leandro Ostera (Spock)",
+      "kind": "primary",
+      "published": 20261208
+    },
+    {
+      "id": "ls-ext-quint",
+      "url": "https://raw.githubusercontent.com/informalsystems/quint/main/quint/README.md",
+      "title": "Quint Specification Language README",
+      "publisher": "Informal Systems",
+      "kind": "primary",
+      "published": 20261208
+    },
+    {
+      "id": "ls-ext-apalache",
+      "url": "https://raw.githubusercontent.com/informalsystems/apalache/main/README.md",
+      "title": "Apalache Symbolic Model Checker for TLA+ README",
+      "publisher": "Informal Systems",
+      "kind": "primary",
+      "published": 20261208
+    },
+    {
+      "id": "ls-ext-cranelift",
+      "url": "https://raw.githubusercontent.com/bytecodealliance/wasmtime/main/cranelift/README.md",
+      "title": "Cranelift Code Generator README",
+      "publisher": "Bytecode Alliance",
+      "kind": "primary",
+      "published": 20261208
+    },
+    {
+      "id": "ls-ext-prism",
+      "url": "https://www.prismmodelchecker.org/manual/PropertySpecification/ThePOperator",
+      "title": "PRISM Manual: Property Specification - The P Operator",
+      "publisher": "University of Oxford (PRISM)",
+      "kind": "primary",
+      "published": 20261208
+    },
+    {
+      "id": "ls-ext-z3",
+      "url": "https://raw.githubusercontent.com/Z3Prover/z3/master/README.md",
+      "title": "Microsoft Research Z3 Theorem Prover README",
+      "publisher": "Microsoft Research",
+      "kind": "primary",
+      "published": 20261208
+    },
+    {
+      "id": "ls-ext-lean4",
+      "url": "https://raw.githubusercontent.com/leanprover/lean4/master/README.md",
+      "title": "Lean 4 Repository README",
+      "publisher": "Lean FRO",
+      "kind": "primary",
+      "published": 20261208
+    },
+    {
+      "id": "ls-ext-nusmv",
+      "url": "https://nusmv.fbk.eu/",
+      "title": "NuSMV: A New Symbolic Model Checker",
+      "publisher": "Fondazione Bruno Kessler (NuSMV)",
+      "kind": "primary",
+      "published": 20261208
+    }
+  ],
+  "claims": [
+    {
+      "id": "ls-s1",
+      "source": "ls-rfd0012-temporal",
+      "quote": "For instance, `always(possibly(State::healthy))` means recovery remains possible, not that every run recovers. `within(3) { inevitably(State::healthy) }` requires recovery on every progressing path after at most three changes of state.",
+      "says": {
+        "covers": "non-stuttering CTL branching (possibly/inevitably/AG EF) and step-bounded within(k) temporal operators over finite transition graphs",
+        "by": "finite-graph CTL fixed points, k-round non-stuttering DP bounds, bitmask past-time monitors, and MDP end-component qualitative reachability",
+        "is": true
+      }
+    },
+    {
+      "id": "ls-s2",
+      "source": "ls-paper-spock",
+      "quote": "Did signing occur on this history? & \\code{always(B ==> once(A))}; \\code{signed\\_release.spock}",
+      "says": {
+        "covers": "stutter-invariant past-time LTL bitmask monitors (once/historically/since) and qualitative MDP almost-sure reachability (almost_surely)",
+        "by": "finite-graph CTL fixed points, k-round non-stuttering DP bounds, bitmask past-time monitors, and MDP end-component qualitative reachability",
+        "is": true
+      }
+    },
+    {
+      "id": "ls-s3",
+      "source": "ls-ext-prism",
+      "quote": "For such models, the meaning of the property P bound [ pathprop ] is: \"the probability that pathprop is satisfied meets the bound bound for all possible policies/strategies \".",
+      "says": {
+        "covers": "stutter-invariant past-time LTL bitmask monitors (once/historically/since) and qualitative MDP almost-sure reachability (almost_surely)",
+        "by": "finite-graph CTL fixed points, k-round non-stuttering DP bounds, bitmask past-time monitors, and MDP end-component qualitative reachability",
+        "is": true
+      }
+    },
+    {
+      "id": "ls-s4",
+      "source": "ls-ext-nusmv",
+      "quote": "NuSMV2, combines BDD-based model checking component that exploits the CUDD library developed by Fabio Somenzi at Colorado University and SAT-based model checking component that includes an RBC-based Bounded Model Checker, which can be connected to the Minisat SAT Solver .",
+      "says": {
+        "covers": "non-stuttering CTL branching (possibly/inevitably/AG EF) and step-bounded within(k) temporal operators over finite transition graphs",
+        "by": "finite-graph CTL fixed points, k-round non-stuttering DP bounds, bitmask past-time monitors, and MDP end-component qualitative reachability",
+        "is": true
+      }
+    },
+    {
+      "id": "ls-s5",
+      "source": "ls-rfd0012-temporal",
+      "quote": "With symmetry, views, model fairness, state or step constraints, do not silently check a different graph. These combinations and `possibly_fair` are not implemented in this slice.",
+      "says": {
+        "covers": "ls-c-branching-symmetry-and-liveness-incompatibility",
+        "by": "finite-graph CTL fixed points, k-round non-stuttering DP bounds, bitmask past-time monitors, and MDP end-component qualitative reachability",
+        "is": false
+      }
+    },
+    {
+      "id": "ls-s6",
+      "source": "ls-rfd0012-temporal",
+      "quote": "The GPU falls back to the CPU for branching models; the SMT safety tools list the properties as unchecked. Neither backend approximates branching with an invariant.",
+      "says": {
+        "covers": "ls-c-core-temporal-surface-budget",
+        "by": "finite-graph CTL fixed points, k-round non-stuttering DP bounds, bitmask past-time monitors, and MDP end-component qualitative reachability",
+        "is": false
+      }
+    },
+    {
+      "id": "ls-s7",
+      "source": "ls-formal-readme",
+      "quote": "All 20 modules plus the root audit module `TypedTLA.lean` (`12,087` lines of pure Lean 4, 101 `#print axioms` checks, zero `sorry`, zero Mathlib, zero custom axioms) mechanize the complete formal development of `paper/typed-tla.tex` end-to-end",
+      "says": {
+        "adopted": "finite-graph CTL fixed points, k-round non-stuttering DP bounds, bitmask past-time monitors, and MDP end-component qualitative reachability",
+        "in": "Spock TypedTLA (Lean 4)"
+      }
+    },
+    {
+      "id": "ls-s8",
+      "source": "ls-ext-lean4",
+      "quote": "This is the repository for **Lean 4**.",
+      "says": {
+        "adopted": "finite-graph CTL fixed points, k-round non-stuttering DP bounds, bitmask past-time monitors, and MDP end-component qualitative reachability",
+        "in": "Lean 4"
+      }
+    },
+    {
+      "id": "ls-s9",
+      "source": "ls-paper-spock",
+      "quote": "For each decoded invariant or step-property CTI (well-definedness, init, and vacuity failures are not triaged), \\code{spock prove -{}-triage-depth N} (default~6, sharing a 4\\,s run budget across failures) reuses a single encoded solver session to jointly check whether an execution from \\code{init} reaches the CTI's pre-state \\emph{and} takes its failing step violating the target predicate inside one consistent model instance",
+      "says": {
+        "covers": "automatic bounded BMC reachability triage for proof/invariant consecution counterexamples distinguishing real reachable bugs from weak invariants",
+        "by": "joint single-instance bounded CTI reachability triage and two-stage inductive well-definedness (wd-INV) obligations",
+        "is": true
+      }
+    },
+    {
+      "id": "ls-s10",
+      "source": "ls-paper-spock",
+      "quote": "\\code{spock\\_smt} implements the full $\\wdop$-INV inductive calculus formalized in~\\cite{ostera2026typedtla}, proving well-definedness of \\code{init}, \\code{next}, the candidate inductive invariant \\code{Ind} itself (both initially and inductively across steps), and every target safety invariant.",
+      "says": {
+        "covers": "inductive well-definedness (wd-INV) obligation generation catching partial-operation errors inside symbolic invariants and transitions",
+        "by": "joint single-instance bounded CTI reachability triage and two-stage inductive well-definedness (wd-INV) obligations",
+        "is": true
+      }
+    },
+    {
+      "id": "ls-s11",
+      "source": "ls-ext-apalache",
+      "quote": "Apalache can check inductive invariants (for fixed or bounded parameters) and check safety of bounded executions (bounded model checking).",
+      "says": {
+        "covers": "automatic bounded BMC reachability triage for proof/invariant consecution counterexamples distinguishing real reachable bugs from weak invariants",
+        "by": "joint single-instance bounded CTI reachability triage and two-stage inductive well-definedness (wd-INV) obligations",
+        "is": true
+      }
+    },
+    {
+      "id": "ls-s12",
+      "source": "ls-migration-md",
+      "quote": "An induction counterexample (CTI) is not necessarily reachable. Bounded triage can exhibit a reachable witness; not finding one within a depth is not an unreachability proof.",
+      "says": {
+        "covers": "ls-c-triage-depth-incompleteness",
+        "by": "joint single-instance bounded CTI reachability triage and two-stage inductive well-definedness (wd-INV) obligations",
+        "is": false
+      }
+    },
+    {
+      "id": "ls-s13",
+      "source": "ls-paper-spock",
+      "quote": "Combined with two-stage $\\wdop$ discharge, \\code{bakery two\\_procs} proves all 777/777 VCs in 0.49\\,s median cold at 12 workers (0.59\\,s at 4 workers); disabling two-stage alone takes 0.52\\,s (12w) / 0.65\\,s (4w), disabling intervals alone takes 0.78\\,s (12w) / 1.21\\,s (4w), whereas disabling \\emph{both} leaves 105 VCs unknown after 285\\,s at 4 workers.",
+      "says": {
+        "covers": "ls-c-wd-vc-multiplication-overhead",
+        "by": "joint single-instance bounded CTI reachability triage and two-stage inductive well-definedness (wd-INV) obligations",
+        "is": false
+      }
+    },
+    {
+      "id": "ls-s14",
+      "source": "ls-paper-spock",
+      "quote": "\\textbf{49 models refused cleanly} due to unsupported SMT constructs (36 recursive functions, 7 unbounded \\code{Set::len}, 6 unsupported \\code{choose} forms);",
+      "says": {
+        "counted": "ls spock corpus models refused by smt",
+        "n": 49
+      }
+    },
+    {
+      "id": "ls-s15",
+      "source": "ls-paper-spock",
+      "quote": "Both the CLI (\\code{spock trace -{}-require-all-actions -{}-require-all-fields -{}-max-stutters N}, exiting with code~16 on unmet coverage) and the Rust/TypeScript libraries can enforce, when those gates are requested, that every compiled leaf action (derived directly from \\code{spock\\_engine::trace::step\\_actions}) and every leaf field path on \\code{State} (expanding nested structs as \\code{p.a}, \\code{p.b}) is observed at least once over the whole matching input, with at most $N$ stutters.",
+      "says": {
+        "covers": "action, leaf-field, and max-stutter coverage gates on runtime trace conformance preventing vacuous passing traces",
+        "by": "runtime trace action/field/stutter coverage gates and fail-fast observation sanitization",
+        "is": true
+      }
+    },
+    {
+      "id": "ls-s16",
+      "source": "ls-paper-spock",
+      "quote": "To prevent common serialization hazards from degrading into missing-field wildcards, \\code{vitest-spock} rejects \\code{NaN}, $\\pm\\infty$, \\code{undefined}, \\code{bigint}, functions, symbols, cycles, non-plain class/\\code{Map}/\\code{Set} instances, and custom \\code{toJSON} methods during serialization (hardened on \\code{main} right after \\texttt{v0.10.0}), \\code{spock\\_trace} encodes non-finite \\code{f64} values as explicit strings and ignores all-unknown composite observations for field coverage, and the released \\code{spock trace} rejects both JSON \\code{null} in non-\\code{Option} state fields and empty \\code{\\{\\}} for non-empty structs (requiring field omission to indicate an unobserved field).",
+      "says": {
+        "covers": "fail-fast observation sanitization rejecting NaN, Infinity, undefined, non-Option null, and empty structs instead of silently treating them as wildcards",
+        "by": "runtime trace action/field/stutter coverage gates and fail-fast observation sanitization",
+        "is": true
+      }
+    },
+    {
+      "id": "ls-s17",
+      "source": "ls-paper-spock",
+      "quote": "These union gates do not require every field at every event, prove capture completeness, or establish all-path conformance.",
+      "says": {
+        "covers": "ls-c-union-coverage-not-all-paths",
+        "by": "runtime trace action/field/stutter coverage gates and fail-fast observation sanitization",
+        "is": false
+      }
+    },
+    {
+      "id": "ls-s18",
+      "source": "ls-paper-spock",
+      "quote": "The released checker validates finite observations; arbitrary telemetry needs a reviewed mapping to model actions, arguments and state.",
+      "says": {
+        "covers": "ls-c-trace-strictness-false-rejections",
+        "by": "runtime trace action/field/stutter coverage gates and fail-fast observation sanitization",
+        "is": false
+      }
+    },
+    {
+      "id": "ls-s19",
+      "source": "ls-rfd0021-suites",
+      "quote": "Make `check`, `prove`, `test` and bare `spock` share source discovery, model selection, parallel scheduling and expectation assessment.",
+      "says": {
+        "covers": "unified expectation-graded verification suites separating actual semantic outcomes from CI pass/fail with --ignore-expect raw exits and shared worker budget",
+        "by": "expectation-graded verification suites with --ignore-expect raw exits and Datalog mutation bug-model policy",
+        "is": true
+      }
+    },
+    {
+      "id": "ls-s20",
+      "source": "ls-semguard-bug",
+      "quote": "A spec in `examples/` shows the bug its checks catch: a model with `expect = ...`.",
+      "says": {
+        "covers": "declarative policy invariant requiring every verification example to pair a passing model with a deliberately failing mutation model",
+        "by": "expectation-graded verification suites with --ignore-expect raw exits and Datalog mutation bug-model policy",
+        "is": true
+      }
+    },
+    {
+      "id": "ls-s21",
+      "source": "ls-migration-md",
+      "quote": "A model with `expect = invariant(State::below_two);` passes its regression test when that invariant really fails. Its actual report still says `invariant` and retains the counterexample. A suite pass is **not** a claim that every selected model is safe.",
+      "says": {
+        "covers": "ls-c-expectation-masking-semantic-bugs",
+        "by": "expectation-graded verification suites with --ignore-expect raw exits and Datalog mutation bug-model policy",
+        "is": false
+      }
+    },
+    {
+      "id": "ls-s22",
+      "source": "ls-rfd0016-generate",
+      "quote": "Put a discovery-first interface, `spock generate`, over that machinery: enumerate model-derived opportunities without searching, then search a selected opportunity or criterion.",
+      "says": {
+        "covers": "discovery-first model-derived test opportunity enumeration (action witnesses, unique-cause guard boundaries, and write-mutation probes) emitting independent replay inputs",
+        "by": "discovery-first action/guard/write test opportunity enumeration emitting independent replay inputs",
+        "is": true
+      }
+    },
+    {
+      "id": "ls-s23",
+      "source": "ls-rfd0016-generate",
+      "quote": "An allowed trigger is not permission to manufacture observations from the model.",
+      "says": {
+        "covers": "ls-c-predicted-state-oracle-leak",
+        "by": "discovery-first action/guard/write test opportunity enumeration emitting independent replay inputs",
+        "is": false
+      }
+    },
+    {
+      "id": "ls-s24",
+      "source": "ls-rfd0016-generate",
+      "quote": "`Coverage::complete` is false, and a missing goal has `Status::BudgetExhausted`, never `Unreachable`.",
+      "says": {
+        "covers": "ls-c-budget-truncation-vs-unreachability",
+        "by": "discovery-first action/guard/write test opportunity enumeration emitting independent replay inputs",
+        "is": false
+      }
+    },
+    {
+      "id": "ls-s25",
+      "source": "ls-rfd0010-gpu",
+      "quote": "Compile eligible statically typed `spock_ir` models into a fixed-width bit-packed state representation (`[u32; W]`) and an action-mask transition kernel, executing level-synchronous breadth-first search directly on the GPU",
+      "says": {
+        "covers": "bit-packed exact-state Apple Metal MSL and NVIDIA CUDA GPU model checking with three-tier QUOT32/INLINE62/SLAB storage and radix-partitioned BFS",
+        "by": "bit-packed Metal MSL and NVIDIA CUDA GPU explicit-state backend",
+        "is": true
+      }
+    },
+    {
+      "id": "ls-s26",
+      "source": "ls-paper-spock",
+      "quote": "Because 561.7M 48-byte states require $\\sim$27\\,GiB of slab memory, this workload hits a clean \\code{CUDA\\_ERROR\\_OUT\\_OF\\_MEMORY} on the RTX~2080~Ti's 11\\,GiB discrete VRAM---highlighting Unified Memory's capacity advantage for large multi-word exact slabs.",
+      "says": {
+        "covers": "ls-c-gpu-dual-backend-and-driver-complexity",
+        "by": "bit-packed Metal MSL and NVIDIA CUDA GPU explicit-state backend",
+        "is": false
+      }
+    },
+    {
+      "id": "ls-s27",
+      "source": "ls-paper-spock",
+      "quote": "\\code{paxos\\_commit} & \\code{two\\_rms} & 1321761 & 22.876\\,s & 5.999\\,s & \\textbf{1.155\\,s} & 19.8$\\times$ \\\\",
+      "says": {
+        "result": "native Cranelift JIT codegen and external Z3/cvc5 SMT-LIB2 pipes",
+        "measure": "explicit-state 12-worker CPU speedup vs TLC",
+        "bound": "up to",
+        "times": 19.8
+      }
+    },
+    {
+      "id": "ls-s28",
+      "source": "ls-ext-cranelift",
+      "quote": "Cranelift is a low-level retargetable code generator. It translates a [target-independent intermediate representation](docs/ir.md) into executable machine code.",
+      "says": {
+        "covers": "Cranelift native machine-code JIT compilation and external Z3/cvc5 SMT-LIB2 subprocess pools for verification",
+        "by": "native Cranelift JIT codegen and external Z3/cvc5 SMT-LIB2 pipes",
+        "is": true
+      }
+    },
+    {
+      "id": "ls-s29",
+      "source": "ls-ext-z3",
+      "quote": "Z3 is a theorem prover from Microsoft Research.",
+      "says": {
+        "covers": "Cranelift native machine-code JIT compilation and external Z3/cvc5 SMT-LIB2 subprocess pools for verification",
+        "by": "native Cranelift JIT codegen and external Z3/cvc5 SMT-LIB2 pipes",
+        "is": true
+      }
+    },
+    {
+      "id": "ls-s30",
+      "source": "ls-rfd0009-proofs",
+      "quote": "talk to `z3` (or `cvc5`) over SMT-LIB2 stdin/stdout so `cargo install spock-cli` stays fast and needs no C++ toolchain.",
+      "says": {
+        "covers": "ls-c-jit-and-subprocess-break-browser-wasm-and-zero-solver-certs",
+        "by": "native Cranelift JIT codegen and external Z3/cvc5 SMT-LIB2 pipes",
+        "is": false
+      }
+    },
+    {
+      "id": "ls-s31",
+      "source": "ls-repo-readme",
+      "quote": "Write down what your system must do, in a language that reads like a little Rust.",
+      "says": {
+        "covers": "Rust-like .spock textual surface syntax with custom lexer, parser, Tree-sitter grammar, and source formatter replacing JSON programs",
+        "by": "Rust-like .spock textual syntax replacing JSON representation",
+        "is": true
+      }
+    },
+    {
+      "id": "ls-s32",
+      "source": "ls-ext-quint",
+      "quote": "Quint is inspired by [TLA+][] (the language) but provides an alternative surface syntax for specifying systems in TLA (the logic).",
+      "says": {
+        "covers": "Rust-like .spock textual surface syntax with custom lexer, parser, Tree-sitter grammar, and source formatter replacing JSON programs",
+        "by": "Rust-like .spock textual syntax replacing JSON representation",
+        "is": true
+      }
+    },
+    {
+      "id": "ls-s33",
+      "source": "ls-repo-readme",
+      "quote": "Write down what your system must do, in a language that reads like a little Rust.",
+      "says": {
+        "covers": "every program is valid JSON",
+        "by": "Rust-like .spock textual syntax replacing JSON representation",
+        "is": false
+      }
+    }
+  ]
+}
