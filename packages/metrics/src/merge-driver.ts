@@ -241,13 +241,6 @@ export const resolveMessageRulesMerge = (options: {
 export const isResearchReadmePath = (repoPath: string): boolean =>
   repoPath === RESEARCH_README_PATH;
 
-export const resolvePolicyInvariantsMerge = (options: {
-  readonly basePath: string;
-  readonly currentPath: string;
-  readonly otherPath: string;
-}): boolean =>
-  resolveSemanticMergeFile({ ...(options), "repoPath": POLICY_INVARIANTS_PATH });
-
 export const findSemanticUnionMerger = (repoPath: string): SemanticUnionMerger | undefined =>
   SEMANTIC_UNION_MERGERS.find(((entry) => entry.match(repoPath)));
 

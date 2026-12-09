@@ -12,7 +12,6 @@ import { load } from "../lion.ts";
 import {
   collectRepoProbeOpAtoms,
   extractConstStringArray,
-  repoProbeOpsParityExtension,
 } from "../policy/repo-probe-ops.ts";
 import { evaluateRepoPolicy, formatPolicyHint } from "../policy.ts";
 import { CORE, REPOSITORY } from "../sources.ts";
@@ -122,7 +121,7 @@ describe("modular repo-probe-ops-parity policy extension", () => {
               })
             ).toContain(customOp);
             expect(
-              repoProbeOpsParityExtension.formatHint?.({
+              formatPolicyHint({
                 detail: customOp,
                 kind: "repo-probe-op-drift",
                 subject: expectedConsumer[dropFrom],

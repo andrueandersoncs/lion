@@ -41,8 +41,7 @@
     {
       "from": "./types.ts",
       "typeNames": [
-        "PolicyExtensionSpec",
-        "PolicyViolationHintInput"
+        "PolicyExtensionSpec"
       ]
     }
   ],
@@ -71,7 +70,6 @@
             "repoRoot"
           ]
         ],
-        "formatHint": "formatSpecUnusedImportsConstantsHint",
         "name": [
           "quote",
           "spec-unused-imports-constants"
@@ -2347,105 +2345,6 @@
         [
           "return",
           "atoms"
-        ]
-      ]
-    },
-    {
-      "name": "formatSpecUnusedImportsConstantsHint",
-      "export": false,
-      "params": [
-        [
-          "violation",
-          "PolicyViolationHintInput"
-        ]
-      ],
-      "returns": "string | undefined",
-      "runtimeOnly": true,
-      "body": [
-        "cond",
-        [
-          [
-            "=",
-            [
-              ".",
-              "violation",
-              "kind"
-            ],
-            [
-              "quote",
-              "spec-unused-import"
-            ]
-          ],
-          [
-            "template",
-            [
-              "quote",
-              "remove unused import from "
-            ],
-            [
-              ".",
-              "violation",
-              "subject"
-            ],
-            [
-              "quote",
-              " ("
-            ],
-            [
-              ".",
-              "violation",
-              "detail"
-            ],
-            [
-              "quote",
-              ") and regenerate with `bun run extract --changed`"
-            ]
-          ]
-        ],
-        [
-          [
-            "=",
-            [
-              ".",
-              "violation",
-              "kind"
-            ],
-            [
-              "quote",
-              "spec-unused-private-constant"
-            ]
-          ],
-          [
-            "template",
-            [
-              "quote",
-              "remove unused private constant from "
-            ],
-            [
-              ".",
-              "violation",
-              "subject"
-            ],
-            [
-              "quote",
-              " ("
-            ],
-            [
-              ".",
-              "violation",
-              "detail"
-            ],
-            [
-              "quote",
-              ") (or move top-level side effects to `statements` / prefix `_`) and regenerate with `bun run extract --changed`"
-            ]
-          ]
-        ],
-        [
-          "else",
-          [
-            "undefined"
-          ]
         ]
       ]
     }

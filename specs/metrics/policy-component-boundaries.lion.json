@@ -30,7 +30,7 @@
     },
     {
       "from": "./types.ts",
-      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+      "typeNames": ["PolicyExtensionSpec"]
     }
   ],
   "constants": [
@@ -42,7 +42,6 @@
       "runtimeOnly": true,
       "value": {
         "collectAtoms": ["lambda", ["repoRoot"], ["collectComponentBoundariesAtoms", "repoRoot"]],
-        "formatHint": "formatComponentBoundariesHint",
         "name": ["quote", "component-boundaries"]
       }
     }
@@ -104,20 +103,6 @@
           [".call", "atoms", "push", ["array/make", ["quote", "component_stale_cycle_baseline"], ["array/make", ["quote", "quote"], "comp"]]]
         ],
         ["return", "atoms"]
-      ]
-    },
-    {
-      "name": "formatComponentBoundariesHint",
-      "export": false,
-      "params": [["violation", "PolicyViolationHintInput"]],
-      "returns": "string | undefined",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        ["if", ["=", [".", "violation", "kind"], ["quote", "component-surface-violation"]], ["return", ["template", ["quote", "import only declared file_exposed entry points ("], [".", "violation", "detail"], ["quote", "), or declare an intentional facade in .lion/model.json"]]]],
-        ["if", ["=", [".", "violation", "kind"], ["quote", "component-new-cycle"]], ["return", ["template", ["quote", "break the new intra-package component cycle involving "], [".", "violation", "subject"], ["quote", " ("], [".", "violation", "detail"], ["quote", ")"]]]],
-        ["if", ["=", [".", "violation", "kind"], ["quote", "component-stale-cycle-baseline"]], ["return", ["template", ["quote", "remove stale comp_cycle_baseline entry "], [".", "violation", "subject"], ["quote", " from .lion/model.json because it is no longer in an intra-package component cycle"]]]],
-        ["return", ["undefined"]]
       ]
     }
   ],

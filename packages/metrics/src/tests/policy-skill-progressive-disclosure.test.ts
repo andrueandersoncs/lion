@@ -24,10 +24,9 @@ import { runSkillsCli } from "../../skills.ts";
 import { load } from "../lion.ts";
 import {
   collectSkillProgressiveDisclosureAtoms,
-  formatSkillProgressiveDisclosureHint,
   skillProgressiveDisclosureExtension,
 } from "../policy/skill-progressive-disclosure.ts";
-import { evaluateRepoPolicy } from "../policy.ts";
+import { evaluateRepoPolicy, formatPolicyHint } from "../policy.ts";
 import {
   auditSkillDocument,
   auditSkillManifests,
@@ -424,7 +423,7 @@ describe("progressive-disclosure skill router & mechanical policy validator", ()
           expect(hits.length).toBeGreaterThan(0);
           expect(hits[0]?.proofValid).toBe(true);
           expect(
-            formatSkillProgressiveDisclosureHint({
+            formatPolicyHint({
               detail: hits[0]?.detail ?? "",
               kind,
               subject: hits[0]?.subject ?? "",

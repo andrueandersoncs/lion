@@ -58,18 +58,6 @@
       "type": "PolicyExtensionSpec",
       "value": {
         "collectAtoms": ["lambda", ["repoRoot"], ["collectInfiniteAgentRetryLoopAtoms", "repoRoot"]],
-        "formatHint": [
-          "lambda",
-          [["violation", "PolicyViolationHintInput"]],
-          [
-            "cond",
-            [
-              ["=", [".", "violation", "kind"], ["quote", "infinite-agent-retry-loop"]],
-              ["template", ["quote", "Preserve continuous WIP-resuming retry loops and zero terminal failed/quarantined sinks in "], [".", "violation", "subject"], ["quote", " ("], [".", "violation", "detail"], ["quote", ")."]]
-            ],
-            ["else", ["undefined"]]
-          ]
-        ],
         "name": ["quote", "infinite-agent-retry-loop"]
       }
     }
@@ -142,7 +130,7 @@
     },
     {
       "from": "./types.ts",
-      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+      "typeNames": ["PolicyExtensionSpec"]
     }
   ],
   "module": "policy-infinite-agent-retry-loop",

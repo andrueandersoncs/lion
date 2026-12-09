@@ -16,7 +16,7 @@ const appSlugArb = Arbitrary.schema(
   Schema.String.check(Schema.isPattern(/^[a-z]{3,10}$/))
 );
 
-describe("Goal #11 policy invariant: every Lion app ships formal specs and TLA+ models", () => {
+describe("policy invariant: every Lion app ships formal specs and TLA+ models", () => {
   it.effect.prop(
     "flags missing or incomplete formal-spec.lion.json and tla-model.lion.json via Lion Datalog policy with kernel-verified proofs",
     {

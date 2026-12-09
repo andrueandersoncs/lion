@@ -29,7 +29,7 @@
     },
     {
       "from": "./types.ts",
-      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+      "typeNames": ["PolicyExtensionSpec"]
     }
   ],
   "interfaces": {
@@ -48,7 +48,6 @@
           ["repoRoot"],
           ["collectMetricsCliFlagValidationAtoms", "repoRoot"]
         ],
-        "formatHint": "formatMetricsCliFlagValidationHint",
         "name": ["quote", "metrics-cli-flag-validation"]
       }
     }
@@ -294,33 +293,6 @@
           ]
         ],
         ["return", "atoms"]
-      ]
-    },
-    {
-      "name": "formatMetricsCliFlagValidationHint",
-      "export": false,
-      "params": [["violation", "PolicyViolationHintInput"]],
-      "returns": "string | undefined",
-      "runtimeOnly": true,
-      "body": [
-        "cond",
-        [
-          ["value/equals?", [".", "violation", "kind"], ["quote", "metrics-cli-unvalidated-flags"]],
-          [
-            "template",
-            ["quote", "call `assertKnownFlags(\"<cli>\", args, KNOWN_FLAGS)` or `args.unknownFlags(...)` in "],
-            [".", "violation", "subject"]
-          ]
-        ],
-        [
-          ["value/equals?", [".", "violation", "kind"], ["quote", "metrics-cli-bypasses-read-arguments"]],
-          [
-            "template",
-            ["quote", "parse process.argv via `readArguments(...)` + `assertKnownFlags(...)` in "],
-            [".", "violation", "subject"]
-          ]
-        ],
-        ["else", ["undefined"]]
       ]
     }
   ],

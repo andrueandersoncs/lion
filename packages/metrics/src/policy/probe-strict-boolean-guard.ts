@@ -7,7 +7,7 @@
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
+import type { PolicyExtensionSpec } from "./types.ts";
 
 export interface StrictBooleanGuardFinding {
   readonly at: string;
@@ -109,4 +109,4 @@ export const collectProbeStrictBooleanGuards = (repoRoot: string): readonly Prob
   return records;
 };
 
-export const probeStrictBooleanGuardExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot: string) => (collectProbeStrictBooleanGuards(repoRoot)).map(((rec) => ["probe_strict_boolean_guard", ["quote", rec.probeRef], ["quote", rec.detail]]))), "formatHint": ((violation: PolicyViolationHintInput) => violation.kind === "probe-strict-boolean-guard" ? `replace eager boolean/and or boolean/or with short-circuiting "and"/"or" in ${violation.subject} (${violation.detail}) so file/collection guards protect repo/read, repo/json, and repo/exports` : undefined), "name": "probe-strict-boolean-guard" };
+export const probeStrictBooleanGuardExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot: string) => (collectProbeStrictBooleanGuards(repoRoot)).map(((rec) => ["probe_strict_boolean_guard", ["quote", rec.probeRef], ["quote", rec.detail]]))), "name": "probe-strict-boolean-guard" };

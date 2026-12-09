@@ -7,7 +7,7 @@
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
-import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
+import type { PolicyExtensionSpec } from "./types.ts";
 import { collectCitedResearchSources } from "../../../../research/probes/safe-runner.mjs";
 
 export interface ResearchProbeWriteAudit {
@@ -67,14 +67,4 @@ export const collectImmutableResearchSourcesAtoms = (repoRoot: string): readonly
   return atoms;
 };
 
-const formatImmutableResearchHint = (violation: PolicyViolationHintInput): string | undefined => {
-  if (violation.kind === "mutable-research-probe-write") {
-    return `route research/sources/ output in ${violation.subject} through emitOrSnapshot from research/probes/safe-runner.mjs (read-only by default, fail-closed on cited sources) (${violation.detail})`;
-  }
-  if (violation.kind === "missing-cited-research-source") {
-    return `restore missing research source ${violation.subject} cited by research/steps/*.json (${violation.detail})`;
-  }
-  return undefined;
-};
-
-export const immutableResearchSourcesExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectImmutableResearchSourcesAtoms(repoRoot)), "formatHint": formatImmutableResearchHint, "name": "immutable-research-sources" };
+export const immutableResearchSourcesExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectImmutableResearchSourcesAtoms(repoRoot)), "name": "immutable-research-sources" };

@@ -8,7 +8,7 @@
  */
 
 import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, statSync, unlinkSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import { gitExec, isLocalPidAlive } from "./hot-reload.ts";
 import { openSharedQueueSession, type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
 import { canonicalWorkTaskSlug, completeMergedWorkTask, dismissMergeItem, enqueueMergeItem, extractTaskIdFromMergeItem, isReconcileOrAutoMergeItem, pruneOrphanMergeRejections, queryRows, reopenWorkTaskForContinuousRetry } from "./work-queue.ts";
@@ -600,14 +600,6 @@ export const tryAutoPushTargetBranch = (repoRoot: string, targetBranch: string):
     return { "pushed": true };
   }
   return { "error": (pushRes.stderr.length > 0 ? pushRes.stderr : "git-push-failed"), "pushed": false };
-};
-
-/** Resolves the directory holding lion-merge-queue.lock beside the shared SQLite queue store. */
-export const resolveMergeLockDir = (repoRoot: string, storePath: string | undefined): string => {
-  if (storePath !== undefined) {
-    return dirname(storePath);
-  }
-  return join(repoRoot, ".cache/project-db");
 };
 
 /** Loads existing non-merged work/merge_item rows indexed by branch so explicit --branches merge runs reuse existing item IDs instead of minting duplicate branch:<name> rows. */

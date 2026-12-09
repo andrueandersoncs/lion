@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { lint } from "@lionlang/core/analysis/lint";
 import { Effect } from "effect";
 import { formatCanonicalLionJson } from "../../../cli/src/arch-ops.ts";
-import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
+import type { PolicyExtensionSpec } from "./types.ts";
 
 export const POLICY_CANONICAL_FMT_FILES: readonly string[] = [".lion/model.json", ".lion/evidence.json"];
 
@@ -79,21 +79,4 @@ export const collectLionCliGatesAtoms = (repoRoot: string): readonly unknown[] =
   return atoms;
 };
 
-/** Formats actionable remediation hints for lion-cli-gates policy violations. */
-const formatLionCliGatesHint = (violation: PolicyViolationHintInput): string | undefined => {
-  if (violation.kind === "lion-cli-fmt-drift") {
-    return `run \`bun packages/cli/dist/bin.mjs fmt ${violation.subject}\` (${violation.detail})`;
-  }
-  if (violation.kind === "lion-cli-check-warning") {
-    return `fix \`lion check\` lint warning in ${violation.subject} (${violation.detail})`;
-  }
-  if (violation.kind === "lion-cli-script-missing") {
-    return `wire \`${violation.subject}\` into root package.json scripts (${violation.detail})`;
-  }
-  if (violation.kind === "legacy-utc-macro-present") {
-    return `delete legacy ${violation.subject} and use native time/* (${violation.detail})`;
-  }
-  return undefined;
-};
-
-export const lionCliGatesExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectLionCliGatesAtoms(repoRoot)), "formatHint": formatLionCliGatesHint, "name": "lion-cli-gates" };
+export const lionCliGatesExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectLionCliGatesAtoms(repoRoot)), "name": "lion-cli-gates" };

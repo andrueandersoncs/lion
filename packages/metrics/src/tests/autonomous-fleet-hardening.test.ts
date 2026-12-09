@@ -18,13 +18,17 @@ import {
   runGitSpeculativeMergeCycle,
 } from "../merge-queue-cli.ts";
 import { isAllowedOpsAction } from "../ops-kernel.ts";
-import { archiveWorkerRunReport, startOpsServer } from "../ops-server.ts";
+import { startOpsServer } from "../ops-server.ts";
 import {
   collectOpsSnapshot,
   type OpsSnapshot,
   readWorkerLogTail,
 } from "../ops-snapshot.ts";
-import { buildOpsDashboardUi, createDefaultOpsUiState } from "../ops-ui.ts";
+import {
+  archiveWorkerRunReportFiles,
+  buildOpsDashboardUi,
+  createDefaultOpsUiState,
+} from "../ops-ui.ts";
 import { openSharedQueueSession } from "../queue-cli.ts";
 import {
   dedupeMergeItemsByBranch,
@@ -215,7 +219,7 @@ describe("Autonomous fleet hardening (typecheck gate, shared worktree runs dir, 
           ).toBe(false);
 
           // Archiving from worktree B moves both .json and .log out of shared dir
-          expect(archiveWorkerRunReport(repoB, taskId, epoch)).toBe(true);
+          expect(archiveWorkerRunReportFiles(repoB, taskId, epoch)).toBe(true);
           expect(existsSync(join(dirA, `${taskId}-e${epoch}.json`))).toBe(
             false
           );

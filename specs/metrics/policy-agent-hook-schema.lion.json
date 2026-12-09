@@ -18,7 +18,7 @@
     },
     {
       "from": "./types.ts",
-      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+      "typeNames": ["PolicyExtensionSpec"]
     }
   ],
   "constants": [
@@ -30,7 +30,6 @@
       "runtimeOnly": true,
       "value": {
         "collectAtoms": ["lambda", ["repoRoot"], ["collectAgentHookSchemaAtoms", "repoRoot"]],
-        "formatHint": "formatAgentHookSchemaHint",
         "name": ["quote", "agent-hook-schema"]
       }
     }
@@ -167,18 +166,6 @@
           ]
         ],
         ["return", "atoms"]
-      ]
-    },
-    {
-      "name": "formatAgentHookSchemaHint",
-      "export": false,
-      "params": [["violation", "PolicyViolationHintInput"]],
-      "returns": "string | undefined",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        ["if", ["=", [".", "violation", "kind"], ["quote", "agent-hook-schema-problem"]], ["return", ["template", ["quote", "run `bun packages/cli/dist/bin.mjs hook install --host antigravity && bun packages/cli/dist/bin.mjs hook install --host claude` to repair "], [".", "violation", "subject"], ["quote", " ("], [".", "violation", "detail"], ["quote", ")"]]]],
-        ["return", ["undefined"]]
       ]
     }
   ]

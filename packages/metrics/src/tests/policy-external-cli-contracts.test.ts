@@ -6,10 +6,13 @@ import { load } from "../lion.ts";
 import {
   auditExternalCliContractsInSource,
   collectExternalCliContractAtoms,
-  externalCliContractsExtension,
   parseExternalContractSpec,
 } from "../policy/external-cli-contracts.ts";
-import { evaluateRepoPolicy, loadPolicyProgram } from "../policy.ts";
+import {
+  evaluateRepoPolicy,
+  formatPolicyHint,
+  loadPolicyProgram,
+} from "../policy.ts";
 import { CORE, REPOSITORY } from "../sources.ts";
 import { emptyFacts } from "./policy-test-helpers.ts";
 
@@ -126,12 +129,12 @@ describe("external-cli-contracts modular policy extension", () => {
         expect(apiViol?.proofValid).toBe(true);
         expect(cliViol?.proofValid).toBe(true);
         if (apiViol) {
-          expect(externalCliContractsExtension.formatHint?.(apiViol)).toContain(
+          expect(formatPolicyHint(apiViol)).toContain(
             "cli-contract-kernel.lion.json"
           );
         }
         if (cliViol) {
-          expect(externalCliContractsExtension.formatHint?.(cliViol)).toContain(
+          expect(formatPolicyHint(cliViol)).toContain(
             "cli-contract-kernel.lion.json"
           );
         }

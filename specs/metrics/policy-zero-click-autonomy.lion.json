@@ -21,8 +21,7 @@
     {
       "from": "./types.ts",
       "typeNames": [
-        "PolicyExtensionSpec",
-        "PolicyViolationHintInput"
+        "PolicyExtensionSpec"
       ]
     },
     {
@@ -487,20 +486,6 @@
             "quote",
             "tla:max_parallelism_pool_refines"
           ]
-        },
-        {
-          "file": [
-            "quote",
-            "AGENTS.md"
-          ],
-          "label": [
-            "quote",
-            "agents-zero-click"
-          ],
-          "needle": [
-            "quote",
-            "Zero-Click"
-          ]
         }
       ]
     },
@@ -519,63 +504,6 @@
           [
             "collectZeroClickAutonomyAtoms",
             "repoRoot"
-          ]
-        ],
-        "formatHint": [
-          "lambda",
-          [
-            [
-              "violation",
-              "PolicyViolationHintInput"
-            ]
-          ],
-          [
-            "cond",
-            [
-              [
-                "=",
-                [
-                  ".",
-                  "violation",
-                  "kind"
-                ],
-                [
-                  "quote",
-                  "zero-click-autonomy"
-                ]
-              ],
-              [
-                "template",
-                [
-                  "quote",
-                  "Eliminate manual operational-chore buttons and keep zero-click autonomy wired in "
-                ],
-                [
-                  ".",
-                  "violation",
-                  "subject"
-                ],
-                [
-                  "quote",
-                  " ("
-                ],
-                [
-                  ".",
-                  "violation",
-                  "detail"
-                ],
-                [
-                  "quote",
-                  ")."
-                ]
-              ]
-            ],
-            [
-              "else",
-              [
-                "undefined"
-              ]
-            ]
           ]
         ],
         "name": [

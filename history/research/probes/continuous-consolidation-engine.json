@@ -685,22 +685,6 @@
           [
             "and",
             [
-              "string/includes",
-              "agents",
-              [
-                "quote",
-                "Continuous Consolidation Engine"
-              ]
-            ],
-            [
-              "string/includes",
-              "agents",
-              [
-                "quote",
-                "Power Density"
-              ]
-            ],
-            [
               "number/greaterThan",
               [
                 "array/length",

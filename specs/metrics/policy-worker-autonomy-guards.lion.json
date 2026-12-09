@@ -20,8 +20,7 @@
     {
       "from": "./types.ts",
       "typeNames": [
-        "PolicyExtensionSpec",
-        "PolicyViolationHintInput"
+        "PolicyExtensionSpec"
       ]
     }
   ],
@@ -46,7 +45,6 @@
             "repoRoot"
           ]
         ],
-        "formatHint": "formatWorkerAutonomyGuardHint",
         "name": [
           "quote",
           "worker-autonomy-guards"
@@ -1311,66 +1309,6 @@
                 ]
               ]
             ]
-          ]
-        ]
-      ]
-    },
-    {
-      "name": "formatWorkerAutonomyGuardHint",
-      "export": true,
-      "params": [
-        [
-          "violation",
-          "PolicyViolationHintInput"
-        ]
-      ],
-      "returns": "string | undefined",
-      "runtimeOnly": true,
-      "body": [
-        "cond",
-        [
-          [
-            "value/equals?",
-            [
-              ".",
-              "violation",
-              "kind"
-            ],
-            [
-              "quote",
-              "worker-autonomy-guard-violation"
-            ]
-          ],
-          [
-            "template",
-            [
-              "quote",
-              "restore autonomous worker-queue resilience guard in "
-            ],
-            [
-              ".",
-              "violation",
-              "subject"
-            ],
-            [
-              "quote",
-              " ("
-            ],
-            [
-              ".",
-              "violation",
-              "detail"
-            ],
-            [
-              "quote",
-              ")"
-            ]
-          ]
-        ],
-        [
-          "else",
-          [
-            "undefined"
           ]
         ]
       ]

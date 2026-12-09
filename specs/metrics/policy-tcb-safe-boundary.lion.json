@@ -14,7 +14,7 @@
     },
     {
       "from": "./types.ts",
-      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+      "typeNames": ["PolicyExtensionSpec"]
     }
   ],
   "interfaces": {
@@ -42,7 +42,6 @@
           ["repoRoot"],
           ["collectTcbSafeBoundaryAtoms", "repoRoot"]
         ],
-        "formatHint": "formatTcbSafeBoundaryHint",
         "name": ["quote", "tcb-safe-boundary"]
       }
     }
@@ -352,70 +351,6 @@
           ]
         ],
         ["return", "atoms"]
-      ]
-    },
-    {
-      "name": "formatTcbSafeBoundaryHint",
-      "export": true,
-      "runtimeOnly": true,
-      "params": [["violation", "PolicyViolationHintInput"]],
-      "returns": "string | undefined",
-      "body": [
-        "cond",
-        [
-          ["value/equals?", [".", "violation", "kind"], ["quote", "tcb-manifest-missing"]],
-          ["quote", "restore audited assume-safe TCB manifest `policy/tcb-manifest.json`"]
-        ],
-        [
-          ["value/equals?", [".", "violation", "kind"], ["quote", "tcb-unlisted-core-file"]],
-          [
-            "template",
-            ["quote", "extract `"],
-            [".", "violation", "subject"],
-            ["quote", "` to a Lion spec or add an audited assume-safe entry in `policy/tcb-manifest.json` ("],
-            [".", "violation", "detail"],
-            ["quote", ")"]
-          ]
-        ],
-        [
-          ["value/equals?", [".", "violation", "kind"], ["quote", "tcb-stale-manifest-entry"]],
-          [
-            "template",
-            ["quote", "remove stale or spec-generated entry `"],
-            [".", "violation", "subject"],
-            ["quote", "` from `policy/tcb-manifest.json`"]
-          ]
-        ],
-        [
-          ["value/equals?", [".", "violation", "kind"], ["quote", "tcb-missing-justification"]],
-          [
-            "template",
-            ["quote", "add a non-empty audit justification for `"],
-            [".", "violation", "subject"],
-            ["quote", "` in `policy/tcb-manifest.json`"]
-          ]
-        ],
-        [
-          ["value/equals?", [".", "violation", "kind"], ["quote", "tcb-entry-loc-exceeded"]],
-          [
-            "template",
-            ["quote", "reduce `"],
-            [".", "violation", "subject"],
-            ["quote", "` below its audited maxLoc ceiling in `policy/tcb-manifest.json` ("],
-            [".", "violation", "detail"],
-            ["quote", ")"]
-          ]
-        ],
-        [
-          ["value/equals?", [".", "violation", "kind"], ["quote", "tcb-surface-budget-exceeded"]],
-          [
-            "template",
-            ["quote", "keep @lionlang/core pure safe-mode surface >= 66% LOC and assume-safe TCB <= 34% LOC ("],
-            [".", "violation", "detail"],
-            ["quote", ")"]
-          ]
-        ],
-        ["else", ["undefined"]]
       ]
     }
   ],

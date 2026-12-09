@@ -18,7 +18,7 @@
     },
     {
       "from": "./types.ts",
-      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+      "typeNames": ["PolicyExtensionSpec"]
     }
   ],
   "interfaces": {
@@ -164,7 +164,6 @@
           ["repoRoot"],
           ["collectProbeBrittlePatternAtoms", "repoRoot"]
         ],
-        "formatHint": "formatProbeBrittlePatternHint",
         "name": ["quote", "probe-brittle-patterns"]
       }
     }
@@ -1100,62 +1099,6 @@
             ["array/make", ["quote", "quote"], [".", "rec", "detail"]]
           ]
         ]
-      ]
-    },
-    {
-      "name": "formatProbeBrittlePatternHint",
-      "export": true,
-      "params": [["violation", "PolicyViolationHintInput"]],
-      "returns": "string | undefined",
-      "runtimeOnly": true,
-      "body": [
-        "cond",
-        [
-          [
-            "value/equals?",
-            [".", "violation", "kind"],
-            ["quote", "probe-brittle-substring"]
-          ],
-          [
-            "template",
-            ["quote", "replace negated string/includes or repo/includes-normalized? with undelimited trailing digits in "],
-            [".", "violation", "subject"],
-            ["quote", " ("],
-            [".", "violation", "detail"],
-            ["quote", ") by boundary-delimited string/matches? (e.g. \\\\b) or a closing delimiter"]
-          ]
-        ],
-        [
-          [
-            "value/equals?",
-            [".", "violation", "kind"],
-            ["quote", "probe-unquoted-binding-needle"]
-          ],
-          [
-            "template",
-            ["quote", "wrap the bare Lion binding needle in [\"quote\", ...] in "],
-            [".", "violation", "subject"],
-            ["quote", " ("],
-            [".", "violation", "detail"],
-            ["quote", ") so it evaluates as a string literal rather than a bound function or special form"]
-          ]
-        ],
-        [
-          [
-            "value/equals?",
-            [".", "violation", "kind"],
-            ["quote", "probe-hardcoded-catalog-count"]
-          ],
-          [
-            "template",
-            ["quote", "derive the gallery app count dynamically from specs/site-runtime/site-catalog.lion.json in "],
-            [".", "violation", "subject"],
-            ["quote", " ("],
-            [".", "violation", "detail"],
-            ["quote", ") instead of hardcoding a positive count substring"]
-          ]
-        ],
-        ["else", ["undefined"]]
       ]
     }
   ],

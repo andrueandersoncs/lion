@@ -14,7 +14,7 @@
     },
     {
       "from": "./types.ts",
-      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+      "typeNames": ["PolicyExtensionSpec"]
     }
   ],
   "interfaces": {
@@ -37,7 +37,6 @@
       "runtimeOnly": true,
       "value": {
         "collectAtoms": ["lambda", ["repoRoot"], ["collectVerificationBugModelAtoms", "repoRoot"]],
-        "formatHint": "formatVerificationBugModelHint",
         "name": ["quote", "verification-bug-model"]
       }
     }
@@ -478,32 +477,6 @@
           ]
         ],
         ["return", "atoms"]
-      ]
-    },
-    {
-      "name": "formatVerificationBugModelHint",
-      "export": true,
-      "params": [["violation", "PolicyViolationHintInput"]],
-      "returns": "string | undefined",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        [
-          "if",
-          ["=", [".", "violation", "kind"], ["quote", "state-machine-missing-bug-model"]],
-          [
-            "return",
-            [
-              "template",
-              ["quote", "add at least one failing negative bug-model counterexample (e.g. proof/bmc asserting proved = false / non-empty trace) to `"],
-              [".", "violation", "subject"],
-              ["quote", "` ("] ,
-              [".", "violation", "detail"],
-              ["quote", ")"]
-            ]
-          ]
-        ],
-        ["return", ["undefined"]]
       ]
     }
   ]

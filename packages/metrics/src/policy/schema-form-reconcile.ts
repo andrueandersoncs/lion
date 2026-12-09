@@ -7,7 +7,7 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
+import type { PolicyExtensionSpec } from "./types.ts";
 
 const REQUIRED_SCHEMA_RECONCILE_MARKERS: readonly { readonly file: string; readonly label: string; readonly needle: string }[] = [{ "file": "packages/metrics/src/mcp-repo.ts", "label": "reconcile-kernel", "needle": "export const planSchemaFormReconcile" }, { "file": "packages/metrics/src/mcp-repo.ts", "label": "reconcile-engine", "needle": "export const reconcileSchemaRuleForms" }, { "file": "packages/metrics/src/mcp-repo.ts", "label": "writer-open-wired", "needle": "yield* reconcileSchemaRuleForms(session, buildSchemaForms(repoRoot, options))" }, { "file": "specs/metrics/mcp-repo.lion.json", "label": "spec-manifest-relation", "needle": "meta/schema_form" }, { "file": "packages/metrics/src/tests/schema-form-reconcile.test.ts", "label": "e2e-regression-test", "needle": "is replaced in the stored DB on the next writer open" }];
 
@@ -29,4 +29,4 @@ export const collectSchemaFormReconcileAtoms = (repoRoot: string): readonly unkn
   return atoms;
 };
 
-export const SCHEMA_FORM_RECONCILE_EXTENSION: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectSchemaFormReconcileAtoms(repoRoot)), "formatHint": ((violation: PolicyViolationHintInput) => violation.kind === "schema-form-reconcile" ? `Keep writer-open policy schema reconciliation (meta/schema_form) wired in ${violation.subject} (${violation.detail}).` : undefined), "name": "schema-form-reconcile" };
+export const SCHEMA_FORM_RECONCILE_EXTENSION: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectSchemaFormReconcileAtoms(repoRoot)), "name": "schema-form-reconcile" };

@@ -7,7 +7,7 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
+import type { PolicyExtensionSpec } from "./types.ts";
 
 export interface WorkerAutonomyGuardFinding {
   readonly detail: string;
@@ -107,7 +107,4 @@ export const collectWorkerAutonomyGuardAtoms = (repoRoot: string): readonly unkn
   return (auditWorkerAutonomyGuards(repoRoot)).map(((finding) => ["worker_autonomy_guard_violation", ["quote", finding.subject], ["quote", finding.detail]]));
 };
 
-export const formatWorkerAutonomyGuardHint = (violation: PolicyViolationHintInput): string | undefined =>
-  violation.kind === "worker-autonomy-guard-violation" ? `restore autonomous worker-queue resilience guard in ${violation.subject} (${violation.detail})` : undefined;
-
-export const workerAutonomyGuardsExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectWorkerAutonomyGuardAtoms(repoRoot)), "formatHint": formatWorkerAutonomyGuardHint, "name": "worker-autonomy-guards" };
+export const workerAutonomyGuardsExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectWorkerAutonomyGuardAtoms(repoRoot)), "name": "worker-autonomy-guards" };

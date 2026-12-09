@@ -737,6 +737,363 @@
       "runtimeOnly": true
     },
     {
+      "name": "printPolicyFireLedger",
+      "export": false,
+      "doc": "Prints how many recorded policy runs each invariant file's violation kinds fired in, and lists invariants that never fired (HIGH-GENIUS-REVIEW.md #2: delete what never catches anything).",
+      "params": [
+        [
+          "repoRoot",
+          "string"
+        ]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "fires",
+          [
+            "readPolicyFiresSafe",
+            "repoRoot"
+          ]
+        ],
+        [
+          "define",
+          "byKind",
+          [
+            "new",
+            "Map<string, number>",
+            [
+              ".call",
+              "fires",
+              "map",
+              [
+                "lambda",
+                [
+                  "r"
+                ],
+                [
+                  "as",
+                  [
+                    "array/make",
+                    [
+                      ".",
+                      "r",
+                      "kind"
+                    ],
+                    [
+                      ".",
+                      "r",
+                      "fires"
+                    ]
+                  ],
+                  "[string, number]"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "runs",
+          [
+            "??",
+            [
+              ".call",
+              "byKind",
+              "get",
+              [
+                "quote",
+                "*"
+              ]
+            ],
+            0
+          ]
+        ],
+        [
+          "define",
+          "dir",
+          [
+            "join",
+            "repoRoot",
+            [
+              "quote",
+              "policy/invariants"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "never",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "string[]"
+          ]
+        ],
+        [
+          "let",
+          "firedCount",
+          0,
+          "number"
+        ],
+        [
+          "for-of",
+          "file",
+          [
+            ".call",
+            [
+              "readdirSync",
+              "dir"
+            ],
+            "sort"
+          ],
+          [
+            "begin",
+            [
+              "if",
+              [
+                "not",
+                [
+                  ".call",
+                  "file",
+                  "endsWith",
+                  [
+                    "quote",
+                    ".json"
+                  ]
+                ]
+              ],
+              [
+                "continue"
+              ]
+            ],
+            [
+              "define",
+              "text",
+              [
+                "readFileSync",
+                [
+                  "join",
+                  "dir",
+                  "file"
+                ],
+                [
+                  "quote",
+                  "utf8"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "kinds",
+              [
+                ".call",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Array"
+                  ],
+                  "from",
+                  [
+                    ".call",
+                    "text",
+                    "matchAll",
+                    [
+                      "new",
+                      "RegExp",
+                      [
+                        "quote",
+                        "\"policy_violation\",\\s*\"([^\"]+)\""
+                      ],
+                      [
+                        "quote",
+                        "g"
+                      ]
+                    ]
+                  ]
+                ],
+                "map",
+                [
+                  "lambda",
+                  [
+                    "m"
+                  ],
+                  [
+                    "??",
+                    [
+                      "array/at",
+                      "m",
+                      1
+                    ],
+                    [
+                      "quote",
+                      ""
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "total",
+              [
+                ".call",
+                "kinds",
+                "reduce",
+                [
+                  "lambda",
+                  [
+                    "acc",
+                    "k"
+                  ],
+                  [
+                    "number/add",
+                    "acc",
+                    [
+                      "??",
+                      [
+                        ".call",
+                        "byKind",
+                        "get",
+                        "k"
+                      ],
+                      0
+                    ]
+                  ]
+                ],
+                0
+              ]
+            ],
+            [
+              "if",
+              [
+                "number/greaterThan",
+                "total",
+                0
+              ],
+              [
+                "block",
+                [
+                  "set!",
+                  "firedCount",
+                  [
+                    "number/add",
+                    "firedCount",
+                    1
+                  ]
+                ],
+                [
+                  "continue"
+                ]
+              ]
+            ],
+            [
+              ".call",
+              "never",
+              "push",
+              [
+                ".call",
+                "file",
+                "replace",
+                [
+                  "quote",
+                  ".json"
+                ],
+                [
+                  "quote",
+                  ""
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          ".call",
+          [
+            "global",
+            "console"
+          ],
+          "log",
+          [
+            "template",
+            [
+              "quote",
+              "\nPolicy fire ledger: "
+            ],
+            [
+              "ts/call",
+              [
+                "global",
+                "String"
+              ],
+              "runs"
+            ],
+            [
+              "quote",
+              " recorded run(s); "
+            ],
+            [
+              "ts/call",
+              [
+                "global",
+                "String"
+              ],
+              "firedCount"
+            ],
+            [
+              "quote",
+              " invariant file(s) have caught something, "
+            ],
+            [
+              "ts/call",
+              [
+                "global",
+                "String"
+              ],
+              [
+                ".",
+                "never",
+                "length"
+              ]
+            ],
+            [
+              "quote",
+              " never have:"
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          "name",
+          "never",
+          [
+            "begin",
+            [
+              ".call",
+              [
+                "global",
+                "console"
+              ],
+              "log",
+              [
+                "template",
+                [
+                  "quote",
+                  "  never fired: "
+                ],
+                "name"
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
       "name": "resolvePrimaryCheckoutRoot",
       "export": false,
       "runtimeOnly": true,
@@ -876,7 +1233,7 @@
     {
       "from": "node:fs",
       "names": [
-        "readFileSync"
+        "readdirSync", "readFileSync"
       ]
     },
     {
@@ -948,7 +1305,7 @@
       "from": "./src/iteration-speed-telemetry.ts",
       "fromSpec": "specs/metrics/iteration-speed-telemetry.lion.json",
       "names": [
-        "recordIterationTimingSafe"
+        "readPolicyFiresSafe", "recordIterationTimingSafe", "recordPolicyFiresSafe"
       ]
     },
     {
@@ -1723,6 +2080,7 @@
                     ]
                   ]
                 ],
+                ["recordPolicyFiresSafe", [".call", [".", "diff", "newViolations"], "map", ["lambda", ["v"], [".", "v", "kind"]]]],
                 [
                   "recordIterationTimingSafe",
                   {
@@ -1897,6 +2255,10 @@
                   [
                     "printCeilingBudget",
                     "budgetRows"
+                  ],
+                  [
+                    "printPolicyFireLedger",
+                    "REPOSITORY"
                   ]
                 ],
                 [
@@ -2121,6 +2483,10 @@
                   [
                     "printCeilingBudget",
                     "budgetRows"
+                  ],
+                  [
+                    "printPolicyFireLedger",
+                    "REPOSITORY"
                   ]
                 ]
               ]
@@ -2191,6 +2557,7 @@
             ]
           ]
         ],
+        ["recordPolicyFiresSafe", [".call", [".", "report", "violations"], "map", ["lambda", ["v"], [".", "v", "kind"]]]],
         [
           "recordIterationTimingSafe",
           {

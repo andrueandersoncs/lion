@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { analyzeConceptualCorpus, analyzeSpecCorpus, analyzeTypeScriptCorpus, walkRepoFiles } from "../quality-analysis.ts";
 import { listNonTestPackageTs } from "../quality-inventory.ts";
 import { auditRepoInvariantFloor, auditRepoShrinkOnlyBaseline } from "../ratchet-baseline-engine.ts";
-import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
+import type { PolicyExtensionSpec } from "./types.ts";
 
 export const CROSS_SPEC_CLONE_CEILING: number = 0;
 
@@ -140,57 +140,4 @@ export const collectQualityRatchetAtoms = (repoRoot: string): readonly unknown[]
   return atoms;
 };
 
-export const qualityRatchetExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot: string) => collectQualityRatchetAtoms(repoRoot)), "formatHint": ((violation: PolicyViolationHintInput) => {
-  if (violation.kind === "quality-spec-missing-module") {
-    return `add a canonical kebab-case "module" field to every spec under specs/**/*.lion.json (${violation.detail})`;
-  }
-  if (violation.kind === "quality-message-topic-split") {
-    return `unify split topic "${violation.subject}" (${violation.detail}) in packages/metrics/src/message-rules.json`;
-  }
-  if (violation.kind === "quality-cross-spec-clone-ceiling") {
-    return `deduplicate shared spec helpers (${violation.detail}); run \`bun run quality\` to see hotspots`;
-  }
-  if (violation.kind === "quality-handwritten-ts-clone-ceiling") {
-    return `consolidate duplicate handwritten TS helpers (${violation.detail}); run \`bun run quality\` to see hotspots`;
-  }
-  if (violation.kind === "quality-cyclic-import-ceiling") {
-    return `break new circular runtime import SCCs (${violation.detail}); run \`bun run quality\` to inspect cycles`;
-  }
-  if (violation.kind === "quality-duplicate-spec-export-ceiling") {
-    return `consolidate duplicate spec export names (${violation.detail}); run \`bun run quality\` to inspect duplicate exports`;
-  }
-  if (violation.kind === "quality-message-readings-ceiling") {
-    return `reuse canonical error constructors in errors/evaluation.ts instead of adding redundant message templates (${violation.detail})`;
-  }
-  if (violation.kind === "quality-unextracted-surface-ceiling") {
-    return `extract pure or thin modules into specs/**/*.lion.json (${violation.detail})`;
-  }
-  if (violation.kind === "shrink-only-baseline-hash-mismatch") {
-    return `restore unmodified SHA-256 baseline snapshot in policy/ratchet-baseline.json (${violation.detail})`;
-  }
-  if (violation.kind === "shrink-only-baseline-widened") {
-    return `remove keys outside oldest-first shrink-only baseline intersection for ${violation.subject} (${violation.detail})`;
-  }
-  if (violation.kind === "shrink-only-baseline-retraction-blocked") {
-    return `do not retract shrink-only baseline decisions without a verified history/notes/ override citing every widened key (${violation.detail})`;
-  }
-  if (violation.kind === "shrink-only-baseline-missing-citation") {
-    return `cite a valid history/notes/<slug>.json decision naming every widened key (${violation.detail})`;
-  }
-  if (violation.kind === "invariant-floor-hash-mismatch") {
-    return `restore unmodified SHA-256 snapshot in policy/invariant-floor.json or run \`bun run policy --ratchet-snapshot\` (${violation.detail})`;
-  }
-  if (violation.kind === "invariant-floor-ceiling-widened") {
-    return `revert ceiling widening / floor lowering for ${violation.subject} or run \`bun run policy --retire-floor ${violation.subject} --reason "..."\` (${violation.detail})`;
-  }
-  if (violation.kind === "invariant-floor-policy-demoted") {
-    return `restore deleted policy rule ${violation.subject}, preserve its enforces target on rename, or retire via \`bun run policy --retire-floor ${violation.subject} --reason "..."\` (${violation.detail})`;
-  }
-  if (violation.kind === "invariant-floor-retraction-blocked") {
-    return `do not retract invariant-floor snapshots without a verified history/notes/ override citing every affected ID (${violation.detail})`;
-  }
-  if (violation.kind === "invariant-floor-missing-citation") {
-    return `cite a valid history/notes/<slug>.json decision naming ${violation.subject} (${violation.detail})`;
-  }
-  return undefined;
-}), "name": "quality-ratchet" };
+export const qualityRatchetExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot: string) => collectQualityRatchetAtoms(repoRoot)), "name": "quality-ratchet" };

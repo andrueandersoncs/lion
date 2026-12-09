@@ -5,7 +5,7 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { computeWriteLockWaitMs, decideSharedMergeLockWaitAction, MERGE_QUEUE_LOCK_STALE_MS } from "./merge-queue-lock-kernel.ts";
 import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
@@ -97,6 +97,32 @@ export const releaseOwnedSharedMergeLock = (lockPath: string): void => {
   }
 };
 
+/** Returns true iff a live merge-main process is waiting for the merge lock; prunes PID files of dead waiters. The merge queue checks this between batches and before taking the lock, so an interactive landing waits at most one batch instead of a whole drain. */
+export const hasLiveMergeLockWaiter = (lockPath: string): boolean => {
+  const dir = `${lockPath}.waiters`;
+  const names = existsSync(dir) ? readdirSync(dir) : [];
+  const dead = names.filter(((n) => !(isPidAliveLocal(Number.parseInt(n, 10)))));
+  for (const n of dead) {
+    try {
+      unlinkSync(`${dir}/${n}`);
+    } catch (_rmErr) {
+      undefined;
+    }
+  }
+  return dead.length < names.length;
+};
+
+/** Registers or clears this process's waiter PID file for the merge lock. */
+const setMergeLockWaiter = (lockPath: string, waiting: boolean): void => {
+  const file = `${lockPath}.waiters/${process.pid}`;
+  try {
+    mkdirSync(`${lockPath}.waiters`, { "recursive": true });
+    waiting ? writeFileSync(file, "") : unlinkSync(file);
+  } catch (_wErr) {
+    undefined;
+  }
+};
+
 /** Acquires <storePath>.merge.lock atomically (wx) with fail-closed mutual exclusion, waiting up to waitMs when a live process holds the lock and immediately reclaiming dead-PID or expired locks. */
 export const acquireSharedMergeLockBlocking = (options: AcquireSharedMergeLockOptions): SharedMergeLockHandle => {
   const lockPath = options.lockPath;
@@ -106,10 +132,14 @@ export const acquireSharedMergeLockBlocking = (options: AcquireSharedMergeLockOp
   mkdirSync(dirname(lockPath), { "recursive": true });
   const startMs = Date.now();
   let attempt = 0;
+  if (holder === "merge-main") {
+    setMergeLockWaiter(lockPath, true);
+  }
   let released = false;
   while (true) {
     try {
       writeFileSync(lockPath, JSON.stringify({ holder, "pid": process.pid, "startedAtMs": Date.now() }), { "encoding": "utf8", "flag": "wx" });
+      setMergeLockWaiter(lockPath, false);
       return { "acquired": true, "holderPid": process.pid, lockPath, "release": (() => {
   if (released) {
     return;
@@ -138,6 +168,7 @@ export const acquireSharedMergeLockBlocking = (options: AcquireSharedMergeLockOp
       continue;
     }
     if (action === "timeout_busy") {
+      setMergeLockWaiter(lockPath, false);
       return { "acquired": false, "holderPid": info.pid, lockPath, "release": (() => undefined), waitedMs };
     }
     if (action === "wait") {

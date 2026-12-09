@@ -13,8 +13,7 @@
     {
       "from": "./types.ts",
       "typeNames": [
-        "PolicyExtensionSpec",
-        "PolicyViolationHintInput"
+        "PolicyExtensionSpec"
       ]
     }
   ],
@@ -36,7 +35,6 @@
             "repoRoot"
           ]
         ],
-        "formatHint": "formatGeneratedArtifactsSyncHint",
         "name": [
           "quote",
           "generated-artifacts-sync"
@@ -102,66 +100,6 @@
                 ]
               ]
             ]
-          ]
-        ]
-      ]
-    },
-    {
-      "name": "formatGeneratedArtifactsSyncHint",
-      "export": true,
-      "params": [
-        [
-          "violation",
-          "PolicyViolationHintInput"
-        ]
-      ],
-      "returns": "string | undefined",
-      "runtimeOnly": true,
-      "body": [
-        "cond",
-        [
-          [
-            "value/equals?",
-            [
-              ".",
-              "violation",
-              "kind"
-            ],
-            [
-              "quote",
-              "generated-artifact-manifest-drift"
-            ]
-          ],
-          [
-            "template",
-            [
-              "quote",
-              "update policy/generated-artifacts.json and run `bun run regen` to synchronize "
-            ],
-            [
-              ".",
-              "violation",
-              "subject"
-            ],
-            [
-              "quote",
-              " ("
-            ],
-            [
-              ".",
-              "violation",
-              "detail"
-            ],
-            [
-              "quote",
-              ")"
-            ]
-          ]
-        ],
-        [
-          "else",
-          [
-            "undefined"
           ]
         ]
       ]

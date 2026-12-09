@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { discoverPolicyExtensionFiles } from "../policy-extensions-loader.ts";
 import { getDefaultRepoScanContext } from "../repo-scan-context.ts";
 import { hasExportedPolicyExtensionSpec } from "./policy-modularity.ts";
-import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
+import type { PolicyExtensionSpec } from "./types.ts";
 
 const POLICY_EXT_DIR = "packages/metrics/src/policy";
 
@@ -27,4 +27,4 @@ export const collectPolicyExtensionExportAtoms = (repoRoot: string): readonly un
 }));
 };
 
-export const policyExtensionExportsExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot: string) => collectPolicyExtensionExportAtoms(repoRoot)), "formatHint": ((violation: PolicyViolationHintInput) => violation.kind === "policy-extension-missing-export" ? `export a \`PolicyExtensionSpec\` object (\`{ collectAtoms, name }\`) from ${violation.subject} so \`discoverPolicyExtensions()\` auto-loads it (or remove the unused module)` : undefined), "name": "policy-extension-exports" };
+export const policyExtensionExportsExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot: string) => collectPolicyExtensionExportAtoms(repoRoot)), "name": "policy-extension-exports" };

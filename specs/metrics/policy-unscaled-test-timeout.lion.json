@@ -1610,7 +1610,6 @@
       "from": "./types.ts",
       "typeNames": [
         "PolicyExtensionSpec",
-        "PolicyViolationHintInput",
         "WorkspacePackageLike"
       ]
     },
@@ -1869,63 +1868,6 @@
             [
               "return",
               "atoms"
-            ]
-          ]
-        ],
-        "formatHint": [
-          "lambda",
-          [
-            [
-              "violation",
-              "PolicyViolationHintInput"
-            ]
-          ],
-          [
-            "cond",
-            [
-              [
-                "=",
-                [
-                  ".",
-                  "violation",
-                  "kind"
-                ],
-                [
-                  "quote",
-                  "unscaled-test-timeout"
-                ]
-              ],
-              [
-                "template",
-                [
-                  "quote",
-                  "remove redundant timeout <= 120_000 (vitest.shared.ts already scales testTimeout) or wrap in scaledTestTimeoutMs(...) in "
-                ],
-                [
-                  ".",
-                  "violation",
-                  "subject"
-                ],
-                [
-                  "quote",
-                  " ("
-                ],
-                [
-                  ".",
-                  "violation",
-                  "detail"
-                ],
-                [
-                  "quote",
-                  ")"
-                ]
-              ]
-            ],
-            [
-              "else",
-              [
-                "undefined"
-              ]
             ]
           ]
         ],

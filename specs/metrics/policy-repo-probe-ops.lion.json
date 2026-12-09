@@ -1751,8 +1751,7 @@
     {
       "from": "./types.ts",
       "typeNames": [
-        "PolicyExtensionSpec",
-        "PolicyViolationHintInput"
+        "PolicyExtensionSpec"
       ]
     },
     {
@@ -1834,63 +1833,6 @@
           [
             "collectRepoProbeOpAtoms",
             "repoRoot"
-          ]
-        ],
-        "formatHint": [
-          "lambda",
-          [
-            [
-              "violation",
-              "PolicyViolationHintInput"
-            ]
-          ],
-          [
-            "cond",
-            [
-              [
-                "=",
-                [
-                  ".",
-                  "violation",
-                  "kind"
-                ],
-                [
-                  "quote",
-                  "repo-probe-op-drift"
-                ]
-              ],
-              [
-                "template",
-                [
-                  "quote",
-                  "add "
-                ],
-                [
-                  ".",
-                  "violation",
-                  "detail"
-                ],
-                [
-                  "quote",
-                  " to "
-                ],
-                [
-                  ".",
-                  "violation",
-                  "subject"
-                ],
-                [
-                  "quote",
-                  " (or import REPO_FILE_OPS / REPO_PATH_OPS from packages/history/src/repo.ts) so all probe consumers stay in parity"
-                ]
-              ]
-            ],
-            [
-              "else",
-              [
-                "undefined"
-              ]
-            ]
           ]
         ],
         "name": [

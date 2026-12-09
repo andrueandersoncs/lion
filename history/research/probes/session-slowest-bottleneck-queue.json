@@ -212,18 +212,6 @@
               ]
             ],
             [
-              "repo/includes-tokens?",
-              "agents",
-              [
-                "quote",
-                [
-                  "slowest aspect",
-                  "session",
-                  "lion_session_completions"
-                ]
-              ]
-            ],
-            [
               "number/greaterThan",
               [
                 "array/length",

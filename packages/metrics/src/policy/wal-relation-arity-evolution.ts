@@ -8,7 +8,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { type PolicyRelationArityEntry, type PolicyRelationArityIssue, scanPolicyInvariantRelationArities } from "../wal-schema-evolution.ts";
-import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
+import type { PolicyExtensionSpec } from "./types.ts";
 
 export interface WalRelationArityAudit {
   readonly entries: readonly PolicyRelationArityEntry[];
@@ -47,18 +47,4 @@ export const collectWalRelationArityEvolutionAtoms = (repoRoot: string): readonl
   return atoms;
 };
 
-/** Formats actionable remediation hints for WAL relation-arity evolution policy violations. */
-export const formatWalRelationArityEvolutionHint = (violation: PolicyViolationHintInput): string | undefined => {
-  if (violation.kind === "wal-relation-arity-mutation") {
-    return `declare a new versioned relation name instead of mutating existing WAL relation arity for ${violation.subject} (${violation.detail})`;
-  }
-  if (violation.kind === "wal-relation-arity-conflict") {
-    return `align conflicting relation arity declarations for ${violation.subject} (${violation.detail})`;
-  }
-  if (violation.kind === "wal-relation-arity-guard") {
-    return `fix arity mismatch or restore WAL arity guard in ${violation.subject} (${violation.detail})`;
-  }
-  return undefined;
-};
-
-export const walRelationArityEvolutionExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectWalRelationArityEvolutionAtoms(repoRoot)), "formatHint": formatWalRelationArityEvolutionHint, "name": "wal-relation-arity-evolution" };
+export const walRelationArityEvolutionExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectWalRelationArityEvolutionAtoms(repoRoot)), "name": "wal-relation-arity-evolution" };

@@ -264,63 +264,6 @@
             "repoRoot"
           ]
         ],
-        "formatHint": [
-          "lambda",
-          [
-            [
-              "violation",
-              "PolicyViolationHintInput"
-            ]
-          ],
-          [
-            "cond",
-            [
-              [
-                "=",
-                [
-                  ".",
-                  "violation",
-                  "kind"
-                ],
-                [
-                  "quote",
-                  "research-autonomy-pipeline"
-                ]
-              ],
-              [
-                "template",
-                [
-                  "quote",
-                  "Keep autonomous research pipeline wiring, uncapped (no USD spend or daily/weekly deep-dive cap) guards, and proofs intact in "
-                ],
-                [
-                  ".",
-                  "violation",
-                  "subject"
-                ],
-                [
-                  "quote",
-                  " ("
-                ],
-                [
-                  ".",
-                  "violation",
-                  "detail"
-                ],
-                [
-                  "quote",
-                  ")."
-                ]
-              ]
-            ],
-            [
-              "else",
-              [
-                "undefined"
-              ]
-            ]
-          ]
-        ],
         "name": [
           "quote",
           "research-autonomy-pipeline"
@@ -840,8 +783,7 @@
     {
       "from": "./types.ts",
       "typeNames": [
-        "PolicyExtensionSpec",
-        "PolicyViolationHintInput"
+        "PolicyExtensionSpec"
       ]
     }
   ],

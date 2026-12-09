@@ -23,7 +23,7 @@
     },
     {
       "from": "./types.ts",
-      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+      "typeNames": ["PolicyExtensionSpec"]
     }
   ],
   "interfaces": {
@@ -54,25 +54,6 @@
                 ["array/make", ["quote", "quote"], [".", "rec", "detail"]]
               ]
             ]
-          ]
-        ],
-        "formatHint": [
-          "lambda",
-          [["violation", "PolicyViolationHintInput"]],
-          [
-            "cond",
-            [
-              ["value/equals?", [".", "violation", "kind"], ["quote", "spec-unused-symbol"]],
-              [
-                "template",
-                ["quote", "prune or use the unused symbol in "],
-                [".", "violation", "subject"],
-                ["quote", " ("],
-                [".", "violation", "detail"],
-                ["quote", ") and re-run `bun run extract --changed`"]
-              ]
-            ],
-            ["else", ["undefined"]]
           ]
         ],
         "name": ["quote", "spec-unused-symbols"]

@@ -21,8 +21,41 @@
     }
   ],
   [
+    "relation",
+    "tooling_overhead",
+    [
+      "tooling_lines",
+      "language_lines"
+    ],
+    {
+      "certified": true,
+      "description": "Non-test source lines of the process tooling packages (packages/metrics/src, packages/history/src) and of the language (packages/core/src)",
+      "key": [
+        "tooling_lines"
+      ]
+    }
+  ],
+  [
+    "relation",
+    "tooling_overhead_ceiling",
+    [
+      "permille",
+      "target_permille"
+    ],
+    {
+      "certified": true,
+      "description": "Shrink-only ceiling on tooling_lines * 1000 / language_lines, ratcheted down toward the target (HIGH-GENIUS-REVIEW.md #1)",
+      "key": [
+        "permille"
+      ]
+    }
+  ],
+  [
     "fact",
     ["tooling_default_line_ceiling", 1000],
+    ["tooling_overhead_ceiling", 1566, 500],
+    ["policy_hint", "tooling-overhead-budget", "shrink process tooling (packages/metrics, packages/history) or grow the language before adding more: {detail} (HIGH-GENIUS-REVIEW.md #1; target ratio 0.5)"],
+    ["policy_hint", "stale-tooling-overhead-ceiling", "ratchet the tooling_overhead_ceiling fact in policy/invariants/tooling-file-size-ceiling.json down: {detail}"],
     [
       "policy_hint",
       "tooling-file-size-ceiling",
@@ -67,6 +100,140 @@
         " (legacy ceiling ",
         ["number/toString", "?ceiling"],
         ")"
+      ]
+    ]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "tooling-overhead-budget",
+      "tooling-overhead",
+      "?detail"
+    ],
+    [
+      "tooling_overhead",
+      "?tooling",
+      "?language"
+    ],
+    [
+      "tooling_overhead_ceiling",
+      "?ceiling",
+      "?target"
+    ],
+    [
+      "=",
+      "?ratio",
+      [
+        "number/ceiling",
+        [
+          "number/divide",
+          [
+            "number/multiply",
+            "?tooling",
+            1000
+          ],
+          "?language"
+        ]
+      ]
+    ],
+    [
+      "number/greaterThan",
+      "?ratio",
+      "?ceiling"
+    ],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "tooling/language ratio ",
+        [
+          "number/toString",
+          "?ratio"
+        ],
+        "‰ exceeds ceiling ",
+        [
+          "number/toString",
+          "?ceiling"
+        ],
+        "‰ (",
+        [
+          "number/toString",
+          "?tooling"
+        ],
+        " tooling lines vs ",
+        [
+          "number/toString",
+          "?language"
+        ],
+        " language lines)"
+      ]
+    ]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "stale-tooling-overhead-ceiling",
+      "tooling-overhead",
+      "?detail"
+    ],
+    [
+      "tooling_overhead",
+      "?tooling",
+      "?language"
+    ],
+    [
+      "tooling_overhead_ceiling",
+      "?ceiling",
+      "?target"
+    ],
+    [
+      "=",
+      "?ratio",
+      [
+        "number/ceiling",
+        [
+          "number/divide",
+          [
+            "number/multiply",
+            "?tooling",
+            1000
+          ],
+          "?language"
+        ]
+      ]
+    ],
+    [
+      "number/lessThan",
+      [
+        "number/add",
+        "?ratio",
+        20
+      ],
+      "?ceiling"
+    ],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "measured ",
+        [
+          "number/toString",
+          "?ratio"
+        ],
+        "‰ is 20‰+ under ceiling ",
+        [
+          "number/toString",
+          "?ceiling"
+        ],
+        "‰; set it to ",
+        [
+          "number/toString",
+          "?ratio"
+        ]
       ]
     ]
   ]

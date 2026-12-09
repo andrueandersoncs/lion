@@ -8,7 +8,7 @@
 import { readFileSync } from "node:fs";
 import { relative } from "node:path";
 import { listSpecFilesRecursive } from "../spec-manifest.ts";
-import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
+import type { PolicyExtensionSpec } from "./types.ts";
 
 const SPEC_STMT_HEADS: ReadonlySet<string> = new Set(["begin", "block", "break", "continue", "define", "for", "for-of", "if", "let", "return", "set!", "stmt", "throw", "try", "while"]);
 
@@ -62,7 +62,4 @@ export const collectSpecLambdaReturnAtoms = (repoRoot: string): readonly unknown
   return atoms;
 };
 
-const formatSpecLambdaReturnHint = (violation: PolicyViolationHintInput): string | undefined =>
-  violation.kind === "spec-lambda-if-missing-return" ? `replace bare ["if", cond, a, b] inside lambda in ${violation.subject} with ["cond", ...] or explicit ["return", ...]` : undefined;
-
-export const specLambdaReturnExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectSpecLambdaReturnAtoms(repoRoot)), "formatHint": formatSpecLambdaReturnHint, "name": "spec-lambda-return" };
+export const specLambdaReturnExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectSpecLambdaReturnAtoms(repoRoot)), "name": "spec-lambda-return" };

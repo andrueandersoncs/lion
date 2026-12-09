@@ -42,7 +42,7 @@
     "MergeBatchValidationResult": "{\n  readonly error?: string;\n  readonly ok: boolean;\n}",
     "RejectedMergeItem": "{\n  readonly item: MergeQueueCandidate;\n  readonly reason: string;\n}",
     "DisjointBatchSelection": "{\n  readonly batch: readonly MergeQueueCandidate[];\n  readonly deferred: readonly MergeQueueCandidate[];\n  readonly rejectedStale: readonly RejectedMergeItem[];\n}",
-    "MergeCycleOptions": "{\n  readonly atomicSettlement?: boolean;\n  readonly currentWindow?: number;\n  readonly drainAll?: boolean;\n  readonly drainBudgetMs?: number;\n  readonly isIgnoredPath?: (path: string) => boolean;\n  readonly maxSlots?: number;\n  readonly maxWindow?: number;\n  readonly minEpoch?: number;\n  readonly onBatchMerged?: (batch: readonly MergeQueueCandidate[]) => Promise<void>;\n  readonly onItemRejected?: (item: MergeQueueCandidate, reason: string) => Promise<void>;\n  readonly recordStatusOverride?: (item: MergeQueueCandidate, status: \"bisected\" | \"merged\" | \"queued\" | \"rejected\" | \"testing\") => Promise<void>;\n  readonly session?: LionRuntimeSession;\n  readonly slotDir?: string;\n}",
+    "MergeCycleOptions": "{\n  readonly atomicSettlement?: boolean;\n  readonly currentWindow?: number;\n  readonly drainAll?: boolean;\n  readonly drainBudgetMs?: number;\n  readonly isIgnoredPath?: (path: string) => boolean;\n  readonly maxSlots?: number;\n  readonly maxWindow?: number;\n  readonly minEpoch?: number;\n  readonly onBatchMerged?: (batch: readonly MergeQueueCandidate[]) => Promise<void>;\n  readonly onItemRejected?: (item: MergeQueueCandidate, reason: string) => Promise<void>;\n  readonly recordStatusOverride?: (item: MergeQueueCandidate, status: \"bisected\" | \"merged\" | \"queued\" | \"rejected\" | \"testing\") => Promise<void>;\n  readonly session?: LionRuntimeSession;\n  readonly shouldYield?: (() => boolean) | undefined;\n  readonly slotDir?: string;\n}",
     "MergeCycleResult": "{\n  readonly batchSize: number;\n  readonly bisectionSteps: number;\n  readonly deferred: readonly MergeQueueCandidate[];\n  readonly merged: readonly MergeQueueCandidate[];\n  readonly nextWindow: number;\n  readonly rejected: readonly RejectedMergeItem[];\n  readonly validationsRun: number;\n}",
     "ReconcileStuckMergeResult": "{\n  readonly completedTasks: readonly string[];\n  readonly reopenedTasks: readonly string[];\n  readonly requeuedItems: readonly string[];\n  readonly settledMergedItems: readonly string[];\n  readonly settledRejectedItems: readonly string[];\n}"
   },
@@ -727,7 +727,7 @@
     },
     {
       "name": "runSpeculativeMergeCycle",
-      "doc": "Executes one fenced speculative merge-queue cycle (or keeps draining deferred sub-batches when drainAll is true, until drainBudgetMs elapses) with disjoint batching, AIMD windowing, binary bisection, and optional compute-slot admission.",
+      "doc": "Executes one fenced speculative merge-queue cycle (or keeps draining deferred sub-batches when drainAll is true, until drainBudgetMs elapses or shouldYield reports a waiting interactive landing) with disjoint batching, AIMD windowing, binary bisection, and optional compute-slot admission.",
       "export": true,
       "async": true,
       "params": [
@@ -924,6 +924,28 @@
                     ".",
                     "options",
                     "drainBudgetMs"
+                  ]
+                ]
+              ],
+              [
+                "or",
+                [
+                  "=",
+                  [
+                    ".",
+                    "options",
+                    "shouldYield"
+                  ],
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  "not",
+                  [
+                    ".call",
+                    "options",
+                    "shouldYield"
                   ]
                 ]
               ]

@@ -11,7 +11,7 @@
     },
     {
       "from": "./types.ts",
-      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+      "typeNames": ["PolicyExtensionSpec"]
     }
   ],
   "constants": [
@@ -23,18 +23,6 @@
       "afterFunctions": true,
       "value": {
         "collectAtoms": ["lambda", ["repoRoot"], ["collectCommandSurfaceParsimonyAtoms", "repoRoot"]],
-        "formatHint": [
-          "lambda",
-          [["violation", "PolicyViolationHintInput"]],
-          [
-            "cond",
-            [
-              ["=", [".", "violation", "kind"], ["quote", "command-surface-parsimony"]],
-              ["template", ["quote", "Eliminate unjustified command surface or defect in "], [".", "violation", "subject"], ["quote", " ("], [".", "violation", "detail"], ["quote", "); keep internal Mission Control engines as TypeScript modules rather than root package.json scripts."]]
-            ],
-            ["else", ["undefined"]]
-          ]
-        ],
         "name": ["quote", "command-surface-parsimony"]
       }
     }

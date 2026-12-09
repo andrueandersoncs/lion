@@ -8,7 +8,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { readTextOrEmpty } from "../repo-helpers.ts";
-import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
+import type { PolicyExtensionSpec } from "./types.ts";
 
 export { readTextOrEmpty } from "../repo-helpers.ts";
 
@@ -103,26 +103,4 @@ export const collectSiteCatalogSyncAtoms = (repoRoot: string): readonly unknown[
   return atoms;
 };
 
-export const formatSiteCatalogSyncHint = (violation: PolicyViolationHintInput): string | undefined => {
-  if (violation.kind === "site-catalog-missing-example") {
-    return `create missing example file "${violation.detail}" referenced by catalog entry "${violation.subject}"`;
-  }
-  if (violation.kind === "site-catalog-missing-artifact") {
-    return `run \`bun run build\` so docs/artifacts/${violation.detail} is generated for "${violation.subject}"`;
-  }
-  if (violation.kind === "site-catalog-orphan-artifact") {
-    return `register docs/artifacts/${violation.subject} in specs/site-runtime/site-catalog.lion.json or remove the stale artifact`;
-  }
-  if (violation.kind === "site-catalog-missing-in-playground") {
-    return `run \`bun run build\` so catalog entry "${violation.subject}" is bundled into docs/playground.html`;
-  }
-  if (violation.kind === "site-catalog-missing-on-index") {
-    return `run \`bun run docs\` so flagship catalog entry "${violation.subject}" (${violation.detail}) is linked on docs/index.html`;
-  }
-  if (violation.kind === "site-catalog-missing-in-docs") {
-    return `run \`bun run docs\` so catalog entry "${violation.subject}" (artifacts/${violation.detail}) is linked in docs/docs.html`;
-  }
-  return undefined;
-};
-
-export const siteCatalogSyncExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectSiteCatalogSyncAtoms(repoRoot)), "formatHint": formatSiteCatalogSyncHint, "name": "site-catalog-sync" };
+export const siteCatalogSyncExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectSiteCatalogSyncAtoms(repoRoot)), "name": "site-catalog-sync" };

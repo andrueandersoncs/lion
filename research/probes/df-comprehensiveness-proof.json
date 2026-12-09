@@ -27,6 +27,13 @@
   ["relation", "core_mod_audit", ["mod", "status", "ref"], { "key": ["mod"] }],
   ["relation", "cap_audit", ["cap", "status", "ref"]],
 
+  ["relation", "accounted", ["kind", "id"]],
+  ["rule", ["accounted", ["quote", "top_dir"], "?d"], ["dir_audit", "?d", "?_", "?_"]],
+  ["rule", ["accounted", ["quote", "package"], "?p"], ["pkg_audit", "?p", "?_", "?_"]],
+  ["rule", ["accounted", ["quote", "cli_subcommand"], "?c"], ["cli_audit", "?c", "?_", "?_"]],
+  ["rule", ["accounted", ["quote", "core_module"], "?m"], ["core_mod_audit", "?m", "?_", "?_"]],
+  ["rule", ["accounted", ["quote", "capability"], "?cap"], ["cap_audit", "?cap", "?_", "?_"]],
+
   ["relation", "unchecked_top_dir", ["dir"]],
   ["rule", ["unchecked_top_dir", "?d"], ["repo_top_dir", "?d"], ["not", ["dir_audit", "?d", "?_", "?_"]]],
 
@@ -249,6 +256,7 @@
     ["core_module", "schema"],
     ["core_module", "string"],
     ["core_module", "time"],
+    ["core_module", "sketch"],
     ["core_module", "value"],
 
     ["core_mod_audit", "aggregate", "already_dogfooded", "df-existing-self-hosted-core-and-ops-baseline"],
@@ -266,6 +274,7 @@
     ["core_mod_audit", "string", "already_dogfooded", "df-existing-self-hosted-core-and-ops-baseline"],
     ["core_mod_audit", "time", "gap_candidate", "df-lion-cli-gates-time-quantity-and-sensitivity"],
     ["core_mod_audit", "value", "already_dogfooded", "df-existing-self-hosted-core-and-ops-baseline"],
+    ["core_mod_audit", "sketch", "not_assessed_added_after_run", "sketch/* (opt-in HyperLogLog) landed 2026-12-05 22:49, after this run; found by research/universes/dogfooding.json"],
 
     ["lion_capability", "core:stdlib-base-collections-math", "core"],
     ["lion_capability", "core:stdlib-console", "core"],

@@ -1,0 +1,95 @@
+{
+  "alternatives": [
+    {
+      "option": "Keep the seventeen goals",
+      "rejected": "Each goal added a mandatory artifact to every change; process tooling outgrew the language (85k vs 54k non-test lines) and the repo grew 2.6x in a week."
+    },
+    {
+      "option": "Cut the goals and delete the invariants that enforced goals 4-17",
+      "rejected": "Deleting checks without evidence trades one guess for another; the fire ledger lets each invariant earn its place with data first."
+    },
+    {
+      "option": "A new standalone invariant for the overhead budget",
+      "rejected": "Adds a 77th invariant to fight invariant sprawl; the ratio belongs with the existing tooling-file-size-ceiling ratchet."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "AGENTS.md now has three goals — keep Lion a small, correct, in-memory JSON Lisp with logic; prove what matters and test the rest with properties; delete more than you add — and `bun run policy` holds process tooling to a shrink-only ratio of the language and records which invariants ever fire (`bun run policy --budget`)",
+      "says": {
+        "area": "process",
+        "because": "A tax on every change makes changes to the tax system the only changes that get made; three goals plus measured overhead keep the process accountable to the language.",
+        "chose": "three-goals-with-measured-overhead",
+        "decision": "high-genius-review-design",
+        "over": [
+          "seventeen-goals",
+          "delete-enforcement-with-goals",
+          "standalone-overhead-invariant"
+        ]
+      }
+    },
+    {
+      "quote": "AGENTS.md now has three goals — keep Lion a small, correct, in-memory JSON Lisp with logic; prove what matters and test the rest with properties; delete more than you add — and `bun run policy` holds process tooling to a shrink-only ratio of the language and records which invariants ever fire (`bun run policy --budget`)",
+      "says": {
+        "area": "process",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "agents-three-goals",
+            "is": "supported"
+          },
+          {
+            "behavior": "high-genius-review-linked",
+            "is": "supported"
+          },
+          {
+            "behavior": "tooling-overhead-budget",
+            "is": "supported"
+          },
+          {
+            "behavior": "policy-fire-ledger",
+            "is": "supported"
+          }
+        ],
+        "rule": "high-genius-review-invariant",
+        "statement": "AGENTS.md states three goals and links HIGH-GENIUS-REVIEW.md first; policy enforces the tooling/language ratio ceiling and records invariant fires."
+      }
+    },
+    {
+      "quote": "AGENTS.md now has three goals — keep Lion a small, correct, in-memory JSON Lisp with logic; prove what matters and test the rest with properties; delete more than you add — and `bun run policy` holds process tooling to a shrink-only ratio of the language and records which invariants ever fire (`bun run policy --budget`)",
+      "says": {
+        "area": "process",
+        "behavior": "agents-three-goals",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "AGENTS.md now has three goals — keep Lion a small, correct, in-memory JSON Lisp with logic; prove what matters and test the rest with properties; delete more than you add — and `bun run policy` holds process tooling to a shrink-only ratio of the language and records which invariants ever fire (`bun run policy --budget`)",
+      "says": {
+        "area": "process",
+        "behavior": "high-genius-review-linked",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "AGENTS.md now has three goals — keep Lion a small, correct, in-memory JSON Lisp with logic; prove what matters and test the rest with properties; delete more than you add — and `bun run policy` holds process tooling to a shrink-only ratio of the language and records which invariants ever fire (`bun run policy --budget`)",
+      "says": {
+        "area": "process",
+        "behavior": "tooling-overhead-budget",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "AGENTS.md now has three goals — keep Lion a small, correct, in-memory JSON Lisp with logic; prove what matters and test the rest with properties; delete more than you add — and `bun run policy` holds process tooling to a shrink-only ratio of the language and records which invariants ever fire (`bun run policy --budget`)",
+      "says": {
+        "area": "process",
+        "behavior": "policy-fire-ledger",
+        "is": "supported"
+      }
+    }
+  ],
+  "consequences": "Process tooling may only grow when the language grows or other tooling shrinks (ceiling 1566 permille, target 500); this change deleted dead tooling to stay under it. Invariants that never fire are listed by `bun run policy --budget` and become deletion candidates once the ledger has weeks of runs. Probes that checked AGENTS.md for the old goals' wording now check the rule where it lives. Measured on 2026-12-09: 798 non-merge commits in 7 days; the repo went from 1.56M to 4.0M lines; 62.5% of today's lines were written this week, yet 93.9% of lines rewritten this week were this week's, so fresh code is rewritten about 9x as often as older code. Open items, not built here: adversarial proof universes (#5), `why` as the UI, time-travel `assuming` over git history, invariant mining (#6), and one real external user (#3).",
+  "context": "HIGH-GENIUS-REVIEW.md: packages/metrics was bigger than packages/core, AGENTS.md carried 17 goals each enforced by wording checks, 76 invariants had no record of ever catching anything, and nothing measured churn.",
+  "decision": "AGENTS.md now has three goals — keep Lion a small, correct, in-memory JSON Lisp with logic; prove what matters and test the rest with properties; delete more than you add — and `bun run policy` holds process tooling to a shrink-only ratio of the language and records which invariants ever fire (`bun run policy --budget`).",
+  "title": "High genius review: shrink the process, grow the language"
+}

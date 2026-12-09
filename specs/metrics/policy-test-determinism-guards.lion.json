@@ -36,7 +36,7 @@
     },
     {
       "from": "./types.ts",
-      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+      "typeNames": ["PolicyExtensionSpec"]
     }
   ],
   "interfaces": {
@@ -67,7 +67,6 @@
           ["repoRoot"],
           ["collectTestDeterminismGuardsAtoms", "repoRoot"]
         ],
-        "formatHint": "formatTestDeterminismGuardsHint",
         "name": ["quote", "test-determinism-guards"]
       }
     }
@@ -413,28 +412,6 @@
           ]
         ],
         ["return", "atoms"]
-      ]
-    },
-    {
-      "name": "formatTestDeterminismGuardsHint",
-      "export": false,
-      "params": [["violation", "PolicyViolationHintInput"]],
-      "returns": "string | undefined",
-      "runtimeOnly": true,
-      "body": [
-        "return",
-        [
-          "cond",
-          [
-            ["=", [".", "violation", "kind"], ["quote", "invalid-prop-numruns"]],
-            ["template", ["quote", "replace `{ numRuns: N }` with `{ arbitrary: { runs: N } }` in "], [".", "violation", "subject"], ["quote", " ("], [".", "violation", "detail"], ["quote", ")"]]
-          ],
-          [
-            ["=", [".", "violation", "kind"], ["quote", "unbounded-test-sleep"]],
-            ["template", ["quote", "replace standalone fixed setTimeout sleep with a condition-based polling `while`/`for` waitUntil helper in "], [".", "violation", "subject"], ["quote", " ("], [".", "violation", "detail"], ["quote", ")"]]
-          ],
-          ["else", ["undefined"]]
-        ]
       ]
     }
   ],

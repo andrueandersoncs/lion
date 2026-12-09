@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Effect } from "effect";
-import { archiveWorkerRunReport, startOpsServer } from "../ops-server.ts";
+import { startOpsServer } from "../ops-server.ts";
 import {
   collectOpsSnapshot,
   isLocalPidAlive,
@@ -17,7 +17,11 @@ import {
   readResearchInbox,
   readWorkerLogTail,
 } from "../ops-snapshot.ts";
-import { buildOpsDashboardUi, createDefaultOpsUiState } from "../ops-ui.ts";
+import {
+  archiveWorkerRunReportFiles,
+  buildOpsDashboardUi,
+  createDefaultOpsUiState,
+} from "../ops-ui.ts";
 import { withSharedQueueRetry } from "../queue-cli.ts";
 import { resolveSharedResearchInboxPath } from "../research-execute-helpers.ts";
 import {
@@ -330,9 +334,9 @@ describe("Lion Mission Control (ops-server, external workers, trace memory)", ()
           expect(
             existsSync(join(runsDir, "archived", `arch-${slug}-e1.log`))
           ).toBe(true);
-          expect(archiveWorkerRunReport(tmpDir, `missing-${slug}`, 9)).toBe(
-            false
-          );
+          expect(
+            archiveWorkerRunReportFiles(tmpDir, `missing-${slug}`, 9)
+          ).toBe(false);
 
           // Seed a dummy file just to ensure cleanup handles nested artifacts
           writeFileSync(join(tmpDir, "ok.txt"), "ok", "utf8");

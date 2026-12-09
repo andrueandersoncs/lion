@@ -23,7 +23,7 @@
     },
     {
       "from": "./types.ts",
-      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+      "typeNames": ["PolicyExtensionSpec"]
     }
   ],
   "interfaces": {
@@ -46,7 +46,6 @@
           ["repoRoot"],
           ["collectTurboTestDepsAtoms", "repoRoot"]
         ],
-        "formatHint": "formatTurboTestDepsHint",
         "name": ["quote", "turbo-test-deps"]
       }
     }
@@ -303,28 +302,6 @@
           ]
         ],
         ["return", "atoms"]
-      ]
-    },
-    {
-      "name": "formatTurboTestDepsHint",
-      "export": true,
-      "params": [["violation", "PolicyViolationHintInput"]],
-      "returns": "string | undefined",
-      "runtimeOnly": true,
-      "body": [
-        "cond",
-        [
-          ["value/equals?", [".", "violation", "kind"], ["quote", "turbo-test-missing-dep-build"]],
-          [
-            "template",
-            ["quote", "add missing `<dep>#build` (or `^build`) to `"],
-            [".", "violation", "subject"],
-            ["quote", "` dependsOn in `turbo.json` so parallel `turbo test` never races with `tsdown` clean/rebuild ("],
-            [".", "violation", "detail"],
-            ["quote", ")"]
-          ]
-        ],
-        ["else", ["undefined"]]
       ]
     }
   ],

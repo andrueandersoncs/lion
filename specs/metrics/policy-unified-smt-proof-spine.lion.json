@@ -20,8 +20,7 @@
     {
       "from": "./types.ts",
       "typeNames": [
-        "PolicyExtensionSpec",
-        "PolicyViolationHintInput"
+        "PolicyExtensionSpec"
       ]
     }
   ],
@@ -99,42 +98,6 @@
             [
               "collectUnifiedSmtProofSpineAtoms",
               "repoRoot"
-            ]
-          ]
-        ],
-        [
-          "kv",
-          "formatHint",
-          [
-            "lambda",
-            [
-              ["violation", "PolicyViolationHintInput"]
-            ],
-            [
-              "cond",
-              [
-                [
-                  "=",
-                  [
-                    ".",
-                    "violation",
-                    "kind"
-                  ],
-                  ["quote", "unified-smt-proof-spine"]
-                ],
-                [
-                  "string/concat",
-                  ["quote", "Restore lazy DPLL(T) disequality splitting and CDCL-first routing in "],
-                  [".", "violation", "subject"],
-                  ["quote", " ("],
-                  [".", "violation", "detail"],
-                  ["quote", "); see policy/friction/unify-smt-disequality-and-proof-spine.json"]
-                ]
-              ],
-              [
-                "else",
-                ["undefined"]
-              ]
             ]
           ]
         ],

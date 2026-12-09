@@ -8,7 +8,7 @@
 import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { lineNumberOf, propNameText as propertyNameText, unwrapExpr as unwrapExpression, walkTestFiles } from "../policy-ast-helpers.ts";
-import type { PolicyExtensionSpec, PolicyViolationHintInput, WorkspacePackageLike } from "./types.ts";
+import type { PolicyExtensionSpec, WorkspacePackageLike } from "./types.ts";
 import { createSourceFile, type Expression, forEachChild, isBinaryExpression, isCallExpression, isIdentifier, isNumericLiteral, isObjectLiteralExpression, isPrefixUnaryExpression, isPropertyAccessExpression, isPropertyAssignment, isShorthandPropertyAssignment, isSpreadAssignment, isVariableDeclaration, type Node, type ObjectLiteralElementLike, type ObjectLiteralExpression, ScriptKind, ScriptTarget, type SourceFile, SyntaxKind } from "typescript";
 
 export interface UnscaledTestTimeoutFinding {
@@ -187,4 +187,4 @@ export const unscaledTestTimeoutExtension: PolicyExtensionSpec = { "collectAtoms
     }
   }
   return atoms;
-}), "formatHint": ((violation: PolicyViolationHintInput) => violation.kind === "unscaled-test-timeout" ? `remove redundant timeout <= 120_000 (vitest.shared.ts already scales testTimeout) or wrap in scaledTestTimeoutMs(...) in ${violation.subject} (${violation.detail})` : undefined), "name": "unscaled-test-timeout" };
+}), "name": "unscaled-test-timeout" };

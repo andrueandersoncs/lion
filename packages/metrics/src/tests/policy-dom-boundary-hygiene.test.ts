@@ -16,10 +16,9 @@ import {
   classifyBrowserDomSpecifier,
   collectDomBoundaryHygieneAtoms,
   DOM_FREE_UI_SUBPATH_FILES,
-  domBoundaryHygieneExtension,
   NODE_ONLY_PACKAGES,
 } from "../policy/dom-boundary-hygiene.ts";
-import { evaluateRepoPolicy } from "../policy.ts";
+import { evaluateRepoPolicy, formatPolicyHint } from "../policy.ts";
 import { CORE, REPOSITORY } from "../sources.ts";
 import { emptyFacts, identArb, policyProgram } from "./policy-test-helpers.ts";
 
@@ -172,7 +171,7 @@ export const ${fnName} = (obj: { readonly ${domGlobal}: string }, ${domGlobal}: 
         expect(importHit).toBeDefined();
         if (importHit !== undefined) {
           expect(importHit.detail).toContain(badSpec);
-          expect(domBoundaryHygieneExtension.formatHint?.(importHit)).toContain(
+          expect(formatPolicyHint(importHit)).toContain(
             "@lionlang/ui/geometry-scene"
           );
         }
@@ -185,9 +184,7 @@ export const ${fnName} = (obj: { readonly ${domGlobal}: string }, ${domGlobal}: 
         expect(globalHit).toBeDefined();
         if (globalHit !== undefined) {
           expect(globalHit.detail).toContain(domGlobal);
-          expect(domBoundaryHygieneExtension.formatHint?.(globalHit)).toContain(
-            "static-viewer.ts"
-          );
+          expect(formatPolicyHint(globalHit)).toContain("static-viewer.ts");
         }
 
         // Live repository check runs once outside the synthetic property loop

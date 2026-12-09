@@ -8,7 +8,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { lineNumberOf, propNameText, unwrapExpr, walkTestFiles } from "../policy-ast-helpers.ts";
-import type { PolicyExtensionSpec, PolicyViolationHintInput, WorkspacePackageLike } from "./types.ts";
+import type { PolicyExtensionSpec, WorkspacePackageLike } from "./types.ts";
 import { type CallExpression, createSourceFile, type Expression, forEachChild, type Identifier, isBinaryExpression, isCallExpression, isDeleteExpression, isElementAccessExpression, isFunctionDeclaration, isIdentifier, isObjectLiteralExpression, isPropertyAccessExpression, isPropertyAssignment, isVariableStatement, type Node, type ObjectLiteralExpression, ScriptKind, ScriptTarget, type SourceFile, type Statement, SyntaxKind } from "typescript";
 
 export interface UnisolatedProcessGlobalFinding {
@@ -295,4 +295,4 @@ export const unisolatedProcessGlobalTestExtension: PolicyExtensionSpec = { "coll
     }
   }
   return atoms;
-}), "formatHint": ((violation: PolicyViolationHintInput) => violation.kind === "unisolated-process-global-test" ? `isolate tests using process-global state with { concurrent: false } on the enclosing describe/it in ${violation.subject} (${violation.detail})` : undefined), "name": "unisolated-process-global-test" };
+}), "name": "unisolated-process-global-test" };

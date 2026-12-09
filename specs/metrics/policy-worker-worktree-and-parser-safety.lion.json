@@ -20,8 +20,7 @@
     {
       "from": "./types.ts",
       "typeNames": [
-        "PolicyExtensionSpec",
-        "PolicyViolationHintInput"
+        "PolicyExtensionSpec"
       ]
     }
   ],
@@ -114,42 +113,6 @@
             [
               "collectWorkerWorktreeAndParserSafetyAtoms",
               "repoRoot"
-            ]
-          ]
-        ],
-        [
-          "kv",
-          "formatHint",
-          [
-            "lambda",
-            [
-              ["violation", "PolicyViolationHintInput"]
-            ],
-            [
-              "cond",
-              [
-                [
-                  "=",
-                  [
-                    ".",
-                    "violation",
-                    "kind"
-                  ],
-                  ["quote", "worker-worktree-and-parser-safety"]
-                ],
-                [
-                  "string/concat",
-                  ["quote", "Restore live owner-PID/dirty worktree pruning guard or JSON-first turn parser in "],
-                  [".", "violation", "subject"],
-                  ["quote", " ("],
-                  [".", "violation", "detail"],
-                  ["quote", "); see policy/friction/fix-worker-worktree-pruning-and-json-fence-parser.json"]
-                ]
-              ],
-              [
-                "else",
-                ["undefined"]
-              ]
             ]
           ]
         ],

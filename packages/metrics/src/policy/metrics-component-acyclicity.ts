@@ -8,7 +8,7 @@
 import { isDisallowedMetricsComponentEdge, METRICS_EXTERNAL_LAYER, METRICS_POLICY_LAYER, METRICS_ROOT_LAYER, METRICS_TOP_LAYER } from "../metrics-component-acyclicity-kernel.ts";
 import { analyzeTypeScriptCorpus } from "../quality-analysis.ts";
 import { listNonTestPackageTs } from "../quality-inventory.ts";
-import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
+import type { PolicyExtensionSpec } from "./types.ts";
 
 export interface MetricsComponentEdgeViolation {
   readonly srcFile: string;
@@ -82,7 +82,4 @@ export const collectMetricsComponentAcyclicityAtoms = (repoRoot: string): readon
   return atoms;
 };
 
-export const formatMetricsComponentAcyclicityHint = (violation: PolicyViolationHintInput): string | undefined =>
-  violation.kind === "metrics-root-imports-policy" ? `hoist shared helpers or extension-host abstractions out of packages/metrics/src/policy/ into packages/metrics/src/ so ${violation.subject} never imports metrics/policy (${violation.detail})` : undefined;
-
-export const metricsComponentAcyclicityExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectMetricsComponentAcyclicityAtoms(repoRoot)), "formatHint": formatMetricsComponentAcyclicityHint, "name": "metrics-component-acyclicity" };
+export const metricsComponentAcyclicityExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectMetricsComponentAcyclicityAtoms(repoRoot)), "name": "metrics-component-acyclicity" };

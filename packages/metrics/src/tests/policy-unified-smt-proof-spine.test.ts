@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Schema } from "effect";
 import { UNIFIED_SMT_PROOF_SPINE_EXTENSION } from "../policy/unified-smt-proof-spine.ts";
+import { formatPolicyHint } from "../policy.ts";
 import { REPOSITORY } from "../sources.ts";
 
 const fileSubjectArb = Arbitrary.schema(
@@ -26,14 +27,14 @@ describe("policy/invariants/unified-smt-proof-spine", () => {
       expect(
         UNIFIED_SMT_PROOF_SPINE_EXTENSION.collectAtoms(REPOSITORY, [])
       ).toEqual([]);
-      const hint = UNIFIED_SMT_PROOF_SPINE_EXTENSION.formatHint?.({
+      const hint = formatPolicyHint({
         detail: "missing marker smt-lazy-trichotomy",
         kind: "unified-smt-proof-spine",
         subject,
       });
       expect(hint).toContain(subject);
       expect(
-        UNIFIED_SMT_PROOF_SPINE_EXTENSION.formatHint?.({
+        formatPolicyHint({
           detail: "other",
           kind: "unrelated-policy",
           subject,

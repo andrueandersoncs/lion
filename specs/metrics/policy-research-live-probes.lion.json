@@ -21,8 +21,7 @@
     {
       "from": "./types.ts",
       "typeNames": [
-        "PolicyExtensionSpec",
-        "PolicyViolationHintInput"
+        "PolicyExtensionSpec"
       ]
     }
   ],
@@ -114,7 +113,6 @@
             "repoRoot"
           ]
         ],
-        "formatHint": "formatResearchLiveProbesHint",
         "name": [
           "quote",
           "research-live-probes"
@@ -2882,161 +2880,6 @@
         [
           "return",
           "atoms"
-        ]
-      ]
-    },
-    {
-      "name": "formatResearchLiveProbesHint",
-      "export": true,
-      "params": [
-        [
-          "violation",
-          "PolicyViolationHintInput"
-        ]
-      ],
-      "returns": "string | undefined",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        [
-          "if",
-          [
-            "=",
-            [
-              ".",
-              "violation",
-              "kind"
-            ],
-            [
-              "quote",
-              "research-live-probe-frame-drift"
-            ]
-          ],
-          [
-            "begin",
-            [
-              "return",
-              [
-                "template",
-                [
-                  "quote",
-                  "re-run `(cd research && bun ../skills/lion-research/scripts/replay.mjs)` so `"
-                ],
-                [
-                  ".",
-                  "violation",
-                  "subject"
-                ],
-                [
-                  "quote",
-                  "` declares `live_lion_has` (arity 3) and `probe_contradiction` (arity 1) ("
-                ],
-                [
-                  ".",
-                  "violation",
-                  "detail"
-                ],
-                [
-                  "quote",
-                  ")"
-                ]
-              ]
-            ]
-          ]
-        ],
-        [
-          "if",
-          [
-            "=",
-            [
-              ".",
-              "violation",
-              "kind"
-            ],
-            [
-              "quote",
-              "research-live-probe-invalid"
-            ]
-          ],
-          [
-            "begin",
-            [
-              "return",
-              [
-                "template",
-                [
-                  "quote",
-                  "fix capability probe `"
-                ],
-                [
-                  ".",
-                  "violation",
-                  "subject"
-                ],
-                [
-                  "quote",
-                  "`: "
-                ],
-                [
-                  ".",
-                  "violation",
-                  "detail"
-                ]
-              ]
-            ]
-          ]
-        ],
-        [
-          "if",
-          [
-            "=",
-            [
-              ".",
-              "violation",
-              "kind"
-            ],
-            [
-              "quote",
-              "research-probe-contradiction"
-            ]
-          ],
-          [
-            "begin",
-            [
-              "return",
-              [
-                "template",
-                [
-                  "quote",
-                  "resolve same-timestamp `Lion probes` contradiction on \""
-                ],
-                [
-                  ".",
-                  "violation",
-                  "subject"
-                ],
-                [
-                  "quote",
-                  "\" by adding a live capability probe in `research/probes/capabilities/<run>.json` ("
-                ],
-                [
-                  ".",
-                  "violation",
-                  "detail"
-                ],
-                [
-                  "quote",
-                  ")"
-                ]
-              ]
-            ]
-          ]
-        ],
-        [
-          "return",
-          [
-            "undefined"
-          ]
         ]
       ]
     }
