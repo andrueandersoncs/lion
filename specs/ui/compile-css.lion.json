@@ -1,5 +1,5 @@
 {
-  "description": "Lifted from packages/ui/src/compile-css.ts",
+  "description": "Deterministic CSS generation from verified `UiUxSpec` tokens and responsive layout contracts (extracted from `./compile.ts`).",
   "functions": [
     {
       "body": [
