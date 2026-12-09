@@ -3,7 +3,7 @@
   "date": "2026-12-09",
   "category": "feat",
   "commits": [
-    "905a7c25c"
+    "c1c5f7820"
   ],
   "summary": "Eliminate all 27 standalone vanity ui/metric KPI cards across Lion Mission Control and replace them with a formally verified Closed-Loop Autonomous Optimization Ledger showing loop verdict, active optimization mechanism (HOW), last proven move, and QA action, backed by collapsed ui/accordion drawers and a root-class closed-accordion CSS occlusion fix in @lionlang/ui.",
   "claims": [
