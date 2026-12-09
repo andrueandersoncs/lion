@@ -109,6 +109,8 @@ describe("Mission Control Visual-Entropy Minimization & Closed-Loop Optimization
         if (tab === "overview") {
           expect(serialized).toContain("ops-optimization-loops-table");
           expect(serialized).toContain("Autonomous Optimization Loops");
+          expect(serialized).not.toContain('"$ui":"badge","props":{"tone":');
+          expect(serialized).toContain("Autonomous");
         }
         if (tab === "proofs") {
           const proofsIdx = serialized.indexOf("ops-proofs-card");
