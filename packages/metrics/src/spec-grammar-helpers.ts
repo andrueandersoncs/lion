@@ -160,7 +160,14 @@ const walkConstReassignments = (expr: unknown, constSet: ReadonlySet<string>, wh
     for (let i = 2; i < expr.length; i += 1) {
       const clause = expr[i];
       if (Array.isArray(clause) && (clause[0] === "case")) {
-        walkConstReassignments(clause[1], constSet, where, errors);
+        const labels = clause[1];
+        if (Array.isArray(labels)) {
+          for (const label of labels) {
+            walkConstReassignments(label, constSet, where, errors);
+          }
+        } else {
+          walkConstReassignments(labels, constSet, where, errors);
+        }
         walkConstStatements(clause, 2, constSet, where, errors);
       } else if (Array.isArray(clause) && (clause[0] === "default")) {
         walkConstStatements(clause, 1, constSet, where, errors);
