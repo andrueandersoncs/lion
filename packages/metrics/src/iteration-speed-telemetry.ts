@@ -5,7 +5,7 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import { appendCoordIterationTimingsBatch, type CoordIterationTimingInput, type CoordIterationTimingRecord, readCoordIterationTimings, resolveFastCoordRepoContext } from "@lionlang/cli/runtime";
+import { appendCoordIterationTimingsBatch, type CoordIterationTimingInput, type CoordIterationTimingRecord, type CoordPolicyFireRecord, readCoordIterationTimings, readCoordPolicyFires, recordCoordPolicyRun, resolveFastCoordRepoContext } from "@lionlang/cli/runtime";
 import { classifyIterationTrendCode, computeIterationSpeedIndexPct, computeIterationTrendDeltaPct, computePhaseSharePct, type IterationLoopKind, type IterationTrendStatus, scoreLatencyAgainstSlaPct, shouldTriggerSpeedRegressionTask, slaMsForIterationLoop, trendLabelFromCode } from "./iteration-speed-kernel.ts";
 
 export interface IterationPhaseCatalogEntry {
@@ -229,3 +229,39 @@ export const summarizeIterationSpeed = (records: readonly CoordIterationTimingRe
 /** Reads recent iteration timing records from lion-project.sqlite and returns Mission Control's computed Iteration Speed summary. */
 export const readIterationSpeedSummary = (storePath: string, limit = 1000): OpsIterationSpeedSummary =>
   summarizeIterationSpeed(readCoordIterationTimings(storePath, limit));
+
+/** Fail-open: counts one policy run and the violation kinds it caught in the durable lion_policy_fires ledger of <git-common-dir>/lion-project.sqlite (skips ambient Vitest runs unless storePath is supplied). */
+export const recordPolicyFiresSafe = (kinds: readonly string[], opts: RecordIterationTimingOptions | undefined = undefined): boolean => {
+  const explicitStore = (opts !== undefined) && (opts.storePath !== undefined) && ((opts.storePath.trim()).length > 0) ? opts.storePath.trim() : undefined;
+  const env = process.env;
+  if (env.LION_DISABLE_ITERATION_TELEMETRY === "1") {
+    return false;
+  }
+  if ((explicitStore === undefined) && ((env.VITEST !== undefined) || (env.NODE_ENV === "test"))) {
+    return false;
+  }
+  try {
+    const ctx = resolveFastCoordRepoContext((opts?.cwd ?? process.cwd()), false);
+    const targetStore = explicitStore ?? ctx?.storePath;
+    if (targetStore === undefined) {
+      return false;
+    }
+    recordCoordPolicyRun(targetStore, kinds, Date.now());
+    return true;
+  } catch (_recErr) {
+    return false;
+  }
+};
+
+/** Reads the lion_policy_fires ledger of the shared project DB, or [] when unavailable. */
+export const readPolicyFiresSafe = (cwd: string): readonly CoordPolicyFireRecord[] => {
+  try {
+    const ctx = resolveFastCoordRepoContext(cwd, false);
+    if (ctx === undefined) {
+      return [];
+    }
+    return readCoordPolicyFires(ctx.storePath);
+  } catch (_readErr) {
+    return [];
+  }
+};

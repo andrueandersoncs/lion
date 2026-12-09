@@ -16,9 +16,13 @@ import {
   queryWorkPreflight,
 } from "../mcp-repo.ts";
 import { ALLOWED_OPS_ACTIONS, isAllowedOpsAction } from "../ops-kernel.ts";
-import { normalizeOpsTab, startOpsServer } from "../ops-server.ts";
+import { startOpsServer } from "../ops-server.ts";
 import { collectOpsSnapshot } from "../ops-snapshot.ts";
-import { buildOpsDashboardUi, createDefaultOpsUiState } from "../ops-ui.ts";
+import {
+  buildOpsDashboardUi,
+  createDefaultOpsUiState,
+  normalizeOpsTabValue,
+} from "../ops-ui.ts";
 import { withSharedQueueRetry } from "../queue-cli.ts";
 import { enqueueWorkTask } from "../work-queue.ts";
 
@@ -89,7 +93,7 @@ describe("Shared Lion Messaging Board: Project DB, CLI, and Mission Control prop
         expect(isAllowedOpsAction(act)).toBe(true);
         expect(ALLOWED_OPS_ACTIONS.includes(act)).toBe(true);
       }
-      expect(normalizeOpsTab("board")).toBe("board");
+      expect(normalizeOpsTabValue("board")).toBe("board");
 
       const workerPerms = projectDbPermissionsForRole("worker");
       const workerWritable = Array.from(workerPerms.writableRelations ?? []);

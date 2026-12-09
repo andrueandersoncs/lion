@@ -179,8 +179,7 @@
                 "quote",
                 [
                   "onProgress",
-                  "--effort",
-                  "gemini-4-neon-high"
+                  "--effort"
                 ]
               ]
             ],

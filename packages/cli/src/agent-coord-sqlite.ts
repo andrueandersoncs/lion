@@ -11,6 +11,13 @@ import { createRequire } from "node:module";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { clampCoordTtlMs, COORD_DEFAULT_LOCK_TTL_MS, COORD_DEFAULT_SESSION_TTL_MS, type CoordAgentHost, type CoordLockMode, coordLocksConflict, type CoordSessionStatus, isCoordSessionLive, summarizeIntentText } from "./agent-coord-kernel.ts";
 
+export interface CoordPolicyFireRecord {
+  readonly fires: number;
+  readonly firstFiredMs: number;
+  readonly kind: string;
+  readonly lastFiredMs: number;
+}
+
 export interface RawCoordStmt {
   readonly all: (...params: unknown[]) => unknown[];
   readonly run: (...params: unknown[]) => unknown;
@@ -208,7 +215,7 @@ export interface CoordSessionCompletionInput {
   readonly taskId?: string | undefined;
 }
 
-const COORD_SQLITE_SCHEMA: string = "PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 2000; CREATE TABLE IF NOT EXISTS lion_agent_sessions (agent_id TEXT PRIMARY KEY, host TEXT NOT NULL, worktree TEXT NOT NULL, branch TEXT NOT NULL, task_id TEXT NOT NULL DEFAULT '', intent TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'active', pid INTEGER NOT NULL DEFAULT 0, started_at_ms INTEGER NOT NULL, heartbeat_at_ms INTEGER NOT NULL, expires_at_ms INTEGER NOT NULL, last_brief_hash TEXT NOT NULL DEFAULT ''); CREATE TABLE IF NOT EXISTS lion_agent_locks (path TEXT NOT NULL, agent_id TEXT NOT NULL, mode TEXT NOT NULL DEFAULT 'write', task_id TEXT NOT NULL DEFAULT '', branch TEXT NOT NULL DEFAULT '', acquired_at_ms INTEGER NOT NULL, expires_at_ms INTEGER NOT NULL, PRIMARY KEY (path, agent_id)); CREATE TABLE IF NOT EXISTS lion_board_feed (msg_id TEXT PRIMARY KEY, channel TEXT NOT NULL, author TEXT NOT NULL, kind TEXT NOT NULL, body TEXT NOT NULL, mentions_csv TEXT NOT NULL DEFAULT '', task_id TEXT NOT NULL DEFAULT '', path TEXT NOT NULL DEFAULT '', resolved INTEGER NOT NULL DEFAULT 0, created_at_ms INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS lion_board_feed_acks (msg_id TEXT NOT NULL, agent_id TEXT NOT NULL, ack_at_ms INTEGER NOT NULL, PRIMARY KEY (msg_id, agent_id)); CREATE TABLE IF NOT EXISTS lion_agent_events (event_id TEXT PRIMARY KEY, agent_id TEXT NOT NULL, host TEXT NOT NULL, event_kind TEXT NOT NULL, task_id TEXT NOT NULL DEFAULT '', path_or_tool TEXT NOT NULL DEFAULT '', detail TEXT NOT NULL DEFAULT '', branch TEXT NOT NULL DEFAULT '', recorded_at_ms INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS lion_iteration_timings (timing_id TEXT PRIMARY KEY, loop_kind TEXT NOT NULL, phase TEXT NOT NULL, duration_ms INTEGER NOT NULL, ok INTEGER NOT NULL DEFAULT 1, branch TEXT NOT NULL DEFAULT '', source TEXT NOT NULL DEFAULT '', detail TEXT NOT NULL DEFAULT '', recorded_at_ms INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS lion_session_completions (completion_id TEXT PRIMARY KEY, session_id TEXT NOT NULL, session_kind TEXT NOT NULL, branch TEXT NOT NULL DEFAULT '', task_id TEXT NOT NULL DEFAULT '', slowest_loop TEXT NOT NULL, slowest_phase TEXT NOT NULL, slowest_duration_ms INTEGER NOT NULL, total_duration_ms INTEGER NOT NULL DEFAULT 0, sample_count INTEGER NOT NULL DEFAULT 0, enqueued_task_id TEXT NOT NULL DEFAULT '', completed_at_ms INTEGER NOT NULL);";
+const COORD_SQLITE_SCHEMA: string = "PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 2000; CREATE TABLE IF NOT EXISTS lion_agent_sessions (agent_id TEXT PRIMARY KEY, host TEXT NOT NULL, worktree TEXT NOT NULL, branch TEXT NOT NULL, task_id TEXT NOT NULL DEFAULT '', intent TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'active', pid INTEGER NOT NULL DEFAULT 0, started_at_ms INTEGER NOT NULL, heartbeat_at_ms INTEGER NOT NULL, expires_at_ms INTEGER NOT NULL, last_brief_hash TEXT NOT NULL DEFAULT ''); CREATE TABLE IF NOT EXISTS lion_agent_locks (path TEXT NOT NULL, agent_id TEXT NOT NULL, mode TEXT NOT NULL DEFAULT 'write', task_id TEXT NOT NULL DEFAULT '', branch TEXT NOT NULL DEFAULT '', acquired_at_ms INTEGER NOT NULL, expires_at_ms INTEGER NOT NULL, PRIMARY KEY (path, agent_id)); CREATE TABLE IF NOT EXISTS lion_board_feed (msg_id TEXT PRIMARY KEY, channel TEXT NOT NULL, author TEXT NOT NULL, kind TEXT NOT NULL, body TEXT NOT NULL, mentions_csv TEXT NOT NULL DEFAULT '', task_id TEXT NOT NULL DEFAULT '', path TEXT NOT NULL DEFAULT '', resolved INTEGER NOT NULL DEFAULT 0, created_at_ms INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS lion_board_feed_acks (msg_id TEXT NOT NULL, agent_id TEXT NOT NULL, ack_at_ms INTEGER NOT NULL, PRIMARY KEY (msg_id, agent_id)); CREATE TABLE IF NOT EXISTS lion_agent_events (event_id TEXT PRIMARY KEY, agent_id TEXT NOT NULL, host TEXT NOT NULL, event_kind TEXT NOT NULL, task_id TEXT NOT NULL DEFAULT '', path_or_tool TEXT NOT NULL DEFAULT '', detail TEXT NOT NULL DEFAULT '', branch TEXT NOT NULL DEFAULT '', recorded_at_ms INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS lion_iteration_timings (timing_id TEXT PRIMARY KEY, loop_kind TEXT NOT NULL, phase TEXT NOT NULL, duration_ms INTEGER NOT NULL, ok INTEGER NOT NULL DEFAULT 1, branch TEXT NOT NULL DEFAULT '', source TEXT NOT NULL DEFAULT '', detail TEXT NOT NULL DEFAULT '', recorded_at_ms INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS lion_session_completions (completion_id TEXT PRIMARY KEY, session_id TEXT NOT NULL, session_kind TEXT NOT NULL, branch TEXT NOT NULL DEFAULT '', task_id TEXT NOT NULL DEFAULT '', slowest_loop TEXT NOT NULL, slowest_phase TEXT NOT NULL, slowest_duration_ms INTEGER NOT NULL, total_duration_ms INTEGER NOT NULL DEFAULT 0, sample_count INTEGER NOT NULL DEFAULT 0, enqueued_task_id TEXT NOT NULL DEFAULT '', completed_at_ms INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS lion_policy_fires (kind TEXT PRIMARY KEY, fires INTEGER NOT NULL DEFAULT 0, first_fired_ms INTEGER NOT NULL, last_fired_ms INTEGER NOT NULL);";
 
 /** Normalizes a file path relative to repoRoot with forward slashes, returning empty string if empty or outside repoRoot. */
 export const normalizeRepoRelativePath = (repoRoot: string, rawPath: string): string => {
@@ -648,6 +655,34 @@ export const readCoordIterationTimings = (storePath: string, limit = 500): reado
   try {
     const rows = (db.prepare("SELECT timing_id, loop_kind, phase, duration_ms, ok, branch, source, detail, recorded_at_ms FROM lion_iteration_timings ORDER BY recorded_at_ms DESC LIMIT ?")).all(safeLimit) as readonly Record<string, unknown>[];
     return rows.map(((r) => ({ "branch": String((r.branch ?? "")), "detail": String((r.detail ?? "")), "durationMs": Number((r.duration_ms ?? 0)), "loopKind": String((r.loop_kind ?? "")), "ok": (Number((r.ok ?? 1)) === 1), "phase": String((r.phase ?? "")), "recordedAtMs": Number((r.recorded_at_ms ?? 0)), "source": String((r.source ?? "")), "timingId": String((r.timing_id ?? "")) })));
+  } finally {
+    db.close();
+  }
+};
+
+/** Counts one `bun run policy` run in the durable, never-pruned lion_policy_fires ledger: the `*` row counts runs, and each distinct violation kind the run reported gains one fire, so invariants that never catch anything can be found and deleted (HIGH-GENIUS-REVIEW.md #2). */
+export const recordCoordPolicyRun = (storePath: string, kinds: readonly string[], nowMs: number): void => {
+  const db = openCoordSqlite(storePath);
+  try {
+    const stmt = db.prepare("INSERT INTO lion_policy_fires (kind, fires, first_fired_ms, last_fired_ms) VALUES (?, 1, ?, ?) ON CONFLICT(kind) DO UPDATE SET fires = fires + 1, last_fired_ms = excluded.last_fired_ms");
+    stmt.run("*", nowMs, nowMs);
+    for (const kind of [...(new Set(kinds))]) {
+      stmt.run(kind.slice(0, 120), nowMs, nowMs);
+    }
+  } finally {
+    db.close();
+  }
+};
+
+/** Reads the lion_policy_fires ledger; the `*` row holds the number of recorded policy runs. */
+export const readCoordPolicyFires = (storePath: string): readonly CoordPolicyFireRecord[] => {
+  if ((storePath !== ":memory:") && !(existsSync(storePath))) {
+    return [];
+  }
+  const db = openCoordSqlite(storePath);
+  try {
+    const rows = (db.prepare("SELECT kind, fires, first_fired_ms, last_fired_ms FROM lion_policy_fires ORDER BY kind")).all() as readonly Record<string, unknown>[];
+    return rows.map(((r) => ({ "fires": Number((r.fires ?? 0)), "firstFiredMs": Number((r.first_fired_ms ?? 0)), "kind": String((r.kind ?? "")), "lastFiredMs": Number((r.last_fired_ms ?? 0)) })));
   } finally {
     db.close();
   }

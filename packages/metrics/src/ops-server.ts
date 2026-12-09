@@ -20,7 +20,7 @@ import { maybeLaunchOpsAsyncVerify } from "./ops-async-verify.ts";
 import { formatOpsCompactDbMessage, formatOpsSelfEvalToast, type OpsConductorStatus, type OpsSelfEvalEntry, readOpsConductorStatus, releaseOpsConductorLease, runOpsScheduledCompaction, runOpsSelfEvalCycle, shouldLaunchOpsAutoCompaction, shouldLaunchOpsScheduledSelfEval, tryAcquireOrRenewOpsConductor } from "./ops-conductor.ts";
 import { buildOpsJazEvalArgs, clampAutoWorkerCount, clampOpsPort, computeAutoDrainRetryCooldownMs, computeAutoDrainSlotsForMaxParallelism, DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES, HOT_RELOAD_EXIT_CODE, isAllowedOpsAction, MAX_AUTO_WORKER_CONCURRENCY, MAX_OPS_TOAST_STACK, normalizeOpsJazEvalSuite, pruneExpiredOpsToasts, pushOpsToast, shouldAdvanceWorkClock, shouldAutoDrainWorkersAtMaxParallelism, shouldAutoLandMergeQueue, shouldPauseConductorSpawnsForHotReload, shouldRunConductorAutonomy, shouldRunScheduledMergeSweep, shouldSpawnOpsJazEval, shouldTriggerScheduledResearch, shouldTripAutoDrainCircuitBreaker } from "./ops-kernel.ts";
 import { collectOpsSnapshot, type OpsSnapshot } from "./ops-snapshot.ts";
-import { archiveWorkerRunReportFiles, broadcastOpsSseClients, buildOpsAutoDrainCmdArgs, buildOpsDashboardUi, buildOpsMergeQueueArgs, buildOpsResearchSpawnSpec, buildOpsWorkerCmdArgs, computeDirtyOpsSseTabs, computeOpsTabFingerprint, createDefaultOpsUiState, evaluateOpsRequestAdmission, handleOpsMergeItemAction, handleOpsTeamworkAction, normalizeOpsTabValue, type OpsProofCheckResult, type OpsUiState, persistOpsTokenFile, runOpsFormalVerificationAsync, sendOpsAdmissionRejection, sendOpsJson as sendJson, tryServeOpsStaticGet } from "./ops-ui.ts";
+import { archiveWorkerRunReportFiles, broadcastOpsSseClients, buildOpsAutoDrainCmdArgs, buildOpsDashboardUi, buildOpsMergeQueueArgs, buildOpsResearchSpawnSpec, buildOpsWorkerCmdArgs, computeDirtyOpsSseTabs, computeOpsTabFingerprint, createDefaultOpsUiState, evaluateOpsRequestAdmission, handleOpsMergeItemAction, handleOpsTeamworkAction, type OpsProofCheckResult, type OpsUiState, persistOpsTokenFile, runOpsFormalVerificationAsync, sendOpsAdmissionRejection, sendOpsJson as sendJson, tryServeOpsStaticGet } from "./ops-ui.ts";
 import { applyOpsManagedExitCircuitBreaker, applyOpsUiLocalAction, autoIntegratePendingResearchBranches, buildOpsAutoLandSpawnArgs, computePendingStartupWorkerSlots, handleOpsAlignmentAction, handleOpsHttpApiRoute, type ManagedProcRecord, prepareOpsRetryRun, reconcileOpsAutonomousMemoriesOnStore, runOpsBranchAction, runOpsQueueAndInboxActions, shutdownOpsServerResources, spawnOpsManagedProcess, stopManagedOpsProcess } from "./ops-server-helpers.ts";
 import { handleOpsAutonomyAction } from "./ops-autonomy-data.ts";
 import { computeOpsMergeLandCooldownMs, evaluateOpsResearchDispatchGate, resolveEffectiveAutoDrainFailures, shouldAutoDispatchInboxResearch } from "./ops-zero-click-autonomy.ts";
@@ -70,14 +70,6 @@ export interface OpsServerHandle {
   readonly tokenPath: string;
   readonly url: string;
 }
-
-/** Normalizes an untrusted tab string into one of Mission Control's 6 valid tab IDs, returning undefined otherwise. */
-export const normalizeOpsTab = (raw: unknown): OpsUiState["activeTab"] | undefined =>
-  normalizeOpsTabValue(raw);
-
-/** Non-destructively archives a persisted worker run report (.json and optional .log) from shared <git-common-dir>/lion-worker-runs/ and legacy .cache/worker-runs/ into archived/. */
-export const archiveWorkerRunReport = (repoRoot: string, taskId: string, epoch: number, storePath: string | undefined = undefined): boolean =>
-  archiveWorkerRunReportFiles(repoRoot, taskId, epoch, storePath);
 
 /** Starts Lion Mission Control loopback HTTP+SSE server with live @lionlang/ui rendering, read-only WAL polling, direct queue/research mutations, and managed local worker/researcher process supervision. */
 export const startOpsServer = async (options: OpsServerOptions = {}): Promise<OpsServerHandle> => {
@@ -307,7 +299,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
     const tid = String((action["taskId"] ?? ""));
     const ep = Number((action["epoch"] ?? 1));
     const rid = `${tid}-e${ep}`;
-    const archived = archiveWorkerRunReport(repoRoot, tid, ep, storePath);
+    const archived = archiveWorkerRunReportFiles(repoRoot, tid, ep, storePath);
     if (uiState.selectedRunId === rid) {
       uiState = { ...(uiState), "selectedRunId": undefined };
     }

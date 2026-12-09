@@ -33,7 +33,7 @@
       ]
     }
   ],
-  "description": "Formally verified post-session slowest-aspect selector and zero-click optimization enqueuer (AGENTS.md Goal #14): ensures after every completed session (interactive Stop hook, worker, merge-queue, research, or Conductor drain), its strict slowest measured aspect is automatically queued in work/task with full provenance, active-task deduplication, monotonic -r<N> post-done re-triggering, and anti-self-recursion termination.",
+  "description": "Formally verified post-session slowest-aspect selector and zero-click optimization enqueuer: ensures after every completed session (interactive Stop hook, worker, merge-queue, research, or Conductor drain), its strict slowest measured aspect is automatically queued in work/task with full provenance, active-task deduplication, monotonic -r<N> post-done re-triggering, and anti-self-recursion termination.",
   "functions": [
     {
       "body": [

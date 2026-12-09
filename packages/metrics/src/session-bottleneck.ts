@@ -1,6 +1,6 @@
 // Generated from specs/metrics/session-bottleneck.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Formally verified post-session slowest-aspect selector and zero-click optimization enqueuer (AGENTS.md Goal #14): ensures after every completed session (interactive Stop hook, worker, merge-queue, research, or Conductor drain), its strict slowest measured aspect is automatically queued in work/task with full provenance, active-task deduplication, monotonic -r<N> post-done re-triggering, and anti-self-recursion termination.
+ * Formally verified post-session slowest-aspect selector and zero-click optimization enqueuer: ensures after every completed session (interactive Stop hook, worker, merge-queue, research, or Conductor drain), its strict slowest measured aspect is automatically queued in work/task with full provenance, active-task deduplication, monotonic -r<N> post-done re-triggering, and anti-self-recursion termination.
  *
  * Formally verified in Lion (`proof/valid?` = true):
  * - [prove] shouldQueueSessionSlowestAspect blocks sub-floor, active-duplicate, pre-done stale, and self-recursing sessions (proved: true, proof/valid?: true)

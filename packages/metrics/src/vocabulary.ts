@@ -5,8 +5,6 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import { existsSync, readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
 import { createSourceFile, forEachChild, isIdentifier, isNoSubstitutionTemplateLiteral, isStringLiteral, isTemplateExpression, type Node, ScriptTarget } from "typescript";
 import type { Lion } from "./lion.ts";
 import type { Source } from "./sources.ts";
@@ -400,19 +398,4 @@ export const renderCompactWithin = (lexicon: ProjectLexicon, maxTokens: number =
     }
   }
   return { droppedNames, fullNames, "maxTokens": budget, nameOnlyNames, "silencedToolCount": merged.silencedToolDefaults.length, text, tokens };
-};
-
-/** Loads .lion/lexicon.json from a repository root if present, returning an empty project lexicon when absent or unreadable. */
-export const loadProjectLexicon = (repoRoot: string): ProjectLexicon => {
-  const lexPath = join(resolve(repoRoot), ".lion", "lexicon.json");
-  if (!(existsSync(lexPath))) {
-    return { "terms": [] };
-  }
-  try {
-    const parsed = JSON.parse(readFileSync(lexPath, "utf8")) as Partial<ProjectLexicon>;
-    const terms = Array.isArray(parsed.terms) ? parsed.terms : [];
-    return { "includeToolDefaults": parsed.includeToolDefaults, "liftedRejections": parsed.liftedRejections, "silencedToolDefaults": parsed.silencedToolDefaults, terms, "toolDefaults": parsed.toolDefaults };
-  } catch (err) {
-    return { "terms": [] };
-  }
 };

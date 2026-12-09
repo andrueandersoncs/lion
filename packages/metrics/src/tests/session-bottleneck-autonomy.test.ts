@@ -51,7 +51,7 @@ const intRange = (min: number, max: number) =>
     Schema.isLessThanOrEqualTo(max)
   );
 
-describe("Post-session slowest-aspect auto-queueing (AGENTS.md Goal #14)", () => {
+describe("Post-session slowest-aspect auto-queueing", () => {
   it.prop(
     "kernel predicates guarantee every novel >=1s completed session queues, granular phases beat total, and self-recursion/duplicates are blocked",
     {
