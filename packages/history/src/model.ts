@@ -15,7 +15,7 @@ import { Effect } from "effect";
 import { writeHistoryFileAtomic } from "./cache.ts";
 import { publishedOf, readHistory } from "./git.ts";
 import { writeObservations } from "./probes.ts";
-import { claimsOf, DOCS, type Entry, type Notes, readEntries, REPOSITORY } from "./record.ts";
+import { claimsOf, claimSource, DOCS, type Entry, type Notes, notesText, readEntries, REPOSITORY } from "./record.ts";
 import { RESEARCH, SKILL, skillScripts, writeCommitSources } from "./research.ts";
 
 export interface Finding {
@@ -71,7 +71,7 @@ export const pruneStaleSteps = (steps: string, keep: ReadonlySet<string>): reado
   return removed;
 };
 
-const writeNoteSteps = (repository: string, root: string, scripts: Scripts, textOf: (source: string) => string | undefined, unsaid: ReadonlySet<string>, writtenSteps: Set<string>) => {
+const writeNoteSteps = (entries: readonly Entry[], root: string, scripts: Scripts, textOf: (source: string) => string | undefined, unsaid: ReadonlySet<string>, writtenSteps: Set<string>) => {
   const problems = [] as string[];
   for (const name of (readdirSync(join(root, "notes"))).sort()) {
     if (!(name.endsWith(".json"))) {
@@ -85,7 +85,7 @@ const writeNoteSteps = (repository: string, root: string, scripts: Scripts, text
       writtenSteps.add(name);
     }
   }
-  for (const entry of readEntries(repository, "history")) {
+  for (const entry of entries) {
     if (entry.path.startsWith("history/notes/")) {
       const claims = (claimsOf(entry.path, (entry.data as Notes))).filter(((claim) => !(unsaid.has(claim.id))));
       problems.push(...((scripts.problemsOf({ claims }, textOf)).map(((problem) => `${entry.path}: ${problem}`))));
@@ -175,18 +175,35 @@ export const buildModel = (repository: string = REPOSITORY, folder: string = RES
   const steps = join(root, "steps");
   mkdirSync(steps, { "recursive": true });
   const scripts = yield* Effect.promise((() => skillScripts(repository)));
-  const unsaid = unsaidClaims(readEntries(repository, "history"), docTexts(repository), scripts.problemsOf);
-  writeCommitSources(repository, folder, ((claim) => !(unsaid.has(claim.id))));
-  const __d3 = (readHistory(repository, "history")).commits;
-  const head = __d3[0];
+  const entries = readEntries(repository, "history");
+  const docs = docTexts(repository);
+  const history = readHistory(repository, "history");
+  const unsaid = unsaidClaims(entries, docs, scripts.problemsOf);
+  writeCommitSources(repository, folder, ((claim) => !(unsaid.has(claim.id))), { entries, history, "skipNoteSourceFiles": true });
+  const head = history.commits[0];
   const observed = yield* writeObservations(repository, (head === undefined ? 0 : publishedOf(head)), folder);
   writeHistoryFileAtomic(join(steps, "00-core.json"), readFileSync(join(repository, SKILL, "assets", "core.json"), "utf8"));
+  const inMemorySources = new Map<string, string>(docs);
+  for (const entry of entries) {
+    if (entry.path.startsWith("history/notes/")) {
+      const text = notesText((entry.data as Notes));
+      for (const claim of claimsOf(entry.path, (entry.data as Notes))) {
+        if (claim.source === claimSource(claim.id)) {
+          inMemorySources.set(claim.source, text);
+        }
+      }
+    }
+  }
   const textOf = (source: string) => {
+  const mem = inMemorySources.get(source);
+  if (mem !== undefined) {
+    return mem;
+  }
   const file = join(root, "sources", `${source}.txt`);
   return existsSync(file) ? readFileSync(file, "utf8") : undefined;
 };
   const writtenSteps = new Set<string>(["00-core.json", "03-record.json", "30-findings.json"]);
-  const problems = [...(observed.problems), ...(writeNoteSteps(repository, root, scripts, textOf, unsaid, writtenSteps))];
+  const problems = [...(observed.problems), ...(writeNoteSteps(entries, root, scripts, textOf, unsaid, writtenSteps))];
   writeFindingsStep(root);
   expandSteps(repository, steps, scripts, writtenSteps);
   pruneStaleSteps(steps, writtenSteps);
