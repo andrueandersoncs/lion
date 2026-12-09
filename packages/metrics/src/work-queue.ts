@@ -10,7 +10,7 @@ import type { LionRuntimeSession } from "@lionlang/cli/runtime";
 import { computeRoundRobinRotatedTimestamp } from "./infinite-retry-kernel.ts";
 import { commitFactRev, qStr, queryExpediteState, queryRows } from "./work-queue-hitl.ts";
 import { buildMissingRelationDeclForm, validateTaskProvenance, type WorkTaskProvenanceInput } from "./work-provenance.ts";
-import { compareClaimableTasksWithExpedite, computeLeaseExpiry, DEFAULT_LEASE_TTL_MS, DEFAULT_MAX_CONSECUTIVE_EXPEDITED, isLeaseExpired, nextExpediteStreak, nextLeaseEpoch, scopeModesConflict, shouldYieldExpediteLane, type WorkClaimableTask, type WorkClaimRequest, type WorkCompleteRequest, type WorkFrictionInput, type WorkLeaseReceipt, type WorkMergeItemInput, type WorkMergeItemRow, type WorkMergeRejectionInput, type WorkMergeRequeueInput, type WorkMergeSettleRequest, type WorkRenewRequest, type WorkScopeLockInput, type WorkTelemetryInput, type WorkWorkerHeartbeatInput } from "./work-queue-kernel.ts";
+import { compareClaimableTasksWithExpedite, computeLeaseExpiry, DEFAULT_LEASE_TTL_MS, DEFAULT_MAX_CONSECUTIVE_EXPEDITED, isLeaseExpired, nextExpediteStreak, nextLeaseEpoch, scopeModesConflict, shouldCloseParentTaskOnMerge, shouldYieldExpediteLane, type WorkClaimableTask, type WorkClaimRequest, type WorkCompleteRequest, type WorkFrictionInput, type WorkLeaseReceipt, type WorkMergeItemInput, type WorkMergeItemRow, type WorkMergeRejectionInput, type WorkMergeRequeueInput, type WorkMergeSettleRequest, type WorkRenewRequest, type WorkScopeLockInput, type WorkTelemetryInput, type WorkWorkerHeartbeatInput } from "./work-queue-kernel.ts";
 
 export { approveWorkBrief, buildMilestoneHandoffContext, decideWorkChildApproval, expediteWorkTask, normalizeWorkBoardKind, postBoardMessage, queryBoardPosts, queryChildApprovalDecisions, queryExpediteState, queryPendingChildApprovals, queryRows, queryStalledTasks, queryVerificationGates, queryWorkBriefs, queryWorkMilestones, recordChildApprovalRequest, recordVerificationGate, recordWorkBrief, recordWorkMilestone, resolveWorkBoardChannel, unexpediteWorkTask, type WorkBoardPostInput, type WorkBoardPostRow, type WorkBriefInput, type WorkBriefRow, type WorkChildApprovalDecisionRow, type WorkChildApprovalPendingRow, type WorkChildApprovalRequestInput, type WorkExpediteEntry, type WorkExpediteState, type WorkMilestoneInput, type WorkMilestoneRow, type WorkStalledTaskRow, type WorkVerificationGateInput, type WorkVerificationGateRow } from "./work-queue-hitl.ts";
 export { DEFAULT_AUTONOMY_GOALS, DEFAULT_NORTH_STAR_GOAL_ID, ensureDefaultAutonomyGoals, inferDefaultTaskProvenance, isValidTaskOriginKindValue, normalizeTaskOriginKind, queryTaskProvenance, queryWorkFeatureWiring, queryWorkGoalFeedback, queryWorkGoals, queryWorkMetricSamples, queryWorkQaArtifacts, recordWorkFeatureWiring, recordWorkGoalFeedback, recordWorkMetricSample, recordWorkQaArtifact, upsertWorkGoal, VALID_TASK_ORIGIN_KINDS, validateTaskProvenance, type WorkFeatureWiringInput, type WorkFeatureWiringRow, type WorkGoalDirection, type WorkGoalFeedbackAction, type WorkGoalFeedbackInput, type WorkGoalFeedbackRow, type WorkGoalInput, type WorkGoalRow, type WorkGoalStatus, type WorkMetricSampleInput, type WorkMetricSampleRow, type WorkQaArtifactInput, type WorkQaArtifactKind, type WorkQaArtifactRow, type WorkTaskOriginKind, type WorkTaskProvenanceInput, type WorkTaskProvenanceRow } from "./work-provenance.ts";
@@ -219,7 +219,7 @@ const transitionOwnedTask = async (session: LionRuntimeSession, req: WorkComplet
   return Number((res.revision ?? session.revision));
 };
 
-/** Derives the owning work/task ID from a merge-queue item ID (`mq-<taskId>-e<epoch>` or `mq-auto-<taskId>-e<epoch>`) or branch (`worker/<taskId>-e<epoch>`). */
+/** Derives the owning work/task ID from a merge-queue item ID (`mq-<taskId>-e<epoch>` or `mq-auto-<taskId>-e<epoch>`) or branch (`worker/<taskId>-e<epoch>`, `mq-auto-<taskId>-e<epoch>`, or `reconcile-<slug>-r<n>`). */
 export const extractTaskIdFromMergeItem = (itemId: string, branch: string): string | undefined => {
   let raw: string = "";
   if (itemId.startsWith("mq-auto-")) {
@@ -227,8 +227,20 @@ export const extractTaskIdFromMergeItem = (itemId: string, branch: string): stri
   } else if (itemId.startsWith("mq-")) {
     raw = itemId.slice(3);
   }
-  if ((raw.length === 0) && branch.startsWith("worker/")) {
-    raw = branch.slice(7);
+  if (raw.length === 0) {
+    if (branch.startsWith("worker/")) {
+      raw = branch.slice(7);
+    } else if (branch.startsWith("mq-auto-")) {
+      raw = branch.slice(8);
+    } else if (branch.startsWith("reconcile-")) {
+      raw = branch;
+    }
+  }
+  if (raw.startsWith("worker/")) {
+    raw = raw.slice(7);
+  }
+  if (raw.startsWith("mq-auto-")) {
+    raw = raw.slice(8);
   }
   if (raw.length === 0) {
     return undefined;
@@ -312,7 +324,7 @@ export const reopenWorkTaskForContinuousRetry = async (session: LionRuntimeSessi
   return { "revision": Number((res.revision ?? session.revision)), "rotatedCreatedAt": meta.rotatedCreatedAt };
 };
 
-/** Atomically commits both work/merge_item terminal status (merged or rejected) and the owning work/task transition (done/awaiting_qa on merge, or open rotated to the tail of FIFO on rejection — never quarantined) in one single transaction. */
+/** Atomically commits both work/merge_item terminal status (merged or rejected) and the owning work/task transition (done/awaiting_qa on merge, automatically closing the original parent work/task when a reconcile-* or mq-auto-* branch lands, or open rotated to the tail of FIFO on rejection — never quarantined) in one single transaction. */
 export const settleMergeItemAndTaskAtomic = async (session: LionRuntimeSession, req: WorkMergeSettleRequest): Promise<{ readonly revision: number; readonly taskId: string | undefined; readonly taskStatus: string | undefined }> => {
   const baseRev = session.revision;
   const taskId = extractTaskIdFromMergeItem(req.id, req.branch);
@@ -343,6 +355,43 @@ export const settleMergeItemAndTaskAtomic = async (session: LionRuntimeSession, 
         facts.push(["work/task", qStr(taskId), qStr(String((taskRow.title ?? ""))), qStr(String((taskRow.mag ?? "S"))), qStr("open"), meta.rotatedCreatedAt]);
         facts.push(["work/lease", qStr(taskId), qStr(meta.leaseAgent), meta.leaseEpoch, 0]);
         facts.push(["work/friction_event", qStr(`fr-reopen-${taskId}-e${meta.leaseEpoch}`), qStr((req.agentId ?? "merge-queue")), qStr("agent"), qStr("task-retrying"), qStr((req.reason ?? "merge-rejected")), meta.leaseEpoch]);
+      }
+    }
+  }
+  if ((req.outcome === "merged") && isReconcileOrAutoMergeItem(req.id, req.branch)) {
+    const slugInput = req.branch.length > 0 ? req.branch : req.id;
+    const landedSlug = canonicalWorkTaskSlug(slugInput);
+    const originTaskIds = new Set<string>();
+    if ((taskId !== undefined) && session.database.relations.has("work/task_provenance")) {
+      const provRows = await queryRows(session, ["query", ["work/task_provenance", qStr(taskId), "?_ok", "?oref", "?_by", "?_rat", "?_gid", "?_ts"]]);
+      for (const pRow of provRows) {
+        const oref = String((pRow.oref ?? ""));
+        if (oref.length > 0) {
+          originTaskIds.add(oref);
+          const extractedOrigin = extractTaskIdFromMergeItem("", oref);
+          if (extractedOrigin !== undefined) {
+            originTaskIds.add(extractedOrigin);
+          }
+        }
+      }
+    }
+    const allTaskRows = await queryRows(session, ["query", ["work/task", "?id", "?title", "?mag", "?status", "?created"]]);
+    for (const pTask of allTaskRows) {
+      const pTid = String((pTask.id ?? ""));
+      if ((pTid.length === 0) || (pTid === taskId)) {
+        continue;
+      }
+      const pStatus = String((pTask.status ?? ""));
+      const isParentMatch = originTaskIds.has(pTid) || (canonicalWorkTaskSlug(pTid) === landedSlug);
+      if (shouldCloseParentTaskOnMerge(true, isParentMatch, (pStatus === "done"), (pStatus === "awaiting_qa"), false)) {
+        const pLocks = await queryRows(session, ["query", ["work/scope_lock", qStr(pTid), "?agent", "?prefix", "?mode"]]);
+        for (const pLock of pLocks) {
+          forms.push(["retract", ["work/scope_lock", qStr(pTid), qStr(String((pLock.agent ?? ""))), qStr(String((pLock.prefix ?? ""))), qStr(String((pLock.mode ?? "")))]]);
+        }
+        facts.push(["work/task", qStr(pTid), qStr(String((pTask.title ?? ""))), qStr(String((pTask.mag ?? "S"))), qStr("done"), Number((pTask.created ?? 0))]);
+        if (nextTaskStatus === undefined) {
+          nextTaskStatus = "done";
+        }
       }
     }
   }
@@ -536,4 +585,34 @@ export const reopenWorkTaskForRetry = async (session: LionRuntimeSession, taskId
   forms.push(["fact", ...(facts)]);
   const res = await Effect.runPromise(session.commit(["begin", ...(forms)], { "expectedRevision": baseRev }));
   return Number((res.revision ?? session.revision));
+};
+
+/** Normalizes a task ID, merge item ID, or worker/research/reconcile/mq-auto branch name into an idempotent <=56-char canonical slug without trailing hyphens so parent tasks and reconcile-*\/mq-auto-* branches always share one identity. */
+export const canonicalWorkTaskSlug = (raw: string): string => {
+  let s: string = raw.trim();
+  if (s.startsWith("branch:")) {
+    s = s.slice(7);
+  }
+  if (s.startsWith("worker/")) {
+    s = s.slice(7);
+  } else if (s.startsWith("research/auto/")) {
+    s = s.slice(14);
+  }
+  if (s.startsWith("mq-auto-")) {
+    s = s.slice(8);
+  }
+  if (s.startsWith("worker/")) {
+    s = s.slice(7);
+  }
+  const step1 = s.replace(/-e\d+$/, "");
+  const step2 = (step1.replace(/^reconcile-/, "")).replace(/-r\d+$/, "");
+  const clean = ((((step2.toLowerCase()).replace(/[^a-z0-9-]+/g, "-")).replace(/^-+|-+$/g, "")).slice(0, 56)).replace(/^-+|-+$/g, "");
+  return clean.length > 0 ? clean : "branch";
+};
+
+/** Returns true iff a merge item ID or branch name represents a reconcile-* or mq-auto-* merge landing whose completion must automatically close the original parent work/task. */
+export const isReconcileOrAutoMergeItem = (itemId: string, branch: string): boolean => {
+  const id = itemId.trim();
+  const br = branch.trim();
+  return id.startsWith("mq-auto-") || id.startsWith("mq-reconcile-") || id.startsWith("reconcile-") || id.startsWith("branch:reconcile-") || id.startsWith("branch:worker/reconcile-") || id.startsWith("branch:mq-auto-") || id.startsWith("branch:worker/mq-auto-") || br.startsWith("reconcile-") || br.startsWith("worker/reconcile-") || br.startsWith("mq-auto-") || br.startsWith("worker/mq-auto-");
 };

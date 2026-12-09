@@ -13,7 +13,7 @@
 import type { LionRuntimeSession } from "@lionlang/cli/runtime";
 import { withComputeSlot } from "./compute-slots.ts";
 import { classifyMergeCommitFailure } from "./merge-queue-lock-kernel.ts";
-import { completeMergedWorkTask, enqueueMergeItem, extractTaskIdFromMergeItem, pathsOverlap, queryRows, reopenWorkTaskForContinuousRetry, settleMergeItemAndTaskAtomic } from "./work-queue.ts";
+import { canonicalWorkTaskSlug, completeMergedWorkTask, enqueueMergeItem, extractTaskIdFromMergeItem, isReconcileOrAutoMergeItem, pathsOverlap, queryRows, reopenWorkTaskForContinuousRetry, settleMergeItemAndTaskAtomic } from "./work-queue.ts";
 
 export interface MergeQueueCandidate {
   readonly baseSha: string;
@@ -345,23 +345,28 @@ export const reconcileStuckMergeStates = async (session: LionRuntimeSession, req
     if (tst !== "merging") {
       continue;
     }
+    const tidSlug = canonicalWorkTaskSlug(tid);
     let hasActive: boolean = false;
     let hasMerged: boolean = false;
     let maxEp: number = leaseEpochByTask.get(tid) ?? 1;
     for (const fm of freshMerges) {
-      const fmTid = extractTaskIdFromMergeItem(String((fm.id ?? "")), String((fm.branch ?? "")));
-      if (fmTid !== tid) {
+      const fmId = String((fm.id ?? ""));
+      const fmBr = String((fm.branch ?? ""));
+      const fmTid = extractTaskIdFromMergeItem(fmId, fmBr);
+      const fmSt = String((fm.status ?? ""));
+      const isDirectMatch = fmTid === tid;
+      const isReconcileAutoMergedMatch = (fmSt === "merged") && isReconcileOrAutoMergeItem(fmId, fmBr) && (canonicalWorkTaskSlug((fmBr.length > 0 ? fmBr : fmId)) === tidSlug);
+      if (!(isDirectMatch) && !(isReconcileAutoMergedMatch)) {
         continue;
       }
-      const fmSt = String((fm.status ?? ""));
       const fmEp = Number((fm.epoch ?? 1));
-      if (fmEp > maxEp) {
+      if (isDirectMatch && (fmEp > maxEp)) {
         maxEp = fmEp;
       }
       if (fmSt === "merged") {
         hasMerged = true;
       }
-      if ((fmSt === "queued") || (fmSt === "testing") || (fmSt === "bisected")) {
+      if (isDirectMatch && ((fmSt === "queued") || (fmSt === "testing") || (fmSt === "bisected"))) {
         hasActive = true;
       }
     }
