@@ -22,6 +22,17 @@
         "behavior": "agent-lmstudio-local-provider",
         "is": "supported"
       }
+    },
+    {
+      "commits": [
+        "f80056721"
+      ],
+      "quote": "Lion Agent and Mission Control workers can execute local zero-cost inference on LM Studio",
+      "says": {
+        "area": "metrics",
+        "behavior": "history-notes-fit-notesfile-schema",
+        "is": "supported"
+      }
     }
   ],
   "consequences": "Lion Agent and Mission Control workers can execute local zero-cost inference on LM Studio (qwen/qwen4-35b-a3b, 32K context profile) with Qwen XML and native OpenAI tool_calls parsing and underscore-to-hyphen tool normalization.",

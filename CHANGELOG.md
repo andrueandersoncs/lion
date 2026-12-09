@@ -373,6 +373,11 @@
 - Eliminate live Mission Control research worktree crash loops, concurrent merge-lock contention, 4-minute selective regen stalls, mq-auto task closure failures, superseded epoch duplicates, quarantined residue, and duplicate regression task storms structurally across Lion specs. (`ops-live-qa-resilience-ready` is `fixed`)
 - Replace raw SQLite shadow work-queue tables outright with an authenticated loopback single-writer Lion Datalog RPC hosted inside the active Mission Control Conductor over one hot in-memory JournaledDatabase, and spawn managed worker/merge/research processes detached with file-backed logs for zero-starvation hot-reload. (`pure-datalog-single-writer-rpc` is `supported`)
 - Mission Control's Workers Model and Researchers Research Model dropdowns list Claude Opus (High/XHigh/Medium), Claude Sonnet (High/Medium), and Claude Haiku (Low) (`claude-code-backend` is `supported`)
+- Gate every merge-queue batch on a Lion-native policy ratchet (bun run policy --new-only, built on diffRepoPolicy) (`merge-queue-policy-gate-ready` is `supported`)
+- Clear ObjectStoreBlockStore.known after ObjectStoreJournalStore.gc() deletes unreferenced Prolly blocks and delegate CachedBlockStore.has() directly to backing (`prolly-gc-cache-invalidation` is `supported`)
+- Replace standalone vanity ui/metric KPI cards across Lion Mission Control with a formally verified Closed-Loop Autonomous Optimization Ledger and collapsed ui/accordion drawers (`ops-closed-loop-optimization-ledger` is `supported`)
+- Add first-class local LM Studio OpenAI-compatible inference support (--provider lmstudio, default qwen/qwen4-35b-a3b) to @lionlang/agent and Mission Control (`agent-lmstudio-local-provider` is `supported`)
+- Lion Agent and Mission Control workers can execute local zero-cost inference on LM Studio (`history-notes-fit-notesfile-schema` is `supported`)
 
 ### Documentation
 
@@ -581,6 +586,10 @@
 - Eliminate live Mission Control research worktree crash loops, concurrent merge-lock contention, 4-minute selective regen stalls, mq-auto task closure failures, superseded epoch duplicates, quarantined residue, and duplicate regression task storms structurally across Lion specs. (`ops-live-qa-resilience-architecture`: `ops-live-qa-structural-resilience` over `manual-restarts-and-point-cleanup`)
 - Replace raw SQLite shadow work-queue tables outright with an authenticated loopback single-writer Lion Datalog RPC hosted inside the active Mission Control Conductor over one hot in-memory JournaledDatabase, and spawn managed worker/merge/research processes detached with file-backed logs for zero-starvation hot-reload. (`pure-datalog-rpc-and-detached-hot-reload`: `single-writer-lion-datalog-rpc-and-detached-hot-reload` over `sqlite-shadow-tables-and-attached-hot-reload-drain`)
 - Add specs/agent/claude-code.lion.json (model-id parsing, args builders, stream-json normalizer, shared resolveAgentProviderChoice) (`claude-code-in-mission-control`: `claude-code-model-backend-via-shared-cli-transport` over `separate-claude-full-agent-runner`, `forked-claude-subprocess-transport`)
+- Gate every merge-queue batch on a Lion-native policy ratchet (bun run policy --new-only, built on diffRepoPolicy) (`merge-queue-policy-gate`: `policy-gated-merge-validation` over `fast-targeted-merge-validation-without-policy`)
+- Clear ObjectStoreBlockStore.known after ObjectStoreJournalStore.gc() deletes unreferenced Prolly blocks and delegate CachedBlockStore.has() directly to backing (`prolly-gc-known-cache-invalidation`: `invalidate-known-on-gc-and-delegate-cached-has` over `keep-unbounded-known-cache-across-gc`)
+- Replace standalone vanity ui/metric KPI cards across Lion Mission Control with a formally verified Closed-Loop Autonomous Optimization Ledger and collapsed ui/accordion drawers (`ops-visual-entropy-and-optimization-loops`: `closed-loop-optimization-ledger-with-zero-kpi-cards` over `numeric-kpi-card-wall`)
+- Add first-class local LM Studio OpenAI-compatible inference support (--provider lmstudio, default qwen/qwen4-35b-a3b) to @lionlang/agent and Mission Control (`agent-lmstudio-provider`: `first-class-lmstudio-adapter-with-qwen-xml-and-native-tools` over `generic-openai-sdk-only`)
 
 ### Rules
 
@@ -815,6 +824,7 @@
 - authenticated loopback single-writer Lion Datalog RPC hosted inside the active Mission Control Conductor over one hot in-memory JournaledDatabase (rule `pure-datalog-single-writer-rpc-invariant`)
 - Eliminates raw SQLite shadow-table split-brain completely (0 lion_work_* tables; every task, lease, heartbeat, and merge item is queryable and provable in Lion Datalog) (rule `sqlite-operational-queue-invariant` withdrawn)
 - selecting one makes auto-drain workers and research runs drive the Lion Agent with Claude Code as the reasoning model via the local `claude` CLI subscription login (no API key) (rule `claude-code-backend-invariant`)
+- Gate every merge-queue batch on a Lion-native policy ratchet (bun run policy --new-only, built on diffRepoPolicy) (rule `merge-queue-policy-gate-invariant`)
 
 ## 2026-12-04 — @lionlang/core 0.27.0, @lionlang/cli 0.27.0, @lionlang/typesafe-ai 0.2.0
 
