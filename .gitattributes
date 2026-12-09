@@ -575,6 +575,7 @@ packages/metrics/src/policy/spec-unused-imports-constants.ts merge=lion-generate
 packages/metrics/src/policy/spec-unused-private-types.ts merge=lion-generated
 packages/metrics/src/policy/spec-unused-symbols.ts merge=lion-generated
 packages/metrics/src/policy/structural-lion-editing-merge-skills.ts merge=lion-generated
+packages/metrics/src/policy/tcb-safe-boundary.ts merge=lion-generated
 packages/metrics/src/policy/test-determinism-guards.ts merge=lion-generated
 packages/metrics/src/policy/tooling-file-size-ceiling.ts merge=lion-generated
 packages/metrics/src/policy/tsdown-asset-exports.ts merge=lion-generated
