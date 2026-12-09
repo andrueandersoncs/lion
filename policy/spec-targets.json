@@ -2453,6 +2453,10 @@
       "target": "packages/metrics/src/work-queue-kernel.ts"
     },
     {
+      "spec": "specs/metrics/work-queue-merge.lion.json",
+      "target": "packages/metrics/src/work-queue-merge.ts"
+    },
+    {
       "spec": "specs/metrics/work-queue.lion.json",
       "target": "packages/metrics/src/work-queue.ts"
     },
@@ -3659,6 +3663,7 @@
     "packages/metrics/src/work-provenance.ts",
     "packages/metrics/src/work-queue-hitl.ts",
     "packages/metrics/src/work-queue-kernel.ts",
+    "packages/metrics/src/work-queue-merge.ts",
     "packages/metrics/src/work-queue.ts",
     "packages/metrics/src/worker-cli-helpers.ts",
     "packages/metrics/src/worker-cli.ts",

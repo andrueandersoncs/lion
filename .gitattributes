@@ -691,6 +691,7 @@ packages/metrics/src/wal-schema-evolution.ts merge=lion-generated
 packages/metrics/src/work-provenance.ts merge=lion-generated
 packages/metrics/src/work-queue-hitl.ts merge=lion-generated
 packages/metrics/src/work-queue-kernel.ts merge=lion-generated
+packages/metrics/src/work-queue-merge.ts merge=lion-generated
 packages/metrics/src/work-queue.ts merge=lion-generated
 packages/metrics/src/worker-cli-helpers.ts merge=lion-generated
 packages/metrics/src/worker-cli.ts merge=lion-generated
