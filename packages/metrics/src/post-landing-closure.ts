@@ -81,11 +81,11 @@ export const isRuntimeFeatureCodePath = (filePath: string): boolean => {
   return isRuntimeSource && !((filePath).includes("/tests/")) && !((filePath).endsWith(".test.ts"));
 };
 
-/** Returns true iff parentTaskId belongs to an internal ceiling-split, consolidation, or automated repair workflow that should not trigger Mission Control / AGENTS.md wire_up churn. */
+/** Returns true iff parentTaskId belongs to an internal ceiling-split, consolidation, unused-kernel-export retirement, or automated repair workflow that should not trigger Mission Control / AGENTS.md wire_up churn. */
 export const isMaintenanceParentTaskId = (taskId: string): boolean => {
   const low = ((taskId).trim()).toLowerCase();
   const stripped = (low).startsWith("branch-") ? (low).slice(7) : low;
-  return (stripped).startsWith("fix-ceiling-") || (stripped).startsWith("fix-eval-") || (stripped).startsWith("fix-self-eval-") || (stripped).startsWith("self-eval-") || (stripped).startsWith("fix-main-") || (stripped).startsWith("fix-async-verify-") || (stripped).startsWith("async-verify-") || (stripped).startsWith("fix-alignment-") || (stripped).startsWith("consolidate-");
+  return (stripped).startsWith("fix-ceiling-") || (stripped).startsWith("fix-eval-") || (stripped).startsWith("fix-self-eval-") || (stripped).startsWith("self-eval-") || (stripped).startsWith("fix-main-") || (stripped).startsWith("fix-async-verify-") || (stripped).startsWith("async-verify-") || (stripped).startsWith("fix-alignment-") || (stripped).startsWith("consolidate-") || (stripped).startsWith("uit-unused-kernel-exports-") || (stripped).startsWith("unused-kernel-exports-");
 };
 
 export const inspectLandedDiffForClosure = (input: PostLandingClosureInput): readonly PostLandingCandidateTask[] => {
