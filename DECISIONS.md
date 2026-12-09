@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 737 questions have been decided, 468 records explain them, and of what the records assert, 2341 hold when Lion is run, 4 are broken, 924 are stated but not checked by running Lion, and 65 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 738 questions have been decided, 469 records explain them, and of what the records assert, 2339 hold when Lion is run, 6 are broken, 926 are stated but not checked by running Lion, and 65 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -743,6 +743,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-09 | [`prolly-gc-known-cache-invalidation`](#prolly-gc-known-cache-invalidation) | `invalidate-known-on-gc-and-delegate-cached-has` | [Invalidate Prolly block existence cache on ObjectStore GC](#prolly-gc-known-cache-invalidation) |
 | 2026-12-09 | [`ops-visual-entropy-and-optimization-loops`](#ops-visual-entropy-and-optimization-loops) | `closed-loop-optimization-ledger-with-zero-kpi-cards` | [Mission Control visual/UX entropy minimization and Closed-Loop Autonomous Optimization Ledger](#ops-visual-entropy-and-optimization-loops) |
 | 2026-12-09 | [`agent-lmstudio-provider`](#agent-lmstudio-provider) | `first-class-lmstudio-adapter-with-qwen-xml-and-native-tools` | [First-class LM Studio local inference provider (--provider lmstudio) for Lion Agent](#agent-lmstudio-provider) |
+| 2026-12-09 | [`worker-default-lmstudio-qwen4`](#worker-default-lmstudio-qwen4) | `lmstudio-qwen4-default-from-one-constant` | [Workers default to local LM Studio Qwen4](#worker-default-lmstudio-qwen4) |
 
 <a id="program-representation"></a>
 
@@ -14240,8 +14241,8 @@ Recorded 2026-12-05 in `history/notes/worker-queue-and-ops-qa-hardening.json`.
 **What it asserts, checked.**
 
 - Stated, not checked by running Lion: decided `worker-queue-and-ops-qa-hardening-design`: `hardened-worker-quality-gate-generated-merge-regen-and-ops-ux`. "Harden the Lion worker queue, speculative merge queue, Mission Control web app, and @lionlang/ui graph/table layout so autonomous workers match or beat manual implementation quality."
-- Holds when Lion is run: rule `worker-queue-and-ops-qa-hardening-invariant` holds. "Harden the Lion worker queue, speculative merge queue, Mission Control web app, and @lionlang/ui graph/table layout so autonomous workers match or beat manual implementation quality."
-- Holds when Lion is run: `worker-queue-and-ops-qa-hardening-ready` is `supported`. "Harden the Lion worker queue, speculative merge queue, Mission Control web app, and @lionlang/ui graph/table layout so autonomous workers match or beat manual implementation quality."
+- Broken: Lion does otherwise: rule `worker-queue-and-ops-qa-hardening-invariant` holds. "Harden the Lion worker queue, speculative merge queue, Mission Control web app, and @lionlang/ui graph/table layout so autonomous workers match or beat manual implementation quality."
+- Broken: Lion does otherwise: `worker-queue-and-ops-qa-hardening-ready` is `supported`. "Harden the Lion worker queue, speculative merge queue, Mission Control web app, and @lionlang/ui graph/table layout so autonomous workers match or beat manual implementation quality."
 
 <a id="autonomous-worker-queue-resilience-design"></a>
 
@@ -19202,3 +19203,28 @@ Recorded 2026-12-09 in `history/notes/agent-lmstudio-provider.json`.
 - Stated, not checked by running Lion: decided `agent-lmstudio-provider`: `first-class-lmstudio-adapter-with-qwen-xml-and-native-tools`. "Add first-class local LM Studio OpenAI-compatible inference support (--provider lmstudio, default qwen/qwen4-35b-a3b) to @lionlang/agent and Mission Control"
 - Stated, not checked by running Lion: `agent-lmstudio-local-provider` is `supported`. "Add first-class local LM Studio OpenAI-compatible inference support (--provider lmstudio, default qwen/qwen4-35b-a3b) to @lionlang/agent and Mission Control"
 - Stated, not checked by running Lion: `history-notes-fit-notesfile-schema` is `supported`. "Lion Agent and Mission Control workers can execute local zero-cost inference on LM Studio"
+
+<a id="worker-default-lmstudio-qwen4"></a>
+
+## worker-default-lmstudio-qwen4
+
+Now: `lmstudio-qwen4-default-from-one-constant`.
+
+- 2026-12-09 `worker-default-lmstudio-qwen4`: `lmstudio-qwen4-default-from-one-constant` over `hosted-gemini-default`, `repeated-literal-defaults`: "Mission Control workers default to local LM Studio Qwen4 (qwen/qwen4-35b-a3b)." (`worker-default-lmstudio-qwen4.json`)
+
+<a id="worker-default-lmstudio-qwen4"></a>
+
+### Workers default to local LM Studio Qwen4
+
+Recorded 2026-12-09 in `history/notes/worker-default-lmstudio-qwen4.json`.
+
+**Context.** LM Studio serves qwen/qwen4-35b-a3b locally; the worker default was a hosted Gemini model repeated as a literal in agent-runner, ops-ui and the Workers tab.
+
+**Decision.** Mission Control workers default to local LM Studio Qwen4 (qwen/qwen4-35b-a3b).
+
+**Consequences.** Worker waves spawned by Mission Control run on the local Qwen4 model unless an operator picks another; the default has one source (LMSTUDIO_DEFAULT_MODEL_ID).
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `worker-default-lmstudio-qwen4`: `lmstudio-qwen4-default-from-one-constant`. "Mission Control workers default to local LM Studio Qwen4 (qwen/qwen4-35b-a3b)."
+- Stated, not checked by running Lion: `worker-default-model-is-lmstudio-qwen4` is `supported`. "Mission Control workers default to local LM Studio Qwen4 (qwen/qwen4-35b-a3b)."

@@ -378,6 +378,7 @@
 - Replace standalone vanity ui/metric KPI cards across Lion Mission Control with a formally verified Closed-Loop Autonomous Optimization Ledger and collapsed ui/accordion drawers (`ops-closed-loop-optimization-ledger` is `supported`)
 - Add first-class local LM Studio OpenAI-compatible inference support (--provider lmstudio, default qwen/qwen4-35b-a3b) to @lionlang/agent and Mission Control (`agent-lmstudio-local-provider` is `supported`)
 - Lion Agent and Mission Control workers can execute local zero-cost inference on LM Studio (`history-notes-fit-notesfile-schema` is `supported`)
+- Mission Control workers default to local LM Studio Qwen4 (qwen/qwen4-35b-a3b). (`worker-default-model-is-lmstudio-qwen4` is `supported`)
 
 ### Documentation
 
@@ -590,6 +591,7 @@
 - Clear ObjectStoreBlockStore.known after ObjectStoreJournalStore.gc() deletes unreferenced Prolly blocks and delegate CachedBlockStore.has() directly to backing (`prolly-gc-known-cache-invalidation`: `invalidate-known-on-gc-and-delegate-cached-has` over `keep-unbounded-known-cache-across-gc`)
 - Replace standalone vanity ui/metric KPI cards across Lion Mission Control with a formally verified Closed-Loop Autonomous Optimization Ledger and collapsed ui/accordion drawers (`ops-visual-entropy-and-optimization-loops`: `closed-loop-optimization-ledger-with-zero-kpi-cards` over `numeric-kpi-card-wall`)
 - Add first-class local LM Studio OpenAI-compatible inference support (--provider lmstudio, default qwen/qwen4-35b-a3b) to @lionlang/agent and Mission Control (`agent-lmstudio-provider`: `first-class-lmstudio-adapter-with-qwen-xml-and-native-tools` over `generic-openai-sdk-only`)
+- Mission Control workers default to local LM Studio Qwen4 (qwen/qwen4-35b-a3b). (`worker-default-lmstudio-qwen4`: `lmstudio-qwen4-default-from-one-constant` over `hosted-gemini-default`, `repeated-literal-defaults`)
 
 ### Rules
 
