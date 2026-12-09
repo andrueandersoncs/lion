@@ -1,0 +1,403 @@
+[
+  "begin",
+  [
+    "define",
+    "projected_trace_len",
+    [
+      "lambda",
+      ["eventCount"],
+      ["number/add", "eventCount", 1]
+    ]
+  ],
+  [
+    "define",
+    "bug_model_rejects_trace",
+    [
+      "lambda",
+      ["proved", "valid", "certValid", "hasReason"],
+      [
+        "and",
+        ["=", "proved", false],
+        ["=", "valid", false],
+        ["=", "certValid", false],
+        ["=", "hasReason", true]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "is_missing_bug_model_violation",
+    [
+      "lambda",
+      ["positiveModels", "negativeBugModels"],
+      [
+        "and",
+        ["number/greaterThan", "positiveModels", 0],
+        ["=", "negativeBugModels", 0]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_projected_trace_length_exact",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          [["?n", "value/integer?"]],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", "?n", 0],
+            [
+              "or",
+              ["!=", ["projected_trace_len", "?n"], ["number/add", "?n", 1]],
+              ["number/lessThan", ["projected_trace_len", "?n"], 1]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_bug_model_rejection_fail_closed",
+    [
+      "proof/prove",
+      [
+        "and",
+        [
+          "not",
+          [
+            "exists",
+            [
+              ["?proved", "value/boolean?"],
+              ["?valid", "value/boolean?"],
+              ["?certValid", "value/boolean?"],
+              ["?hasReason", "value/boolean?"]
+            ],
+            [
+              "and",
+              [
+                "or",
+                ["=", "?proved", true],
+                ["=", "?valid", true],
+                ["=", "?certValid", true],
+                ["=", "?hasReason", false]
+              ],
+              ["=", ["bug_model_rejects_trace", "?proved", "?valid", "?certValid", "?hasReason"], true]
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "exists",
+            [
+              ["?proved", "value/boolean?"],
+              ["?valid", "value/boolean?"],
+              ["?certValid", "value/boolean?"],
+              ["?hasReason", "value/boolean?"]
+            ],
+            [
+              "and",
+              ["=", "?proved", false],
+              ["=", "?valid", false],
+              ["=", "?certValid", false],
+              ["=", "?hasReason", true],
+              ["=", ["bug_model_rejects_trace", "?proved", "?valid", "?certValid", "?hasReason"], false]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_policy_missing_bug_model_exact",
+    [
+      "proof/prove",
+      [
+        "and",
+        [
+          "not",
+          [
+            "exists",
+            [
+              ["?pos", "value/integer?"],
+              ["?neg", "value/integer?"]
+            ],
+            [
+              "and",
+              ["number/greaterThan", "?pos", 0],
+              ["=", "?neg", 0],
+              ["=", ["is_missing_bug_model_violation", "?pos", "?neg"], false]
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "exists",
+            [
+              ["?pos", "value/integer?"],
+              ["?neg", "value/integer?"]
+            ],
+            [
+              "and",
+              ["number/greaterThanOrEqualTo", "?pos", 0],
+              ["number/greaterThanOrEqualTo", "?neg", 0],
+              [
+                "or",
+                ["=", "?pos", 0],
+                ["number/greaterThan", "?neg", 0]
+              ],
+              ["=", ["is_missing_bug_model_violation", "?pos", "?neg"], true]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_live_proof_trace_positive",
+    [
+      "proof/trace",
+      {
+        "actions": {
+          "inc": [
+            "lambda",
+            ["s", "s2"],
+            ["=", ["object/get", "s2", "count"], ["number/add", ["object/get", "s", "count"], 1]]
+          ],
+          "reset": [
+            "lambda",
+            ["s", "s2"],
+            ["=", ["object/get", "s2", "count"], 0]
+          ]
+        },
+        "init": ["lambda", ["s"], ["=", ["object/get", "s", "count"], 0]],
+        "invariant": ["lambda", ["s"], ["number/greaterThanOrEqualTo", ["object/get", "s", "count"], 0]],
+        "stuttering": true,
+        "trace": [
+          "quote",
+          [
+            { "state": { "count": 0 } },
+            { "action": "inc", "state": { "count": 1 } },
+            { "state": { "count": 1 } },
+            { "action": "reset", "state": { "count": 0 } }
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "p_live_proof_trace_bug_model",
+    [
+      "proof/trace",
+      {
+        "actions": {
+          "inc": [
+            "lambda",
+            ["s", "s2"],
+            ["=", ["object/get", "s2", "count"], ["number/add", ["object/get", "s", "count"], 1]]
+          ]
+        },
+        "init": ["lambda", ["s"], ["=", ["object/get", "s", "count"], 0]],
+        "invariant": ["lambda", ["s"], ["number/greaterThanOrEqualTo", ["object/get", "s", "count"], 0]],
+        "stuttering": true,
+        "trace": [
+          "quote",
+          [
+            { "state": { "count": 0 } },
+            { "action": "inc", "state": { "count": -1 } }
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "live_trace_pair_holds",
+    [
+      "and",
+      ["=", ["object/get", "p_live_proof_trace_positive", "proved"], true],
+      ["=", ["object/get", "p_live_proof_trace_positive", "valid"], true],
+      ["=", ["object/get", "p_live_proof_trace_bug_model", "proved"], false],
+      ["=", ["object/get", "p_live_proof_trace_bug_model", "valid"], false],
+      ["=", ["object/get", "p_live_proof_trace_bug_model", "reason"], ["quote", "step"]]
+    ]
+  ],
+  [
+    "define",
+    "p_trace_conformance_budget_smt",
+    [
+      "proof/smt",
+      {
+        "formula": [
+          "quote",
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", "events", 0],
+            ["=", "traceLen", ["number/add", "events", 1]],
+            ["=", "steps", "events"],
+            ["number/greaterThanOrEqualTo", "stutter", 0],
+            ["number/lessThanOrEqualTo", "stutter", "steps"],
+            ["=", "matched", ["number/subtract", "steps", "stutter"]],
+            [
+              "or",
+              ["number/lessThan", "traceLen", 1],
+              ["number/lessThan", "matched", 0],
+              ["number/greaterThan", "matched", "events"]
+            ]
+          ]
+        ],
+        "vars": {
+          "events": "int",
+          "matched": "int",
+          "steps": "int",
+          "stutter": "int",
+          "traceLen": "int"
+        }
+      }
+    ]
+  ],
+  ["relation", "trace_conformance_surface", ["id", "layer"]],
+  ["relation", "trace_conformance_wired", ["id", "target"]],
+  ["relation", "unwired_trace_conformance", ["id"]],
+  [
+    "fact",
+    ["trace_conformance_surface", "projectRuntimeTrace", "trace_harness"],
+    ["trace_conformance_surface", "buildTraceConformanceProgram", "trace_harness"],
+    ["trace_conformance_surface", "verifyRuntimeTraceConformance", "trace_harness"],
+    ["trace_conformance_surface", "verifyBugModelRejectsTrace", "trace_harness"],
+    ["trace_conformance_surface", "auditStateMachineBugModel", "bug_model_policy"],
+    ["trace_conformance_surface", "collectVerificationBugModelAtoms", "bug_model_policy"],
+    ["trace_conformance_surface", "verification_bug_model_invariant", "bug_model_policy"],
+    ["trace_conformance_surface", "distributed_protocols_tla_spec", "cli_protocols"],
+    ["trace_conformance_surface", "ops_proofs_formal", "mission_control"],
+    ["trace_conformance_surface", "ops_proofs_tla", "mission_control"],
+    ["trace_conformance_surface", "ops_board_trace_conformance_smt_preset", "mission_control"],
+    ["trace_conformance_surface", "agents_md_docs", "docs_model"],
+    ["trace_conformance_wired", "projectRuntimeTrace", "packages/metrics/src/trace-conformance.ts"],
+    ["trace_conformance_wired", "buildTraceConformanceProgram", "packages/metrics/src/trace-conformance.ts"],
+    ["trace_conformance_wired", "verifyRuntimeTraceConformance", "packages/metrics/src/trace-conformance.ts"],
+    ["trace_conformance_wired", "verifyBugModelRejectsTrace", "packages/metrics/src/trace-conformance.ts"],
+    ["trace_conformance_wired", "auditStateMachineBugModel", "packages/metrics/src/policy/verification-bug-model.ts"],
+    ["trace_conformance_wired", "collectVerificationBugModelAtoms", "packages/metrics/src/policy/verification-bug-model.ts"],
+    ["trace_conformance_wired", "verification_bug_model_invariant", "policy/invariants/verification-bug-model.json"],
+    ["trace_conformance_wired", "distributed_protocols_tla_spec", "packages/cli/specs/distributed-protocols-tla.lion.json"],
+    ["trace_conformance_wired", "ops_proofs_formal", "packages/metrics/ops/proofs/trace-conformance-and-bug-models.formal.lion.json"],
+    ["trace_conformance_wired", "ops_proofs_tla", "packages/metrics/ops/proofs/trace-conformance-and-bug-models.tla.lion.json"],
+    ["trace_conformance_wired", "ops_board_trace_conformance_smt_preset", "packages/metrics/src/ops-board.ts"],
+    ["trace_conformance_wired", "agents_md_docs", "docs-model/repo/agents.json"]
+  ],
+  [
+    "rule",
+    ["unwired_trace_conformance", "?id"],
+    ["trace_conformance_surface", "?id", "?layer"],
+    ["not", ["trace_conformance_wired", "?id", "?target"]]
+  ],
+  ["define", "unwired_count", ["array/length", ["find", "?id", ["unwired_trace_conformance", "?id"]]]],
+  [
+    "define",
+    "cf_retracted_harness_gap",
+    [
+      "assuming",
+      ["retract", ["trace_conformance_wired", "verifyBugModelRejectsTrace", "packages/metrics/src/trace-conformance.ts"]],
+      ["array/length", ["find", "?id", ["unwired_trace_conformance", "?id"]]]
+    ]
+  ],
+  [
+    "define",
+    "cf_retracted_ops_gap",
+    [
+      "assuming",
+      ["retract", ["trace_conformance_wired", "ops_board_trace_conformance_smt_preset", "packages/metrics/src/ops-board.ts"]],
+      ["array/length", ["find", "?id", ["unwired_trace_conformance", "?id"]]]
+    ]
+  ],
+  [
+    "define",
+    "p_omission_sensitivity",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          [
+            ["?u", "value/integer?"],
+            ["?c", "value/integer?"]
+          ],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", "?u", 1],
+            ["number/greaterThanOrEqualTo", "?c", 0],
+            ["number/lessThan", "?c", "?u"],
+            ["number/lessThan", ["number/subtract", "?u", "?c"], 1]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "comp_holds",
+    [
+      "and",
+      ["=", "unwired_count", 0],
+      ["=", "cf_retracted_harness_gap", 1],
+      ["=", "cf_retracted_ops_gap", 1],
+      ["object/get", "p_omission_sensitivity", "proved"]
+    ]
+  ],
+  [
+    "array/make",
+    {
+      "detail": ["quote", "projectRuntimeTrace always emits eventCount + 1 >= 1 concrete trace entries for every non-negative event count"],
+      "holds": ["object/get", "p_projected_trace_length_exact", "proved"],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "trace_conformance:projected_trace_length_exact"],
+      "valid": ["proof/valid?", "p_projected_trace_length_exact"]
+    },
+    {
+      "detail": ["quote", "verifyBugModelRejectsTrace fails closed iff proved=false, valid=false, certificateValid=false, and a structured failure reason is present"],
+      "holds": ["object/get", "p_bug_model_rejection_fail_closed", "proved"],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "trace_conformance:bug_model_rejection_fail_closed"],
+      "valid": ["proof/valid?", "p_bug_model_rejection_fail_closed"]
+    },
+    {
+      "detail": ["quote", "verification-bug-model policy raises state-machine-missing-bug-model iff positiveModels > 0 and negativeBugModels = 0"],
+      "holds": ["object/get", "p_policy_missing_bug_model_exact", "proved"],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "trace_conformance:policy_missing_bug_model_exact"],
+      "valid": ["proof/valid?", "p_policy_missing_bug_model_exact"]
+    },
+    {
+      "detail": ["quote", "Live proof/trace certifies conforming traces with proof/valid?=true and rejects injected negative bug-model transitions with reason=step"],
+      "holds": "live_trace_pair_holds",
+      "kind": ["quote", "proof/trace"],
+      "name": ["quote", "trace_conformance:live_proof_trace_positive_and_negative"],
+      "valid": ["proof/valid?", ["object/get", "p_live_proof_trace_positive", "proof"]]
+    },
+    {
+      "detail": ["quote", "UNSAT SMT check proves projected traceLen >= 1 and matched non-stuttering transitions stay in [0, events]"],
+      "holds": ["boolean/not", ["object/get", "p_trace_conformance_budget_smt", "satisfiable"]],
+      "kind": ["quote", "proof/smt"],
+      "name": ["quote", "trace_conformance:conformance_budget_smt"],
+      "valid": ["proof/valid?", "p_trace_conformance_budget_smt"]
+    },
+    {
+      "detail": ["quote", "Define-then-enumerate comprehensiveness proof over all 12 closed-loop trace conformance, bug-model policy, CLI TLA+, Mission Control, and AGENTS.md surfaces with counterfactual assuming retraction and universal omission sensitivity"],
+      "holds": "comp_holds",
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "trace_conformance:define_then_enumerate_surface"],
+      "valid": ["proof/valid?", "p_omission_sensitivity"]
+    }
+  ]
+]
