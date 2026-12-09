@@ -18,7 +18,7 @@ import type {
   DatabasePermissions,
   ExecutionLimits,
 } from "@lionlang/core/evaluation/sandbox";
-import type { MonotonicDelta } from "@lionlang/core/logic/calm";
+import type { CalmAnalysis, MonotonicDelta } from "@lionlang/core/logic/calm";
 import type { LogicDatabase } from "@lionlang/core/logic/database";
 import {
   type Branch,
@@ -421,7 +421,9 @@ export class LionRuntimeSession implements McpSessionContext {
     return importOssieSession(this, bundle, branchName);
   }
 
-  calm(branchName?: string) {
+  calm(
+    branchName?: string
+  ): Effect.Effect<CalmAnalysis & { readonly revision: number }, Error> {
     return calmSession(this, branchName);
   }
 
