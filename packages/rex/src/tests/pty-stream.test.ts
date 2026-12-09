@@ -1330,13 +1330,15 @@ describe("@lionlang/rex Wave 5 real-time binary PTY streaming (data.connect / re
           }
 
           const deadline = Date.now() + 2000;
-          while (Date.now() < deadline && closes.length === 0) {
+          while (
+            Date.now() < deadline &&
+            (closes.length === 0 || sockets.size > 0)
+          ) {
             await new Promise((r) => setTimeout(r, 10));
           }
-          // Wait briefly to confirm no stray extra reconnect attempts occur after close
-          await new Promise((r) => setTimeout(r, 40));
 
           expect(closes).toHaveLength(1);
+          expect(sockets.size).toBe(0);
           if (scenario === "remote_close") {
             expect(closes[0]).toBe("remote_close");
             expect(receivedResumes).toHaveLength(0);
