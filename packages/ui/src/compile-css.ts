@@ -1,6 +1,6 @@
 // Generated from specs/ui/compile-css.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Lifted from packages/ui/src/compile-css.ts
+ * Deterministic CSS generation from verified `UiUxSpec` tokens and responsive layout contracts (extracted from `./compile.ts`).
  *
  * Formally verified in Lion (`proof/valid?` = true):
  */
