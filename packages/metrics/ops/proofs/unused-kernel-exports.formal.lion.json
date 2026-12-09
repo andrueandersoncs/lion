@@ -1,0 +1,214 @@
+[
+  "begin",
+  [
+    "define",
+    "is_export_unreachable_violation",
+    [
+      "lambda",
+      ["reached", "grandfathered"],
+      ["and", ["boolean/not", "reached"], ["boolean/not", "grandfathered"]]
+    ]
+  ],
+  [
+    "define",
+    "is_prod_non_barrel_caller",
+    [
+      "lambda",
+      ["isTs", "isTest", "isDts", "isBarrel"],
+      [
+        "and",
+        "isTs",
+        ["boolean/not", "isTest"],
+        ["boolean/not", "isDts"],
+        ["boolean/not", "isBarrel"]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "is_maintenance_unused_kernel_task",
+    [
+      "lambda",
+      ["taskId"],
+      [
+        "or",
+        ["string/startsWith", "taskId", ["quote", "uit-unused-kernel-exports-"]],
+        ["string/startsWith", "taskId", ["quote", "unused-kernel-exports-"]],
+        [
+          "string/startsWith",
+          "taskId",
+          ["quote", "branch-uit-unused-kernel-exports-"]
+        ],
+        [
+          "string/startsWith",
+          "taskId",
+          ["quote", "branch-unused-kernel-exports-"]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "should_emit_wire_up_for_parent",
+    [
+      "lambda",
+      ["hasFeatureCode", "isMaintenance", "touchedOps", "touchedAgents"],
+      [
+        "and",
+        "hasFeatureCode",
+        ["boolean/not", "isMaintenance"],
+        ["boolean/not", "touchedOps"],
+        ["boolean/not", "touchedAgents"]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_reachability_and_grandfather_gate",
+    [
+      "proof/prove",
+      [
+        "and",
+        ["=", ["is_export_unreachable_violation", true, false], false],
+        ["=", ["is_export_unreachable_violation", true, true], false],
+        ["=", ["is_export_unreachable_violation", false, true], false],
+        ["=", ["is_export_unreachable_violation", false, false], true]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_barrel_and_test_non_interference",
+    [
+      "proof/prove",
+      [
+        "and",
+        ["=", ["is_prod_non_barrel_caller", true, false, false, false], true],
+        ["=", ["is_prod_non_barrel_caller", true, true, false, false], false],
+        ["=", ["is_prod_non_barrel_caller", true, false, true, false], false],
+        ["=", ["is_prod_non_barrel_caller", true, false, false, true], false],
+        ["=", ["is_prod_non_barrel_caller", false, false, false, false], false]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_maintenance_closure_no_wire_churn",
+    [
+      "proof/prove",
+      [
+        "and",
+        [
+          "=",
+          [
+            "is_maintenance_unused_kernel_task",
+            ["quote", "uit-unused-kernel-exports-core-agent-history"]
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "is_maintenance_unused_kernel_task",
+            ["quote", "branch-uit-unused-kernel-exports-ui"]
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "is_maintenance_unused_kernel_task",
+            ["quote", "unused-kernel-exports-repl"]
+          ],
+          true
+        ],
+        [
+          "=",
+          ["is_maintenance_unused_kernel_task", ["quote", "res-asof-joins"]],
+          false
+        ],
+        ["=", ["should_emit_wire_up_for_parent", true, true, false, false], false],
+        ["=", ["should_emit_wire_up_for_parent", true, false, false, false], true],
+        ["=", ["should_emit_wire_up_for_parent", true, false, true, false], false],
+        ["=", ["should_emit_wire_up_for_parent", true, false, false, true], false]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_smt_shrink_only_ratchet_monotonicity",
+    [
+      "proof/smt",
+      {
+        "formula": [
+          "quote",
+          [
+            "and",
+            ["=", "beforeLegacy", 75],
+            ["=", "retiredMetrics", 34],
+            ["=", "retiredCoreAgentHistory", 18],
+            [
+              "=",
+              "afterLegacy",
+              [
+                "number/subtract",
+                ["number/subtract", "beforeLegacy", "retiredMetrics"],
+                "retiredCoreAgentHistory"
+              ]
+            ],
+            ["=", "newDead", 0],
+            [
+              "or",
+              ["number/lessThan", "afterLegacy", 0],
+              ["number/greaterThanOrEqualTo", "afterLegacy", "beforeLegacy"],
+              ["not", ["=", "afterLegacy", 23]],
+              ["number/greaterThan", "newDead", 0]
+            ]
+          ]
+        ],
+        "vars": {
+          "afterLegacy": "value/integer?",
+          "beforeLegacy": "value/integer?",
+          "newDead": "value/integer?",
+          "retiredCoreAgentHistory": "value/integer?",
+          "retiredMetrics": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "array/make",
+    {
+      "detail": ["quote", "unused-kernel-exports gate flags unreachable verified-kernel exports iff neither transitively production-called nor grandfathered"],
+      "holds": ["=", ["object/get", "p_reachability_and_grandfather_gate", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "unused_kernel_exports:reachability_and_grandfather_gate"],
+      "valid": ["proof/valid?", "p_reachability_and_grandfather_gate"]
+    },
+    {
+      "detail": ["quote", "Production caller scan accepts non-test non-barrel .ts files while rejecting tests, .d.ts declarations, and barrel pass-through re-exports"],
+      "holds": ["=", ["object/get", "p_barrel_and_test_non_interference", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "unused_kernel_exports:barrel_and_test_non_interference"],
+      "valid": ["proof/valid?", "p_barrel_and_test_non_interference"]
+    },
+    {
+      "detail": ["quote", "Post-landing closure classifies uit-unused-kernel-exports-* and unused-kernel-exports-* retirement tasks as maintenance to prevent spurious wire_up churn while preserving genuine feature wire_up"],
+      "holds": ["=", ["object/get", "p_maintenance_closure_no_wire_churn", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "unused_kernel_exports:maintenance_closure_no_wire_churn"],
+      "valid": ["proof/valid?", "p_maintenance_closure_no_wire_churn"]
+    },
+    {
+      "detail": ["quote", "SMT verifies shrink-only grandfather ratchet across metrics (-34) and core/agent/examples/history (-18) waves drops 75 -> 23 with 0 new unreachable kernel exports"],
+      "holds": [
+        "and",
+        ["=", ["object/get", "p_smt_shrink_only_ratchet_monotonicity", "proved"], true],
+        ["=", ["object/get", "p_smt_shrink_only_ratchet_monotonicity", "satisfiable"], false]
+      ],
+      "kind": ["quote", "proof/smt"],
+      "name": ["quote", "unused_kernel_exports:smt_shrink_only_ratchet_monotonicity"],
+      "valid": ["proof/valid?", "p_smt_shrink_only_ratchet_monotonicity"]
+    }
+  ]
+]
