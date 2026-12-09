@@ -8,7 +8,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, posix } from "node:path";
 import { createSourceFile, forEachChild, type Identifier, isArrowFunction, isBindingElement, isBlock, isCallExpression, isExportDeclaration, isFunctionDeclaration, isFunctionExpression, isIdentifier, isImportDeclaration, isImportSpecifier, isMethodDeclaration, isMethodSignature, isParameter, isPropertyAccessExpression, isPropertyAssignment, isPropertySignature, isSourceFile, isStringLiteral, isVariableDeclaration, isVariableStatement, type Node, ScriptKind, ScriptTarget, SyntaxKind } from "typescript";
-import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
+import type { PolicyExtensionSpec } from "./types.ts";
 
 export interface NodeDomImportViolation {
   readonly filePath: string;
@@ -201,14 +201,4 @@ export const collectDomBoundaryHygieneAtoms = (repoRoot: string): readonly unkno
   return atoms;
 };
 
-const formatDomBoundaryHint = (violation: PolicyViolationHintInput): string | undefined => {
-  if (violation.kind === "node-imports-browser-dom-module") {
-    return `remove browser-DOM import in ${violation.subject} (${violation.detail}); import a DOM-free subpath such as @lionlang/ui/geometry-scene or @lionlang/ui/artifact instead`;
-  }
-  if (violation.kind === "dom-free-ui-subpath-uses-browser-global") {
-    return `remove browser DOM global from DOM-free @lionlang/ui subpath ${violation.subject} (${violation.detail}); move browser-only code into dom.ts, browser-runtime.ts, or static-viewer.ts`;
-  }
-  return undefined;
-};
-
-export const domBoundaryHygieneExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectDomBoundaryHygieneAtoms(repoRoot)), "formatHint": formatDomBoundaryHint, "name": "dom-boundary-hygiene" };
+export const domBoundaryHygieneExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectDomBoundaryHygieneAtoms(repoRoot)), "name": "dom-boundary-hygiene" };

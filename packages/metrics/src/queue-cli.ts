@@ -378,16 +378,6 @@ export const claimNextClaimableWork = async (session: LionRuntimeSession, req: {
   return undefined;
 };
 
-/** Looks up the recorded work/task title for a task ID inside the shared SQLite Project DB. */
-export const lookupWorkTaskTitle = async (session: LionRuntimeSession, taskId: string): Promise<string | undefined> => {
-  const rows = await querySimpleRows(session, ["query", ["work/task", ["quote", taskId], "?title", "?_mag", "?_status", "?_ts"]]);
-  const first = rows[0];
-  if (first === undefined) {
-    return undefined;
-  }
-  return String((first["title"] ?? ""));
-};
-
 /** Formats one compact live swarm status frame for bun run queue watch. */
 export const formatQueueWatchFrame = (snap: QueueStatusSnapshot, tick: number): string => {
   const lines: string[] = [`[watch #${tick}] Queue (${snap.storePath}): ${snap.tasks.length} tasks (${snap.claimable.length} claimable) | ${snap.liveLeases.length} active leases | ${snap.expiredLeases.length} expired | ${snap.scopeLocks.length} scope locks | ${snap.mergeItems.length} merge items`];

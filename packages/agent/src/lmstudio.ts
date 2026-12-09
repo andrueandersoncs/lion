@@ -4,6 +4,7 @@
  *
  * Formally verified in Lion (`proof/valid?` = true):
  * - [prove] computeLmStudioCompactThreshold stays strictly within [4000, 256000] and computes 18022 for 32K context (proved: true, proof/valid?: true)
+ * - [prove] computeLmStudioOutputBudget gives 8192 for 32K, stays within [2048, 16384], and the 55% compaction threshold plus the output budget fits inside the context window (proved: true, proof/valid?: true)
  */
 
 import { Effect } from "effect";
@@ -12,6 +13,7 @@ import { toError } from "./model-helpers.ts";
 
 export interface LmStudioModelAdapterOptions {
   readonly baseURL?: string | undefined;
+  readonly contextWindow?: number | undefined;
   readonly enableShellExec?: boolean | undefined;
   readonly fetch?: typeof fetch | undefined;
   readonly maxOutputTokens?: number | undefined;
@@ -31,8 +33,6 @@ export const LMSTUDIO_DEFAULT_MODEL_ID: string = "qwen/qwen4-35b-a3b";
 
 export const LMSTUDIO_DEFAULT_CONTEXT_WINDOW: number = 32_768;
 
-export const LMSTUDIO_DEFAULT_COMPACT_THRESHOLD: number = 18_000;
-
 export const LMSTUDIO_DEFAULT_CONTEXT_LIMIT: number = 40;
 
 export const LMSTUDIO_PRICING_PER_MILLION: AgentModelPricing = { "cachedInput": 0, "input": 0, "output": 0 };
@@ -49,6 +49,10 @@ export const computeLmStudioCompactThreshold = (contextWindow: number): number =
   }
   return Math.floor(((contextWindow * 55) / 100));
 };
+
+/** Pure kernel computation of the per-turn output token budget for an LM Studio context window: a quarter of the window clamped to [2048, 16384]. Reasoning models spend completion tokens on reasoning before any answer or tool call, so a fixed 2048 budget truncated turns (finish_reason=length, empty content); with the 55% compaction threshold the input plus this budget still fits the window (80% of it at most). */
+export const computeLmStudioOutputBudget = (contextWindow: number): number =>
+  Math.max(2048, Math.min(16_384, Math.floor((contextWindow / 4))));
 
 /** Number of requests LM Studio serves at once for the loaded model: LMSTUDIO_PARALLEL when it is a positive integer, else LMSTUDIO_DEFAULT_PARALLEL (LM Studio's default of 4 parallel slots). */
 export const resolveLmStudioParallelism = (raw: string | undefined): number => {
@@ -144,6 +148,27 @@ const buildLmStudioOpenAiTools = (enableShellExec: boolean): readonly Record<str
   return tools;
 };
 
+/** Asks LM Studio which context length the model is actually loaded with (GET <root>/api/v0/models/<id>, loaded_context_length), so budgets track the loaded window instead of a constant. Falls back to LMSTUDIO_DEFAULT_CONTEXT_WINDOW when LM Studio is unreachable or the model is not loaded. */
+export const fetchLmStudioLoadedContextWindow = async (options: { readonly baseURL?: string | undefined; readonly fetch?: typeof fetch | undefined; readonly modelId?: string | undefined }): Promise<number> => {
+  const rawBase = (options.baseURL ?? process.env.LMSTUDIO_BASE_URL) ?? LMSTUDIO_DEFAULT_BASE_URL;
+  const root = (rawBase.replace(/\/+$/, "")).replace(/\/v1$/, "");
+  const modelId = normalizeLmStudioModelId((options.modelId ?? process.env.LMSTUDIO_MODEL));
+  const fetchImpl = options.fetch ?? fetch;
+  try {
+    const resp = await fetchImpl(`${root}/api/v0/models/${modelId}`);
+    if (resp.ok) {
+      const info = (await resp.json()) as { readonly loaded_context_length?: number };
+      const n = info.loaded_context_length ?? 0;
+      if (Number.isInteger(n) && (n > 0)) {
+        return n;
+      }
+    }
+  } catch (_err) {
+    undefined;
+  }
+  return LMSTUDIO_DEFAULT_CONTEXT_WINDOW;
+};
+
 /** Creates a local zero-cost OpenAI-compatible ModelAdapter backed by LM Studio (default http://127.0.0.1:1234/v1, qwen/qwen4-35b-a3b) supporting both native OpenAI tool_calls and Qwen XML <tool_call> blocks, underscore-to-hyphen tool normalization, reasoning_content capture, and summarize() compaction. */
 export const createLmStudioModelAdapter = (options: LmStudioModelAdapterOptions = {}): ModelAdapter => {
   const rawBase = (options.baseURL ?? process.env.LMSTUDIO_BASE_URL) ?? LMSTUDIO_DEFAULT_BASE_URL;
@@ -151,7 +176,7 @@ export const createLmStudioModelAdapter = (options: LmStudioModelAdapterOptions 
   const modelId = normalizeLmStudioModelId((options.modelId ?? process.env.LMSTUDIO_MODEL));
   const fetchImpl = options.fetch ?? fetch;
   const temperature = options.temperature ?? 0.2;
-  const maxOutputTokens = options.maxOutputTokens ?? 2048;
+  const maxOutputTokens = options.maxOutputTokens ?? computeLmStudioOutputBudget((options.contextWindow ?? LMSTUDIO_DEFAULT_CONTEXT_WINDOW));
   const tools = buildLmStudioOpenAiTools((options.enableShellExec !== false));
   let turn = 0;
   return { "generate": (req: AgentModelRequest) => Effect.tryPromise({ "catch": toError, "try": async () => {
@@ -200,11 +225,12 @@ export const createLmStudioModelAdapter = (options: LmStudioModelAdapterOptions 
   return { "model": modelId, usage, ...((parsedTurn.cleanText.length > 0 ? { "text": parsedTurn.cleanText } : {  })), ...(((reasoning !== undefined) && (reasoning.length > 0) ? { reasoning } : {  })), ...(((parsedTurn.toolCalls).length > 0 ? { "toolCalls": parsedTurn.toolCalls } : {  })), ...((choice?.finish_reason !== undefined ? { "finishReason": choice?.finish_reason } : {  })) } as AgentModelResponse;
 } }), "summarize": (msgs: readonly { readonly content: string; readonly role: string }[]) => Effect.tryPromise({ "catch": toError, "try": async () => {
   const transcript = (msgs.map(((m: { readonly content: string; readonly role: string }) => `[${m.role}] ${m.content.slice(0, 1500)}`))).join("\n\n");
-  const resp = await fetchImpl(`${baseURL}/chat/completions`, ({ "body": JSON.stringify({ "max_tokens": 512, "messages": [{ "content": `Summarize this agent conversation concisely, preserving task goals, edited files, and remaining steps:\n\n${transcript.slice(0, 16_000)}`, "role": "user" }], "model": modelId, "temperature": 0.1 }), "headers": { "Content-Type": "application/json" }, "method": "POST", "timeout": false } as RequestInit & { readonly timeout?: boolean | number }));
+  const resp = await fetchImpl(`${baseURL}/chat/completions`, ({ "body": JSON.stringify({ "max_tokens": maxOutputTokens, "messages": [{ "content": `Summarize this agent conversation concisely, preserving task goals, edited files, and remaining steps:\n\n${transcript.slice(0, 16_000)}`, "role": "user" }], "model": modelId, "temperature": 0.1 }), "headers": { "Content-Type": "application/json" }, "method": "POST", "timeout": false } as RequestInit & { readonly timeout?: boolean | number }));
   if (!(resp.ok)) {
     return transcript.slice(0, 2000);
   }
   const data = (await resp.json()) as { readonly choices?: readonly { readonly message?: { readonly content?: string | null } }[] };
-  return ((((((data.choices ?? []))[0])?.message)?.content ?? transcript.slice(0, 2000))).trim();
+  const summaryText = ((((((data.choices ?? []))[0])?.message)?.content ?? "")).trim();
+  return summaryText.length > 0 ? summaryText : transcript.slice(0, 2000);
 } }) };
 };

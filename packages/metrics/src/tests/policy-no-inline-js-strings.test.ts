@@ -9,9 +9,8 @@ import {
   collectNoInlineJsStringAtoms,
   INLINE_JS_MIN_LINES,
   looksLikeInlineJsBlob,
-  noInlineJsStringsExtension,
 } from "../policy/no-inline-js-strings.ts";
-import { evaluateRepoPolicy } from "../policy.ts";
+import { evaluateRepoPolicy, formatPolicyHint } from "../policy.ts";
 import { CORE, REPOSITORY } from "../sources.ts";
 import { listSpecFilesRecursive } from "../spec-manifest.ts";
 import { emptyFacts, identArb, policyProgram } from "./policy-test-helpers.ts";
@@ -96,9 +95,7 @@ describe("no-inline-js-strings modular policy invariant", () => {
         expect(hit).toBeDefined();
         if (hit !== undefined) {
           expect(hit.detail).toContain(constName);
-          expect(noInlineJsStringsExtension.formatHint?.(hit)).toContain(
-            "typed Lion spec"
-          );
+          expect(formatPolicyHint(hit)).toContain("typed Lion spec");
         }
 
         // Live repository must contain ZERO inline JS blobs inside specs/

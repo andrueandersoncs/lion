@@ -70,7 +70,10 @@
             [
               "string/includes",
               "agents",
-              "Persist all Lion-relevant research"
+              [
+                "quote",
+                "All Lion-relevant research MUST"
+              ]
             ],
             [
               "string/includes",

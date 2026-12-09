@@ -1,0 +1,80 @@
+[
+  {
+    "area": "record",
+    "case": "history-ask-at-commit",
+    "program": [
+      "cond",
+      [
+        [
+          "and",
+          [
+            "string/includes",
+            [
+              "repo/read",
+              "specs/history/time-travel.lion.json"
+            ],
+            [
+              "quote",
+              "repo/since"
+            ]
+          ],
+          [
+            "string/includes",
+            [
+              "repo/read",
+              "specs/history/time-travel.lion.json"
+            ],
+            [
+              "quote",
+              "checkout-index"
+            ]
+          ],
+          [
+            "string/includes",
+            [
+              "repo/read",
+              "specs/history/history-cli.lion.json"
+            ],
+            [
+              "quote",
+              "askEnvironment"
+            ]
+          ],
+          [
+            "string/includes",
+            [
+              "repo/read",
+              "packages/history/src/tests/time-travel.test.ts"
+            ],
+            [
+              "quote",
+              "a program at a commit gives what it gives in a checkout of that commit"
+            ]
+          ],
+          [
+            "string/includes",
+            [
+              "repo/read",
+              "packages/history/src/tests/time-travel.test.ts"
+            ],
+            [
+              "quote",
+              "repo/since finds what evaluating every first-parent commit finds"
+            ]
+          ]
+        ],
+        [
+          "quote",
+          "supported"
+        ]
+      ],
+      [
+        "else",
+        [
+          "quote",
+          "missing"
+        ]
+      ]
+    ]
+  }
+]

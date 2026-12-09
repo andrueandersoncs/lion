@@ -17,7 +17,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { GENERATED_PREFIXES, HISTORY_OUTPUT_FILES, STATIC_GENERATED_FILES } from "./generated-paths.ts";
 import { gitEnvForCwd } from "./git-env.ts";
-import { findSemanticMergeRule, FRICTION_LEDGER_PATH, isFrictionLedgerPath, mergeFrictionJson, mergeMessageRulesJson, mergePolicyInvariantsJson, MESSAGE_RULES_PATH, POLICY_INVARIANTS_PATH, type SemanticMergeResult } from "./merge-driver.ts";
+import { findSemanticMergeRule, FRICTION_LEDGER_PATH, isFrictionLedgerPath, mergeFrictionJson, type SemanticMergeResult } from "./merge-driver.ts";
 import { listSpecFilesRecursive, SPEC_TARGETS_MANIFEST_FILE } from "./spec-manifest.ts";
 
 const SPEC_TARGET_RE = /"target"\s*:\s*"([^"]+)"/;
@@ -123,12 +123,6 @@ export const resolveSemanticStageConflictInRepo = (repoRoot: string, filePath: s
 
 export const resolveFrictionConflictInRepo = (repoRoot: string, mergeFn: typeof mergeFrictionJson = mergeFrictionJson, env?: NodeJS.ProcessEnv, ledgerPath: string = FRICTION_LEDGER_PATH): { readonly error?: string; readonly resolved: boolean } =>
   resolveSemanticStageConflictInRepo(repoRoot, ledgerPath, mergeFn, env);
-
-export const resolveMessageRulesConflictInRepo = (repoRoot: string, mergeFn: typeof mergeMessageRulesJson = mergeMessageRulesJson, env?: NodeJS.ProcessEnv, rulesPath: string = MESSAGE_RULES_PATH): { readonly error?: string; readonly resolved: boolean } =>
-  resolveSemanticStageConflictInRepo(repoRoot, rulesPath, mergeFn, env);
-
-export const resolvePolicyInvariantsConflictInRepo = (repoRoot: string, mergeFn: typeof mergePolicyInvariantsJson = mergePolicyInvariantsJson, env?: NodeJS.ProcessEnv, invariantsPath: string = POLICY_INVARIANTS_PATH): { readonly error?: string; readonly resolved: boolean } =>
-  resolveSemanticStageConflictInRepo(repoRoot, invariantsPath, mergeFn, env);
 
 export const resolveFrictionConflictsInRepo = (repoRoot: string, conflicted: readonly string[], mergeFn: typeof mergeFrictionJson = mergeFrictionJson, env?: NodeJS.ProcessEnv): {
   readonly failed: readonly { readonly error: string; readonly path: string }[];

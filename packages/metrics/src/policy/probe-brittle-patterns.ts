@@ -8,7 +8,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { stdlib } from "@lionlang/core/modules";
-import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
+import type { PolicyExtensionSpec } from "./types.ts";
 
 export interface BrittleProbeFinding {
   readonly at: string;
@@ -281,17 +281,4 @@ export const collectProbeBrittlePatterns = (repoRoot: string): readonly ProbeBri
 export const collectProbeBrittlePatternAtoms = (repoRoot: string): readonly unknown[] =>
   (collectProbeBrittlePatterns(repoRoot)).map(((rec) => [(rec.kind === "unquoted-binding" ? "probe_unquoted_binding_needle" : (rec.kind === "hardcoded-catalog-count" ? "probe_hardcoded_catalog_count" : "probe_brittle_pattern")), ["quote", rec.probeRef], ["quote", rec.detail]]));
 
-export const formatProbeBrittlePatternHint = (violation: PolicyViolationHintInput): string | undefined => {
-  if (violation.kind === "probe-brittle-substring") {
-    return `replace negated string/includes or repo/includes-normalized? with undelimited trailing digits in ${violation.subject} (${violation.detail}) by boundary-delimited string/matches? (e.g. \\\\b) or a closing delimiter`;
-  }
-  if (violation.kind === "probe-unquoted-binding-needle") {
-    return `wrap the bare Lion binding needle in ["quote", ...] in ${violation.subject} (${violation.detail}) so it evaluates as a string literal rather than a bound function or special form`;
-  }
-  if (violation.kind === "probe-hardcoded-catalog-count") {
-    return `derive the gallery app count dynamically from specs/site-runtime/site-catalog.lion.json in ${violation.subject} (${violation.detail}) instead of hardcoding a positive count substring`;
-  }
-  return undefined;
-};
-
-export const probeBrittlePatternsExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectProbeBrittlePatternAtoms(repoRoot)), "formatHint": formatProbeBrittlePatternHint, "name": "probe-brittle-patterns" };
+export const probeBrittlePatternsExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectProbeBrittlePatternAtoms(repoRoot)), "name": "probe-brittle-patterns" };

@@ -289,63 +289,6 @@
             "repoRoot"
           ]
         ],
-        "formatHint": [
-          "lambda",
-          [
-            [
-              "violation",
-              "PolicyViolationHintInput"
-            ]
-          ],
-          [
-            "cond",
-            [
-              [
-                "=",
-                [
-                  ".",
-                  "violation",
-                  "kind"
-                ],
-                [
-                  "quote",
-                  "research-loop-resilience"
-                ]
-              ],
-              [
-                "template",
-                [
-                  "quote",
-                  "Keep Mission Control research loop resilience guards and non-swallowing diagnostics intact in "
-                ],
-                [
-                  ".",
-                  "violation",
-                  "subject"
-                ],
-                [
-                  "quote",
-                  " ("
-                ],
-                [
-                  ".",
-                  "violation",
-                  "detail"
-                ],
-                [
-                  "quote",
-                  ")."
-                ]
-              ]
-            ],
-            [
-              "else",
-              [
-                "undefined"
-              ]
-            ]
-          ]
-        ],
         "name": [
           "quote",
           "research-loop-resilience"
@@ -759,8 +702,7 @@
     {
       "from": "./types.ts",
       "typeNames": [
-        "PolicyExtensionSpec",
-        "PolicyViolationHintInput"
+        "PolicyExtensionSpec"
       ]
     }
   ],

@@ -4,11 +4,8 @@ import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Effect } from "effect";
 import { load } from "../lion.ts";
-import {
-  collectComponentBoundariesAtoms,
-  componentBoundariesExtension,
-} from "../policy/component-boundaries.ts";
-import { evaluateRepoPolicy } from "../policy.ts";
+import { collectComponentBoundariesAtoms } from "../policy/component-boundaries.ts";
+import { evaluateRepoPolicy, formatPolicyHint } from "../policy.ts";
 import { CORE, REPOSITORY } from "../sources.ts";
 import { emptyFacts, identArb, policyProgram } from "./policy-test-helpers.ts";
 
@@ -57,9 +54,7 @@ describe("component-boundaries modular policy invariant", () => {
         if (surfaceHit !== undefined) {
           expect(surfaceHit.proofValid).toBe(true);
           expect(surfaceHit.detail).toContain(tgtFile);
-          expect(
-            componentBoundariesExtension.formatHint?.(surfaceHit)
-          ).toContain("file_exposed");
+          expect(formatPolicyHint(surfaceHit)).toContain("file_exposed");
         }
 
         const cycleHit = report.violations.find(
@@ -69,9 +64,7 @@ describe("component-boundaries modular policy invariant", () => {
         if (cycleHit !== undefined) {
           expect(cycleHit.proofValid).toBe(true);
           expect(cycleHit.detail).toContain(cycComp);
-          expect(componentBoundariesExtension.formatHint?.(cycleHit)).toContain(
-            cycComp
-          );
+          expect(formatPolicyHint(cycleHit)).toContain(cycComp);
         }
 
         const staleHit = report.violations.find(
@@ -83,9 +76,7 @@ describe("component-boundaries modular policy invariant", () => {
         if (staleHit !== undefined) {
           expect(staleHit.proofValid).toBe(true);
           expect(staleHit.detail).toContain("comp_cycle_baseline");
-          expect(componentBoundariesExtension.formatHint?.(staleHit)).toContain(
-            staleComp
-          );
+          expect(formatPolicyHint(staleHit)).toContain(staleComp);
         }
       }),
     { arbitrary: { runs: 4 } }

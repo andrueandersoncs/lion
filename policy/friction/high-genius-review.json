@@ -1,0 +1,24 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "friction_lesson",
+      "spec-json-edits-reformat-whole-file",
+      "agent",
+      "metrics",
+      "open",
+      "specs/cli/agent-coord-sqlite.lion.json",
+      "todo:one-canonical-lion-json-printer-used-by-lion-ast-edit-and-specs"
+    ],
+    [
+      "friction_lesson",
+      "invariant-catches-never-recorded",
+      "agent",
+      "metrics",
+      "promoted",
+      "history/notes/high-genius-review.json",
+      "probe:policy-fire-ledger"
+    ]
+  ]
+]

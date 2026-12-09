@@ -8,7 +8,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { createSourceFile, type Expression, forEachChild, isArrayLiteralExpression, isCallExpression, isIdentifier, isNoSubstitutionTemplateLiteral, isObjectLiteralExpression, isPropertyAccessExpression, isPropertyAssignment, isShorthandPropertyAssignment, isSpreadAssignment, isSpreadElement, isStringLiteral, type Node, ScriptKind, ScriptTarget } from "typescript";
-import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
+import type { PolicyExtensionSpec } from "./types.ts";
 
 export interface ExternalApiContractEntry {
   readonly allowed: readonly string[];
@@ -352,15 +352,4 @@ export const collectExternalCliContractAtoms = (repoRoot: string): unknown[] => 
   return atoms;
 };
 
-/** Formats actionable remediation hints for external CLI/RPC contract policy violations. */
-export const formatExternalCliContractHint = (v: PolicyViolationHintInput): string | undefined => {
-  if (v.kind === "undeclared-external-api-call") {
-    return `Register and live-verify the RPC method/params in specs/<pkg>/cli-contract-kernel.lion.json before calling it in ${v.subject} (${v.detail})`;
-  }
-  if (v.kind === "undeclared-external-cli-call") {
-    return `Register and live-verify the CLI subcommand/flags in specs/<pkg>/cli-contract-kernel.lion.json before invoking it in ${v.subject} (${v.detail})`;
-  }
-  return undefined;
-};
-
-export const externalCliContractsExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectExternalCliContractAtoms(repoRoot)), "formatHint": formatExternalCliContractHint, "name": "external-cli-contracts" };
+export const externalCliContractsExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectExternalCliContractAtoms(repoRoot)), "name": "external-cli-contracts" };

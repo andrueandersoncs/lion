@@ -15,7 +15,7 @@
     [
       "policy_hint",
       "metrics-root-imports-policy",
-      "hoist shared helpers or extension-host abstractions out of packages/metrics/src/policy/ into packages/metrics/src/ so metrics/(root) never imports metrics/policy ({detail})"
+      "hoist shared helpers or extension-host abstractions out of packages/metrics/src/policy/ into packages/metrics/src/ so metrics/(root) never imports metrics/policy: {subject} ({detail})"
     ]
   ],
   [

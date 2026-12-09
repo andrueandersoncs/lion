@@ -9,11 +9,10 @@ import {
 import { load } from "../lion.ts";
 import {
   auditPackageBundledAssetUrls,
-  bundledAssetPathsExtension,
   collectBundledAssetPathsAtoms,
   extractCopiedTargetsFromTsdown,
 } from "../policy/bundled-asset-paths.ts";
-import { evaluateRepoPolicy } from "../policy.ts";
+import { evaluateRepoPolicy, formatPolicyHint } from "../policy.ts";
 import { CORE, REPOSITORY } from "../sources.ts";
 import { emptyFacts, policyProgram } from "./policy-test-helpers.ts";
 
@@ -124,9 +123,7 @@ describe("bundled-asset-paths modular policy invariant", () => {
         if (hit !== undefined) {
           expect(hit.proofValid).toBe(true);
           expect(hit.detail).toContain(urlSpec);
-          expect(bundledAssetPathsExtension.formatHint?.(hit)).toContain(
-            'with { type: "json" }'
-          );
+          expect(formatPolicyHint(hit)).toContain('with { type: "json" }');
         }
 
         const liveAtoms = collectBundledAssetPathsAtoms(REPOSITORY);

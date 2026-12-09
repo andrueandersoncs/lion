@@ -53,6 +53,7 @@ export interface MergeCycleOptions {
   readonly onItemRejected?: (item: MergeQueueCandidate, reason: string) => Promise<void>;
   readonly recordStatusOverride?: (item: MergeQueueCandidate, status: "bisected" | "merged" | "queued" | "rejected" | "testing") => Promise<void>;
   readonly session?: LionRuntimeSession;
+  readonly shouldYield?: (() => boolean) | undefined;
   readonly slotDir?: string;
 }
 
@@ -170,7 +171,7 @@ const recordStatus = async (options: MergeCycleOptions, item: MergeQueueCandidat
   }
 };
 
-/** Executes one fenced speculative merge-queue cycle (or keeps draining deferred sub-batches when drainAll is true, until drainBudgetMs elapses) with disjoint batching, AIMD windowing, binary bisection, and optional compute-slot admission. */
+/** Executes one fenced speculative merge-queue cycle (or keeps draining deferred sub-batches when drainAll is true, until drainBudgetMs elapses or shouldYield reports a waiting interactive landing) with disjoint batching, AIMD windowing, binary bisection, and optional compute-slot admission. */
 export const runSpeculativeMergeCycle = async (candidates: readonly MergeQueueCandidate[], validator: (batch: readonly MergeQueueCandidate[]) => Promise<MergeBatchValidationResult>, options: MergeCycleOptions = {  }): Promise<MergeCycleResult> => {
   const maxWindow = Math.max(1, (options.maxWindow ?? DEFAULT_MAX_MERGE_WINDOW));
   const minEpoch = options.minEpoch ?? 1;
@@ -185,7 +186,7 @@ export const runSpeculativeMergeCycle = async (candidates: readonly MergeQueueCa
   let totalBatchSize: number = 0;
   let nextWindow: number = 1;
   let iterations: number = 0;
-  while ((iterations === 0) || (drainAll && (remaining.length > 0) && ((options.drainBudgetMs === undefined) || ((Date.now() - drainStartedMs) < options.drainBudgetMs)))) {
+  while ((iterations === 0) || (drainAll && (remaining.length > 0) && ((options.drainBudgetMs === undefined) || ((Date.now() - drainStartedMs) < options.drainBudgetMs)) && ((options.shouldYield === undefined) || !(options.shouldYield())))) {
     iterations += 1;
     const effectiveWindow = remaining.length <= 1 ? 1 : Math.max(1, Math.min(maxWindow, currentWindow));
     const selected = selectDisjointBatch(remaining, effectiveWindow, minEpoch, options.isIgnoredPath);

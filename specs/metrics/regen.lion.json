@@ -970,72 +970,6 @@
     },
     {
       "body": [
-        "resolveSemanticStageConflictInRepo",
-        "repoRoot",
-        "rulesPath",
-        "mergeFn",
-        "env"
-      ],
-      "export": true,
-      "name": "resolveMessageRulesConflictInRepo",
-      "params": [
-        [
-          "repoRoot",
-          "string"
-        ],
-        [
-          "mergeFn",
-          "typeof mergeMessageRulesJson",
-          "mergeMessageRulesJson"
-        ],
-        [
-          "env?",
-          "NodeJS.ProcessEnv"
-        ],
-        [
-          "rulesPath",
-          "string",
-          "MESSAGE_RULES_PATH"
-        ]
-      ],
-      "returns": "{ readonly error?: string; readonly resolved: boolean }",
-      "runtimeOnly": true
-    },
-    {
-      "body": [
-        "resolveSemanticStageConflictInRepo",
-        "repoRoot",
-        "invariantsPath",
-        "mergeFn",
-        "env"
-      ],
-      "export": true,
-      "name": "resolvePolicyInvariantsConflictInRepo",
-      "params": [
-        [
-          "repoRoot",
-          "string"
-        ],
-        [
-          "mergeFn",
-          "typeof mergePolicyInvariantsJson",
-          "mergePolicyInvariantsJson"
-        ],
-        [
-          "env?",
-          "NodeJS.ProcessEnv"
-        ],
-        [
-          "invariantsPath",
-          "string",
-          "POLICY_INVARIANTS_PATH"
-        ]
-      ],
-      "returns": "{ readonly error?: string; readonly resolved: boolean }",
-      "runtimeOnly": true
-    },
-    {
-      "body": [
         "begin",
         [
           "define",
@@ -2602,11 +2536,7 @@
         "FRICTION_LEDGER_PATH",
         "findSemanticMergeRule",
         "isFrictionLedgerPath",
-        "MESSAGE_RULES_PATH",
-        "mergeFrictionJson",
-        "mergeMessageRulesJson",
-        "mergePolicyInvariantsJson",
-        "POLICY_INVARIANTS_PATH"
+        "mergeFrictionJson"
       ],
       "typeNames": [
         "SemanticMergeResult"

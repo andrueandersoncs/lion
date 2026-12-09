@@ -6157,66 +6157,6 @@
           ]
         ],
         [
-          "for-of",
-          "ext",
-          "POLICY_EXTENSIONS",
-          [
-            "block",
-            [
-              "define",
-              "extHint",
-              [
-                "cond",
-                [
-                  [
-                    "=",
-                    [
-                      ".",
-                      "ext",
-                      "formatHint"
-                    ],
-                    [
-                      "undefined"
-                    ]
-                  ],
-                  [
-                    "undefined"
-                  ]
-                ],
-                [
-                  "else",
-                  [
-                    ".call",
-                    "ext",
-                    "formatHint",
-                    "violation"
-                  ]
-                ]
-              ]
-            ],
-            [
-              "if",
-              [
-                "not",
-                [
-                  "=",
-                  "extHint",
-                  [
-                    "undefined"
-                  ]
-                ]
-              ],
-              [
-                "block",
-                [
-                  "return",
-                  "extHint"
-                ]
-              ]
-            ]
-          ]
-        ],
-        [
           "return",
           [
             "undefined"
@@ -6686,7 +6626,7 @@
     "RawWallClockAssertionFact": "{\n  readonly detail: string;\n  readonly path: string;\n}",
     "RepoFacts": "{\n  readonly arityEntries: readonly string[];\n  readonly cliSubcommands?: readonly string[];\n  readonly codeGuaranteeErrors?: readonly GuaranteeErrorFact[];\n  readonly codeGuaranteeLimits?: readonly GuaranteeLimitFact[];\n  readonly coreExports: readonly string[];\n  readonly coreHardestFunctions?: readonly HardestFunctionFact[];\n  readonly coreMessages?: readonly string[];\n  readonly coreModules: readonly string[];\n  readonly docCliMentions?: readonly string[];\n  readonly docGuaranteeErrors?: readonly GuaranteeErrorFact[];\n  readonly docGuaranteeLimits?: readonly GuaranteeLimitFact[];\n  readonly docReleaseGuides?: readonly (readonly [string, string])[];\n  readonly docStdlibEntries?: readonly string[];\n  readonly duplicateFrictionLessons?: readonly string[];\n  readonly extraAtoms?: readonly unknown[];\n  readonly fileImports: readonly FileImportFact[];\n  readonly frictionLessons?: readonly FrictionLessonFact[];\n  readonly frictionSurfaceCounts?: readonly FrictionSurfaceCountFact[];\n  readonly gitattributeMerges?: readonly GitattributeMergeFact[];\n  readonly gitattributesDrivers?: readonly ArtifactDriverFact[];\n  readonly gitattributesMergeDrivers?: readonly GitattributesMergeDriverFact[];\n  readonly httpRoutes?: readonly string[];\n  readonly legacyFrictionCount?: number;\n  readonly lockfileWorkspaceDeps?: readonly WorkspaceDepRangeFact[];\n  readonly manifestArtifacts?: readonly ArtifactDriverFact[];\n  readonly manifestDuplicateKeys?: readonly ManifestDuplicateKeyFact[];\n  readonly mcpTools?: readonly string[];\n  readonly mutationCatalog?: MutationCatalogFact;\n  readonly rawTestTimeouts?: readonly RawTestTimeoutFact[];\n  readonly rawWallClockAssertions?: readonly RawWallClockAssertionFact[];\n  readonly reachIsolationViolations?: readonly ReachIsolationViolation[];\n  readonly readMessages?: readonly string[];\n  readonly runtimeImports?: readonly RuntimeImportFact[];\n  readonly scopeOwnerOverlaps?: readonly ScopeOwnerOverlapFact[];\n  readonly semanticMergeTargets?: readonly string[];\n  readonly semanticUnionPatterns?: readonly SemanticUnionPatternFact[];\n  readonly sourceFiles: readonly SourceFileFact[];\n  readonly specModules?: readonly SpecModuleFact[];\n  readonly specTheorems?: readonly SpecTheoremFact[];\n  readonly specTotals?: SpecTotalsFact;\n  readonly stdlibFns: readonly string[];\n  readonly turboBuildTasks?: readonly TurboBuildTaskFact[];\n  readonly turboDuplicateKeys?: readonly string[];\n  readonly verifiedGates?: readonly string[];\n  readonly versionSources: readonly VersionSourceFact[];\n  readonly workspaceDeclaredDeps?: readonly WorkspaceDepRangeFact[];\n  readonly workspaceDeps: readonly (readonly [string, string])[];\n  readonly workspacePkgs: readonly WorkspacePackageFact[];\n  readonly workspaceTestConfigs?: readonly WorkspaceTestConfigFact[];\n}",
     "PolicyViolation": "{\n  readonly detail: string;\n  readonly kind: string;\n  readonly proofValid: boolean;\n  readonly subject: string;\n  readonly why: unknown;\n}",
-    "PolicyExtension": "{\n  readonly collectAtoms: (\n    repoRoot: string,\n    workspacePkgs: readonly WorkspacePackageFact[]\n  ) => readonly unknown[];\n  readonly formatHint?: (\n    violation: Pick<PolicyViolation, \"detail\" | \"kind\" | \"subject\">\n  ) => string | undefined;\n  readonly name: string;\n}",
+    "PolicyExtension": "{\n  readonly collectAtoms: (\n    repoRoot: string,\n    workspacePkgs: readonly WorkspacePackageFact[]\n  ) => readonly unknown[];\n  readonly name: string;\n}",
     "PolicyReport": "{\n  readonly factCount: number;\n  readonly ok: boolean;\n  readonly violations: readonly PolicyViolation[];\n}",
     "PolicyDiffReport": "{\n  readonly current: PolicyReport;\n  readonly newViolations: readonly PolicyViolation[];\n  readonly resolvedViolations: readonly PolicyViolation[];\n}",
     "ModuleImport": "{\n  readonly isTypeOnly: boolean;\n  readonly specifier: string;\n}",

@@ -45,7 +45,7 @@
     },
     {
       "from": "./types.ts",
-      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+      "typeNames": ["PolicyExtensionSpec"]
     }
   ],
   "interfaces": {
@@ -179,7 +179,6 @@
       "runtimeOnly": true,
       "value": {
         "collectAtoms": ["lambda", ["repoRoot"], ["collectDomBoundaryHygieneAtoms", "repoRoot"]],
-        "formatHint": "formatDomBoundaryHint",
         "name": ["quote", "dom-boundary-hygiene"]
       }
     }
@@ -483,19 +482,6 @@
           ]
         ],
         ["return", "atoms"]
-      ]
-    },
-    {
-      "name": "formatDomBoundaryHint",
-      "export": false,
-      "params": [["violation", "PolicyViolationHintInput"]],
-      "returns": "string | undefined",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        ["if", ["=", [".", "violation", "kind"], ["quote", "node-imports-browser-dom-module"]], ["return", ["template", ["quote", "remove browser-DOM import in "], [".", "violation", "subject"], ["quote", " ("], [".", "violation", "detail"], ["quote", "); import a DOM-free subpath such as @lionlang/ui/geometry-scene or @lionlang/ui/artifact instead"]]]],
-        ["if", ["=", [".", "violation", "kind"], ["quote", "dom-free-ui-subpath-uses-browser-global"]], ["return", ["template", ["quote", "remove browser DOM global from DOM-free @lionlang/ui subpath "], [".", "violation", "subject"], ["quote", " ("], [".", "violation", "detail"], ["quote", "); move browser-only code into dom.ts, browser-runtime.ts, or static-viewer.ts"]]]],
-        ["return", ["undefined"]]
       ]
     }
   ],

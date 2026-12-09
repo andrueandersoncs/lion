@@ -8,7 +8,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { ANTIGRAVITY_LION_HOOK_NAME, checkHooks } from "../../../cli/src/hook-install.ts";
-import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
+import type { PolicyExtensionSpec } from "./types.ts";
 
 /** Audits raw .agents/hooks.json text for Antigravity schema violations (legacy Claude top-level hooks key, missing named lion hook, Claude Write|Edit matchers, or bare relative packages/cli/dist/bin.mjs commands). */
 export const auditAntigravityHooksJson = (rawJson: string): readonly string[] => {
@@ -88,11 +88,4 @@ export const collectAgentHookSchemaAtoms = (repoRoot: string): readonly unknown[
   return atoms;
 };
 
-const formatAgentHookSchemaHint = (violation: PolicyViolationHintInput): string | undefined => {
-  if (violation.kind === "agent-hook-schema-problem") {
-    return `run \`bun packages/cli/dist/bin.mjs hook install --host antigravity && bun packages/cli/dist/bin.mjs hook install --host claude\` to repair ${violation.subject} (${violation.detail})`;
-  }
-  return undefined;
-};
-
-export const agentHookSchemaExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectAgentHookSchemaAtoms(repoRoot)), "formatHint": formatAgentHookSchemaHint, "name": "agent-hook-schema" };
+export const agentHookSchemaExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectAgentHookSchemaAtoms(repoRoot)), "name": "agent-hook-schema" };

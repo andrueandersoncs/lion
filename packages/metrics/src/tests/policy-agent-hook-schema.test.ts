@@ -12,10 +12,10 @@ import { installHooks } from "../../../cli/src/hook-install.ts";
 import { formatBoardStatusHuman } from "../board-cli.ts";
 import { collectOpsBoardFromSession } from "../ops-board.ts";
 import {
-  agentHookSchemaExtension,
   auditAntigravityHooksJson,
   collectAgentHookSchemaAtoms,
 } from "../policy/agent-hook-schema.ts";
+import { formatPolicyHint } from "../policy.ts";
 import { openSharedQueueSession } from "../queue-cli.ts";
 import { REPOSITORY } from "../sources.ts";
 
@@ -128,7 +128,7 @@ describe("agent-hook-schema modular policy gate", () => {
       // Live repo itself is clean and hint formats cleanly
       expect(collectAgentHookSchemaAtoms(REPOSITORY)).toEqual([]);
       expect(
-        agentHookSchemaExtension.formatHint?.({
+        formatPolicyHint({
           detail: "schema: drift",
           kind: "agent-hook-schema-problem",
           subject: ".agents/hooks.json",

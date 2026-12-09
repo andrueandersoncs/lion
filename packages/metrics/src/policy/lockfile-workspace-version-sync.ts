@@ -8,7 +8,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { auditLockfileWorkspaceVersions, collectDeclaredWorkspaceVersions, parseLockfileWorkspaceVersions } from "../lockfile-workspace-versions.ts";
-import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
+import type { PolicyExtensionSpec } from "./types.ts";
 
 export { auditLockfileWorkspaceVersions, collectDeclaredWorkspaceVersions, type LockfileWorkspaceVersionRecord, parseLockfileWorkspaceVersions } from "../lockfile-workspace-versions.ts";
 
@@ -27,7 +27,4 @@ export const collectLockfileWorkspaceVersionAtoms = (repoRoot: string): readonly
   return atoms;
 };
 
-export const formatLockfileWorkspaceVersionHint = (violation: PolicyViolationHintInput): string | undefined =>
-  violation.kind === "lockfile-workspace-version-drift" ? `run \`bun install --lockfile-only\` so \`bun.lock\` matches \`packages/*/package.json\` for \`${violation.subject}\` (${violation.detail}) before packing or publishing` : undefined;
-
-export const lockfileWorkspaceVersionSyncExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectLockfileWorkspaceVersionAtoms(repoRoot)), "formatHint": formatLockfileWorkspaceVersionHint, "name": "lockfile-workspace-version-sync" };
+export const lockfileWorkspaceVersionSyncExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectLockfileWorkspaceVersionAtoms(repoRoot)), "name": "lockfile-workspace-version-sync" };

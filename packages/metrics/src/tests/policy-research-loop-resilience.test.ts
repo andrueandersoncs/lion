@@ -7,6 +7,7 @@ import {
   collectResearchLoopResilienceAtoms,
   RESEARCH_LOOP_RESILIENCE_EXTENSION,
 } from "../policy/research-loop-resilience.ts";
+import { formatPolicyHint } from "../policy.ts";
 import { REPOSITORY } from "../sources.ts";
 
 const varNameArb = Arbitrary.schema(
@@ -27,14 +28,14 @@ describe("policy/invariants/research-loop-resilience", () => {
       expect(RESEARCH_LOOP_RESILIENCE_EXTENSION.name).toBe(
         "research-loop-resilience"
       );
-      const hint = RESEARCH_LOOP_RESILIENCE_EXTENSION.formatHint?.({
+      const hint = formatPolicyHint({
         detail: "swallowed-stdout-diagnostic: raw .stderr ?? .stdout",
         kind: "research-loop-resilience",
         subject: `packages/metrics/src/${subject}.ts`,
       });
       expect(hint).toContain(`packages/metrics/src/${subject}.ts`);
       expect(
-        RESEARCH_LOOP_RESILIENCE_EXTENSION.formatHint?.({
+        formatPolicyHint({
           detail: "other",
           kind: "unrelated-policy",
           subject: "x",

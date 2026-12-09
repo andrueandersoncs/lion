@@ -6,7 +6,7 @@
     ["subject", "kind", "detail"],
     {
       "certified": true,
-      "description": "A session completion boundary lost automatic slowest-aspect recording/queueing, AGENTS.md Goal #14 drifted, or Mission Control visibility/proofs are missing",
+      "description": "A session completion boundary lost automatic slowest-aspect recording/queueing, or Mission Control visibility/proofs are missing",
       "key": ["subject", "kind", "detail"]
     }
   ],

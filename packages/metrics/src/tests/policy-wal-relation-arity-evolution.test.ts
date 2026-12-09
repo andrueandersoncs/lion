@@ -11,9 +11,9 @@ import {
 } from "../mcp-repo.ts";
 import {
   auditWalRelationArityEvolution,
-  formatWalRelationArityEvolutionHint,
   REQUIRED_MCP_REPO_ARITY_GUARD_TOKENS,
 } from "../policy/wal-relation-arity-evolution.ts";
+import { formatPolicyHint } from "../policy.ts";
 import { CORE, REPOSITORY } from "../sources.ts";
 import {
   hasIncompatibleRelationCall,
@@ -346,7 +346,7 @@ describe("WAL relation-arity evolution guard & modular policy invariant", () => 
         expect(mutHits[0]?.subject).toBe(lockedRel);
         expect(mutHits[0]?.proofValid).toBe(true);
         expect(
-          formatWalRelationArityEvolutionHint({
+          formatPolicyHint({
             detail: mutHits[0]?.detail ?? "",
             kind: "wal-relation-arity-mutation",
             subject: lockedRel,
@@ -393,7 +393,7 @@ describe("WAL relation-arity evolution guard & modular policy invariant", () => 
         expect(conflictHits[0]?.subject).toBe(conflictRel);
         expect(conflictHits[0]?.proofValid).toBe(true);
         expect(
-          formatWalRelationArityEvolutionHint({
+          formatPolicyHint({
             detail: conflictHits[0]?.detail ?? "",
             kind: "wal-relation-arity-conflict",
             subject: conflictRel,
@@ -419,7 +419,7 @@ describe("WAL relation-arity evolution guard & modular policy invariant", () => 
               )
             ).toBe(true);
             expect(
-              formatWalRelationArityEvolutionHint({
+              formatPolicyHint({
                 detail: guardHits[0]?.detail ?? "",
                 kind: "wal-relation-arity-guard",
                 subject: guardHits[0]?.subject ?? "",

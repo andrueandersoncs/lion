@@ -3,9 +3,10 @@ import { Effect, Schema } from "effect";
 import { parseHeadlessAgentArgs } from "../headless.ts";
 import {
   computeLmStudioCompactThreshold,
+  computeLmStudioOutputBudget,
   createLmStudioModelAdapter,
+  fetchLmStudioLoadedContextWindow,
   isLmStudioModelId,
-  LMSTUDIO_DEFAULT_COMPACT_THRESHOLD,
   LMSTUDIO_DEFAULT_CONTEXT_WINDOW,
   LMSTUDIO_DEFAULT_MODEL_ID,
   LMSTUDIO_PRICING_PER_MILLION,
@@ -79,7 +80,7 @@ describe("LM Studio local OpenAI-compatible provider (packages/agent/src/lmstudi
       expect(resolved.modelId).toBe(qwenId);
       expect(resolved.contextWindow).toBe(LMSTUDIO_DEFAULT_CONTEXT_WINDOW);
       expect(resolved.compactThreshold).toBe(
-        LMSTUDIO_DEFAULT_COMPACT_THRESHOLD
+        computeLmStudioCompactThreshold(LMSTUDIO_DEFAULT_CONTEXT_WINDOW)
       );
       expect(resolved.pricingPerMillionTokens).toEqual(
         LMSTUDIO_PRICING_PER_MILLION
@@ -150,5 +151,105 @@ describe("LM Studio local OpenAI-compatible provider (packages/agent/src/lmstudi
         expect(resp.usage?.reasoningTokens).toBe(10);
       }),
     { arbitrary: { runs: 10 } }
+  );
+
+  it.prop(
+    "the output budget plus the compaction threshold always fits the context window, and a 32K window gets 8192 output tokens for reasoning",
+    {
+      window: Schema.Int.check(
+        Schema.isBetween({ maximum: 1_048_576, minimum: 8192 })
+      ),
+    },
+    ({ window }) => {
+      const out = computeLmStudioOutputBudget(window);
+      expect(out).toBeGreaterThanOrEqual(2048);
+      expect(out).toBeLessThanOrEqual(16_384);
+      expect(computeLmStudioCompactThreshold(window) + out).toBeLessThanOrEqual(
+        window
+      );
+      expect(computeLmStudioOutputBudget(32_768)).toBe(8192);
+    }
+  );
+
+  it.effect.prop(
+    "summarize falls back to the transcript when the model spends its whole budget reasoning and returns empty content, and sends the derived output budget",
+    {
+      content: Schema.Literals(["", "   ", "\n"]),
+      note: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(40)),
+    },
+    ({ content, note }) =>
+      Effect.gen(function* () {
+        let sentMax = -1;
+        const fakeFetch = ((_url: string, init?: RequestInit) => {
+          sentMax = (JSON.parse(String(init?.body)) as { max_tokens: number })
+            .max_tokens;
+          return Promise.resolve(
+            new Response(
+              JSON.stringify({
+                choices: [
+                  {
+                    finish_reason: "length",
+                    message: { content, reasoning_content: "thinking" },
+                  },
+                ],
+              }),
+              { status: 200 }
+            )
+          );
+        }) as unknown as typeof fetch;
+        const adapter = createLmStudioModelAdapter({
+          contextWindow: 32_768,
+          fetch: fakeFetch,
+        });
+        const summary = yield* adapter.summarize([
+          { content: note, role: "user", seq: 1, tokens: 1 },
+        ]);
+        expect(summary.length).toBeGreaterThan(0);
+        expect(summary).toContain(note.slice(0, 20));
+        expect(sentMax).toBe(8192);
+      })
+  );
+
+  it.effect.prop(
+    "the worker reads the context length LM Studio actually loaded (any base URL form), and falls back to the default window when LM Studio is down or reports nothing usable",
+    {
+      loaded: Schema.Int.check(
+        Schema.isBetween({ maximum: 1_048_576, minimum: 1 })
+      ),
+      suffix: Schema.Literals(["", "/", "/v1", "/v1/"]),
+      broken: Schema.Literals(["ok", "http-500", "throws", "zero"]),
+    },
+    ({ loaded, suffix, broken }) =>
+      Effect.promise(async () => {
+        let asked = "";
+        const fakeFetch = ((url: string) => {
+          asked = url;
+          if (broken === "throws") {
+            return Promise.reject(new Error("ECONNREFUSED"));
+          }
+          if (broken === "http-500") {
+            return Promise.resolve(new Response("{}", { status: 500 }));
+          }
+          return Promise.resolve(
+            new Response(
+              JSON.stringify({
+                loaded_context_length: broken === "zero" ? 0 : loaded,
+              }),
+              { status: 200 }
+            )
+          );
+        }) as unknown as typeof fetch;
+        const n = await fetchLmStudioLoadedContextWindow({
+          baseURL: `http://127.0.0.1:1234${suffix}`,
+          fetch: fakeFetch,
+          modelId: LMSTUDIO_DEFAULT_MODEL_ID,
+        });
+        expect(asked).toBe(
+          `http://127.0.0.1:1234/api/v0/models/${LMSTUDIO_DEFAULT_MODEL_ID}`
+        );
+        expect(n).toBe(
+          broken === "ok" ? loaded : LMSTUDIO_DEFAULT_CONTEXT_WINDOW
+        );
+      })
   );
 });

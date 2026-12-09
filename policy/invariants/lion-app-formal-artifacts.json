@@ -15,12 +15,12 @@
     [
       "policy_hint",
       "lion-app-missing-formal-spec",
-      "add sibling formal-spec.lion.json next to {subject} ({detail}) using proof/prove or proof/smt with proof/valid? per AGENTS.md Goal #11"
+      "add sibling formal-spec.lion.json next to {subject} ({detail}) using proof/prove or proof/smt with proof/valid?"
     ],
     [
       "policy_hint",
       "lion-app-missing-tla-model",
-      "add sibling tla-model.lion.json next to {subject} ({detail}) using proof/invariant, proof/bmc, proof/liveness, or proof/refines per AGENTS.md Goal #11"
+      "add sibling tla-model.lion.json next to {subject} ({detail}) using proof/invariant, proof/bmc, proof/liveness, or proof/refines"
     ]
   ],
   [

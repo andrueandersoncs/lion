@@ -14,7 +14,7 @@
     },
     {
       "from": "./types.ts",
-      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+      "typeNames": ["PolicyExtensionSpec"]
     }
   ],
   "interfaces": {
@@ -45,7 +45,6 @@
       "afterFunctions": true,
       "value": {
         "collectAtoms": ["lambda", [["repoRoot", ""]], ["collectDocsModelDeclarativeUiAtoms", "repoRoot"]],
-        "formatHint": "formatDocsModelDeclarativeUiHint",
         "name": ["quote", "docs-model-declarative-ui"]
       }
     }
@@ -386,29 +385,6 @@
           ]
         ],
         ["return", "atoms"]
-      ]
-    },
-    {
-      "name": "formatDocsModelDeclarativeUiHint",
-      "export": false,
-      "params": [["violation", "PolicyViolationHintInput"]],
-      "returns": "string | undefined",
-      "runtimeOnly": true,
-      "body": [
-        "cond",
-        [
-          ["=", [".", "violation", "kind"], ["quote", "docs-page-raw-html-block"]],
-          ["template", ["quote", "replace raw html doc_block in "], [".", "violation", "subject"], ["quote", " ("], [".", "violation", "detail"], ["quote", ") with declarative @lionlang/ui ui/prose, ui/heading, ui/table, or ui/kv blocks and run `bun run docs`"]]
-        ],
-        [
-          ["=", [".", "violation", "kind"], ["quote", "docs-blog-raw-html-block"]],
-          ["template", ["quote", "replace retired raw html blog block in "], [".", "violation", "subject"], ["quote", " ("], [".", "violation", "detail"], ["quote", ") with a structured BlogBlock kind (heading, prose, metrics, table, code, callout, or list) and run `bun run docs`"]]
-        ],
-        [
-          ["=", [".", "violation", "kind"], ["quote", "docs-blog-unknown-block-kind"]],
-          ["template", ["quote", "replace unknown blog block kind in "], [".", "violation", "subject"], ["quote", " ("], [".", "violation", "detail"], ["quote", ") with a declared BlogBlockKind (heading, prose, metrics, table, code, callout, or list) or add it to docs-model/schema.json and render-blog.lion.json, then run `bun run docs`"]]
-        ],
-        ["else", ["undefined"]]
       ]
     }
   ]

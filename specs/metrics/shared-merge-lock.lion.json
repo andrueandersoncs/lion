@@ -10,6 +10,7 @@
         "existsSync",
         "mkdirSync",
         "readFileSync",
+        "readdirSync",
         "unlinkSync",
         "writeFileSync"
       ]
@@ -75,23 +76,88 @@
       "name": "isPidAliveLocal",
       "export": false,
       "runtimeOnly": true,
-      "params": [["pid", "number"]],
+      "params": [
+        [
+          "pid",
+          "number"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "begin",
-        ["if", ["or", ["not", [".call", ["global", "Number"], "isInteger", "pid"]], ["number/lessThanOrEqualTo", "pid", 0]], ["return", false]],
+        [
+          "if",
+          [
+            "or",
+            [
+              "not",
+              [
+                ".call",
+                [
+                  "global",
+                  "Number"
+                ],
+                "isInteger",
+                "pid"
+              ]
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              "pid",
+              0
+            ]
+          ],
+          [
+            "return",
+            false
+          ]
+        ],
         [
           "try",
           [
             "begin",
-            [".call", ["global", "process"], "kill", "pid", 0],
-            ["return", true]
+            [
+              ".call",
+              [
+                "global",
+                "process"
+              ],
+              "kill",
+              "pid",
+              0
+            ],
+            [
+              "return",
+              true
+            ]
           ],
           "killErr",
           [
             "begin",
-            ["define", "code", ["?.", ["as", "killErr", "{ readonly code?: string } | undefined"], "code"]],
-            ["return", ["=", "code", ["quote", "EPERM"]]]
+            [
+              "define",
+              "code",
+              [
+                "?.",
+                [
+                  "as",
+                  "killErr",
+                  "{ readonly code?: string } | undefined"
+                ],
+                "code"
+              ]
+            ],
+            [
+              "return",
+              [
+                "=",
+                "code",
+                [
+                  "quote",
+                  "EPERM"
+                ]
+              ]
+            ]
           ]
         ]
       ]
@@ -100,12 +166,32 @@
       "name": "sleepSyncMs",
       "export": false,
       "runtimeOnly": true,
-      "params": [["ms", "number"]],
+      "params": [
+        [
+          "ms",
+          "number"
+        ]
+      ],
       "returns": "void",
       "body": [
         "if",
-        ["number/greaterThan", "ms", 0],
-        [".call", ["global", "Atomics"], "wait", "SHARED_MERGE_LOCK_SLEEP_BUF", 0, 0, "ms"]
+        [
+          "number/greaterThan",
+          "ms",
+          0
+        ],
+        [
+          ".call",
+          [
+            "global",
+            "Atomics"
+          ],
+          "wait",
+          "SHARED_MERGE_LOCK_SLEEP_BUF",
+          0,
+          0,
+          "ms"
+        ]
       ]
     },
     {
@@ -114,14 +200,27 @@
       "runtimeOnly": true,
       "doc": "Resolves the canonical <storePath>.merge.lock path shared by merge-queue and merge-main.",
       "params": [
-        ["repoRoot", "string = REPOSITORY"],
-        ["storePath", "string | undefined = undefined"]
+        [
+          "repoRoot",
+          "string = REPOSITORY"
+        ],
+        [
+          "storePath",
+          "string | undefined = undefined"
+        ]
       ],
       "returns": "string",
       "body": [
         "template",
-        ["resolveSharedProjectDbPath", "repoRoot", "storePath"],
-        ["quote", ".merge.lock"]
+        [
+          "resolveSharedProjectDbPath",
+          "repoRoot",
+          "storePath"
+        ],
+        [
+          "quote",
+          ".merge.lock"
+        ]
       ]
     },
     {
@@ -129,30 +228,278 @@
       "export": true,
       "runtimeOnly": true,
       "doc": "Reads and validates the current owner PID, holder label, and liveness of <storePath>.merge.lock without mutating it.",
-      "params": [["lockPath", "string"]],
+      "params": [
+        [
+          "lockPath",
+          "string"
+        ]
+      ],
       "returns": "SharedMergeLockInfo",
       "body": [
         "begin",
-        ["if", ["not", ["existsSync", "lockPath"]], ["return", { "alive": false, "exists": false, "holder": ["undefined"], "pid": ["undefined"], "startedAtMs": ["undefined"] }]],
+        [
+          "if",
+          [
+            "not",
+            [
+              "existsSync",
+              "lockPath"
+            ]
+          ],
+          [
+            "return",
+            {
+              "alive": false,
+              "exists": false,
+              "holder": [
+                "undefined"
+              ],
+              "pid": [
+                "undefined"
+              ],
+              "startedAtMs": [
+                "undefined"
+              ]
+            }
+          ]
+        ],
         [
           "try",
           [
             "begin",
-            ["define", "parsed", ["as", [".call", ["global", "JSON"], "parse", ["readFileSync", "lockPath", ["quote", "utf8"]]], "{ readonly holder?: unknown; readonly pid?: unknown; readonly startedAtMs?: unknown }"]],
-            ["define", "rawPid", ["ts/call", ["global", "Number"], [".", "parsed", "pid"]]],
-            ["define", "rawStart", ["ts/call", ["global", "Number"], [".", "parsed", "startedAtMs"]]],
-            ["define", "pid", ["cond", [[".call", ["global", "Number"], "isInteger", "rawPid"], "rawPid"], ["else", ["undefined"]]]],
-            ["define", "startedAtMs", ["cond", [[".call", ["global", "Number"], "isFinite", "rawStart"], "rawStart"], ["else", ["undefined"]]]],
-            ["define", "holder", ["cond", [["=", ["typeof", [".", "parsed", "holder"]], ["quote", "string"]], ["as", [".", "parsed", "holder"], "string"]], ["else", ["undefined"]]]],
-            ["define", "alive", ["and", ["!=", "pid", ["undefined"]], ["isPidAliveLocal", "pid"]]],
-            ["return", { "alive": "alive", "exists": true, "holder": "holder", "pid": "pid", "startedAtMs": "startedAtMs" }]
+            [
+              "define",
+              "parsed",
+              [
+                "as",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "JSON"
+                  ],
+                  "parse",
+                  [
+                    "readFileSync",
+                    "lockPath",
+                    [
+                      "quote",
+                      "utf8"
+                    ]
+                  ]
+                ],
+                "{ readonly holder?: unknown; readonly pid?: unknown; readonly startedAtMs?: unknown }"
+              ]
+            ],
+            [
+              "define",
+              "rawPid",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "Number"
+                ],
+                [
+                  ".",
+                  "parsed",
+                  "pid"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "rawStart",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "Number"
+                ],
+                [
+                  ".",
+                  "parsed",
+                  "startedAtMs"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "pid",
+              [
+                "cond",
+                [
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Number"
+                    ],
+                    "isInteger",
+                    "rawPid"
+                  ],
+                  "rawPid"
+                ],
+                [
+                  "else",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "startedAtMs",
+              [
+                "cond",
+                [
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Number"
+                    ],
+                    "isFinite",
+                    "rawStart"
+                  ],
+                  "rawStart"
+                ],
+                [
+                  "else",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "holder",
+              [
+                "cond",
+                [
+                  [
+                    "=",
+                    [
+                      "typeof",
+                      [
+                        ".",
+                        "parsed",
+                        "holder"
+                      ]
+                    ],
+                    [
+                      "quote",
+                      "string"
+                    ]
+                  ],
+                  [
+                    "as",
+                    [
+                      ".",
+                      "parsed",
+                      "holder"
+                    ],
+                    "string"
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "alive",
+              [
+                "and",
+                [
+                  "!=",
+                  "pid",
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  "isPidAliveLocal",
+                  "pid"
+                ]
+              ]
+            ],
+            [
+              "return",
+              {
+                "alive": "alive",
+                "exists": true,
+                "holder": "holder",
+                "pid": "pid",
+                "startedAtMs": "startedAtMs"
+              }
+            ]
           ],
           "readErr",
           [
             "begin",
-            ["define", "code", ["?.", ["as", "readErr", "{ readonly code?: string } | undefined"], "code"]],
-            ["if", ["=", "code", ["quote", "ENOENT"]], ["return", { "alive": false, "exists": false, "holder": ["undefined"], "pid": ["undefined"], "startedAtMs": ["undefined"] }]],
-            ["return", { "alive": false, "exists": true, "holder": ["undefined"], "pid": ["undefined"], "startedAtMs": ["undefined"] }]
+            [
+              "define",
+              "code",
+              [
+                "?.",
+                [
+                  "as",
+                  "readErr",
+                  "{ readonly code?: string } | undefined"
+                ],
+                "code"
+              ]
+            ],
+            [
+              "if",
+              [
+                "=",
+                "code",
+                [
+                  "quote",
+                  "ENOENT"
+                ]
+              ],
+              [
+                "return",
+                {
+                  "alive": false,
+                  "exists": false,
+                  "holder": [
+                    "undefined"
+                  ],
+                  "pid": [
+                    "undefined"
+                  ],
+                  "startedAtMs": [
+                    "undefined"
+                  ]
+                }
+              ]
+            ],
+            [
+              "return",
+              {
+                "alive": false,
+                "exists": true,
+                "holder": [
+                  "undefined"
+                ],
+                "pid": [
+                  "undefined"
+                ],
+                "startedAtMs": [
+                  "undefined"
+                ]
+              }
+            ]
           ]
         ]
       ]
@@ -162,21 +509,256 @@
       "export": true,
       "runtimeOnly": true,
       "doc": "Releases lockPath iff the on-disk lock is still owned by process.pid, preventing accidental removal of another process's lock.",
-      "params": [["lockPath", "string"]],
+      "params": [
+        [
+          "lockPath",
+          "string"
+        ]
+      ],
       "returns": "void",
       "body": [
         "try",
         [
           "begin",
-          ["define", "info", ["inspectSharedMergeLock", "lockPath"]],
+          [
+            "define",
+            "info",
+            [
+              "inspectSharedMergeLock",
+              "lockPath"
+            ]
+          ],
           [
             "if",
-            ["and", [".", "info", "exists"], ["=", [".", "info", "pid"], [".", ["global", "process"], "pid"]]],
-            ["unlinkSync", "lockPath"]
+            [
+              "and",
+              [
+                ".",
+                "info",
+                "exists"
+              ],
+              [
+                "=",
+                [
+                  ".",
+                  "info",
+                  "pid"
+                ],
+                [
+                  ".",
+                  [
+                    "global",
+                    "process"
+                  ],
+                  "pid"
+                ]
+              ]
+            ],
+            [
+              "unlinkSync",
+              "lockPath"
+            ]
           ]
         ],
         "releaseErr",
-        ["undefined"]
+        [
+          "undefined"
+        ]
+      ]
+    },
+    {
+      "name": "hasLiveMergeLockWaiter",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "lockPath",
+          "string"
+        ]
+      ],
+      "returns": "boolean",
+      "doc": "Returns true iff a live merge-main process is waiting for the merge lock; prunes PID files of dead waiters. The merge queue checks this between batches and before taking the lock, so an interactive landing waits at most one batch instead of a whole drain.",
+      "body": [
+        "begin",
+        [
+          "define",
+          "dir",
+          [
+            "template",
+            "lockPath",
+            ".waiters"
+          ]
+        ],
+        [
+          "define",
+          "names",
+          [
+            "cond",
+            [
+              [
+                "existsSync",
+                "dir"
+              ],
+              [
+                "readdirSync",
+                "dir"
+              ]
+            ],
+            [
+              "else",
+              [
+                "array/make"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "dead",
+          [
+            ".call",
+            "names",
+            "filter",
+            [
+              "lambda",
+              [
+                "n"
+              ],
+              [
+                "not",
+                [
+                  "isPidAliveLocal",
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Number"
+                    ],
+                    "parseInt",
+                    "n",
+                    10
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          "n",
+          "dead",
+          [
+            "try",
+            [
+              "unlinkSync",
+              [
+                "template",
+                "dir",
+                "/",
+                "n"
+              ]
+            ],
+            "_rmErr",
+            [
+              "undefined"
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "number/lessThan",
+            [
+              ".",
+              "dead",
+              "length"
+            ],
+            [
+              ".",
+              "names",
+              "length"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "setMergeLockWaiter",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "lockPath",
+          "string"
+        ],
+        [
+          "waiting",
+          "boolean"
+        ]
+      ],
+      "returns": "void",
+      "doc": "Registers or clears this process's waiter PID file for the merge lock.",
+      "body": [
+        "begin",
+        [
+          "define",
+          "file",
+          [
+            "template",
+            "lockPath",
+            ".waiters/",
+            [
+              ".",
+              [
+                "global",
+                "process"
+              ],
+              "pid"
+            ]
+          ]
+        ],
+        [
+          "try",
+          [
+            "block",
+            [
+              "mkdirSync",
+              [
+                "template",
+                "lockPath",
+                ".waiters"
+              ],
+              {
+                "recursive": true
+              }
+            ],
+            [
+              "cond",
+              [
+                "waiting",
+                [
+                  "writeFileSync",
+                  "file",
+                  [
+                    "quote",
+                    ""
+                  ]
+                ]
+              ],
+              [
+                "else",
+                [
+                  "unlinkSync",
+                  "file"
+                ]
+              ]
+            ]
+          ],
+          "_wErr",
+          [
+            "undefined"
+          ]
+        ]
       ]
     },
     {
@@ -184,18 +766,173 @@
       "export": true,
       "runtimeOnly": true,
       "doc": "Acquires <storePath>.merge.lock atomically (wx) with fail-closed mutual exclusion, waiting up to waitMs when a live process holds the lock and immediately reclaiming dead-PID or expired locks.",
-      "params": [["options", "AcquireSharedMergeLockOptions"]],
+      "params": [
+        [
+          "options",
+          "AcquireSharedMergeLockOptions"
+        ]
+      ],
       "returns": "SharedMergeLockHandle",
       "body": [
         "begin",
-        ["define", "lockPath", [".", "options", "lockPath"]],
-        ["define", "waitMs", ["cond", [["and", ["!=", [".", "options", "waitMs"], ["undefined"]], ["number/greaterThanOrEqualTo", [".", "options", "waitMs"], 0]], [".", "options", "waitMs"]], ["else", "DEFAULT_SHARED_MERGE_LOCK_WAIT_MS"]]],
-        ["define", "staleMs", ["cond", [["and", ["!=", [".", "options", "staleMs"], ["undefined"]], ["number/greaterThan", [".", "options", "staleMs"], 0]], [".", "options", "staleMs"]], ["else", "MERGE_QUEUE_LOCK_STALE_MS"]]],
-        ["define", "holder", ["??", [".", "options", "holder"], ["quote", "merge-main"]]],
-        ["mkdirSync", ["dirname", "lockPath"], { "recursive": true }],
-        ["define", "startMs", [".call", ["global", "Date"], "now"]],
-        ["let", "attempt", 0],
-        ["let", "released", false],
+        [
+          "define",
+          "lockPath",
+          [
+            ".",
+            "options",
+            "lockPath"
+          ]
+        ],
+        [
+          "define",
+          "waitMs",
+          [
+            "cond",
+            [
+              [
+                "and",
+                [
+                  "!=",
+                  [
+                    ".",
+                    "options",
+                    "waitMs"
+                  ],
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  [
+                    ".",
+                    "options",
+                    "waitMs"
+                  ],
+                  0
+                ]
+              ],
+              [
+                ".",
+                "options",
+                "waitMs"
+              ]
+            ],
+            [
+              "else",
+              "DEFAULT_SHARED_MERGE_LOCK_WAIT_MS"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "staleMs",
+          [
+            "cond",
+            [
+              [
+                "and",
+                [
+                  "!=",
+                  [
+                    ".",
+                    "options",
+                    "staleMs"
+                  ],
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    "options",
+                    "staleMs"
+                  ],
+                  0
+                ]
+              ],
+              [
+                ".",
+                "options",
+                "staleMs"
+              ]
+            ],
+            [
+              "else",
+              "MERGE_QUEUE_LOCK_STALE_MS"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "holder",
+          [
+            "??",
+            [
+              ".",
+              "options",
+              "holder"
+            ],
+            [
+              "quote",
+              "merge-main"
+            ]
+          ]
+        ],
+        [
+          "mkdirSync",
+          [
+            "dirname",
+            "lockPath"
+          ],
+          {
+            "recursive": true
+          }
+        ],
+        [
+          "define",
+          "startMs",
+          [
+            ".call",
+            [
+              "global",
+              "Date"
+            ],
+            "now"
+          ]
+        ],
+        [
+          "let",
+          "attempt",
+          0
+        ],
+        [
+          "if",
+          [
+            "=",
+            "holder",
+            [
+              "quote",
+              "merge-main"
+            ]
+          ],
+          [
+            "block",
+            [
+              "setMergeLockWaiter",
+              "lockPath",
+              true
+            ]
+          ]
+        ],
+        [
+          "let",
+          "released",
+          false
+        ],
         [
           "while",
           true,
@@ -208,90 +945,410 @@
                 [
                   "writeFileSync",
                   "lockPath",
-                  [".call", ["global", "JSON"], "stringify", { "holder": "holder", "pid": [".", ["global", "process"], "pid"], "startedAtMs": [".call", ["global", "Date"], "now"] }],
-                  { "encoding": ["quote", "utf8"], "flag": ["quote", "wx"] }
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "JSON"
+                    ],
+                    "stringify",
+                    {
+                      "holder": "holder",
+                      "pid": [
+                        ".",
+                        [
+                          "global",
+                          "process"
+                        ],
+                        "pid"
+                      ],
+                      "startedAtMs": [
+                        ".call",
+                        [
+                          "global",
+                          "Date"
+                        ],
+                        "now"
+                      ]
+                    }
+                  ],
+                  {
+                    "encoding": [
+                      "quote",
+                      "utf8"
+                    ],
+                    "flag": [
+                      "quote",
+                      "wx"
+                    ]
+                  }
+                ],
+                [
+                  "setMergeLockWaiter",
+                  "lockPath",
+                  false
                 ],
                 [
                   "return",
                   {
                     "acquired": true,
-                    "holderPid": [".", ["global", "process"], "pid"],
+                    "holderPid": [
+                      ".",
+                      [
+                        "global",
+                        "process"
+                      ],
+                      "pid"
+                    ],
                     "lockPath": "lockPath",
                     "release": [
                       "lambda",
                       [],
                       [
                         "begin",
-                        ["if", "released", ["return"]],
-                        ["set!", "released", true],
-                        ["releaseOwnedSharedMergeLock", "lockPath"]
+                        [
+                          "if",
+                          "released",
+                          [
+                            "return"
+                          ]
+                        ],
+                        [
+                          "set!",
+                          "released",
+                          true
+                        ],
+                        [
+                          "releaseOwnedSharedMergeLock",
+                          "lockPath"
+                        ]
                       ]
                     ],
-                    "waitedMs": ["number/subtract", [".call", ["global", "Date"], "now"], "startMs"]
+                    "waitedMs": [
+                      "number/subtract",
+                      [
+                        ".call",
+                        [
+                          "global",
+                          "Date"
+                        ],
+                        "now"
+                      ],
+                      "startMs"
+                    ]
                   }
                 ]
               ],
               "err",
               [
                 "begin",
-                ["define", "code", ["?.", ["as", "err", "{ readonly code?: string } | undefined"], "code"]],
-                ["if", ["!=", "code", ["quote", "EEXIST"]], ["throw", "err"]]
+                [
+                  "define",
+                  "code",
+                  [
+                    "?.",
+                    [
+                      "as",
+                      "err",
+                      "{ readonly code?: string } | undefined"
+                    ],
+                    "code"
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "!=",
+                    "code",
+                    [
+                      "quote",
+                      "EEXIST"
+                    ]
+                  ],
+                  [
+                    "throw",
+                    "err"
+                  ]
+                ]
               ]
             ],
-            ["define", "info", ["inspectSharedMergeLock", "lockPath"]],
-            ["define", "nowMs", [".call", ["global", "Date"], "now"]],
-            ["define", "waitedMs", ["number/subtract", "nowMs", "startMs"]],
+            [
+              "define",
+              "info",
+              [
+                "inspectSharedMergeLock",
+                "lockPath"
+              ]
+            ],
+            [
+              "define",
+              "nowMs",
+              [
+                ".call",
+                [
+                  "global",
+                  "Date"
+                ],
+                "now"
+              ]
+            ],
+            [
+              "define",
+              "waitedMs",
+              [
+                "number/subtract",
+                "nowMs",
+                "startMs"
+              ]
+            ],
             [
               "define",
               "ageMs",
               [
                 "cond",
                 [
-                  ["and", ["!=", [".", "info", "startedAtMs"], ["undefined"]], ["number/greaterThan", [".", "info", "startedAtMs"], 0]],
-                  [".call", ["global", "Math"], "max", 0, ["number/subtract", "nowMs", [".", "info", "startedAtMs"]]]
+                  [
+                    "and",
+                    [
+                      "!=",
+                      [
+                        ".",
+                        "info",
+                        "startedAtMs"
+                      ],
+                      [
+                        "undefined"
+                      ]
+                    ],
+                    [
+                      "number/greaterThan",
+                      [
+                        ".",
+                        "info",
+                        "startedAtMs"
+                      ],
+                      0
+                    ]
+                  ],
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Math"
+                    ],
+                    "max",
+                    0,
+                    [
+                      "number/subtract",
+                      "nowMs",
+                      [
+                        ".",
+                        "info",
+                        "startedAtMs"
+                      ]
+                    ]
+                  ]
                 ],
-                ["else", "staleMs"]
+                [
+                  "else",
+                  "staleMs"
+                ]
               ]
             ],
-            ["define", "action", ["decideSharedMergeLockWaitAction", [".", "info", "exists"], [".", "info", "alive"], "ageMs", "staleMs", "waitedMs", "waitMs"]],
+            [
+              "define",
+              "action",
+              [
+                "decideSharedMergeLockWaitAction",
+                [
+                  ".",
+                  "info",
+                  "exists"
+                ],
+                [
+                  ".",
+                  "info",
+                  "alive"
+                ],
+                "ageMs",
+                "staleMs",
+                "waitedMs",
+                "waitMs"
+              ]
+            ],
             [
               "if",
-              ["=", "action", ["quote", "reclaim_stale"]],
+              [
+                "=",
+                "action",
+                [
+                  "quote",
+                  "reclaim_stale"
+                ]
+              ],
               [
                 "begin",
                 [
                   "try",
-                  ["unlinkSync", "lockPath"],
+                  [
+                    "unlinkSync",
+                    "lockPath"
+                  ],
                   "unlinkErr",
-                  ["undefined"]
+                  [
+                    "undefined"
+                  ]
                 ],
-                ["set!", "attempt", ["number/add", "attempt", 1]],
-                ["continue"]
+                [
+                  "set!",
+                  "attempt",
+                  [
+                    "number/add",
+                    "attempt",
+                    1
+                  ]
+                ],
+                [
+                  "continue"
+                ]
               ]
             ],
             [
               "if",
-              ["=", "action", ["quote", "timeout_busy"]],
               [
-                "return",
-                {
-                  "acquired": false,
-                  "holderPid": [".", "info", "pid"],
-                  "lockPath": "lockPath",
-                  "release": ["lambda", [], ["undefined"]],
-                  "waitedMs": "waitedMs"
-                }
+                "=",
+                "action",
+                [
+                  "quote",
+                  "timeout_busy"
+                ]
+              ],
+              [
+                "block",
+                [
+                  "setMergeLockWaiter",
+                  "lockPath",
+                  false
+                ],
+                [
+                  "return",
+                  {
+                    "acquired": false,
+                    "holderPid": [
+                      ".",
+                      "info",
+                      "pid"
+                    ],
+                    "lockPath": "lockPath",
+                    "release": [
+                      "lambda",
+                      [],
+                      [
+                        "undefined"
+                      ]
+                    ],
+                    "waitedMs": "waitedMs"
+                  }
+                ]
               ]
             ],
             [
               "if",
-              ["=", "action", ["quote", "wait"]],
+              [
+                "=",
+                "action",
+                [
+                  "quote",
+                  "wait"
+                ]
+              ],
               [
                 "begin",
-                ["define", "remaining", [".call", ["global", "Math"], "max", 1, ["number/subtract", "waitMs", "waitedMs"]]],
-                ["define", "baseSlice", ["cond", [["and", ["!=", [".", "options", "pollMs"], ["undefined"]], ["number/greaterThan", [".", "options", "pollMs"], 0]], [".", "options", "pollMs"]], ["else", ["computeWriteLockWaitMs", "attempt", 0]]]],
-                ["sleepSyncMs", [".call", ["global", "Math"], "min", "remaining", "baseSlice"]],
-                ["set!", "attempt", ["number/add", "attempt", 1]]
+                [
+                  "define",
+                  "remaining",
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Math"
+                    ],
+                    "max",
+                    1,
+                    [
+                      "number/subtract",
+                      "waitMs",
+                      "waitedMs"
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "baseSlice",
+                  [
+                    "cond",
+                    [
+                      [
+                        "and",
+                        [
+                          "!=",
+                          [
+                            ".",
+                            "options",
+                            "pollMs"
+                          ],
+                          [
+                            "undefined"
+                          ]
+                        ],
+                        [
+                          "number/greaterThan",
+                          [
+                            ".",
+                            "options",
+                            "pollMs"
+                          ],
+                          0
+                        ]
+                      ],
+                      [
+                        ".",
+                        "options",
+                        "pollMs"
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        "computeWriteLockWaitMs",
+                        "attempt",
+                        0
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "sleepSyncMs",
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Math"
+                    ],
+                    "min",
+                    "remaining",
+                    "baseSlice"
+                  ]
+                ],
+                [
+                  "set!",
+                  "attempt",
+                  [
+                    "number/add",
+                    "attempt",
+                    1
+                  ]
+                ]
               ]
             ]
           ]

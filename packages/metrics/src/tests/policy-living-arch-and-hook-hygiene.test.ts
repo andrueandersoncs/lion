@@ -14,10 +14,9 @@ import {
   auditGitignoreForDotLion,
   collectLivingArchAndHookHygieneAtoms,
   evaluateArchModelDatalog,
-  livingArchAndHookHygieneExtension,
   REQUIRED_DOT_LION_ALLOWLIST,
 } from "../policy/living-arch-and-hook-hygiene.ts";
-import { evaluateRepoPolicy } from "../policy.ts";
+import { evaluateRepoPolicy, formatPolicyHint } from "../policy.ts";
 import { CORE, REPOSITORY } from "../sources.ts";
 import { emptyFacts, identArb, policyProgram } from "./policy-test-helpers.ts";
 
@@ -187,9 +186,7 @@ describe("living-arch-and-hook-hygiene modular policy invariant", () => {
           expect(archHit).toBeDefined();
           if (archHit !== undefined) {
             expect(archHit.detail).toContain("reflexion_divergence");
-            expect(
-              livingArchAndHookHygieneExtension.formatHint?.(archHit)
-            ).toContain(".lion/model.json");
+            expect(formatPolicyHint(archHit)).toContain(".lion/model.json");
           }
 
           const giHit = report.violations.find(
@@ -197,9 +194,7 @@ describe("living-arch-and-hook-hygiene modular policy invariant", () => {
           );
           expect(giHit).toBeDefined();
           if (giHit !== undefined) {
-            expect(
-              livingArchAndHookHygieneExtension.formatHint?.(giHit)
-            ).toContain(".lion/*");
+            expect(formatPolicyHint(giHit)).toContain(".lion/*");
           }
         } finally {
           rmSync(tmp, { force: true, recursive: true });

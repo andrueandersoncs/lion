@@ -19,7 +19,7 @@
     },
     {
       "from": "./types.ts",
-      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+      "typeNames": ["PolicyExtensionSpec"]
     }
   ],
   "interfaces": {
@@ -46,7 +46,6 @@
       "afterFunctions": true,
       "value": {
         "collectAtoms": ["lambda", ["repoRoot"], ["collectWalRelationArityEvolutionAtoms", "repoRoot"]],
-        "formatHint": "formatWalRelationArityEvolutionHint",
         "name": ["quote", "wal-relation-arity-evolution"]
       }
     }
@@ -150,51 +149,6 @@
           ]
         ],
         ["return", "atoms"]
-      ]
-    },
-    {
-      "name": "formatWalRelationArityEvolutionHint",
-      "export": true,
-      "doc": "Formats actionable remediation hints for WAL relation-arity evolution policy violations.",
-      "params": [["violation", "PolicyViolationHintInput"]],
-      "returns": "string | undefined",
-      "runtimeOnly": true,
-      "body": [
-        "cond",
-        [
-          ["=", [".", "violation", "kind"], ["quote", "wal-relation-arity-mutation"]],
-          [
-            "template",
-            ["quote", "declare a new versioned relation name instead of mutating existing WAL relation arity for "],
-            [".", "violation", "subject"],
-            ["quote", " ("],
-            [".", "violation", "detail"],
-            ["quote", ")"]
-          ]
-        ],
-        [
-          ["=", [".", "violation", "kind"], ["quote", "wal-relation-arity-conflict"]],
-          [
-            "template",
-            ["quote", "align conflicting relation arity declarations for "],
-            [".", "violation", "subject"],
-            ["quote", " ("],
-            [".", "violation", "detail"],
-            ["quote", ")"]
-          ]
-        ],
-        [
-          ["=", [".", "violation", "kind"], ["quote", "wal-relation-arity-guard"]],
-          [
-            "template",
-            ["quote", "fix arity mismatch or restore WAL arity guard in "],
-            [".", "violation", "subject"],
-            ["quote", " ("],
-            [".", "violation", "detail"],
-            ["quote", ")"]
-          ]
-        ],
-        ["else", ["undefined"]]
       ]
     }
   ],

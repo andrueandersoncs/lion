@@ -1,5 +1,5 @@
 {
-  "description": "Modular policy extension enforcing a universal line-count ceiling across all `.ts`/`.tsx` source and test files under `packages/{metrics,history,cli}/src/` so monolith growth and end-of-file merge conflicts cannot migrate from one hot file to the next. Existing >1,000-line legacy files carry ratcheted grandfather ceilings that automatically trigger `stale-tooling-file-ceiling` for retirement once split back below `DEFAULT_TOOLING_FILE_LINE_CEILING`.",
+  "description": "Modular policy extension enforcing a universal line-count ceiling across all `.ts`/`.tsx` source and test files under `packages/{metrics,history,cli}/src/` so monolith growth and end-of-file merge conflicts cannot migrate from one hot file to the next. Existing >1,000-line legacy files carry ratcheted grandfather ceilings that automatically trigger `stale-tooling-file-ceiling` for retirement once split back below `DEFAULT_TOOLING_FILE_LINE_CEILING`. It also measures whole-repo process overhead: non-test lines of the tooling packages (`OVERHEAD_TOOLING_ROOTS`) against the language (`OVERHEAD_LANGUAGE_ROOTS`), emitted as `tooling_overhead` and held to a shrink-only ratio ceiling in `policy/invariants/tooling-file-size-ceiling.json` (target 0.5, see HIGH-GENIUS-REVIEW.md #1).",
   "functions": [
     {
       "body": [
@@ -441,6 +441,142 @@
       ],
       "returns": "readonly ToolingFileSizeMeasurement[]",
       "runtimeOnly": true
+    },
+    {
+      "body": [
+        "begin",
+        [
+          "define",
+          "absPaths",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "string[]"
+          ]
+        ],
+        [
+          "for-of",
+          "relRoot",
+          "roots",
+          [
+            "block",
+            [
+              "walkToolingTsFiles",
+              [
+                "join",
+                "repoRoot",
+                "relRoot"
+              ],
+              "absPaths"
+            ]
+          ]
+        ],
+        [
+          "let",
+          "total",
+          0
+        ],
+        [
+          "for-of",
+          "absPath",
+          "absPaths",
+          [
+            "block",
+            [
+              "define",
+              "rel",
+              [
+                ".call",
+                [
+                  "relative",
+                  "repoRoot",
+                  "absPath"
+                ],
+                "replaceAll",
+                [
+                  "quote",
+                  "\\"
+                ],
+                [
+                  "quote",
+                  "/"
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "or",
+                [
+                  ".call",
+                  "rel",
+                  "includes",
+                  [
+                    "quote",
+                    "/tests/"
+                  ]
+                ],
+                [
+                  ".call",
+                  "rel",
+                  "endsWith",
+                  [
+                    "quote",
+                    ".test.ts"
+                  ]
+                ],
+                [
+                  ".call",
+                  "rel",
+                  "endsWith",
+                  [
+                    "quote",
+                    ".test.tsx"
+                  ]
+                ]
+              ],
+              [
+                "block",
+                [
+                  "continue"
+                ]
+              ]
+            ],
+            [
+              "set!",
+              "total",
+              [
+                "number/add",
+                "total",
+                [
+                  "countFileLines",
+                  "absPath"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          "total"
+        ]
+      ],
+      "export": true,
+      "name": "measureNonTestSourceLines",
+      "params": [
+        [
+          "repoRoot",
+          "string"
+        ],
+        [
+          "roots",
+          "readonly string[]"
+        ]
+      ],
+      "returns": "number",
+      "runtimeOnly": true
     }
   ],
   "module": "metrics-policy-tooling-file-size-ceiling",
@@ -466,8 +602,7 @@
     {
       "from": "./types.ts",
       "typeNames": [
-        "PolicyExtensionSpec",
-        "PolicyViolationHintInput"
+        "PolicyExtensionSpec"
       ]
     }
   ],
@@ -536,6 +671,42 @@
     },
     {
       "export": true,
+      "name": "OVERHEAD_TOOLING_ROOTS",
+      "runtimeOnly": true,
+      "value": [
+        "as",
+        [
+          "array/make",
+          [
+            "quote",
+            "packages/metrics/src"
+          ],
+          [
+            "quote",
+            "packages/history/src"
+          ]
+        ],
+        "const"
+      ]
+    },
+    {
+      "export": true,
+      "name": "OVERHEAD_LANGUAGE_ROOTS",
+      "runtimeOnly": true,
+      "value": [
+        "as",
+        [
+          "array/make",
+          [
+            "quote",
+            "packages/core/src"
+          ]
+        ],
+        "const"
+      ]
+    },
+    {
+      "export": true,
       "name": "toolingFileSizeCeilingExtension",
       "runtimeOnly": true,
       "type": "PolicyExtensionSpec",
@@ -551,163 +722,72 @@
           [
             ".call",
             [
-              "collectToolingFileSizeMeasurements",
-              "repoRoot"
-            ],
-            "map",
-            [
-              "lambda",
+              ".call",
               [
-                "m"
+                "collectToolingFileSizeMeasurements",
+                "repoRoot"
               ],
+              "map",
               [
-                "array/make",
+                "lambda",
                 [
-                  "quote",
-                  "tooling_file_lines"
+                  "m"
                 ],
                 [
                   "array/make",
                   [
                     "quote",
-                    "quote"
+                    "tooling_file_lines"
+                  ],
+                  [
+                    "array/make",
+                    [
+                      "quote",
+                      "quote"
+                    ],
+                    [
+                      ".",
+                      "m",
+                      "path"
+                    ]
                   ],
                   [
                     ".",
                     "m",
-                    "path"
-                  ]
-                ],
-                [
-                  ".",
-                  "m",
-                  "actual"
-                ],
-                [
-                  ".",
-                  "m",
-                  "ceiling"
-                ],
-                [
-                  ".",
-                  "m",
-                  "isLegacy"
-                ]
-              ]
-            ]
-          ]
-        ],
-        "formatHint": [
-          "lambda",
-          [
-            [
-              "violation",
-              "PolicyViolationHintInput"
-            ]
-          ],
-          [
-            "begin",
-            [
-              "if",
-              [
-                "=",
-                [
-                  ".",
-                  "violation",
-                  "kind"
-                ],
-                [
-                  "quote",
-                  "tooling-file-size-ceiling"
-                ]
-              ],
-              [
-                "block",
-                [
-                  "return",
+                    "actual"
+                  ],
                   [
-                    "template",
-                    [
-                      "quote",
-                      "split new logic or tests into a focused sibling module instead of growing "
-                    ],
-                    [
-                      ".",
-                      "violation",
-                      "subject"
-                    ],
-                    [
-                      "quote",
-                      " past its line ceiling ("
-                    ],
-                    [
-                      ".",
-                      "violation",
-                      "detail"
-                    ],
-                    [
-                      "quote",
-                      ")"
-                    ]
+                    ".",
+                    "m",
+                    "ceiling"
+                  ],
+                  [
+                    ".",
+                    "m",
+                    "isLegacy"
                   ]
                 ]
               ]
             ],
+            "concat",
             [
-              "if",
+              "array/make",
               [
-                "=",
-                [
-                  ".",
-                  "violation",
-                  "kind"
-                ],
+                "array/make",
                 [
                   "quote",
-                  "stale-tooling-file-ceiling"
-                ]
-              ],
-              [
-                "block",
+                  "tooling_overhead"
+                ],
                 [
-                  "return",
-                  [
-                    "template",
-                    [
-                      "quote",
-                      "remove retired legacy ceiling entry for "
-                    ],
-                    [
-                      ".",
-                      "violation",
-                      "subject"
-                    ],
-                    [
-                      "quote",
-                      " in packages/metrics/src/policy/tooling-file-size-ceiling.ts now that it fits under the "
-                    ],
-                    "DEFAULT_TOOLING_FILE_LINE_CEILING",
-                    [
-                      "quote",
-                      "-line default ("
-                    ],
-                    [
-                      ".",
-                      "violation",
-                      "detail"
-                    ],
-                    [
-                      "quote",
-                      ")"
-                    ]
-                  ]
+                  "measureNonTestSourceLines",
+                  "repoRoot",
+                  "OVERHEAD_TOOLING_ROOTS"
+                ],
+                [
+                  "measureNonTestSourceLines",
+                  "repoRoot",
+                  "OVERHEAD_LANGUAGE_ROOTS"
                 ]
-              ]
-            ],
-            [
-              "return",
-              [
-                "undefined"
               ]
             ]
           ]

@@ -37,6 +37,7 @@ import { enqueueVelocityBottleneckTasksOnSession, resolvePostLandingParentTaskId
 import { finalizeAndQueueSessionSlowestAspectOnSession } from "./session-bottleneck.ts";
 import { appendCoordAgentEvent } from "@lionlang/cli/runtime";
 import { hasLegacySqliteWorkTables } from "./datalog-rpc.ts";
+import { hasLiveMergeLockWaiter } from "./shared-merge-lock.ts";
 
 export { clampWorkerConcurrency as clampMergeWindow } from "./agent-runner.ts";
 export { gitExec } from "./hot-reload.ts";
@@ -143,6 +144,9 @@ export const resolveGeneratedMergeConflicts = (wtDir: string, branch: string, me
 };
 
 const acquireMergeQueueLock = (lockPath: string, staleMs: number = MERGE_QUEUE_LOCK_STALE_MS): boolean => {
+  if (hasLiveMergeLockWaiter(lockPath)) {
+    return false;
+  }
   mkdirSync(dirname(lockPath), { "recursive": true });
   for (let attempt = 0; attempt < 2; attempt += 1) {
     try {
@@ -391,7 +395,7 @@ const runGitSpeculativeMergeCycleBody = async (options: GitMergeCycleOptions, re
   if (useDb && !(dryRun)) {
     await withSharedQueueRetry(repoRoot, options.storePath, (async (h: SharedQueueSessionHandle) => await enqueueMergeItem(h.session, { "baseSha": item.baseSha, "branch": item.branch, "epoch": item.epoch, "headSha": item.headSha, "id": item.id, status })));
   }
-}), slotDir, "drainBudgetMs": (options.drainBudgetMs ?? DEFAULT_MERGE_DRAIN_BUDGET_MS) });
+}), slotDir, "drainBudgetMs": (options.drainBudgetMs ?? DEFAULT_MERGE_DRAIN_BUDGET_MS), "shouldYield": (useDb && !(dryRun) ? (() => hasLiveMergeLockWaiter(`${resolveSharedProjectDbPath(repoRoot, options.storePath)}.merge.lock`)) : undefined) });
   const autoEnqueueReconcile = (options.autoEnqueueReconcile !== false) && !(dryRun) && useDb;
   const enqueuedReconciles = [] as string[];
   if (autoEnqueueReconcile && (cycle.rejected.length > 0)) {

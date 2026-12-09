@@ -11,9 +11,8 @@ import { load } from "../lion.ts";
 import {
   auditResearchProbeScript,
   collectImmutableResearchSourcesAtoms,
-  immutableResearchSourcesExtension,
 } from "../policy/immutable-research-sources.ts";
-import { evaluateRepoPolicy } from "../policy.ts";
+import { evaluateRepoPolicy, formatPolicyHint } from "../policy.ts";
 import { CORE, REPOSITORY } from "../sources.ts";
 import { emptyFacts, identArb, policyProgram } from "./policy-test-helpers.ts";
 
@@ -125,14 +124,10 @@ describe("immutable-research-sources modular policy invariant & safe-runner.mjs"
         expect(wHit).toBeDefined();
         expect(mHit).toBeDefined();
         if (wHit !== undefined) {
-          expect(
-            immutableResearchSourcesExtension.formatHint?.(wHit)
-          ).toContain("safe-runner.mjs");
+          expect(formatPolicyHint(wHit)).toContain("safe-runner.mjs");
         }
         if (mHit !== undefined) {
-          expect(
-            immutableResearchSourcesExtension.formatHint?.(mHit)
-          ).toContain(missingSrc);
+          expect(formatPolicyHint(mHit)).toContain(missingSrc);
         }
 
         // Live repo must have all research probe writers guarded and all cited sources present

@@ -7,7 +7,7 @@
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
-import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
+import type { PolicyExtensionSpec } from "./types.ts";
 
 export interface StateMachineBugModelRecord {
   readonly bmcModelCount: number;
@@ -202,11 +202,4 @@ export const collectVerificationBugModelAtoms = (repoRoot: string): readonly unk
   return atoms;
 };
 
-export const formatVerificationBugModelHint = (violation: PolicyViolationHintInput): string | undefined => {
-  if (violation.kind === "state-machine-missing-bug-model") {
-    return `add at least one failing negative bug-model counterexample (e.g. proof/bmc asserting proved = false / non-empty trace) to \`${violation.subject}\` (${violation.detail})`;
-  }
-  return undefined;
-};
-
-export const verificationBugModelExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectVerificationBugModelAtoms(repoRoot)), "formatHint": formatVerificationBugModelHint, "name": "verification-bug-model" };
+export const verificationBugModelExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectVerificationBugModelAtoms(repoRoot)), "name": "verification-bug-model" };

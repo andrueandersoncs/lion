@@ -21,8 +21,10 @@ import {
   ackCoordBoardFeedMessage,
   checkAndAcquireCoordLock,
   mergeCoordSessionsIntoPresence,
+  readCoordPolicyFires,
   readCoordSnapshot,
   recordCoordBoardFeedMessage,
+  recordCoordPolicyRun,
   releaseCoordSessionLocks,
   resolveCoordBoardFeedMessage,
   upsertCoordSession,
@@ -425,5 +427,40 @@ describe("cross-agent hook coordination lifecycle over shared SQLite DB", () => 
         }
       }),
     { arbitrary: { runs: 8 } }
+  );
+
+  it.prop(
+    "the policy fire ledger counts every run under * and each kind once per run that reported it, however often the run repeats it",
+    {
+      runs: Arbitrary.schema(
+        Schema.Array(
+          Schema.Array(Schema.Literals(["kind-a", "kind-b", "kind-c"]))
+        )
+      ),
+    },
+    ({ runs }) => {
+      const dir = mkdtempSync(join(tmpdir(), "lion-policy-fires-"));
+      try {
+        const dbPath = join(dir, "fires.sqlite");
+        for (const [i, kinds] of runs.entries()) {
+          recordCoordPolicyRun(dbPath, kinds, 1000 + i);
+        }
+        const ledger = new Map(
+          readCoordPolicyFires(dbPath).map((r) => [r.kind, r])
+        );
+        expect(ledger.get("*")?.fires ?? 0).toBe(runs.length);
+        for (const kind of ["kind-a", "kind-b", "kind-c"]) {
+          const expected = runs.filter((r) => r.includes(kind as never)).length;
+          expect(ledger.get(kind)?.fires ?? 0).toBe(expected);
+          if (expected > 0) {
+            const first = runs.findIndex((r) => r.includes(kind as never));
+            expect(ledger.get(kind)?.firstFiredMs).toBe(1000 + first);
+          }
+        }
+      } finally {
+        rmSync(dir, { force: true, recursive: true });
+      }
+    },
+    { arbitrary: { runs: 30 } }
   );
 });

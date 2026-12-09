@@ -8,7 +8,7 @@
 import { readFileSync } from "node:fs";
 import { relative } from "node:path";
 import { listSpecFilesRecursive } from "../spec-manifest.ts";
-import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
+import type { PolicyExtensionSpec } from "./types.ts";
 
 export interface InlineJsBlobFinding {
   readonly constName: string;
@@ -82,8 +82,4 @@ export const collectNoInlineJsStringAtoms = (repoRoot: string): readonly unknown
   return atoms;
 };
 
-const formatNoInlineJsHint = (violation: PolicyViolationHintInput): string | undefined => {
-  return violation.kind === "inline-js-script-blob" ? `extract raw inline JS blob from ${violation.subject} into a typed Lion spec bundled at build time (${violation.detail})` : undefined;
-};
-
-export const noInlineJsStringsExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectNoInlineJsStringAtoms(repoRoot)), "formatHint": formatNoInlineJsHint, "name": "no-inline-js-strings" };
+export const noInlineJsStringsExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectNoInlineJsStringAtoms(repoRoot)), "name": "no-inline-js-strings" };

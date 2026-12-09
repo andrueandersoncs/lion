@@ -102,4 +102,39 @@ describe("modular policy extension: tooling-file-size-ceiling", () => {
       }),
     { arbitrary: { runs: 25 } }
   );
+
+  it.effect.prop(
+    "flags tooling-overhead-budget iff ceil(tooling * 1000 / language) exceeds the ceiling, and stale-tooling-overhead-ceiling iff it sits 20 permille or more under it",
+    {
+      language: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 100_000 }))
+      ),
+      tooling: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 200_000 }))
+      ),
+    },
+    ({ language, tooling }) =>
+      Effect.gen(function* () {
+        const lion = yield* load(join(REPOSITORY, CORE));
+        const report = yield* evaluateRepoPolicy(lion, policyProgram, {
+          ...emptyFacts(),
+          extraAtoms: [["tooling_overhead", tooling, language]],
+        });
+        const ratio = Math.ceil((tooling * 1000) / language);
+        const ceiling = 1566;
+        const over = report.violations.find(
+          (v) => v.kind === "tooling-overhead-budget"
+        );
+        const stale = report.violations.find(
+          (v) => v.kind === "stale-tooling-overhead-ceiling"
+        );
+        expect(over !== undefined).toBe(ratio > ceiling);
+        expect(stale !== undefined).toBe(ratio + 20 < ceiling);
+        if (over !== undefined) {
+          expect(over.proofValid).toBe(true);
+          expect(formatPolicyHint(over)).toContain("HIGH-GENIUS-REVIEW.md #1");
+        }
+      }),
+    { arbitrary: { runs: 25 } }
+  );
 });

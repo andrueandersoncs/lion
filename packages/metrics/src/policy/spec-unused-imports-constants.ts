@@ -14,7 +14,7 @@ import { relative } from "node:path";
 import { collectSpecExprRefs, collectSpecParamListRefs, collectTypeStringIdents } from "../spec-expr-refs.ts";
 import { listSpecFilesRecursive } from "../spec-manifest.ts";
 import { extractDottedRootPrefix, typeDeclHeaderTail } from "../spec-unused-symbols-kernel.ts";
-import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
+import type { PolicyExtensionSpec } from "./types.ts";
 
 export interface SpecUnusedSymbolFinding {
   readonly detail: string;
@@ -265,16 +265,6 @@ export const collectSpecUnusedImportsConstantsAtoms = (repoRoot: string): readon
   return atoms;
 };
 
-const formatSpecUnusedImportsConstantsHint = (violation: PolicyViolationHintInput): string | undefined => {
-  if (violation.kind === "spec-unused-import") {
-    return `remove unused import from ${violation.subject} (${violation.detail}) and regenerate with \`bun run extract --changed\``;
-  }
-  if (violation.kind === "spec-unused-private-constant") {
-    return `remove unused private constant from ${violation.subject} (${violation.detail}) (or move top-level side effects to \`statements\` / prefix \`_\`) and regenerate with \`bun run extract --changed\``;
-  }
-  return undefined;
-};
-
-export const specUnusedImportsConstantsExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot: string) => collectSpecUnusedImportsConstantsAtoms(repoRoot)), "formatHint": formatSpecUnusedImportsConstantsHint, "name": "spec-unused-imports-constants" };
+export const specUnusedImportsConstantsExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot: string) => collectSpecUnusedImportsConstantsAtoms(repoRoot)), "name": "spec-unused-imports-constants" };
 
 export { extractDottedRootPrefix };

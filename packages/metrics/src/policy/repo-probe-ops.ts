@@ -8,7 +8,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { unwrapExpr as unwrapExpression } from "../policy-ast-helpers.ts";
-import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
+import type { PolicyExtensionSpec } from "./types.ts";
 import { createSourceFile, type Expression, forEachChild, isArrayLiteralExpression, isCallExpression, isIdentifier, isImportDeclaration, isNamedImports, isNewExpression, isPropertyAccessExpression, isSpreadElement, isStringLiteral, isStringLiteralLike, isVariableStatement, type Node, ScriptTarget, type SourceFile } from "typescript";
 
 const REPO_SRC_PATH = "packages/history/src/repo.ts";
@@ -175,4 +175,4 @@ export const collectRepoProbeOpAtoms = (repoRoot: string): readonly unknown[] =>
   return atoms;
 };
 
-export const repoProbeOpsParityExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot: string) => collectRepoProbeOpAtoms(repoRoot)), "formatHint": ((violation: PolicyViolationHintInput) => violation.kind === "repo-probe-op-drift" ? `add ${violation.detail} to ${violation.subject} (or import REPO_FILE_OPS / REPO_PATH_OPS from packages/history/src/repo.ts) so all probe consumers stay in parity` : undefined), "name": "repo-probe-ops-parity" };
+export const repoProbeOpsParityExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot: string) => collectRepoProbeOpAtoms(repoRoot)), "name": "repo-probe-ops-parity" };

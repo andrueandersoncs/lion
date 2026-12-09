@@ -1,13 +1,13 @@
 // Generated from specs/metrics/policy-lion-app-formal-artifacts.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Modular policy extension enforcing AGENTS.md Goal #11: every standalone Lion app (app.lion.json) must ship sibling formal-spec.lion.json (proof/prove|proof/smt + proof/valid?) and tla-model.lion.json (proof/invariant|proof/bmc|proof/liveness|proof/refines).
+ * Modular policy extension enforcing every standalone Lion app (app.lion.json) must ship sibling formal-spec.lion.json (proof/prove|proof/smt + proof/valid?) and tla-model.lion.json (proof/invariant|proof/bmc|proof/liveness|proof/refines).
  *
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
-import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
+import type { PolicyExtensionSpec } from "./types.ts";
 
 export interface LionAppFormalGap {
   readonly appPath: string;
@@ -109,8 +109,4 @@ export const collectLionAppFormalArtifactAtoms = (repoRoot: string): readonly un
   return atoms;
 };
 
-const formatLionAppFormalHint = (violation: PolicyViolationHintInput): string | undefined => {
-  return violation.kind === "lion-app-missing-formal-spec" ? `add sibling formal-spec.lion.json next to ${violation.subject} (${violation.detail}) using proof/prove or proof/smt with proof/valid?` : (violation.kind === "lion-app-missing-tla-model" ? `add sibling tla-model.lion.json next to ${violation.subject} (${violation.detail}) using proof/invariant, proof/bmc, proof/liveness, or proof/refines` : undefined);
-};
-
-export const lionAppFormalArtifactsExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectLionAppFormalArtifactAtoms(repoRoot)), "formatHint": formatLionAppFormalHint, "name": "lion-app-formal-artifacts" };
+export const lionAppFormalArtifactsExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectLionAppFormalArtifactAtoms(repoRoot)), "name": "lion-app-formal-artifacts" };

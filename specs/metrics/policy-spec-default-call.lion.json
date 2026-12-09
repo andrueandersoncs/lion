@@ -18,7 +18,7 @@
     },
     {
       "from": "./types.ts",
-      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+      "typeNames": ["PolicyExtensionSpec"]
     }
   ],
   "interfaces": {
@@ -57,25 +57,6 @@
                 ["array/make", ["quote", "quote"], [".", "rec", "detail"]]
               ]
             ]
-          ]
-        ],
-        "formatHint": [
-          "lambda",
-          [["violation", "PolicyViolationHintInput"]],
-          [
-            "cond",
-            [
-              ["value/equals?", [".", "violation", "kind"], ["quote", "spec-stringified-default-call"]],
-              [
-                "template",
-                ["quote", "replace bare stringified call default in "],
-                [".", "violation", "subject"],
-                ["quote", " ("],
-                [".", "violation", "detail"],
-                ["quote", ") with a Lion call array like [\"fn\"] (or [\"quote\", \"...\"] if a literal string was truly intended)"]
-              ]
-            ],
-            ["else", ["undefined"]]
           ]
         ],
         "name": ["quote", "spec-default-call"]

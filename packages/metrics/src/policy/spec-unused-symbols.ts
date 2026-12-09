@@ -9,7 +9,7 @@ import { readFileSync } from "node:fs";
 import { relative } from "node:path";
 import { listSpecFilesRecursive } from "../spec-manifest.ts";
 import { findUnusedSpecSymbols, formatUnusedSpecSymbolDiagnostic } from "../spec-unused-symbols.ts";
-import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
+import type { PolicyExtensionSpec } from "./types.ts";
 
 export interface SpecUnusedSymbolRecord {
   readonly detail: string;
@@ -36,4 +36,4 @@ export const collectSpecUnusedSymbols = (repoRoot: string): readonly SpecUnusedS
   return records;
 };
 
-export const specUnusedSymbolsExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot: string) => (collectSpecUnusedSymbols(repoRoot)).map(((rec) => ["spec_unused_symbol", ["quote", rec.specRef], ["quote", rec.detail]]))), "formatHint": ((violation: PolicyViolationHintInput) => violation.kind === "spec-unused-symbol" ? `prune or use the unused symbol in ${violation.subject} (${violation.detail}) and re-run \`bun run extract --changed\`` : undefined), "name": "spec-unused-symbols" };
+export const specUnusedSymbolsExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot: string) => (collectSpecUnusedSymbols(repoRoot)).map(((rec) => ["spec_unused_symbol", ["quote", rec.specRef], ["quote", rec.detail]]))), "name": "spec-unused-symbols" };

@@ -721,7 +721,6 @@
       "from": "./types.ts",
       "typeNames": [
         "PolicyExtensionSpec",
-        "PolicyViolationHintInput",
         "WorkspacePackageLike"
       ]
     }
@@ -819,54 +818,6 @@
                     ]
                   ]
                 ]
-              ]
-            ]
-          ]
-        ],
-        "formatHint": [
-          "lambda",
-          [
-            [
-              "violation",
-              "PolicyViolationHintInput"
-            ]
-          ],
-          [
-            "cond",
-            [
-              [
-                "=",
-                [
-                  ".",
-                  "violation",
-                  "kind"
-                ],
-                [
-                  "quote",
-                  "composite-tsconfig-missing-vitest-shared"
-                ]
-              ],
-              [
-                "template",
-                [
-                  "quote",
-                  "add \"../../vitest.shared.ts\" to \"include\" in "
-                ],
-                [
-                  ".",
-                  "violation",
-                  "detail"
-                ],
-                [
-                  "quote",
-                  " (or exclude \"vitest.config.ts\") to prevent TS6307"
-                ]
-              ]
-            ],
-            [
-              "else",
-              [
-                "undefined"
               ]
             ]
           ]

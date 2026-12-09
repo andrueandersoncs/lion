@@ -2806,7 +2806,7 @@
             "slug",
             [
               "quote",
-              "/report.md` (thorough, deeply specific, >= 5,000 bytes) with sections: `## Verdict`, deep technical analysis of the paper's mechanisms & empirical benchmarks, `## Staged Adoption Roadmap, Package Placement & Concrete Lion Caveats` (explicit table with `@lionlang/core` LOC impact, Goal #1 composability, Goal #2 complexity, package placement, and concrete gates for every adopted option), `## Already Covered, Deferred & Rejected Options`, `## Formal Proof Obligations`, `## Assumptions Tested`, `## Epistemic Integrity, Corroboration & Limits`, and `## Sources`.\n"
+              "/report.md` (thorough, deeply specific, >= 5,000 bytes) with sections: `## Verdict`, deep technical analysis of the paper's mechanisms & empirical benchmarks, `## Staged Adoption Roadmap, Package Placement & Concrete Lion Caveats` (explicit table with `@lionlang/core` LOC impact, composability, complexity, package placement, and concrete gates for every adopted option), `## Already Covered, Deferred & Rejected Options`, `## Formal Proof Obligations`, `## Assumptions Tested`, `## Epistemic Integrity, Corroboration & Limits`, and `## Sources`.\n"
             ],
             [
               "quote",
@@ -2979,7 +2979,7 @@
           "slug",
           [
             "quote",
-            ".json`.\n3. FORMAL PROOF RIGOR: Strengthen obligations using real Lion solver proofs (`proof/prove`, `proof/smt`, `proof/bounds`, `proof/invariant`, `proof/bmc`, `proof/liveness`, `proof/refines`, `proof/sensitivity`, `graph/cycles`, `graph/dominators`).\n4. CAVEATS & ANTI-PATTERNS: Ensure every adoption states concrete Goal #1/#2 tradeoffs, package placement, and required gates, and model conflicting patterns as deferred/rejected.\n5. STRICT PROSE & LINT CHECK: Re-run `replay.mjs --no-cache`, `check-quotes.mjs`, `check-report.mjs --report research/runs/"
+            ".json`.\n3. FORMAL PROOF RIGOR: Strengthen obligations using real Lion solver proofs (`proof/prove`, `proof/smt`, `proof/bounds`, `proof/invariant`, `proof/bmc`, `proof/liveness`, `proof/refines`, `proof/sensitivity`, `graph/cycles`, `graph/dominators`).\n4. CAVEATS & ANTI-PATTERNS: Ensure every adoption states concrete composability and complexity tradeoffs, package placement, and required gates, and model conflicting patterns as deferred/rejected.\n5. STRICT PROSE & LINT CHECK: Re-run `replay.mjs --no-cache`, `check-quotes.mjs`, `check-report.mjs --report research/runs/"
           ],
           "slug",
           [

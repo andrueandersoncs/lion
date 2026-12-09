@@ -23,7 +23,7 @@
     },
     {
       "from": "./types.ts",
-      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+      "typeNames": ["PolicyExtensionSpec"]
     }
   ],
   "constants": [
@@ -39,7 +39,6 @@
           ["repoRoot"],
           ["collectMutatedSourceParseErrorAtoms", "repoRoot"]
         ],
-        "formatHint": "formatMutatedSourceParseErrorHint",
         "name": ["quote", "mutated-source-parse-errors"]
       }
     }
@@ -209,35 +208,6 @@
           ["return", ["array/make"]]
         ],
         ["return", ["collectMutatedSourceParseErrorAtomsFor", "MUTATIONS", "repoRoot"]]
-      ]
-    },
-    {
-      "name": "formatMutatedSourceParseErrorHint",
-      "export": true,
-      "params": [["violation", "PolicyViolationHintInput"]],
-      "returns": "string | undefined",
-      "runtimeOnly": true,
-      "body": [
-        "cond",
-        [
-          [
-            "value/equals?",
-            [".", "violation", "kind"],
-            ["quote", "mutated-source-parse-error"]
-          ],
-          [
-            "template",
-            [
-              "quote",
-              "fix the mutation replacement in packages/metrics/src/mutations.ts (via specs/metrics/mutations.lion.json) for "
-            ],
-            [".", "violation", "subject"],
-            ["quote", " so the mutated source parses cleanly ("],
-            [".", "violation", "detail"],
-            ["quote", ")"]
-          ]
-        ],
-        ["else", ["undefined"]]
       ]
     }
   ],

@@ -4,11 +4,8 @@ import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
 import { load } from "../lion.ts";
-import {
-  collectInfiniteAgentRetryLoopAtoms,
-  INFINITE_AGENT_RETRY_LOOP_EXTENSION,
-} from "../policy/infinite-agent-retry-loop.ts";
-import { evaluateRepoPolicy } from "../policy.ts";
+import { collectInfiniteAgentRetryLoopAtoms } from "../policy/infinite-agent-retry-loop.ts";
+import { evaluateRepoPolicy, formatPolicyHint } from "../policy.ts";
 import { CORE, REPOSITORY } from "../sources.ts";
 import {
   emptyFacts,
@@ -73,7 +70,7 @@ describe("infinite-agent-retry-loop modular policy invariant", () => {
             (h) => h.subject === relPath && h.detail.includes(forbiddenNeedle)
           );
           expect(matched).toBeDefined();
-          const hint = INFINITE_AGENT_RETRY_LOOP_EXTENSION.formatHint?.({
+          const hint = formatPolicyHint({
             detail: matched?.detail ?? "",
             kind: "infinite-agent-retry-loop",
             subject: relPath,

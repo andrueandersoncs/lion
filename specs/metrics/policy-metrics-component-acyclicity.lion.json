@@ -24,7 +24,7 @@
     },
     {
       "from": "./types.ts",
-      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+      "typeNames": ["PolicyExtensionSpec"]
     }
   ],
   "interfaces": {
@@ -43,7 +43,6 @@
           ["repoRoot"],
           ["collectMetricsComponentAcyclicityAtoms", "repoRoot"]
         ],
-        "formatHint": "formatMetricsComponentAcyclicityHint",
         "name": ["quote", "metrics-component-acyclicity"]
       }
     }
@@ -200,28 +199,6 @@
           ]
         ],
         ["return", "atoms"]
-      ]
-    },
-    {
-      "name": "formatMetricsComponentAcyclicityHint",
-      "export": true,
-      "params": [["violation", "PolicyViolationHintInput"]],
-      "returns": "string | undefined",
-      "runtimeOnly": true,
-      "body": [
-        "cond",
-        [
-          ["value/equals?", [".", "violation", "kind"], ["quote", "metrics-root-imports-policy"]],
-          [
-            "template",
-            ["quote", "hoist shared helpers or extension-host abstractions out of packages/metrics/src/policy/ into packages/metrics/src/ so "],
-            [".", "violation", "subject"],
-            ["quote", " never imports metrics/policy ("],
-            [".", "violation", "detail"],
-            ["quote", ")"]
-          ]
-        ],
-        ["else", ["undefined"]]
       ]
     }
   ],

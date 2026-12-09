@@ -14,7 +14,7 @@
     },
     {
       "from": "./types.ts",
-      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+      "typeNames": ["PolicyExtensionSpec"]
     }
   ],
   "constants": [
@@ -64,7 +64,6 @@
       "type": "PolicyExtensionSpec",
       "value": {
         "collectAtoms": ["lambda", ["repoRoot"], ["collectStructuralEditingMergeSkillsAtoms", "repoRoot"]],
-        "formatHint": "formatStructuralEditingMergeSkillsHint",
         "name": ["quote", "structural-lion-editing-merge-skills"]
       }
     }
@@ -200,29 +199,6 @@
           ]
         ],
         ["return", "atoms"]
-      ]
-    },
-    {
-      "export": true,
-      "doc": "Formats actionable policy hints for structural Lion editing, merge-file, and skills dogfooding gaps.",
-      "name": "formatStructuralEditingMergeSkillsHint",
-      "params": [["violation", "PolicyViolationHintInput"]],
-      "returns": "string | undefined",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        [
-          "if",
-          [
-            "or",
-            ["=", [".", "violation", "kind"], ["quote", "structural-agent-tool-missing"]],
-            ["=", [".", "violation", "kind"], ["quote", "structural-merge-file-driver-missing"]],
-            ["=", [".", "violation", "kind"], ["quote", "structural-worker-prompt-missing"]],
-            ["=", [".", "violation", "kind"], ["quote", "structural-cli-cmd-missing"]]
-          ],
-          ["block", ["return", ["template", ["quote", "restore structural Lion dogfooding wiring for "], [".", "violation", "subject"], ["quote", " ("], [".", "violation", "detail"], ["quote", ")"]]]]
-        ],
-        ["return", ["undefined"]]
       ]
     }
   ]

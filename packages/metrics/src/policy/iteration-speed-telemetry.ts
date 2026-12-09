@@ -7,7 +7,7 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
+import type { PolicyExtensionSpec } from "./types.ts";
 
 const REQUIRED_ITERATION_CHECKS: readonly { readonly file: string; readonly needle: string; readonly label: string }[] = [{ "file": "packages/cli/src/agent-coord-sqlite.ts", "label": "sqlite-table", "needle": "lion_iteration_timings" }, { "file": "packages/metrics/src/iteration-speed-kernel.ts", "label": "verified-kernel", "needle": "computeIterationSpeedIndexPct" }, { "file": "packages/metrics/src/work-provenance.ts", "label": "velocity-goal", "needle": "iteration-speed-fast" }, { "file": "packages/metrics/src/ops-autonomy-data.ts", "label": "ops-data", "needle": "optimize-iteration-bottleneck" }, { "file": "packages/metrics/src/merge-queue-cli-helpers.ts", "label": "merge-queue-hook", "needle": "recordIterationTimingSafe" }, { "file": "packages/metrics/src/worker-cli.ts", "label": "worker-hook", "needle": "recordIterationTimingSafe" }, { "file": "packages/metrics/src/ops-async-verify.ts", "label": "async-verify-hook", "needle": "recordIterationTimingSafe" }, { "file": "packages/metrics/ops/tabs/overview.lion.json", "label": "ops-ui", "needle": "ops-iteration-speed-card" }, { "file": "packages/metrics/ops/proofs/iteration-speed.formal.lion.json", "label": "formal-proof", "needle": "iter:recursive_loop_phase_comprehensiveness" }, { "file": "packages/metrics/ops/proofs/iteration-speed-tla.lion.json", "label": "tla-proof", "needle": "tla:iter_speed_monitoring_refines" }, { "file": "AGENTS.md", "label": "agents-md", "needle": "iteration-speed" }];
 
@@ -29,4 +29,4 @@ export const collectIterationSpeedTelemetryAtoms = (repoRoot: string): readonly 
   return atoms;
 };
 
-export const ITERATION_SPEED_TELEMETRY_EXTENSION: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectIterationSpeedTelemetryAtoms(repoRoot)), "formatHint": ((violation: PolicyViolationHintInput) => violation.kind === "iteration-speed-telemetry-problem" ? `Restore Iteration Speed telemetry wiring in ${violation.subject} (${violation.detail}).` : undefined), "name": "iteration-speed-telemetry" };
+export const ITERATION_SPEED_TELEMETRY_EXTENSION: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectIterationSpeedTelemetryAtoms(repoRoot)), "name": "iteration-speed-telemetry" };

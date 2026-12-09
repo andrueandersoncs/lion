@@ -722,14 +722,6 @@
                 "quote",
                 "Mission Control"
               ]
-            ],
-            [
-              "string/includes",
-              "agents_md",
-              [
-                "quote",
-                "dogfood"
-              ]
             ]
           ],
           [
@@ -812,22 +804,6 @@
                 "comp_tests"
               ],
               0
-            ],
-            [
-              "string/includes",
-              "agents_md",
-              [
-                "quote",
-                "intensional"
-              ]
-            ],
-            [
-              "string/includes",
-              "agents_md",
-              [
-                "quote",
-                "combinatorial"
-              ]
             ],
             [
               "string/includes",

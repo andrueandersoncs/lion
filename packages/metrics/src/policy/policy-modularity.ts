@@ -9,7 +9,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { hasExportModifier, unwrapExpr } from "../policy-ast-helpers.ts";
 import { discoverPolicyExtensionFiles } from "../policy-extensions-loader.ts";
-import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
+import type { PolicyExtensionSpec } from "./types.ts";
 import { type ArrayLiteralExpression, createSourceFile, type Expression, type ImportClause, isArrayLiteralExpression, isIdentifier, isImportDeclaration, isMethodDeclaration, isNamedImports, isObjectLiteralExpression, isPropertyAssignment, isShorthandPropertyAssignment, isStringLiteral, isVariableStatement, ScriptKind, ScriptTarget, type SourceFile } from "typescript";
 
 export interface PolicyExtensionStatus {
@@ -304,15 +304,4 @@ export const collectPolicyModularityAtoms = (repoRoot: string): unknown[] => {
   return atoms;
 };
 
-export const policyModularityExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot: string) => collectPolicyModularityAtoms(repoRoot)), "formatHint": ((violation: PolicyViolationHintInput) => {
-  if (violation.kind === "policy-extension-missing-test") {
-    return `create dedicated modular test suite packages/metrics/src/tests/policy-${violation.subject}.test.ts instead of appending to monolithic policy.test.ts (${violation.detail})`;
-  }
-  if (violation.kind === "policy-extension-unregistered") {
-    return `export a valid PolicyExtensionSpec from packages/metrics/src/policy/${violation.subject}.ts or register it in packages/metrics/src/policy/extensions.ts (${violation.detail})`;
-  }
-  if (violation.kind === "legacy-policy-monolith-growth") {
-    return `add new invariants in policy/invariants/<topic>.json + packages/metrics/src/policy/<topic>.ts + packages/metrics/src/tests/policy-<topic>.test.ts instead of growing ${violation.subject} (${violation.detail})`;
-  }
-  return undefined;
-}), "name": "policy-modularity" };
+export const policyModularityExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot: string) => collectPolicyModularityAtoms(repoRoot)), "name": "policy-modularity" };

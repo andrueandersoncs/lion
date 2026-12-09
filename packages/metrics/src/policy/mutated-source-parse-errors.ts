@@ -10,7 +10,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { findMutatedSourceParseErrors, type Mutation } from "../mutation.ts";
 import { MUTATIONS } from "../mutations.ts";
-import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
+import type { PolicyExtensionSpec } from "./types.ts";
 
 /** Returns the number of additional TypeScript parse diagnostics beyond the primary first diagnostic. */
 export const extraMutatedParseDiagnosticCount = (diagnosticCount: number): number =>
@@ -43,7 +43,4 @@ export const collectMutatedSourceParseErrorAtoms = (repoRoot: string): readonly 
   return collectMutatedSourceParseErrorAtomsFor(MUTATIONS, repoRoot);
 };
 
-export const formatMutatedSourceParseErrorHint = (violation: PolicyViolationHintInput): string | undefined =>
-  violation.kind === "mutated-source-parse-error" ? `fix the mutation replacement in packages/metrics/src/mutations.ts (via specs/metrics/mutations.lion.json) for ${violation.subject} so the mutated source parses cleanly (${violation.detail})` : undefined;
-
-export const mutatedSourceParseErrorsExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectMutatedSourceParseErrorAtoms(repoRoot)), "formatHint": formatMutatedSourceParseErrorHint, "name": "mutated-source-parse-errors" };
+export const mutatedSourceParseErrorsExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectMutatedSourceParseErrorAtoms(repoRoot)), "name": "mutated-source-parse-errors" };

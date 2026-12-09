@@ -8,7 +8,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { isBundledAssetUrlSafe, isRelativeAssetUrl } from "../bundled-asset-path-kernel.ts";
-import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
+import type { PolicyExtensionSpec } from "./types.ts";
 
 export interface BundledAssetSourceFile {
   readonly path: string;
@@ -146,11 +146,4 @@ export const collectBundledAssetPathsAtoms = (repoRoot: string): readonly unknow
   return atoms;
 };
 
-const formatBundledAssetPathHint = (violation: PolicyViolationHintInput): string | undefined => {
-  if (violation.kind === "unbundled-import-meta-url") {
-    return `${"replace relative `new URL(..., import.meta.url)` in "}${violation.subject}${" with a static JSON import (`import data from \"./file.json\" with { type: \"json\" }`) or copy the asset into `dist/` via `copy` in `tsdown.config.ts` ("}${violation.detail}${")"}`;
-  }
-  return undefined;
-};
-
-export const bundledAssetPathsExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectBundledAssetPathsAtoms(repoRoot)), "formatHint": formatBundledAssetPathHint, "name": "bundled-asset-paths" };
+export const bundledAssetPathsExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectBundledAssetPathsAtoms(repoRoot)), "name": "bundled-asset-paths" };

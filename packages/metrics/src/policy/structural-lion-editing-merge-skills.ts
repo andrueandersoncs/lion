@@ -7,7 +7,7 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
+import type { PolicyExtensionSpec } from "./types.ts";
 
 export const REQUIRED_AGENT_STRUCTURAL_TOOLS: readonly string[] = ["lion-view", "lion-edit", "lion-rename", "lion-refs", "lion-find", "lion-holes", "lion-move", "lion-doc"];
 
@@ -81,12 +81,4 @@ export const collectStructuralEditingMergeSkillsAtoms = (repoRoot: string): read
   return atoms;
 };
 
-/** Formats actionable policy hints for structural Lion editing, merge-file, and skills dogfooding gaps. */
-export const formatStructuralEditingMergeSkillsHint = (violation: PolicyViolationHintInput): string | undefined => {
-  if ((violation.kind === "structural-agent-tool-missing") || (violation.kind === "structural-merge-file-driver-missing") || (violation.kind === "structural-worker-prompt-missing") || (violation.kind === "structural-cli-cmd-missing")) {
-    return `restore structural Lion dogfooding wiring for ${violation.subject} (${violation.detail})`;
-  }
-  return undefined;
-};
-
-export const structuralLionEditingMergeSkillsExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectStructuralEditingMergeSkillsAtoms(repoRoot)), "formatHint": formatStructuralEditingMergeSkillsHint, "name": "structural-lion-editing-merge-skills" };
+export const structuralLionEditingMergeSkillsExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectStructuralEditingMergeSkillsAtoms(repoRoot)), "name": "structural-lion-editing-merge-skills" };

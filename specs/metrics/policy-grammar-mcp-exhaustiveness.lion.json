@@ -57,7 +57,7 @@
     },
     {
       "from": "./types.ts",
-      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+      "typeNames": ["PolicyExtensionSpec"]
     }
   ],
   "constants": [
@@ -85,7 +85,6 @@
           [["repoRoot", "string"]],
           ["collectGrammarMcpExhaustivenessAtoms", "repoRoot"]
         ],
-        "formatHint": "formatGrammarMcpExhaustivenessHint",
         "name": ["quote", "grammar-mcp-exhaustiveness"]
       }
     }
@@ -872,45 +871,6 @@
         "array/make",
         ["spread", ["auditCoreGrammarAtoms", "repoRoot"]],
         ["spread", ["auditMcpExhaustivenessAtoms", "repoRoot"]]
-      ]
-    },
-    {
-      "name": "formatGrammarMcpExhaustivenessHint",
-      "export": false,
-      "params": [["violation", "PolicyViolationHintInput"]],
-      "returns": "string | undefined",
-      "runtimeOnly": true,
-      "body": [
-        "cond",
-        [
-          ["value/equals?", [".", "violation", "kind"], ["quote", "grammar-dangling-schema-ref"]],
-          ["template", ["quote", "define missing JSON Schema $defs entry "], [".", "violation", "subject"], ["quote", " in specs/json-schema.lion.json (mode: "], [".", "violation", "detail"], ["quote", ")"]]
-        ],
-        [
-          ["value/equals?", [".", "violation", "kind"], ["quote", "grammar-missing-special-form"]],
-          ["template", ["quote", "add special form `"], [".", "violation", "subject"], ["quote", "` to SPECIAL_FORM_DEFS in specs/json-schema.lion.json so JSON Schema stays exhaustive with SPECIAL_FORM_NAMES"]]
-        ],
-        [
-          ["value/equals?", [".", "violation", "kind"], ["quote", "grammar-missing-form-option"]],
-          ["template", ["quote", "derive form option `"], [".", "violation", "subject"], ["quote", "` from FORM_OPTIONS in specs/json-schema.lion.json"]]
-        ],
-        [
-          ["value/equals?", [".", "violation", "kind"], ["quote", "grammar-duplicated-purity-table"]],
-          ["template", ["quote", "derive purity/linear-drop tables in "], [".", "violation", "subject"], ["quote", " from calm-kernel instead of duplicating operator lists"]]
-        ],
-        [
-          ["value/equals?", [".", "violation", "kind"], ["quote", "mcp-undeclared-handler-tool"]],
-          ["template", ["quote", "register dispatched MCP tool `"], [".", "violation", "subject"], ["quote", "` in the active MCP tool definition schema"]]
-        ],
-        [
-          ["value/equals?", [".", "violation", "kind"], ["quote", "mcp-undeclared-handler-arg"]],
-          ["template", ["quote", "declare MCP handler argument `"], [".", "violation", "subject"], ["quote", "` in inputSchema.properties so validateToolArguments does not reject it"]]
-        ],
-        [
-          ["value/equals?", [".", "violation", "kind"], ["quote", "mcp-dual-registry-drift"]],
-          ["template", ["quote", "sync drifted MCP tool schema property `"], [".", "violation", "subject"], ["quote", "` across mcp-tools.json and specs/cli/mcp-protocol.lion.json"]]
-        ],
-        ["else", ["undefined"]]
       ]
     }
   ],

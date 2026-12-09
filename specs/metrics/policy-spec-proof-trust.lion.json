@@ -18,7 +18,7 @@
     },
     {
       "from": "./types.ts",
-      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+      "typeNames": ["PolicyExtensionSpec"]
     }
   ],
   "interfaces": {
@@ -54,7 +54,6 @@
           ["repoRoot"],
           ["collectSpecProofTrustAtoms", "repoRoot"]
         ],
-        "formatHint": "formatSpecProofTrustHint",
         "name": ["quote", "spec-proof-trust"]
       }
     }
@@ -299,55 +298,6 @@
           ["array/make", ["quote", "wire_kernel_roundtrip"], "wireRoundTripFound"]
         ],
         ["return", "atoms"]
-      ]
-    },
-    {
-      "name": "formatSpecProofTrustHint",
-      "export": true,
-      "params": [["violation", "PolicyViolationHintInput"]],
-      "returns": "string | undefined",
-      "runtimeOnly": true,
-      "body": [
-        "cond",
-        [
-          ["value/equals?", [".", "violation", "kind"], ["quote", "spec-proof-trust-runtime-only"]],
-          [
-            "template",
-            ["quote", "remove runtimeOnly: true escape hatches from verified-kernel spec `"],
-            [".", "violation", "subject"],
-            ["quote", "` ("],
-            [".", "violation", "detail"],
-            ["quote", ")"]
-          ]
-        ],
-        [
-          ["value/equals?", [".", "violation", "kind"], ["quote", "spec-proof-trust-unverified-header"]],
-          [
-            "template",
-            ["quote", "run `bun run extract --spec "],
-            [".", "violation", "subject"],
-            ["quote", "` so every theorem carries (proved: true, proof/valid?: true) in its generated target ("],
-            [".", "violation", "detail"],
-            ["quote", ")"]
-          ]
-        ],
-        [
-          ["value/equals?", [".", "violation", "kind"], ["quote", "spec-proof-trust-missing-theorems"]],
-          [
-            "template",
-            ["quote", "add at least one kernel-checked theorem with concrete witness coverage to verified-kernel spec `"],
-            [".", "violation", "subject"],
-            ["quote", "`"]
-          ]
-        ],
-        [
-          ["value/equals?", [".", "violation", "kind"], ["quote", "spec-proof-trust-wire-roundtrip"]],
-          [
-            "quote",
-            "add a verified wire record round-trip theorem to `specs/wire-kernel.lion.json` and run `bun run extract --changed`"
-          ]
-        ],
-        ["else", ["undefined"]]
       ]
     }
   ],

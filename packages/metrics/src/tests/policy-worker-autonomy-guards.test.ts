@@ -7,9 +7,8 @@ import { load } from "../lion.ts";
 import {
   auditWorkerAutonomyGuards,
   collectWorkerAutonomyGuardAtoms,
-  formatWorkerAutonomyGuardHint,
 } from "../policy/worker-autonomy-guards.ts";
-import { evaluateRepoPolicy } from "../policy.ts";
+import { evaluateRepoPolicy, formatPolicyHint } from "../policy.ts";
 import { CORE, REPOSITORY } from "../sources.ts";
 import {
   emptyFacts,
@@ -79,7 +78,7 @@ describe("worker-autonomy-guards modular policy invariant", () => {
           expect(hits.length).toBe(1);
           expect(hits[0]?.subject).toBe(brokenFile);
           expect(
-            formatWorkerAutonomyGuardHint({
+            formatPolicyHint({
               detail: hits[0]?.detail ?? "",
               kind: "worker-autonomy-guard-violation",
               subject: brokenFile,

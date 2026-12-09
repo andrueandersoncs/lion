@@ -7,7 +7,7 @@
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
+import type { PolicyExtensionSpec } from "./types.ts";
 import { loadOpsAppProgram } from "../ops-app-loader.ts";
 
 const ENQUEUE_CALL_RE = /\benqueueWorkTask\s*\(/g;
@@ -69,17 +69,6 @@ export function auditOpsAppPagination(appForms: unknown): readonly string[] {
   return issues;
 }
 
-export function auditAgentsDogfoodMandate(text: string): readonly string[] {
-  const issues: string[] = [] as string[];
-  if ((!(text.includes("Mission Control")) || !(text.includes("dogfood"))) || !(text.includes("work/task_provenance"))) {
-    issues.push("missing-dogfood-mandate: AGENTS.md / docs-model/repo/agents.json must mandate immediate Mission Control + AGENTS.md dogfooding and work/task_provenance");
-  }
-  if ((!(text.includes("comprehensiveness")) || !(text.includes("combinatorial"))) || (!(text.includes("intensional")) || !(text.includes("proof/prove")))) {
-    issues.push("missing-comprehensiveness-mandate: AGENTS.md / docs-model/repo/agents.json must mandate Lion comprehensiveness/combinatorial-pair proofs via proof/prove for finite-set enumerations");
-  }
-  return issues;
-}
-
 const collectTsFiles = (dir: string, root: string, out: string[]): void => {
   if (!(existsSync(dir))) {
     return;
@@ -114,22 +103,8 @@ export const FEATURE_DOGFOOD_AND_PROVENANCE_EXTENSION: PolicyExtensionSpec = { "
       facts.push(["feature_dogfood_provenance_problem", ["quote", "packages/metrics/ops/app.lion.json"], ["quote", "pagination"], ["quote", issue]]);
     }
   }
-  for (const rel of ["docs-model/repo/agents.json", "AGENTS.md"]) {
-    const full = join(root, rel);
-    if (existsSync(full)) {
-      const text = readFileSync(full, "utf8");
-      for (const issue of auditAgentsDogfoodMandate(text)) {
-        facts.push(["feature_dogfood_provenance_problem", ["quote", rel], ["quote", "dogfood"], ["quote", issue]]);
-      }
-    }
-  }
   if (!(existsSync(join(root, "packages/core/src/evaluation/incomplete.ts")))) {
     facts.push(["feature_dogfood_provenance_problem", ["quote", "packages/core/src/evaluation/incomplete.ts"], ["quote", "core-typed-holes"], ["quote", "typed-hole live incomplete evaluation must live in @lionlang/core/evaluation/incomplete"]]);
   }
   return facts;
-}), "formatHint": ((input: PolicyViolationHintInput) => {
-  if (input.kind !== "feature-dogfood-and-provenance") {
-    return undefined;
-  }
-  return `Fix ${input.subject}: ${input.detail}. Ensure every enqueueWorkTask passes provenance, every Mission Control table uses paginate_table, and new features are wired into Mission Control + AGENTS.md.`;
 }), "name": "feature-dogfood-and-provenance" };

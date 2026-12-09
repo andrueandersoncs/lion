@@ -18,7 +18,7 @@
     },
     {
       "from": "./types.ts",
-      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+      "typeNames": ["PolicyExtensionSpec"]
     }
   ],
   "interfaces": {
@@ -55,7 +55,6 @@
           ["repoRoot"],
           ["collectTsdownAssetExportsAtoms", "repoRoot"]
         ],
-        "formatHint": "formatTsdownAssetExportHint",
         "name": ["quote", "tsdown-asset-exports"]
       }
     }
@@ -247,32 +246,6 @@
           ]
         ],
         ["return", "atoms"]
-      ]
-    },
-    {
-      "name": "formatTsdownAssetExportHint",
-      "export": false,
-      "params": [["violation", "PolicyViolationHintInput"]],
-      "returns": "string | undefined",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        [
-          "if",
-          ["value/equals?", [".", "violation", "kind"], ["quote", "tsdown-unpreserved-asset-export"]],
-          [
-            "return",
-            [
-              "string/concat",
-              ["quote", "configure `exports: { customExports(pkg) { ... } }` in packages/"],
-              [".", "violation", "subject"],
-              ["quote", "/tsdown.config.ts so `bun run build` does not strip non-TS asset subpath export ("],
-              [".", "violation", "detail"],
-              ["quote", ")"]
-            ]
-          ]
-        ],
-        ["return", ["undefined"]]
       ]
     }
   ],

@@ -6,7 +6,7 @@
  */
 
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { Effect } from "effect";
 import { load } from "./src/lion.ts";
@@ -16,7 +16,7 @@ import { collectRepoFacts, createPolicyProofEnvelope, diffRepoPolicy, evaluateRe
 import { assertKnownFlags, readArguments, table } from "./src/report.ts";
 import { CORE, REPOSITORY } from "./src/sources.ts";
 import { retireFloorEntryWithDecision, writeOrAppendRatchetSnapshots } from "./src/ratchet-retire-cli.ts";
-import { recordIterationTimingSafe } from "./src/iteration-speed-telemetry.ts";
+import { readPolicyFiresSafe, recordIterationTimingSafe, recordPolicyFiresSafe } from "./src/iteration-speed-telemetry.ts";
 import { cleanGitEnv } from "./src/git-env.ts";
 
 interface CeilingBudgetRow {
@@ -70,6 +70,33 @@ const collectCeilingBudgetRows = (repoRoot: string): readonly CeilingBudgetRow[]
 const printCeilingBudget = (rows: readonly CeilingBudgetRow[]): void => {
   console.log("\nCeiling Headroom Budget (packages + tooling files >= 75%):");
   console.log(table([["Subject", "Kind", "Actual / Ceiling", "Remaining", "% Used"], ...(rows.map(((r) => [r.subject, r.kind, `${r.actual} / ${r.ceiling}`, String(r.remaining), `${r.pct.toFixed(1)}%`])))]));
+};
+
+/** Prints how many recorded policy runs each invariant file's violation kinds fired in, and lists invariants that never fired (HIGH-GENIUS-REVIEW.md #2: delete what never catches anything). */
+const printPolicyFireLedger = (repoRoot: string): void => {
+  const fires = readPolicyFiresSafe(repoRoot);
+  const byKind = new Map<string, number>(fires.map(((r) => [r.kind, r.fires] as [string, number])));
+  const runs = byKind.get("*") ?? 0;
+  const dir = join(repoRoot, "policy/invariants");
+  const never = [] as string[];
+  let firedCount: number = 0;
+  for (const file of (readdirSync(dir)).sort()) {
+    if (!(file.endsWith(".json"))) {
+      continue;
+    }
+    const text = readFileSync(join(dir, file), "utf8");
+    const kinds = (Array.from(text.matchAll(new RegExp("\"policy_violation\",\\s*\"([^\"]+)\"", "g")))).map(((m) => (m).at(1) ?? ""));
+    const total = kinds.reduce(((acc, k) => acc + (byKind.get(k) ?? 0)), 0);
+    if (total > 0) {
+      firedCount += 1;
+      continue;
+    }
+    never.push(file.replace(".json", ""));
+  }
+  console.log(`\nPolicy fire ledger: ${String(runs)} recorded run(s); ${String(firedCount)} invariant file(s) have caught something, ${String(never.length)} never have:`);
+  for (const name of never) {
+    console.log(`  never fired: ${name}`);
+  }
 };
 
 /** Resolves the primary checkout (parent of the shared git common dir) that a linked worktree such as a merge-queue batch worktree was created from, or undefined when unavailable. */
@@ -139,6 +166,7 @@ const main = Effect.gen(function* () {
         }
         process.exitCode = 1;
       }
+      recordPolicyFiresSafe(diff.newViolations.map(((v) => v.kind)));
       recordIterationTimingSafe({ "detail": "bun run policy --new-only", "durationMs": (Date.now() - policyT0), "loopKind": "merge_queue", "ok": (diff.newViolations.length === 0), "phase": "policy", "source": "policy-cli" });
       return;
     }
@@ -151,6 +179,7 @@ const main = Effect.gen(function* () {
     console.log(`Lion repo policy PASSED (${report.factCount} facts checked, 0 violations)`);
     if (showBudget) {
       printCeilingBudget(budgetRows);
+      printPolicyFireLedger(REPOSITORY);
     } else if (tightRows.length > 0) {
       console.log(`  headroom advisory: ${tightRows.length} ceiling(s) >= 95% full (tightest: ${tightRows[0]?.subject} at ${tightRows[0]?.pct.toFixed(1)}%) — run \`bun run policy --budget\``);
     }
@@ -165,6 +194,7 @@ const main = Effect.gen(function* () {
     }
     if (showBudget) {
       printCeilingBudget(budgetRows);
+      printPolicyFireLedger(REPOSITORY);
     }
   }
   const attestDir = args.option("attest");
@@ -174,6 +204,7 @@ const main = Effect.gen(function* () {
       process.exitCode = 1;
     }
   }
+  recordPolicyFiresSafe(report.violations.map(((v) => v.kind)));
   recordIterationTimingSafe({ "detail": "bun run policy", "durationMs": (Date.now() - policyT0), "loopKind": "inner_loop", "ok": report.ok, "phase": "policy", "source": "policy-cli" });
   if (!(report.ok)) {
     process.exitCode = 1;
