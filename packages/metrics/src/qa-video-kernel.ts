@@ -9,6 +9,7 @@
  * - [prove] isQaPathWithinRoot allows root and descendants while rejecting sibling-prefix escapes (proved: true, proof/valid?: true)
  * - [prove] resolveQaStaticContentType serves ES modules, HTML, CSS, and unknown fallbacks safely (proved: true, proof/valid?: true)
  * - [prove] isSafeQaStaticRelPath rejects traversal/absolute paths and mimeTypeForQaStaticPath serves HTML, JS modules, and CSS with exact MIME types (proved: true, proof/valid?: true)
+ * - [prove] isSafeQaStaticRelPath rejects traversal, absolute, hidden, backslash, and NUL paths while allowing docs asset subpaths (proved: true, proof/valid?: true)
  */
 
 export const QA_VIDEO_WIDTH: number = 1280;
@@ -102,9 +103,9 @@ export const resolveQaStaticContentType = (pathname: string): string => {
   return "application/octet-stream";
 };
 
-/** Fail-closed guard for loopback static QA file server paths: rejects empty paths, traversal (..), backslashes, and leading slashes. */
+/** Fail-closed guard for ephemeral loopback QA static file requests: rejects empty paths, traversal segments, backslashes, NUL bytes, leading slashes, double slashes, hidden segments, or overlong paths (>260). */
 export const isSafeQaStaticRelPath = (relPath: string): boolean =>
-  ((relPath).length > 0) && ((relPath).length <= 512) && !((relPath).includes("..")) && !((relPath).includes("\\")) && !((relPath).startsWith("/"));
+  ((relPath).length > 0) && ((relPath).length <= 260) && !((relPath).startsWith("/")) && !((relPath).startsWith(".")) && !((relPath).includes("..")) && !((relPath).includes("\\")) && !((relPath).includes("//")) && !((relPath).includes("/.")) && !((relPath).includes("\u0000"));
 
 /** Maps static QA asset file extensions to safe HTTP Content-Type headers so ES modules, styles, and media load cleanly over loopback HTTP. */
 export const mimeTypeForQaStaticPath = (filePath: string): string => {
