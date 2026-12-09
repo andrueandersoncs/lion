@@ -8,6 +8,7 @@
  * - [prove] classifyPtyTransportState upgrades to binary-pty-live only with Tier-2, ticket, WELCOME, and active stream (proved: true, proof/valid?: true)
  * - [prove] shouldCoalescePtyFlush flushes on 64 KiB fill or sub-50ms deadline and never on empty buffers (proved: true, proof/valid?: true)
  * - [prove] Sec-WebSocket-Protocol parser validates rex.data.terminal.v1 and extracts lion.auth bearer tokens (proved: true, proof/valid?: true)
+ * - [prove] shouldAttemptDataResume and computeDataResumeDelayMs bound automatic RESUME retries and backoff (proved: true, proof/valid?: true)
  */
 
 export type RexPtyTransportState = "binary-pty-live" | "sse-vt-snapshot" | "demo-vt";
@@ -59,6 +60,15 @@ export const REX_BRIDGE_PTY_FRAME_MODE: number = 3;
 
 /** Sec-WebSocket-Protocol prefix carrying the bridge bearer token without query-string token leakage. */
 export const REX_WS_AUTH_SUBPROTOCOL_PREFIX: string = "lion.auth.";
+
+/** Default maximum consecutive automatic RESUME reconnect attempts after a transient /api/data socket drop. */
+export const REX_DATA_RESUME_MAX_ATTEMPTS: number = 5;
+
+/** Default base backoff delay in milliseconds before sending a 25-byte RESUME frame after a transient /api/data socket drop. */
+export const REX_DATA_RESUME_BASE_DELAY_MS: number = 100;
+
+/** Default maximum backoff delay ceiling in milliseconds between automatic RESUME reconnect attempts. */
+export const REX_DATA_RESUME_MAX_DELAY_MS: number = 2000;
 
 /** Returns true iff a live PTY chunk byte length is within [0, 65536] (64 KiB cap). */
 export const isPtyChunkWithin64KiB = (byteLen: number): boolean =>
@@ -143,4 +153,21 @@ export const extractWsAuthTokenFromSubprotocol = (headerValue: string): string =
 }))).join("");
   }
   return "";
+};
+
+/** Returns true iff an established /api/data stream may attempt an automatic 25-byte RESUME reconnect after a transient socket drop. */
+export const shouldAttemptDataResume = (welcomed: boolean, clientClosed: boolean, remoteCleanClose: boolean, attempt: number, maxAttempts: number, tokenByteLen: number): boolean =>
+  welcomed && !(clientClosed) && !(remoteCleanClose) && (attempt >= 0) && (attempt < maxAttempts) && isValidDataTicketByteLen(tokenByteLen);
+
+/** Computes bounded exponential backoff delay in milliseconds for a 1-based RESUME reconnect attempt. */
+export const computeDataResumeDelayMs = (attempt: number, baseDelayMs: number, maxDelayMs: number): number => {
+  if ((baseDelayMs <= 0) || (maxDelayMs <= 0)) {
+    return 0;
+  }
+  const multiplier = attempt <= 1 ? 1 : (attempt === 2 ? 2 : (attempt === 3 ? 4 : (attempt === 4 ? 8 : (attempt === 5 ? 16 : 32))));
+  const rawDelay = baseDelayMs * multiplier;
+  if (rawDelay > maxDelayMs) {
+    return maxDelayMs;
+  }
+  return rawDelay;
 };
