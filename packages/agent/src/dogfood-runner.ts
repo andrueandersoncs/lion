@@ -19,6 +19,7 @@ import { computeBlockedToolsForFork } from "./meta-optimize.ts";
 import { AGY_DEFAULT_MODEL_ID, AGY_NEON_PRICING_PER_MILLION, CLAUDE_CODE_PRICING_PER_MILLION, createAgyModelAdapter, createFireworksModelAdapter, createLmStudioModelAdapter, createSubqModelAdapter, DEFAULT_AGENT_SYSTEM_PROMPT, LMSTUDIO_PRICING_PER_MILLION, SUBQ_DEFAULT_COMPACT_THRESHOLD, SUBQ_DEFAULT_CONTEXT_LIMIT, SUBQ_SAVANT_PRICING_PER_MILLION } from "./models.ts";
 import { type AgentAutoCompactMode, type AgentModelPricing, type AgentPhaseLatency, createAgentHost, createEmptyPhaseLatency, createNodeShellAdapter, createNodeWorkspace, type ModelAdapter, type ShellAdapter, type WorkspaceAdapter } from "./runtime.ts";
 import { resolveAgentProviderChoice } from "./claude-code.ts";
+import { computeLmStudioCompactThreshold, fetchLmStudioLoadedContextWindow } from "./lmstudio.ts";
 
 export interface LionAgentWorktreeTaskOptions {
   readonly agentId?: string | undefined;
@@ -95,23 +96,25 @@ export const computeDogfoodMaxToolSteps = (maxTurns: number): number => {
 export const shouldWarnDogfoodToolStepBudget = (usedSteps: number, maxSteps: number): boolean =>
   (maxSteps > 0) && (usedSteps > 0) && ((usedSteps * 4) >= (maxSteps * 3));
 
-const resolveDogfoodModelAdapter = (options: LionAgentWorktreeTaskOptions): { readonly model: ModelAdapter; readonly pricing: AgentModelPricing | undefined } => {
+/** Resolves the worker's model adapter together with the context budgets that fit it: LM Studio reports the window the model is actually loaded with, and the compaction threshold and output budget are derived from it; hosted providers keep their large-window defaults. */
+const resolveDogfoodModelAdapter = async (options: LionAgentWorktreeTaskOptions): Promise<{ readonly compactThreshold: number; readonly contextLimit: number; readonly contextWindow: number; readonly model: ModelAdapter; readonly pricing: AgentModelPricing | undefined }> => {
   if (options.modelAdapter !== undefined) {
-    return { "model": options.modelAdapter, "pricing": (options.pricingPerMillionTokens ?? AGY_NEON_PRICING_PER_MILLION) };
+    return { "model": options.modelAdapter, "pricing": (options.pricingPerMillionTokens ?? AGY_NEON_PRICING_PER_MILLION), "compactThreshold": SUBQ_DEFAULT_COMPACT_THRESHOLD, "contextLimit": SUBQ_DEFAULT_CONTEXT_LIMIT, "contextWindow": 1_000_000 };
   }
   const env = process.env;
   const prov = resolveAgentProviderChoice(options.provider, options.modelId, Boolean(env.SUBQ_API_KEY), Boolean(env.FIREWORKS_API_KEY));
   if (prov === "subq") {
-    return { "model": createSubqModelAdapter({ "enableShellExec": options.enableShellExec !== false, ...((options.modelId !== undefined ? { "modelId": options.modelId } : {  })), ...((options.systemPrompt !== undefined ? { "systemPrompt": options.systemPrompt } : {  })) }), "pricing": (options.pricingPerMillionTokens ?? SUBQ_SAVANT_PRICING_PER_MILLION) };
+    return { "model": createSubqModelAdapter({ "enableShellExec": options.enableShellExec !== false, ...((options.modelId !== undefined ? { "modelId": options.modelId } : {  })), ...((options.systemPrompt !== undefined ? { "systemPrompt": options.systemPrompt } : {  })) }), "pricing": (options.pricingPerMillionTokens ?? SUBQ_SAVANT_PRICING_PER_MILLION), "compactThreshold": SUBQ_DEFAULT_COMPACT_THRESHOLD, "contextLimit": SUBQ_DEFAULT_CONTEXT_LIMIT, "contextWindow": 1_000_000 };
   }
   if (prov === "fireworks") {
-    return { "model": createFireworksModelAdapter({ "enableShellExec": options.enableShellExec !== false, ...((options.modelId !== undefined ? { "modelId": options.modelId } : {  })), ...((options.systemPrompt !== undefined ? { "systemPrompt": options.systemPrompt } : {  })) }), "pricing": options.pricingPerMillionTokens };
+    return { "model": createFireworksModelAdapter({ "enableShellExec": options.enableShellExec !== false, ...((options.modelId !== undefined ? { "modelId": options.modelId } : {  })), ...((options.systemPrompt !== undefined ? { "systemPrompt": options.systemPrompt } : {  })) }), "pricing": options.pricingPerMillionTokens, "compactThreshold": SUBQ_DEFAULT_COMPACT_THRESHOLD, "contextLimit": SUBQ_DEFAULT_CONTEXT_LIMIT, "contextWindow": 1_000_000 };
   }
   if (prov === "lmstudio") {
-    return { "model": createLmStudioModelAdapter({ "enableShellExec": options.enableShellExec !== false, ...((options.modelId !== undefined ? { "modelId": options.modelId } : {  })), ...((options.systemPrompt !== undefined ? { "systemPrompt": options.systemPrompt } : {  })) }), "pricing": options.pricingPerMillionTokens ?? LMSTUDIO_PRICING_PER_MILLION };
+    const lmWindow = await fetchLmStudioLoadedContextWindow({ ...((options.modelId !== undefined ? { "modelId": options.modelId } : {  })) });
+    return { "model": createLmStudioModelAdapter({ "enableShellExec": options.enableShellExec !== false, ...((options.modelId !== undefined ? { "modelId": options.modelId } : {  })), ...((options.systemPrompt !== undefined ? { "systemPrompt": options.systemPrompt } : {  })), "contextWindow": lmWindow }), "pricing": options.pricingPerMillionTokens ?? LMSTUDIO_PRICING_PER_MILLION, "compactThreshold": computeLmStudioCompactThreshold(lmWindow), "contextLimit": SUBQ_DEFAULT_CONTEXT_LIMIT, "contextWindow": lmWindow };
   }
   const isClaude = prov === "claude";
-  return { "model": createAgyModelAdapter({ ...((options.agyBin !== undefined ? { "agyBin": options.agyBin } : {  })), ...((isClaude ? { "backend": "claude" } : {  })), "cwd": options.cwd, ...((options.effort !== undefined ? { "effort": options.effort } : {  })), "enableShellExec": options.enableShellExec !== false, "modelId": options.modelId ?? AGY_DEFAULT_MODEL_ID, ...((options.onLogChunk !== undefined ? { "onLogChunk": options.onLogChunk } : {  })), ...((options.systemPrompt !== undefined ? { "systemPrompt": options.systemPrompt } : {  })), "timeoutMs": options.timeoutMs ?? 0 }), "pricing": (options.pricingPerMillionTokens ?? (isClaude ? CLAUDE_CODE_PRICING_PER_MILLION : AGY_NEON_PRICING_PER_MILLION)) };
+  return { "model": createAgyModelAdapter({ ...((options.agyBin !== undefined ? { "agyBin": options.agyBin } : {  })), ...((isClaude ? { "backend": "claude" } : {  })), "cwd": options.cwd, ...((options.effort !== undefined ? { "effort": options.effort } : {  })), "enableShellExec": options.enableShellExec !== false, "modelId": options.modelId ?? AGY_DEFAULT_MODEL_ID, ...((options.onLogChunk !== undefined ? { "onLogChunk": options.onLogChunk } : {  })), ...((options.systemPrompt !== undefined ? { "systemPrompt": options.systemPrompt } : {  })), "timeoutMs": options.timeoutMs ?? 0 }), "pricing": (options.pricingPerMillionTokens ?? (isClaude ? CLAUDE_CODE_PRICING_PER_MILLION : AGY_NEON_PRICING_PER_MILLION)), "compactThreshold": SUBQ_DEFAULT_COMPACT_THRESHOLD, "contextLimit": SUBQ_DEFAULT_CONTEXT_LIMIT, "contextWindow": 1_000_000 };
 };
 
 /** Executes an autonomous coding task using Lion's own @lionlang/agent inside an isolated git worktree, seeding preloaded Lion trace memories before turn 1, streaming live tool progress, and exporting a lossless ATIF-v1.6 trajectory. */
@@ -122,7 +125,7 @@ export const runLionAgentWorktreeTask = async (options: LionAgentWorktreeTaskOpt
   const reconcileMaxSteps = computeDogfoodReconcileMaxSteps(maxTurns);
   const maxToolSteps = computeDogfoodMaxToolSteps(maxTurns);
   const budgetPool = createBudgetPool({ "maxCalls": Math.max((maxTurns * 2), (maxTurns + 16)), ...(maxBudgetUsd !== undefined ? { "maxCostUsd": maxBudgetUsd } : {}) });
-  const resolved = resolveDogfoodModelAdapter(options);
+  const resolved = await resolveDogfoodModelAdapter(options);
   const toolCalls = [] as string[];
   const emitLog = options.onLogChunk;
   const hooks = [{ "name": "dogfood-tool-telemetry", "onEvent": ((ctx: HookContext) => {
@@ -141,7 +144,7 @@ export const runLionAgentWorktreeTask = async (options: LionAgentWorktreeTaskOpt
   const shell = options.quarantined === true ? undefined : (options.shell !== undefined ? options.shell : (options.enableShellExec === false ? undefined : createNodeShellAdapter({ "cwd": options.cwd })));
   const sysPrompt = options.systemPrompt ?? DEFAULT_AGENT_SYSTEM_PROMPT;
   const resolvedBoard = options.board !== undefined ? options.board : (options.boardStorePath !== undefined ? createSqliteSharedBoard({ "storePath": options.boardStorePath }) : ((options.workspace === undefined) && (options.quarantined !== true) && (process.env.LION_BOARD_EPHEMERAL !== "1") && existsSync(resolveDefaultBoardDbPath(options.cwd)) ? createSqliteSharedBoard({ "storePath": resolveDefaultBoardDbPath(options.cwd) }) : undefined));
-  const host = await Effect.runPromise(createAgentHost({ ...(options.agentId !== undefined ? { "agentId": options.agentId } : {}), "autoCompactMode": options.autoCompactMode ?? "overflow_only", ...(resolvedBoard !== undefined ? { "board": resolvedBoard } : {}), budgetPool, "compactThreshold": options.compactThreshold ?? SUBQ_DEFAULT_COMPACT_THRESHOLD, "contextLimit": options.contextLimit ?? SUBQ_DEFAULT_CONTEXT_LIMIT, "contextWindow": options.contextWindow ?? 1_000_000, hooks, "maxToolOutputChars": 24_000, maxToolSteps, "model": resolved.model, ...(resolved.pricing !== undefined ? { "pricingPerMillionTokens": resolved.pricing } : {}), ...(shell !== undefined ? { shell } : {}), "systemPrompt": sysPrompt, workspace }));
+  const host = await Effect.runPromise(createAgentHost({ ...(options.agentId !== undefined ? { "agentId": options.agentId } : {}), "autoCompactMode": options.autoCompactMode ?? "overflow_only", ...(resolvedBoard !== undefined ? { "board": resolvedBoard } : {}), budgetPool, "compactThreshold": options.compactThreshold ?? resolved.compactThreshold, "contextLimit": options.contextLimit ?? resolved.contextLimit, "contextWindow": options.contextWindow ?? resolved.contextWindow, hooks, "maxToolOutputChars": 24_000, maxToolSteps, "model": resolved.model, ...(resolved.pricing !== undefined ? { "pricingPerMillionTokens": resolved.pricing } : {}), ...(shell !== undefined ? { shell } : {}), "systemPrompt": sysPrompt, workspace }));
   if (resolvedBoard !== undefined) {
     try {
       await resolvedBoard.setPresence({ "agentId": (options.agentId ?? "lion-worker"), "channel": "coordination", "role": "worker", "status": "active" });
