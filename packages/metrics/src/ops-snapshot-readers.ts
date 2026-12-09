@@ -1,6 +1,6 @@
 // Generated from specs/metrics/ops-snapshot-readers.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Acyclic filesystem/report reader helpers for Lion Mission Control snapshots (worker runs, research runs, scout leads, frontier matrix, inbox, budget, and worker log tails).
+ * Acyclic filesystem, report, and git-branch collector helpers for Lion Mission Control snapshots (worker runs, research runs, scout leads, inbox, budget, worker log tails, and cached local branch overviews).
  *
  * Formally verified in Lion (`proof/valid?` = true):
  * - [prove] resolveWorkerRunSortTimestampMs prefers positive finishedAtMs over mtimeMs, falls back to positive mtimeMs, and is always non-negative (proved: true, proof/valid?: true)
@@ -14,8 +14,11 @@ import { defaultResearchLedgerPath, readResearchLedgerSnapshot } from "./researc
 import { extractVerdictExcerpt } from "./research-quality-kernel.ts";
 import { loadResearchCharter, todayCompactUtc } from "./research-runner.ts";
 import { computeCharterYieldCooldownMs, computeYieldBreakerRemainingMs, evaluateRunnerCycleAllowance, resolveEffectiveResearchAllowance } from "./research-runner-kernel.ts";
-import { resolveSharedWorkerRunsDir } from "./worker-cli.ts";
+import { resolveSharedWorkerRunsDir, sanitizeBranchSegment } from "./worker-cli.ts";
 import { resolveSharedResearchRunsDir } from "./research-self-review.ts";
+import { gitExec, resolveGitCommonDir } from "./git-env.ts";
+import { classifyWorkerBranchStatus, isActiveMergeItemStatus, type OpsTaskLane } from "./ops-kernel.ts";
+import { inspectResearchBranchDetail, type ResearchBranchDetail } from "./research-land.ts";
 
 export interface OpsWorkerRunReport {
   readonly afi: number;
@@ -132,6 +135,60 @@ export interface OpsResearchBudget {
   readonly yieldBreakerRetryInMs?: number | undefined;
   readonly yieldBreakerTripped?: boolean | undefined;
 }
+
+export interface OpsWorkerBranchDetail {
+  readonly ahead: number;
+  readonly branch: string;
+  readonly status: "active-lease" | "orphan" | "queued-merge";
+}
+
+export interface OpsBranchSummary {
+  readonly researchBranchDetails?: readonly ResearchBranchDetail[] | undefined;
+  readonly researchBranches: readonly string[];
+  readonly workerBranchDetails?: readonly OpsWorkerBranchDetail[] | undefined;
+  readonly workerBranches: readonly string[];
+}
+
+export interface OpsTaskItem {
+  readonly blockedBy: readonly string[];
+  readonly createdAt: number;
+  readonly expedited?: boolean | undefined;
+  readonly expeditedAt?: number | undefined;
+  readonly hasExpiredLease: boolean;
+  readonly id: string;
+  readonly isBlocked: boolean;
+  readonly isClaimable: boolean;
+  readonly leaseAgent: string | undefined;
+  readonly leaseEpoch: number | undefined;
+  readonly magnitude: string;
+  readonly qaSurface?: string | undefined;
+  readonly requiresManualQa?: boolean | undefined;
+  readonly scheduleLane?: OpsTaskLane | undefined;
+  readonly scheduleOrder?: number | undefined;
+  readonly status: string;
+  readonly title: string;
+}
+
+export interface OpsMergeItem {
+  readonly baseSha: string;
+  readonly branch: string;
+  readonly branchExists?: boolean | undefined;
+  readonly commitsAhead?: number | undefined;
+  readonly conflictedFiles?: readonly string[] | undefined;
+  readonly epoch: number;
+  readonly headSha: string;
+  readonly id: string;
+  readonly reason?: string | undefined;
+  readonly rejectionReason?: string | undefined;
+  readonly status: string;
+  readonly supersededByMerged?: boolean | undefined;
+}
+
+export const OPS_BRANCH_CACHE_TTL_MS: number = 15_000;
+
+const GIT_DIR_INFO_CACHE: Map<string, { readonly commonDir: string; readonly gitDir: string }> = new Map<string, { readonly commonDir: string; readonly gitDir: string }>();
+
+const BRANCH_OVERVIEW_CACHE: Map<string, { readonly expiresAtMs: number; readonly refSig: string; readonly summary: OpsBranchSummary }> = new Map<string, { readonly expiresAtMs: number; readonly refSig: string; readonly summary: OpsBranchSummary }>();
 
 /** Resolves the effective non-negative sort timestamp (ms) for a worker run report, preferring positive finishedAtMs over filesystem mtimeMs. */
 export const resolveWorkerRunSortTimestampMs = (finishedAtMs: number, mtimeMs: number): number => {
@@ -361,4 +418,85 @@ export const readWorkerLogTail = (repoRoot: string, taskId: string, epoch: numbe
   } catch (tailErr) {
     return [];
   }
+};
+
+/** Clears the TTL + git-ref-invalidated Mission Control branch overview cache (used by tests and after explicit branch mutations). */
+export const clearOpsBranchCache = (): void => {
+  BRANCH_OVERVIEW_CACHE.clear();
+  GIT_DIR_INFO_CACHE.clear();
+};
+
+const readGitRefSignature = (repoRoot: string): string => {
+  let info: { readonly commonDir: string; readonly gitDir: string } | undefined = GIT_DIR_INFO_CACHE.get(repoRoot);
+  if (info === undefined) {
+    const gdRes = gitExec(repoRoot, ["rev-parse", "--absolute-git-dir"]);
+    const gd = gdRes.ok && (gdRes.stdout.length > 0) ? gdRes.stdout : join(repoRoot, ".git");
+    const cd = resolveGitCommonDir(repoRoot) ?? gd;
+    info = { "commonDir": cd, "gitDir": gd };
+    GIT_DIR_INFO_CACHE.set(repoRoot, info);
+  }
+  const paths = [join(info.gitDir, "HEAD"), join(info.commonDir, "packed-refs"), join(info.commonDir, "refs/heads"), join(info.commonDir, "refs/heads/main"), join(info.commonDir, "refs/heads/worker"), join(info.commonDir, "refs/heads/research/auto")];
+  const parts = [] as string[];
+  for (const p of paths) {
+    try {
+      const st = statSync(p);
+      parts.push(`${st.mtimeMs}:${st.size}`);
+      if (st.isFile() && (st.size <= 256)) {
+        parts.push((readFileSync(p, "utf8")).trim());
+      }
+    } catch (stErr) {
+      parts.push("-");
+    }
+  }
+  return parts.join("|");
+};
+
+/** Reads local research/auto/* and worker/* branches with ahead counts, memoized via BRANCH_OVERVIEW_CACHE (15s TTL + git ref/HEAD + task/merge status invalidation) to avoid repeated git scans on active SSE ticks. */
+export const readOpsBranches = (repoRoot: string, tasks: readonly OpsTaskItem[], mergeItems: readonly OpsMergeItem[]): OpsBranchSummary => {
+  const activeBranches = new Set<string>();
+  for (const t of tasks) {
+    if ((t.leaseAgent !== undefined) && (t.status !== "done")) {
+      activeBranches.add(`worker/${sanitizeBranchSegment(t.id)}-e${t.leaseEpoch ?? 1}`);
+    }
+  }
+  const queuedBranches = new Set<string>();
+  for (const mi of mergeItems) {
+    if (isActiveMergeItemStatus(mi.status)) {
+      queuedBranches.add(mi.branch);
+    }
+  }
+  const stateSig = `${readGitRefSignature(repoRoot)}##${((Array.from(activeBranches)).sort()).join(",")}##${((Array.from(queuedBranches)).sort()).join(",")}`;
+  const nowMs = Date.now();
+  const cached = BRANCH_OVERVIEW_CACHE.get(repoRoot);
+  if ((cached !== undefined) && (cached.refSig === stateSig) && (nowMs < cached.expiresAtMs)) {
+    return cached.summary;
+  }
+  const res = gitExec(repoRoot, ["branch", "--format=%(refname:short)"]);
+  const researchBranches = [] as string[];
+  const researchBranchDetails = [] as ResearchBranchDetail[];
+  const workerBranches = [] as string[];
+  const workerBranchDetails = [] as OpsWorkerBranchDetail[];
+  if (res.ok) {
+    for (const line of res.stdout.split("\n")) {
+      const b = line.trim();
+      if (b.startsWith("research/auto/")) {
+        const rd = inspectResearchBranchDetail(repoRoot, b, queuedBranches.has(b));
+        researchBranchDetails.push(rd);
+        if (rd.ahead > 0) {
+          researchBranches.push(b);
+        }
+      }
+      if (b.startsWith("worker/")) {
+        workerBranches.push(b);
+        const cntRes = gitExec(repoRoot, ["rev-list", "--count", `main..${b}`]);
+        const parsedAhead = cntRes.ok ? Number.parseInt(cntRes.stdout.trim(), 10) : 0;
+        const ahead = Number.isFinite(parsedAhead) && (parsedAhead > 0) ? parsedAhead : 0;
+        const st = classifyWorkerBranchStatus(activeBranches.has(b), queuedBranches.has(b));
+        workerBranchDetails.push({ ahead, "branch": b, "status": st });
+      }
+    }
+  }
+  const summary = { researchBranchDetails, researchBranches, workerBranchDetails, workerBranches };
+  BRANCH_OVERVIEW_CACHE.set(repoRoot, { "expiresAtMs": (nowMs + OPS_BRANCH_CACHE_TTL_MS), "refSig": stateSig, summary });
+  return summary;
 };
