@@ -481,6 +481,7 @@
       "!packages/metrics/src/ops-conductor.ts",
       "!packages/metrics/src/ops-detached-procs.ts",
       "!packages/metrics/src/ops-kernel.ts",
+      "!packages/metrics/src/ops-optimization-loops.ts",
       "!packages/metrics/src/ops-proof-cache.ts",
       "!packages/metrics/src/ops-proof-merge.ts",
       "!packages/metrics/src/ops-server-helpers.ts",

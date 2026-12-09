@@ -77,7 +77,6 @@ packages/examples/capability-atlas.json merge=lion-generated
 # BEGIN LION-SPEC-TARGETS (managed by `bun run extract` from policy/spec-targets.json)
 .gitattributes merge=lion-generated
 biome.jsonc merge=lion-generated
-policy/spec-targets.json merge=lion-generated
 packages/agent/src/agy-session-kernel.ts merge=lion-generated
 packages/agent/src/agy-transport.ts merge=lion-generated
 packages/agent/src/board-kernel.ts merge=lion-generated
@@ -510,6 +509,7 @@ packages/metrics/src/ops-board.ts merge=lion-generated
 packages/metrics/src/ops-conductor.ts merge=lion-generated
 packages/metrics/src/ops-detached-procs.ts merge=lion-generated
 packages/metrics/src/ops-kernel.ts merge=lion-generated
+packages/metrics/src/ops-optimization-loops.ts merge=lion-generated
 packages/metrics/src/ops-proof-cache.ts merge=lion-generated
 packages/metrics/src/ops-proof-merge.ts merge=lion-generated
 packages/metrics/src/ops-server-helpers.ts merge=lion-generated
@@ -856,4 +856,5 @@ packages/ui/src/verify.ts merge=lion-generated
 packages/ui/src/viewport-controller.ts merge=lion-generated
 packages/ui/src/viewport-kernel.ts merge=lion-generated
 packages/ui/src/worker-rpc.ts merge=lion-generated
+policy/spec-targets.json merge=lion-generated
 # END LION-SPEC-TARGETS
