@@ -96,12 +96,21 @@
         "clampLiveWeight",
         "clampMaxCachedBlocks",
         "clampMemtableLimit",
+        "clampStringBoundChars",
+        "classifyTagStatus",
+        "DEFAULT_STRING_BOUND_CHARS",
+        "isDominantTagLayer",
         "retractWeightDelta",
         "shouldCompactRuns",
         "shouldFlushMemtable",
+        "shouldKeepFullHiBound",
+        "UTF16_MAX_CHAR",
         "zoneContainsPoint",
         "zoneMayOverlap",
         "zsetWeightStep"
+      ],
+      "typeNames": [
+        "TagStatus"
       ]
     },
     {
@@ -147,7 +156,9 @@
     "private:EncodedSpineRow": "{\n  readonly k: string;\n  readonly t: unknown;\n  readonly w: number;\n}",
     "private:MemRow": "{\n  readonly tuple: Tuple;\n  weight: number;\n}",
     "SpineZoneMap": "{\n  readonly max: number;\n  readonly min: number;\n}",
-    "SpineRunMeta": "{\n  readonly bloom: readonly number[];\n  readonly bloomBits: number;\n  readonly zoneMaps: Readonly<Record<string, SpineZoneMap>>;\n}"
+    "SpineStringZoneMap": "{\n  readonly max: string;\n  readonly min: string;\n}",
+    "SpineTagCount": "{\n  readonly asserted: number;\n  readonly retracted: number;\n}",
+    "SpineRunMeta": "{\n  readonly bloom: readonly number[];\n  readonly bloomBits: number;\n  readonly colTagCounts?: Readonly<Record<string, Readonly<Record<string, SpineTagCount>>>>;\n  readonly strZoneMaps?: Readonly<Record<string, SpineStringZoneMap>>;\n  readonly zoneMaps: Readonly<Record<string, SpineZoneMap>>;\n}"
   },
   "constants": [
     {
@@ -2756,6 +2767,267 @@
   ],
   "functions": [
     {
+      "name": "truncateStringLo",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "value",
+          "string"
+        ],
+        [
+          "maxChars",
+          "number"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "begin",
+        [
+          "define",
+          "n",
+          [
+            "clampStringBoundChars",
+            "maxChars"
+          ]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [
+              [
+                "number/lessThanOrEqualTo",
+                [
+                  ".",
+                  "value",
+                  "length"
+                ],
+                "n"
+              ],
+              "value"
+            ],
+            [
+              "else",
+              [
+                ".call",
+                "value",
+                "slice",
+                0,
+                "n"
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "truncateStringHi",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "value",
+          "string"
+        ],
+        [
+          "maxChars",
+          "number"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "begin",
+        [
+          "define",
+          "n",
+          [
+            "clampStringBoundChars",
+            "maxChars"
+          ]
+        ],
+        [
+          "define",
+          "charAtN",
+          [
+            "cond",
+            [
+              [
+                "number/lessThanOrEqualTo",
+                [
+                  ".",
+                  "value",
+                  "length"
+                ],
+                "n"
+              ],
+              -1
+            ],
+            [
+              "else",
+              [
+                ".call",
+                "value",
+                "charCodeAt",
+                "n"
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [
+              [
+                "shouldKeepFullHiBound",
+                [
+                  ".",
+                  "value",
+                  "length"
+                ],
+                "n",
+                "charAtN"
+              ],
+              "value"
+            ],
+            [
+              "else",
+              [
+                "template",
+                [
+                  ".call",
+                  "value",
+                  "slice",
+                  0,
+                  "n"
+                ],
+                [
+                  ".call",
+                  [
+                    "global",
+                    "String"
+                  ],
+                  "fromCharCode",
+                  "UTF16_MAX_CHAR"
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "classifyColumnTagAcrossLayers",
+      "doc": "Classifies a column value tag across deduplicated Z-set layer headers as active, open, or inactive without scanning SST blocks.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "layers",
+          "readonly SpineTagCount[]"
+        ]
+      ],
+      "returns": "TagStatus",
+      "body": [
+        "begin",
+        [
+          "let",
+          "totalRetracted",
+          0
+        ],
+        [
+          "let",
+          "hasAnyAsserted",
+          false
+        ],
+        [
+          "for-of",
+          "layer",
+          "layers",
+          [
+            "set!",
+            "totalRetracted",
+            [
+              "number/add",
+              "totalRetracted",
+              [
+                ".",
+                "layer",
+                "retracted"
+              ]
+            ]
+          ],
+          [
+            "if",
+            [
+              "number/greaterThan",
+              [
+                ".",
+                "layer",
+                "asserted"
+              ],
+              0
+            ],
+            [
+              "begin",
+              [
+                "set!",
+                "hasAnyAsserted",
+                true
+              ]
+            ]
+          ]
+        ],
+        [
+          "let",
+          "hasDominant",
+          false
+        ],
+        [
+          "for-of",
+          "layer",
+          "layers",
+          [
+            "if",
+            [
+              "isDominantTagLayer",
+              [
+                ".",
+                "layer",
+                "asserted"
+              ],
+              [
+                "number/subtract",
+                "totalRetracted",
+                [
+                  ".",
+                  "layer",
+                  "retracted"
+                ]
+              ]
+            ],
+            [
+              "begin",
+              [
+                "set!",
+                "hasDominant",
+                true
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "classifyTagStatus",
+            "hasDominant",
+            "hasAnyAsserted"
+          ]
+        ]
+      ]
+    },
+    {
       "name": "runMayMatchPositions",
       "export": false,
       "runtimeOnly": true,
@@ -2937,6 +3209,104 @@
                 ]
               ]
             ]
+          ],
+          [
+            "if",
+            [
+              "=",
+              [
+                "typeof",
+                "val"
+              ],
+              [
+                "quote",
+                "string"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "define",
+                "strZones",
+                [
+                  ".",
+                  "meta",
+                  "strZoneMaps"
+                ]
+              ],
+              [
+                "if",
+                [
+                  "not",
+                  [
+                    "=",
+                    "strZones",
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
+                [
+                  "begin",
+                  [
+                    "define",
+                    "szm",
+                    [
+                      "index",
+                      "strZones",
+                      [
+                        "template",
+                        "pos"
+                      ]
+                    ]
+                  ],
+                  [
+                    "if",
+                    [
+                      "and",
+                      [
+                        "not",
+                        [
+                          "=",
+                          "szm",
+                          [
+                            "undefined"
+                          ]
+                        ]
+                      ],
+                      [
+                        "or",
+                        [
+                          "number/lessThan",
+                          "val",
+                          [
+                            ".",
+                            "szm",
+                            "min"
+                          ]
+                        ],
+                        [
+                          "number/greaterThan",
+                          "val",
+                          [
+                            ".",
+                            "szm",
+                            "max"
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "begin",
+                      [
+                        "return",
+                        false
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
           ]
         ],
         [
@@ -2985,6 +3355,28 @@
               "object/spread"
             ],
             "Record<string, SpineZoneMap>"
+          ]
+        ],
+        [
+          "define",
+          "strZoneMaps",
+          [
+            "as",
+            [
+              "object/spread"
+            ],
+            "Record<string, SpineStringZoneMap>"
+          ]
+        ],
+        [
+          "define",
+          "colTagCounts",
+          [
+            "as",
+            [
+              "object/spread"
+            ],
+            "Record<string, Record<string, SpineTagCount>>"
           ]
         ],
         [
@@ -3043,6 +3435,178 @@
               ]
             ],
             [
+              "define",
+              "colKey",
+              [
+                "template",
+                "i"
+              ]
+            ],
+            [
+              "define",
+              "tag",
+              [
+                "typeof",
+                "val"
+              ]
+            ],
+            [
+              "define",
+              "colTags",
+              [
+                "cond",
+                [
+                  [
+                    "=",
+                    [
+                      "index",
+                      "colTagCounts",
+                      "colKey"
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    "as",
+                    [
+                      "object/spread"
+                    ],
+                    "Record<string, SpineTagCount>"
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "as",
+                    [
+                      "index",
+                      "colTagCounts",
+                      "colKey"
+                    ],
+                    "Record<string, SpineTagCount>"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "set-index!",
+              "colTagCounts",
+              "colKey",
+              "colTags"
+            ],
+            [
+              "define",
+              "prevTag",
+              [
+                "index",
+                "colTags",
+                "tag"
+              ]
+            ],
+            [
+              "set-index!",
+              "colTags",
+              "tag",
+              [
+                "object/spread",
+                [
+                  "kv",
+                  "asserted",
+                  [
+                    "number/add",
+                    [
+                      "cond",
+                      [
+                        [
+                          "=",
+                          "prevTag",
+                          [
+                            "undefined"
+                          ]
+                        ],
+                        0
+                      ],
+                      [
+                        "else",
+                        [
+                          ".",
+                          "prevTag",
+                          "asserted"
+                        ]
+                      ]
+                    ],
+                    [
+                      "cond",
+                      [
+                        [
+                          "number/greaterThan",
+                          [
+                            ".",
+                            "row",
+                            "weight"
+                          ],
+                          0
+                        ],
+                        1
+                      ],
+                      [
+                        "else",
+                        0
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "kv",
+                  "retracted",
+                  [
+                    "number/add",
+                    [
+                      "cond",
+                      [
+                        [
+                          "=",
+                          "prevTag",
+                          [
+                            "undefined"
+                          ]
+                        ],
+                        0
+                      ],
+                      [
+                        "else",
+                        [
+                          ".",
+                          "prevTag",
+                          "retracted"
+                        ]
+                      ]
+                    ],
+                    [
+                      "cond",
+                      [
+                        [
+                          "number/lessThan",
+                          [
+                            ".",
+                            "row",
+                            "weight"
+                          ],
+                          0
+                        ],
+                        1
+                      ],
+                      [
+                        "else",
+                        0
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
               "bloomAdd",
               "words",
               "BLOOM_BITS",
@@ -3073,14 +3637,6 @@
                   [
                     "toNearest",
                     "val"
-                  ]
-                ],
-                [
-                  "define",
-                  "colKey",
-                  [
-                    "template",
-                    "i"
                   ]
                 ],
                 [
@@ -3155,6 +3711,146 @@
                   ]
                 ]
               ]
+            ],
+            [
+              "if",
+              [
+                "=",
+                "tag",
+                [
+                  "quote",
+                  "string"
+                ]
+              ],
+              [
+                "begin",
+                [
+                  "define",
+                  "strVal",
+                  [
+                    "as",
+                    "val",
+                    "string"
+                  ]
+                ],
+                [
+                  "define",
+                  "lo",
+                  [
+                    "truncateStringLo",
+                    "strVal",
+                    "DEFAULT_STRING_BOUND_CHARS"
+                  ]
+                ],
+                [
+                  "define",
+                  "hi",
+                  [
+                    "truncateStringHi",
+                    "strVal",
+                    "DEFAULT_STRING_BOUND_CHARS"
+                  ]
+                ],
+                [
+                  "define",
+                  "prevStr",
+                  [
+                    "index",
+                    "strZoneMaps",
+                    "colKey"
+                  ]
+                ],
+                [
+                  "set-index!",
+                  "strZoneMaps",
+                  "colKey",
+                  [
+                    "cond",
+                    [
+                      [
+                        "=",
+                        "prevStr",
+                        [
+                          "undefined"
+                        ]
+                      ],
+                      [
+                        "object/spread",
+                        [
+                          "kv",
+                          "max",
+                          "hi"
+                        ],
+                        [
+                          "kv",
+                          "min",
+                          "lo"
+                        ]
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        "object/spread",
+                        [
+                          "kv",
+                          "max",
+                          [
+                            "cond",
+                            [
+                              [
+                                "number/greaterThan",
+                                "hi",
+                                [
+                                  ".",
+                                  "prevStr",
+                                  "max"
+                                ]
+                              ],
+                              "hi"
+                            ],
+                            [
+                              "else",
+                              [
+                                ".",
+                                "prevStr",
+                                "max"
+                              ]
+                            ]
+                          ]
+                        ],
+                        [
+                          "kv",
+                          "min",
+                          [
+                            "cond",
+                            [
+                              [
+                                "number/lessThan",
+                                "lo",
+                                [
+                                  ".",
+                                  "prevStr",
+                                  "min"
+                                ]
+                              ],
+                              "lo"
+                            ],
+                            [
+                              "else",
+                              [
+                                ".",
+                                "prevStr",
+                                "min"
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
             ]
           ]
         ],
@@ -3171,6 +3867,16 @@
               "kv",
               "bloomBits",
               "BLOOM_BITS"
+            ],
+            [
+              "kv",
+              "colTagCounts",
+              "colTagCounts"
+            ],
+            [
+              "kv",
+              "strZoneMaps",
+              "strZoneMaps"
             ],
             [
               "kv",

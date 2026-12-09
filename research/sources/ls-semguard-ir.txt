@@ -1,0 +1,12 @@
+% The engine builds on `spock_ir`, never on the front end, and `spock_ir` builds on no other crate.
+%
+% AGENTS.md: the front end and the engine belong to different sessions, and `spock_ir` is
+% their contract. If `spock_engine`, `spock_smt` or `spock_gpu` built on the parser, the type
+% checker or the report printer, either side could break the other without touching the IR.
+% Tests may still load specs with the front end, as `dev-dependencies`.
+engine("spock_engine"). engine("spock_smt"). engine("spock_gpu").
+front_end("spock_syntax"). front_end("spock_types"). front_end("spock_report").
+crossing(From, To) :- engine(From), front_end(To), cargo:dependency(From, To, "normal", _).
+crossing("spock_ir", To) :- cargo:dependency("spock_ir", To, "normal", "path").
+crossing(From, To), cargo:package(From, Dir), defined_at(Sym, File, Line),
+  startsWith(File, Dir), contains(Sym, "Cargo.toml#dependencies."), endsWith(Sym, To)

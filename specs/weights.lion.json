@@ -164,6 +164,7 @@
         "endOf",
         "intersectFrom",
         "intersectUntil",
+        "intervalHoldsAt",
         "isHiddenRelation",
         "nextStageStart",
         "stageOf"
@@ -2965,25 +2966,18 @@
               [
                 "if",
                 [
-                  "and",
+                  "intervalHoldsAt",
                   [
-                    "number/lessThanOrEqualTo",
-                    [
-                      ".",
-                      "other",
-                      "from"
-                    ],
+                    ".",
+                    "other",
                     "from"
                   ],
                   [
-                    "number/greaterThan",
-                    [
-                      ".",
-                      "other",
-                      "until"
-                    ],
-                    "from"
-                  ]
+                    ".",
+                    "other",
+                    "until"
+                  ],
+                  "from"
                 ],
                 [
                   "begin",

@@ -1,0 +1,295 @@
+{
+  "title": "Freehand: Post-Stage-1 Audit, Accounting Proofs & Stage-2 Roadmap for Lion",
+  "summary": [
+    "string/concat",
+    "Weighing ",
+    ["words/count", ["array/length", ["ours"]], "architectural option", "architectural options"],
+    " from Freehand: The Bitter Lesson Comes to Agent Harnesses (arXiv:2612.02442), corroborated across 5 independent external publishers (Microsoft Research, Rich Sutton, Anthropic, Terminal-Bench Authors, OSWorld Authors) and audited live against Lion HEAD 7544428df (@lionlang/core 0.27.0): Lion already ships the Stage-1 declarative Freehand substrate (context_omit/context_replace, overflow_only compaction, OS-sandboxed env-scrubbed shell-exec, middle truncation with spill, and ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "fre shipped harness stats functions"}, "?n"]]]],
+    " harness-stats.ts functions with 0 core shell imports), while live host probes expose ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "fre guided with shell tool count"}, "?n"]]]],
+    " guided and ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "fre frontier minimal with shell tool count"}, "?n"]]]],
+    " frontier-minimal tools (",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "fre readme tool count drift"}, "?n"]]]],
+    "-tool README drift), a 384.5% cacheHitPercent overflow and ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "fre underbilled percent under exclusive usage"}, "?n"]]]],
+    "% cost underbilling bug under exclusive-token providers, ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "fre agent files with multimodal image support"}, "?n"]]]],
+    " @lionlang/agent files with multimodal image support, and missing Appendix G-H leave-one-out / normalized runtime / lockstep eval tooling. Exact proof/bounds certify ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "fre prefix savings guided min tokens"}, "?n"]]]],
+    "–",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "fre prefix savings guided max tokens"}, "?n"]]]],
+    " prefix tokens saved over 15–110 turns by a 4-tool profile and Anthropic 4-tier curation breakeven at K >= ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "fre anthropic 4tier prune50 min k"}, "?n"]]]],
+    " (50% prune) and K >= ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "fre anthropic 4tier prune25 min k"}, "?n"]]]],
+    " (25% prune), while all ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "fre valid formal proofs count"}, "?n"]]]],
+    "/12 formal proofs, 26/26 comprehensiveness proofs, and minCutSize = ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "fre corroboration min cut size"}, "?n"]]]],
+    " corroboration resilience pass. The model recommends ",
+    ["words/count", ["array/length", ["find", "?c", ["and", ["weighed_in", "?c", ["quote", "freehand"]], ["to_build", "?c"]]]], "outer-package adoption", "outer-package adoptions"],
+    " (4 Stage 1 + 1 Stage 2; 0 @lionlang/core LOC; unexamined adoptions: ",
+    ["words/number", ["array/length", ["find", "?c", ["and", ["weighed_in", "?c", ["quote", "freehand"]], ["unexamined_adoption", "?c"]]]]],
+    ") while deferring destructive provider-native transcript.json mutation and rejecting shell/image I/O inside @lionlang/core."
+  ],
+  "names": {
+    "fre-stage1-declarative-freehand-baseline": "Shipped Stage-1 declarative Freehand substrate (already in Lion)",
+    "fre-unified-provider-token-and-cost-accounting": "Unified inclusive/exclusive provider token accounting, cacheWrite pricing & KV-cache breakeven advisory (Stage 1)",
+    "fre-normalized-runtime-and-lockstep-eval-harness": "Leave-one-out, strongest-baseline, interval-union normalized runtime & N-way lockstep eval harness (Stage 1)",
+    "fre-ultra-minimal-shell-tier-and-tool-budget": "Opt-in <=4-tool frontier-shell-minimal profile, prefix-token budget & README/schema parity check (Stage 1)",
+    "fre-declarative-multimodal-image-context-view": "Declarative lossless multimodal image attachment (context_attach_media) & bounded AI SDK image parts (Stage 1)",
+    "fre-adaptive-guardrail-and-tier-auto-calibration": "Empirical crutch-to-cage guardrail utility & pairedInteractionDiD tier auto-calibration (Stage 2)",
+    "fre-provider-specific-mutable-transcript-override": "Destructive in-place raw provider-native transcript.json mutation via shell-exec (deferred: breaks composability)",
+    "fre-in-core-multimodal-and-shell-primitives": "POSIX shell subprocesses & filesystem image I/O inside @lionlang/core (rejected: conflicts with in-memory guarantee)"
+  },
+  "define": {
+    "ours": [
+      "lambda",
+      [],
+      [
+        "aggregate/unique",
+        ["find", "?c", ["weighed_in", "?c", ["quote", "freehand"]]]
+      ]
+    ]
+  },
+  "views": [
+    {
+      "name": "The verdict",
+      "blocks": [
+        {
+          "type": "figures",
+          "items": [
+            {
+              "label": "Exclusive-provider cost underbilling & cache-hit bug",
+              "value": [
+                "string/concat",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "fre underbilled percent under exclusive usage"}, "?n"]]]],
+                "% underbilled"
+              ],
+              "note": [
+                "string/concat",
+                "384.5% cacheHitPercent overflow ($0.4189 vs $1.2334); Anthropic 4-tier curate breakeven K >= ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "fre anthropic 4tier prune50 min k"}, "?n"]]]],
+                " (50% prune) / K >= ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "fre anthropic 4tier prune25 min k"}, "?n"]]]],
+                " (25%)"
+              ]
+            },
+            {
+              "label": "Certified prefix-token savings (4-tool profile, 15–110 turns)",
+              "value": [
+                "string/concat",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "fre prefix savings guided min tokens"}, "?n"]]]],
+                "–",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "fre prefix savings guided max tokens"}, "?n"]]]],
+                " tok"
+              ],
+              "note": [
+                "string/concat",
+                "vs ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "fre guided with shell tool count"}, "?n"]]]],
+                " guided (",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "fre guided prefix tokens"}, "?n"]]]],
+                " tok) & ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "fre frontier minimal with shell tool count"}, "?n"]]]],
+                " frontier-minimal (",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "fre frontier minimal prefix tokens"}, "?n"]]]],
+                " tok); ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "fre readme tool count drift"}, "?n"]]]],
+                "-tool README drift"
+              ]
+            },
+            {
+              "label": "Kernel-verified formal & comprehensiveness proofs",
+              "value": [
+                "string/concat",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "fre valid formal proofs count"}, "?n"]]]],
+                " / 12 valid"
+              ],
+              "note": [
+                "string/concat",
+                "Plus 26/26 scope comprehensiveness (6/6 valid, 2 counterfactuals caught); corroboration minCutSize = ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "fre corroboration min cut size"}, "?n"]]]],
+                "; ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "fre agent files with multimodal image support"}, "?n"]]]],
+                " agent multimodal files"
+              ]
+            },
+            {
+              "label": "Recommended outer-package adoptions",
+              "value": ["words/number", ["array/length", ["find", "?c", ["and", ["weighed_in", "?c", ["quote", "freehand"]], ["to_build", "?c"]]]]],
+              "note": [
+                "string/concat",
+                "4 Stage 1 + 1 Stage 2 (0 @lionlang/core LOC); 1 baseline already shipped, 1 deferred, 1 rejected; unexamined adoptions: ",
+                ["words/number", ["array/length", ["find", "?c", ["and", ["weighed_in", "?c", ["quote", "freehand"]], ["unexamined_adoption", "?c"]]]]]
+              ]
+            }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "All Freehand architectural options weighed for Lion",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "freehand"]],
+              ["verdict", "?candidate", "?verdict"]
+            ],
+            { "order": ["verdict", "candidate"] }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Staged build order (Stage 1 foundations -> Stage 2 empirical tier auto-calibration)",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "freehand"]],
+              ["to_build", "?candidate"],
+              ["stage", "?candidate", "?stage"],
+              ["verdict", "?candidate", "?verdict"]
+            ],
+            { "order": ["stage", "candidate"] }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Stage-2 dependencies (what waits for Stage-1 foundations)",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "freehand"]],
+              ["builds_on", "?candidate", "?foundation", "?condition"]
+            ],
+            { "order": ["candidate", "foundation"] }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Proofs, caveats & gates",
+      "blocks": [
+        {
+          "type": "table",
+          "title": "Closed formal proof obligations",
+          "query": [
+            "query",
+            [
+              "and",
+              ["closed_obligation", "?obligation", "?status", "?detail"],
+              ["string/startsWith", "?obligation", ["quote", "fre-"]]
+            ],
+            { "order": ["obligation"] }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Typed caveats and tradeoff classes",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "freehand"]],
+              ["typed_caveat", "?candidate", "?concern", "?kind", "?scope", "?_"]
+            ],
+            { "order": ["candidate", "kind", "concern"] }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Required mitigations and gates",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "freehand"]],
+              ["needs_gate", "?candidate", "?concern", "?mitigation"]
+            ],
+            { "order": ["candidate", "concern"] }
+          ]
+        },
+        {
+          "type": "lookup",
+          "title": "Inspect one option's verdict, caveats, and Lion alternative",
+          "choose": {
+            "candidate": {
+              "label": "Candidate",
+              "options": ["ours"]
+            }
+          },
+          "example": { "candidate": "fre-unified-provider-token-and-cost-accounting" },
+          "answer": [
+            "lambda",
+            ["candidate"],
+            [
+              "string/concat",
+              "Verdict: ",
+              ["words/listed", ["find", "?v", ["verdict", "candidate", "?v"]]],
+              ". Caveats recorded: ",
+              ["words/count", ["array/length", ["find", "?f", ["typed_caveat", "candidate", "?f", "?_", "?_", "?_"]]], ["quote", "caveat"], ["quote", "caveats"]],
+              "."
+            ]
+          ],
+          "query": [
+            "lambda",
+            ["candidate"],
+            [
+              "query",
+              [
+                "or",
+                ["and", ["typed_caveat", "candidate", "?item", "?kind", "?scope", "?_"], ["=", "?role", ["quote", "caveat"]]],
+                ["and", ["needs_gate", "candidate", "?item", "?kind"], ["=", "?scope", ["quote", "gate"]], ["=", "?role", ["quote", "mitigation"]]],
+                ["and", ["alternative_in_lion", "candidate", "?item"], ["=", "?kind", ["quote", "lion_alternative"]], ["=", "?scope", ["quote", "builtin"]], ["=", "?role", ["quote", "alternative"]]]
+              ]
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Assumptions & corroboration",
+      "blocks": [
+        {
+          "type": "table",
+          "title": "Assumptions overturned by evidence",
+          "query": [
+            "query",
+            [
+              "and",
+              ["violated", "?assumption", "?statement"],
+              ["string/startsWith", "?assumption", ["quote", "fre-"]]
+            ],
+            { "order": ["assumption"] }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Independently corroborated findings (2+ publishers)",
+          "query": [
+            "query",
+            [
+              "and",
+              ["corroborated", "?question", "?value"],
+              ["backing", "?question", "?value", "?publishers"],
+              ["answer", "?question", "?value", "?statement"],
+              ["string/startsWith", "?statement", ["quote", "fre-"]]
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "How solid is it",
+      "blocks": [{ "type": "trust" }]
+    },
+    {
+      "name": "Sources",
+      "blocks": [{ "type": "sources" }]
+    }
+  ]
+}

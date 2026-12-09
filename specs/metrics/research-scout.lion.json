@@ -69,7 +69,8 @@
         "canonicalizeUrl",
         "classifyDomainFromTag",
         "isDuplicateSourceUrl",
-        "minIntervalMsForHost"
+        "minIntervalMsForHost",
+        "stripArxivVersion"
       ]
     },
     {
@@ -798,6 +799,50 @@
             ],
             [
               "define",
+              "slashIdx",
+              [
+                ".call",
+                "url",
+                "lastIndexOf",
+                [
+                  "quote",
+                  "/"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "arxivTail",
+              [
+                "if",
+                [
+                  "number/greaterThanOrEqualTo",
+                  "slashIdx",
+                  0
+                ],
+                [
+                  ".call",
+                  "url",
+                  "slice",
+                  [
+                    "number/add",
+                    "slashIdx",
+                    1
+                  ]
+                ],
+                "url"
+              ]
+            ],
+            [
+              "define",
+              "canonicalArxivId",
+              [
+                "stripArxivVersion",
+                "arxivTail"
+              ]
+            ],
+            [
+              "define",
               "title",
               [
                 ".call",
@@ -897,7 +942,7 @@
                   ],
                   [
                     "shortHash",
-                    "url"
+                    "canonicalArxivId"
                   ]
                 ],
                 "isInbox": false,

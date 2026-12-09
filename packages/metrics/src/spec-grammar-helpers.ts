@@ -160,7 +160,14 @@ const walkConstReassignments = (expr: unknown, constSet: ReadonlySet<string>, wh
     for (let i = 2; i < expr.length; i += 1) {
       const clause = expr[i];
       if (Array.isArray(clause) && (clause[0] === "case")) {
-        walkConstReassignments(clause[1], constSet, where, errors);
+        const labels = clause[1];
+        if (Array.isArray(labels)) {
+          for (const label of labels) {
+            walkConstReassignments(label, constSet, where, errors);
+          }
+        } else {
+          walkConstReassignments(labels, constSet, where, errors);
+        }
         walkConstStatements(clause, 2, constSet, where, errors);
       } else if (Array.isArray(clause) && (clause[0] === "default")) {
         walkConstStatements(clause, 1, constSet, where, errors);
@@ -286,6 +293,22 @@ export const findBareUndefinedOrNullStrings = (expr: unknown, where: string): re
       }
     }
     visit(node[2]);
+    return;
+  }
+  if (h === "cond") {
+    for (let i = 1; i < node.length; i += 1) {
+      const clause = node[i];
+      if (Array.isArray(clause)) {
+        if ((clause.length > 0) && (clause[0] !== "else")) {
+          visit(clause[0]);
+        }
+        for (let j = 1; j < clause.length; j += 1) {
+          visit(clause[j]);
+        }
+      } else {
+        visit(clause);
+      }
+    }
     return;
   }
   for (let i = 1; i < node.length; i += 1) {

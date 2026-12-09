@@ -13,7 +13,7 @@ import { runWithMetrics } from "@lionlang/core/evaluation/evaluate";
 import { runIncomplete } from "@lionlang/core/evaluation/incomplete";
 import { countBaseFacts } from "@lionlang/core/evaluation/sandbox";
 import { decodeWire, encodeWire } from "@lionlang/core/evaluation/wire";
-import { analyzeCalm } from "@lionlang/core/logic/calm";
+import { analyzeCalm, type CalmAnalysis } from "@lionlang/core/logic/calm";
 import type { LogicDatabase } from "@lionlang/core/logic/database";
 import { describeRelation, type DescribeRelationOptions, searchFulltext, type SearchRelationOptions } from "@lionlang/core/logic/fts";
 import type { ReadConsistency, ReadReplica } from "@lionlang/core/logic/journal";
@@ -309,7 +309,7 @@ export const importOssieSession = (session: McpSessionContext, bundle: McpImport
   return { ...(committed), "importedRelations": imported.relations };
 });
 
-export const calmSession = (session: McpSessionContext, branchName?: string) => {
+export const calmSession = (session: McpSessionContext, branchName?: string): Effect.Effect<CalmAnalysis & { readonly revision: number }, Error> => {
   const target = session.resolveReadable(branchName);
   if (target === undefined) {
     return Effect.fail(new Error(`Unknown branch "${branchName}".`));

@@ -16,8 +16,8 @@ import { renderLionRexLuaPlugin } from "./lua-kernel.ts";
 import { chooseRexAttachmentTier, isDataFrameWithinCeiling, REX_CONTROL_MAX_BYTES, REX_DATA_MAX_BYTES, REX_MIRROR_PER_PANE_BYTES, REX_MIRROR_TOTAL_BYTES, REX_SUPPORTED_MAX_API_REV, REX_SUPPORTED_MIN_API_REV } from "./protocol-kernel.ts";
 import { capVtChunk, chooseVtStreamMode, REX_VT_BUFFER_MAX_BYTES, stripUnsafeOsc52 } from "./vt-kernel.ts";
 import { classifyPtyTransportState, extractWsAuthTokenFromSubprotocol, hasTerminalV1Subprotocol, REX_BRIDGE_PTY_FRAME_DELTA, REX_BRIDGE_PTY_FRAME_MODE, REX_BRIDGE_PTY_FRAME_SNAPSHOT, REX_DATA_SUBPROTOCOL, REX_PTY_CHUNK_MAX_BYTES, REX_PTY_FLUSH_INTERVAL_MS, REX_PTY_TARGET_LATENCY_MS } from "./pty-stream-kernel.ts";
-import { computeWsAcceptKey, createWsFrameDecoder, encodeBridgePtyFrame, encodeWsFrame, openRexDataStream, type RexDataEndpoint, type RexDataStreamHandle, sanitizePtyDeltaChunk } from "./pty-stream-transport.ts";
-import { parseServerFlagList, type RexFederatedHostView, splitFederatedId } from "./federation-kernel.ts";
+import { computeWsAcceptKey, createRexControlSessionManager, createWsFrameDecoder, encodeBridgePtyFrame, encodeWsFrame, openRexDataStream, type RexControlSessionManager, type RexDataEndpoint, type RexDataStreamHandle, sanitizePtyDeltaChunk } from "./pty-stream-transport.ts";
+import { parseServerFlagList, REX_LOCAL_HOST_ID, type RexFederatedHostView, splitFederatedId } from "./federation-kernel.ts";
 import { createRexFederationRegistry, type RexHostSwitchResult } from "./federation-registry.ts";
 import { applyLoopbackHttpTimeouts, isLoopbackHost, listenHttpServer, readBodyBounded, timingSafeTokenEqual } from "./host-http.ts";
 
@@ -27,6 +27,7 @@ export interface RexBridgeOptions {
   readonly client?: RexClient;
   readonly clientFactory?: (server?: string) => RexClient;
   readonly conductor?: RexWorkspaceConductor;
+  readonly controlEndpoint?: RexDataEndpoint;
   readonly corsOrigins?: readonly string[];
   readonly dataEndpoint?: RexDataEndpoint;
   readonly host?: string;
@@ -89,7 +90,7 @@ const rejectWsUpgrade = (socket: Duplex, status: number, reason: string): void =
   socket.destroy();
 };
 
-const attachPtySocketSession = async (socket: Duplex, head: Buffer, wsKey: string, sessionId: string, blockId: string, mirrorKey: string, connected: boolean, tier: "tier1-documented" | "tier2-live", client: RexClient, conductor: RexWorkspaceConductor, mirrorCache: Map<string, string>, activePtySockets: Set<Duplex>, dataEndpoint: RexDataEndpoint | undefined): Promise<void> => {
+const attachPtySocketSession = async (socket: Duplex, head: Buffer, wsKey: string, sessionId: string, blockId: string, mirrorKey: string, connected: boolean, tier: "tier1-documented" | "tier2-live", client: RexClient, conductor: RexWorkspaceConductor, mirrorCache: Map<string, string>, activePtySockets: Set<Duplex>, dataEndpoint: RexDataEndpoint | undefined, controlManager: RexControlSessionManager | undefined, useControlWs: boolean): Promise<void> => {
   const rawSessionId = (splitFederatedId(sessionId)).rawId;
   const rawBlockId = (splitFederatedId(blockId)).rawId;
   const acceptKey = computeWsAcceptKey(wsKey);
@@ -177,12 +178,27 @@ const attachPtySocketSession = async (socket: Duplex, head: Buffer, wsKey: strin
     decoder.push(head);
   }
   let ticketIssued = false;
+  let controlAttached = false;
   let wsHandshakeOk = false;
   let fallbackReason = "";
   if (connected && (tier === "tier2-live")) {
     try {
-      const ticketRes = (await client.callApi("data.connect", { "block_id": rawBlockId, "data_ref_id": "terminal", "session_id": rawSessionId, "subprotocol": REX_DATA_SUBPROTOCOL })) as { readonly ticket?: string };
-      const ticket = (typeof ticketRes?.ticket) === "string" ? (ticketRes.ticket as string) : "";
+      let ticket = "";
+      if (useControlWs && (controlManager !== undefined)) {
+        try {
+          const ctrlRes = await controlManager.issueDataTicket(rawSessionId, rawBlockId, "terminal", REX_DATA_SUBPROTOCOL);
+          if (((typeof ctrlRes?.ticket) === "string") && (((ctrlRes.ticket as string)).length > 0)) {
+            ticket = ctrlRes.ticket as string;
+            controlAttached = true;
+          }
+        } catch (_ctrlErr) {
+
+        }
+      }
+      if (ticket.length === 0) {
+        const ticketRes = (await client.callApi("data.connect", { "block_id": rawBlockId, "data_ref_id": "terminal", "session_id": rawSessionId, "subprotocol": REX_DATA_SUBPROTOCOL })) as { readonly ticket?: string };
+        ticket = (typeof ticketRes?.ticket) === "string" ? (ticketRes.ticket as string) : "";
+      }
       ticketIssued = ticket.length > 0;
       if (ticketIssued) {
         const endpoint = dataEndpoint ?? { "socketPath": defaultRexSocketPath() };
@@ -200,7 +216,7 @@ const attachPtySocketSession = async (socket: Duplex, head: Buffer, wsKey: strin
   }
   const transport = classifyPtyTransportState(connected, tier, ticketIssued, wsHandshakeOk, wsHandshakeOk);
   const mode = chooseVtStreamMode(connected, tier, ticketIssued, wsHandshakeOk);
-  sendPtyFrame(REX_BRIDGE_PTY_FRAME_MODE, JSON.stringify({ "block_id": blockId, "chunkCapBytes": REX_PTY_CHUNK_MAX_BYTES, "flushIntervalMs": REX_PTY_FLUSH_INTERVAL_MS, mode, "reason": fallbackReason, "session_id": sessionId, "targetLatencyMs": REX_PTY_TARGET_LATENCY_MS, ticketIssued, tier, transport, "type": "mode" }));
+  sendPtyFrame(REX_BRIDGE_PTY_FRAME_MODE, JSON.stringify({ "block_id": blockId, "chunkCapBytes": REX_PTY_CHUNK_MAX_BYTES, "flushIntervalMs": REX_PTY_FLUSH_INTERVAL_MS, mode, "reason": fallbackReason, "session_id": sessionId, "targetLatencyMs": REX_PTY_TARGET_LATENCY_MS, ticketIssued, tier, transport, "type": "mode", controlAttached }));
   if (transport !== "binary-pty-live") {
     await pushSnapshotOnce();
   }
@@ -216,6 +232,8 @@ export const startRexBridge = async (options: RexBridgeOptions = {  }): Promise<
   const conductor = options.conductor ?? (await RexWorkspaceConductor.create());
   const sseClients = new Set<ServerResponse>();
   const activePtySockets = new Set<Duplex>();
+  const controlEndpoint = options.controlEndpoint ?? (options.dataEndpoint ?? { "socketPath": defaultRexSocketPath() });
+  const controlManager = createRexControlSessionManager({ "endpoint": controlEndpoint });
   const mirrorCache = new Map<string, string>();
   let mirrorTotalBytes = 0;
   let lastApiRev = null as number | null;
@@ -294,8 +312,19 @@ export const startRexBridge = async (options: RexBridgeOptions = {  }): Promise<
   let ticketIssued = false;
   if ((effectiveTier === "tier2-live") && target.connected) {
     try {
-      const ticketRes = (await target.client.callApi("data.connect", { "block_id": target.rawBlockId, "data_ref_id": "terminal", "session_id": target.rawSessionId, "subprotocol": "rex.data.terminal.v1" })) as { readonly ticket?: string };
-      ticketIssued = (typeof ticketRes?.ticket) === "string";
+      const useControlForTarget = (target.hostId === REX_LOCAL_HOST_ID) || (options.controlEndpoint !== undefined) || (options.dataEndpoint !== undefined);
+      if (useControlForTarget) {
+        try {
+          const ctrlRes = await controlManager.issueDataTicket(target.rawSessionId, target.rawBlockId, "terminal", REX_DATA_SUBPROTOCOL);
+          ticketIssued = ((typeof ctrlRes?.ticket) === "string") && (((ctrlRes.ticket as string)).length > 0);
+        } catch (_ctrlErr) {
+
+        }
+      }
+      if (!(ticketIssued)) {
+        const ticketRes = (await target.client.callApi("data.connect", { "block_id": target.rawBlockId, "data_ref_id": "terminal", "session_id": target.rawSessionId, "subprotocol": "rex.data.terminal.v1" })) as { readonly ticket?: string };
+        ticketIssued = (typeof ticketRes?.ticket) === "string";
+      }
     } catch (_err) {
       effectiveTier = "tier1-documented";
     }
@@ -575,13 +604,14 @@ export const startRexBridge = async (options: RexBridgeOptions = {  }): Promise<
   const blockId = decodeURIComponent((ptyMatch[2] ?? ""));
   const mirrorKey = `${sessionId}/${blockId}`;
   const target = federation.resolveBlockTarget(sessionId, blockId);
-  return (attachPtySocketSession(socket, head, wsKey, sessionId, blockId, mirrorKey, target.connected, target.tier, target.client, conductor, mirrorCache, activePtySockets, options.dataEndpoint)).catch((() => socket.destroy()));
+  return (attachPtySocketSession(socket, head, wsKey, sessionId, blockId, mirrorKey, target.connected, target.tier, target.client, conductor, mirrorCache, activePtySockets, options.dataEndpoint, controlManager, ((target.hostId === REX_LOCAL_HOST_ID) || (options.controlEndpoint !== undefined) || (options.dataEndpoint !== undefined)))).catch((() => socket.destroy()));
 }));
   await listenHttpServer(server, port, host);
   const address = server.address() as AddressInfo;
   boundPort = address.port;
   return { authToken, "close": (async () => {
   federation.dispose();
+  controlManager.close();
   for (const res of sseClients) {
     res.end();
   }

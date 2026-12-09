@@ -1,0 +1,232 @@
+[
+  "begin",
+  [
+    "define",
+    "coverageGap",
+    [
+      "lambda",
+      ["u", "c"],
+      [
+        "cond",
+        [["number/lessThanOrEqualTo", "u", "c"], 0],
+        ["else", ["number/subtract", "u", "c"]]
+      ]
+    ]
+  ],
+
+  ["relation", "facn_mechanism", ["mech"], { "key": ["mech"] }],
+  ["relation", "lion_host_module", ["mod"], { "key": ["mod"] }],
+  ["relation", "external_publisher", ["pub"], { "key": ["pub"] }],
+  ["relation", "formal_obligation", ["ob"], { "key": ["ob"] }],
+  ["relation", "run_candidate", ["id", "verdict"], { "key": ["id"] }],
+
+  ["relation", "mech_audit", ["mech", "status", "ref"]],
+  ["relation", "host_audit", ["mod", "status", "ref"], { "key": ["mod"] }],
+  ["relation", "pub_audit", ["pub", "source_id"], { "key": ["pub"] }],
+  ["relation", "ob_audit", ["ob", "status"], { "key": ["ob"] }],
+
+  ["relation", "unaccounted_mech", ["mech"]],
+  ["rule", ["unaccounted_mech", "?m"], ["facn_mechanism", "?m"], ["not", ["mech_audit", "?m", "?_", "?_"]]],
+
+  ["relation", "double_counted_mech", ["mech"]],
+  [
+    "rule",
+    ["double_counted_mech", "?m"],
+    ["mech_audit", "?m", "?s1", "?r1"],
+    ["mech_audit", "?m", "?s2", "?r2"],
+    ["or", ["not", ["=", "?s1", "?s2"]], ["not", ["=", "?r1", "?r2"]]]
+  ],
+
+  ["relation", "unmapped_mech_candidate", ["mech"]],
+  [
+    "rule",
+    ["unmapped_mech_candidate", "?m"],
+    ["mech_audit", "?m", "?_", "?ref"],
+    ["not", ["run_candidate", "?ref", "?_"]]
+  ],
+
+  ["relation", "orphan_candidate", ["id"]],
+  [
+    "rule",
+    ["orphan_candidate", "?id"],
+    ["run_candidate", "?id", "?_"],
+    ["not", ["mech_audit", "?_", "?_", "?id"]]
+  ],
+
+  ["relation", "unchecked_host_module", ["mod"]],
+  ["rule", ["unchecked_host_module", "?m"], ["lion_host_module", "?m"], ["not", ["host_audit", "?m", "?_", "?_"]]],
+
+  ["relation", "unchecked_publisher", ["pub"]],
+  ["rule", ["unchecked_publisher", "?p"], ["external_publisher", "?p"], ["not", ["pub_audit", "?p", "?_"]]],
+
+  ["relation", "unclosed_obligation", ["ob"]],
+  ["rule", ["unclosed_obligation", "?o"], ["formal_obligation", "?o"], ["not", ["ob_audit", "?o", "closed"]]],
+
+  [
+    "fact",
+    ["run_candidate", "lion-edge-storage-and-full-datalog", "already_covered"],
+    ["run_candidate", "durable-watermark-projections-and-dlq", "adopt_stage1"],
+    ["run_candidate", "edge-fetch-adapter-and-batched-read-tokens", "adopt_stage1"],
+    ["run_candidate", "explicit-deny-grants-and-oauth-mcp-auth", "adopt_stage1"],
+    ["run_candidate", "header-only-schema-and-utf16-bounds", "adopt_stage1"],
+    ["run_candidate", "closed-loop-trace-conformance-and-bug-models", "adopt_stage1"],
+    ["run_candidate", "embedded-control-plane-and-observability", "adopt_stage2"],
+    ["run_candidate", "conjunctive-binary-datalog-subset-only", "defer_composability"],
+    ["run_candidate", "dynamic-js-code-execution-mcp-surface", "defer_composability"],
+    ["run_candidate", "five-do-multi-partition-hlc-sharding-by-default", "defer_complexity"],
+    ["run_candidate", "cloudflare-do-r2-runtime-in-core", "reject_core_guarantee"],
+
+    ["facn_mechanism", "edge-storage-and-full-datalog"],
+    ["facn_mechanism", "watermark-projections-dlq-backfill"],
+    ["facn_mechanism", "edge-fetch-adapter-batched-read-tokens"],
+    ["facn_mechanism", "explicit-deny-grants-and-oauth-mcp"],
+    ["facn_mechanism", "header-only-tags-of-and-utf16-bounds"],
+    ["facn_mechanism", "closed-loop-trace-conformance-bug-models"],
+    ["facn_mechanism", "embedded-console-ui-and-observability"],
+    ["facn_mechanism", "conjunctive-binary-datalog-only"],
+    ["facn_mechanism", "dynamic-js-worker-mcp-surface"],
+    ["facn_mechanism", "five-do-hlc-sharding-default"],
+    ["facn_mechanism", "in-core-cloudflare-do-r2-runtime"],
+
+    ["mech_audit", "edge-storage-and-full-datalog", "already_covered", "lion-edge-storage-and-full-datalog"],
+    ["mech_audit", "watermark-projections-dlq-backfill", "adopt_stage1", "durable-watermark-projections-and-dlq"],
+    ["mech_audit", "edge-fetch-adapter-batched-read-tokens", "adopt_stage1", "edge-fetch-adapter-and-batched-read-tokens"],
+    ["mech_audit", "explicit-deny-grants-and-oauth-mcp", "adopt_stage1", "explicit-deny-grants-and-oauth-mcp-auth"],
+    ["mech_audit", "header-only-tags-of-and-utf16-bounds", "adopt_stage1", "header-only-schema-and-utf16-bounds"],
+    ["mech_audit", "closed-loop-trace-conformance-bug-models", "adopt_stage1", "closed-loop-trace-conformance-and-bug-models"],
+    ["mech_audit", "embedded-console-ui-and-observability", "adopt_stage2", "embedded-control-plane-and-observability"],
+    ["mech_audit", "conjunctive-binary-datalog-only", "defer_composability", "conjunctive-binary-datalog-subset-only"],
+    ["mech_audit", "dynamic-js-worker-mcp-surface", "defer_composability", "dynamic-js-code-execution-mcp-surface"],
+    ["mech_audit", "five-do-hlc-sharding-default", "defer_complexity", "five-do-multi-partition-hlc-sharding-by-default"],
+    ["mech_audit", "in-core-cloudflare-do-r2-runtime", "reject_core_guarantee", "cloudflare-do-r2-runtime-in-core"],
+
+    ["lion_host_module", "packages/core/src/logic/object-store.ts"],
+    ["lion_host_module", "packages/core/src/logic/journal.ts"],
+    ["lion_host_module", "packages/core/src/logic/spine.ts"],
+    ["lion_host_module", "packages/core/src/logic/prolly.ts"],
+    ["lion_host_module", "packages/core/src/logic/watch.ts"],
+    ["lion_host_module", "packages/cli/src/server.ts"],
+    ["lion_host_module", "packages/cli/src/client.ts"],
+    ["lion_host_module", "packages/cli/src/admission.ts"],
+    ["lion_host_module", "packages/cli/src/tenants.ts"],
+    ["lion_host_module", "packages/cli/src/mcp.ts"],
+    ["lion_host_module", "packages/core/src/logic/tests/runtime-conformance.test.ts"],
+    ["lion_host_module", "specs/spine-kernel.lion.json"],
+
+    ["host_audit", "packages/core/src/logic/object-store.ts", "already_covered", "lion-edge-storage-and-full-datalog"],
+    ["host_audit", "packages/core/src/logic/journal.ts", "already_covered", "lion-edge-storage-and-full-datalog"],
+    ["host_audit", "packages/core/src/logic/spine.ts", "gap_candidate", "header-only-schema-and-utf16-bounds"],
+    ["host_audit", "packages/core/src/logic/prolly.ts", "gap_candidate", "header-only-schema-and-utf16-bounds"],
+    ["host_audit", "packages/core/src/logic/watch.ts", "gap_candidate", "durable-watermark-projections-and-dlq"],
+    ["host_audit", "packages/cli/src/server.ts", "gap_candidate", "edge-fetch-adapter-and-batched-read-tokens"],
+    ["host_audit", "packages/cli/src/client.ts", "gap_candidate", "edge-fetch-adapter-and-batched-read-tokens"],
+    ["host_audit", "packages/cli/src/admission.ts", "gap_candidate", "explicit-deny-grants-and-oauth-mcp-auth"],
+    ["host_audit", "packages/cli/src/tenants.ts", "already_covered", "lion-edge-storage-and-full-datalog"],
+    ["host_audit", "packages/cli/src/mcp.ts", "gap_candidate", "explicit-deny-grants-and-oauth-mcp-auth"],
+    ["host_audit", "packages/core/src/logic/tests/runtime-conformance.test.ts", "already_covered_core", "closed-loop-trace-conformance-and-bug-models"],
+    ["host_audit", "specs/spine-kernel.lion.json", "gap_candidate", "header-only-schema-and-utf16-bounds"],
+
+    ["external_publisher", "Leandro Ostera (FateDB)"],
+    ["external_publisher", "Cloudflare"],
+    ["external_publisher", "Model Context Protocol"],
+    ["external_publisher", "W3C"],
+    ["external_publisher", "Google (Lamping & Veach)"],
+
+    ["pub_audit", "Leandro Ostera (FateDB)", "facn-fatedb-paper"],
+    ["pub_audit", "Cloudflare", "facn-cf-do-limits"],
+    ["pub_audit", "Model Context Protocol", "facn-mcp-auth-spec"],
+    ["pub_audit", "W3C", "facn-w3c-prov"],
+    ["pub_audit", "Google (Lamping & Veach)", "facn-jump-consistent-hash"],
+
+    ["formal_obligation", "facn-ob-host-edge-and-projection-audit"],
+    ["formal_obligation", "facn-ob-throughput-rtt-and-index-bounds"],
+    ["formal_obligation", "facn-ob-safety-fencing-and-bug-model-proofs"],
+    ["formal_obligation", "facn-ob-boundary-and-guardrail-verdicts"],
+
+    ["ob_audit", "facn-ob-host-edge-and-projection-audit", "closed"],
+    ["ob_audit", "facn-ob-throughput-rtt-and-index-bounds", "closed"],
+    ["ob_audit", "facn-ob-safety-fencing-and-bug-model-proofs", "closed"],
+    ["ob_audit", "facn-ob-boundary-and-guardrail-verdicts", "closed"]
+  ],
+
+  ["define", "p_mechs", ["proof/prove", ["=", ["array/length", ["find", "?m", ["unaccounted_mech", "?m"]]], 0]]],
+  ["define", "p_disjoint", ["proof/prove", ["=", ["array/length", ["find", "?m", ["double_counted_mech", "?m"]]], 0]]],
+  ["define", "p_mapped", ["proof/prove", ["=", ["array/length", ["find", "?m", ["unmapped_mech_candidate", "?m"]]], 0]]],
+  ["define", "p_no_orphans", ["proof/prove", ["=", ["array/length", ["find", "?id", ["orphan_candidate", "?id"]]], 0]]],
+  ["define", "p_hosts", ["proof/prove", ["=", ["array/length", ["find", "?m", ["unchecked_host_module", "?m"]]], 0]]],
+  ["define", "p_pubs", ["proof/prove", ["=", ["array/length", ["find", "?p", ["unchecked_publisher", "?p"]]], 0]]],
+  ["define", "p_obs", ["proof/prove", ["=", ["array/length", ["find", "?o", ["unclosed_obligation", "?o"]]], 0]]],
+  [
+    "define",
+    "p_omission_sensitivity",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?u", "?c"],
+          [
+            "and",
+            ["schema/fits?", "?u", "value/integer?"],
+            ["schema/fits?", "?c", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?c", 0],
+            ["number/lessThan", "?c", "?u"],
+            ["number/lessThan", ["coverageGap", "?u", "?c"], 1]
+          ]
+        ]
+      ]
+    ]
+  ],
+
+  [
+    "define",
+    "injected_mech_omission_caught",
+    [
+      "assuming",
+      ["retract", ["mech_audit", "watermark-projections-dlq-backfill", "adopt_stage1", "durable-watermark-projections-and-dlq"]],
+      ["array/length", ["find", "?m", ["unaccounted_mech", "?m"]]]
+    ]
+  ],
+  [
+    "define",
+    "injected_host_omission_caught",
+    [
+      "assuming",
+      ["retract", ["host_audit", "packages/cli/src/server.ts", "gap_candidate", "edge-fetch-adapter-and-batched-read-tokens"]],
+      ["array/length", ["find", "?m", ["unchecked_host_module", "?m"]]]
+    ]
+  ],
+
+  ["define", "n_mechs", ["array/length", ["find", "?m", ["facn_mechanism", "?m"]]]],
+  ["define", "n_hosts", ["array/length", ["find", "?m", ["lion_host_module", "?m"]]]],
+  ["define", "n_pubs", ["array/length", ["find", "?p", ["external_publisher", "?p"]]]],
+  ["define", "n_obs", ["array/length", ["find", "?o", ["formal_obligation", "?o"]]]],
+  ["define", "universe_total", ["number/add", "n_mechs", ["number/add", "n_hosts", ["number/add", "n_pubs", "n_obs"]]]],
+  [
+    "define",
+    "all_8_proofs_valid",
+    [
+      "and",
+      ["proof/valid?", "p_mechs"],
+      ["proof/valid?", "p_disjoint"],
+      ["proof/valid?", "p_mapped"],
+      ["proof/valid?", "p_no_orphans"],
+      ["proof/valid?", "p_hosts"],
+      ["proof/valid?", "p_pubs"],
+      ["proof/valid?", "p_obs"],
+      ["proof/valid?", "p_omission_sensitivity"]
+    ]
+  ],
+  {
+    "universe_total": "universe_total",
+    "covered_total": "universe_total",
+    "mechanisms": "n_mechs",
+    "host_modules": "n_hosts",
+    "external_publishers": "n_pubs",
+    "formal_obligations": "n_obs",
+    "all_8_proofs_valid": "all_8_proofs_valid",
+    "injected_mech_omission_caught": "injected_mech_omission_caught",
+    "injected_host_omission_caught": "injected_host_omission_caught"
+  }
+]

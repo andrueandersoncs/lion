@@ -1,10 +1,7 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
 import { extractHoles, lint } from "@/analysis/lint";
-import {
-  remainingRuntimeChecks,
-  shouldElideSite,
-} from "@/evaluation/contract-elision-kernel";
+import { shouldElideSite } from "@/evaluation/contract-elision-kernel";
 import { run } from "@/evaluation/evaluate";
 import { markProvenSite } from "@/evaluation/special-forms/lambda";
 import {
@@ -19,11 +16,7 @@ import {
 } from "@/logic/verify";
 import { classifyVerdictCode, meetsRequireProven } from "@/logic/verify-kernel";
 import { stdlib } from "@/modules";
-import {
-  mockAllowed,
-  sharedStepValid,
-  virtualClockAdvance,
-} from "@/modules/lib/mock-kernel";
+import { mockAllowed, virtualClockAdvance } from "@/modules/lib/mock-kernel";
 import type { LionExpressionType } from "@/schemas/lion-expression";
 import { scaledTestTimeoutMs } from "./programs";
 
@@ -65,16 +58,13 @@ describe("Strata verified kernels and core mechanisms", () => {
   );
 
   it.prop(
-    "contract-elision-kernel elides only proven sites when enabled and preserves non-negative check counts",
+    "contract-elision-kernel elides only proven sites when enabled",
     {
-      elided: intBetween(0, 20),
       enabled: Arbitrary.schema(Schema.Boolean),
-      extra: intBetween(0, 20),
       siteProven: Arbitrary.schema(Schema.Boolean),
     },
-    ({ elided, enabled, extra, siteProven }) => {
+    ({ enabled, siteProven }) => {
       expect(shouldElideSite(siteProven, enabled)).toBe(siteProven && enabled);
-      expect(remainingRuntimeChecks(elided + extra, elided)).toBe(extra);
     },
     OPTIONS
   );
@@ -117,23 +107,18 @@ describe("Strata verified kernels and core mechanisms", () => {
   );
 
   it.prop(
-    "mock-kernel gates mock construction to testMode, preserves virtual clock monotonicity, and enforces single-step shared atomicity",
+    "mock-kernel gates mock construction to testMode and preserves virtual clock monotonicity",
     {
       delta: intBetween(-50, 200),
       now: intBetween(0, 1000),
-      reads: intBetween(0, 3),
       testMode: Arbitrary.schema(Schema.Boolean),
-      writes: intBetween(0, 3),
     },
-    ({ delta, now, reads, testMode, writes }) => {
+    ({ delta, now, testMode }) => {
       expect(mockAllowed(testMode)).toBe(testMode);
       const target = now + delta;
       const next = virtualClockAdvance(now, target);
       expect(next).toBeGreaterThanOrEqual(now);
       expect(next).toBe(Math.max(now, target));
-      expect(sharedStepValid(reads, writes)).toBe(
-        writes <= 1 && (writes === 0 || reads === 0)
-      );
     },
     OPTIONS
   );

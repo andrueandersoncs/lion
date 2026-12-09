@@ -35,6 +35,7 @@
     {
       "from": "./release-kernel.ts",
       "names": [
+        "bumpSemver",
         "classifyReleaseTagAction",
         "findPackedManifestDrift",
         "formatReleaseTagName",
@@ -850,7 +851,7 @@
           ["value/equals?", [".", "options", "command"], ["quote", "status"]],
           [
             "block",
-            ["define", "rows", ["as", ["array/make", ["array/make", ["quote", "package"], ["quote", "version"], ["quote", "dir"], ["quote", "publish wave"]]], "string[][]"]],
+            ["define", "rows", ["as", ["array/make", ["array/make", ["quote", "package"], ["quote", "version"], ["quote", "next patch"], ["quote", "dir"], ["quote", "publish wave"]]], "string[][]"]],
             [
               "for-of",
               "pkg",
@@ -872,6 +873,27 @@
                     ["set!", "waveIdx", ["number/add", "waveIdx", 1]]
                   ]
                 ],
+                ["define", "verParts", [".call", [".", "pkg", "version"], "split", ["quote", "."]]],
+                ["define", "maj", [".call", ["global", "Number"], "parseInt", ["??", ["index", "verParts", 0], ["quote", "0"]], 10]],
+                ["define", "min", [".call", ["global", "Number"], "parseInt", ["??", ["index", "verParts", 1], ["quote", "0"]], 10]],
+                ["define", "pat", [".call", ["global", "Number"], "parseInt", ["??", ["index", "verParts", 2], ["quote", "0"]], 10]],
+                [
+                  "define",
+                  "nextPatch",
+                  [
+                    "cond",
+                    [
+                      [
+                        "and",
+                        [".call", ["global", "Number"], "isFinite", "maj"],
+                        [".call", ["global", "Number"], "isFinite", "min"],
+                        [".call", ["global", "Number"], "isFinite", "pat"]
+                      ],
+                      ["bumpSemver", "maj", "min", "pat", ["quote", "patch"]]
+                    ],
+                    ["else", ["quote", ""]]
+                  ]
+                ],
                 [
                   ".call",
                   "rows",
@@ -880,6 +902,7 @@
                     "array/make",
                     [".", "pkg", "name"],
                     [".", "pkg", "version"],
+                    "nextPatch",
                     [".", "pkg", "dir"],
                     ["template", ["quote", "wave "], ["number/toString", "waveIdx"]]
                   ]

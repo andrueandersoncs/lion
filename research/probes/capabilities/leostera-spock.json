@@ -1,0 +1,155 @@
+[
+  {
+    "feature": "non-stuttering CTL branching (possibly/inevitably/AG EF) and step-bounded within(k) temporal operators over finite transition graphs",
+    "id": "cap-ls-ctl-and-bounded-temporal",
+    "program": [
+      "begin",
+      ["define", "ltl", ["repo/read", "packages/core/src/logic/ltl.ts"]],
+      ["define", "temp", ["repo/read", "packages/core/src/logic/temporal.ts"]],
+      [
+        "and",
+        ["or", ["string/includes", "ltl", "possibly"], ["string/includes", "temp", "possibly"]],
+        ["or", ["string/includes", "ltl", "\"within\""], ["string/includes", "temp", "boundedWithin"]]
+      ]
+    ],
+    "run": "leostera-spock"
+  },
+  {
+    "feature": "stutter-invariant past-time LTL bitmask monitors (once/historically/since) and qualitative MDP almost-sure reachability (almost_surely)",
+    "id": "cap-ls-past-and-prob-temporal",
+    "program": [
+      "begin",
+      ["define", "ltl", ["repo/read", "packages/core/src/logic/ltl.ts"]],
+      ["define", "temp", ["repo/read", "packages/core/src/logic/temporal.ts"]],
+      [
+        "and",
+        ["or", ["string/includes", "ltl", "historically"], ["string/includes", "temp", "historically"]],
+        ["or", ["string/includes", "ltl", "almost_surely"], ["string/includes", "temp", "almostSurely"]]
+      ]
+    ],
+    "run": "leostera-spock"
+  },
+  {
+    "feature": "automatic bounded BMC reachability triage for proof/invariant consecution counterexamples distinguishing real reachable bugs from weak invariants",
+    "id": "cap-ls-cti-reachability-triage",
+    "program": [
+      "begin",
+      ["define", "bmc", ["repo/read", "packages/core/src/logic/bmc.ts"]],
+      ["or", ["string/includes", "bmc", "triageDepth"], ["string/includes", "bmc", "ctiTriage"]]
+    ],
+    "run": "leostera-spock"
+  },
+  {
+    "feature": "inductive well-definedness (wd-INV) obligation generation catching partial-operation errors inside symbolic invariants and transitions",
+    "id": "cap-ls-wd-inv-obligations",
+    "program": [
+      "begin",
+      ["define", "bmc", ["repo/read", "packages/core/src/logic/bmc.ts"]],
+      ["or", ["string/includes", "bmc", "wdInv"], ["string/includes", "bmc", "checkWellDefined"]]
+    ],
+    "run": "leostera-spock"
+  },
+  {
+    "feature": "action, leaf-field, and max-stutter coverage gates on runtime trace conformance preventing vacuous passing traces",
+    "id": "cap-ls-trace-coverage-gates",
+    "program": [
+      "begin",
+      ["define", "tr", ["repo/read", "packages/core/src/logic/trace.ts"]],
+      ["and", ["string/includes", "tr", "requireAllActions"], ["string/includes", "tr", "maxStutters"]]
+    ],
+    "run": "leostera-spock"
+  },
+  {
+    "feature": "fail-fast observation sanitization rejecting NaN, Infinity, undefined, non-Option null, and empty structs instead of silently treating them as wildcards",
+    "id": "cap-ls-trace-fail-fast-sanitization",
+    "program": [
+      "begin",
+      ["define", "tr", ["repo/read", "packages/core/src/logic/trace.ts"]],
+      ["and", ["string/includes", "tr", "Number.isFinite"], ["string/includes", "tr", "rejectNull"]]
+    ],
+    "run": "leostera-spock"
+  },
+  {
+    "feature": "unified expectation-graded verification suites separating actual semantic outcomes from CI pass/fail with --ignore-expect raw exits and shared worker budget",
+    "id": "cap-ls-expectation-graded-suites",
+    "program": [
+      "begin",
+      ["define", "cmd", ["repo/read", "packages/cli/src/ast-commands.ts"]],
+      ["string/includes", "cmd", "ignore-expect"]
+    ],
+    "run": "leostera-spock"
+  },
+  {
+    "feature": "declarative policy invariant requiring every verification example to pair a passing model with a deliberately failing mutation model",
+    "id": "cap-ls-bug-model-policy",
+    "program": [
+      "begin",
+      ["define", "files", ["repo/files", "policy/invariants/*.json"]],
+      ["array/includes?", "files", "policy/invariants/verification-bug-model.json"]
+    ],
+    "run": "leostera-spock"
+  },
+  {
+    "feature": "discovery-first model-derived test opportunity enumeration (action witnesses, unique-cause guard boundaries, and write-mutation probes) emitting independent replay inputs",
+    "id": "cap-ls-model-derived-test-gen",
+    "program": [
+      "begin",
+      ["define", "cmd", ["repo/read", "packages/cli/src/ast-commands.ts"]],
+      ["define", "temp", ["repo/read", "packages/core/src/logic/temporal.ts"]],
+      ["or", ["string/includes", "cmd", "generateOpportunities"], ["string/includes", "temp", "coverActions"]]
+    ],
+    "run": "leostera-spock"
+  },
+  {
+    "feature": "in-memory DPLL(T) SMT solver with kernel-checked proof/valid? certificates, symbolic ranking-function liveness, IC3/PDR strengthening, and self-hosted Datalog policy invariants",
+    "id": "cap-ls-in-memory-dpll-pdr-policy-baseline",
+    "program": [
+      "begin",
+      ["define", "smtEx", ["repo/exports", "packages/core/src/logic/smt.ts"]],
+      ["define", "pdrEx", ["repo/exports", "packages/core/src/logic/pdr.ts"]],
+      ["define", "stEx", ["repo/exports", "packages/core/src/logic/symbolic-temporal.ts"]],
+      ["define", "certEx", ["repo/exports", "packages/core/src/logic/certificate.ts"]],
+      ["define", "policies", ["repo/files", "policy/invariants/*.json"]],
+      [
+        "and",
+        ["number/greaterThan", ["array/length", "smtEx"], 0],
+        ["number/greaterThan", ["array/length", "pdrEx"], 0],
+        ["array/includes?", "stEx", "proveSymbolicLiveness"],
+        ["array/includes?", "stEx", "proveSymbolicRefinement"],
+        ["number/greaterThan", ["array/length", "certEx"], 0],
+        ["number/greaterThan", ["array/length", "policies"], 30]
+      ]
+    ],
+    "run": "leostera-spock"
+  },
+  {
+    "feature": "bit-packed exact-state Apple Metal MSL and NVIDIA CUDA GPU model checking with three-tier QUOT32/INLINE62/SLAB storage and radix-partitioned BFS",
+    "id": "cap-ls-gpu-model-checker",
+    "program": [
+      "begin",
+      ["define", "files", ["repo/files", "packages/core/src/logic/*.ts"]],
+      ["or", ["array/includes?", "files", "packages/core/src/logic/gpu.ts"], ["array/includes?", "files", "packages/core/src/logic/metal.ts"]]
+    ],
+    "run": "leostera-spock"
+  },
+  {
+    "feature": "Cranelift native machine-code JIT compilation and external Z3/cvc5 SMT-LIB2 subprocess pools for verification",
+    "id": "cap-ls-cranelift-jit-external-z3",
+    "program": [
+      "begin",
+      ["define", "smt", ["repo/read", "packages/core/src/logic/smt.ts"]],
+      ["or", ["string/includes", "smt", "cranelift"], ["string/includes", "smt", "spawn(\"z3"]]
+    ],
+    "run": "leostera-spock"
+  },
+  {
+    "feature": "Rust-like .spock textual surface syntax with custom lexer, parser, Tree-sitter grammar, and source formatter replacing JSON programs",
+    "id": "cap-ls-spock-text-syntax",
+    "program": [
+      "begin",
+      ["define", "files", ["repo/files", "packages/core/src/*.ts"]],
+      ["array/includes?", "files", "packages/core/src/spock-parser.ts"]
+    ],
+    "run": "leostera-spock"
+  }
+]

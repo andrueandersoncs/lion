@@ -1,0 +1,71 @@
+// Graph authorization grant policy & explicit-denial precedence
+// (packages/fatedb/src/server/authorization.ts).
+//
+// A client has wildcard grant `"*": ["read", "write"]` and an explicit graph override
+// `"secret": []` (revoking access to `"secret"`). Also a malformed grant entry must fail closed
+// for the entire policy rather than partially authorizing other entries:
+//   - `EXPLICIT_OVERRIDES_WILDCARD = false`: merging wildcard with explicit graph entry grants
+//     access to `"secret"` despite its explicit empty grant!
+//   - `EXPLICIT_OVERRIDES_WILDCARD = true`: `graphs.get(graphId) ?? graphs.get("*")` honors
+//     explicit per-graph empty grants and denies `"secret"`.
+
+const EXPLICIT_OVERRIDES_WILDCARD: Bool;
+
+struct State {
+    secret_allowed: Bool,
+    public_allowed: Bool,
+    malformed_policy_allowed: Bool,
+    checked: Bool,
+}
+
+impl State {
+    action init() -> State {
+        State {
+            secret_allowed: false,
+            public_allowed: false,
+            malformed_policy_allowed: false,
+            checked: false,
+        }
+    }
+
+    action evaluate_grants(self) -> State {
+        require !self.checked;
+        Self {
+            ..self,
+            secret_allowed: !EXPLICIT_OVERRIDES_WILDCARD,
+            public_allowed: true,
+            malformed_policy_allowed: false,
+            checked: true,
+        }
+    }
+
+    action stutter(self) -> State {
+        self
+    }
+
+    action next(self) -> State {
+        any {
+            self.evaluate_grants(),
+            self.stutter(),
+        }
+    }
+
+    fn grants_never_escalate(self) -> Bool {
+        !self.secret_allowed && !self.malformed_policy_allowed
+    }
+}
+
+model fixed {
+    const EXPLICIT_OVERRIDES_WILDCARD = true;
+    init = State::init;
+    next = State::next;
+    invariants = [State::grants_never_escalate];
+    inductive = [State::grants_never_escalate];
+    deadlock = false;
+}
+
+model wildcard_overrides_explicit_deny {
+    ..fixed;
+    const EXPLICIT_OVERRIDES_WILDCARD = false;
+    expect = invariant(State::grants_never_escalate);
+}

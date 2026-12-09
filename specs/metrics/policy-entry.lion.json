@@ -735,6 +735,131 @@
       ],
       "returns": "void",
       "runtimeOnly": true
+    },
+    {
+      "name": "resolvePrimaryCheckoutRoot",
+      "export": false,
+      "runtimeOnly": true,
+      "doc": "Resolves the primary checkout (parent of the shared git common dir) that a linked worktree such as a merge-queue batch worktree was created from, or undefined when unavailable.",
+      "params": [
+        [
+          "repoRoot",
+          "string"
+        ]
+      ],
+      "returns": "string | undefined",
+      "body": [
+        "begin",
+        [
+          "define",
+          "res",
+          [
+            "spawnSync",
+            [
+              "quote",
+              "git"
+            ],
+            [
+              "array/make",
+              [
+                "quote",
+                "rev-parse"
+              ],
+              [
+                "quote",
+                "--path-format=absolute"
+              ],
+              [
+                "quote",
+                "--git-common-dir"
+              ]
+            ],
+            {
+              "cwd": "repoRoot",
+              "encoding": [
+                "quote",
+                "utf8"
+              ],
+              "env": [
+                "cleanGitEnv"
+              ]
+            }
+          ]
+        ],
+        [
+          "if",
+          [
+            "!=",
+            [
+              ".",
+              "res",
+              "status"
+            ],
+            0
+          ],
+          [
+            "return",
+            [
+              "undefined"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "commonDir",
+          [
+            ".call",
+            [
+              "ts/call",
+              [
+                "global",
+                "String"
+              ],
+              [
+                "??",
+                [
+                  ".",
+                  "res",
+                  "stdout"
+                ],
+                [
+                  "quote",
+                  ""
+                ]
+              ]
+            ],
+            "trim"
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            [
+              ".",
+              "commonDir",
+              "length"
+            ],
+            0
+          ],
+          [
+            "return",
+            [
+              "undefined"
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "resolve",
+            [
+              "dirname",
+              "commonDir"
+            ]
+          ]
+        ]
+      ]
     }
   ],
   "module": "metrics-policy-entry",
@@ -742,6 +867,12 @@
   "theorems": [],
   "tier": "compiled-module",
   "imports": [
+    {
+      "from": "node:child_process",
+      "names": [
+        "spawnSync"
+      ]
+    },
     {
       "from": "node:fs",
       "names": [
@@ -751,7 +882,9 @@
     {
       "from": "node:path",
       "names": [
-        "join"
+        "dirname",
+        "join",
+        "resolve"
       ]
     },
     {
@@ -783,6 +916,7 @@
       "names": [
         "collectRepoFacts",
         "createPolicyProofEnvelope",
+        "diffRepoPolicy",
         "evaluateRepoPolicy",
         "formatPolicyHint",
         "loadPolicyProgram"
@@ -816,6 +950,12 @@
       "names": [
         "recordIterationTimingSafe"
       ]
+    },
+    {
+      "from": "./src/git-env.ts",
+      "names": [
+        "cleanGitEnv"
+      ]
     }
   ],
   "interfaces": {
@@ -831,7 +971,14 @@
         [
           "define",
           "policyT0",
-          [".call", ["global", "Date"], "now"]
+          [
+            ".call",
+            [
+              "global",
+              "Date"
+            ],
+            "now"
+          ]
         ],
         [
           "define",
@@ -853,10 +1000,22 @@
             ],
             [
               "array/make",
-              ["quote", "attest"],
-              ["quote", "retire-floor"],
-              ["quote", "reason"],
-              ["quote", "topic"]
+              [
+                "quote",
+                "attest"
+              ],
+              [
+                "quote",
+                "retire-floor"
+              ],
+              [
+                "quote",
+                "reason"
+              ],
+              [
+                "quote",
+                "topic"
+              ]
             ]
           ]
         ],
@@ -883,6 +1042,10 @@
             ],
             [
               "quote",
+              "new-only"
+            ],
+            [
+              "quote",
               "ratchet-snapshot"
             ],
             [
@@ -902,48 +1065,310 @@
         [
           "define",
           "retireFloorId",
-          [".call", "args", "option", ["quote", "retire-floor"]]
-        ],
-        [
-          "if",
-          ["!=", "retireFloorId", ["undefined"]],
           [
-            "begin",
-            ["define", "reason", ["??", [".call", "args", "option", ["quote", "reason"]], ["quote", ""]]],
+            ".call",
+            "args",
+            "option",
             [
-              "if",
-              ["=", [".", [".call", "reason", "trim"], "length"], 0],
-              [
-                "begin",
-                [".call", ["global", "console"], "error", ["quote", "Usage: bun run policy --retire-floor <id> --reason \"<why>\" [--topic <slug>]"]],
-                ["set-prop!", ["global", "process"], "exitCode", 1],
-                ["return"]
-              ]
-            ],
-            ["define", "res", ["retireFloorEntryWithDecision", "REPOSITORY", "retireFloorId", "reason", [".call", "args", "option", ["quote", "topic"]], ["undefined"]]],
-            [".call", ["global", "console"], "log", ["string/concat", ["quote", "Created decision note "], [".", "res", "notePath"], ["quote", " and appended SHA-256 override "], [".", "res", "snapshotId"], ["quote", " to "], [".", "res", "floorPath"]]],
-            ["return"]
+              "quote",
+              "retire-floor"
+            ]
           ]
         ],
         [
           "if",
-          [".call", "args", "flag", ["quote", "ratchet-snapshot"]],
+          [
+            "!=",
+            "retireFloorId",
+            [
+              "undefined"
+            ]
+          ],
           [
             "begin",
-            ["define", "snapRes", ["writeOrAppendRatchetSnapshots", "REPOSITORY", ["undefined"]]],
             [
-              "if",
-              ["not", [".", "snapRes", "ok"]],
+              "define",
+              "reason",
               [
-                "begin",
-                [".call", ["global", "console"], "error", ["quote", "Ratchet snapshot REFUSED (widening or tampering detected):"]],
-                ["for-of", "msg", [".", "snapRes", "violations"], [".call", ["global", "console"], "error", ["string/concat", ["quote", "  "], "msg"]]],
-                ["set-prop!", ["global", "process"], "exitCode", 1],
-                ["return"]
+                "??",
+                [
+                  ".call",
+                  "args",
+                  "option",
+                  [
+                    "quote",
+                    "reason"
+                  ]
+                ],
+                [
+                  "quote",
+                  ""
+                ]
               ]
             ],
-            [".call", ["global", "console"], "log", ["string/concat", ["quote", "Updated SHA-256 ledgers "], [".", "snapRes", "baselinePath"], ["quote", " & "], [".", "snapRes", "floorPath"], ["quote", " ("], ["ts/call", ["global", "String"], [".", "snapRes", "ceilingCount"]], ["quote", " ceilings/floors, "], ["ts/call", ["global", "String"], [".", "snapRes", "policyRuleCount"]], ["quote", " verified policy rules)"]]],
-            ["return"]
+            [
+              "if",
+              [
+                "=",
+                [
+                  ".",
+                  [
+                    ".call",
+                    "reason",
+                    "trim"
+                  ],
+                  "length"
+                ],
+                0
+              ],
+              [
+                "begin",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "console"
+                  ],
+                  "error",
+                  [
+                    "quote",
+                    "Usage: bun run policy --retire-floor <id> --reason \"<why>\" [--topic <slug>]"
+                  ]
+                ],
+                [
+                  "set-prop!",
+                  [
+                    "global",
+                    "process"
+                  ],
+                  "exitCode",
+                  1
+                ],
+                [
+                  "return"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "res",
+              [
+                "retireFloorEntryWithDecision",
+                "REPOSITORY",
+                "retireFloorId",
+                "reason",
+                [
+                  ".call",
+                  "args",
+                  "option",
+                  [
+                    "quote",
+                    "topic"
+                  ]
+                ],
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              ".call",
+              [
+                "global",
+                "console"
+              ],
+              "log",
+              [
+                "string/concat",
+                [
+                  "quote",
+                  "Created decision note "
+                ],
+                [
+                  ".",
+                  "res",
+                  "notePath"
+                ],
+                [
+                  "quote",
+                  " and appended SHA-256 override "
+                ],
+                [
+                  ".",
+                  "res",
+                  "snapshotId"
+                ],
+                [
+                  "quote",
+                  " to "
+                ],
+                [
+                  ".",
+                  "res",
+                  "floorPath"
+                ]
+              ]
+            ],
+            [
+              "return"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            ".call",
+            "args",
+            "flag",
+            [
+              "quote",
+              "ratchet-snapshot"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "define",
+              "snapRes",
+              [
+                "writeOrAppendRatchetSnapshots",
+                "REPOSITORY",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "not",
+                [
+                  ".",
+                  "snapRes",
+                  "ok"
+                ]
+              ],
+              [
+                "begin",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "console"
+                  ],
+                  "error",
+                  [
+                    "quote",
+                    "Ratchet snapshot REFUSED (widening or tampering detected):"
+                  ]
+                ],
+                [
+                  "for-of",
+                  "msg",
+                  [
+                    ".",
+                    "snapRes",
+                    "violations"
+                  ],
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "console"
+                    ],
+                    "error",
+                    [
+                      "string/concat",
+                      [
+                        "quote",
+                        "  "
+                      ],
+                      "msg"
+                    ]
+                  ]
+                ],
+                [
+                  "set-prop!",
+                  [
+                    "global",
+                    "process"
+                  ],
+                  "exitCode",
+                  1
+                ],
+                [
+                  "return"
+                ]
+              ]
+            ],
+            [
+              ".call",
+              [
+                "global",
+                "console"
+              ],
+              "log",
+              [
+                "string/concat",
+                [
+                  "quote",
+                  "Updated SHA-256 ledgers "
+                ],
+                [
+                  ".",
+                  "snapRes",
+                  "baselinePath"
+                ],
+                [
+                  "quote",
+                  " & "
+                ],
+                [
+                  ".",
+                  "snapRes",
+                  "floorPath"
+                ],
+                [
+                  "quote",
+                  " ("
+                ],
+                [
+                  "ts/call",
+                  [
+                    "global",
+                    "String"
+                  ],
+                  [
+                    ".",
+                    "snapRes",
+                    "ceilingCount"
+                  ]
+                ],
+                [
+                  "quote",
+                  " ceilings/floors, "
+                ],
+                [
+                  "ts/call",
+                  [
+                    "global",
+                    "String"
+                  ],
+                  [
+                    ".",
+                    "snapRes",
+                    "policyRuleCount"
+                  ]
+                ],
+                [
+                  "quote",
+                  " verified policy rules)"
+                ]
+              ]
+            ],
+            [
+              "return"
+            ]
           ]
         ],
         [
@@ -1014,6 +1439,340 @@
               "lion",
               "policyProgram",
               "facts"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            ".call",
+            "args",
+            "flag",
+            [
+              "quote",
+              "new-only"
+            ]
+          ],
+          [
+            "block",
+            [
+              "define",
+              "baseRoot",
+              [
+                "resolvePrimaryCheckoutRoot",
+                "REPOSITORY"
+              ]
+            ],
+            [
+              "if",
+              [
+                "and",
+                [
+                  "!=",
+                  "baseRoot",
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  "!=",
+                  "baseRoot",
+                  [
+                    "resolve",
+                    "REPOSITORY"
+                  ]
+                ]
+              ],
+              [
+                "block",
+                [
+                  "define",
+                  "baseFacts",
+                  [
+                    "collectRepoFacts",
+                    "baseRoot",
+                    "lion"
+                  ]
+                ],
+                [
+                  "define",
+                  "diff",
+                  [
+                    "yield*",
+                    [
+                      "diffRepoPolicy",
+                      "lion",
+                      "policyProgram",
+                      "baseFacts",
+                      "facts"
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "tolerated",
+                  [
+                    "number/subtract",
+                    [
+                      ".",
+                      [
+                        ".",
+                        [
+                          ".",
+                          "diff",
+                          "current"
+                        ],
+                        "violations"
+                      ],
+                      "length"
+                    ],
+                    [
+                      ".",
+                      [
+                        ".",
+                        "diff",
+                        "newViolations"
+                      ],
+                      "length"
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "=",
+                    [
+                      ".",
+                      [
+                        ".",
+                        "diff",
+                        "newViolations"
+                      ],
+                      "length"
+                    ],
+                    0
+                  ],
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "console"
+                    ],
+                    "log",
+                    [
+                      "template",
+                      [
+                        "quote",
+                        "Lion repo policy RATCHET PASSED (0 new violations vs "
+                      ],
+                      "baseRoot",
+                      [
+                        "quote",
+                        "; "
+                      ],
+                      "tolerated",
+                      [
+                        "quote",
+                        " pre-existing tolerated, "
+                      ],
+                      [
+                        ".",
+                        [
+                          ".",
+                          "diff",
+                          "resolvedViolations"
+                        ],
+                        "length"
+                      ],
+                      [
+                        "quote",
+                        " resolved)"
+                      ]
+                    ]
+                  ],
+                  [
+                    "block",
+                    [
+                      ".call",
+                      [
+                        "global",
+                        "console"
+                      ],
+                      "error",
+                      [
+                        "template",
+                        [
+                          "quote",
+                          "Lion repo policy RATCHET FAILED ("
+                        ],
+                        [
+                          ".",
+                          [
+                            ".",
+                            "diff",
+                            "newViolations"
+                          ],
+                          "length"
+                        ],
+                        [
+                          "quote",
+                          " new violation(s) vs "
+                        ],
+                        "baseRoot",
+                        [
+                          "quote",
+                          "):"
+                        ]
+                      ]
+                    ],
+                    [
+                      "for-of",
+                      "nv",
+                      [
+                        ".",
+                        "diff",
+                        "newViolations"
+                      ],
+                      [
+                        "block",
+                        [
+                          ".call",
+                          [
+                            "global",
+                            "console"
+                          ],
+                          "error",
+                          [
+                            "template",
+                            [
+                              "quote",
+                              "  ["
+                            ],
+                            [
+                              ".",
+                              "nv",
+                              "kind"
+                            ],
+                            [
+                              "quote",
+                              "] "
+                            ],
+                            [
+                              ".",
+                              "nv",
+                              "subject"
+                            ],
+                            [
+                              "quote",
+                              " — "
+                            ],
+                            [
+                              ".",
+                              "nv",
+                              "detail"
+                            ]
+                          ]
+                        ],
+                        [
+                          "define",
+                          "nvHint",
+                          [
+                            "formatPolicyHint",
+                            "nv"
+                          ]
+                        ],
+                        [
+                          "if",
+                          [
+                            "!=",
+                            "nvHint",
+                            [
+                              "undefined"
+                            ]
+                          ],
+                          [
+                            ".call",
+                            [
+                              "global",
+                              "console"
+                            ],
+                            "error",
+                            [
+                              "template",
+                              [
+                                "quote",
+                                "    hint: "
+                              ],
+                              "nvHint"
+                            ]
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "set!",
+                      [
+                        ".",
+                        [
+                          "global",
+                          "process"
+                        ],
+                        "exitCode"
+                      ],
+                      1
+                    ]
+                  ]
+                ],
+                [
+                  "recordIterationTimingSafe",
+                  {
+                    "detail": [
+                      "quote",
+                      "bun run policy --new-only"
+                    ],
+                    "durationMs": [
+                      "number/subtract",
+                      [
+                        ".call",
+                        [
+                          "global",
+                          "Date"
+                        ],
+                        "now"
+                      ],
+                      "policyT0"
+                    ],
+                    "loopKind": [
+                      "quote",
+                      "merge_queue"
+                    ],
+                    "ok": [
+                      "=",
+                      [
+                        ".",
+                        [
+                          ".",
+                          "diff",
+                          "newViolations"
+                        ],
+                        "length"
+                      ],
+                      0
+                    ],
+                    "phase": [
+                      "quote",
+                      "policy"
+                    ],
+                    "source": [
+                      "quote",
+                      "policy-cli"
+                    ]
+                  }
+                ],
+                [
+                  "return"
+                ]
+              ]
             ]
           ]
         ],
@@ -1371,30 +2130,103 @@
         [
           "define",
           "attestDir",
-          [".call", "args", "option", ["quote", "attest"]]
+          [
+            ".call",
+            "args",
+            "option",
+            [
+              "quote",
+              "attest"
+            ]
+          ]
         ],
         [
           "if",
-          ["!=", "attestDir", ["undefined"]],
+          [
+            "!=",
+            "attestDir",
+            [
+              "undefined"
+            ]
+          ],
           [
             "begin",
-            ["define", "att", ["yield*", ["createPolicyProofEnvelope", "report", { "writeDir": "attestDir" }]]],
+            [
+              "define",
+              "att",
+              [
+                "yield*",
+                [
+                  "createPolicyProofEnvelope",
+                  "report",
+                  {
+                    "writeDir": "attestDir"
+                  }
+                ]
+              ]
+            ],
             [
               "if",
-              ["not", [".", [".", "att", "bundle"], "ok"]],
-              ["set-prop!", ["global", "process"], "exitCode", 1]
+              [
+                "not",
+                [
+                  ".",
+                  [
+                    ".",
+                    "att",
+                    "bundle"
+                  ],
+                  "ok"
+                ]
+              ],
+              [
+                "set-prop!",
+                [
+                  "global",
+                  "process"
+                ],
+                "exitCode",
+                1
+              ]
             ]
           ]
         ],
         [
           "recordIterationTimingSafe",
           {
-            "detail": ["quote", "bun run policy"],
-            "durationMs": ["number/subtract", [".call", ["global", "Date"], "now"], "policyT0"],
-            "loopKind": ["quote", "inner_loop"],
-            "ok": [".", "report", "ok"],
-            "phase": ["quote", "policy"],
-            "source": ["quote", "policy-cli"]
+            "detail": [
+              "quote",
+              "bun run policy"
+            ],
+            "durationMs": [
+              "number/subtract",
+              [
+                ".call",
+                [
+                  "global",
+                  "Date"
+                ],
+                "now"
+              ],
+              "policyT0"
+            ],
+            "loopKind": [
+              "quote",
+              "inner_loop"
+            ],
+            "ok": [
+              ".",
+              "report",
+              "ok"
+            ],
+            "phase": [
+              "quote",
+              "policy"
+            ],
+            "source": [
+              "quote",
+              "policy-cli"
+            ]
           }
         ],
         [

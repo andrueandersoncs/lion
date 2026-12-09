@@ -2,7 +2,7 @@
   "module": "agent-agy-transport",
   "target": "packages/agent/src/agy-transport.ts",
   "tier": "compiled-module",
-  "description": "Persistent bidirectional stream-json and one-shot subprocess transport for local Antigravity (agy) CLI sessions in isolated os.tmpdir() with kernel-verified delta-usage accounting and stale-child close guards.",
+  "description": "Persistent bidirectional stream-json and one-shot subprocess transport for local headless CLI model sessions (Antigravity agy natively, Claude Code via normalizeEvent into the canonical agy envelope with per-turn usage) in isolated os.tmpdir() with kernel-verified delta-usage accounting and stale-child close guards.",
   "imports": [
     {
       "from": "node:child_process",
@@ -28,7 +28,7 @@
   ],
   "interfaces": {
     "AgyTurnEnvelope": "{\n  readonly result: string;\n  readonly usage: { readonly cachedTokens: number; readonly completionTokens: number; readonly promptTokens: number; readonly reasoningTokens: number };\n}",
-    "AgySubprocessRunnerConfig": "{\n  readonly agyBin: string;\n  readonly buildCliArgs: (modelId: string, effort: string | undefined, prompt: string, jsonSchema?: string | undefined) => readonly string[];\n  readonly buildPersistentArgs: (modelId: string, effort: string | undefined, resumeConversationId?: string | undefined, jsonSchema?: string | undefined) => readonly string[];\n  readonly effort: string | undefined;\n  readonly formatInputLine: (content: string) => string;\n  readonly modelId: string;\n  readonly onLogChunk: ((stream: \"stderr\" | \"stdout\", chunk: string) => void) | undefined;\n  readonly parseStreamOutput: (rawStdout: string) => { readonly result: string; readonly usage: { readonly cachedTokens: number; readonly completionTokens: number; readonly promptTokens: number; readonly reasoningTokens: number } };\n  readonly resolvedSchema: string | undefined;\n  readonly timeoutMs: number;\n}",
+    "AgySubprocessRunnerConfig": "{\n  readonly agyBin: string;\n  readonly buildCliArgs: (modelId: string, effort: string | undefined, prompt: string, jsonSchema?: string | undefined) => readonly string[];\n  readonly buildPersistentArgs: (modelId: string, effort: string | undefined, resumeConversationId?: string | undefined, jsonSchema?: string | undefined) => readonly string[];\n  readonly cumulativeUsage?: boolean | undefined;\n  readonly effort: string | undefined;\n  readonly formatInputLine: (content: string) => string;\n  readonly modelId: string;\n  readonly normalizeEvent?: ((ev: Readonly<Record<string, unknown>>) => Record<string, unknown>) | undefined;\n  readonly onLogChunk: ((stream: \"stderr\" | \"stdout\", chunk: string) => void) | undefined;\n  readonly parseStreamOutput: (rawStdout: string) => { readonly result: string; readonly usage: { readonly cachedTokens: number; readonly completionTokens: number; readonly promptTokens: number; readonly reasoningTokens: number } };\n  readonly resolvedSchema: string | undefined;\n  readonly timeoutMs: number;\n}",
     "AgySubprocessRunner": "{\n  readonly closeSession: () => void;\n  readonly getConversationId: () => string;\n  readonly isAlive: () => boolean;\n  readonly resetSession: () => void;\n  readonly sendOneShotTurn: (promptText: string, schemaOverride?: string | undefined) => Promise<AgyTurnEnvelope>;\n  readonly sendPersistentTurn: (promptText: string, resumeId: string | undefined) => Promise<AgyTurnEnvelope>;\n}"
   },
   "constants": [],
@@ -138,6 +138,31 @@
           ]
         ],
         [
+          "define",
+          "normalizeEvent",
+          [
+            ".",
+            "cfg",
+            "normalizeEvent"
+          ]
+        ],
+        [
+          "define",
+          "cumulativeUsage",
+          [
+            "not",
+            [
+              "=",
+              [
+                ".",
+                "cfg",
+                "cumulativeUsage"
+              ],
+              false
+            ]
+          ]
+        ],
+        [
           "let",
           "activeChild",
           [
@@ -221,10 +246,13 @@
               [
                 "if",
                 [
-                  "!=",
-                  "pendingTurn",
+                  "not",
                   [
-                    "null"
+                    "=",
+                    "pendingTurn",
+                    [
+                      "null"
+                    ]
                   ]
                 ],
                 [
@@ -244,26 +272,32 @@
                   [
                     "if",
                     [
-                      "!=",
+                      "not",
                       [
-                        ".",
-                        "pt",
-                        "timer"
-                      ],
-                      [
-                        "undefined"
+                        "=",
+                        [
+                          ".",
+                          "pt",
+                          "timer"
+                        ],
+                        [
+                          "undefined"
+                        ]
                       ]
                     ],
                     [
-                      "ts/call",
+                      "block",
                       [
-                        "global",
-                        "clearTimeout"
-                      ],
-                      [
-                        ".",
-                        "pt",
-                        "timer"
+                        "ts/call",
+                        [
+                          "global",
+                          "clearTimeout"
+                        ],
+                        [
+                          ".",
+                          "pt",
+                          "timer"
+                        ]
                       ]
                     ]
                   ],
@@ -285,10 +319,13 @@
               [
                 "if",
                 [
-                  "!=",
-                  "activeChild",
+                  "not",
                   [
-                    "null"
+                    "=",
+                    "activeChild",
+                    [
+                      "null"
+                    ]
                   ]
                 ],
                 [
@@ -308,98 +345,128 @@
                   [
                     "try",
                     [
-                      "if",
+                      "block",
                       [
-                        "and",
+                        "if",
                         [
-                          "!=",
+                          "and",
                           [
-                            ".",
-                            "ch",
-                            "stdin"
+                            "not",
+                            [
+                              "=",
+                              [
+                                ".",
+                                "ch",
+                                "stdin"
+                              ],
+                              [
+                                "null"
+                              ]
+                            ]
                           ],
                           [
-                            "null"
+                            "not",
+                            [
+                              "=",
+                              [
+                                ".",
+                                "ch",
+                                "stdin"
+                              ],
+                              [
+                                "undefined"
+                              ]
+                            ]
                           ]
                         ],
                         [
-                          "!=",
+                          "block",
                           [
-                            ".",
-                            "ch",
-                            "stdin"
-                          ],
-                          [
-                            "undefined"
+                            ".call",
+                            [
+                              ".",
+                              "ch",
+                              "stdin"
+                            ],
+                            "end"
                           ]
                         ]
-                      ],
-                      [
-                        ".call",
-                        [
-                          ".",
-                          "ch",
-                          "stdin"
-                        ],
-                        "end"
                       ]
                     ],
                     "_e1",
                     [
-                      "undefined"
+                      "block",
+                      [
+                        "undefined"
+                      ]
                     ]
                   ],
                   [
                     "try",
                     [
-                      "if",
+                      "block",
                       [
-                        "and",
+                        "if",
                         [
-                          "=",
+                          "and",
                           [
-                            ".",
-                            "ch",
-                            "exitCode"
+                            "=",
+                            [
+                              ".",
+                              "ch",
+                              "exitCode"
+                            ],
+                            [
+                              "null"
+                            ]
                           ],
                           [
-                            "null"
+                            "not",
+                            [
+                              ".",
+                              "ch",
+                              "killed"
+                            ]
                           ]
                         ],
                         [
-                          "boolean/not",
+                          "block",
                           [
-                            ".",
+                            ".call",
                             "ch",
-                            "killed"
+                            "kill",
+                            [
+                              "quote",
+                              "SIGTERM"
+                            ]
                           ]
-                        ]
-                      ],
-                      [
-                        ".call",
-                        "ch",
-                        "kill",
-                        [
-                          "quote",
-                          "SIGTERM"
                         ]
                       ]
                     ],
                     "_e2",
                     [
-                      "undefined"
+                      "block",
+                      [
+                        "undefined"
+                      ]
                     ]
                   ],
                   [
                     "try",
                     [
-                      ".call",
-                      "ch",
-                      "unref"
+                      "block",
+                      [
+                        ".call",
+                        "ch",
+                        "unref"
+                      ]
                     ],
                     "_e3",
                     [
-                      "undefined"
+                      "block",
+                      [
+                        "undefined"
+                      ]
                     ]
                   ]
                 ]
@@ -444,7 +511,7 @@
                     0
                   ],
                   [
-                    "boolean/not",
+                    "not",
                     [
                       ".call",
                       "line",
@@ -457,7 +524,10 @@
                   ]
                 ],
                 [
-                  "return"
+                  "block",
+                  [
+                    "return"
+                  ]
                 ]
               ],
               [
@@ -466,7 +536,7 @@
                   "block",
                   [
                     "define",
-                    "ev",
+                    "rawEv",
                     [
                       "as",
                       [
@@ -479,6 +549,30 @@
                         "line"
                       ],
                       "Record<string, unknown>"
+                    ]
+                  ],
+                  [
+                    "define",
+                    "ev",
+                    [
+                      "cond",
+                      [
+                        [
+                          "=",
+                          "normalizeEvent",
+                          [
+                            "undefined"
+                          ]
+                        ],
+                        "rawEv"
+                      ],
+                      [
+                        "else",
+                        [
+                          "normalizeEvent",
+                          "rawEv"
+                        ]
+                      ]
                     ]
                   ],
                   [
@@ -496,48 +590,77 @@
                   [
                     "if",
                     [
-                      "!=",
+                      "not",
                       [
-                        "typeof",
-                        "evType"
-                      ],
-                      [
-                        "quote",
-                        "string"
+                        "=",
+                        [
+                          "typeof",
+                          "evType"
+                        ],
+                        [
+                          "quote",
+                          "string"
+                        ]
                       ]
                     ],
                     [
-                      "return"
+                      "block",
+                      [
+                        "return"
+                      ]
                     ]
                   ],
                   [
                     "if",
                     [
-                      "=",
+                      "and",
                       [
-                        "typeof",
+                        "=",
                         [
-                          ".",
-                          "ev",
-                          "conversation_id"
+                          "typeof",
+                          [
+                            ".",
+                            "ev",
+                            "conversation_id"
+                          ]
+                        ],
+                        [
+                          "quote",
+                          "string"
                         ]
                       ],
                       [
-                        "quote",
-                        "string"
+                        "number/greaterThan",
+                        [
+                          ".",
+                          [
+                            "as",
+                            [
+                              ".",
+                              "ev",
+                              "conversation_id"
+                            ],
+                            "string"
+                          ],
+                          "length"
+                        ],
+                        0
                       ]
                     ],
                     [
-                      "set!",
-                      "conversationId",
+                      "block",
                       [
-                        "as",
+                        "set!",
+                        "conversationId",
                         [
-                          ".",
-                          "ev",
-                          "conversation_id"
-                        ],
-                        "string"
+                          "as",
+                          [
+                            ".",
+                            "ev",
+                            "conversation_id"
+                          ],
+                          "string"
+                        ]
                       ]
                     ]
                   ],
@@ -554,10 +677,13 @@
                         ]
                       ],
                       [
-                        "!=",
-                        "pendingTurn",
+                        "not",
                         [
-                          "null"
+                          "=",
+                          "pendingTurn",
+                          [
+                            "null"
+                          ]
                         ]
                       ]
                     ],
@@ -598,27 +724,27 @@
                           ]
                         ],
                         [
-                          "set!",
+                          "block",
                           [
-                            ".",
+                            "set-prop!",
                             "pendingTurn",
-                            "accumText"
-                          ],
-                          [
-                            "template",
+                            "accumText",
                             [
-                              ".",
-                              "pendingTurn",
-                              "accumText"
-                            ],
-                            [
-                              "as",
+                              "template",
                               [
                                 ".",
-                                "su",
-                                "text_delta"
+                                "pendingTurn",
+                                "accumText"
                               ],
-                              "string"
+                              [
+                                "as",
+                                [
+                                  ".",
+                                  "su",
+                                  "text_delta"
+                                ],
+                                "string"
+                              ]
                             ]
                           ]
                         ]
@@ -638,10 +764,13 @@
                         ]
                       ],
                       [
-                        "!=",
-                        "pendingTurn",
+                        "not",
                         [
-                          "null"
+                          "=",
+                          "pendingTurn",
+                          [
+                            "null"
+                          ]
                         ]
                       ]
                     ],
@@ -662,48 +791,66 @@
                       [
                         "if",
                         [
-                          "!=",
+                          "not",
                           [
-                            ".",
-                            "pt",
-                            "timer"
-                          ],
-                          [
-                            "undefined"
+                            "=",
+                            [
+                              ".",
+                              "pt",
+                              "timer"
+                            ],
+                            [
+                              "undefined"
+                            ]
                           ]
                         ],
                         [
-                          "ts/call",
+                          "block",
                           [
-                            "global",
-                            "clearTimeout"
-                          ],
-                          [
-                            ".",
-                            "pt",
-                            "timer"
+                            "ts/call",
+                            [
+                              "global",
+                              "clearTimeout"
+                            ],
+                            [
+                              ".",
+                              "pt",
+                              "timer"
+                            ]
                           ]
                         ]
                       ],
                       [
                         "if",
                         [
-                          "!=",
-                          "activeChild",
+                          "not",
                           [
-                            "null"
+                            "=",
+                            "activeChild",
+                            [
+                              "null"
+                            ]
                           ]
                         ],
                         [
-                          "try",
+                          "block",
                           [
-                            ".call",
-                            "activeChild",
-                            "unref"
-                          ],
-                          "_uErr",
-                          [
-                            "undefined"
+                            "try",
+                            [
+                              "block",
+                              [
+                                ".call",
+                                "activeChild",
+                                "unref"
+                              ]
+                            ],
+                            "_uErr",
+                            [
+                              "block",
+                              [
+                                "undefined"
+                              ]
+                            ]
                           ]
                         ]
                       ],
@@ -742,16 +889,19 @@
                           ]
                         ],
                         [
-                          "set!",
-                          "conversationId",
+                          "block",
                           [
-                            "as",
+                            "set!",
+                            "conversationId",
                             [
-                              ".",
-                              "r",
-                              "conversation_id"
-                            ],
-                            "string"
+                              "as",
+                              [
+                                ".",
+                                "r",
+                                "conversation_id"
+                              ],
+                              "string"
+                            ]
                           ]
                         ]
                       ],
@@ -917,17 +1067,23 @@
                             [
                               "and",
                               [
-                                "!=",
-                                "structured",
+                                "not",
                                 [
-                                  "undefined"
+                                  "=",
+                                  "structured",
+                                  [
+                                    "undefined"
+                                  ]
                                 ]
                               ],
                               [
-                                "!=",
-                                "structured",
+                                "not",
                                 [
-                                  "null"
+                                  "=",
+                                  "structured",
+                                  [
+                                    "null"
+                                  ]
                                 ]
                               ]
                             ],
@@ -966,37 +1122,43 @@
                             ]
                           ],
                           [
+                            "else",
                             [
-                              "=",
+                              "cond",
                               [
-                                "typeof",
                                 [
-                                  ".",
-                                  "r",
-                                  "response"
+                                  "=",
+                                  [
+                                    "typeof",
+                                    [
+                                      ".",
+                                      "r",
+                                      "response"
+                                    ]
+                                  ],
+                                  [
+                                    "quote",
+                                    "string"
+                                  ]
+                                ],
+                                [
+                                  "as",
+                                  [
+                                    ".",
+                                    "r",
+                                    "response"
+                                  ],
+                                  "string"
                                 ]
                               ],
                               [
-                                "quote",
-                                "string"
+                                "else",
+                                [
+                                  ".",
+                                  "pt",
+                                  "accumText"
+                                ]
                               ]
-                            ],
-                            [
-                              "as",
-                              [
-                                ".",
-                                "r",
-                                "response"
-                              ],
-                              "string"
-                            ]
-                          ],
-                          [
-                            "else",
-                            [
-                              ".",
-                              "pt",
-                              "accumText"
                             ]
                           ]
                         ]
@@ -1102,36 +1264,112 @@
                         "define",
                         "deltaPrompt",
                         [
-                          "computeAgyUsageDelta",
-                          "currPrompt",
-                          "prevPromptTok"
+                          "cond",
+                          [
+                            "cumulativeUsage",
+                            [
+                              "computeAgyUsageDelta",
+                              "currPrompt",
+                              "prevPromptTok"
+                            ]
+                          ],
+                          [
+                            "else",
+                            [
+                              ".call",
+                              [
+                                "global",
+                                "Math"
+                              ],
+                              "max",
+                              0,
+                              "currPrompt"
+                            ]
+                          ]
                         ]
                       ],
                       [
                         "define",
                         "deltaComp",
                         [
-                          "computeAgyUsageDelta",
-                          "currComp",
-                          "prevCompTok"
+                          "cond",
+                          [
+                            "cumulativeUsage",
+                            [
+                              "computeAgyUsageDelta",
+                              "currComp",
+                              "prevCompTok"
+                            ]
+                          ],
+                          [
+                            "else",
+                            [
+                              ".call",
+                              [
+                                "global",
+                                "Math"
+                              ],
+                              "max",
+                              0,
+                              "currComp"
+                            ]
+                          ]
                         ]
                       ],
                       [
                         "define",
                         "deltaCache",
                         [
-                          "computeAgyUsageDelta",
-                          "currCache",
-                          "prevCacheTok"
+                          "cond",
+                          [
+                            "cumulativeUsage",
+                            [
+                              "computeAgyUsageDelta",
+                              "currCache",
+                              "prevCacheTok"
+                            ]
+                          ],
+                          [
+                            "else",
+                            [
+                              ".call",
+                              [
+                                "global",
+                                "Math"
+                              ],
+                              "max",
+                              0,
+                              "currCache"
+                            ]
+                          ]
                         ]
                       ],
                       [
                         "define",
                         "deltaReason",
                         [
-                          "computeAgyUsageDelta",
-                          "currReason",
-                          "prevReasonTok"
+                          "cond",
+                          [
+                            "cumulativeUsage",
+                            [
+                              "computeAgyUsageDelta",
+                              "currReason",
+                              "prevReasonTok"
+                            ]
+                          ],
+                          [
+                            "else",
+                            [
+                              ".call",
+                              [
+                                "global",
+                                "Math"
+                              ],
+                              "max",
+                              0,
+                              "currReason"
+                            ]
+                          ]
                         ]
                       ],
                       [
@@ -1209,7 +1447,10 @@
                 ],
                 "_ndErr",
                 [
-                  "undefined"
+                  "block",
+                  [
+                    "undefined"
+                  ]
                 ]
               ]
             ],
@@ -1234,25 +1475,31 @@
                 [
                   "and",
                   [
-                    "!=",
-                    "activeChild",
+                    "and",
                     [
-                      "null"
-                    ]
-                  ],
-                  [
-                    "=",
-                    [
-                      ".",
-                      "activeChild",
-                      "exitCode"
+                      "not",
+                      [
+                        "=",
+                        "activeChild",
+                        [
+                          "null"
+                        ]
+                      ]
                     ],
                     [
-                      "null"
+                      "=",
+                      [
+                        ".",
+                        "activeChild",
+                        "exitCode"
+                      ],
+                      [
+                        "null"
+                      ]
                     ]
                   ],
                   [
-                    "boolean/not",
+                    "not",
                     [
                       ".",
                       "activeChild",
@@ -1261,8 +1508,11 @@
                   ]
                 ],
                 [
-                  "return",
-                  "activeChild"
+                  "block",
+                  [
+                    "return",
+                    "activeChild"
+                  ]
                 ]
               ],
               [
@@ -1326,142 +1576,166 @@
                 [
                   "and",
                   [
-                    "!=",
+                    "not",
                     [
-                      ".",
-                      "ch",
-                      "stdout"
-                    ],
-                    [
-                      "null"
+                      "=",
+                      [
+                        ".",
+                        "ch",
+                        "stdout"
+                      ],
+                      [
+                        "null"
+                      ]
                     ]
                   ],
                   [
-                    "!=",
+                    "not",
                     [
-                      ".",
-                      "ch",
-                      "stdout"
-                    ],
-                    [
-                      "undefined"
+                      "=",
+                      [
+                        ".",
+                        "ch",
+                        "stdout"
+                      ],
+                      [
+                        "undefined"
+                      ]
                     ]
                   ]
                 ],
                 [
-                  ".call",
+                  "block",
                   [
-                    ".",
-                    "ch",
-                    "stdout"
-                  ],
-                  "on",
-                  [
-                    "quote",
-                    "data"
-                  ],
-                  [
-                    "lambda",
+                    ".call",
                     [
-                      [
-                        "chunk",
-                        "Buffer"
-                      ]
+                      ".",
+                      "ch",
+                      "stdout"
+                    ],
+                    "on",
+                    [
+                      "quote",
+                      "data"
                     ],
                     [
-                      "begin",
+                      "lambda",
                       [
-                        "if",
                         [
-                          "!=",
-                          "activeChild",
-                          "ch"
-                        ],
-                        [
-                          "return"
-                        ]
-                      ],
-                      [
-                        "define",
-                        "s",
-                        [
-                          ".call",
                           "chunk",
-                          "toString",
-                          [
-                            "quote",
-                            "utf8"
-                          ]
+                          "Buffer"
                         ]
                       ],
                       [
-                        "if",
+                        "begin",
                         [
-                          "!=",
-                          "onLogChunk",
+                          "if",
                           [
-                            "undefined"
+                            "not",
+                            [
+                              "=",
+                              "activeChild",
+                              "ch"
+                            ]
+                          ],
+                          [
+                            "block",
+                            [
+                              "return"
+                            ]
                           ]
                         ],
                         [
-                          ".call",
-                          "onLogChunk",
-                          "call",
-                          [
-                            "undefined"
-                          ],
-                          [
-                            "quote",
-                            "stdout"
-                          ],
-                          "s"
-                        ]
-                      ],
-                      [
-                        "set!",
-                        "stdoutBuf",
-                        [
-                          "template",
-                          "stdoutBuf",
-                          "s"
-                        ]
-                      ],
-                      [
-                        "define",
-                        "parts",
-                        [
-                          ".call",
-                          "stdoutBuf",
-                          "split",
-                          [
-                            "quote",
-                            "\n"
-                          ]
-                        ]
-                      ],
-                      [
-                        "set!",
-                        "stdoutBuf",
-                        [
-                          "??",
+                          "define",
+                          "s",
                           [
                             ".call",
-                            "parts",
-                            "pop"
+                            "chunk",
+                            "toString",
+                            [
+                              "quote",
+                              "utf8"
+                            ]
+                          ]
+                        ],
+                        [
+                          "if",
+                          [
+                            "not",
+                            [
+                              "=",
+                              "onLogChunk",
+                              [
+                                "undefined"
+                              ]
+                            ]
                           ],
                           [
-                            "quote",
-                            ""
+                            "block",
+                            [
+                              ".call",
+                              "onLogChunk",
+                              "call",
+                              [
+                                "undefined"
+                              ],
+                              [
+                                "quote",
+                                "stdout"
+                              ],
+                              "s"
+                            ]
                           ]
-                        ]
-                      ],
-                      [
-                        "for-of",
-                        "part",
-                        "parts",
+                        ],
                         [
-                          "processNdjsonLine",
-                          "part"
+                          "set!",
+                          "stdoutBuf",
+                          [
+                            "template",
+                            "stdoutBuf",
+                            "s"
+                          ]
+                        ],
+                        [
+                          "define",
+                          "parts",
+                          [
+                            ".call",
+                            "stdoutBuf",
+                            "split",
+                            [
+                              "quote",
+                              "\n"
+                            ]
+                          ]
+                        ],
+                        [
+                          "set!",
+                          "stdoutBuf",
+                          [
+                            "??",
+                            [
+                              ".call",
+                              "parts",
+                              "pop"
+                            ],
+                            [
+                              "quote",
+                              ""
+                            ]
+                          ]
+                        ],
+                        [
+                          "for-of",
+                          "part",
+                          "parts",
+                          [
+                            "block",
+                            [
+                              "processNdjsonLine",
+                              "part"
+                            ]
+                          ]
                         ]
                       ]
                     ]
@@ -1473,109 +1747,130 @@
                 [
                   "and",
                   [
-                    "!=",
+                    "not",
                     [
-                      ".",
-                      "ch",
-                      "stderr"
-                    ],
-                    [
-                      "null"
+                      "=",
+                      [
+                        ".",
+                        "ch",
+                        "stderr"
+                      ],
+                      [
+                        "null"
+                      ]
                     ]
                   ],
                   [
-                    "!=",
+                    "not",
                     [
-                      ".",
-                      "ch",
-                      "stderr"
-                    ],
-                    [
-                      "undefined"
+                      "=",
+                      [
+                        ".",
+                        "ch",
+                        "stderr"
+                      ],
+                      [
+                        "undefined"
+                      ]
                     ]
                   ]
                 ],
                 [
-                  ".call",
+                  "block",
                   [
-                    ".",
-                    "ch",
-                    "stderr"
-                  ],
-                  "on",
-                  [
-                    "quote",
-                    "data"
-                  ],
-                  [
-                    "lambda",
+                    ".call",
                     [
-                      [
-                        "chunk",
-                        "Buffer"
-                      ]
+                      ".",
+                      "ch",
+                      "stderr"
+                    ],
+                    "on",
+                    [
+                      "quote",
+                      "data"
                     ],
                     [
-                      "begin",
+                      "lambda",
                       [
-                        "if",
                         [
-                          "!=",
-                          "activeChild",
-                          "ch"
-                        ],
-                        [
-                          "return"
-                        ]
-                      ],
-                      [
-                        "define",
-                        "s",
-                        [
-                          ".call",
                           "chunk",
-                          "toString",
-                          [
-                            "quote",
-                            "utf8"
-                          ]
+                          "Buffer"
                         ]
                       ],
                       [
-                        "set!",
-                        "errOut",
+                        "begin",
                         [
-                          ".call",
+                          "if",
                           [
-                            "template",
-                            "errOut",
-                            "s"
+                            "not",
+                            [
+                              "=",
+                              "activeChild",
+                              "ch"
+                            ]
                           ],
-                          "slice",
-                          -4000
-                        ]
-                      ],
-                      [
-                        "if",
-                        [
-                          "!=",
-                          "onLogChunk",
                           [
-                            "undefined"
+                            "block",
+                            [
+                              "return"
+                            ]
                           ]
                         ],
                         [
-                          ".call",
-                          "onLogChunk",
-                          "call",
+                          "define",
+                          "s",
                           [
-                            "undefined"
+                            ".call",
+                            "chunk",
+                            "toString",
+                            [
+                              "quote",
+                              "utf8"
+                            ]
+                          ]
+                        ],
+                        [
+                          "set!",
+                          "errOut",
+                          [
+                            ".call",
+                            [
+                              "template",
+                              "errOut",
+                              "s"
+                            ],
+                            "slice",
+                            -4000
+                          ]
+                        ],
+                        [
+                          "if",
+                          [
+                            "not",
+                            [
+                              "=",
+                              "onLogChunk",
+                              [
+                                "undefined"
+                              ]
+                            ]
                           ],
                           [
-                            "quote",
-                            "stderr"
-                          ],
-                          "s"
+                            "block",
+                            [
+                              ".call",
+                              "onLogChunk",
+                              "call",
+                              [
+                                "undefined"
+                              ],
+                              [
+                                "quote",
+                                "stderr"
+                              ],
+                              "s"
+                            ]
+                          ]
                         ]
                       ]
                     ]
@@ -1603,12 +1898,18 @@
                     [
                       "if",
                       [
-                        "!=",
-                        "activeChild",
-                        "ch"
+                        "not",
+                        [
+                          "=",
+                          "activeChild",
+                          "ch"
+                        ]
                       ],
                       [
-                        "return"
+                        "block",
+                        [
+                          "return"
+                        ]
                       ]
                     ],
                     [
@@ -1619,20 +1920,26 @@
                         "ch"
                       ],
                       [
-                        "set!",
-                        "activeChild",
+                        "block",
                         [
-                          "null"
+                          "set!",
+                          "activeChild",
+                          [
+                            "null"
+                          ]
                         ]
                       ]
                     ],
                     [
                       "if",
                       [
-                        "!=",
-                        "pendingTurn",
+                        "not",
                         [
-                          "null"
+                          "=",
+                          "pendingTurn",
+                          [
+                            "null"
+                          ]
                         ]
                       ],
                       [
@@ -1652,26 +1959,32 @@
                         [
                           "if",
                           [
-                            "!=",
+                            "not",
                             [
-                              ".",
-                              "pt",
-                              "timer"
-                            ],
-                            [
-                              "undefined"
+                              "=",
+                              [
+                                ".",
+                                "pt",
+                                "timer"
+                              ],
+                              [
+                                "undefined"
+                              ]
                             ]
                           ],
                           [
-                            "ts/call",
+                            "block",
                             [
-                              "global",
-                              "clearTimeout"
-                            ],
-                            [
-                              ".",
-                              "pt",
-                              "timer"
+                              "ts/call",
+                              [
+                                "global",
+                                "clearTimeout"
+                              ],
+                              [
+                                ".",
+                                "pt",
+                                "timer"
+                              ]
                             ]
                           ]
                         ],
@@ -1707,12 +2020,18 @@
                     [
                       "if",
                       [
-                        "!=",
-                        "activeChild",
-                        "ch"
+                        "not",
+                        [
+                          "=",
+                          "activeChild",
+                          "ch"
+                        ]
                       ],
                       [
-                        "return"
+                        "block",
+                        [
+                          "return"
+                        ]
                       ]
                     ],
                     [
@@ -1750,20 +2069,26 @@
                         "ch"
                       ],
                       [
-                        "set!",
-                        "activeChild",
+                        "block",
                         [
-                          "null"
+                          "set!",
+                          "activeChild",
+                          [
+                            "null"
+                          ]
                         ]
                       ]
                     ],
                     [
                       "if",
                       [
-                        "!=",
-                        "pendingTurn",
+                        "not",
                         [
-                          "null"
+                          "=",
+                          "pendingTurn",
+                          [
+                            "null"
+                          ]
                         ]
                       ],
                       [
@@ -1783,26 +2108,32 @@
                         [
                           "if",
                           [
-                            "!=",
+                            "not",
                             [
-                              ".",
-                              "pt",
-                              "timer"
-                            ],
-                            [
-                              "undefined"
+                              "=",
+                              [
+                                ".",
+                                "pt",
+                                "timer"
+                              ],
+                              [
+                                "undefined"
+                              ]
                             ]
                           ],
                           [
-                            "ts/call",
+                            "block",
                             [
-                              "global",
-                              "clearTimeout"
-                            ],
-                            [
-                              ".",
-                              "pt",
-                              "timer"
+                              "ts/call",
+                              [
+                                "global",
+                                "clearTimeout"
+                              ],
+                              [
+                                ".",
+                                "pt",
+                                "timer"
+                              ]
                             ]
                           ]
                         ],
@@ -1894,91 +2225,105 @@
                   [
                     "try",
                     [
-                      ".call",
-                      "ch",
-                      "ref"
+                      "block",
+                      [
+                        ".call",
+                        "ch",
+                        "ref"
+                      ]
                     ],
                     "_rErr",
                     [
-                      "undefined"
+                      "block",
+                      [
+                        "undefined"
+                      ]
                     ]
                   ],
                   [
                     "define",
                     "timer",
                     [
-                      "if",
+                      "cond",
                       [
-                        "number/greaterThan",
-                        "timeoutMs",
-                        0
-                      ],
-                      [
-                        "ts/call",
                         [
-                          "global",
-                          "setTimeout"
+                          "number/greaterThan",
+                          "timeoutMs",
+                          0
                         ],
                         [
-                          "lambda",
-                          [],
+                          "ts/call",
                           [
-                            "begin",
+                            "global",
+                            "setTimeout"
+                          ],
+                          [
+                            "lambda",
+                            [],
                             [
-                              "if",
+                              "begin",
                               [
-                                "!=",
-                                "pendingTurn",
+                                "if",
                                 [
-                                  "null"
-                                ]
-                              ],
-                              [
-                                "block",
-                                [
-                                  "define",
-                                  "pt",
-                                  "pendingTurn"
-                                ],
-                                [
-                                  "set!",
-                                  "pendingTurn",
+                                  "not",
                                   [
-                                    "null"
+                                    "=",
+                                    "pendingTurn",
+                                    [
+                                      "null"
+                                    ]
                                   ]
                                 ],
                                 [
-                                  "closeSession"
-                                ],
-                                [
-                                  ".call",
-                                  "pt",
-                                  "reject",
+                                  "block",
                                   [
-                                    "new",
-                                    "Error",
+                                    "define",
+                                    "pt",
+                                    "pendingTurn"
+                                  ],
+                                  [
+                                    "set!",
+                                    "pendingTurn",
                                     [
-                                      "template",
+                                      "null"
+                                    ]
+                                  ],
+                                  [
+                                    "closeSession"
+                                  ],
+                                  [
+                                    ".call",
+                                    "pt",
+                                    "reject",
+                                    [
+                                      "new",
+                                      "Error",
                                       [
-                                        "quote",
-                                        "agy persistent stream-json timed out after "
-                                      ],
-                                      "timeoutMs",
-                                      [
-                                        "quote",
-                                        "ms"
+                                        "template",
+                                        [
+                                          "quote",
+                                          "agy persistent stream-json timed out after "
+                                        ],
+                                        "timeoutMs",
+                                        [
+                                          "quote",
+                                          "ms"
+                                        ]
                                       ]
                                     ]
                                   ]
                                 ]
                               ]
                             ]
-                          ]
-                        ],
-                        "timeoutMs"
+                          ],
+                          "timeoutMs"
+                        ]
                       ],
                       [
-                        "undefined"
+                        "else",
+                        [
+                          "undefined"
+                        ]
                       ]
                     ]
                   ],
@@ -2019,16 +2364,19 @@
                     ]
                   ],
                   [
-                    ".call",
+                    "return",
                     [
-                      ".",
-                      "ch",
-                      "stdin"
-                    ],
-                    "write",
-                    [
-                      "formatAgyStreamInputLine",
-                      "promptText"
+                      ".call",
+                      [
+                        ".",
+                        "ch",
+                        "stdin"
+                      ],
+                      "write",
+                      [
+                        "formatAgyStreamInputLine",
+                        "promptText"
+                      ]
                     ]
                   ]
                 ]
@@ -2141,70 +2489,77 @@
                     "define",
                     "timer",
                     [
-                      "if",
+                      "cond",
                       [
-                        "number/greaterThan",
-                        "timeoutMs",
-                        0
-                      ],
-                      [
-                        "ts/call",
                         [
-                          "global",
-                          "setTimeout"
+                          "number/greaterThan",
+                          "timeoutMs",
+                          0
                         ],
                         [
-                          "lambda",
-                          [],
+                          "ts/call",
                           [
-                            "if",
+                            "global",
+                            "setTimeout"
+                          ],
+                          [
+                            "lambda",
+                            [],
                             [
-                              "boolean/not",
-                              "settled"
-                            ],
-                            [
-                              "block",
+                              "begin",
                               [
-                                "set!",
-                                "settled",
-                                true
-                              ],
-                              [
-                                ".call",
-                                "child",
-                                "kill",
+                                "if",
                                 [
-                                  "quote",
-                                  "SIGKILL"
-                                ]
-                              ],
-                              [
-                                "ts/call",
-                                "reject",
+                                  "not",
+                                  "settled"
+                                ],
                                 [
-                                  "new",
-                                  "Error",
+                                  "block",
                                   [
-                                    "template",
+                                    "set!",
+                                    "settled",
+                                    true
+                                  ],
+                                  [
+                                    ".call",
+                                    "child",
+                                    "kill",
                                     [
                                       "quote",
-                                      "agy CLI timed out after "
-                                    ],
-                                    "timeoutMs",
+                                      "SIGKILL"
+                                    ]
+                                  ],
+                                  [
+                                    "reject",
                                     [
-                                      "quote",
-                                      "ms"
+                                      "new",
+                                      "Error",
+                                      [
+                                        "template",
+                                        [
+                                          "quote",
+                                          "agy CLI timed out after "
+                                        ],
+                                        "timeoutMs",
+                                        [
+                                          "quote",
+                                          "ms"
+                                        ]
+                                      ]
                                     ]
                                   ]
                                 ]
                               ]
                             ]
-                          ]
-                        ],
-                        "timeoutMs"
+                          ],
+                          "timeoutMs"
+                        ]
                       ],
                       [
-                        "undefined"
+                        "else",
+                        [
+                          "undefined"
+                        ]
                       ]
                     ]
                   ],
@@ -2255,24 +2610,30 @@
                         [
                           "if",
                           [
-                            "!=",
-                            "onLogChunk",
+                            "not",
                             [
-                              "undefined"
+                              "=",
+                              "onLogChunk",
+                              [
+                                "undefined"
+                              ]
                             ]
                           ],
                           [
-                            ".call",
-                            "onLogChunk",
-                            "call",
+                            "block",
                             [
-                              "undefined"
-                            ],
-                            [
-                              "quote",
-                              "stdout"
-                            ],
-                            "s"
+                              ".call",
+                              "onLogChunk",
+                              "call",
+                              [
+                                "undefined"
+                              ],
+                              [
+                                "quote",
+                                "stdout"
+                              ],
+                              "s"
+                            ]
                           ]
                         ]
                       ]
@@ -2325,24 +2686,30 @@
                         [
                           "if",
                           [
-                            "!=",
-                            "onLogChunk",
+                            "not",
                             [
-                              "undefined"
+                              "=",
+                              "onLogChunk",
+                              [
+                                "undefined"
+                              ]
                             ]
                           ],
                           [
-                            ".call",
-                            "onLogChunk",
-                            "call",
+                            "block",
                             [
-                              "undefined"
-                            ],
-                            [
-                              "quote",
-                              "stderr"
-                            ],
-                            "s"
+                              ".call",
+                              "onLogChunk",
+                              "call",
+                              [
+                                "undefined"
+                              ],
+                              [
+                                "quote",
+                                "stderr"
+                              ],
+                              "s"
+                            ]
                           ]
                         ]
                       ]
@@ -2365,155 +2732,179 @@
                         ]
                       ],
                       [
-                        "if",
+                        "begin",
                         [
-                          "boolean/not",
-                          "settled"
-                        ],
-                        [
-                          "block",
+                          "if",
                           [
-                            "set!",
-                            "settled",
-                            true
+                            "not",
+                            "settled"
                           ],
                           [
-                            "if",
+                            "block",
                             [
-                              "!=",
-                              "timer",
+                              "set!",
+                              "settled",
+                              true
+                            ],
+                            [
+                              "if",
                               [
-                                "undefined"
+                                "not",
+                                [
+                                  "=",
+                                  "timer",
+                                  [
+                                    "undefined"
+                                  ]
+                                ]
+                              ],
+                              [
+                                "block",
+                                [
+                                  "ts/call",
+                                  [
+                                    "global",
+                                    "clearTimeout"
+                                  ],
+                                  "timer"
+                                ]
                               ]
                             ],
                             [
-                              "ts/call",
-                              [
-                                "global",
-                                "clearTimeout"
-                              ],
-                              "timer"
+                              "reject",
+                              "e"
                             ]
-                          ],
-                          [
-                            "ts/call",
-                            "reject",
-                            "e"
                           ]
                         ]
                       ]
                     ]
                   ],
                   [
-                    ".call",
-                    "child",
-                    "on",
+                    "return",
                     [
-                      "quote",
-                      "close"
-                    ],
-                    [
-                      "lambda",
+                      ".call",
+                      "child",
+                      "on",
                       [
-                        [
-                          "code",
-                          "number | null"
-                        ]
+                        "quote",
+                        "close"
                       ],
                       [
-                        "if",
+                        "lambda",
                         [
-                          "boolean/not",
-                          "settled"
+                          [
+                            "code",
+                            "number | null"
+                          ]
                         ],
                         [
-                          "block",
-                          [
-                            "set!",
-                            "settled",
-                            true
-                          ],
+                          "begin",
                           [
                             "if",
                             [
-                              "!=",
-                              "timer",
-                              [
-                                "undefined"
-                              ]
-                            ],
-                            [
-                              "ts/call",
-                              [
-                                "global",
-                                "clearTimeout"
-                              ],
-                              "timer"
-                            ]
-                          ],
-                          [
-                            "if",
-                            [
-                              "!=",
-                              "code",
-                              0
-                            ],
-                            [
-                              "ts/call",
-                              "reject",
-                              [
-                                "new",
-                                "Error",
-                                [
-                                  "template",
-                                  [
-                                    "quote",
-                                    "agy CLI exited with code "
-                                  ],
-                                  [
-                                    "??",
-                                    "code",
-                                    -1
-                                  ],
-                                  [
-                                    "quote",
-                                    ": "
-                                  ],
-                                  [
-                                    ".call",
-                                    "oneErr",
-                                    "slice",
-                                    0,
-                                    500
-                                  ]
-                                ]
-                              ]
+                              "not",
+                              "settled"
                             ],
                             [
                               "block",
                               [
-                                "define",
-                                "parsed",
+                                "set!",
+                                "settled",
+                                true
+                              ],
+                              [
+                                "if",
                                 [
-                                  "parseAgyStreamJsonOutput",
-                                  "out"
+                                  "not",
+                                  [
+                                    "=",
+                                    "timer",
+                                    [
+                                      "undefined"
+                                    ]
+                                  ]
+                                ],
+                                [
+                                  "block",
+                                  [
+                                    "ts/call",
+                                    [
+                                      "global",
+                                      "clearTimeout"
+                                    ],
+                                    "timer"
+                                  ]
                                 ]
                               ],
                               [
-                                "ts/call",
-                                "resolve",
-                                {
-                                  "result": [
-                                    ".",
-                                    "parsed",
-                                    "result"
-                                  ],
-                                  "usage": [
-                                    ".",
-                                    "parsed",
-                                    "usage"
+                                "if",
+                                [
+                                  "not",
+                                  [
+                                    "=",
+                                    "code",
+                                    0
                                   ]
-                                }
+                                ],
+                                [
+                                  "block",
+                                  [
+                                    "reject",
+                                    [
+                                      "new",
+                                      "Error",
+                                      [
+                                        "template",
+                                        [
+                                          "quote",
+                                          "agy CLI exited with code "
+                                        ],
+                                        [
+                                          "??",
+                                          "code",
+                                          -1
+                                        ],
+                                        [
+                                          "quote",
+                                          ": "
+                                        ],
+                                        [
+                                          ".call",
+                                          "oneErr",
+                                          "slice",
+                                          0,
+                                          500
+                                        ]
+                                      ]
+                                    ]
+                                  ]
+                                ],
+                                [
+                                  "block",
+                                  [
+                                    "define",
+                                    "parsed",
+                                    [
+                                      "parseAgyStreamJsonOutput",
+                                      "out"
+                                    ]
+                                  ],
+                                  [
+                                    "resolve",
+                                    {
+                                      "result": [
+                                        ".",
+                                        "parsed",
+                                        "result"
+                                      ],
+                                      "usage": [
+                                        ".",
+                                        "parsed",
+                                        "usage"
+                                      ]
+                                    }
+                                  ]
+                                ]
                               ]
                             ]
                           ]
@@ -2541,25 +2932,31 @@
               [
                 "and",
                 [
-                  "!=",
-                  "activeChild",
+                  "and",
                   [
-                    "null"
-                  ]
-                ],
-                [
-                  "=",
-                  [
-                    ".",
-                    "activeChild",
-                    "exitCode"
+                    "not",
+                    [
+                      "=",
+                      "activeChild",
+                      [
+                        "null"
+                      ]
+                    ]
                   ],
                   [
-                    "null"
+                    "=",
+                    [
+                      ".",
+                      "activeChild",
+                      "exitCode"
+                    ],
+                    [
+                      "null"
+                    ]
                   ]
                 ],
                 [
-                  "boolean/not",
+                  "not",
                   [
                     ".",
                     "activeChild",
@@ -2572,7 +2969,7 @@
               "lambda",
               [],
               [
-                "block",
+                "begin",
                 [
                   "closeSession"
                 ],
@@ -2613,5 +3010,6 @@
       ]
     }
   ],
-  "theorems": []
+  "theorems": [],
+  "types": {}
 }

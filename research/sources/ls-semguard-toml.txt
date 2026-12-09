@@ -1,0 +1,29 @@
+# semguard: rules over this program's graph. See https://github.com/leostera/semguard.
+#
+# The packs cover what the agent skills ask of code in general: small functions and shallow
+# nesting (readability), named records and domain types over tuples, bools and strings
+# (thinking with types), documented `unsafe` and no unchecked casts (invariants), no
+# forwarding wrappers or barrel re-exports (legacy), no printing from libraries
+# (observability). The rules in .semguard/rules are this project's own, each citing the
+# guide it comes from.
+
+[project]
+languages = ["rust", "typescript", "python", "spock", "bash", "yaml", "toml", "json", "lean"]
+
+[files]
+# Deliberately broken or adversarial specs: the red team's reproductions and corpora.
+exclude = [
+  "redteam/repros/**",
+  "redteam/gpu/**/*.spock",
+  "redteam/perf/*.spock",
+  "**/.cloudflare/**",
+]
+
+[rules]
+packs = ["rust", "structure", "spock", "typescript", "python", "bash", "yaml", "toml", "json", "lean"]
+dir = ".semguard/rules"
+warn = []
+deny = ["ir-is-the-contract", "workspace-versions", "cloudflare-no-public-urls", "spock-bug-model", "rust/no-unwrap"]
+# Every Python file here is a command-line script (red team, benchmarks), where printing is
+# the output, not stray debugging in a library.
+off = ["python/no-print"]

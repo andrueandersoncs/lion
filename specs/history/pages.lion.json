@@ -793,6 +793,66 @@
                   ]
                 ]
               ]
+            ],
+            [
+              "spread",
+              [
+                ".call",
+                [
+                  ".call",
+                  [
+                    "parseChangelog",
+                    [
+                      "??",
+                      [
+                        "index",
+                        "pages",
+                        [
+                          "quote",
+                          "CHANGELOG.md"
+                        ]
+                      ],
+                      [
+                        "quote",
+                        ""
+                      ]
+                    ]
+                  ],
+                  "filter",
+                  [
+                    "lambda",
+                    [
+                      "rel"
+                    ],
+                    [
+                      "=",
+                      [
+                        ".",
+                        [
+                          ".call",
+                          [
+                            ".",
+                            "rel",
+                            "heading"
+                          ],
+                          "trim"
+                        ],
+                        "length"
+                      ],
+                      0
+                    ]
+                  ]
+                ],
+                "map",
+                [
+                  "lambda",
+                  [],
+                  [
+                    "quote",
+                    "✗ CHANGELOG.md contains an empty release heading."
+                  ]
+                ]
+              ]
             ]
           ]
         ],
@@ -1203,6 +1263,12 @@
       "from": "effect",
       "names": [
         "Effect"
+      ]
+    },
+    {
+      "from": "./changelog.ts",
+      "names": [
+        "parseChangelog"
       ]
     },
     {

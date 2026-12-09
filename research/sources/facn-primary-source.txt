@@ -1,0 +1,285 @@
+paper
+llms.txt
+GitHub
+fatedb
+a cloudflare-native graph database for agentic scale
+Power your next agent memory system, media catalog, or code analysis tool.
+A private graph of immutable facts in your own Cloudflare account — scaling
+from zero to billions of facts.
+Onboard your agent to fatedb
+or
+bunx fatedb create my-db
+Copy
+agent:planner
+(agent:planner, agent:role, "release-assistant", src:system) (agent:planner, mem:prefers, "cloudflare-workers", src:session-42) (agent:planner, agent:watches, repo:fatedb, src:session-42)
+repo:fatedb
+(repo:fatedb, repo:owner, person:leostera, src:github) (repo:fatedb, repo:runtime, "cloudflare-workers", src:manifest) (repo:fatedb, code:module, mod:queries, src:analyzer)
+person:leostera
+(person:leostera, person:org, "cloudflare", src:directory) (person:leostera, person:maintains, repo:fatedb, src:github)
+mem:session-42
+(mem:session-42, mem:agent, agent:planner, src:runtime) (mem:session-42, mem:asserted, "zero idle bill", src:agent:planner) (mem:session-42, mem:references, mod:queries, src:agent:planner)
+mod:queries
+(mod:queries, module:lang, "datalog", src:analyzer) (mod:queries, code:feeds, proj:queue-sink, src:config)
+proj:queue-sink
+(proj:queue-sink, sink:target, "workers + queues", src:config) (proj:queue-sink, sink:backfill, "enabled", src:config)
+01 Cloudflare-native & agent-scale
+Built for Agentic Scale on Cloudflare
+One command deploys your private graph database, web control plane, and /mcp server
+straight into your own Cloudflare account — up and ready to build with in seconds, with zero idle bill.
+onepiece-db — deploy
+Replay
+$ bunx fatedb create onepiece-db
+Created onepiece-db: the FateDB instance "onepiece-db".
+$ cd onepiece-db && bun install
++ fatedb@0.12.0
+131 packages installed [4.84s]
+$ bun run deploy
+├ Build
+✓ built in 106ms
+├ Deploy
+│ Worker Startup Time: 1 ms
+│ Uploaded onepiece-db (5.78 sec)
+│ Deployed onepiece-db triggers (3.59 sec)
+│ onepiece.leostera.dev (custom domain)
+◆ Deploy complete
+onepiece-db/cloudflare.config.ts
+import { defineConfig } from "cf/config" ;
+import { fatedb } from "fatedb/cloudflare" ;
+import * as entrypoint from "./index.ts"
+with { type: "cf-worker" };
+export default defineConfig({
+worker: fatedb({
+name: "onepiece-db" ,
+entrypoint,
+grants: {
+"onepiece-app" : { onepiece: [ "read" , "write" ] },
+"console" : { "*" : [ "read" , "write" ] },
+},
+console: {
+hostname: "onepiece.leostera.dev" ,
+access: {
+teamDomain: "leostera.cloudflareaccess.com" ,
+aud: "<cloudflare-access-aud>" ,
+},
+},
+}),
+});
+Ready right after deploy
+Graphs
+Datalog playground
+Agents (MCP)
+Schema
+Observability
+Live immediately after deploy — inspect every graph, fact counts, and status.
+Run declarative Datalog queries interactively, inspect returned rows, and save recurring queries.
+Connect Claude Code, Codex, pi, and OpenCode directly to your private instance over /mcp.
+Explore classes, fields, and value types inferred from facts or declared upfront.
+Watch requests per second, p50 and p99 latency, and writes per second per graph or client.
+Pay-as-you-go, zero idle cost
+Runs natively inside your own Cloudflare account. If nobody is querying or writing, you aren't paying for idle clusters.
+Built-in MCP & control plane
+Every instance ships with a private web console and /mcp server behind Cloudflare Access — zero extra services to wire up.
+Scales to billions of facts
+Grows automatically as your graph expands, with single-digit ms cached reads, batched page queries, and parallel writes.
+02 Immutable facts, schemas & Datalog
+Start with facts, or define a schema upfront. Query in Datalog.
+Write immutable, typed facts and watch FateDB infer your schema live — or declare classes,
+fields, and value types upfront whenever you want explicit contracts. Join across hops in Datalog.
+app/src/index.ts
+using graph = await env. FATEDB .getGraph({
+graphId: "knowledge" ,
+});
+// Assert immutable, typed facts with provenance
+await graph.transact([
+{
+entity: "film:spirited-away" ,
+field: "media:title" ,
+value: { type: "text" , value: "Spirited Away" },
+source: "ingest:tmdb" ,
+},
+{
+entity: "film:spirited-away" ,
+field: "media:director" ,
+value: { type: "reference" , value: "person:miyazaki" },
+source: "ingest:tmdb" ,
+},
+{
+entity: "person:miyazaki" ,
+field: "person:name" ,
+value: { type: "text" , value: "Hayao Miyazaki" },
+source: "ingest:tmdb" ,
+},
+]);
+// Join across hops declaratively in Datalog
+const res = await graph.query( `
+media:director ( Film , Person ),
+media:title ( Film , Title ),
+person:name ( Person , "Hayao Miyazaki" )
+`);
+Inferred live
+Defined upfront
+Observed automatically from the facts you write — zero upfront DDL.
+Field Type Seen value
+media:title
+text
+"Spirited Away"
+media:director
+reference
+person:miyazaki
+person:name
+text
+"Hayao Miyazaki"
+Datalog result
+[{
+Film: "film:spirited-away",
+Person: "person:miyazaki",
+Title: "Spirited Away"
+}]
+Want explicit structure? Schemas are just facts too — declare classes, domains, and ranges upfront.
+// Declare classes, fields, and value types upfront
+await graph.transact([
+{
+entity: "media:kind:film" ,
+field: "schema:kind" ,
+value: { type: "reference" , value: "schema:kind:class" },
+source: "schema:media" ,
+},
+{
+entity: "media:director" ,
+field: "schema:domain" ,
+value: { type: "reference" , value: "media:kind:film" },
+source: "schema:media" ,
+},
+{
+entity: "media:director" ,
+field: "schema:range" ,
+value: { type: "reference" , value: "media:kind:person" },
+source: "schema:media" ,
+},
+]);
+Inferred or defined upfront
+Start writing facts immediately with zero migrations and inspect the observed schema live — or declare explicit classes, domains, and ranges upfront using schema:* facts.
+Immutable fact history
+Nothing is overwritten in place. Every fact records who asserted it and when, so retractions preserve full history.
+Read your own writes
+Callers always see the facts they just wrote, keeping interactive apps and multi-step agent loops consistent.
+03 Projections
+React to every graph change. Build real-time data systems.
+Your graph isn't a dead end. As new facts land, projections stream changed entities into
+Cloudflare Workers, Queues, R2 datasets, or any downstream system you build.
+my-db/cloudflare.config.ts
+projections: {
+// Stream changes to a Worker or Queue
+"index-queue" : {
+graph: "catalog" ,
+select: {
+fields: [ "media:title" , "media:rights" ],
+},
+sink: {
+kind: "worker" ,
+worker: "catalog-indexer" ,
+entrypoint: "CatalogSink" ,
+},
+},
+// Export clean JSON datasets to R2
+"catalog-dataset" : {
+graph: "catalog" ,
+select: {},
+sink: {
+kind: "r2" ,
+bucket: "catalog-exports" ,
+prefix: "entities/" ,
+},
+},
+}
+Real-time Workers & Queues
+Push changed entities straight into your own Cloudflare Workers to enqueue jobs, update search indexes, or trigger workflows.
+Materialized R2 datasets
+Keep clean entity JSON snapshots updated in R2 for analytics, ML training sets, or static edge caches.
+Backfill, retries & DLQ
+Add a new consumer anytime and replay historical changes across time windows, with retries and dead-letter handling built in.
+04 Performance
+Single-digit ms queries at 8,000 q/s. Nearly 100k writes/s.
+Measured live on Cloudflare over a 1.56-million-fact knowledge graph with 1,612 verified Datalog queries
+(0 errors, 0 wrong answers). Median latency stays flat at 6–7 ms as load climbs 32×.
+6–7 ms
+Median Datalog query
+Flat from 250 to 8,000 queries/s on a 1.56M-fact graph with 0 errors.
+99,052/s
+Peak graph writes
+30–34 ms median write latency across parallel partitions; 91 ms p99 at 8k writes/s.
+1 ms
+Cold Worker startup
+Scales to zero automatically when idle — zero clusters to provision or keep warm.
+query latency vs throughput (1.56M facts)
+p50
+p95
+p99
+Mixed 2k q/s + 2k writes/s: read p50 8 ms · write p99 97 ms · 0 errors.
+latency by Datalog query shape @ 8,000 q/s
+p50 / p99
+Measured on Cloudflare (1.56M facts, 1,612 verified queries, 0 wrong answers).
+05 Use cases
+What you can build with it.
+Anywhere relationships evolve faster than rigid tables — and downstream systems need to react as facts arrive.
+Agentic memory
+Media & metadata catalogs
+Code-quality tooling
+Custom agentic memory systems
+Give agents a structured, inspectable memory graph instead of a flat blob of embeddings. Every fact carries who asserted it, outdated beliefs can be retracted without losing audit history, and agents connect directly over built-in /mcp.
+Provenance + retractions + multi-hop recall + native /mcp
+agent-memory.datalog
+// Record what an agent learned with explicit provenance
+await graph.transact([
+{
+entity: "user:leostera" ,
+field: "pref:deploy-target" ,
+value: { type: "text" , value: "cloudflare-workers" },
+source: "agent:session-42" ,
+},
+{
+entity: "repo:fatedb" ,
+field: "repo:owner" ,
+value: { type: "reference" , value: "user:leostera" },
+source: "agent:session-42" ,
+},
+]);
+// Recall every constraint relevant to a repo in one query
+const constraints = await graph.query( `
+repo:owner ( "repo:fatedb" , Owner ),
+pref:deploy-target ( Owner , Target )
+`);
+Metadata systems & media catalogs
+Model titles, episodes, cast, crew, studios, rights windows, and media assets as a living knowledge graph (like Cinex). Add new metadata attributes on the fly without schema migrations, and project updates straight into R2 datasets or transcode/search Queues.
+Zero-migration metadata + R2 dataset exports + Queue fan-out
+media-catalog.datalog
+// Join titles, cast, availability, and encodings
+const results = await graph.query( `
+media:series ( Episode , "series:grand-line" ),
+media:cast ( Episode , Actor ),
+person:name ( Actor , ActorName ),
+media:asset ( Episode , Asset ),
+asset:codec ( Asset , "av1" )
+`);
+// Load a full detail page in a single batched call
+const page = await graph.queryMany([
+'media:title("film:01", Title)' ,
+'media:cast("film:01", P), person:name(P, Name)' ,
+'media:asset("film:01", A), asset:url(A, Url)' ,
+], { maxStalenessMs: 60_000 });
+Code-graph & code-quality tooling
+Store repositories, modules, symbols, import graphs, team ownership, and static analysis findings as queryable facts. Trace transitive blast radius in Datalog and project new architectural violations into CI comments or incident queues.
+Transitive dependency queries + historical diffs + Worker projections
+code-graph.datalog
+// Find every entrypoint transitively importing a module
+const violations = await graph.query( `
+code:entrypoint ( Entry , "client-sdk" ),
+code:imports ( Entry , Mod ),
+code:imports ( Mod , Dep ),
+code:runtime ( Dep , "cloudflare:workers" ),
+code:owner ( Entry , Team )
+`);
+// Project new findings straight into a triage Queue
+// select: { where: 'finding:severity(E, "error")' }
+// sink: { kind: "worker", worker: "ci-notifier" }
+built with <3 by @leostera at @cloudflare
