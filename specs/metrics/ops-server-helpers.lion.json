@@ -9940,6 +9940,25 @@
                     "length"
                   ],
                   0
+                ],
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    [
+                      "??",
+                      [
+                        ".",
+                        "zc",
+                        "backfilledProvenanceTasks"
+                      ],
+                      [
+                        "array/make"
+                      ]
+                    ],
+                    "length"
+                  ],
+                  0
                 ]
               ],
               [

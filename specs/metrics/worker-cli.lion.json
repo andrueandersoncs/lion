@@ -98,6 +98,7 @@
     {
       "from": "./mcp-repo.ts",
       "names": [
+        "clearAgentObservations",
         "queryStaleObservations",
         "recordFileObservation"
       ]
@@ -6030,7 +6031,15 @@
               "wipSaved": "wipSaved",
               "agentLatency": "agentLatency",
               "cacheHitPct": "cacheHitPct",
-              "contrastiveDistillEligible": "contrastiveDistillEligible"
+              "contrastiveDistillEligible": "contrastiveDistillEligible",
+              "finishedAt": [
+                ".call",
+                [
+                  "new",
+                  "Date"
+                ],
+                "toISOString"
+              ]
             }
           ]
         ],
@@ -6163,6 +6172,19 @@
                               ],
                               "turn": "turns"
                             }
+                          ]
+                        ]
+                      ],
+                      [
+                        "ts/await",
+                        [
+                          ".call",
+                          "Effect",
+                          "runPromise",
+                          [
+                            "clearAgentObservations",
+                            "s",
+                            "agentId"
                           ]
                         ]
                       ],
@@ -7014,6 +7036,19 @@
                 [
                   "ts/await",
                   [
+                    ".call",
+                    "Effect",
+                    "runPromise",
+                    [
+                      "clearAgentObservations",
+                      "s",
+                      "agentId"
+                    ]
+                  ]
+                ],
+                [
+                  "ts/await",
+                  [
                     "reopenWorkTaskForContinuousRetry",
                     "s",
                     {
@@ -7031,6 +7066,7 @@
                           "worker task stalled — checkpointed WIP for retry"
                         ]
                       ],
+                      "recordFriction": false,
                       "taskId": [
                         ".",
                         "receipt",
@@ -8649,6 +8685,19 @@
                                                 ]
                                               ]
                                             ]
+                                          ]
+                                        ]
+                                      ],
+                                      [
+                                        "ts/await",
+                                        [
+                                          ".call",
+                                          "Effect",
+                                          "runPromise",
+                                          [
+                                            "clearAgentObservations",
+                                            "s",
+                                            "agentId"
                                           ]
                                         ]
                                       ],

@@ -1,108 +1,818 @@
 [
   "begin",
-  ["relation", "research_domain", ["id", "label", "description"], { "key": ["id"] }],
-  ["relation", "abstraction_level", ["id", "order", "label"], { "key": ["id"] }],
-  ["relation", "niche", ["domain", "level"], { "key": ["domain", "level"] }],
-  ["relation", "explored_run", ["run_id", "domain", "level"]],
-  ["relation", "seed_direction", ["id", "domain", "level", "title", "url", "channel"], { "key": ["id"] }],
-  ["relation", "uncovered_niche", ["domain", "level"]],
-  ["relation", "priority_seed", ["id", "domain", "level", "title", "url"]],
+  [
+    "relation",
+    "research_domain",
+    [
+      "id",
+      "label",
+      "description"
+    ],
+    {
+      "key": [
+        "id"
+      ]
+    }
+  ],
+  [
+    "relation",
+    "abstraction_level",
+    [
+      "id",
+      "order",
+      "label"
+    ],
+    {
+      "key": [
+        "id"
+      ]
+    }
+  ],
+  [
+    "relation",
+    "niche",
+    [
+      "domain",
+      "level"
+    ],
+    {
+      "key": [
+        "domain",
+        "level"
+      ]
+    }
+  ],
+  [
+    "relation",
+    "explored_run",
+    [
+      "run_id",
+      "domain",
+      "level"
+    ]
+  ],
+  [
+    "relation",
+    "seed_direction",
+    [
+      "id",
+      "domain",
+      "level",
+      "title",
+      "url",
+      "channel"
+    ],
+    {
+      "key": [
+        "id"
+      ]
+    }
+  ],
+  [
+    "relation",
+    "uncovered_niche",
+    [
+      "domain",
+      "level"
+    ]
+  ],
+  [
+    "relation",
+    "priority_seed",
+    [
+      "id",
+      "domain",
+      "level",
+      "title",
+      "url"
+    ]
+  ],
   [
     "fact",
-    ["research_domain", "pl_compilers", ["quote", "PL, Compilers & Rewrite Systems"], ["quote", "Language semantics, type systems, e-graphs, algebraic effects, contracts, and compilation"]],
-    ["research_domain", "formal_methods", ["quote", "Formal Verification & Solvers"], ["quote", "SMT, SAT, model checking, refinement, proof assistants, and certified optimization"]],
-    ["research_domain", "databases_ivm", ["quote", "Databases, Datalog & IVM"], ["quote", "Datalog engines, worst-case optimal joins, Z-set IVM, temporal storage, and search indexes"]],
-    ["research_domain", "distributed_local_first", ["quote", "Distributed & Local-First Sync"], ["quote", "CRDTs, CALM coordination, reactive sync engines, replication, and edge persistence"]],
-    ["research_domain", "ai_agents_neurosymbolic", ["quote", "AI Agents & Neuro-Symbolic"], ["quote", "Agent harnesses, memory, evaluation, probabilistic logic, and neuro-symbolic synthesis"]],
-    ["research_domain", "hci_ux_end_user", ["quote", "HCI, Moldable & Visual UX"], ["quote", "Live coding, moldable inspectors, visual logic UX, reactive notebooks, and direct manipulation"]],
-    ["research_domain", "security_capabilities", ["quote", "Security & Capabilities"], ["quote", "Object capabilities, sandboxing, information-flow control, WASM isolation, and verifiable compute"]],
-    ["research_domain", "incremental_build_systems", ["quote", "Incremental Compute & DevEx"], ["quote", "Query-based compilers, build systems, diagnostics, spec extraction, and testing"]],
-    ["research_domain", "applied_verticals", ["quote", "Applied Policy & Domain Systems"], ["quote", "Policy-as-code, authorization, compliance, financial ledgers, and knowledge management"]],
-
-    ["abstraction_level", "field", 0, ["quote", "L0 Field"]],
-    ["abstraction_level", "subfield", 1, ["quote", "L1 Subfield"]],
-    ["abstraction_level", "paradigm", 2, ["quote", "L2 Paradigm / Mechanism"]],
-    ["abstraction_level", "system", 3, ["quote", "L3 Product / System / Paper"]],
-    ["abstraction_level", "feature", 4, ["quote", "L4 Concrete Feature"]],
-    ["abstraction_level", "ux_pattern", 5, ["quote", "L5 UX / Interaction Pattern"]],
-
-    ["explored_run", "separation-logic", "formal_methods", "paradigm"],
-    ["explored_run", "cirt-refinement-types", "pl_compilers", "paradigm"],
-    ["explored_run", "exact-numbers", "pl_compilers", "feature"],
-    ["explored_run", "clef", "pl_compilers", "system"],
-    ["explored_run", "set-theory-type-theory", "pl_compilers", "field"],
-    ["explored_run", "strata", "pl_compilers", "system"],
-    ["explored_run", "formal-verification", "formal_methods", "subfield"],
-    ["explored_run", "lean-prover", "formal_methods", "system"],
-    ["explored_run", "tla-plus", "formal_methods", "system"],
-    ["explored_run", "everystate", "formal_methods", "system"],
-    ["explored_run", "leanncd", "formal_methods", "system"],
-    ["explored_run", "unified-algebra", "databases_ivm", "paradigm"],
-    ["explored_run", "join-gap", "databases_ivm", "feature"],
-    ["explored_run", "datomic", "databases_ivm", "system"],
-    ["explored_run", "kosha", "databases_ivm", "system"],
-    ["explored_run", "scaling", "distributed_local_first", "subfield"],
-    ["explored_run", "auto-ontology", "ai_agents_neurosymbolic", "system"],
-    ["explored_run", "auto-fa", "ai_agents_neurosymbolic", "system"],
-    ["explored_run", "alexnot", "ai_agents_neurosymbolic", "paradigm"],
-    ["explored_run", "bitter-lesson-agent-memory", "ai_agents_neurosymbolic", "subfield"],
-    ["explored_run", "subq-agent", "ai_agents_neurosymbolic", "system"],
-    ["explored_run", "freehand-harness", "ai_agents_neurosymbolic", "system"],
-    ["explored_run", "autofit", "ai_agents_neurosymbolic", "system"],
-    ["explored_run", "nonstop-research", "ai_agents_neurosymbolic", "subfield"],
-    ["explored_run", "laws-of-physics-and-kolmogorov-complexity", "ai_agents_neurosymbolic", "paradigm"],
-    ["explored_run", "antigravity-teamwork", "ai_agents_neurosymbolic", "system"],
-    ["explored_run", "repl-on-lion-ui", "hci_ux_end_user", "system"],
-    ["explored_run", "full-repo-spec-extraction", "incremental_build_systems", "paradigm"],
-    ["explored_run", "self-improvement", "incremental_build_systems", "subfield"],
-    ["explored_run", "lion-improvements", "incremental_build_systems", "feature"],
-    ["explored_run", "tufazip", "incremental_build_systems", "paradigm"],
-    ["explored_run", "consolidation", "incremental_build_systems", "feature"],
-    ["explored_run", "moldable-ux", "hci_ux_end_user", "ux_pattern"],
-    ["explored_run", "agent-trace-memory", "ai_agents_neurosymbolic", "feature"],
-    ["explored_run", "duodiscover", "ai_agents_neurosymbolic", "system"],
-    ["explored_run", "posthog-coherence", "ai_agents_neurosymbolic", "system"],
-    ["explored_run", "eventcatalog", "applied_verticals", "system"],
-    ["explored_run", "ibelick-skills", "ai_agents_neurosymbolic", "system"],
-    ["explored_run", "high-friction-area", "pl_compilers", "ux_pattern"],
-    ["explored_run", "high-friction-area", "incremental_build_systems", "ux_pattern"],
-    ["explored_run", "high-friction-area", "distributed_local_first", "ux_pattern"],
-    ["explored_run", "what-ergodis-is-for-ergodis", "ai_agents_neurosymbolic", "system"],
-
-    ["seed_direction", "seed-egglog", "pl_compilers", "paradigm", ["quote", "Equality saturation unified with Datalog (egglog / e-graphs)"], ["quote", "https://github.com/egraphs-good/egglog"], "github"],
-    ["seed_direction", "seed-free-join", "databases_ivm", "paradigm", ["quote", "Free Join: Unifying worst-case optimal and traditional binary joins"], ["quote", "https://arxiv.org/abs/2301.10841"], "arxiv"],
-    ["seed_direction", "seed-salsa", "incremental_build_systems", "system", ["quote", "Salsa: Demand-driven incremental query recomputation for compilers"], ["quote", "https://github.com/salsa-rs/salsa"], "github"],
-    ["seed_direction", "seed-glamorous-toolkit", "hci_ux_end_user", "ux_pattern", ["quote", "Moldable Development: live domain-specific inspectors over object and query graphs"], ["quote", "https://gtoolkit.com/"], "ux-catalog"],
-    ["seed_direction", "seed-hazel-live-holes", "hci_ux_end_user", "ux_pattern", ["quote", "Hazel: Live programming through typed holes and gradual evaluation"], ["quote", "https://hazel.org/"], "ux-catalog"],
-    ["seed_direction", "seed-ink-switch-potluck", "hci_ux_end_user", "ux_pattern", ["quote", "Ink & Switch Potluck & Cambria: Dynamic documents and bidirectional schema lenses"], ["quote", "https://www.inkandswitch.com/potluck/"], "ux-catalog"],
-    ["seed_direction", "seed-cedar-policy", "applied_verticals", "system", ["quote", "AWS Cedar: Formally verified authorization policy language with Lean proofs"], ["quote", "https://github.com/cedar-policy/cedar"], "github"],
-    ["seed_direction", "seed-scallop-neurosymbolic", "ai_agents_neurosymbolic", "paradigm", ["quote", "Scallop: Differentiable provenance semirings over Datalog"], ["quote", "https://www.scallop-lang.org/"], "openalex"],
-    ["seed_direction", "seed-zero-local-first", "distributed_local_first", "system", ["quote", "Zero / Differential Dataflow: Client-side incremental SQL/Datalog sync"], ["quote", "https://github.com/rocicorp/mono"], "github"],
-    ["seed_direction", "seed-ocap-wasi", "security_capabilities", "field", ["quote", "Object-Capability Security and WASI Component Model sandboxing"], ["quote", "https://component-model.bytecodealliance.org/"], "rss"]
+    [
+      "research_domain",
+      "pl_compilers",
+      [
+        "quote",
+        "PL, Compilers & Rewrite Systems"
+      ],
+      [
+        "quote",
+        "Language semantics, type systems, e-graphs, algebraic effects, contracts, and compilation"
+      ]
+    ],
+    [
+      "research_domain",
+      "formal_methods",
+      [
+        "quote",
+        "Formal Verification & Solvers"
+      ],
+      [
+        "quote",
+        "SMT, SAT, model checking, refinement, proof assistants, and certified optimization"
+      ]
+    ],
+    [
+      "research_domain",
+      "databases_ivm",
+      [
+        "quote",
+        "Databases, Datalog & IVM"
+      ],
+      [
+        "quote",
+        "Datalog engines, worst-case optimal joins, Z-set IVM, temporal storage, and search indexes"
+      ]
+    ],
+    [
+      "research_domain",
+      "distributed_local_first",
+      [
+        "quote",
+        "Distributed & Local-First Sync"
+      ],
+      [
+        "quote",
+        "CRDTs, CALM coordination, reactive sync engines, replication, and edge persistence"
+      ]
+    ],
+    [
+      "research_domain",
+      "ai_agents_neurosymbolic",
+      [
+        "quote",
+        "AI Agents & Neuro-Symbolic"
+      ],
+      [
+        "quote",
+        "Agent harnesses, memory, evaluation, probabilistic logic, and neuro-symbolic synthesis"
+      ]
+    ],
+    [
+      "research_domain",
+      "hci_ux_end_user",
+      [
+        "quote",
+        "HCI, Moldable & Visual UX"
+      ],
+      [
+        "quote",
+        "Live coding, moldable inspectors, visual logic UX, reactive notebooks, and direct manipulation"
+      ]
+    ],
+    [
+      "research_domain",
+      "security_capabilities",
+      [
+        "quote",
+        "Security & Capabilities"
+      ],
+      [
+        "quote",
+        "Object capabilities, sandboxing, information-flow control, WASM isolation, and verifiable compute"
+      ]
+    ],
+    [
+      "research_domain",
+      "incremental_build_systems",
+      [
+        "quote",
+        "Incremental Compute & DevEx"
+      ],
+      [
+        "quote",
+        "Query-based compilers, build systems, diagnostics, spec extraction, and testing"
+      ]
+    ],
+    [
+      "research_domain",
+      "applied_verticals",
+      [
+        "quote",
+        "Applied Policy & Domain Systems"
+      ],
+      [
+        "quote",
+        "Policy-as-code, authorization, compliance, financial ledgers, and knowledge management"
+      ]
+    ],
+    [
+      "abstraction_level",
+      "field",
+      0,
+      [
+        "quote",
+        "L0 Field"
+      ]
+    ],
+    [
+      "abstraction_level",
+      "subfield",
+      1,
+      [
+        "quote",
+        "L1 Subfield"
+      ]
+    ],
+    [
+      "abstraction_level",
+      "paradigm",
+      2,
+      [
+        "quote",
+        "L2 Paradigm / Mechanism"
+      ]
+    ],
+    [
+      "abstraction_level",
+      "system",
+      3,
+      [
+        "quote",
+        "L3 Product / System / Paper"
+      ]
+    ],
+    [
+      "abstraction_level",
+      "feature",
+      4,
+      [
+        "quote",
+        "L4 Concrete Feature"
+      ]
+    ],
+    [
+      "abstraction_level",
+      "ux_pattern",
+      5,
+      [
+        "quote",
+        "L5 UX / Interaction Pattern"
+      ]
+    ],
+    [
+      "explored_run",
+      "separation-logic",
+      "formal_methods",
+      "paradigm"
+    ],
+    [
+      "explored_run",
+      "cirt-refinement-types",
+      "pl_compilers",
+      "paradigm"
+    ],
+    [
+      "explored_run",
+      "exact-numbers",
+      "pl_compilers",
+      "feature"
+    ],
+    [
+      "explored_run",
+      "clef",
+      "pl_compilers",
+      "system"
+    ],
+    [
+      "explored_run",
+      "set-theory-type-theory",
+      "pl_compilers",
+      "field"
+    ],
+    [
+      "explored_run",
+      "strata",
+      "pl_compilers",
+      "system"
+    ],
+    [
+      "explored_run",
+      "formal-verification",
+      "formal_methods",
+      "subfield"
+    ],
+    [
+      "explored_run",
+      "lean-prover",
+      "formal_methods",
+      "system"
+    ],
+    [
+      "explored_run",
+      "tla-plus",
+      "formal_methods",
+      "system"
+    ],
+    [
+      "explored_run",
+      "everystate",
+      "formal_methods",
+      "system"
+    ],
+    [
+      "explored_run",
+      "leanncd",
+      "formal_methods",
+      "system"
+    ],
+    [
+      "explored_run",
+      "unified-algebra",
+      "databases_ivm",
+      "paradigm"
+    ],
+    [
+      "explored_run",
+      "join-gap",
+      "databases_ivm",
+      "feature"
+    ],
+    [
+      "explored_run",
+      "datomic",
+      "databases_ivm",
+      "system"
+    ],
+    [
+      "explored_run",
+      "kosha",
+      "databases_ivm",
+      "system"
+    ],
+    [
+      "explored_run",
+      "scaling",
+      "distributed_local_first",
+      "subfield"
+    ],
+    [
+      "explored_run",
+      "auto-ontology",
+      "ai_agents_neurosymbolic",
+      "system"
+    ],
+    [
+      "explored_run",
+      "auto-fa",
+      "ai_agents_neurosymbolic",
+      "system"
+    ],
+    [
+      "explored_run",
+      "alexnot",
+      "ai_agents_neurosymbolic",
+      "paradigm"
+    ],
+    [
+      "explored_run",
+      "bitter-lesson-agent-memory",
+      "ai_agents_neurosymbolic",
+      "subfield"
+    ],
+    [
+      "explored_run",
+      "subq-agent",
+      "ai_agents_neurosymbolic",
+      "system"
+    ],
+    [
+      "explored_run",
+      "freehand-harness",
+      "ai_agents_neurosymbolic",
+      "system"
+    ],
+    [
+      "explored_run",
+      "autofit",
+      "ai_agents_neurosymbolic",
+      "system"
+    ],
+    [
+      "explored_run",
+      "nonstop-research",
+      "ai_agents_neurosymbolic",
+      "subfield"
+    ],
+    [
+      "explored_run",
+      "laws-of-physics-and-kolmogorov-complexity",
+      "ai_agents_neurosymbolic",
+      "paradigm"
+    ],
+    [
+      "explored_run",
+      "antigravity-teamwork",
+      "ai_agents_neurosymbolic",
+      "system"
+    ],
+    [
+      "explored_run",
+      "repl-on-lion-ui",
+      "hci_ux_end_user",
+      "system"
+    ],
+    [
+      "explored_run",
+      "full-repo-spec-extraction",
+      "incremental_build_systems",
+      "paradigm"
+    ],
+    [
+      "explored_run",
+      "self-improvement",
+      "incremental_build_systems",
+      "subfield"
+    ],
+    [
+      "explored_run",
+      "lion-improvements",
+      "incremental_build_systems",
+      "feature"
+    ],
+    [
+      "explored_run",
+      "tufazip",
+      "incremental_build_systems",
+      "paradigm"
+    ],
+    [
+      "explored_run",
+      "consolidation",
+      "incremental_build_systems",
+      "feature"
+    ],
+    [
+      "explored_run",
+      "moldable-ux",
+      "hci_ux_end_user",
+      "ux_pattern"
+    ],
+    [
+      "explored_run",
+      "agent-trace-memory",
+      "ai_agents_neurosymbolic",
+      "feature"
+    ],
+    [
+      "explored_run",
+      "duodiscover",
+      "ai_agents_neurosymbolic",
+      "system"
+    ],
+    [
+      "explored_run",
+      "posthog-coherence",
+      "ai_agents_neurosymbolic",
+      "system"
+    ],
+    [
+      "explored_run",
+      "eventcatalog",
+      "applied_verticals",
+      "system"
+    ],
+    [
+      "explored_run",
+      "ibelick-skills",
+      "ai_agents_neurosymbolic",
+      "system"
+    ],
+    [
+      "explored_run",
+      "high-friction-area",
+      "pl_compilers",
+      "ux_pattern"
+    ],
+    [
+      "explored_run",
+      "high-friction-area",
+      "incremental_build_systems",
+      "ux_pattern"
+    ],
+    [
+      "explored_run",
+      "high-friction-area",
+      "distributed_local_first",
+      "ux_pattern"
+    ],
+    [
+      "seed_direction",
+      "seed-egglog",
+      "pl_compilers",
+      "paradigm",
+      [
+        "quote",
+        "Equality saturation unified with Datalog (egglog / e-graphs)"
+      ],
+      [
+        "quote",
+        "https://github.com/egraphs-good/egglog"
+      ],
+      "github"
+    ],
+    [
+      "seed_direction",
+      "seed-free-join",
+      "databases_ivm",
+      "paradigm",
+      [
+        "quote",
+        "Free Join: Unifying worst-case optimal and traditional binary joins"
+      ],
+      [
+        "quote",
+        "https://arxiv.org/abs/2301.10841"
+      ],
+      "arxiv"
+    ],
+    [
+      "seed_direction",
+      "seed-salsa",
+      "incremental_build_systems",
+      "system",
+      [
+        "quote",
+        "Salsa: Demand-driven incremental query recomputation for compilers"
+      ],
+      [
+        "quote",
+        "https://github.com/salsa-rs/salsa"
+      ],
+      "github"
+    ],
+    [
+      "seed_direction",
+      "seed-glamorous-toolkit",
+      "hci_ux_end_user",
+      "ux_pattern",
+      [
+        "quote",
+        "Moldable Development: live domain-specific inspectors over object and query graphs"
+      ],
+      [
+        "quote",
+        "https://gtoolkit.com/"
+      ],
+      "ux-catalog"
+    ],
+    [
+      "seed_direction",
+      "seed-hazel-live-holes",
+      "hci_ux_end_user",
+      "ux_pattern",
+      [
+        "quote",
+        "Hazel: Live programming through typed holes and gradual evaluation"
+      ],
+      [
+        "quote",
+        "https://hazel.org/"
+      ],
+      "ux-catalog"
+    ],
+    [
+      "seed_direction",
+      "seed-ink-switch-potluck",
+      "hci_ux_end_user",
+      "ux_pattern",
+      [
+        "quote",
+        "Ink & Switch Potluck & Cambria: Dynamic documents and bidirectional schema lenses"
+      ],
+      [
+        "quote",
+        "https://www.inkandswitch.com/potluck/"
+      ],
+      "ux-catalog"
+    ],
+    [
+      "seed_direction",
+      "seed-cedar-policy",
+      "applied_verticals",
+      "system",
+      [
+        "quote",
+        "AWS Cedar: Formally verified authorization policy language with Lean proofs"
+      ],
+      [
+        "quote",
+        "https://github.com/cedar-policy/cedar"
+      ],
+      "github"
+    ],
+    [
+      "seed_direction",
+      "seed-scallop-neurosymbolic",
+      "ai_agents_neurosymbolic",
+      "paradigm",
+      [
+        "quote",
+        "Scallop: Differentiable provenance semirings over Datalog"
+      ],
+      [
+        "quote",
+        "https://www.scallop-lang.org/"
+      ],
+      "openalex"
+    ],
+    [
+      "seed_direction",
+      "seed-zero-local-first",
+      "distributed_local_first",
+      "system",
+      [
+        "quote",
+        "Zero / Differential Dataflow: Client-side incremental SQL/Datalog sync"
+      ],
+      [
+        "quote",
+        "https://github.com/rocicorp/mono"
+      ],
+      "github"
+    ],
+    [
+      "seed_direction",
+      "seed-ocap-wasi",
+      "security_capabilities",
+      "field",
+      [
+        "quote",
+        "Object-Capability Security and WASI Component Model sandboxing"
+      ],
+      [
+        "quote",
+        "https://component-model.bytecodealliance.org/"
+      ],
+      "rss"
+    ],
+    [
+      "explored_run",
+      "birep-bb865b2799d3f86d55fde62d7911af",
+      "ai_agents_neurosymbolic",
+      "system"
+    ],
+    [
+      "explored_run",
+      "research-lead",
+      "pl_compilers",
+      "system"
+    ],
+    [
+      "explored_run",
+      "what-ergodis-is-for-ergodis",
+      "ai_agents_neurosymbolic",
+      "system"
+    ],
+    [
+      "explored_run",
+      "ghostdogpr-purelogic",
+      "ai_agents_neurosymbolic",
+      "system"
+    ],
+    [
+      "explored_run",
+      "k-h-i-on-x",
+      "ai_agents_neurosymbolic",
+      "system"
+    ],
+    [
+      "explored_run",
+      "leostera-spock",
+      "ai_agents_neurosymbolic",
+      "system"
+    ]
   ],
   [
     "rule",
-    ["niche", "?d", "?l"],
-    ["research_domain", "?d", "?_", "?_"],
-    ["abstraction_level", "?l", "?_", "?_"]
+    [
+      "niche",
+      "?d",
+      "?l"
+    ],
+    [
+      "research_domain",
+      "?d",
+      "?_",
+      "?_"
+    ],
+    [
+      "abstraction_level",
+      "?l",
+      "?_",
+      "?_"
+    ]
   ],
   [
     "rule",
-    ["uncovered_niche", "?d", "?l"],
-    ["niche", "?d", "?l"],
-    ["not", ["explored_run", "?_", "?d", "?l"]]
+    [
+      "uncovered_niche",
+      "?d",
+      "?l"
+    ],
+    [
+      "niche",
+      "?d",
+      "?l"
+    ],
+    [
+      "not",
+      [
+        "explored_run",
+        "?_",
+        "?d",
+        "?l"
+      ]
+    ]
   ],
   [
     "rule",
-    ["priority_seed", "?id", "?d", "?l", "?title", "?url"],
-    ["seed_direction", "?id", "?d", "?l", "?title", "?url", "?_"],
-    ["uncovered_niche", "?d", "?l"]
+    [
+      "priority_seed",
+      "?id",
+      "?d",
+      "?l",
+      "?title",
+      "?url"
+    ],
+    [
+      "seed_direction",
+      "?id",
+      "?d",
+      "?l",
+      "?title",
+      "?url",
+      "?_"
+    ],
+    [
+      "uncovered_niche",
+      "?d",
+      "?l"
+    ]
   ],
   {
-    "domains_count": ["array/length", ["find", "?d", ["research_domain", "?d", "?_", "?_"]]],
-    "levels_count": ["array/length", ["find", "?l", ["abstraction_level", "?l", "?_", "?_"]]],
-    "total_niches": ["array/length", ["query", ["niche", "?d", "?l"]]],
-    "uncovered_niches": ["array/length", ["query", ["uncovered_niche", "?d", "?l"]]],
-    "priority_seeds": ["query", ["priority_seed", "?id", "?d", "?l", "?title", "?url"], { "order": "id" }]
+    "domains_count": [
+      "array/length",
+      [
+        "find",
+        "?d",
+        [
+          "research_domain",
+          "?d",
+          "?_",
+          "?_"
+        ]
+      ]
+    ],
+    "levels_count": [
+      "array/length",
+      [
+        "find",
+        "?l",
+        [
+          "abstraction_level",
+          "?l",
+          "?_",
+          "?_"
+        ]
+      ]
+    ],
+    "total_niches": [
+      "array/length",
+      [
+        "query",
+        [
+          "niche",
+          "?d",
+          "?l"
+        ]
+      ]
+    ],
+    "uncovered_niches": [
+      "array/length",
+      [
+        "query",
+        [
+          "uncovered_niche",
+          "?d",
+          "?l"
+        ]
+      ]
+    ],
+    "priority_seeds": [
+      "query",
+      [
+        "priority_seed",
+        "?id",
+        "?d",
+        "?l",
+        "?title",
+        "?url"
+      ],
+      {
+        "order": "id"
+      }
+    ]
   }
 ]

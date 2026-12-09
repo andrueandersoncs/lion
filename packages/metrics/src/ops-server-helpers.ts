@@ -783,7 +783,7 @@ export const reconcileOpsAutonomousMemoriesOnStore = async (repoRoot: string, st
   }
   try {
     const zc = await reconcileOpsZeroClickAutonomyTick(repoRoot, storePath, snap);
-    if ((zc.enqueuedVelocityTasks.length > 0) || (zc.enqueuedGoalTasks.length > 0) || (zc.enqueuedOrphanBranches.length > 0) || (zc.prunedBranches.length > 0) || (zc.prunedMergeItems > 0) || (zc.capturedQaVideos.length > 0)) {
+    if ((zc.enqueuedVelocityTasks.length > 0) || (zc.enqueuedGoalTasks.length > 0) || (zc.enqueuedOrphanBranches.length > 0) || (zc.prunedBranches.length > 0) || (zc.prunedMergeItems > 0) || (zc.capturedQaVideos.length > 0) || (((zc.backfilledProvenanceTasks ?? [])).length > 0)) {
       changed = true;
     }
   } catch (_zcErr) {

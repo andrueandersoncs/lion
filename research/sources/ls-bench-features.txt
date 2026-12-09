@@ -1,0 +1,4196 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-04T16:22:56.909Z",
+  "completed": true,
+  "harnessCommit": "2f225858edbbbc4f8d7e8f97c451825b02551f4a",
+  "dirty": false,
+  "spockRev": "de99e3cc956f5180bdaa8c8bb99d14af99b00917",
+  "versions": {
+    "node": "v26.13.0",
+    "spock": "spock 0.12.0",
+    "quint": "0.35.0",
+    "apalache": "0.62.4",
+    "java": "IMPLEMENTOR=\"Homebrew\" JAVA_RUNTIME_VERSION=\"21.0.11\"",
+    "nusmv": "2.7.0",
+    "prism": "4.11"
+  },
+  "binaries": {
+    "spock": {
+      "file": "spock-de99e3c",
+      "sha256": "3c9bff25348803466bb33c0cee7b61bcf22aaa7dc152449db516f82199763795"
+    },
+    "nusmv": {
+      "file": "NuSMV",
+      "sha256": "e56c96e3f15c029f05b55843ef86ee21ed6e1fb4fc74d8b7498e62c05802d468"
+    },
+    "prism": {
+      "file": "prism",
+      "sha256": "29a29d8aabe2ef998aff7d6172d5157fc416700e2e260e76b5c72d3e3f84768d"
+    },
+    "quint": {
+      "file": "quint",
+      "sha256": "4e8e20625162401e2934d8c7e8789a53c057fb578a8f0f47d2883a5e44b4d009"
+    }
+  },
+  "machine": {
+    "os": "darwin",
+    "release": "25.5.0",
+    "arch": "arm64",
+    "cpu": "Apple M1 Ultra",
+    "cpus": 20,
+    "ramBytes": 137438953472
+  },
+  "config": {
+    "ports": [
+      "nusmv",
+      "prism",
+      "quint"
+    ],
+    "repeats": 3,
+    "warmups": 1,
+    "workers": 1,
+    "stateCap": 70000,
+    "limits": {
+      "timeoutMs": 30000,
+      "rssMiB": 2048,
+      "outputBytes": 4194304
+    },
+    "jvmActiveProcessors": 1,
+    "heapMiBPerJvm": 512,
+    "nice": 10,
+    "rssSampleMs": 200,
+    "serial": true
+  },
+  "points": [
+    {
+      "id": "ctl-recovery-shortcut-12",
+      "feature": "branching",
+      "size": 12,
+      "expected": true,
+      "port": "nusmv",
+      "inputsSha256": "131f740a5e759a891cf37dd8ad3e495207cb2b1111fd7c779371b73c81620565",
+      "samples": [
+        {
+          "target": "jit",
+          "round": 0,
+          "wallMs": 13.98229200000003,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 13
+          }
+        },
+        {
+          "target": "vm",
+          "round": 0,
+          "wallMs": 10.922958999999992,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 13
+          }
+        },
+        {
+          "target": "nusmv",
+          "round": 0,
+          "wallMs": 8.472667000000001,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true
+          }
+        },
+        {
+          "target": "vm",
+          "round": 1,
+          "wallMs": 10.745624999999961,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 13
+          }
+        },
+        {
+          "target": "nusmv",
+          "round": 1,
+          "wallMs": 7.989832999999976,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true
+          }
+        },
+        {
+          "target": "jit",
+          "round": 1,
+          "wallMs": 12.103042000000016,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 13
+          }
+        },
+        {
+          "target": "nusmv",
+          "round": 2,
+          "wallMs": 7.8373339999999985,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true
+          }
+        },
+        {
+          "target": "jit",
+          "round": 2,
+          "wallMs": 12.293459000000041,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 13
+          }
+        },
+        {
+          "target": "vm",
+          "round": 2,
+          "wallMs": 11.034290999999996,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 13
+          }
+        },
+        {
+          "target": "jit",
+          "round": 3,
+          "wallMs": 12.574166999999989,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 13
+          }
+        },
+        {
+          "target": "vm",
+          "round": 3,
+          "wallMs": 11.320416999999964,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 13
+          }
+        },
+        {
+          "target": "nusmv",
+          "round": 3,
+          "wallMs": 7.420041999999967,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "ctl-recovery-trap-12",
+      "feature": "branching",
+      "size": 12,
+      "expected": false,
+      "port": "nusmv",
+      "inputsSha256": "34df0f70035442086701f77ff022e0e06854e332ad8a717d931e6ed07d7780e2",
+      "samples": [
+        {
+          "target": "jit",
+          "round": 0,
+          "wallMs": 12.14425,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 14
+          }
+        },
+        {
+          "target": "vm",
+          "round": 0,
+          "wallMs": 11.14450000000005,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 14
+          }
+        },
+        {
+          "target": "nusmv",
+          "round": 0,
+          "wallMs": 8.37462499999998,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": false
+          }
+        },
+        {
+          "target": "vm",
+          "round": 1,
+          "wallMs": 10.401542000000006,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 14
+          }
+        },
+        {
+          "target": "nusmv",
+          "round": 1,
+          "wallMs": 7.958625000000097,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": false
+          }
+        },
+        {
+          "target": "jit",
+          "round": 1,
+          "wallMs": 13.157625000000053,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 14
+          }
+        },
+        {
+          "target": "nusmv",
+          "round": 2,
+          "wallMs": 7.5382920000000695,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": false
+          }
+        },
+        {
+          "target": "jit",
+          "round": 2,
+          "wallMs": 11.63633399999992,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 14
+          }
+        },
+        {
+          "target": "vm",
+          "round": 2,
+          "wallMs": 11.493582999999944,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 14
+          }
+        },
+        {
+          "target": "jit",
+          "round": 3,
+          "wallMs": 12.102833000000032,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 14
+          }
+        },
+        {
+          "target": "vm",
+          "round": 3,
+          "wallMs": 11.191625000000045,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 14
+          }
+        },
+        {
+          "target": "nusmv",
+          "round": 3,
+          "wallMs": 7.826790999999957,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "ctl-recovery-shortcut-256",
+      "feature": "branching",
+      "size": 256,
+      "expected": true,
+      "port": "nusmv",
+      "inputsSha256": "67ccd316fe89a6153c7d68e8de4d12b7d864c0c9adaca15375754916cf9a30f3",
+      "samples": [
+        {
+          "target": "jit",
+          "round": 0,
+          "wallMs": 12.501333000000045,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 257
+          }
+        },
+        {
+          "target": "vm",
+          "round": 0,
+          "wallMs": 10.831999999999994,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 257
+          }
+        },
+        {
+          "target": "nusmv",
+          "round": 0,
+          "wallMs": 11.623249999999985,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true
+          }
+        },
+        {
+          "target": "vm",
+          "round": 1,
+          "wallMs": 11.380625000000009,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 257
+          }
+        },
+        {
+          "target": "nusmv",
+          "round": 1,
+          "wallMs": 12.933457999999973,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true
+          }
+        },
+        {
+          "target": "jit",
+          "round": 1,
+          "wallMs": 12.683250000000044,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 257
+          }
+        },
+        {
+          "target": "nusmv",
+          "round": 2,
+          "wallMs": 12.77654199999995,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true
+          }
+        },
+        {
+          "target": "jit",
+          "round": 2,
+          "wallMs": 13.159583999999995,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 257
+          }
+        },
+        {
+          "target": "vm",
+          "round": 2,
+          "wallMs": 11.704958000000033,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 257
+          }
+        },
+        {
+          "target": "jit",
+          "round": 3,
+          "wallMs": 12.244957999999997,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 257
+          }
+        },
+        {
+          "target": "vm",
+          "round": 3,
+          "wallMs": 10.976625000000013,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 257
+          }
+        },
+        {
+          "target": "nusmv",
+          "round": 3,
+          "wallMs": 12.060624999999959,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "ctl-recovery-trap-256",
+      "feature": "branching",
+      "size": 256,
+      "expected": false,
+      "port": "nusmv",
+      "inputsSha256": "65531f863cca72d17c27dd0b8641f38044bdde0431ef31b6bc501b95268fe269",
+      "samples": [
+        {
+          "target": "jit",
+          "round": 0,
+          "wallMs": 12.380874999999946,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 258
+          }
+        },
+        {
+          "target": "vm",
+          "round": 0,
+          "wallMs": 10.835291999999981,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 258
+          }
+        },
+        {
+          "target": "nusmv",
+          "round": 0,
+          "wallMs": 15.534749999999917,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": false
+          }
+        },
+        {
+          "target": "vm",
+          "round": 1,
+          "wallMs": 11.09816699999999,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 258
+          }
+        },
+        {
+          "target": "nusmv",
+          "round": 1,
+          "wallMs": 16.96341700000005,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": false
+          }
+        },
+        {
+          "target": "jit",
+          "round": 1,
+          "wallMs": 12.134625000000028,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 258
+          }
+        },
+        {
+          "target": "nusmv",
+          "round": 2,
+          "wallMs": 15.109332999999992,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": false
+          }
+        },
+        {
+          "target": "jit",
+          "round": 2,
+          "wallMs": 12.08304099999998,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 258
+          }
+        },
+        {
+          "target": "vm",
+          "round": 2,
+          "wallMs": 10.700124999999957,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 258
+          }
+        },
+        {
+          "target": "jit",
+          "round": 3,
+          "wallMs": 11.925207999999998,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 258
+          }
+        },
+        {
+          "target": "vm",
+          "round": 3,
+          "wallMs": 10.560458999999923,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 258
+          }
+        },
+        {
+          "target": "nusmv",
+          "round": 3,
+          "wallMs": 15.924624999999992,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "bounded-af-on-time-12",
+      "feature": "within",
+      "size": 12,
+      "expected": true,
+      "port": "nusmv",
+      "inputsSha256": "e84629e8f88070c1e6f08d1c7015cff2487c809ab2b222c7eea4df1c0a186b03",
+      "samples": [
+        {
+          "target": "jit",
+          "round": 0,
+          "wallMs": 10.648208999999952,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 13
+          }
+        },
+        {
+          "target": "vm",
+          "round": 0,
+          "wallMs": 9.688625000000002,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 13
+          }
+        },
+        {
+          "target": "nusmv",
+          "round": 0,
+          "wallMs": 7.63879200000008,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true
+          }
+        },
+        {
+          "target": "vm",
+          "round": 1,
+          "wallMs": 9.336374999999975,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 13
+          }
+        },
+        {
+          "target": "nusmv",
+          "round": 1,
+          "wallMs": 7.7345000000000255,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true
+          }
+        },
+        {
+          "target": "jit",
+          "round": 1,
+          "wallMs": 11.792583000000036,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 13
+          }
+        },
+        {
+          "target": "nusmv",
+          "round": 2,
+          "wallMs": 7.298250000000053,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true
+          }
+        },
+        {
+          "target": "jit",
+          "round": 2,
+          "wallMs": 11.559082999999987,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 13
+          }
+        },
+        {
+          "target": "vm",
+          "round": 2,
+          "wallMs": 10.128749999999968,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 13
+          }
+        },
+        {
+          "target": "jit",
+          "round": 3,
+          "wallMs": 11.018374999999992,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 13
+          }
+        },
+        {
+          "target": "vm",
+          "round": 3,
+          "wallMs": 10.099500000000035,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 13
+          }
+        },
+        {
+          "target": "nusmv",
+          "round": 3,
+          "wallMs": 6.931583000000046,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "bounded-af-late-12",
+      "feature": "within",
+      "size": 12,
+      "expected": false,
+      "port": "nusmv",
+      "inputsSha256": "5c52bff12b11b50416f5ad9c6a06442157402a9d51414f259212f88bbe1c906e",
+      "samples": [
+        {
+          "target": "jit",
+          "round": 0,
+          "wallMs": 11.125291999999945,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 13
+          }
+        },
+        {
+          "target": "vm",
+          "round": 0,
+          "wallMs": 10.50587500000006,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 13
+          }
+        },
+        {
+          "target": "nusmv",
+          "round": 0,
+          "wallMs": 7.994374999999991,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": false
+          }
+        },
+        {
+          "target": "vm",
+          "round": 1,
+          "wallMs": 10.453500000000076,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 13
+          }
+        },
+        {
+          "target": "nusmv",
+          "round": 1,
+          "wallMs": 8.243832999999995,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": false
+          }
+        },
+        {
+          "target": "jit",
+          "round": 1,
+          "wallMs": 11.761875000000146,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 13
+          }
+        },
+        {
+          "target": "nusmv",
+          "round": 2,
+          "wallMs": 7.896624999999858,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": false
+          }
+        },
+        {
+          "target": "jit",
+          "round": 2,
+          "wallMs": 11.843499999999949,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 13
+          }
+        },
+        {
+          "target": "vm",
+          "round": 2,
+          "wallMs": 10.70070799999985,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 13
+          }
+        },
+        {
+          "target": "jit",
+          "round": 3,
+          "wallMs": 11.026292000000012,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 13
+          }
+        },
+        {
+          "target": "vm",
+          "round": 3,
+          "wallMs": 9.905999999999949,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 13
+          }
+        },
+        {
+          "target": "nusmv",
+          "round": 3,
+          "wallMs": 8.16712500000017,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "bounded-af-on-time-256",
+      "feature": "within",
+      "size": 256,
+      "expected": true,
+      "port": "nusmv",
+      "inputsSha256": "300344609dfb53b323070e50bf51d3d1850b93fe160acf5b6bf3deee04c1a946",
+      "samples": [
+        {
+          "target": "jit",
+          "round": 0,
+          "wallMs": 11.012708000000202,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 257
+          }
+        },
+        {
+          "target": "vm",
+          "round": 0,
+          "wallMs": 10.043416999999863,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 257
+          }
+        },
+        {
+          "target": "nusmv",
+          "round": 0,
+          "wallMs": 13.03212499999995,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true
+          }
+        },
+        {
+          "target": "vm",
+          "round": 1,
+          "wallMs": 10.5054590000002,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 257
+          }
+        },
+        {
+          "target": "nusmv",
+          "round": 1,
+          "wallMs": 12.736457999999857,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true
+          }
+        },
+        {
+          "target": "jit",
+          "round": 1,
+          "wallMs": 13.027625000000171,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 257
+          }
+        },
+        {
+          "target": "nusmv",
+          "round": 2,
+          "wallMs": 12.195375000000013,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true
+          }
+        },
+        {
+          "target": "jit",
+          "round": 2,
+          "wallMs": 12.445707999999968,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 257
+          }
+        },
+        {
+          "target": "vm",
+          "round": 2,
+          "wallMs": 10.717083999999886,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 257
+          }
+        },
+        {
+          "target": "jit",
+          "round": 3,
+          "wallMs": 11.840332999999873,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 257
+          }
+        },
+        {
+          "target": "vm",
+          "round": 3,
+          "wallMs": 12.06941699999993,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 257
+          }
+        },
+        {
+          "target": "nusmv",
+          "round": 3,
+          "wallMs": 13.61266599999999,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "bounded-af-late-256",
+      "feature": "within",
+      "size": 256,
+      "expected": false,
+      "port": "nusmv",
+      "inputsSha256": "6f97b76a9a4d0e49e2369fe8f54090e5ef582cac3ccb1fffa794883749cb7a39",
+      "samples": [
+        {
+          "target": "jit",
+          "round": 0,
+          "wallMs": 12.029999999999973,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 257
+          }
+        },
+        {
+          "target": "vm",
+          "round": 0,
+          "wallMs": 11.202957999999853,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 257
+          }
+        },
+        {
+          "target": "nusmv",
+          "round": 0,
+          "wallMs": 15.89995799999997,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": false
+          }
+        },
+        {
+          "target": "vm",
+          "round": 1,
+          "wallMs": 11.154457999999977,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 257
+          }
+        },
+        {
+          "target": "nusmv",
+          "round": 1,
+          "wallMs": 17.950832999999875,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": false
+          }
+        },
+        {
+          "target": "jit",
+          "round": 1,
+          "wallMs": 13.321958999999879,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 257
+          }
+        },
+        {
+          "target": "nusmv",
+          "round": 2,
+          "wallMs": 16.83462499999996,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": false
+          }
+        },
+        {
+          "target": "jit",
+          "round": 2,
+          "wallMs": 12.249416999999994,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 257
+          }
+        },
+        {
+          "target": "vm",
+          "round": 2,
+          "wallMs": 10.80254200000013,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 257
+          }
+        },
+        {
+          "target": "jit",
+          "round": 3,
+          "wallMs": 11.475875000000087,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 257
+          }
+        },
+        {
+          "target": "vm",
+          "round": 3,
+          "wallMs": 10.575166999999965,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 257
+          }
+        },
+        {
+          "target": "nusmv",
+          "round": 3,
+          "wallMs": 15.988333000000011,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "past-signoff-required-12",
+      "feature": "past",
+      "size": 12,
+      "expected": true,
+      "port": "nusmv",
+      "inputsSha256": "ee8cdb71f7e2f0aaaf8d08b49d5bd2994e7534cb82b11c7e3cb8c3da3051d6b1",
+      "samples": [
+        {
+          "target": "jit",
+          "round": 0,
+          "wallMs": 11.379458999999997,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 13
+          }
+        },
+        {
+          "target": "vm",
+          "round": 0,
+          "wallMs": 10.476458999999977,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 13
+          }
+        },
+        {
+          "target": "nusmv",
+          "round": 0,
+          "wallMs": 8.211416999999983,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true
+          }
+        },
+        {
+          "target": "vm",
+          "round": 1,
+          "wallMs": 10.364874999999984,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 13
+          }
+        },
+        {
+          "target": "nusmv",
+          "round": 1,
+          "wallMs": 7.971166999999923,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true
+          }
+        },
+        {
+          "target": "jit",
+          "round": 1,
+          "wallMs": 12.324749999999995,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 13
+          }
+        },
+        {
+          "target": "nusmv",
+          "round": 2,
+          "wallMs": 8.041958999999906,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true
+          }
+        },
+        {
+          "target": "jit",
+          "round": 2,
+          "wallMs": 10.862124999999878,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 13
+          }
+        },
+        {
+          "target": "vm",
+          "round": 2,
+          "wallMs": 10.754292000000078,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 13
+          }
+        },
+        {
+          "target": "jit",
+          "round": 3,
+          "wallMs": 11.667124999999942,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 13
+          }
+        },
+        {
+          "target": "vm",
+          "round": 3,
+          "wallMs": 9.981999999999971,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 13
+          }
+        },
+        {
+          "target": "nusmv",
+          "round": 3,
+          "wallMs": 8.519374999999854,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "past-signoff-bypass-12",
+      "feature": "past",
+      "size": 12,
+      "expected": false,
+      "port": "nusmv",
+      "inputsSha256": "4514d253bccf1b0de3153f4fb607a053b11976d598393de445bee2693864e579",
+      "samples": [
+        {
+          "target": "jit",
+          "round": 0,
+          "wallMs": 11.901834000000008,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 13
+          }
+        },
+        {
+          "target": "vm",
+          "round": 0,
+          "wallMs": 9.456417000000101,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 13
+          }
+        },
+        {
+          "target": "nusmv",
+          "round": 0,
+          "wallMs": 8.844708000000082,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": false
+          }
+        },
+        {
+          "target": "vm",
+          "round": 1,
+          "wallMs": 9.902750000000196,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 13
+          }
+        },
+        {
+          "target": "nusmv",
+          "round": 1,
+          "wallMs": 8.383916999999883,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": false
+          }
+        },
+        {
+          "target": "jit",
+          "round": 1,
+          "wallMs": 11.859458000000132,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 13
+          }
+        },
+        {
+          "target": "nusmv",
+          "round": 2,
+          "wallMs": 8.945707999999968,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": false
+          }
+        },
+        {
+          "target": "jit",
+          "round": 2,
+          "wallMs": 11.816457999999784,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 13
+          }
+        },
+        {
+          "target": "vm",
+          "round": 2,
+          "wallMs": 10.63562499999989,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 13
+          }
+        },
+        {
+          "target": "jit",
+          "round": 3,
+          "wallMs": 11.543374999999969,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 13
+          }
+        },
+        {
+          "target": "vm",
+          "round": 3,
+          "wallMs": 10.663041999999905,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 13
+          }
+        },
+        {
+          "target": "nusmv",
+          "round": 3,
+          "wallMs": 8.324249999999893,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "past-signoff-required-256",
+      "feature": "past",
+      "size": 256,
+      "expected": true,
+      "port": "nusmv",
+      "inputsSha256": "6c1cf093f6b96089eed9acb05824ede59a8359198b1dbbe0ae7f9e8c99828eb1",
+      "samples": [
+        {
+          "target": "jit",
+          "round": 0,
+          "wallMs": 12.470334000000094,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 257
+          }
+        },
+        {
+          "target": "vm",
+          "round": 0,
+          "wallMs": 11.402749999999969,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 257
+          }
+        },
+        {
+          "target": "nusmv",
+          "round": 0,
+          "wallMs": 13.360667000000149,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true
+          }
+        },
+        {
+          "target": "vm",
+          "round": 1,
+          "wallMs": 10.51237500000002,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 257
+          }
+        },
+        {
+          "target": "nusmv",
+          "round": 1,
+          "wallMs": 12.841415999999981,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true
+          }
+        },
+        {
+          "target": "jit",
+          "round": 1,
+          "wallMs": 12.300040999999965,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 257
+          }
+        },
+        {
+          "target": "nusmv",
+          "round": 2,
+          "wallMs": 13.596041000000014,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true
+          }
+        },
+        {
+          "target": "jit",
+          "round": 2,
+          "wallMs": 13.347082999999884,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 257
+          }
+        },
+        {
+          "target": "vm",
+          "round": 2,
+          "wallMs": 10.941250000000082,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 257
+          }
+        },
+        {
+          "target": "jit",
+          "round": 3,
+          "wallMs": 12.20945800000004,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 257
+          }
+        },
+        {
+          "target": "vm",
+          "round": 3,
+          "wallMs": 11.109583000000157,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 257
+          }
+        },
+        {
+          "target": "nusmv",
+          "round": 3,
+          "wallMs": 13.805500000000166,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "past-signoff-bypass-256",
+      "feature": "past",
+      "size": 256,
+      "expected": false,
+      "port": "nusmv",
+      "inputsSha256": "2c054b3f8545e5dbb5d57c8e7f3f464201bc949c7ee6f135c1161aba8653cb97",
+      "samples": [
+        {
+          "target": "jit",
+          "round": 0,
+          "wallMs": 12.792000000000144,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 257
+          }
+        },
+        {
+          "target": "vm",
+          "round": 0,
+          "wallMs": 11.100541000000021,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 257
+          }
+        },
+        {
+          "target": "nusmv",
+          "round": 0,
+          "wallMs": 23.975999999999885,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": false
+          }
+        },
+        {
+          "target": "vm",
+          "round": 1,
+          "wallMs": 11.078958000000057,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 257
+          }
+        },
+        {
+          "target": "nusmv",
+          "round": 1,
+          "wallMs": 22.184833000000026,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": false
+          }
+        },
+        {
+          "target": "jit",
+          "round": 1,
+          "wallMs": 14.124000000000024,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 257
+          }
+        },
+        {
+          "target": "nusmv",
+          "round": 2,
+          "wallMs": 21.698000000000093,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": false
+          }
+        },
+        {
+          "target": "jit",
+          "round": 2,
+          "wallMs": 12.961082999999917,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 257
+          }
+        },
+        {
+          "target": "vm",
+          "round": 2,
+          "wallMs": 11.215417000000116,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 257
+          }
+        },
+        {
+          "target": "jit",
+          "round": 3,
+          "wallMs": 12.343290999999908,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 257
+          }
+        },
+        {
+          "target": "vm",
+          "round": 3,
+          "wallMs": 12.449499999999944,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 257
+          }
+        },
+        {
+          "target": "nusmv",
+          "round": 3,
+          "wallMs": 21.761207999999897,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "word-wrap-modulo-12",
+      "feature": "words",
+      "size": 12,
+      "expected": true,
+      "port": "nusmv",
+      "inputsSha256": "1241ffb34a47bb581fc14573073489e04c0a039f87caf5c6519408ec457e3701",
+      "samples": [
+        {
+          "target": "jit",
+          "round": 0,
+          "wallMs": 12.068209000000024,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 13
+          }
+        },
+        {
+          "target": "vm",
+          "round": 0,
+          "wallMs": 10.770040999999765,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 13
+          }
+        },
+        {
+          "target": "nusmv",
+          "round": 0,
+          "wallMs": 7.805833000000348,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true
+          }
+        },
+        {
+          "target": "vm",
+          "round": 1,
+          "wallMs": 10.292042000000038,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 13
+          }
+        },
+        {
+          "target": "nusmv",
+          "round": 1,
+          "wallMs": 7.590584000000035,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true
+          }
+        },
+        {
+          "target": "jit",
+          "round": 1,
+          "wallMs": 11.939292000000023,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 13
+          }
+        },
+        {
+          "target": "nusmv",
+          "round": 2,
+          "wallMs": 7.914291999999932,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true
+          }
+        },
+        {
+          "target": "jit",
+          "round": 2,
+          "wallMs": 12.331791000000067,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 13
+          }
+        },
+        {
+          "target": "vm",
+          "round": 2,
+          "wallMs": 10.47570799999994,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 13
+          }
+        },
+        {
+          "target": "jit",
+          "round": 3,
+          "wallMs": 11.291917000000012,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 13
+          }
+        },
+        {
+          "target": "vm",
+          "round": 3,
+          "wallMs": 10.357750000000124,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 13
+          }
+        },
+        {
+          "target": "nusmv",
+          "round": 3,
+          "wallMs": 7.8689580000000205,
+          "load1": 7.876953125,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "word-wrap-nonzero-12",
+      "feature": "words",
+      "size": 12,
+      "expected": false,
+      "port": "nusmv",
+      "inputsSha256": "be39947ca43d5741a450db8247e796b2abfe44e642ca30d2ce3575ba79b8137f",
+      "samples": [
+        {
+          "target": "jit",
+          "round": 0,
+          "wallMs": 12.339916999999787,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": null,
+          "exit": 12,
+          "answer": {
+            "holds": false,
+            "states": 13
+          }
+        },
+        {
+          "target": "vm",
+          "round": 0,
+          "wallMs": 10.560375000000022,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": null,
+          "exit": 12,
+          "answer": {
+            "holds": false,
+            "states": 13
+          }
+        },
+        {
+          "target": "nusmv",
+          "round": 0,
+          "wallMs": 8.544957999999951,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": false
+          }
+        },
+        {
+          "target": "vm",
+          "round": 1,
+          "wallMs": 10.12329200000022,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": null,
+          "exit": 12,
+          "answer": {
+            "holds": false,
+            "states": 13
+          }
+        },
+        {
+          "target": "nusmv",
+          "round": 1,
+          "wallMs": 8.214167000000089,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": false
+          }
+        },
+        {
+          "target": "jit",
+          "round": 1,
+          "wallMs": 12.274499999999989,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": null,
+          "exit": 12,
+          "answer": {
+            "holds": false,
+            "states": 13
+          }
+        },
+        {
+          "target": "nusmv",
+          "round": 2,
+          "wallMs": 7.920541999999841,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": false
+          }
+        },
+        {
+          "target": "jit",
+          "round": 2,
+          "wallMs": 11.874207999999726,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": null,
+          "exit": 12,
+          "answer": {
+            "holds": false,
+            "states": 13
+          }
+        },
+        {
+          "target": "vm",
+          "round": 2,
+          "wallMs": 10.379249999999956,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": null,
+          "exit": 12,
+          "answer": {
+            "holds": false,
+            "states": 13
+          }
+        },
+        {
+          "target": "jit",
+          "round": 3,
+          "wallMs": 11.040833999999904,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": null,
+          "exit": 12,
+          "answer": {
+            "holds": false,
+            "states": 13
+          }
+        },
+        {
+          "target": "vm",
+          "round": 3,
+          "wallMs": 10.71004099999982,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": null,
+          "exit": 12,
+          "answer": {
+            "holds": false,
+            "states": 13
+          }
+        },
+        {
+          "target": "nusmv",
+          "round": 3,
+          "wallMs": 8.861540999999761,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "word-wrap-modulo-256",
+      "feature": "words",
+      "size": 256,
+      "expected": true,
+      "port": "nusmv",
+      "inputsSha256": "efa7b5e0c906e00912507c2ce89a7417550cbfc6aa17762a634cb00d9f663c0e",
+      "samples": [
+        {
+          "target": "jit",
+          "round": 0,
+          "wallMs": 12.583708999999999,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 257
+          }
+        },
+        {
+          "target": "vm",
+          "round": 0,
+          "wallMs": 11.659625000000233,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 257
+          }
+        },
+        {
+          "target": "nusmv",
+          "round": 0,
+          "wallMs": 15.778707999999824,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true
+          }
+        },
+        {
+          "target": "vm",
+          "round": 1,
+          "wallMs": 12.314457999999831,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 257
+          }
+        },
+        {
+          "target": "nusmv",
+          "round": 1,
+          "wallMs": 12.779540999999881,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true
+          }
+        },
+        {
+          "target": "jit",
+          "round": 1,
+          "wallMs": 13.369125000000167,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 257
+          }
+        },
+        {
+          "target": "nusmv",
+          "round": 2,
+          "wallMs": 13.016333000000031,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true
+          }
+        },
+        {
+          "target": "jit",
+          "round": 2,
+          "wallMs": 13.290124999999989,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 257
+          }
+        },
+        {
+          "target": "vm",
+          "round": 2,
+          "wallMs": 11.614583000000039,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 257
+          }
+        },
+        {
+          "target": "jit",
+          "round": 3,
+          "wallMs": 12.258624999999938,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 257
+          }
+        },
+        {
+          "target": "vm",
+          "round": 3,
+          "wallMs": 10.443209000000024,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 257
+          }
+        },
+        {
+          "target": "nusmv",
+          "round": 3,
+          "wallMs": 12.624374999999873,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "word-wrap-nonzero-256",
+      "feature": "words",
+      "size": 256,
+      "expected": false,
+      "port": "nusmv",
+      "inputsSha256": "b4e30c23353dbaf8e0d097d1c976ca2a9546c3ed0dadfce0f00b519adb56175d",
+      "samples": [
+        {
+          "target": "jit",
+          "round": 0,
+          "wallMs": 12.022292000000107,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": null,
+          "exit": 12,
+          "answer": {
+            "holds": false,
+            "states": 257
+          }
+        },
+        {
+          "target": "vm",
+          "round": 0,
+          "wallMs": 11.810457999999926,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": null,
+          "exit": 12,
+          "answer": {
+            "holds": false,
+            "states": 257
+          }
+        },
+        {
+          "target": "nusmv",
+          "round": 0,
+          "wallMs": 26.39408400000002,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": false
+          }
+        },
+        {
+          "target": "vm",
+          "round": 1,
+          "wallMs": 10.772625000000062,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": null,
+          "exit": 12,
+          "answer": {
+            "holds": false,
+            "states": 257
+          }
+        },
+        {
+          "target": "nusmv",
+          "round": 1,
+          "wallMs": 23.323374999999942,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": false
+          }
+        },
+        {
+          "target": "jit",
+          "round": 1,
+          "wallMs": 12.68854199999987,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": null,
+          "exit": 12,
+          "answer": {
+            "holds": false,
+            "states": 257
+          }
+        },
+        {
+          "target": "nusmv",
+          "round": 2,
+          "wallMs": 21.4487909999998,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": false
+          }
+        },
+        {
+          "target": "jit",
+          "round": 2,
+          "wallMs": 12.243332999999893,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": null,
+          "exit": 12,
+          "answer": {
+            "holds": false,
+            "states": 257
+          }
+        },
+        {
+          "target": "vm",
+          "round": 2,
+          "wallMs": 11.640625,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": null,
+          "exit": 12,
+          "answer": {
+            "holds": false,
+            "states": 257
+          }
+        },
+        {
+          "target": "jit",
+          "round": 3,
+          "wallMs": 12.146834000000126,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": null,
+          "exit": 12,
+          "answer": {
+            "holds": false,
+            "states": 257
+          }
+        },
+        {
+          "target": "vm",
+          "round": 3,
+          "wallMs": 12.181040999999823,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": null,
+          "exit": 12,
+          "answer": {
+            "holds": false,
+            "states": 257
+          }
+        },
+        {
+          "target": "nusmv",
+          "round": 3,
+          "wallMs": 22.706166999999823,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "fleet-repair-8",
+      "feature": "branching",
+      "size": 8,
+      "expected": true,
+      "port": "nusmv",
+      "inputsSha256": "cfbae1d837653c3db9170aa2a29e5a5b37cfd84bd77e8cd6d3a8eaf08ecfae03",
+      "samples": [
+        {
+          "target": "jit",
+          "round": 0,
+          "wallMs": 12.525791000000027,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 256
+          }
+        },
+        {
+          "target": "vm",
+          "round": 0,
+          "wallMs": 11.890875000000051,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 256
+          }
+        },
+        {
+          "target": "nusmv",
+          "round": 0,
+          "wallMs": 8.33933399999978,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true
+          }
+        },
+        {
+          "target": "vm",
+          "round": 1,
+          "wallMs": 11.561749999999847,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 256
+          }
+        },
+        {
+          "target": "nusmv",
+          "round": 1,
+          "wallMs": 8.107708000000002,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true
+          }
+        },
+        {
+          "target": "jit",
+          "round": 1,
+          "wallMs": 12.891208000000006,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 256
+          }
+        },
+        {
+          "target": "nusmv",
+          "round": 2,
+          "wallMs": 8.474583000000166,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true
+          }
+        },
+        {
+          "target": "jit",
+          "round": 2,
+          "wallMs": 11.812791999999718,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 256
+          }
+        },
+        {
+          "target": "vm",
+          "round": 2,
+          "wallMs": 11.144083000000137,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 256
+          }
+        },
+        {
+          "target": "jit",
+          "round": 3,
+          "wallMs": 12.12237499999992,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 256
+          }
+        },
+        {
+          "target": "vm",
+          "round": 3,
+          "wallMs": 12.427042000000256,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 256
+          }
+        },
+        {
+          "target": "nusmv",
+          "round": 3,
+          "wallMs": 8.025750000000244,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "fleet-offline-8",
+      "feature": "branching",
+      "size": 8,
+      "expected": false,
+      "port": "nusmv",
+      "inputsSha256": "747513175b1243d3ec216a190bfdcefb1eb451e4a4499595f0369f666c5ade57",
+      "samples": [
+        {
+          "target": "jit",
+          "round": 0,
+          "wallMs": 12.278874999999971,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 128
+          }
+        },
+        {
+          "target": "vm",
+          "round": 0,
+          "wallMs": 11.498499999999694,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 128
+          }
+        },
+        {
+          "target": "nusmv",
+          "round": 0,
+          "wallMs": 8.015374999999949,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": false
+          }
+        },
+        {
+          "target": "vm",
+          "round": 1,
+          "wallMs": 10.546041999999943,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 128
+          }
+        },
+        {
+          "target": "nusmv",
+          "round": 1,
+          "wallMs": 7.550582999999733,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": false
+          }
+        },
+        {
+          "target": "jit",
+          "round": 1,
+          "wallMs": 12.221250000000055,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 128
+          }
+        },
+        {
+          "target": "nusmv",
+          "round": 2,
+          "wallMs": 8.193209000000024,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": false
+          }
+        },
+        {
+          "target": "jit",
+          "round": 2,
+          "wallMs": 12.336374999999862,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 128
+          }
+        },
+        {
+          "target": "vm",
+          "round": 2,
+          "wallMs": 11.517499999999927,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 128
+          }
+        },
+        {
+          "target": "jit",
+          "round": 3,
+          "wallMs": 12.147583999999824,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 128
+          }
+        },
+        {
+          "target": "vm",
+          "round": 3,
+          "wallMs": 10.976000000000113,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 128
+          }
+        },
+        {
+          "target": "nusmv",
+          "round": 3,
+          "wallMs": 8.758458000000246,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "fleet-repair-14",
+      "feature": "branching",
+      "size": 14,
+      "expected": true,
+      "port": "nusmv",
+      "inputsSha256": "4f576dc21bc11f8b6fde5974fc78488c9121848b5f9085e3b2f7cc6f7109836e",
+      "samples": [
+        {
+          "target": "jit",
+          "round": 0,
+          "wallMs": 29.962916999999834,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 16384
+          }
+        },
+        {
+          "target": "vm",
+          "round": 0,
+          "wallMs": 35.78004199999987,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 16384
+          }
+        },
+        {
+          "target": "nusmv",
+          "round": 0,
+          "wallMs": 9.981458000000202,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true
+          }
+        },
+        {
+          "target": "vm",
+          "round": 1,
+          "wallMs": 37.336917000000085,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 16384
+          }
+        },
+        {
+          "target": "nusmv",
+          "round": 1,
+          "wallMs": 10.18600000000015,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true
+          }
+        },
+        {
+          "target": "jit",
+          "round": 1,
+          "wallMs": 29.08095800000001,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 16384
+          }
+        },
+        {
+          "target": "nusmv",
+          "round": 2,
+          "wallMs": 9.445542000000387,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true
+          }
+        },
+        {
+          "target": "jit",
+          "round": 2,
+          "wallMs": 30.695290999999997,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 16384
+          }
+        },
+        {
+          "target": "vm",
+          "round": 2,
+          "wallMs": 35.76254199999994,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 16384
+          }
+        },
+        {
+          "target": "jit",
+          "round": 3,
+          "wallMs": 29.740416000000096,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 16384
+          }
+        },
+        {
+          "target": "vm",
+          "round": 3,
+          "wallMs": 37.567209000000275,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 16384
+          }
+        },
+        {
+          "target": "nusmv",
+          "round": 3,
+          "wallMs": 10.111374999999953,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "retry-almost-surely-only-32",
+      "feature": "probability",
+      "size": 32,
+      "expected": true,
+      "port": "prism",
+      "inputsSha256": "ad3ad7fcbce4d64e5fa0597922d7a1bfc431f17f64051f9fdd23efb7b2060ab5",
+      "samples": [
+        {
+          "target": "jit",
+          "round": 0,
+          "wallMs": 12.532666000000063,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 33
+          }
+        },
+        {
+          "target": "vm",
+          "round": 0,
+          "wallMs": 10.400832999999693,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 33
+          }
+        },
+        {
+          "target": "prism",
+          "round": 0,
+          "wallMs": 1710.1183339999998,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": 117.203125,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 33,
+            "choices": 33,
+            "transitions": 65
+          }
+        },
+        {
+          "target": "vm",
+          "round": 1,
+          "wallMs": 12.01825000000008,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 33
+          }
+        },
+        {
+          "target": "prism",
+          "round": 1,
+          "wallMs": 1703.2678750000005,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": 114.140625,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 33,
+            "choices": 33,
+            "transitions": 65
+          }
+        },
+        {
+          "target": "jit",
+          "round": 1,
+          "wallMs": 12.865958000000319,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 33
+          }
+        },
+        {
+          "target": "prism",
+          "round": 2,
+          "wallMs": 1688.4335840000003,
+          "load1": 7.56640625,
+          "peakSampledRssMiB": 115.578125,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 33,
+            "choices": 33,
+            "transitions": 65
+          }
+        },
+        {
+          "target": "jit",
+          "round": 2,
+          "wallMs": 13.541999999999462,
+          "load1": 7.68115234375,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 33
+          }
+        },
+        {
+          "target": "vm",
+          "round": 2,
+          "wallMs": 11.252291000000696,
+          "load1": 7.68115234375,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 33
+          }
+        },
+        {
+          "target": "jit",
+          "round": 3,
+          "wallMs": 11.744957999999315,
+          "load1": 7.68115234375,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 33
+          }
+        },
+        {
+          "target": "vm",
+          "round": 3,
+          "wallMs": 11.000625000000582,
+          "load1": 7.68115234375,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 33
+          }
+        },
+        {
+          "target": "prism",
+          "round": 3,
+          "wallMs": 1687.318792,
+          "load1": 7.68115234375,
+          "peakSampledRssMiB": 111.9375,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 33,
+            "choices": 33,
+            "transitions": 65
+          }
+        }
+      ]
+    },
+    {
+      "id": "retry-almost-surely-park-32",
+      "feature": "probability",
+      "size": 32,
+      "expected": false,
+      "port": "prism",
+      "inputsSha256": "f220b50646e681a1152c313f314f4e72a76b813d0ab7dea9edcf2d2afcc5b178",
+      "samples": [
+        {
+          "target": "jit",
+          "round": 0,
+          "wallMs": 12.471874999999272,
+          "load1": 7.68115234375,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 33
+          }
+        },
+        {
+          "target": "vm",
+          "round": 0,
+          "wallMs": 11.390041000000565,
+          "load1": 7.68115234375,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 33
+          }
+        },
+        {
+          "target": "prism",
+          "round": 0,
+          "wallMs": 1682.5942919999998,
+          "load1": 7.68115234375,
+          "peakSampledRssMiB": 115.078125,
+          "exit": 0,
+          "answer": {
+            "holds": false,
+            "states": 33,
+            "choices": 34,
+            "transitions": 66
+          }
+        },
+        {
+          "target": "vm",
+          "round": 1,
+          "wallMs": 10.658832999999504,
+          "load1": 7.68115234375,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 33
+          }
+        },
+        {
+          "target": "prism",
+          "round": 1,
+          "wallMs": 1681.0872499999987,
+          "load1": 7.68115234375,
+          "peakSampledRssMiB": 113.046875,
+          "exit": 0,
+          "answer": {
+            "holds": false,
+            "states": 33,
+            "choices": 34,
+            "transitions": 66
+          }
+        },
+        {
+          "target": "jit",
+          "round": 1,
+          "wallMs": 12.644750000001295,
+          "load1": 7.70654296875,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 33
+          }
+        },
+        {
+          "target": "prism",
+          "round": 2,
+          "wallMs": 1701.7155409999996,
+          "load1": 7.70654296875,
+          "peakSampledRssMiB": 117.59375,
+          "exit": 0,
+          "answer": {
+            "holds": false,
+            "states": 33,
+            "choices": 34,
+            "transitions": 66
+          }
+        },
+        {
+          "target": "jit",
+          "round": 2,
+          "wallMs": 12.539832999998907,
+          "load1": 7.70654296875,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 33
+          }
+        },
+        {
+          "target": "vm",
+          "round": 2,
+          "wallMs": 11.13787500000035,
+          "load1": 7.70654296875,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 33
+          }
+        },
+        {
+          "target": "jit",
+          "round": 3,
+          "wallMs": 12.260333000000173,
+          "load1": 7.70654296875,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 33
+          }
+        },
+        {
+          "target": "vm",
+          "round": 3,
+          "wallMs": 10.441500000000815,
+          "load1": 7.70654296875,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 33
+          }
+        },
+        {
+          "target": "prism",
+          "round": 3,
+          "wallMs": 1673.4683339999992,
+          "load1": 7.70654296875,
+          "peakSampledRssMiB": 115.078125,
+          "exit": 0,
+          "answer": {
+            "holds": false,
+            "states": 33,
+            "choices": 34,
+            "transitions": 66
+          }
+        }
+      ]
+    },
+    {
+      "id": "retry-almost-surely-only-512",
+      "feature": "probability",
+      "size": 512,
+      "expected": true,
+      "port": "prism",
+      "inputsSha256": "eb4ec9663d993a6158d53ce8dbb77ebe465f48a929f2afeb86e676aa1c0a5725",
+      "samples": [
+        {
+          "target": "jit",
+          "round": 0,
+          "wallMs": 13.340958000000683,
+          "load1": 7.70654296875,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 513
+          }
+        },
+        {
+          "target": "vm",
+          "round": 0,
+          "wallMs": 10.986042000000452,
+          "load1": 7.70654296875,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 513
+          }
+        },
+        {
+          "target": "prism",
+          "round": 0,
+          "wallMs": 1691.3423750000002,
+          "load1": 7.70654296875,
+          "peakSampledRssMiB": 123.4375,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 513,
+            "choices": 513,
+            "transitions": 1025
+          }
+        },
+        {
+          "target": "vm",
+          "round": 1,
+          "wallMs": 12.338832999997976,
+          "load1": 8.21044921875,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 513
+          }
+        },
+        {
+          "target": "prism",
+          "round": 1,
+          "wallMs": 1696.8136250000025,
+          "load1": 8.21044921875,
+          "peakSampledRssMiB": 122.421875,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 513,
+            "choices": 513,
+            "transitions": 1025
+          }
+        },
+        {
+          "target": "jit",
+          "round": 1,
+          "wallMs": 13.454834000000119,
+          "load1": 8.21044921875,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 513
+          }
+        },
+        {
+          "target": "prism",
+          "round": 2,
+          "wallMs": 1694.8371669999979,
+          "load1": 8.21044921875,
+          "peakSampledRssMiB": 127.171875,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 513,
+            "choices": 513,
+            "transitions": 1025
+          }
+        },
+        {
+          "target": "jit",
+          "round": 2,
+          "wallMs": 14.36766599999828,
+          "load1": 8.21044921875,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 513
+          }
+        },
+        {
+          "target": "vm",
+          "round": 2,
+          "wallMs": 12.437375000001339,
+          "load1": 8.21044921875,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 513
+          }
+        },
+        {
+          "target": "jit",
+          "round": 3,
+          "wallMs": 13.718125000003056,
+          "load1": 8.21044921875,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 513
+          }
+        },
+        {
+          "target": "vm",
+          "round": 3,
+          "wallMs": 11.795540999999503,
+          "load1": 8.21044921875,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 513
+          }
+        },
+        {
+          "target": "prism",
+          "round": 3,
+          "wallMs": 1688.904042000002,
+          "load1": 8.21044921875,
+          "peakSampledRssMiB": 125.171875,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 513,
+            "choices": 513,
+            "transitions": 1025
+          }
+        }
+      ]
+    },
+    {
+      "id": "retry-almost-surely-park-512",
+      "feature": "probability",
+      "size": 512,
+      "expected": false,
+      "port": "prism",
+      "inputsSha256": "3a8cb2ac9ba50778f4d1603036068c2e859a1cc053be4ac1bec7d5a1d4e38590",
+      "samples": [
+        {
+          "target": "jit",
+          "round": 0,
+          "wallMs": 13.939875000000029,
+          "load1": 8.033203125,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 513
+          }
+        },
+        {
+          "target": "vm",
+          "round": 0,
+          "wallMs": 12.99658400000044,
+          "load1": 8.033203125,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 513
+          }
+        },
+        {
+          "target": "prism",
+          "round": 0,
+          "wallMs": 1701.6416669999999,
+          "load1": 8.033203125,
+          "peakSampledRssMiB": 128.390625,
+          "exit": 0,
+          "answer": {
+            "holds": false,
+            "states": 513,
+            "choices": 514,
+            "transitions": 1026
+          }
+        },
+        {
+          "target": "vm",
+          "round": 1,
+          "wallMs": 12.473833000000013,
+          "load1": 8.033203125,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 513
+          }
+        },
+        {
+          "target": "prism",
+          "round": 1,
+          "wallMs": 1683.3466660000013,
+          "load1": 8.033203125,
+          "peakSampledRssMiB": 128.5,
+          "exit": 0,
+          "answer": {
+            "holds": false,
+            "states": 513,
+            "choices": 514,
+            "transitions": 1026
+          }
+        },
+        {
+          "target": "jit",
+          "round": 1,
+          "wallMs": 14.731792000002315,
+          "load1": 8.1904296875,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 513
+          }
+        },
+        {
+          "target": "prism",
+          "round": 2,
+          "wallMs": 1689.5272079999995,
+          "load1": 8.1904296875,
+          "peakSampledRssMiB": 125.859375,
+          "exit": 0,
+          "answer": {
+            "holds": false,
+            "states": 513,
+            "choices": 514,
+            "transitions": 1026
+          }
+        },
+        {
+          "target": "jit",
+          "round": 2,
+          "wallMs": 12.216499999998632,
+          "load1": 8.1904296875,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 513
+          }
+        },
+        {
+          "target": "vm",
+          "round": 2,
+          "wallMs": 11.912625000000844,
+          "load1": 8.1904296875,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 513
+          }
+        },
+        {
+          "target": "jit",
+          "round": 3,
+          "wallMs": 13.93170900000041,
+          "load1": 8.1904296875,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 513
+          }
+        },
+        {
+          "target": "vm",
+          "round": 3,
+          "wallMs": 11.154583999999886,
+          "load1": 8.1904296875,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 513
+          }
+        },
+        {
+          "target": "prism",
+          "round": 3,
+          "wallMs": 1694.534749999999,
+          "load1": 8.1904296875,
+          "peakSampledRssMiB": 123.609375,
+          "exit": 0,
+          "answer": {
+            "holds": false,
+            "states": 513,
+            "choices": 514,
+            "transitions": 1026
+          }
+        }
+      ]
+    },
+    {
+      "id": "retry-positively-all-park-32",
+      "feature": "probability",
+      "size": 32,
+      "expected": false,
+      "port": "prism",
+      "inputsSha256": "feecda2d57a8f48ce0eb5ad1bfc3580a2041f19fb572ffc589c7cb4353870d89",
+      "samples": [
+        {
+          "target": "jit",
+          "round": 0,
+          "wallMs": 12.71820800000205,
+          "load1": 8.1904296875,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 33
+          }
+        },
+        {
+          "target": "vm",
+          "round": 0,
+          "wallMs": 11.657624999999825,
+          "load1": 8.1904296875,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 33
+          }
+        },
+        {
+          "target": "prism",
+          "round": 0,
+          "wallMs": 1701.716625000001,
+          "load1": 8.1904296875,
+          "peakSampledRssMiB": 112.96875,
+          "exit": 0,
+          "answer": {
+            "holds": false,
+            "states": 33,
+            "choices": 34,
+            "transitions": 66
+          }
+        },
+        {
+          "target": "vm",
+          "round": 1,
+          "wallMs": 11.152207999999519,
+          "load1": 8.0947265625,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 33
+          }
+        },
+        {
+          "target": "prism",
+          "round": 1,
+          "wallMs": 1701.6424170000028,
+          "load1": 8.0947265625,
+          "peakSampledRssMiB": 113.8125,
+          "exit": 0,
+          "answer": {
+            "holds": false,
+            "states": 33,
+            "choices": 34,
+            "transitions": 66
+          }
+        },
+        {
+          "target": "jit",
+          "round": 1,
+          "wallMs": 12.318249999996624,
+          "load1": 8.0947265625,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 33
+          }
+        },
+        {
+          "target": "prism",
+          "round": 2,
+          "wallMs": 1694.5038330000025,
+          "load1": 8.0947265625,
+          "peakSampledRssMiB": 120.171875,
+          "exit": 0,
+          "answer": {
+            "holds": false,
+            "states": 33,
+            "choices": 34,
+            "transitions": 66
+          }
+        },
+        {
+          "target": "jit",
+          "round": 2,
+          "wallMs": 11.820791999998619,
+          "load1": 8.0947265625,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 33
+          }
+        },
+        {
+          "target": "vm",
+          "round": 2,
+          "wallMs": 10.189124999997148,
+          "load1": 8.0947265625,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 33
+          }
+        },
+        {
+          "target": "jit",
+          "round": 3,
+          "wallMs": 12.883374999997613,
+          "load1": 8.0947265625,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 33
+          }
+        },
+        {
+          "target": "vm",
+          "round": 3,
+          "wallMs": 10.317541999997047,
+          "load1": 8.0947265625,
+          "peakSampledRssMiB": null,
+          "exit": 13,
+          "answer": {
+            "holds": false,
+            "states": 33
+          }
+        },
+        {
+          "target": "prism",
+          "round": 3,
+          "wallMs": 1707.543958000002,
+          "load1": 8.0947265625,
+          "peakSampledRssMiB": 117.140625,
+          "exit": 0,
+          "answer": {
+            "holds": false,
+            "states": 33,
+            "choices": 34,
+            "transitions": 66
+          }
+        }
+      ]
+    },
+    {
+      "id": "retry-positively-exists-park-32",
+      "feature": "probability",
+      "size": 32,
+      "expected": true,
+      "port": "prism",
+      "inputsSha256": "29e92f599426d035309ff451ef777eef231666eb696b3f81fa317a83c801a0b7",
+      "samples": [
+        {
+          "target": "jit",
+          "round": 0,
+          "wallMs": 12.614791999993031,
+          "load1": 8.0068359375,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 33
+          }
+        },
+        {
+          "target": "vm",
+          "round": 0,
+          "wallMs": 10.192583000003651,
+          "load1": 8.0068359375,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 33
+          }
+        },
+        {
+          "target": "prism",
+          "round": 0,
+          "wallMs": 1681.5037500000035,
+          "load1": 8.0068359375,
+          "peakSampledRssMiB": 112.71875,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 33,
+            "choices": 34,
+            "transitions": 66
+          }
+        },
+        {
+          "target": "vm",
+          "round": 1,
+          "wallMs": 11.00841699999728,
+          "load1": 8.0068359375,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 33
+          }
+        },
+        {
+          "target": "prism",
+          "round": 1,
+          "wallMs": 1690.476999999999,
+          "load1": 8.0068359375,
+          "peakSampledRssMiB": 113.8125,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 33,
+            "choices": 34,
+            "transitions": 66
+          }
+        },
+        {
+          "target": "jit",
+          "round": 1,
+          "wallMs": 11.948749999995925,
+          "load1": 8.0068359375,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 33
+          }
+        },
+        {
+          "target": "prism",
+          "round": 2,
+          "wallMs": 1702.536666,
+          "load1": 8.0068359375,
+          "peakSampledRssMiB": 111.578125,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 33,
+            "choices": 34,
+            "transitions": 66
+          }
+        },
+        {
+          "target": "jit",
+          "round": 2,
+          "wallMs": 11.62345799999457,
+          "load1": 8.0859375,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 33
+          }
+        },
+        {
+          "target": "vm",
+          "round": 2,
+          "wallMs": 10.68066700000054,
+          "load1": 8.0859375,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 33
+          }
+        },
+        {
+          "target": "jit",
+          "round": 3,
+          "wallMs": 11.923458000004757,
+          "load1": 8.0859375,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 33
+          }
+        },
+        {
+          "target": "vm",
+          "round": 3,
+          "wallMs": 10.343708000000333,
+          "load1": 8.0859375,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 33
+          }
+        },
+        {
+          "target": "prism",
+          "round": 3,
+          "wallMs": 1706.778124999997,
+          "load1": 8.0859375,
+          "peakSampledRssMiB": 117.71875,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 33,
+            "choices": 34,
+            "transitions": 66
+          }
+        }
+      ]
+    },
+    {
+      "id": "quint-byte-range",
+      "feature": "words",
+      "size": 256,
+      "expected": true,
+      "port": "quint",
+      "inputsSha256": "93cab7cc5c7f2b3ba83038db683bf877c83b7de73891ea47edd1c8bd497e6be8",
+      "samples": [
+        {
+          "target": "jit",
+          "round": 0,
+          "wallMs": 12.080915999998979,
+          "load1": 8.0859375,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 256
+          }
+        },
+        {
+          "target": "vm",
+          "round": 0,
+          "wallMs": 12.233000000000175,
+          "load1": 8.0859375,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 256
+          }
+        },
+        {
+          "target": "quint",
+          "round": 0,
+          "wallMs": 3331.1510410000046,
+          "load1": 8.0859375,
+          "peakSampledRssMiB": 396.4375,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 256
+          }
+        },
+        {
+          "target": "vm",
+          "round": 1,
+          "wallMs": 12.532083999998576,
+          "load1": 8.31884765625,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 256
+          }
+        },
+        {
+          "target": "quint",
+          "round": 1,
+          "wallMs": 3321.9146249999976,
+          "load1": 8.31884765625,
+          "peakSampledRssMiB": 392.65625,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 256
+          }
+        },
+        {
+          "target": "jit",
+          "round": 1,
+          "wallMs": 11.378583999998227,
+          "load1": 8.31884765625,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 256
+          }
+        },
+        {
+          "target": "quint",
+          "round": 2,
+          "wallMs": 3315.539791999996,
+          "load1": 8.31884765625,
+          "peakSampledRssMiB": 402.09375,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 256
+          }
+        },
+        {
+          "target": "jit",
+          "round": 2,
+          "wallMs": 12.629291999997804,
+          "load1": 8.373046875,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 256
+          }
+        },
+        {
+          "target": "vm",
+          "round": 2,
+          "wallMs": 11.815290999998979,
+          "load1": 8.373046875,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 256
+          }
+        },
+        {
+          "target": "jit",
+          "round": 3,
+          "wallMs": 12.749958000000333,
+          "load1": 8.373046875,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 256
+          }
+        },
+        {
+          "target": "vm",
+          "round": 3,
+          "wallMs": 11.266541999997571,
+          "load1": 8.373046875,
+          "peakSampledRssMiB": null,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 256
+          }
+        },
+        {
+          "target": "quint",
+          "round": 3,
+          "wallMs": 3334.6572919999962,
+          "load1": 8.373046875,
+          "peakSampledRssMiB": 398.28125,
+          "exit": 0,
+          "answer": {
+            "holds": true,
+            "states": 256
+          }
+        }
+      ]
+    },
+    {
+      "id": "quint-byte-no-zero",
+      "feature": "words",
+      "size": 256,
+      "expected": false,
+      "port": "quint",
+      "inputsSha256": "c9039e9b64f7ce8b04a9a6626cb630bc44c1906e4df5025cea7e8df257e2de80",
+      "samples": [
+        {
+          "target": "jit",
+          "round": 0,
+          "wallMs": 12.078999999997905,
+          "load1": 8.4228515625,
+          "peakSampledRssMiB": null,
+          "exit": 12,
+          "answer": {
+            "holds": false,
+            "states": 3
+          }
+        },
+        {
+          "target": "vm",
+          "round": 0,
+          "wallMs": 11.347375000004831,
+          "load1": 8.4228515625,
+          "peakSampledRssMiB": null,
+          "exit": 12,
+          "answer": {
+            "holds": false,
+            "states": 3
+          }
+        },
+        {
+          "target": "quint",
+          "round": 0,
+          "wallMs": 3332.0963340000017,
+          "load1": 8.4228515625,
+          "peakSampledRssMiB": 396.109375,
+          "exit": 1,
+          "answer": {
+            "holds": false,
+            "states": 3
+          }
+        },
+        {
+          "target": "vm",
+          "round": 1,
+          "wallMs": 10.85870900000009,
+          "load1": 8.4228515625,
+          "peakSampledRssMiB": null,
+          "exit": 12,
+          "answer": {
+            "holds": false,
+            "states": 3
+          }
+        },
+        {
+          "target": "quint",
+          "round": 1,
+          "wallMs": 3330.1358340000006,
+          "load1": 8.4228515625,
+          "peakSampledRssMiB": 397.859375,
+          "exit": 1,
+          "answer": {
+            "holds": false,
+            "states": 3
+          }
+        },
+        {
+          "target": "jit",
+          "round": 1,
+          "wallMs": 11.894333000003826,
+          "load1": 8.388671875,
+          "peakSampledRssMiB": null,
+          "exit": 12,
+          "answer": {
+            "holds": false,
+            "states": 3
+          }
+        },
+        {
+          "target": "quint",
+          "round": 2,
+          "wallMs": 3347.291499999992,
+          "load1": 8.388671875,
+          "peakSampledRssMiB": 394,
+          "exit": 1,
+          "answer": {
+            "holds": false,
+            "states": 3
+          }
+        },
+        {
+          "target": "jit",
+          "round": 2,
+          "wallMs": 11.461666999995941,
+          "load1": 8.27734375,
+          "peakSampledRssMiB": null,
+          "exit": 12,
+          "answer": {
+            "holds": false,
+            "states": 3
+          }
+        },
+        {
+          "target": "vm",
+          "round": 2,
+          "wallMs": 10.339792000013404,
+          "load1": 8.27734375,
+          "peakSampledRssMiB": null,
+          "exit": 12,
+          "answer": {
+            "holds": false,
+            "states": 3
+          }
+        },
+        {
+          "target": "jit",
+          "round": 3,
+          "wallMs": 10.700416000006953,
+          "load1": 8.27734375,
+          "peakSampledRssMiB": null,
+          "exit": 12,
+          "answer": {
+            "holds": false,
+            "states": 3
+          }
+        },
+        {
+          "target": "vm",
+          "round": 3,
+          "wallMs": 10.71441600000253,
+          "load1": 8.27734375,
+          "peakSampledRssMiB": null,
+          "exit": 12,
+          "answer": {
+            "holds": false,
+            "states": 3
+          }
+        },
+        {
+          "target": "quint",
+          "round": 3,
+          "wallMs": 3322.9512079999986,
+          "load1": 8.27734375,
+          "peakSampledRssMiB": 397.40625,
+          "exit": 1,
+          "answer": {
+            "holds": false,
+            "states": 3
+          }
+        }
+      ]
+    }
+  ]
+}

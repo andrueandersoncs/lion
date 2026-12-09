@@ -31,7 +31,7 @@ import { loadResearchRoadmapAsync, type RoadmapCandidateItem } from "./research-
 import { REPOSITORY } from "./sources.ts";
 import { advanceWorkClock } from "./work-queue.ts";
 import { curateOpsProposalOnSession, demoteOpsGuardrailOnSession, selectPromptGuardrailsForTask } from "./worker-memory-loop.ts";
-import { createDatalogRpcHost, type LocalDatalogRpcHost, publishDatalogRpcEndpoint, registerInProcessDatalogHost, unpublishDatalogRpcEndpoint, unregisterInProcessDatalogHost } from "./datalog-rpc.ts";
+import { countCompactionBlockingWriters, createDatalogRpcHost, type LocalDatalogRpcHost, publishDatalogRpcEndpoint, registerInProcessDatalogHost, unpublishDatalogRpcEndpoint, unregisterInProcessDatalogHost } from "./datalog-rpc.ts";
 import { countAttachedRunningProcs, reconcileDetachedProcsTick, resolveDetachedProcsStatePath, restoreDetachedProcsState } from "./ops-detached-procs.ts";
 import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 
@@ -648,7 +648,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
     if (shouldLaunchOpsScheduledSelfEval(repoRoot, uiState.autonomy.selfEvalIntervalMin, uiState.autonomy.lastSelfEvalAtMs, uiState.autonomy.lastSelfEvalHeadSha, tickNowMs, selfEvalInFlight)) {
       startSelfEval(false);
     }
-    if (shouldLaunchOpsAutoCompaction(repoRoot, storePath, ((activeSessionHandle()).session).revision, ((procs.filter(((p: ManagedProcRecord) => (p.status === "running") && (p.kind === "merge-queue")))).length + (isExternalMergeQueueLockActive(repoRoot, storePath) ? 1 : 0)), tickNowMs, compactInFlight)) {
+    if (shouldLaunchOpsAutoCompaction(repoRoot, storePath, ((activeSessionHandle()).session).revision, countCompactionBlockingWriters(((procs.filter(((p: ManagedProcRecord) => (p.status === "running") && (p.kind === "merge-queue")))).length + (isExternalMergeQueueLockActive(repoRoot, storePath) ? 1 : 0)), (datalogRpcHost !== undefined)), tickNowMs, compactInFlight)) {
       compactInFlight = true;
       (((runOpsScheduledCompaction(repoRoot, storePath)).then((async () => {
   if (!(closed)) {

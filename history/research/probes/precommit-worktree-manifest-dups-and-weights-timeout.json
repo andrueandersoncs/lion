@@ -17,7 +17,7 @@
     "program": [
       "begin",
       ["define", "invariants", ["repo/read", "policy/repo-invariants.json"]],
-      ["define", "policyTs", ["repo/read", "packages/metrics/src/policy.ts"]],
+      ["define", "policyTs", ["repo/read-closure", "packages/metrics/src/policy.ts"]],
       ["define", "policyTest", ["repo/read", "packages/metrics/src/tests/policy.test.ts"]],
       [
         "cond",

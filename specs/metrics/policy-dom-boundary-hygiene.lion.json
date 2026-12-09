@@ -79,6 +79,8 @@
         ["quote", "packages/ui/src/artifact.ts"],
         ["quote", "packages/ui/src/bindings.ts"],
         ["quote", "packages/ui/src/compile.ts"],
+        ["quote", "packages/ui/src/dynamic-document.ts"],
+        ["quote", "packages/ui/src/dynamic-document-kernel.ts"],
         ["quote", "packages/ui/src/geometry-scene.ts"],
         ["quote", "packages/ui/src/hole-inspect.ts"],
         ["quote", "packages/ui/src/html.ts"],

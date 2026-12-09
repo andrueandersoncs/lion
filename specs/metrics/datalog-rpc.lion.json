@@ -226,6 +226,41 @@
       ]
     },
     {
+      "name": "countCompactionBlockingWriters",
+      "export": true,
+      "doc": "Counts writers that must block shared-DB auto-compaction: zero whenever the in-process single-writer Datalog RPC host is live (compaction runs inside its serialized writer chain alongside RPC merge-queue/worker commits), otherwise every independent running writer.",
+      "params": [
+        [
+          "runningWriters",
+          "number"
+        ],
+        [
+          "hasSingleWriterRpcHost",
+          "boolean"
+        ]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [
+          "hasSingleWriterRpcHost",
+          0
+        ],
+        [
+          [
+            "number/lessThan",
+            "runningWriters",
+            0
+          ],
+          0
+        ],
+        [
+          "else",
+          "runningWriters"
+        ]
+      ]
+    },
+    {
       "name": "isWriterEpochFenceOnly",
       "export": true,
       "doc": "Distinguishes true external writer-epoch fences from local OCC ConflictError revision mismatches so normal OCC retries return HTTP 409 in <1ms without reloading the 150MB in-memory JournaledDatabase.",
@@ -2741,11 +2776,6 @@
                                     [
                                       ".",
                                       "res",
-                                      "destroyed"
-                                    ],
-                                    [
-                                      ".",
-                                      "req",
                                       "destroyed"
                                     ]
                                   ],
@@ -5942,6 +5972,58 @@
             false
           ],
           false
+        ]
+      ]
+    },
+    {
+      "name": "countCompactionBlockingWriters never blocks compaction under a live single-writer RPC host and otherwise counts every non-negative independent writer",
+      "kind": "prove",
+      "goal": [
+        "and",
+        [
+          "=",
+          [
+            "countCompactionBlockingWriters",
+            3,
+            true
+          ],
+          0
+        ],
+        [
+          "=",
+          [
+            "countCompactionBlockingWriters",
+            0,
+            true
+          ],
+          0
+        ],
+        [
+          "=",
+          [
+            "countCompactionBlockingWriters",
+            3,
+            false
+          ],
+          3
+        ],
+        [
+          "=",
+          [
+            "countCompactionBlockingWriters",
+            0,
+            false
+          ],
+          0
+        ],
+        [
+          "=",
+          [
+            "countCompactionBlockingWriters",
+            -2,
+            false
+          ],
+          0
         ]
       ]
     }

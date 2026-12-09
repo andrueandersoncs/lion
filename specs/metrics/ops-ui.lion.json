@@ -8291,6 +8291,11 @@
                   ".",
                   "snap",
                   "workBriefs"
+                ],
+                "externalMergeLock": [
+                  ".",
+                  "snap",
+                  "externalMergeLock"
                 ]
               }
             ]

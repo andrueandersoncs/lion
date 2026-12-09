@@ -667,7 +667,7 @@
         "define",
         "policyTs",
         [
-          "repo/read",
+          "repo/read-closure",
           "packages/metrics/src/policy.ts"
         ]
       ],
@@ -948,7 +948,7 @@
         "define",
         "skillTestSrc",
         [
-          "repo/read",
+          "repo/read-closure",
           "packages/metrics/src/tests/research-skill.test.ts"
         ]
       ],

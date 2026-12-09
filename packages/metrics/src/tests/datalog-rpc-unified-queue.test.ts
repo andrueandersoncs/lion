@@ -10,6 +10,7 @@ import { parseWorkerArgs } from "../../worker.ts";
 import { reconcileMigratedLeaseEpoch } from "../datalog-legacy-migrate.ts";
 import {
   canMigrateLegacySqliteWorkTables,
+  countCompactionBlockingWriters,
   createDatalogRpcHost,
   discoverLiveDatalogRpcEndpoint,
   isDatalogRpcEndpointUsable,
@@ -26,6 +27,7 @@ import {
 } from "../datalog-rpc.ts";
 import { cleanGitEnv } from "../git-env.ts";
 import { isLocalPidAlive } from "../hot-reload.ts";
+import { compareMergeCandidatePriority } from "../merge-queue-cli-helpers.ts";
 import {
   countAttachedRunningProcs,
   resolveDetachedProcsStatePath,
@@ -917,5 +919,66 @@ describe("Pure Lion Datalog single-writer RPC, zero shadow SQLite tables, and ze
         }
       }),
     { arbitrary: { runs: 2 } }
+  );
+  it.prop(
+    "countCompactionBlockingWriters never starves auto-compaction under a live single-writer RPC host and counts independent writers otherwise",
+    {
+      running: Schema.Int.check(Schema.isBetween({ maximum: 20, minimum: -5 })),
+    },
+    ({ running }) => {
+      expect(countCompactionBlockingWriters(running, true)).toBe(0);
+      expect(countCompactionBlockingWriters(running, false)).toBe(
+        Math.max(0, running)
+      );
+    }
+  );
+
+  it.prop(
+    "compareMergeCandidatePriority yields a total order: research first, then fewest commits behind, then id, antisymmetric and transitive under sort",
+    {
+      items: Schema.Array(
+        Schema.Struct({
+          behind: Schema.Int.check(
+            Schema.isBetween({ maximum: 200, minimum: 0 })
+          ),
+          id: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(6)),
+          research: Schema.Boolean,
+        })
+      ).check(Schema.isMaxLength(25)),
+    },
+    ({ items }) => {
+      const cmp = (
+        a: { behind: number; id: string; research: boolean },
+        b: { behind: number; id: string; research: boolean }
+      ) =>
+        compareMergeCandidatePriority(
+          a.research,
+          a.behind,
+          a.id,
+          b.research,
+          b.behind,
+          b.id
+        );
+      for (const a of items) {
+        for (const b of items) {
+          expect(Math.sign(cmp(a, b)) + Math.sign(cmp(b, a))).toBe(0);
+        }
+      }
+      const sorted = [...items].sort(cmp);
+      for (let i = 1; i < sorted.length; i += 1) {
+        const prev = sorted[i - 1];
+        const cur = sorted[i];
+        if (prev === undefined || cur === undefined) {
+          continue;
+        }
+        expect(cmp(prev, cur)).toBeLessThanOrEqual(0);
+        if (cur.research) {
+          expect(prev.research).toBe(true);
+        }
+        if (prev.research === cur.research) {
+          expect(prev.behind).toBeLessThanOrEqual(cur.behind);
+        }
+      }
+    }
   );
 });

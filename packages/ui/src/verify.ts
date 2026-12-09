@@ -9,7 +9,6 @@ import { run } from "@lionlang/core/evaluation/evaluate";
 import { readJson } from "@lionlang/core/evaluation/reading";
 import { LogicDatabase } from "@lionlang/core/logic/database";
 import { createProofEnvelope, generateSigningKeyPair, type ProofEnvelope, type SigningKeyPair } from "@lionlang/core/logic/envelope";
-import { verifyProof } from "@lionlang/core/logic/proof";
 import { stdlib } from "@lionlang/core/modules";
 import { Effect } from "effect";
 import { makeUiBindings } from "./bindings.ts";
@@ -18,9 +17,12 @@ import { lowerUiToVNode } from "./lower-ui.ts";
 import { isUiNode, type UiChild, type UiKind, type UiNode } from "./types.ts";
 import { emitLoweredVNodeFacts, VDOM_DATALOG_RULES, VDOM_RELATION_DECLS } from "./vdom-verify.ts";
 import { wcagContrastThreshold } from "./verify-color-kernel.ts";
-import { computeHardPass, gridRowRequiredWidth, isFlowBundleAllProved, isRubricScorePassing } from "./verify-kernel.ts";
+import { computeHardPass, isFlowBundleAllProved, isRubricScorePassing } from "./verify-kernel.ts";
+import { verifyInteractionFlow, verifySymbolicLayout } from "./verify-formal.ts";
 
 export type { ColorStrategy, ConcentricRadiiSpec, CraftBudgetsSpec, DesignIntentSpec, FontTokensSpec, LineHeightTokensSpec, MotionKind, MotionSpec, MotionTransitionSpec, RuleWaiverSpec, SurfaceMode } from "./craft-rules.ts";
+export { type StylesheetVerificationResult, verifyUiStylesheet } from "./verify-stylesheet.ts";
+export { synthesizeResponsiveLayout, verifyGridCellFitSmt } from "./verify-formal.ts";
 
 export interface ContrastPairSpec {
   readonly bg: string;
@@ -332,17 +334,6 @@ export interface VerifyUiProgramOptions extends VerifyUiTreeOptions {
   readonly environment?: Readonly<Record<string, unknown>>;
 }
 
-export interface StylesheetVerificationResult {
-  readonly passed: boolean;
-  readonly rulesChecked: number;
-  readonly violations: readonly UxViolation[];
-}
-
-interface ParsedCssRule {
-  readonly decls: ReadonlyMap<string, string>;
-  readonly selector: string;
-}
-
 export type WcagLevel = "AA" | "AAA";
 
 export type RubricEvaluator = (
@@ -402,48 +393,6 @@ export const DEFAULT_LION_UI_DESIGN: DesignIntentSpec = { "aesthetic": "Editoria
 export const DEFAULT_LION_UI_MOTION: MotionSpec = { "reducedMotionSupported": true, "transitions": [{ "durationMs": 180, "easing": "cubic-bezier(0.23, 1, 0.32, 1)", "id": "interactive-hover", "kind": "button", "properties": ["opacity", "transform"], "scaleFrom": 0.98 }, { "durationMs": 220, "easing": "cubic-bezier(0.23, 1, 0.32, 1)", "id": "dialog-enter", "kind": "modal", "properties": ["opacity", "transform"], "scaleFrom": 0.96 }] };
 
 export const DEFAULT_LION_UI_BUDGETS: UxBudgetsSpec = { ...(UNIFIED_CRAFT_DEFAULT_BUDGETS), "maxNavDepth": 3, "maxNavItems": 7, "maxPrimaryCtas": 1, "maxSimultaneousDialogs": 1, "minBodyFontSize": 16, "minTouchTarget": 44, "requireConfirmDestructive": true, "spacingBase": 4 };
-
-const CSS_COMMENT_RE = /\/\*[\s\S]*?\*\//g;
-
-const FLEX_BAR_SELECTOR_RE = /\.lion-ui-[a-z0-9-]*-(head|summary|bar|top|row|side|title-group)\b/;
-
-const UNIVERSAL_LION_SELECTOR_RE = /\[class[*^~]?=['"]?lion-ui-['"]?\]|\.lion-ui\b/;
-
-const RIGID_REPEAT_RE = /repeat\(\s*(?!auto-fit\b|auto-fill\b)[^\s,]/i;
-
-const OVERFLOW_CONTAIN_RE = /\b(auto|scroll|hidden|clip)\b/i;
-
-const OVERFLOW_SCROLL_RE = /\b(auto|scroll)\b/i;
-
-const FLEX_SHRINK_ZERO_RE = /^0$/;
-
-const WRAP_ANYWHERE_RE = /\b(anywhere|break-word)\b/i;
-
-const ZERO_LENGTH_RE = /^0(px|rem|em|%)?$/i;
-
-const NOWRAP_OR_PRE_RE = /^(nowrap|pre)$/i;
-
-const FLEX_DISPLAY_RE = /^flex$/i;
-
-const FLEX_OR_GRID_DISPLAY_RE = /^(?:inline-)?(?:flex|grid)$/i;
-
-const DISPLAY_NONE_RE = /^none(?:\s*!important)?$/i;
-
-const HIDDEN_SELECTOR_RE = /(?:^|[\s,])\[hidden\](?:$|[\s,])/;
-
-const DARK_THEME_SELECTOR_RE = /\[data-lion-theme=['"]?dark['"]?\]/;
-
-const LIGHT_THEME_SELECTOR_RE = /\[data-lion-theme=['"]?light['"]?\]/;
-
-const COLUMN_DIR_RE = /column/i;
-
-const FLEX_WRAP_RE = /\bwrap\b/i;
-
-const COLLAPSE_WS_RE = /\s+/g;
-
-const CONTAINER_BODY_SPECS: readonly { readonly bodyClass: string; readonly kind: string; readonly rootClass: string }[] = [{ "bodyClass": ".lion-ui-card-body", "kind": "card", "rootClass": ".lion-ui-card" }, { "bodyClass": ".lion-ui-tabs-panel", "kind": "tabs", "rootClass": ".lion-ui-tabs" }, { "bodyClass": ".lion-ui-section-body", "kind": "section", "rootClass": ".lion-ui-section" }, { "bodyClass": ".lion-ui-accordion-body", "kind": "accordion", "rootClass": ".lion-ui-accordion" }, { "bodyClass": ".lion-ui-dialog-body", "kind": "dialog", "rootClass": ".lion-ui-dialog" }, { "bodyClass": ".lion-ui-alert-body", "kind": "alert", "rootClass": ".lion-ui-alert" }, { "bodyClass": ".lion-ui-popover", "kind": "popover", "rootClass": ".lion-ui-popover" }];
-
-const REQUIRED_LAYOUT_GAP_CLASSES: readonly string[] = [".gap-xs", ".gap-sm", ".gap-md", ".gap-lg"];
 
 export const parseHexColor = (hex: string): readonly [number, number, number] | null => {
   const trimmed = hex.trim();
@@ -728,129 +677,6 @@ const quoteFactAtoms = (atoms: readonly unknown[]): readonly unknown[] =>
 const buildDatalogProgram = (facts: readonly unknown[], customRules: readonly unknown[]): unknown =>
   ["begin", ["relation", "budget", ["key", "value"], { "key": ["key"] }], ["relation", "token_color", ["name", "hex"], { "key": ["name"] }], ["relation", "contrast_pair", ["id", "fg", "bg", "ratio", "required", "passes"], { "key": ["id"] }], ["relation", "token_spacing", ["px"]], ["relation", "token_type", ["slot", "px"], { "key": ["slot"] }], ["relation", "token_z", ["layer", "z"], { "key": ["layer"] }], ["relation", "view_meta", ["view", "title", "nav_depth"], { "key": ["view"] }], ["relation", "ui_node", ["view", "id", "kind", "parent", "depth", "name", "interactive", "variant"]], ["relation", "ui_island", ["view", "id", "reason"]], ["relation", "ui_heading", ["view", "id", "ord", "level", "prev_level"]], ["relation", "ui_link", ["view", "id", "href", "safe"]], ["relation", "ui_dialog", ["view", "id", "open", "has_close", "title"]], ["relation", "ui_button", ["view", "id", "primary", "destructive", "has_confirm"]], ["relation", "ui_nav", ["view", "id", "depth", "items"]], ["relation", "ui_touch_box", ["view", "id", "w", "h"]], ["relation", "ui_grid_cell_fit", ["view", "grid", "cell", "cols", "chars", "req_px", "avail_px"]], ["relation", "ui_color_use", ["view", "id", "token"]], ["relation", "ui_spacing_use", ["view", "id", "px"]], ["relation", "primary_cta_count", ["view", "n"]], ["relation", "h1_count", ["view", "n"]], ["relation", "open_dialog_count", ["view", "n"]], ["relation", "ux_violation", ["rule", "view", "node", "message"]], ...(CRAFT_RELATION_DECLS), ...(VDOM_RELATION_DECLS), ...((facts.length > 0 ? [["fact", ...(quoteFactAtoms(facts))]] : [])), ["rule", ["primary_cta_count", "?v", ["aggregate/count", "?id"]], ["ui_button", "?v", "?id", 1, "?_", "?_"]], ["rule", ["h1_count", "?v", ["aggregate/count", "?id"]], ["ui_heading", "?v", "?id", "?_", 1, "?_"]], ["rule", ["open_dialog_count", "?v", ["aggregate/count", "?id"]], ["ui_dialog", "?v", "?id", 1, "?_", "?_"]], ["rule", ["raw_ux_violation", "a11y/missing-accessible-name", "?v", "?id", "Interactive element is missing an accessible name (label, title, ariaLabel, or text)."], ["ui_node", "?v", "?id", "?_", "?_", "?_", "", 1, "?_"]], ["rule", ["raw_ux_violation", "a11y/skipped-heading-level", "?v", "?id", "Heading skips a hierarchy level (difference > 1 from preceding heading)."], ["ui_heading", "?v", "?id", "?_", "?lvl", "?prev"], ["number/greaterThan", "?prev", 0], ["number/greaterThan", ["number/subtract", "?lvl", "?prev"], 1]], ["rule", ["raw_ux_violation", "a11y/multiple-h1", "?v", "?v", "View renders more than one level-1 heading (h1)."], ["h1_count", "?v", "?n"], ["number/greaterThan", "?n", 1]], ["rule", ["raw_ux_violation", "a11y/unsafe-href", "?v", "?id", "Link has an empty or unsafe URL scheme."], ["ui_link", "?v", "?id", "?_", 0]], ["rule", ["raw_ux_violation", "a11y/dialog-missing-close", "?v", "?id", "Dialog does not declare an onClose / closeAction escape hatch."], ["ui_dialog", "?v", "?id", "?_", 0, "?_"]], ["rule", ["raw_ux_violation", "a11y/contrast-below-wcag", "tokens", "?pair", "Semantic foreground/background color pair fails WCAG contrast requirement."], ["contrast_pair", "?pair", "?_", "?_", "?_", "?_", 0]], ["rule", ["raw_ux_violation", "tokens/unknown-color-token", "?v", "?id", "Component references an undeclared color token."], ["ui_color_use", "?v", "?id", "?tok"], ["not", ["token_color", "?tok", "?_"]]], ["rule", ["raw_ux_violation", "tokens/spacing-off-grid", "tokens", "spacingScale", "Declared spacing token is not aligned with spacingBase."], ["token_spacing", "?px"], ["budget", "spacingBase", "?base"], ["number/greaterThan", "?base", 0], ["not", ["=", ["number/remainder", "?px", "?base"], 0]]], ["rule", ["raw_ux_violation", "tokens/spacing-off-grid", "?v", "?id", "Component spacing value is not aligned with spacingBase."], ["ui_spacing_use", "?v", "?id", "?px"], ["budget", "spacingBase", "?base"], ["number/greaterThan", "?base", 0], ["not", ["=", ["number/remainder", "?px", "?base"], 0]]], ["rule", ["raw_ux_violation", "tokens/non-monotonic-type-scale", "tokens", "typeScale", "Typography scale violates h1 > h2 hierarchy."], ["token_type", "h1", "?h1"], ["token_type", "h2", "?h2"], ["number/lessThanOrEqualTo", "?h1", "?h2"]], ["rule", ["raw_ux_violation", "tokens/non-monotonic-type-scale", "tokens", "typeScale", "Typography scale violates h2 > h3 hierarchy."], ["token_type", "h2", "?h2"], ["token_type", "h3", "?h3"], ["number/lessThanOrEqualTo", "?h2", "?h3"]], ["rule", ["raw_ux_violation", "tokens/non-monotonic-type-scale", "tokens", "typeScale", "Typography scale violates h3 > body hierarchy."], ["token_type", "h3", "?h3"], ["token_type", "body", "?body"], ["number/lessThanOrEqualTo", "?h3", "?body"]], ["rule", ["raw_ux_violation", "tokens/body-font-too-small", "tokens", "body", "Body font size is below minBodyFontSize."], ["token_type", "body", "?body"], ["budget", "minBodyFontSize", "?min"], ["number/lessThan", "?body", "?min"]], ["rule", ["raw_ux_violation", "tokens/touch-target-too-small", "tokens", "minTouchTarget", "Declared minTouchTarget is below required touch target floor."], ["budget", "declaredTouchTarget", "?t"], ["budget", "minTouchTarget", "?min"], ["number/lessThan", "?t", "?min"]], ["rule", ["raw_ux_violation", "tokens/touch-target-too-small", "?v", "?id", "Interactive control touch target is smaller than minTouchTarget."], ["ui_touch_box", "?v", "?id", "?w", "?h"], ["budget", "minTouchTarget", "?min"], ["or", ["number/lessThan", "?w", "?min"], ["number/lessThan", "?h", "?min"]]], ["rule", ["raw_ux_violation", "tokens/z-layer-inversion", "tokens", "zLayers", "z-index layers violate strict ordering base < sticky < dropdown < dialog."], ["token_z", "dialog", "?d"], ["token_z", "dropdown", "?dd"], ["number/lessThanOrEqualTo", "?d", "?dd"]], ["rule", ["raw_ux_violation", "tokens/z-layer-inversion", "tokens", "zLayers", "z-index layers violate strict ordering base < sticky < dropdown < dialog."], ["token_z", "dropdown", "?dd"], ["token_z", "sticky", "?s"], ["number/lessThanOrEqualTo", "?dd", "?s"]], ["rule", ["raw_ux_violation", "tokens/z-layer-inversion", "tokens", "zLayers", "z-index layers violate strict ordering base < sticky < dropdown < dialog."], ["token_z", "sticky", "?s"], ["token_z", "base", "?b"], ["number/lessThanOrEqualTo", "?s", "?b"]], ["rule", ["raw_ux_violation", "ia/too-many-primary-ctas", "?v", "?v", "View exceeds maxPrimaryCtas budget."], ["primary_cta_count", "?v", "?n"], ["budget", "maxPrimaryCtas", "?max"], ["number/greaterThan", "?n", "?max"]], ["rule", ["raw_ux_violation", "ia/nav-too-deep", "?v", "?id", "Navigation depth exceeds maxNavDepth."], ["ui_nav", "?v", "?id", "?d", "?_"], ["budget", "maxNavDepth", "?max"], ["number/greaterThan", "?d", "?max"]], ["rule", ["raw_ux_violation", "ia/too-many-nav-items", "?v", "?id", "Navigation group exceeds maxNavItems cognitive-load budget."], ["ui_nav", "?v", "?id", "?_", "?items"], ["budget", "maxNavItems", "?max"], ["number/greaterThan", "?items", "?max"]], ["rule", ["raw_ux_violation", "flow/multiple-open-dialogs", "?v", "?v", "View has more open dialogs than maxSimultaneousDialogs allows."], ["open_dialog_count", "?v", "?n"], ["budget", "maxSimultaneousDialogs", "?max"], ["number/greaterThan", "?n", "?max"]], ["rule", ["raw_ux_violation", "flow/unconfirmed-destructive-action", "?v", "?id", "Destructive button lacks confirmation (confirmAction / confirmDialog)."], ["budget", "requireConfirmDestructive", 1], ["ui_button", "?v", "?id", "?_", 1, 0]], ["rule", ["raw_ux_violation", "layout/grid-cell-text-overflow", "?v", "?cell", "Grid cell text exceeds its minimum track width budget and risks overflowing the card."], ["ui_grid_cell_fit", "?v", "?_", "?cell", "?_", "?_", "?req", "?avail"], ["number/greaterThan", "?req", "?avail"]], ...(CRAFT_DATALOG_RULES), ...(VDOM_DATALOG_RULES), ...(customRules)];
 
-export const verifyGridCellFitSmt = (spec: GridCellFitSmtSpec): Effect.Effect<SymbolicLayoutProof, unknown> =>
-  Effect.gen(function* () {
-  const charW = spec.charWidthPx ?? 13;
-  const padPx = spec.cardPaddingPx ?? 36;
-  const requiredPx = Math.ceil((spec.longestTokenChars * charW)) + padPx;
-  const minTrackPx = spec.minTrackPx ?? 0;
-  const cols = Math.max(1, Math.trunc(spec.columns));
-  const totalGap = (cols - 1) * spec.gap;
-  const badClause = minTrackPx > 0 ? ["or", ["<", "w", requiredPx], ["and", [">=", "w", minTrackPx], ["<", minTrackPx, requiredPx], ["<", ["-", "w", totalGap], (cols * requiredPx)]]] : ["<", ["-", "w", totalGap], (cols * requiredPx)];
-  const formula = ["and", [">=", "w", spec.viewportMin], ["<=", "w", spec.viewportMax], badClause];
-  const query = ["proof/smt", { "formula": ["quote", formula], "sorts": ["quote", { "w": "real" }] }];
-  const smtResult = (yield* run(query, { ...(stdlib) })) as Record<
-      string,
-      unknown
-    >;
-  const proved = smtResult.satisfiable === false;
-  const certificate = smtResult.proof ?? null;
-  const kernelValid = proved ? verifyProof(certificate) : false;
-  return { certificate, ...((smtResult.model === undefined ? {  } : { "counterexample": smtResult.model })), kernelValid, "proved": proved && kernelValid, query };
-});
-
-const verifySymbolicLayout = (layout: ResponsiveLayoutSpec, minTouchTarget: number, env: Record<string, unknown>): Effect.Effect<SymbolicLayoutProof, unknown> =>
-  Effect.gen(function* () {
-  const touchW = layout.touchTargetWidth ?? minTouchTarget;
-  const touchH = layout.touchTargetHeight ?? minTouchTarget;
-  const breakpoint = layout.columns > 1 ? (layout.breakpoint ?? layout.viewportMin) : layout.viewportMax;
-  const badClauses = [["and", [">=", "w", layout.viewportMin], ["<=", "w", breakpoint], ["<", ["-", "w", (2 * layout.padding)], layout.minColumnWidth]], ["<", touchW, minTouchTarget], ["<", touchH, minTouchTarget]] as unknown[];
-  if (layout.columns > 1) {
-    badClauses.push(["and", [">=", "w", breakpoint], ["<=", "w", layout.viewportMax], ["<", ["-", ["-", "w", (2 * layout.padding)], ((layout.columns - 1) * layout.gap)], (layout.columns * layout.minColumnWidth)]]);
-  }
-  const formula = ["and", [">=", "w", layout.viewportMin], ["<=", "w", layout.viewportMax], ...((layout.smtConstraints ?? [])), ["or", ...(badClauses)]];
-  const query = ["proof/smt", { "formula": ["quote", formula], "sorts": ["quote", { "w": "real" }] }];
-  const smtResult = (yield* run(query, env)) as Record<string, unknown>;
-  const proved = smtResult.satisfiable === false;
-  const certificate = smtResult.proof ?? null;
-  const kernelValid = proved ? verifyProof(certificate) : false;
-  return { certificate, ...((smtResult.model === undefined ? {  } : { "counterexample": smtResult.model })), kernelValid, "proved": proved && kernelValid, query };
-});
-
-export const synthesizeResponsiveLayout = (req: LayoutSynthesisRequirements): Effect.Effect<SynthesizedLayoutResult, unknown> =>
-  Effect.gen(function* () {
-  const base = Math.max(1, Math.trunc(req.spacingBase));
-  const padding = Math.ceil((req.minPadding / base)) * base;
-  const gap = Math.ceil((req.minGap / base)) * base;
-  const neededMultiColWidth = (2 * padding) + gridRowRequiredWidth(req.columns, req.minColumnWidth, gap);
-  const env = { ...(stdlib) };
-  const program = ["proof/optimize", "min", "?bp", ["and", ["schema/fits?", "?bp", "value/integer?"], ["number/greaterThanOrEqualTo", "?bp", req.viewportMin], ["number/lessThanOrEqualTo", "?bp", req.viewportMax], ["number/greaterThanOrEqualTo", "?bp", neededMultiColWidth]]];
-  const opt = (yield* run(program, env)) as Record<string, unknown>;
-  if ((opt.status !== "optimal") && (opt.optimal === undefined)) {
-    return { "certificate": opt, "kernelValid": false, "proved": false };
-  }
-  const bp = Number((opt.value ?? opt.optimal));
-  const kernelValid = verifyProof(opt);
-  return { "certificate": opt, kernelValid, "layout": { "breakpoint": bp, "columns": req.columns, gap, "minColumnWidth": req.minColumnWidth, padding, "viewportMax": req.viewportMax, "viewportMin": req.viewportMin }, "optimalBreakpoint": bp, "proved": (kernelValid && Number.isFinite(bp)) };
-});
-
-const verifyFlowInvariant = (flow: InteractionFlowSpec, varsSchema: Readonly<Record<string, string>>, env: Record<string, unknown>): Effect.Effect<NonNullable<FlowProofBundle["invariant"]>, unknown> =>
-  Effect.gen(function* () {
-  const invSpec = { "actions": flow.actions, "init": flow.init, "invariant": flow.invariants, "vars": varsSchema, ...((flow.actionProperty === undefined ? {  } : { "actionProperty": flow.actionProperty })), ...((flow.deadlockFree === undefined ? {  } : { "deadlockFree": flow.deadlockFree })), ...((flow.strengthen === undefined ? {  } : { "strengthen": flow.strengthen })), ...((flow.k === undefined ? {  } : { "k": flow.k })) };
-  const invRes = (yield* run(["proof/invariant", invSpec], env)) as Record<
-      string,
-      unknown
-    >;
-  const invProved = invRes.proved === true;
-  const invCert = invRes.proof ?? invRes;
-  const invKernelValid = invProved ? verifyProof(invCert) : false;
-  return { "certificate": invCert, ...((invRes.counterexample === undefined ? {  } : { "counterexample": invRes.counterexample })), ...(((typeof invRes.failedAction) === "string" ? { "failedAction": invRes.failedAction } : {  })), ...(((typeof invRes.failedInvariant) === "string" ? { "failedInvariant": invRes.failedInvariant } : {  })), "kernelValid": invKernelValid, ...(((typeof invRes.phase) === "string" ? { "phase": invRes.phase } : {  })), "proved": invProved && invKernelValid };
-});
-
-const runSingleBmcCheck = (flow: InteractionFlowSpec, varsSchema: Readonly<Record<string, string>>, depth: number, propFn: unknown, env: Record<string, unknown>): Effect.Effect<NonNullable<FlowProofBundle["bmc"]>, unknown> =>
-  Effect.gen(function* () {
-  const bmcSpec = { "actions": flow.actions, "bound": depth, "init": flow.init, "property": propFn, "vars": varsSchema, ...((flow.actionProperty === undefined ? {  } : { "actionProperty": flow.actionProperty })) };
-  const bmcExit = yield* Effect.exit(run(["proof/bmc", bmcSpec], env));
-  if (bmcExit._tag === "Failure") {
-    return { "certificate": { "error": String(bmcExit.cause), "kind": "bmc-limit" }, depth, "kernelValid": false, "proved": false };
-  }
-  const bmcRes = bmcExit.value as Record<string, unknown>;
-  const bmcProved = bmcRes.proved === true;
-  const bmcCert = bmcRes.proof ?? bmcRes;
-  const bmcKernelValid = bmcProved ? verifyProof(bmcCert) : false;
-  return { "certificate": bmcCert, ...((bmcRes.counterexample === undefined ? {  } : { "counterexample": bmcRes.counterexample })), depth, "kernelValid": bmcKernelValid, "proved": bmcProved && bmcKernelValid };
-});
-
-const verifyFlowBmc = (flow: InteractionFlowSpec, varsSchema: Readonly<Record<string, string>>, depth: number, env: Record<string, unknown>): Effect.Effect<NonNullable<FlowProofBundle["bmc"]>, unknown> =>
-  Effect.gen(function* () {
-  const properties = flow.bmcProperty === undefined ? Object.values(flow.invariants) : [flow.bmcProperty];
-  let last = { "certificate": null, depth, "kernelValid": true, "proved": true } as NonNullable<FlowProofBundle["bmc"]>;
-  for (const propFn of properties) {
-    last = yield* runSingleBmcCheck(flow, varsSchema, depth, propFn, env);
-    if (!(last.proved)) {
-      return last;
-    }
-  }
-  return last;
-});
-
-const verifySingleLiveness = (live: FlowLivenessSpec, env: Record<string, unknown>): Effect.Effect<FlowProofBundle["liveness"][number], unknown> =>
-  Effect.gen(function* () {
-  const liveSpec = { "init": live.init, "p": live.p, "q": live.q, "step": live.step, ...((live.actions === undefined ? {  } : { "actions": ["quote", [...(live.actions)]] })), ...((live.invariant === undefined ? {  } : { "invariant": live.invariant })), ...((live.wf === undefined ? {  } : { "wf": ["quote", [...(live.wf)]] })), ...((live.sf === undefined ? {  } : { "sf": ["quote", [...(live.sf)]] })) };
-  const liveRes = (yield* run(["proof/liveness", liveSpec], env)) as Record<
-      string,
-      unknown
-    >;
-  const liveProved = (liveRes.proved === true) && (liveRes.holds === true);
-  const liveKernelValid = liveProved ? verifyProof(liveRes) : false;
-  return { "certificate": liveRes, ...((liveRes.counterexample === undefined ? {  } : { "counterexample": liveRes.counterexample })), "kernelValid": liveKernelValid, "name": live.name, "proved": liveProved && liveKernelValid };
-});
-
-const verifyInteractionFlow = (flow: InteractionFlowSpec, env: Record<string, unknown>): Effect.Effect<FlowProofBundle, unknown> =>
-  Effect.gen(function* () {
-  const varsSchema = {  } as Record<string, string>;
-  for (const v of flow.vars) {
-    varsSchema[v] = "value/integer?";
-  }
-  const invariantEntry = yield* verifyFlowInvariant(flow, varsSchema, env);
-  const bmcEntry = (flow.bmcDepth !== undefined) && (flow.bmcDepth > 0) ? (yield* verifyFlowBmc(flow, varsSchema, flow.bmcDepth, env)) : undefined;
-  const livenessResults = [] as FlowProofBundle["liveness"][number][];
-  for (const live of flow.liveness ?? []) {
-    livenessResults.push((yield* verifySingleLiveness(live, env)));
-  }
-  return { ...((bmcEntry === undefined ? {  } : { "bmc": bmcEntry })), "invariant": invariantEntry, "liveness": livenessResults };
-});
-
 const questionFormForRubric = (rubric: SoftRubricSpec): unknown => {
   if (rubric.kind === "noul") {
     return ["typesafe/noul", rubric.instructions, ["quote", rubric.criteria]];
@@ -1024,194 +850,4 @@ export const verifyUiProgram = (program: unknown, options: VerifyUiProgramOption
   }
   const verification = yield* verifyUiTree(rendered, options);
   return { "tree": rendered, verification };
-});
-
-const parseCssDeclarations = (body: string): Map<string, string> => {
-  const decls = new Map<string, string>();
-  for (const part of body.split(";")) {
-    const colon = part.indexOf(":");
-    if (colon <= 0) {
-      continue;
-    }
-    const prop = ((part.slice(0, colon)).trim()).toLowerCase();
-    const val = (part.slice((colon + 1))).trim();
-    if (prop && val) {
-      decls.set(prop, val);
-    }
-  }
-  return decls;
-};
-
-const findClosingBrace = (src: string, openIndex: number): number => {
-  let depth = 1;
-  let j = openIndex + 1;
-  while ((j < src.length) && (depth > 0)) {
-    const ch = src[j];
-    if (ch === "{") {
-      depth += 1;
-    } else if (ch === "}") {
-      depth -= 1;
-    }
-    j += 1;
-  }
-  return j;
-};
-
-const isNestedAtRule = (header: string): boolean =>
-  ((header.startsWith("@media") || header.startsWith("@supports")) || header.startsWith("@container")) || header.startsWith("@layer");
-
-const parseCssRules = (css: string): readonly ParsedCssRule[] => {
-  const clean = css.replace(CSS_COMMENT_RE, "");
-  const out = [] as ParsedCssRule[];
-  const walk = (src: string) => {
-  let i = 0;
-  while (i < src.length) {
-    const open = src.indexOf("{", i);
-    if (open === -1) {
-      break;
-    }
-    const header = (src.slice(i, open)).trim();
-    const closeEnd = findClosingBrace(src, open);
-    const inner = src.slice((open + 1), (closeEnd - 1));
-    if (header.startsWith("@")) {
-      if (isNestedAtRule(header)) {
-        walk(inner);
-      }
-    } else if (header.length > 0) {
-      out.push({ "decls": parseCssDeclarations(inner), "selector": header });
-    }
-    i = closeEnd;
-  }
-};
-  walk(clean);
-  return out;
-};
-
-const lowerUniversalCssFacts = (sel: string, decls: ReadonlyMap<string, string>, facts: unknown[]): void => {
-  if (!(UNIVERSAL_LION_SELECTOR_RE.test(sel))) {
-    return;
-  }
-  if (WRAP_ANYWHERE_RE.test((decls.get("overflow-wrap") ?? ""))) {
-    facts.push(["css_universal_wrap", sel]);
-  }
-  if (ZERO_LENGTH_RE.test((decls.get("min-width") ?? ""))) {
-    facts.push(["css_universal_min_width", sel]);
-  }
-};
-
-const lowerFlexBarCssFact = (sel: string, decls: ReadonlyMap<string, string>, facts: unknown[]): void => {
-  const display = decls.get("display") ?? "";
-  const dir = decls.get("flex-direction") ?? "row";
-  if ((FLEX_DISPLAY_RE.test(display) && !(COLUMN_DIR_RE.test(dir))) && FLEX_BAR_SELECTOR_RE.test(sel)) {
-    const wraps = FLEX_WRAP_RE.test((decls.get("flex-wrap") ?? "")) ? 1 : 0;
-    facts.push(["css_flex_bar", sel, wraps]);
-  }
-};
-
-const matchesSelectorClass = (part: string, cls: string): boolean =>
-  (part === cls) || part.endsWith(` ${cls}`) || (part === `dialog${cls}`);
-
-const hasPositiveVerticalGap = (decls: ReadonlyMap<string, string>): boolean => {
-  const raw = (decls.get("row-gap") ?? decls.get("gap")) ?? "";
-  if (!(raw)) {
-    return false;
-  }
-  const firstToken = ((raw.trim()).split(COLLAPSE_WS_RE))[0] ?? "";
-  return (firstToken.length > 0) && !(ZERO_LENGTH_RE.test(firstToken));
-};
-
-const lowerContainerBodyCssFacts = (sel: string, decls: ReadonlyMap<string, string>, facts: unknown[]): void => {
-  const parts = (sel.split(",")).map(((p) => p.trim()));
-  const display = decls.get("display") ?? "";
-  const dir = decls.get("flex-direction") ?? "";
-  const isSpacedColumn = FLEX_DISPLAY_RE.test(display) && COLUMN_DIR_RE.test(dir) && hasPositiveVerticalGap(decls);
-  for (const spec of CONTAINER_BODY_SPECS) {
-    if (parts.some(((p) => matchesSelectorClass(p, spec.rootClass)))) {
-      facts.push(["css_container_root", spec.kind, spec.bodyClass]);
-    }
-    if (isSpacedColumn && parts.some(((p) => matchesSelectorClass(p, spec.bodyClass)))) {
-      facts.push(["css_container_body_spaced", spec.kind]);
-    }
-  }
-};
-
-const lowerLayoutGapCssFacts = (sel: string, decls: ReadonlyMap<string, string>, facts: unknown[]): void => {
-  const parts = (sel.split(",")).map(((p: string) => p.trim()));
-  const touchesGapScale = parts.some(((p: string) => REQUIRED_LAYOUT_GAP_CLASSES.some(((cls: string) => matchesSelectorClass(p, cls)))));
-  if (touchesGapScale) {
-    for (const reqCls of REQUIRED_LAYOUT_GAP_CLASSES) {
-      facts.push(["css_gap_token_required", reqCls]);
-    }
-  }
-  if (hasPositiveVerticalGap(decls)) {
-    for (const reqCls of REQUIRED_LAYOUT_GAP_CLASSES) {
-      if (parts.some(((p: string) => matchesSelectorClass(p, reqCls)))) {
-        facts.push(["css_gap_token_defined", reqCls]);
-      }
-    }
-  }
-};
-
-const lowerSingleCssRuleToFacts = (rule: ParsedCssRule, facts: unknown[]): void => {
-  const sel = (rule.selector.replace(COLLAPSE_WS_RE, " ")).trim();
-  lowerUniversalCssFacts(sel, rule.decls, facts);
-  const display = rule.decls.get("display") ?? "";
-  if (HIDDEN_SELECTOR_RE.test(sel) && DISPLAY_NONE_RE.test(display)) {
-    facts.push(["css_hidden_guard", sel]);
-  }
-  if (FLEX_OR_GRID_DISPLAY_RE.test(display)) {
-    facts.push(["css_flex_or_grid", sel]);
-  }
-  if (rule.decls.has("--lion-ui-bg") || rule.decls.has("--lion-ui-fg")) {
-    if (DARK_THEME_SELECTOR_RE.test(sel)) {
-      facts.push(["css_theme_tokens", "dark"]);
-    }
-    if (LIGHT_THEME_SELECTOR_RE.test(sel)) {
-      facts.push(["css_theme_tokens", "light"]);
-    }
-  }
-  const gtc = rule.decls.get("grid-template-columns");
-  if (gtc !== undefined) {
-    facts.push(["css_grid_decl", sel, gtc.replace(COLLAPSE_WS_RE, " "), (RIGID_REPEAT_RE.test(gtc) ? 0 : 1)]);
-  }
-  const ws = rule.decls.get("white-space");
-  if ((ws !== undefined) && NOWRAP_OR_PRE_RE.test(ws)) {
-    const ov = `${rule.decls.get("overflow-x") ?? ""} ${rule.decls.get("overflow") ?? ""}`;
-    facts.push(["css_nowrap_decl", sel, ws, (OVERFLOW_CONTAIN_RE.test(ov) ? 1 : 0)]);
-  }
-  const ovx = rule.decls.get("overflow-x");
-  if ((ovx !== undefined) && OVERFLOW_SCROLL_RE.test(ovx) && !(rule.decls.has("height")) && !(rule.decls.has("min-height"))) {
-    const fs = rule.decls.get("flex-shrink") ?? "";
-    facts.push(["css_overflow_x_scroll", sel, (FLEX_SHRINK_ZERO_RE.test(fs) ? 1 : 0)]);
-  }
-  lowerFlexBarCssFact(sel, rule.decls, facts);
-  lowerContainerBodyCssFacts(sel, rule.decls, facts);
-  lowerLayoutGapCssFacts(sel, rule.decls, facts);
-};
-
-const lowerCssRulesToFacts = (rules: readonly ParsedCssRule[]): unknown[] => {
-  const facts = [] as unknown[];
-  for (const rule of rules) {
-    lowerSingleCssRuleToFacts(rule, facts);
-  }
-  return facts;
-};
-
-const buildStylesheetDatalogProgram = (facts: readonly unknown[]): unknown =>
-  ["begin", ["relation", "css_universal_wrap", ["sel"]], ["relation", "css_universal_min_width", ["sel"]], ["relation", "css_hidden_guard", ["sel"]], ["relation", "css_flex_or_grid", ["sel"]], ["relation", "css_theme_tokens", ["theme"]], ["relation", "css_grid_decl", ["sel", "value", "responsive"]], ["relation", "css_nowrap_decl", ["sel", "value", "contained"]], ["relation", "css_flex_bar", ["sel", "wraps"]], ["relation", "css_container_root", ["kind", "body_sel"]], ["relation", "css_container_body_spaced", ["kind"]], ["relation", "css_overflow_x_scroll", ["sel", "non_shrinking"]], ["relation", "css_gap_token_required", ["sel"]], ["relation", "css_gap_token_defined", ["sel"]], ["relation", "css_violation", ["rule", "selector", "message"]], ...(facts.map(((f) => ["fact", f]))), ["rule", ["css_violation", "css/missing-universal-text-containment", ":root", "Stylesheet must declare universal overflow-wrap: anywhere on [class*=\"lion-ui-\"] so no component can paint unbreakable text past its container"], ["not", ["exists", ["?s"], ["css_universal_wrap", "?s"]]]], ["rule", ["css_violation", "css/missing-universal-min-width-zero", ":root", "Stylesheet must declare universal min-width: 0 on [class*=\"lion-ui-\"] so flex and grid items shrink inside narrow panes"], ["not", ["exists", ["?s"], ["css_universal_min_width", "?s"]]]], ["rule", ["css_violation", "css/rigid-multi-column-grid", "?sel", "Grid uses rigid repeat(...) tracks without auto-fit/auto-fill, risking crushed columns and text overflow in narrow containers"], ["css_grid_decl", "?sel", "?_val", 0]], ["rule", ["css_violation", "css/uncontained-nowrap-text", "?sel", "Rule sets white-space: nowrap/pre without horizontal overflow containment (overflow-x: auto|scroll|hidden|clip)"], ["css_nowrap_decl", "?sel", "?_val", 0]], ["rule", ["css_violation", "css/non-wrapping-flex-header", "?sel", "Horizontal flex header/summary/row omits flex-wrap: wrap and can push badges or metadata past its container on narrow screens"], ["css_flex_bar", "?sel", 0]], ["rule", ["css_violation", "css/missing-hidden-attribute-guard", "[hidden]", "Stylesheet declares flex/grid display rules without a [hidden] { display: none !important; } guard, allowing layout rules to override the HTML hidden attribute"], ["exists", ["?s"], ["css_flex_or_grid", "?s"]], ["not", ["exists", ["?h"], ["css_hidden_guard", "?h"]]]], ["rule", ["css_violation", "css/asymmetric-theme-token-scoping", "[data-lion-theme=\"dark\"]", "Stylesheet defines [data-lion-theme=\"light\"] tokens without a matching [data-lion-theme=\"dark\"] token block, breaking dark islands embedded inside light hosts"], ["css_theme_tokens", "light"], ["not", ["css_theme_tokens", "dark"]]], ["rule", ["css_violation", "css/asymmetric-theme-token-scoping", "[data-lion-theme=\"light\"]", "Stylesheet defines [data-lion-theme=\"dark\"] tokens without a matching [data-lion-theme=\"light\"] token block, breaking light islands embedded inside dark hosts"], ["css_theme_tokens", "dark"], ["not", ["css_theme_tokens", "light"]]], ["rule", ["css_violation", "css/missing-container-body-gap", "?body_sel", "Multi-child container body omits display: flex; flex-direction: column; gap (> 0), causing stacked siblings (such as action buttons below form fields) to touch with 0px vertical spacing"], ["css_container_root", "?kind", "?body_sel"], ["not", ["css_container_body_spaced", "?kind"]]], ["rule", ["css_violation", "css/shrinkable-overflow-scroll-box", "?sel", "Rule sets overflow-x: auto|scroll without flex-shrink: 0, allowing flex-column stacks to collapse it to border height (e.g. 2px)"], ["css_overflow_x_scroll", "?sel", 0]], ["rule", ["css_violation", "css/missing-layout-gap-token", "?sel", "Stylesheet defines .gap-* scale utilities but omits a positive gap declaration for this required layout token, causing 0px sibling collisions"], ["css_gap_token_required", "?sel"], ["not", ["css_gap_token_defined", "?sel"]]]];
-
-export const verifyUiStylesheet = (css: string): Effect.Effect<StylesheetVerificationResult, unknown> =>
-  Effect.gen(function* () {
-  const parsed = parseCssRules(css);
-  const facts = lowerCssRulesToFacts(parsed);
-  const db = new LogicDatabase();
-  const env = { ...(stdlib) };
-  yield* run(buildStylesheetDatalogProgram(facts), env, { "database": db });
-  const rows = (yield* run(["find", { "message": "?m", "rule": "?r", "selector": "?s" }, ["css_violation", "?r", "?s", "?m"]], env, { "database": db })) as readonly { message: string; rule: string; selector: string }[];
-  const violations = [] as UxViolation[];
-  for (const row of rows) {
-    const whyTree = yield* (run(["why", ["css_violation", row.rule, row.selector, row.message]], env, { "database": db })).pipe(Effect.catch((() => Effect.succeed(undefined))));
-    violations.push({ "message": row.message, "nodeId": row.selector, "rule": row.rule, "viewId": "stylesheet", "why": whyTree });
-  }
-  return { "passed": (violations.length === 0), "rulesChecked": parsed.length, violations };
 });
