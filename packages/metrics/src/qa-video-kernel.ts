@@ -10,6 +10,8 @@
  * - [prove] resolveQaStaticContentType serves ES modules, HTML, CSS, and unknown fallbacks safely (proved: true, proof/valid?: true)
  * - [prove] isSafeQaStaticRelPath rejects traversal/absolute paths and mimeTypeForQaStaticPath serves HTML, JS modules, and CSS with exact MIME types (proved: true, proof/valid?: true)
  * - [prove] isSafeQaStaticRelPath rejects traversal, absolute, hidden, backslash, and NUL paths while allowing docs asset subpaths (proved: true, proof/valid?: true)
+ * - [prove] isSafeQaStaticRelPath rejects traversal, backslashes, and NUL while permitting nested docs paths (proved: true, proof/valid?: true)
+ * - [prove] qaStaticContentType maps core web asset extensions and falls back safely (proved: true, proof/valid?: true)
  */
 
 export const QA_VIDEO_WIDTH: number = 1280;
@@ -135,6 +137,44 @@ export const mimeTypeForQaStaticPath = (filePath: string): string => {
   }
   if ((filePath).endsWith(".txt")) {
     return "text/plain; charset=utf-8";
+  }
+  return "application/octet-stream";
+};
+
+/** Maps a lowercased file extension (including leading dot) to its Content-Type header for ephemeral loopback QA static serving. */
+export const qaStaticContentType = (ext: string): string => {
+  if (ext === ".html") {
+    return "text/html; charset=utf-8";
+  }
+  if ((ext === ".js") || (ext === ".mjs")) {
+    return "application/javascript; charset=utf-8";
+  }
+  if (ext === ".css") {
+    return "text/css; charset=utf-8";
+  }
+  if (ext === ".json") {
+    return "application/json; charset=utf-8";
+  }
+  if (ext === ".svg") {
+    return "image/svg+xml";
+  }
+  if (ext === ".png") {
+    return "image/png";
+  }
+  if (ext === ".webp") {
+    return "image/webp";
+  }
+  if ((ext === ".jpg") || (ext === ".jpeg")) {
+    return "image/jpeg";
+  }
+  if (ext === ".woff2") {
+    return "font/woff2";
+  }
+  if (ext === ".txt") {
+    return "text/plain; charset=utf-8";
+  }
+  if (ext === ".wasm") {
+    return "application/wasm";
   }
   return "application/octet-stream";
 };

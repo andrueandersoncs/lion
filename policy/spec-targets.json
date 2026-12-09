@@ -1729,6 +1729,10 @@
       "target": "packages/metrics/src/ops-kernel.ts"
     },
     {
+      "spec": "specs/metrics/ops-optimization-loops.lion.json",
+      "target": "packages/metrics/src/ops-optimization-loops.ts"
+    },
+    {
       "spec": "specs/metrics/ops-proof-cache.lion.json",
       "target": "packages/metrics/src/ops-proof-cache.ts"
     },
@@ -3546,6 +3550,7 @@
     "packages/metrics/src/ops-conductor.ts",
     "packages/metrics/src/ops-detached-procs.ts",
     "packages/metrics/src/ops-kernel.ts",
+    "packages/metrics/src/ops-optimization-loops.ts",
     "packages/metrics/src/ops-proof-cache.ts",
     "packages/metrics/src/ops-proof-merge.ts",
     "packages/metrics/src/ops-server-helpers.ts",

@@ -13,7 +13,7 @@ import { BROWSER_SNAPSHOT_SCRIPT } from "@lionlang/ui/oracle";
 import { applyLoopbackHttpTimeouts, type LionRuntimeSession, listenHttpServer } from "@lionlang/cli/runtime";
 import { shouldTriggerQaFixTask } from "./ops-autonomy-kernel.ts";
 import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
-import { isQaMediaFilenameAllowed, isQaPathWithinRoot, isSafeQaStaticRelPath, mimeTypeForQaStaticPath, QA_VIDEO_HEIGHT, QA_VIDEO_WIDTH, resolveQaStaticContentType } from "./qa-video-kernel.ts";
+import { isQaMediaFilenameAllowed, isQaPathWithinRoot, isSafeQaStaticRelPath, mimeTypeForQaStaticPath, QA_VIDEO_HEIGHT, QA_VIDEO_WIDTH, qaStaticContentType, resolveQaStaticContentType } from "./qa-video-kernel.ts";
 import { enqueueWorkTask, queryRows, recordWorkQaArtifact } from "./work-queue.ts";
 import { sanitizeBranchSegment } from "./worker-cli-helpers.ts";
 
@@ -328,17 +328,15 @@ export const resolveStaticQaContentType = (filePath: string): string => {
     return baseMime;
   }
   const ext = (extname(filePath)).toLowerCase();
+  const extMime = qaStaticContentType(ext);
+  if (extMime !== "application/octet-stream") {
+    return extMime;
+  }
   if (ext === ".htm") {
     return "text/html; charset=utf-8";
   }
-  if ((ext === ".jpg") || (ext === ".jpeg")) {
-    return "image/jpeg";
-  }
   if (ext === ".ico") {
     return "image/x-icon";
-  }
-  if (ext === ".wasm") {
-    return "application/wasm";
   }
   if (ext === ".woff") {
     return "font/woff";

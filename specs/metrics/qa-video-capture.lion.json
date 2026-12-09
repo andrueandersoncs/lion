@@ -3234,6 +3234,29 @@
           ]
         ],
         [
+          "define",
+          "extMime",
+          [
+            "qaStaticContentType",
+            "ext"
+          ]
+        ],
+        [
+          "if",
+          [
+            "!=",
+            "extMime",
+            [
+              "quote",
+              "application/octet-stream"
+            ]
+          ],
+          [
+            "return",
+            "extMime"
+          ]
+        ],
+        [
           "if",
           [
             "=",
@@ -3254,35 +3277,6 @@
         [
           "if",
           [
-            "or",
-            [
-              "=",
-              "ext",
-              [
-                "quote",
-                ".jpg"
-              ]
-            ],
-            [
-              "=",
-              "ext",
-              [
-                "quote",
-                ".jpeg"
-              ]
-            ]
-          ],
-          [
-            "return",
-            [
-              "quote",
-              "image/jpeg"
-            ]
-          ]
-        ],
-        [
-          "if",
-          [
             "=",
             "ext",
             [
@@ -3295,24 +3289,6 @@
             [
               "quote",
               "image/x-icon"
-            ]
-          ]
-        ],
-        [
-          "if",
-          [
-            "=",
-            "ext",
-            [
-              "quote",
-              ".wasm"
-            ]
-          ],
-          [
-            "return",
-            [
-              "quote",
-              "application/wasm"
             ]
           ]
         ],
@@ -3353,11 +3329,8 @@
           ]
         ],
         [
-          "return",
-          [
-            "quote",
-            "application/octet-stream"
-          ]
+          "quote",
+          "application/octet-stream"
         ]
       ]
     },
@@ -5145,6 +5118,7 @@
         "mimeTypeForQaStaticPath",
         "QA_VIDEO_HEIGHT",
         "QA_VIDEO_WIDTH",
+        "qaStaticContentType",
         "resolveQaStaticContentType"
       ]
     },

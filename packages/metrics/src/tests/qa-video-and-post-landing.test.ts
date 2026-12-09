@@ -34,6 +34,7 @@ import {
   isQaMediaFilenameAllowed,
   isQaPathWithinRoot,
   isSafeQaStaticRelPath,
+  qaStaticContentType,
   resolveQaStaticContentType,
 } from "../qa-video-kernel.ts";
 import { openSharedQueueSession } from "../queue-cli.ts";
@@ -82,12 +83,24 @@ describe("ui/media, QA video capture, and loop-free post-landing closure", () =>
       expect(isSafeQaStaticRelPath(`/${slug}.html`)).toBe(false);
       expect(isSafeQaStaticRelPath(`/${slug}.js`)).toBe(false);
       expect(isSafeQaStaticRelPath(`sub/../${slug}.html`)).toBe(false);
+      expect(isSafeQaStaticRelPath(`sub\\${slug}.html`)).toBe(false);
       expect(isSafeQaStaticRelPath(`sub\\${slug}.js`)).toBe(false);
       expect(isSafeQaStaticRelPath(`dir\\${slug}.js`)).toBe(false);
       expect(isSafeQaStaticRelPath(`dir//${slug}.js`)).toBe(false);
       expect(isSafeQaStaticRelPath(`.${slug}`)).toBe(false);
       expect(isSafeQaStaticRelPath(`sub/.${slug}`)).toBe(false);
       expect(isSafeQaStaticRelPath(`dir/.${slug}`)).toBe(false);
+      expect(isSafeQaStaticRelPath(`${slug}\0.html`)).toBe(false);
+
+      expect(qaStaticContentType(".html")).toBe("text/html; charset=utf-8");
+      expect(qaStaticContentType(".js")).toBe(
+        "application/javascript; charset=utf-8"
+      );
+      expect(qaStaticContentType(".css")).toBe("text/css; charset=utf-8");
+      expect(qaStaticContentType(`.unknown${slug}`)).toBe(
+        "application/octet-stream"
+      );
+
       expect(resolveQaStaticContentType(`${slug}.html`)).toBe(
         "text/html; charset=utf-8"
       );
@@ -262,6 +275,9 @@ describe("ui/media, QA video capture, and loop-free post-landing closure", () =>
               taskId: `ok-${slug}`,
             });
             expect(okRes.passed).toBe(true);
+            expect(okRes.consoleErrors).toEqual([]);
+            expect(okRes.pageErrors).toEqual([]);
+            expect(okRes.oracleViolations).toBe(0);
             expect(okRes.videoFile).toBeTruthy();
             expect(okRes.posterFile).toBeTruthy();
             expect(okRes.fixTaskId).toBeUndefined();
