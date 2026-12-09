@@ -7,8 +7,8 @@
       [
         [
           "and",
-          ["string/includes", ["repo/read", "packages/metrics/src/policy.ts"], "export const collectWorkspaceRuntimeImports"],
-          ["boolean/not", ["string/includes", ["repo/read", "packages/metrics/src/policy.ts"], "const TOOLING_SRC_DIRS"]]
+          ["string/includes", ["repo/read-closure", "packages/metrics/src/policy.ts"], "export const collectWorkspaceRuntimeImports"],
+          ["boolean/not", ["string/includes", ["repo/read-closure", "packages/metrics/src/policy.ts"], "const TOOLING_SRC_DIRS"]]
         ],
         ["quote", "supported"]
       ],

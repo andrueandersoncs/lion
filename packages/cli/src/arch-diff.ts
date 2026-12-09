@@ -60,50 +60,42 @@ export const normalizeSchemaForCompat = (rawSchema: unknown): { readonly known: 
   }
   const rec = rawSchema as Record<string, unknown>;
   if ((rec["type"] === "record") && Array.isArray(rec["fields"])) {
-    {
-      const shape = {  } as Record<string, unknown>;
-      for (const f of rec["fields"] as unknown[]) {
-        if (isPlainObject(f)) {
-          {
-            const fr = f as Record<string, unknown>;
-            const fn = String((fr["name"] ?? ""));
-            if (fn.length === 0) {
-              continue;
-            }
-            const inner = convertAvroToLionSchema(fr["type"]);
-            const hasDefault = Object.hasOwn(fr, "default");
-            shape[fn] = hasDefault ? ["schema/optional", inner] : inner;
-          }
+    const shape = {  } as Record<string, unknown>;
+    for (const f of rec["fields"] as unknown[]) {
+      if (isPlainObject(f)) {
+        const fr = f as Record<string, unknown>;
+        const fn = String((fr["name"] ?? ""));
+        if (fn.length === 0) {
+          continue;
         }
+        const inner = convertAvroToLionSchema(fr["type"]);
+        const hasDefault = Object.hasOwn(fr, "default");
+        shape[fn] = hasDefault ? ["schema/optional", inner] : inner;
       }
-      return { "known": true, "lionSchema": shape };
     }
+    return { "known": true, "lionSchema": shape };
   }
   if (isPlainObject(rec["properties"]) || ((typeof rec["type"]) === "string") || Array.isArray(rec["enum"])) {
-    {
-      if (!(isPlainObject(rec["properties"]))) {
-        return { "known": true, "lionSchema": convertJsonSchemaToLionSchema(rec) };
-      }
-      const props = rec["properties"] as Record<string, unknown>;
-      const reqArr = rec["required"];
-      const reqSet = new Set<string>();
-      if (Array.isArray(reqArr)) {
-        for (const rq of reqArr) {
-          reqSet.add(String(rq));
-        }
-      }
-      const shape = {  } as Record<string, unknown>;
-      for (const entry of Object.entries(props)) {
-        {
-          const k = entry[0];
-          const v = entry[1];
-          const sub = convertJsonSchemaToLionSchema(v);
-          const hasDefault = isPlainObject(v) && Object.hasOwn((v as Record<string, unknown>), "default");
-          shape[k] = reqSet.has(k) && !(hasDefault) ? sub : ["schema/optional", sub];
-        }
-      }
-      return { "known": true, "lionSchema": shape };
+    if (!(isPlainObject(rec["properties"]))) {
+      return { "known": true, "lionSchema": convertJsonSchemaToLionSchema(rec) };
     }
+    const props = rec["properties"] as Record<string, unknown>;
+    const reqArr = rec["required"];
+    const reqSet = new Set<string>();
+    if (Array.isArray(reqArr)) {
+      for (const rq of reqArr) {
+        reqSet.add(String(rq));
+      }
+    }
+    const shape = {  } as Record<string, unknown>;
+    for (const entry of Object.entries(props)) {
+      const k = entry[0];
+      const v = entry[1];
+      const sub = convertJsonSchemaToLionSchema(v);
+      const hasDefault = isPlainObject(v) && Object.hasOwn((v as Record<string, unknown>), "default");
+      shape[k] = reqSet.has(k) && !(hasDefault) ? sub : ["schema/optional", sub];
+    }
+    return { "known": true, "lionSchema": shape };
   }
   return { "known": false, "lionSchema": undefined };
 };
@@ -121,14 +113,12 @@ export const checkDirectionalSchemaCompat = (oldSchema: unknown, newSchema: unkn
     return { "breaking": null, "newSubOld": false, "oldSubNew": false, "schemaUnknown": true, strategy, "verdict": "unknown" };
   }
   try {
-    {
-      const prog = ["begin", ["schema", "OldContract", oldNorm.lionSchema], ["schema", "NewContract", newNorm.lionSchema], { "newSubOld": ["schema/includes?", "NewContract", "OldContract"], "oldSubNew": ["schema/includes?", "OldContract", "NewContract"] }];
-      const res = Effect.runSync(run(prog, safeStdlib)) as { readonly newSubOld: boolean; readonly oldSubNew: boolean };
-      const oldSubNew = res.oldSubNew === true;
-      const newSubOld = res.newSubOld === true;
-      const verdict = classifySchemaCompatDirection(oldSubNew, newSubOld, true, strategy);
-      return { "breaking": (verdict === "breaking"), newSubOld, oldSubNew, "schemaUnknown": false, strategy, verdict };
-    }
+    const prog = ["begin", ["schema", "OldContract", oldNorm.lionSchema], ["schema", "NewContract", newNorm.lionSchema], { "newSubOld": ["schema/includes?", "NewContract", "OldContract"], "oldSubNew": ["schema/includes?", "OldContract", "NewContract"] }];
+    const res = Effect.runSync(run(prog, safeStdlib)) as { readonly newSubOld: boolean; readonly oldSubNew: boolean };
+    const oldSubNew = res.oldSubNew === true;
+    const newSubOld = res.newSubOld === true;
+    const verdict = classifySchemaCompatDirection(oldSubNew, newSubOld, true, strategy);
+    return { "breaking": (verdict === "breaking"), newSubOld, oldSubNew, "schemaUnknown": false, strategy, verdict };
   } catch (evalErr) {
     return { "breaking": null, "newSubOld": false, "oldSubNew": false, "schemaUnknown": true, strategy, "verdict": "unknown" };
   }
@@ -141,11 +131,9 @@ export const computeArchitectureDiffBlastRadius = (baseline: ArchCatalogSnapshot
   const teamsFor = (svcs: readonly string[]) => {
   const ts = new Set<string>();
   for (const sv of svcs) {
-    {
-      const tm = owners[sv];
-      if ((tm !== undefined) && (tm.length > 0)) {
-        ts.add(tm);
-      }
+    const tm = owners[sv];
+    if ((tm !== undefined) && (tm.length > 0)) {
+      ts.add(tm);
     }
   }
   return (Array.from(ts)).sort();
@@ -165,83 +153,69 @@ export const computeArchitectureDiffBlastRadius = (baseline: ArchCatalogSnapshot
   let unknownSchemaCount: number = 0;
   const sortedBaseIds = (Array.from(baseMap.keys())).sort();
   for (const mid of sortedBaseIds) {
-    {
-      const bm = baseMap.get(mid);
-      if (bm === undefined) {
-        continue;
+    const bm = baseMap.get(mid);
+    if (bm === undefined) {
+      continue;
+    }
+    const pm = propMap.get(mid);
+    const baseConsumers = (bm.consumers.slice()).sort();
+    const baseTeams = teamsFor(baseConsumers);
+    if (pm === undefined) {
+      const k = classifyArchImpactKind("message_removed");
+      if (isBreakingArchImpact(k)) {
+        breakingCount += 1;
       }
-      const pm = propMap.get(mid);
-      const baseConsumers = (bm.consumers.slice()).sort();
-      const baseTeams = teamsFor(baseConsumers);
-      if (pm === undefined) {
-        {
-          const k = classifyArchImpactKind("message_removed");
-          if (isBreakingArchImpact(k)) {
-            breakingCount += 1;
-          }
-          for (const c of baseConsumers) {
-            allConsumers.add(c);
-          }
-          for (const t of baseTeams) {
-            allTeams.add(t);
-          }
-          changes.push({ "breaking": true, "detail": `Message \`${mid}\` removed from catalog`, "impactedConsumers": baseConsumers, "impactedTeams": baseTeams, "kind": k, "messageId": mid });
-          continue;
-        }
+      for (const c of baseConsumers) {
+        allConsumers.add(c);
       }
-      const propProdSet = new Set<string>(pm.producers);
-      for (const prod of bm.producers) {
-        if (!(propProdSet.has(prod))) {
-          {
-            const k = classifyArchImpactKind("producer_removed");
-            breakingCount += 1;
-            for (const c of baseConsumers) {
-              allConsumers.add(c);
-            }
-            for (const t of baseTeams) {
-              allTeams.add(t);
-            }
-            changes.push({ "breaking": true, "detail": `Producer \`${prod}\` removed from \`${mid}\``, "impactedConsumers": baseConsumers, "impactedTeams": baseTeams, "kind": k, "messageId": mid });
-          }
-        }
+      for (const t of baseTeams) {
+        allTeams.add(t);
       }
-      const propConsSet = new Set<string>(pm.consumers);
-      for (const cons of bm.consumers) {
-        if (!(propConsSet.has(cons))) {
-          {
-            const k = classifyArchImpactKind("consumer_removed");
-            const cTeams = teamsFor([cons]);
-            breakingCount += 1;
-            allConsumers.add(cons);
-            for (const t of cTeams) {
-              allTeams.add(t);
-            }
-            changes.push({ "breaking": true, "detail": `Consumer \`${cons}\` removed from \`${mid}\``, "impactedConsumers": [cons], "impactedTeams": cTeams, "kind": k, "messageId": mid });
-          }
+      changes.push({ "breaking": true, "detail": `Message \`${mid}\` removed from catalog`, "impactedConsumers": baseConsumers, "impactedTeams": baseTeams, "kind": k, "messageId": mid });
+      continue;
+    }
+    const propProdSet = new Set<string>(pm.producers);
+    for (const prod of bm.producers) {
+      if (!(propProdSet.has(prod))) {
+        const k = classifyArchImpactKind("producer_removed");
+        breakingCount += 1;
+        for (const c of baseConsumers) {
+          allConsumers.add(c);
         }
+        for (const t of baseTeams) {
+          allTeams.add(t);
+        }
+        changes.push({ "breaking": true, "detail": `Producer \`${prod}\` removed from \`${mid}\``, "impactedConsumers": baseConsumers, "impactedTeams": baseTeams, "kind": k, "messageId": mid });
       }
-      if ((bm.rawSchema !== undefined) || (pm.rawSchema !== undefined)) {
-        {
-          const compat = checkDirectionalSchemaCompat(bm.rawSchema, pm.rawSchema, strategy);
-          if (compat.schemaUnknown) {
-            {
-              unknownSchemaCount += 1;
-              changes.push({ "breaking": null, "detail": `Schema for \`${mid}\` could not be parsed cleanly (breaking=null)`, "impactedConsumers": baseConsumers, "impactedTeams": baseTeams, "kind": "non_breaking", "messageId": mid, "schemaUnknown": true });
-            }
-          } else if (compat.breaking === true) {
-            {
-              const k = classifyArchImpactKind("schema_breaking_change");
-              breakingCount += 1;
-              for (const c of baseConsumers) {
-                allConsumers.add(c);
-              }
-              for (const t of baseTeams) {
-                allTeams.add(t);
-              }
-              changes.push({ "breaking": true, "detail": `Breaking ${strategy} schema change on \`${mid}\` (Old<=New=${compat.oldSubNew}, New<=Old=${compat.newSubOld})`, "impactedConsumers": baseConsumers, "impactedTeams": baseTeams, "kind": k, "messageId": mid, "schemaUnknown": false });
-            }
-          }
+    }
+    const propConsSet = new Set<string>(pm.consumers);
+    for (const cons of bm.consumers) {
+      if (!(propConsSet.has(cons))) {
+        const k = classifyArchImpactKind("consumer_removed");
+        const cTeams = teamsFor([cons]);
+        breakingCount += 1;
+        allConsumers.add(cons);
+        for (const t of cTeams) {
+          allTeams.add(t);
         }
+        changes.push({ "breaking": true, "detail": `Consumer \`${cons}\` removed from \`${mid}\``, "impactedConsumers": [cons], "impactedTeams": cTeams, "kind": k, "messageId": mid });
+      }
+    }
+    if ((bm.rawSchema !== undefined) || (pm.rawSchema !== undefined)) {
+      const compat = checkDirectionalSchemaCompat(bm.rawSchema, pm.rawSchema, strategy);
+      if (compat.schemaUnknown) {
+        unknownSchemaCount += 1;
+        changes.push({ "breaking": null, "detail": `Schema for \`${mid}\` could not be parsed cleanly (breaking=null)`, "impactedConsumers": baseConsumers, "impactedTeams": baseTeams, "kind": "non_breaking", "messageId": mid, "schemaUnknown": true });
+      } else if (compat.breaking === true) {
+        const k = classifyArchImpactKind("schema_breaking_change");
+        breakingCount += 1;
+        for (const c of baseConsumers) {
+          allConsumers.add(c);
+        }
+        for (const t of baseTeams) {
+          allTeams.add(t);
+        }
+        changes.push({ "breaking": true, "detail": `Breaking ${strategy} schema change on \`${mid}\` (Old<=New=${compat.oldSubNew}, New<=Old=${compat.newSubOld})`, "impactedConsumers": baseConsumers, "impactedTeams": baseTeams, "kind": k, "messageId": mid, "schemaUnknown": false });
       }
     }
   }
@@ -252,11 +226,9 @@ export const computeArchitectureDiffBlastRadius = (baseline: ArchCatalogSnapshot
 export const renderArchitectureDiffMarkdown = (report: ArchitectureDiffBlastRadiusReport): string => {
   const lines = [`## Architecture Diff Blast Radius (${report.strategy})`, "", `- **Breaking changes:** ${report.breakingCount} | **Unknown schemas:** ${report.unknownSchemaCount} | **Impacted consumers:** ${report.impactedConsumers.length} | **Impacted teams:** ${report.impactedTeams.length}`];
   if (report.changes.length > 0) {
-    {
-      lines.push("", "| Message | Impact | Breaking | Impacted Consumers | Detail |", "|---|---|---|---|---|");
-      for (const c of report.changes) {
-        lines.push(`| \`${c.messageId}\` | \`${c.kind}\` | ${c.breaking === null ? "unknown" : (c.breaking ? "yes" : "no")} | ${c.impactedConsumers.join(", ")} | ${c.detail} |`);
-      }
+    lines.push("", "| Message | Impact | Breaking | Impacted Consumers | Detail |", "|---|---|---|---|---|");
+    for (const c of report.changes) {
+      lines.push(`| \`${c.messageId}\` | \`${c.kind}\` | ${c.breaking === null ? "unknown" : (c.breaking ? "yes" : "no")} | ${c.impactedConsumers.join(", ")} | ${c.detail} |`);
     }
   }
   return `${lines.join("\n")}\n`;
@@ -271,30 +243,22 @@ export const contractReportToCatalogSnapshot = (report: ContractIngestReport): A
   const channelProducers = new Map<string, Set<string>>();
   const channelConsumers = new Map<string, Set<string>>();
   for (const e of report.edges) {
-    {
-      if (e.role === "receive") {
-        {
-          const cs = channelConsumers.get(e.channel) ?? new Set<string>();
-          cs.add(e.to);
-          channelConsumers.set(e.channel, cs);
-        }
-      } else {
-        {
-          const ps = channelProducers.get(e.channel) ?? new Set<string>();
-          ps.add(e.from);
-          channelProducers.set(e.channel, ps);
-        }
-      }
+    if (e.role === "receive") {
+      const cs = channelConsumers.get(e.channel) ?? new Set<string>();
+      cs.add(e.to);
+      channelConsumers.set(e.channel, cs);
+    } else {
+      const ps = channelProducers.get(e.channel) ?? new Set<string>();
+      ps.add(e.from);
+      channelProducers.set(e.channel, ps);
     }
   }
   const messages = [] as ArchCatalogMessage[];
   for (const m of report.messages) {
-    {
-      const prods = new Set<string>(channelProducers.get(m.channel));
-      prods.add(m.serviceId);
-      const cons = new Set<string>(channelConsumers.get(m.channel));
-      messages.push({ "consumers": (Array.from(cons)).sort(), "id": m.id, "producers": (Array.from(prods)).sort(), "rawSchema": m.rawSchema });
-    }
+    const prods = new Set<string>(channelProducers.get(m.channel));
+    prods.add(m.serviceId);
+    const cons = new Set<string>(channelConsumers.get(m.channel));
+    messages.push({ "consumers": (Array.from(cons)).sort(), "id": m.id, "producers": (Array.from(prods)).sort(), "rawSchema": m.rawSchema });
   }
   return { messages, serviceOwners };
 };

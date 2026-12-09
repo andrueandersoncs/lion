@@ -1,0 +1,33 @@
+# Lion Ergodis host audit (commit 0d3a27ce, @lionlang/core 0.27.0)
+
+1. CORE SOLVER, PROOF KERNEL & TRUST-BOUNDARY AUDIT
+workspace_packages_count=11
+workspace_packages=agent,cli,core,examples,history,metrics,repl,rex,site-runtime,typesafe-ai,ui
+core_non_test_ts_files=187
+core_logic_ts_files=99
+core_license=MIT
+core_proof_module_primitives=20
+core_kinded_proof_verifiers=18
+core_proof_ts_solver_imports=4
+core_has_exact_bigint_numbers=true
+core_has_in_memory_datalog_smt_proof_kernel=true
+core_has_solver_free_verifier_package=false
+core_native_daemon_or_agpl_files=0
+
+2. DATALOG CLOSURE, PROJECTION EARLY-STOP & BINARY CODEC AUDIT
+has_whole_model_datalog_closure_certificate=false
+has_contract_and_checker_implementation_identity=false
+has_first_witness_projection_early_stop=false
+has_prolly_columnar_block_codec=true
+has_prepared_binary_datalog_and_dense_cert_codec=false
+
+3. SCOPED ADMISSION, CEGAR & STRUCTURE COMPILATION AUDIT
+has_opaque_admission_and_cegar_verifier_loop=false
+has_prepare_once_budget_surface_and_symmetry_compiler=false
+
+4. BENCHMARKING & PERFORMANCE ENGINEERING AUDIT
+has_paired_alternating_ab_and_student_t=true
+has_hardware_instruction_counter_gate=false
+has_baseline_self_noise_aa_calibration=false
+has_predicted_negative_control_bench_tier=false
+has_zero_alloc_hot_loop_regression_gate=false

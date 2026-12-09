@@ -108,11 +108,9 @@ const walkBeginNode = (node: readonly unknown[], bound: ReadonlySet<string>, pat
     const form = node[i];
     walkNode(form, current, childPath(path, i, cfg.trackPath), false, visitor, cfg);
     if (Array.isArray(form) && (form[0] === "define") && !(current.has("define"))) {
-      {
-        const name = defineTargetName(form[1]);
-        if (name !== undefined) {
-          current = extendBound(current, [name]);
-        }
+      const name = defineTargetName(form[1]);
+      if (name !== undefined) {
+        current = extendBound(current, [name]);
       }
     }
   }
@@ -125,11 +123,9 @@ const walkLetNode = (node: readonly unknown[], bound: ReadonlySet<string>, path:
     for (let i = 0; i < bindings.length; i += 1) {
       const pair = bindings[i];
       if (Array.isArray(pair) && (pair.length >= 2)) {
-        {
-          walkNode(pair[1], (sequential ? next : bound), childPath(childPath(childPath(path, 1, cfg.trackPath), i, cfg.trackPath), 1, cfg.trackPath), false, visitor, cfg);
-          if ((typeof pair[0]) === "string") {
-            next.add(pair[0]);
-          }
+        walkNode(pair[1], (sequential ? next : bound), childPath(childPath(childPath(path, 1, cfg.trackPath), i, cfg.trackPath), 1, cfg.trackPath), false, visitor, cfg);
+        if ((typeof pair[0]) === "string") {
+          next.add(pair[0]);
         }
       }
     }
@@ -153,28 +149,20 @@ const walkScopedArray = (node: readonly unknown[], bound: ReadonlySet<string>, p
     return false;
   }
   if (head === "lambda") {
-    {
-      walkLambdaNode(node, bound, path, visitor, cfg);
-      return true;
-    }
+    walkLambdaNode(node, bound, path, visitor, cfg);
+    return true;
   }
   if (head === "begin") {
-    {
-      walkBeginNode(node, bound, path, visitor, cfg);
-      return true;
-    }
+    walkBeginNode(node, bound, path, visitor, cfg);
+    return true;
   }
   if (head === "define") {
-    {
-      walkDefineNode(node, bound, path, visitor, cfg);
-      return true;
-    }
+    walkDefineNode(node, bound, path, visitor, cfg);
+    return true;
   }
   if ((head === "let") || (head === "let*")) {
-    {
-      walkLetNode(node, bound, path, (head === "let*"), visitor, cfg);
-      return true;
-    }
+    walkLetNode(node, bound, path, (head === "let*"), visitor, cfg);
+    return true;
   }
   return false;
 };
@@ -187,20 +175,18 @@ const walkNode = (node: unknown, bound: ReadonlySet<string>, path: readonly (str
     return;
   }
   if (Array.isArray(node)) {
-    {
-      const isQuote = isActiveQuote(node, bound, quoted);
-      if (isQuote && !(cfg.visitQuoted)) {
-        return;
-      }
-      if (cfg.trackScope && !(quoted) && !(isQuote) && walkScopedArray(node, bound, path, visitor, cfg)) {
-        return;
-      }
-      const childQuoted = quoted || isQuote;
-      for (let i = 0; i < node.length; i += 1) {
-        walkNode(node[i], bound, childPath(path, i, cfg.trackPath), childQuoted, visitor, cfg);
-      }
+    const isQuote = isActiveQuote(node, bound, quoted);
+    if (isQuote && !(cfg.visitQuoted)) {
       return;
     }
+    if (cfg.trackScope && !(quoted) && !(isQuote) && walkScopedArray(node, bound, path, visitor, cfg)) {
+      return;
+    }
+    const childQuoted = quoted || isQuote;
+    for (let i = 0; i < node.length; i += 1) {
+      walkNode(node[i], bound, childPath(path, i, cfg.trackPath), childQuoted, visitor, cfg);
+    }
+    return;
   }
   if (isPlainObject(node)) {
     for (const entry of Object.entries(node)) {
@@ -219,27 +205,23 @@ const mapNode = (node: unknown, bound: ReadonlySet<string>, path: readonly (stri
     return replaced.value;
   }
   if (Array.isArray(node)) {
-    {
-      const isQuote = isActiveQuote(node, bound, quoted);
-      if (isQuote && !(cfg.visitQuoted)) {
-        return node;
-      }
-      const childQuoted = quoted || isQuote;
-      const out: unknown[] = [];
-      for (let i = 0; i < node.length; i += 1) {
-        out.push(mapNode(node[i], bound, childPath(path, i, cfg.trackPath), childQuoted, transform, cfg));
-      }
-      return out;
+    const isQuote = isActiveQuote(node, bound, quoted);
+    if (isQuote && !(cfg.visitQuoted)) {
+      return node;
     }
+    const childQuoted = quoted || isQuote;
+    const out: unknown[] = [];
+    for (let i = 0; i < node.length; i += 1) {
+      out.push(mapNode(node[i], bound, childPath(path, i, cfg.trackPath), childQuoted, transform, cfg));
+    }
+    return out;
   }
   if (isPlainObject(node)) {
-    {
-      const entries: [string, unknown][] = [];
-      for (const pair of Object.entries(node)) {
-        entries.push([pair[0], mapNode(pair[1], bound, childPath(path, pair[0], cfg.trackPath), quoted, transform, cfg)]);
-      }
-      return Object.fromEntries(entries);
+    const entries: [string, unknown][] = [];
+    for (const pair of Object.entries(node)) {
+      entries.push([pair[0], mapNode(pair[1], bound, childPath(path, pair[0], cfg.trackPath), quoted, transform, cfg)]);
     }
+    return Object.fromEntries(entries);
   }
   return node;
 };

@@ -55,13 +55,9 @@ export const ownEnvironment = (): NodeJS.ProcessEnv =>
 
 const git = (repository: string, ...args: string[]): string => {
   try {
-    {
-      return execFileSync("git", ["-c", "core.quotePath=false", ...(args)], { "cwd": repository, "encoding": "utf8", "env": ownEnvironment(), "maxBuffer": ((256 * 1024) * 1024), "stdio": ["ignore", "pipe", "pipe"] });
-    }
+    return execFileSync("git", ["-c", "core.quotePath=false", ...(args)], { "cwd": repository, "encoding": "utf8", "env": ownEnvironment(), "maxBuffer": ((256 * 1024) * 1024), "stdio": ["ignore", "pipe", "pipe"] });
   } catch (_err) {
-    {
-      return "";
-    }
+    return "";
   }
 };
 
@@ -87,25 +83,17 @@ const parseTags = (text: string): Tag[] =>
 
 const follow = (added: Map<string, string>, commit: string, lines: readonly string[]) => {
   for (const line of lines) {
-    {
-      const __d2 = line.split("\t");
-      const status = __d2[0] ?? "";
-      const first = __d2[1] ?? "";
-      const second = __d2[2] ?? "";
-      if (ALL_ADDED.test(status)) {
-        {
-          added.set(first, commit);
-        }
-      } else if (status.startsWith("R") && (second !== "")) {
-        {
-          added.set(second, (added.get(first) ?? commit));
-          added.delete(first);
-        }
-      } else if (ALL_DELETED.test(status)) {
-        {
-          added.delete(first);
-        }
-      }
+    const __d2 = line.split("\t");
+    const status = __d2[0] ?? "";
+    const first = __d2[1] ?? "";
+    const second = __d2[2] ?? "";
+    if (ALL_ADDED.test(status)) {
+      added.set(first, commit);
+    } else if (status.startsWith("R") && (second !== "")) {
+      added.set(second, (added.get(first) ?? commit));
+      added.delete(first);
+    } else if (ALL_DELETED.test(status)) {
+      added.delete(first);
     }
   }
 };
@@ -117,14 +105,10 @@ const mergeHeadHash = (repository: string): string | undefined => {
 
 export const workingTreeParents = (head: string | undefined, mergeHead: string | undefined): readonly string[] => {
   if (head === undefined) {
-    {
-      return mergeHead === undefined ? [] : [mergeHead];
-    }
+    return mergeHead === undefined ? [] : [mergeHead];
   }
   if ((mergeHead === undefined) || (mergeHead === head)) {
-    {
-      return [head];
-    }
+    return [head];
   }
   return [head, mergeHead];
 };
@@ -134,25 +118,19 @@ const addedCommits = (repository: string, folder: string, mergeHead?: string) =>
   const refs = mergeHead === undefined ? ["HEAD"] : ["HEAD", mergeHead];
   const log = git(repository, "log", "--reverse", "-M100%", "--cc", "--name-status", `--format=${RECORD}%H`, ...(refs), "--", `${folder}/`);
   for (const block of (log.split(RECORD)).filter(((part) => part !== ""))) {
-    {
-      const __d3 = block.split("\n");
-      const commit = __d3[0] ?? "";
-      const lines = __d3.slice(1);
-      follow(added, commit, lines);
-    }
+    const __d3 = block.split("\n");
+    const commit = __d3[0] ?? "";
+    const lines = __d3.slice(1);
+    follow(added, commit, lines);
   }
   const staged = git(repository, "diff", "--cached", "-M100%", "--name-status", "HEAD", "--", `${folder}/`);
   for (const line of staged.split("\n")) {
-    {
-      const __d4 = line.split("\t");
-      const status = __d4[0] ?? "";
-      const first = __d4[1] ?? "";
-      const second = __d4[2] ?? "";
-      if (status.startsWith("R") && added.has(first)) {
-        {
-          added.set(second, (added.get(first) ?? WORKING_TREE));
-        }
-      }
+    const __d4 = line.split("\t");
+    const status = __d4[0] ?? "";
+    const first = __d4[1] ?? "";
+    const second = __d4[2] ?? "";
+    if (status.startsWith("R") && added.has(first)) {
+      added.set(second, (added.get(first) ?? WORKING_TREE));
     }
   }
   return added;

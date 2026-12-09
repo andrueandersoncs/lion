@@ -29,10 +29,8 @@ const main = Effect.gen(function* () {
 }));
   const warned = found.flat();
   if (cliArgs.flag("json")) {
-    {
-      console.log(JSON.stringify({ "programs": programs.length, warned }, null, 2));
-      return;
-    }
+    console.log(JSON.stringify({ "programs": programs.length, warned }, null, 2));
+    return;
   }
   return console.log(([`Lints asked of ${programs.length} programs`, `known mistakes found, programs: ${warned.length}`, ...(warned.map(((each) => `  ${each.where} at ${each.at}: ${each.warning}`)))]).join("\n"));
 });

@@ -56,11 +56,9 @@ export const resolveComputeSlotDir = (sharedMapPath: string | undefined, repoRoo
 /** Default concurrent heavy-validation slots for a host with cpuCount cores. */
 export const defaultMaxComputeSlots = (cpuCount: number = (cpus()).length, envValue: string | undefined = process.env.LION_COMPUTE_SLOTS): number => {
   if ((envValue !== undefined) && (envValue !== "")) {
-    {
-      const parsed = Number(envValue);
-      if (Number.isFinite(parsed) && (parsed >= 1)) {
-        return Math.floor(parsed);
-      }
+    const parsed = Number(envValue);
+    if (Number.isFinite(parsed) && (parsed >= 1)) {
+      return Math.floor(parsed);
     }
   }
   return computeSlotCapForCpus(cpuCount);
@@ -74,10 +72,8 @@ const isPidAlive = (pid: number): boolean => {
     process.kill(pid, 0);
     return true;
   } catch (error) {
-    {
-      const code = ((error as { readonly code?: string } | null))?.code;
-      return code === "EPERM";
-    }
+    const code = ((error as { readonly code?: string } | null))?.code;
+    return code === "EPERM";
   }
 };
 
@@ -85,22 +81,18 @@ const isSlotStale = (slotPath: string, staleMs: number, nowMs: number): boolean 
   try {
     const metaPath = join(slotPath, "owner.json");
     if (existsSync(metaPath)) {
-      {
-        const meta = JSON.parse(readFileSync(metaPath, "utf8")) as { readonly pid?: number; readonly startedAtMs?: number };
-        if (((typeof meta.pid) === "number") && !(isPidAlive(meta.pid))) {
-          return true;
-        }
-        if (((typeof meta.startedAtMs) === "number") && ((nowMs - meta.startedAtMs) > staleMs)) {
-          return true;
-        }
-        return false;
+      const meta = JSON.parse(readFileSync(metaPath, "utf8")) as { readonly pid?: number; readonly startedAtMs?: number };
+      if (((typeof meta.pid) === "number") && !(isPidAlive(meta.pid))) {
+        return true;
       }
+      if (((typeof meta.startedAtMs) === "number") && ((nowMs - meta.startedAtMs) > staleMs)) {
+        return true;
+      }
+      return false;
     }
     return (nowMs - (statSync(slotPath)).mtimeMs) > Math.min(staleMs, 15_000);
   } catch (err) {
-    {
-      return false;
-    }
+    return false;
   }
 };
 
@@ -116,10 +108,8 @@ export const countActiveComputeSlots = (slotDir: string, staleMs: number = DEFAU
     }
     const full = join(slotDir, entry);
     if (isSlotStale(full, staleMs, nowMs)) {
-      {
-        rmSync(full, { "force": true, "recursive": true });
-        continue;
-      }
+      rmSync(full, { "force": true, "recursive": true });
+      continue;
     }
     live += 1;
   }
@@ -138,10 +128,8 @@ export const countActiveLabeledComputeSlots = (slotDir: string, label: string, s
     }
     const full = join(slotDir, entry);
     if (isSlotStale(full, staleMs, nowMs)) {
-      {
-        rmSync(full, { "force": true, "recursive": true });
-        continue;
-      }
+      rmSync(full, { "force": true, "recursive": true });
+      continue;
     }
     try {
       const metaPath = join(full, "owner.json");
@@ -177,10 +165,8 @@ export const acquireComputeSlot = async (slotDir: string, options: AcquireComput
         let released = false;
         return { "activeSlots": countActiveComputeSlots(slotDir, staleMs, now), maxSlots, "release": (() => {
   if (!(released)) {
-    {
-      released = true;
-      rmSync(slotPath, { "force": true, "recursive": true });
-    }
+    released = true;
+    rmSync(slotPath, { "force": true, "recursive": true });
   }
 }), "slotIndex": idx };
       } catch (err) {
@@ -205,10 +191,8 @@ export const withComputeSlot = async <T>(slotDir: string, fn: (lease: ComputeSlo
     lease.release();
     return out;
   } catch (error) {
-    {
-      lease.release();
-      throw error;
-    }
+    lease.release();
+    throw error;
   }
 };
 

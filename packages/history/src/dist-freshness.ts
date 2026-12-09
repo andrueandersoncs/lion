@@ -51,10 +51,8 @@ export const distFreshnessDigest = (repository: string): string => {
   const pkgs = new Set<string>(["cli", "core", ...(discoverDistBuiltPackages(repository))]);
   const hash = createHash("sha256");
   for (const pkg of ([...(pkgs)]).sort()) {
-    {
-      const info = treeFreshness(join(repository, "packages", pkg, "dist"), false);
-      hash.update(`${pkg}:${info.count}:${Math.floor(info.maxMtimeMs)}\n`);
-    }
+    const info = treeFreshness(join(repository, "packages", pkg, "dist"), false);
+    hash.update(`${pkg}:${info.count}:${Math.floor(info.maxMtimeMs)}\n`);
   }
   return hash.digest("hex");
 };
@@ -62,35 +60,25 @@ export const distFreshnessDigest = (repository: string): string => {
 const readPackageDisplayName = (repoRoot: string, pkgDir: string): string => {
   const pkgPath = join(repoRoot, "packages", pkgDir, "package.json");
   if (!(existsSync(pkgPath))) {
-    {
-      return pkgDir;
-    }
+    return pkgDir;
   }
   try {
-    {
-      const parsed = JSON.parse(readFileSync(pkgPath, "utf8")) as {
+    const parsed = JSON.parse(readFileSync(pkgPath, "utf8")) as {
       readonly name?: unknown;
     };
-      return ((typeof parsed.name) === "string") && (parsed.name.length > 0) ? parsed.name : pkgDir;
-    }
+    return ((typeof parsed.name) === "string") && (parsed.name.length > 0) ? parsed.name : pkgDir;
   } catch (_err) {
-    {
-      return pkgDir;
-    }
+    return pkgDir;
   }
 };
 
 const resolveTargets = (repoRoot: string, explicitTargets: readonly DistTarget[] | undefined): readonly DistTarget[] => {
   if (explicitTargets !== undefined) {
-    {
-      return explicitTargets;
-    }
+    return explicitTargets;
   }
   const discovered = discoverDistBuiltPackages(repoRoot);
   if (discovered.length === 0) {
-    {
-      return DEFAULT_DIST_TARGETS;
-    }
+    return DEFAULT_DIST_TARGETS;
   }
   return discovered.map(((pkgDir) => ({ "distDir": `packages/${pkgDir}/dist`, "name": readPackageDisplayName(repoRoot, pkgDir), "srcDir": `packages/${pkgDir}/src` })));
 };
@@ -98,37 +86,25 @@ const resolveTargets = (repoRoot: string, explicitTargets: readonly DistTarget[]
 export const evaluateDistFreshness = (samples: readonly DistSample[]): DistFreshnessResult => {
   const stale = [] as string[];
   for (const sample of samples) {
-    {
-      if (sample.srcMtimeMs === undefined) {
-        {
-          continue;
-        }
-      }
-      if (sample.distMtimeMs === undefined) {
-        {
-          stale.push(`${sample.name} (dist/ missing)`);
-        }
-      } else if (sample.srcMtimeMs > sample.distMtimeMs) {
-        {
-          const detail = sample.newestSrcFile ?? "src/";
-          stale.push(`${sample.name} (${detail} is newer than dist/)`);
-        }
-      }
+    if (sample.srcMtimeMs === undefined) {
+      continue;
+    }
+    if (sample.distMtimeMs === undefined) {
+      stale.push(`${sample.name} (dist/ missing)`);
+    } else if (sample.srcMtimeMs > sample.distMtimeMs) {
+      const detail = sample.newestSrcFile ?? "src/";
+      stale.push(`${sample.name} (${detail} is newer than dist/)`);
     }
   }
   if (stale.length === 0) {
-    {
-      return { "ok": true, "stale": [] };
-    }
+    return { "ok": true, "stale": [] };
   }
   return { "message": ([`Built dist/ is stale for ${stale.join(", ")}.`, "Run: bun run build (or set LION_ALLOW_STALE_DIST=1 to bypass)."]).join("\n"), "ok": false, stale };
 };
 
 export const checkBuiltDistFreshness = (repoRoot: string, targets?: readonly DistTarget[]): DistFreshnessResult => {
   if (process.env.LION_ALLOW_STALE_DIST === "1") {
-    {
-      return { "ok": true, "stale": [] };
-    }
+    return { "ok": true, "stale": [] };
   }
   const activeTargets = resolveTargets(repoRoot, targets);
   const inspections = inspectDistFreshness(repoRoot, activeTargets.map(((target) => ({ "dir": dirname(target.srcDir), "distDir": target.distDir, "name": target.name, "srcDir": target.srcDir }))));

@@ -290,7 +290,7 @@
         "define",
         "snap",
         [
-          "repo/read",
+          "repo/read-closure",
           "packages/metrics/src/ops-snapshot.ts"
         ]
       ],

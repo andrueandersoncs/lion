@@ -10,7 +10,8 @@
   "skills": [
     "./skills/lion-arch",
     "./skills/lion-reasoning",
-    "./skills/lion-research"
+    "./skills/lion-research",
+    "./skills/lion-skills-root"
   ],
   "bin": {
     "lion": "./bin/lion"

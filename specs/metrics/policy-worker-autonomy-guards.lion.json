@@ -623,11 +623,19 @@
             [
               "quote",
               "queryWallClockExpiredLeaseTaskIds"
+            ],
+            [
+              "quote",
+              "tryOpenRemoteDatalogSession"
+            ],
+            [
+              "quote",
+              "getInProcessDatalogHost"
             ]
           ],
           [
             "quote",
-            "queue-cli must propagate WAL fencing errors immediately, defer writer claim until after WAL replay, enable periodic WAL compaction, and detect wall-clock expired leases independent of stale work/clock"
+            "queue-cli must route through single-writer native Lion Datalog RPC, propagate WAL fencing errors immediately, enable periodic WAL compaction, and detect wall-clock expired leases independent of stale work/clock"
           ],
           "findings"
         ],
@@ -694,11 +702,7 @@
             "array/make",
             [
               "quote",
-              "markSqliteWorkTaskMerging"
-            ],
-            [
-              "quote",
-              "reopenSqliteWorkTaskForRetry"
+              "markWorkTaskMerging"
             ],
             [
               "quote",
@@ -719,7 +723,167 @@
           ],
           [
             "quote",
-            "worker-cli must use <1ms SQLite operational queue transitions, single-flight heartbeats, fast code-and-tests validation, and isolated OS slot processes"
+            "worker-cli must use pure Lion Datalog queue transitions, single-flight heartbeats, fast code-and-tests validation, and isolated OS slot processes"
+          ],
+          "findings"
+        ],
+        [
+          "checkForbiddenTokens",
+          "repoRoot",
+          [
+            "quote",
+            "packages/metrics/src/worker-cli.ts"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "work-queue-sqlite"
+            ],
+            [
+              "quote",
+              "lion_work_tasks"
+            ],
+            [
+              "quote",
+              "lion_work_leases"
+            ],
+            [
+              "quote",
+              "lion_work_merge_items"
+            ]
+          ],
+          [
+            "quote",
+            "operational work queue must stay 100% in native Lion Datalog (never shadow SQLite tables)"
+          ],
+          "findings"
+        ],
+        [
+          "checkForbiddenTokens",
+          "repoRoot",
+          [
+            "quote",
+            "packages/metrics/src/queue-cli.ts"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "work-queue-sqlite"
+            ],
+            [
+              "quote",
+              "lion_work_tasks"
+            ],
+            [
+              "quote",
+              "lion_work_leases"
+            ],
+            [
+              "quote",
+              "lion_work_merge_items"
+            ]
+          ],
+          [
+            "quote",
+            "operational work queue must stay 100% in native Lion Datalog (never shadow SQLite tables)"
+          ],
+          "findings"
+        ],
+        [
+          "checkForbiddenTokens",
+          "repoRoot",
+          [
+            "quote",
+            "packages/metrics/src/ops-snapshot.ts"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "work-queue-sqlite"
+            ],
+            [
+              "quote",
+              "lion_work_tasks"
+            ],
+            [
+              "quote",
+              "lion_work_leases"
+            ],
+            [
+              "quote",
+              "lion_work_merge_items"
+            ]
+          ],
+          [
+            "quote",
+            "operational work queue must stay 100% in native Lion Datalog (never shadow SQLite tables)"
+          ],
+          "findings"
+        ],
+        [
+          "checkForbiddenTokens",
+          "repoRoot",
+          [
+            "quote",
+            "packages/metrics/src/merge-queue-cli.ts"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "work-queue-sqlite"
+            ],
+            [
+              "quote",
+              "lion_work_tasks"
+            ],
+            [
+              "quote",
+              "lion_work_leases"
+            ],
+            [
+              "quote",
+              "lion_work_merge_items"
+            ]
+          ],
+          [
+            "quote",
+            "operational work queue must stay 100% in native Lion Datalog (never shadow SQLite tables)"
+          ],
+          "findings"
+        ],
+        [
+          "checkForbiddenTokens",
+          "repoRoot",
+          [
+            "quote",
+            "packages/metrics/src/work-queue.ts"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "work-queue-sqlite"
+            ],
+            [
+              "quote",
+              "lion_work_tasks"
+            ],
+            [
+              "quote",
+              "lion_work_leases"
+            ],
+            [
+              "quote",
+              "lion_work_merge_items"
+            ]
+          ],
+          [
+            "quote",
+            "operational work queue must stay 100% in native Lion Datalog (never shadow SQLite tables)"
           ],
           "findings"
         ],

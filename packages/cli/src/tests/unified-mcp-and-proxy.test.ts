@@ -14,17 +14,26 @@ import {
 import { Arbitrary, Effect, Schema } from "effect";
 import { ERROR_CODES, type ErrorCode } from "../admission.ts";
 import { errorStatusForCode } from "../admission-kernel.ts";
-import { handleMcpRequest, LionRuntimeSession } from "../mcp.ts";
+import { handleMcpRequest, LionRuntimeSession, serveMcpStdio } from "../mcp.ts";
 import { TOOL_DEFINITIONS } from "../mcp-protocol.ts";
 import { serializeYaml } from "../ossie.ts";
 import { isYamlKeyword, isYamlScalar } from "../ossie-kernel.ts";
 import {
+  type LionServerOptions,
+  type RunningLionServer,
   LionRuntimeSession as RuntimeLionRuntimeSession,
   createSseHub as runtimeCreateSseHub,
   handleMcpRequest as runtimeHandleMcpRequest,
   listenHttpServer as runtimeListenHttpServer,
+  serveMcpStdio as runtimeServeMcpStdio,
+  startLionServer as runtimeStartLionServer,
 } from "../runtime.ts";
-import { FsObjectStore, SqliteObjectStore } from "../storage.ts";
+import { startLionServer } from "../server.ts";
+import {
+  FsObjectStore,
+  openStoreFromSpec,
+  SqliteObjectStore,
+} from "../storage.ts";
 
 describe("Unified MCP registry, TypeSafe proxy, wired kernels, and @lionlang/cli subpaths", () => {
   it.effect.prop(
@@ -38,13 +47,11 @@ describe("Unified MCP registry, TypeSafe proxy, wired kernels, and @lionlang/cli
         expect(
           existsSync(resolve(import.meta.dirname, "../mcp-tools.json"))
         ).toBe(false);
-        const names = TOOL_DEFINITIONS.map((t) => t.name as string);
+        const names = TOOL_DEFINITIONS.map((t) => t.name);
         expect(new Set(names).size).toBe(names.length);
         for (const tool of TOOL_DEFINITIONS) {
-          const schema = tool.inputSchema as Readonly<Record<string, unknown>>;
-          if (tool.name !== "lion_facts_since_written") {
-            expect(schema.additionalProperties).toBe(false);
-          }
+          const schema = tool.inputSchema;
+          expect(schema.additionalProperties).toBe(false);
         }
         const session = yield* LionRuntimeSession.create();
         const listRes = yield* handleMcpRequest(session, {
@@ -57,8 +64,15 @@ describe("Unified MCP registry, TypeSafe proxy, wired kernels, and @lionlang/cli
             readonly tools: readonly { readonly name: string }[];
           }
         ).tools;
+        expect(listedTools.map((t) => t.name)).toEqual(names);
         expect(listedTools.some((t) => t.name === "lion_compact")).toBe(true);
         expect(listedTools.some((t) => t.name === "lion_memory_approve")).toBe(
+          true
+        );
+        expect(
+          listedTools.some((t) => t.name === "lion_facts_since_written")
+        ).toBe(true);
+        expect(listedTools.some((t) => t.name === "lion_rex_status")).toBe(
           true
         );
 
@@ -198,9 +212,50 @@ describe("Unified MCP registry, TypeSafe proxy, wired kernels, and @lionlang/cli
       expect(typeof runtimeHandleMcpRequest).toBe("function");
       expect(typeof runtimeListenHttpServer).toBe("function");
       expect(typeof runtimeCreateSseHub).toBe("function");
+      expect(runtimeServeMcpStdio).toBe(serveMcpStdio);
+      expect(runtimeStartLionServer).toBe(startLionServer);
       expect(typeof SqliteObjectStore).toBe("function");
       expect(typeof FsObjectStore).toBe("function");
+      expect(typeof openStoreFromSpec).toBe("function");
     },
     { arbitrary: { runs: 16 } }
+  );
+
+  it.effect.prop(
+    "@lionlang/cli/runtime startLionServer boots an ephemeral loopback server and handles MCP initialize",
+    {
+      reqId: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ maximum: 999, minimum: 1 }))
+      ),
+    },
+    ({ reqId }) =>
+      Effect.promise(async () => {
+        const opts: LionServerOptions = { host: "127.0.0.1", port: 0 };
+        const running: RunningLionServer = await runtimeStartLionServer(opts);
+        try {
+          const res = await fetch(`${running.url}/v1/mcp`, {
+            body: JSON.stringify({
+              id: reqId,
+              jsonrpc: "2.0",
+              method: "initialize",
+              params: {},
+            }),
+            headers: { "content-type": "application/json" },
+            method: "POST",
+          });
+          expect(res.status).toBe(200);
+          const payload = (await res.json()) as {
+            readonly id?: number;
+            readonly result?: {
+              readonly serverInfo?: { readonly name?: string };
+            };
+          };
+          expect(payload.id).toBe(reqId);
+          expect(payload.result?.serverInfo?.name).toBe("lion-mcp");
+        } finally {
+          await running.close();
+        }
+      }),
+    { arbitrary: { runs: 3 } }
   );
 });

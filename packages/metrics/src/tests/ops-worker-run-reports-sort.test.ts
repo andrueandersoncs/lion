@@ -3,9 +3,12 @@
  * `finishedAt` / `mtimeMs` (replacing lexicographic filename ordering so
  * recent `a`–`q` runs are never crowded out by older `r`–`z` runs).
  */
+import { spawnSync } from "node:child_process";
 import {
+  existsSync,
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   rmSync,
   utimesSync,
   writeFileSync,
@@ -13,14 +16,17 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
-import { Arbitrary, Schema } from "effect";
+import { Arbitrary, Effect, Schema } from "effect";
+import { cleanGitEnv } from "../git-env.ts";
 import {
   compareWorkerRunRecency,
   parseWorkerRunFinishedAtMs,
   readWorkerRunReports,
   resolveWorkerRunSortTimestampMs,
 } from "../ops-snapshot.ts";
-import { resolveSharedWorkerRunsDir } from "../worker-cli.ts";
+import { openSharedQueueSession } from "../queue-cli.ts";
+import { enqueueWorkTask } from "../work-queue.ts";
+import { resolveSharedWorkerRunsDir, runWorkerPool } from "../worker-cli.ts";
 
 const intBetween = (minimum: number, maximum: number) =>
   Arbitrary.schema(Schema.Int.check(Schema.isBetween({ minimum, maximum })));
@@ -54,6 +60,26 @@ const HIGH_PREFIXES = [
 const lowPrefixArb = Arbitrary.schema(Schema.Literals(LOW_PREFIXES));
 
 const highPrefixArb = Arbitrary.schema(Schema.Literals(HIGH_PREFIXES));
+
+const ISO_TIMESTAMP_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
+
+const segArb = Arbitrary.schema(
+  Schema.String.check(Schema.isPattern(/^[a-z]{3,8}$/))
+);
+
+const git = (cwd: string, args: readonly string[]): string => {
+  const res = spawnSync("git", [...args], {
+    cwd,
+    encoding: "utf8",
+    env: cleanGitEnv(),
+  });
+  if (res.status !== 0) {
+    throw new Error(
+      `git ${args.join(" ")} failed: ${res.stderr || res.stdout}`
+    );
+  }
+  return (res.stdout ?? "").trim();
+};
 
 describe("ops-snapshot Worker Run Reports newest-first sorting", () => {
   it.prop(
@@ -431,5 +457,116 @@ describe("ops-snapshot Worker Run Reports newest-first sorting", () => {
       }
     },
     { arbitrary: { runs: 10 } }
+  );
+
+  it.effect.prop(
+    "runWorkerPool persists valid ISO finishedAt timestamps in worker run report JSON for both succeeded and failed tasks",
+    {
+      seed: segArb,
+    },
+    ({ seed }) =>
+      Effect.promise(async () => {
+        const tmp = mkdtempSync(join(tmpdir(), "lion-worker-finished-at-"));
+        const repoRoot = join(tmp, "repo");
+        const storePath = join(tmp, "shared.sqlite");
+        try {
+          git(tmp, ["init", "-b", "main", repoRoot]);
+          git(repoRoot, ["config", "user.email", "worker@lion.dev"]);
+          git(repoRoot, ["config", "user.name", "Lion Worker"]);
+          writeFileSync(join(repoRoot, "README.md"), "base\n", "utf8");
+          git(repoRoot, ["add", "README.md"]);
+          git(repoRoot, ["commit", "-m", "init"]);
+
+          const okTaskId = `alpha-ok-${seed}`;
+          const failTaskId = `beta-fail-${seed}`;
+          const setup = await openSharedQueueSession(repoRoot, storePath);
+          try {
+            await enqueueWorkTask(setup.session, {
+              createdAtMs: 1000,
+              id: okTaskId,
+              magnitude: "S",
+              title: `Success report task [scope:write:${okTaskId}.txt]`,
+            });
+            await enqueueWorkTask(setup.session, {
+              createdAtMs: 1001,
+              id: failTaskId,
+              magnitude: "S",
+              title: `Failure report task [scope:write:${failTaskId}.txt]`,
+            });
+          } finally {
+            setup.close();
+          }
+
+          const beforeMs = Date.now();
+          const report = await runWorkerPool({
+            clockNowMs: 5000,
+            concurrency: 2,
+            drainMergeQueue: false,
+            executeTask: ({ taskId, worktreeDir }) => {
+              if (taskId === okTaskId) {
+                writeFileSync(
+                  join(worktreeDir, `${taskId}.txt`),
+                  `done:${taskId}\n`,
+                  "utf8"
+                );
+                return Promise.resolve({
+                  finalText: "completed ok",
+                  ok: true,
+                  turns: 1,
+                });
+              }
+              return Promise.resolve({
+                error: "simulated-failure",
+                finalText: "failed run",
+                ok: false,
+                turns: 1,
+              });
+            },
+            once: true,
+            repoRoot,
+            storePath,
+            targetBranch: "main",
+            ttlMs: 30_000,
+            workerPrefix: `ts-${seed}`,
+          });
+          const afterMs = Date.now();
+
+          expect(report.completed).toBe(1);
+          expect(report.failed).toBe(1);
+
+          const persistedByTask = new Map<string, string>();
+          for (const taskId of [okTaskId, failTaskId]) {
+            const outcome = report.outcomes.find((o) => o.taskId === taskId);
+            expect(outcome?.reportPath).toBeDefined();
+            const reportPath = outcome?.reportPath as string;
+            expect(existsSync(reportPath)).toBe(true);
+            const raw = JSON.parse(readFileSync(reportPath, "utf8")) as Record<
+              string,
+              unknown
+            >;
+            expect(typeof raw.finishedAt).toBe("string");
+            const finishedAt = raw.finishedAt as string;
+            expect(finishedAt).toMatch(ISO_TIMESTAMP_RE);
+            const parsedMs = parseWorkerRunFinishedAtMs(finishedAt);
+            expect(parsedMs).toBe(Date.parse(finishedAt));
+            expect(parsedMs).toBeGreaterThanOrEqual(beforeMs);
+            expect(parsedMs).toBeLessThanOrEqual(afterMs);
+            persistedByTask.set(taskId, finishedAt);
+
+            // Backdate filesystem mtime to confirm ops-snapshot still reads persisted finishedAt
+            const staleSec = 1_600_000_000;
+            utimesSync(reportPath, staleSec, staleSec);
+          }
+
+          const readReports = readWorkerRunReports(repoRoot, storePath);
+          for (const taskId of [okTaskId, failTaskId]) {
+            const found = readReports.find((r) => r.taskId === taskId);
+            expect(found?.finishedAt).toBe(persistedByTask.get(taskId));
+          }
+        } finally {
+          rmSync(tmp, { force: true, recursive: true });
+        }
+      }),
+    { arbitrary: { runs: 2 } }
   );
 });

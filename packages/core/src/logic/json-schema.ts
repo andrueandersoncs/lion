@@ -181,11 +181,9 @@ const compileSchema = (schema: unknown, ctx: Context): JsonSchema => {
     case "named":
       const named = desc.info;
       if (!((ctx.visiting.has(named.name) || (named.name in ctx.defs)))) {
-        {
-          ctx.visiting.add(named.name);
-          ctx.defs[named.name] = compileSchema(named.shape, ctx);
-          ctx.visiting.delete(named.name);
-        }
+        ctx.visiting.add(named.name);
+        ctx.defs[named.name] = compileSchema(named.shape, ctx);
+        ctx.visiting.delete(named.name);
       }
       return { "$ref": `#/$defs/${named.name}` };
     case "combinator":

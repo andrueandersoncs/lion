@@ -78,18 +78,14 @@ export const isLionProgramArray = (value: unknown): boolean => {
 /** Runs Lion static analyze + lint (lion check) over a candidate program and counts total diagnostics and warnings. */
 export const countLionCheckIssues = (program: unknown, declared: readonly string[], environment: Readonly<Record<string, unknown>>): { readonly issueCount: number; readonly ok: boolean } => {
   try {
-    {
-      const tree = analyze((program as LionExpressionType), environment);
-      const nodes = flattenAnalysis(tree);
-      const analysisCount = (nodes.filter(((n) => (n.diagnostic !== undefined) || (n.warning !== undefined)))).length;
-      const lints = Effect.runSync(lint(program, declared));
-      return { "issueCount": (analysisCount + lints.length), "ok": true };
-    }
+    const tree = analyze((program as LionExpressionType), environment);
+    const nodes = flattenAnalysis(tree);
+    const analysisCount = (nodes.filter(((n) => (n.diagnostic !== undefined) || (n.warning !== undefined)))).length;
+    const lints = Effect.runSync(lint(program, declared));
+    return { "issueCount": (analysisCount + lints.length), "ok": true };
   } catch (checkErr) {
-    {
-      checkErr;
-      return { "issueCount": 1, "ok": false };
-    }
+    checkErr;
+    return { "issueCount": 1, "ok": false };
   }
 };
 
@@ -109,10 +105,8 @@ export const remediateLionProgram = (program: unknown, options: LionAutofixProgr
   try {
     patched = applyJsonPatches(program, patches);
   } catch (patchErr) {
-    {
-      patchErr;
-      patchApplied = false;
-    }
+    patchErr;
+    patchApplied = false;
   }
   const post = patchApplied ? countLionCheckIssues(patched, declared, env) : { "issueCount": (pre.issueCount + 1), "ok": false };
   const delta = computeAutofixIssueDelta(pre.issueCount, post.issueCount);
@@ -130,10 +124,8 @@ export const remediateLionJsonFile = (repoRoot: string, relPath: string, options
   try {
     parsed = JSON.parse(readFileSync(absPath, "utf8"));
   } catch (parseErr) {
-    {
-      parseErr;
-      return { "action": "skipped", "file": relPath, "patchCount": 0, "postIssueCount": 0, "preIssueCount": 0, "reason": "invalid-json", "wrote": false };
-    }
+    parseErr;
+    return { "action": "skipped", "file": relPath, "patchCount": 0, "postIssueCount": 0, "preIssueCount": 0, "reason": "invalid-json", "wrote": false };
   }
   if (!(isLionProgramArray(parsed))) {
     return { "action": "skipped", "file": relPath, "patchCount": 0, "postIssueCount": 0, "preIssueCount": 0, "reason": "not-lion-program-array", "wrote": false };
@@ -154,11 +146,9 @@ export const collectChangedLionJsonFiles = (repoRoot: string): readonly string[]
   }
   const seen = new Set<string>();
   for (const line of ((res.stdout ?? "")).split("\n")) {
-    {
-      const rel = (line.slice(3)).trim();
-      if (rel.endsWith(".json") && !(rel.endsWith(".building.json")) && !(rel.startsWith("node_modules/")) && !(rel.startsWith(".cache/"))) {
-        seen.add(rel);
-      }
+    const rel = (line.slice(3)).trim();
+    if (rel.endsWith(".json") && !(rel.endsWith(".building.json")) && !(rel.startsWith("node_modules/")) && !(rel.startsWith(".cache/"))) {
+      seen.add(rel);
     }
   }
   return (Array.from(seen)).sort();
@@ -173,19 +163,17 @@ export const remediateLionJsonFiles = (repoRoot: string, files: readonly string[
   let rejectedCount: number = 0;
   let totalPatches: number = 0;
   for (const file of files) {
-    {
-      const item = remediateLionJsonFile(repoRoot, file, options);
-      results.push(item);
-      totalPatches += item.patchCount;
-      if (item.action === "apply") {
-        appliedCount += 1;
-      }
-      if (item.action === "dry_run") {
-        dryRunCount += 1;
-      }
-      if (item.action === "reject") {
-        rejectedCount += 1;
-      }
+    const item = remediateLionJsonFile(repoRoot, file, options);
+    results.push(item);
+    totalPatches += item.patchCount;
+    if (item.action === "apply") {
+      appliedCount += 1;
+    }
+    if (item.action === "dry_run") {
+      dryRunCount += 1;
+    }
+    if (item.action === "reject") {
+      rejectedCount += 1;
     }
   }
   return { appliedCount, dryRun, dryRunCount, "files": results, "ok": (rejectedCount === 0), rejectedCount, "scannedCount": results.length, totalPatches };

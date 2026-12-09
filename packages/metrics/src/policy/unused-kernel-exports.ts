@@ -40,20 +40,16 @@ export const collectProductionTsFiles = (repoRoot: string): readonly string[] =>
   const out = [] as string[];
   const walk = (dir: string) => {
   for (const entry of readdirSync(dir, { "withFileTypes": true })) {
-    {
-      if (SKIP_DIRS.has(entry.name)) {
-        continue;
-      }
-      const full = join(dir, entry.name);
-      if (entry.isDirectory()) {
-        walk(full);
-      } else {
-        {
-          const rel = (relative(repoRoot, full)).replaceAll("\\", "/");
-          if (isProductionTsPath(rel)) {
-            out.push(rel);
-          }
-        }
+    if (SKIP_DIRS.has(entry.name)) {
+      continue;
+    }
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      walk(full);
+    } else {
+      const rel = (relative(repoRoot, full)).replaceAll("\\", "/");
+      if (isProductionTsPath(rel)) {
+        out.push(rel);
       }
     }
   }
@@ -75,18 +71,16 @@ const collectNodeIdentifiers = (root: Node): Set<string> => {
   const ids = new Set<string>();
   const stack = [root] as Node[];
   while (stack.length > 0) {
-    {
-      const cur = stack.pop();
-      if (cur === undefined) {
-        continue;
-      }
-      if (isIdentifier(cur)) {
-        ids.add(cur.text);
-      }
-      forEachChild(cur, ((child: Node) => {
+    const cur = stack.pop();
+    if (cur === undefined) {
+      continue;
+    }
+    if (isIdentifier(cur)) {
+      ids.add(cur.text);
+    }
+    forEachChild(cur, ((child: Node) => {
   stack.push(child);
 }));
-    }
   }
   return ids;
 };
@@ -96,39 +90,27 @@ export const extractInternalCallEdges = (fileName: string, sourceText: string): 
   const sf = createSourceFile(fileName, sourceText, ScriptTarget.Latest, true, ScriptKind.TS);
   const decls = new Map<string, Set<string>>();
   for (const stmt of sf.statements) {
-    {
-      if (isFunctionDeclaration(stmt) && (stmt.name !== undefined) && (stmt.body !== undefined)) {
-        {
-          const fnIds = collectNodeIdentifiers(stmt.body);
-          fnIds.delete(stmt.name.text);
-          decls.set(stmt.name.text, fnIds);
-        }
-      } else if (isVariableStatement(stmt)) {
-        {
-          for (const decl of stmt.declarationList.declarations) {
-            {
-              if (isIdentifier(decl.name) && (decl.initializer !== undefined)) {
-                {
-                  const varIds = collectNodeIdentifiers(decl.initializer);
-                  varIds.delete(decl.name.text);
-                  decls.set(decl.name.text, varIds);
-                }
-              }
-            }
-          }
+    if (isFunctionDeclaration(stmt) && (stmt.name !== undefined) && (stmt.body !== undefined)) {
+      const fnIds = collectNodeIdentifiers(stmt.body);
+      fnIds.delete(stmt.name.text);
+      decls.set(stmt.name.text, fnIds);
+    } else if (isVariableStatement(stmt)) {
+      for (const decl of stmt.declarationList.declarations) {
+        if (isIdentifier(decl.name) && (decl.initializer !== undefined)) {
+          const varIds = collectNodeIdentifiers(decl.initializer);
+          varIds.delete(decl.name.text);
+          decls.set(decl.name.text, varIds);
         }
       }
     }
   }
   const edges = [] as (readonly [string, string])[];
   for (const entry of decls.entries()) {
-    {
-      const caller = entry[0];
-      const refs = entry[1];
-      for (const callee of refs) {
-        if (decls.has(callee)) {
-          edges.push([caller, callee]);
-        }
+    const caller = entry[0];
+    const refs = entry[1];
+    for (const callee of refs) {
+      if (decls.has(callee)) {
+        edges.push([caller, callee]);
       }
     }
   }
@@ -162,13 +144,11 @@ const parseVerifiedKernelSpec = (rawText: string): KernelSpecEntry | undefined =
 
 const symbolReferencedExternally = (target: string, symbol: string, tokenMap: ReadonlyMap<string, ReadonlySet<string>>): boolean => {
   for (const entry of tokenMap.entries()) {
-    {
-      if (entry[0] === target) {
-        continue;
-      }
-      if (entry[1].has(symbol)) {
-        return true;
-      }
+    if (entry[0] === target) {
+      continue;
+    }
+    if (entry[1].has(symbol)) {
+      return true;
     }
   }
   return false;
@@ -178,29 +158,23 @@ const symbolReferencedExternally = (target: string, symbol: string, tokenMap: Re
 export const findViolatingUnreachableExports = (exportedFunctions: readonly string[], internalEdges: readonly (readonly [string, string])[], prodCalled: ReadonlySet<string>, grandfathered: ReadonlySet<string>): readonly string[] => {
   const adj = new Map<string, string[]>();
   for (const edge of internalEdges) {
-    {
-      const caller = edge[0];
-      const callee = edge[1];
-      const list = adj.get(caller) ?? ([] as string[]);
-      list.push(callee);
-      adj.set(caller, list);
-    }
+    const caller = edge[0];
+    const callee = edge[1];
+    const list = adj.get(caller) ?? ([] as string[]);
+    list.push(callee);
+    adj.set(caller, list);
   }
   const reached = new Set<string>(prodCalled);
   const queue = Array.from(prodCalled);
   while (queue.length > 0) {
-    {
-      const cur = queue.shift();
-      if (cur === undefined) {
-        continue;
-      }
-      for (const nxt of adj.get(cur) ?? []) {
-        if (!(reached.has(nxt))) {
-          {
-            reached.add(nxt);
-            queue.push(nxt);
-          }
-        }
+    const cur = queue.shift();
+    if (cur === undefined) {
+      continue;
+    }
+    for (const nxt of adj.get(cur) ?? []) {
+      if (!(reached.has(nxt))) {
+        reached.add(nxt);
+        queue.push(nxt);
       }
     }
   }
@@ -222,39 +196,33 @@ export const collectUnusedKernelExportAtoms = (repoRoot: string): readonly unkno
   const prodFiles = collectProductionTsFiles(repoRoot);
   const tokenMap = new Map<string, ReadonlySet<string>>();
   for (const rel of prodFiles) {
-    {
-      const src = readFileSync(join(repoRoot, rel), "utf8");
-      tokenMap.set(rel, extractIdentifierTokens(rel, src));
-    }
+    const src = readFileSync(join(repoRoot, rel), "utf8");
+    tokenMap.set(rel, extractIdentifierTokens(rel, src));
   }
   const atoms = [] as unknown[];
   for (const absSpec of specFiles) {
-    {
-      const entry = parseVerifiedKernelSpec(readFileSync(absSpec, "utf8"));
-      if (entry === undefined) {
-        continue;
+    const entry = parseVerifiedKernelSpec(readFileSync(absSpec, "utf8"));
+    if (entry === undefined) {
+      continue;
+    }
+    const absTarget = join(repoRoot, entry.target);
+    if (!(existsSync(absTarget))) {
+      continue;
+    }
+    const targetSrc = readFileSync(absTarget, "utf8");
+    const edges = extractInternalCallEdges(entry.target, targetSrc);
+    for (const edge of edges) {
+      atoms.push(["kernel_internal_call", ["quote", entry.target], ["quote", edge[0]], ["quote", edge[1]]]);
+    }
+    for (const fn of entry.exportedFunctions) {
+      atoms.push(["kernel_export", ["quote", entry.target], ["quote", fn]]);
+      if (symbolReferencedExternally(entry.target, fn, tokenMap)) {
+        atoms.push(["kernel_prod_call", ["quote", entry.target], ["quote", fn]]);
       }
-      const absTarget = join(repoRoot, entry.target);
-      if (!(existsSync(absTarget))) {
-        continue;
-      }
-      const targetSrc = readFileSync(absTarget, "utf8");
-      const edges = extractInternalCallEdges(entry.target, targetSrc);
-      for (const edge of edges) {
-        atoms.push(["kernel_internal_call", ["quote", entry.target], ["quote", edge[0]], ["quote", edge[1]]]);
-      }
-      for (const fn of entry.exportedFunctions) {
-        {
-          atoms.push(["kernel_export", ["quote", entry.target], ["quote", fn]]);
-          if (symbolReferencedExternally(entry.target, fn, tokenMap)) {
-            atoms.push(["kernel_prod_call", ["quote", entry.target], ["quote", fn]]);
-          }
-        }
-      }
-      for (const cn of entry.exportedConstants) {
-        if (symbolReferencedExternally(entry.target, cn, tokenMap)) {
-          atoms.push(["kernel_prod_call", ["quote", entry.target], ["quote", cn]]);
-        }
+    }
+    for (const cn of entry.exportedConstants) {
+      if (symbolReferencedExternally(entry.target, cn, tokenMap)) {
+        atoms.push(["kernel_prod_call", ["quote", entry.target], ["quote", cn]]);
       }
     }
   }

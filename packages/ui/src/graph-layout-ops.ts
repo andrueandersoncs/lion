@@ -116,19 +116,15 @@ export const unionGraphForDiff = (baseNodes: readonly DiffGraphNode[], baseEdges
   }
   const mergedNodes = [] as DiffGraphNode[];
   for (const id of nodeIds) {
-    {
-      const bn = (baseNodeMap).get(id);
-      const hn = (headNodeMap).get(id);
-      if (!(((bn) === undefined)) && !(((hn) === undefined))) {
-        {
-          const changed = (bn.label !== hn.label) || (bn.group !== hn.group) || (bn.subtitle !== hn.subtitle) || (bn.tone !== hn.tone);
-          (mergedNodes).push({ "ch": (changed ? "mod" : "same"), "group": hn.group, "groups": hn.groups, "id": hn.id, "kind": hn.kind, "label": hn.label, "metric": hn.metric, "subtitle": hn.subtitle, "tone": (changed ? "accent" : hn.tone) });
-        }
-      } else if (!(((hn) === undefined))) {
-        (mergedNodes).push({ "ch": "add", "group": hn.group, "groups": hn.groups, "id": hn.id, "kind": hn.kind, "label": hn.label, "metric": hn.metric, "subtitle": hn.subtitle, "tone": (hn.tone !== "" ? hn.tone : "ok") });
-      } else if (!(((bn) === undefined))) {
-        (mergedNodes).push({ "ch": "del", "group": bn.group, "groups": bn.groups, "id": bn.id, "kind": bn.kind, "label": bn.label, "metric": bn.metric, "subtitle": bn.subtitle, "tone": "error" });
-      }
+    const bn = (baseNodeMap).get(id);
+    const hn = (headNodeMap).get(id);
+    if (!(((bn) === undefined)) && !(((hn) === undefined))) {
+      const changed = (bn.label !== hn.label) || (bn.group !== hn.group) || (bn.subtitle !== hn.subtitle) || (bn.tone !== hn.tone);
+      (mergedNodes).push({ "ch": (changed ? "mod" : "same"), "group": hn.group, "groups": hn.groups, "id": hn.id, "kind": hn.kind, "label": hn.label, "metric": hn.metric, "subtitle": hn.subtitle, "tone": (changed ? "accent" : hn.tone) });
+    } else if (!(((hn) === undefined))) {
+      (mergedNodes).push({ "ch": "add", "group": hn.group, "groups": hn.groups, "id": hn.id, "kind": hn.kind, "label": hn.label, "metric": hn.metric, "subtitle": hn.subtitle, "tone": (hn.tone !== "" ? hn.tone : "ok") });
+    } else if (!(((bn) === undefined))) {
+      (mergedNodes).push({ "ch": "del", "group": bn.group, "groups": bn.groups, "id": bn.id, "kind": bn.kind, "label": bn.label, "metric": bn.metric, "subtitle": bn.subtitle, "tone": "error" });
     }
   }
   const edgeKey = (e: DiffGraphEdge): string => `${e.from}->${e.to}|${e.label}`;
@@ -149,16 +145,14 @@ export const unionGraphForDiff = (baseNodes: readonly DiffGraphNode[], baseEdges
   }
   const mergedEdges = [] as DiffGraphEdge[];
   for (const k of edgeKeys) {
-    {
-      const be = (baseEdgeMap).get(k);
-      const he = (headEdgeMap).get(k);
-      if (!(((be) === undefined)) && !(((he) === undefined))) {
-        (mergedEdges).push({ "broken": he.broken, "ch": "same", "from": he.from, "label": he.label, "to": he.to, "tone": he.tone, "via": he.via });
-      } else if (!(((he) === undefined))) {
-        (mergedEdges).push({ "broken": he.broken, "ch": "add", "from": he.from, "label": he.label, "to": he.to, "tone": (he.tone !== "" ? he.tone : "ok"), "via": he.via });
-      } else if (!(((be) === undefined))) {
-        (mergedEdges).push({ "broken": be.broken, "ch": "del", "from": be.from, "label": be.label, "to": be.to, "tone": "error", "via": be.via });
-      }
+    const be = (baseEdgeMap).get(k);
+    const he = (headEdgeMap).get(k);
+    if (!(((be) === undefined)) && !(((he) === undefined))) {
+      (mergedEdges).push({ "broken": he.broken, "ch": "same", "from": he.from, "label": he.label, "to": he.to, "tone": he.tone, "via": he.via });
+    } else if (!(((he) === undefined))) {
+      (mergedEdges).push({ "broken": he.broken, "ch": "add", "from": he.from, "label": he.label, "to": he.to, "tone": (he.tone !== "" ? he.tone : "ok"), "via": he.via });
+    } else if (!(((be) === undefined))) {
+      (mergedEdges).push({ "broken": be.broken, "ch": "del", "from": be.from, "label": be.label, "to": be.to, "tone": "error", "via": be.via });
     }
   }
   return { "edges": mergedEdges, "nodes": mergedNodes };
@@ -176,42 +170,32 @@ export const shortenDottedLabels = (nodes: readonly DiffGraphNode[]): readonly D
   }
   const chosen = new Map<string, string>();
   for (const n of nodes) {
-    {
-      const lbl = n.label;
-      if (!(lbl.includes(".")) || lbl.includes("..") || lbl.endsWith(".")) {
-        (chosen).set(n.id, lbl);
-      } else {
-        {
-          const parts = (allParts).get(n.id) ?? [lbl];
-          let best = lbl;
-          let take = 1;
-          while (take <= (parts).length) {
-            {
-              const cand = (parts.slice(((parts).length - take))).join(".");
-              let collision = false;
-              for (const other of nodes) {
-                if (other.id !== n.id) {
-                  {
-                    const oParts = (allParts).get(other.id) ?? [other.label];
-                    const oCand = (oParts.slice(Math.max(0, ((oParts).length - take)))).join(".");
-                    if ((oCand === cand) || (other.label === cand)) {
-                      collision = true;
-                    }
-                  }
-                }
-              }
-              if (!(collision)) {
-                {
-                  best = cand;
-                  break;
-                }
-              }
-              take += 1;
+    const lbl = n.label;
+    if (!(lbl.includes(".")) || lbl.includes("..") || lbl.endsWith(".")) {
+      (chosen).set(n.id, lbl);
+    } else {
+      const parts = (allParts).get(n.id) ?? [lbl];
+      let best = lbl;
+      let take = 1;
+      while (take <= (parts).length) {
+        const cand = (parts.slice(((parts).length - take))).join(".");
+        let collision = false;
+        for (const other of nodes) {
+          if (other.id !== n.id) {
+            const oParts = (allParts).get(other.id) ?? [other.label];
+            const oCand = (oParts.slice(Math.max(0, ((oParts).length - take)))).join(".");
+            if ((oCand === cand) || (other.label === cand)) {
+              collision = true;
             }
           }
-          (chosen).set(n.id, best);
         }
+        if (!(collision)) {
+          best = cand;
+          break;
+        }
+        take += 1;
       }
+      (chosen).set(n.id, best);
     }
   }
   return nodes.map(((n) => ({ "bundledIds": n.bundledIds, "ch": n.ch, "fullLabel": (n.fullLabel ?? n.label), "group": n.group, "groups": n.groups, "id": n.id, "kind": n.kind, "label": ((chosen).get(n.id) ?? n.label), "metric": n.metric, "owner": n.owner, "subtitle": n.subtitle, "tone": n.tone })));
@@ -221,39 +205,31 @@ export const shortenDottedLabels = (nodes: readonly DiffGraphNode[]): readonly D
 export const bundleIdenticalExternals = (nodes: readonly DiffGraphNode[], edges: readonly DiffGraphEdge[], threshold: number = EXTERNAL_BUNDLE_THRESHOLD): { readonly edges: readonly DiffGraphEdge[]; readonly nodes: readonly DiffGraphNode[] } => {
   const buckets = new Map<string, DiffGraphNode[]>();
   for (const n of nodes) {
-    {
-      const isExt = n.kind === "external";
-      const ungrouped = n.group === "";
-      const unchanged = ((n.ch) === undefined) || (n.ch === "") || (n.ch === "same");
-      if (isExt && ungrouped && unchanged) {
-        {
-          const inc = ((edges.filter(((e) => e.to === n.id))).map(((e) => `${e.from}:${e.label}:${e.ch ?? "same"}`))).sort();
-          const outg = ((edges.filter(((e) => e.from === n.id))).map(((e) => `${e.to}:${e.label}:${e.ch ?? "same"}`))).sort();
-          const sig = `${inc.join(",")}||${outg.join(",")}`;
-          const list = (buckets).get(sig) ?? ([] as DiffGraphNode[]);
-          (list).push(n);
-          (buckets).set(sig, list);
-        }
-      }
+    const isExt = n.kind === "external";
+    const ungrouped = n.group === "";
+    const unchanged = ((n.ch) === undefined) || (n.ch === "") || (n.ch === "same");
+    if (isExt && ungrouped && unchanged) {
+      const inc = ((edges.filter(((e) => e.to === n.id))).map(((e) => `${e.from}:${e.label}:${e.ch ?? "same"}`))).sort();
+      const outg = ((edges.filter(((e) => e.from === n.id))).map(((e) => `${e.to}:${e.label}:${e.ch ?? "same"}`))).sort();
+      const sig = `${inc.join(",")}||${outg.join(",")}`;
+      const list = (buckets).get(sig) ?? ([] as DiffGraphNode[]);
+      (list).push(n);
+      (buckets).set(sig, list);
     }
   }
   const remap = new Map<string, string>();
   const bundleNodes = [] as DiffGraphNode[];
   let bundleIdx = 0;
   for (const entry of Object.entries(Object.fromEntries(Array.from(buckets.entries())))) {
-    {
-      const groupList = entry[1];
-      if (shouldBundleExternalCount((groupList).length, threshold)) {
-        {
-          bundleIdx += 1;
-          const bid = `__ext_bundle_${bundleIdx}`;
-          const ids = groupList.map(((x) => x.id));
-          for (const x of groupList) {
-            (remap).set(x.id, bid);
-          }
-          (bundleNodes).push({ "bundledIds": ids, "ch": "same", "fullLabel": (groupList.map(((x) => x.label))).join(", "), "group": "", "id": bid, "kind": "external", "label": `${(groupList).length} outside systems`, "metric": "", "owner": (groupList[0]?.owner ?? "external-vendors"), "subtitle": ((groupList.slice(0, 2)).map(((x) => x.label))).join(", "), "tone": "" });
-        }
+    const groupList = entry[1];
+    if (shouldBundleExternalCount((groupList).length, threshold)) {
+      bundleIdx += 1;
+      const bid = `__ext_bundle_${bundleIdx}`;
+      const ids = groupList.map(((x) => x.id));
+      for (const x of groupList) {
+        (remap).set(x.id, bid);
       }
+      (bundleNodes).push({ "bundledIds": ids, "ch": "same", "fullLabel": (groupList.map(((x) => x.label))).join(", "), "group": "", "id": bid, "kind": "external", "label": `${(groupList).length} outside systems`, "metric": "", "owner": (groupList[0]?.owner ?? "external-vendors"), "subtitle": ((groupList.slice(0, 2)).map(((x) => x.label))).join(", "), "tone": "" });
     }
   }
   if ((bundleNodes).length === 0) {
@@ -263,16 +239,12 @@ export const bundleIdenticalExternals = (nodes: readonly DiffGraphNode[], edges:
   const seenEdge = new Set<string>();
   const outEdges = [] as DiffGraphEdge[];
   for (const e of edges) {
-    {
-      const nf = (remap).get(e.from) ?? e.from;
-      const nt = (remap).get(e.to) ?? e.to;
-      const ek = `${nf}->${nt}|${e.label}|${e.ch ?? "same"}`;
-      if (!((seenEdge).has(ek))) {
-        {
-          (seenEdge).add(ek);
-          (outEdges).push({ "broken": e.broken, "ch": e.ch, "from": nf, "label": e.label, "to": nt, "tone": e.tone, "via": e.via });
-        }
-      }
+    const nf = (remap).get(e.from) ?? e.from;
+    const nt = (remap).get(e.to) ?? e.to;
+    const ek = `${nf}->${nt}|${e.label}|${e.ch ?? "same"}`;
+    if (!((seenEdge).has(ek))) {
+      (seenEdge).add(ek);
+      (outEdges).push({ "broken": e.broken, "ch": e.ch, "from": nf, "label": e.label, "to": nt, "tone": e.tone, "via": e.via });
     }
   }
   return { "edges": outEdges, "nodes": keptNodes };
@@ -282,37 +254,25 @@ export const bundleIdenticalExternals = (nodes: readonly DiffGraphNode[], edges:
 export const barycenterOrderLayer = (bucket: readonly DiffGraphNode[], edges: readonly DiffGraphEdge[], prevOrder: ReadonlyMap<string, number>): readonly DiffGraphNode[] => {
   const scores = new Map<string, number>();
   for (const n of bucket) {
-    {
-      let sum = 0;
-      let cnt = 0;
-      for (const e of edges) {
-        {
-          if (e.to === n.id) {
-            {
-              const idx = (prevOrder).get(e.from);
-              if (!(((idx) === undefined))) {
-                {
-                  sum += idx;
-                  cnt += 1;
-                }
-              }
-            }
-          }
-          if (e.from === n.id) {
-            {
-              const idx = (prevOrder).get(e.to);
-              if (!(((idx) === undefined))) {
-                {
-                  sum += idx;
-                  cnt += 1;
-                }
-              }
-            }
-          }
+    let sum = 0;
+    let cnt = 0;
+    for (const e of edges) {
+      if (e.to === n.id) {
+        const idx = (prevOrder).get(e.from);
+        if (!(((idx) === undefined))) {
+          sum += idx;
+          cnt += 1;
         }
       }
-      (scores).set(n.id, (cnt > 0 ? (sum / cnt) : 1_000_000));
+      if (e.from === n.id) {
+        const idx = (prevOrder).get(e.to);
+        if (!(((idx) === undefined))) {
+          sum += idx;
+          cnt += 1;
+        }
+      }
     }
+    (scores).set(n.id, (cnt > 0 ? (sum / cnt) : 1_000_000));
   }
   const copy = bucket.slice();
   copy.sort(((a, b) => {
@@ -337,30 +297,24 @@ export const computeGroupRegions = (nodes: readonly DiffGraphNode[], positions: 
   let cur = desc;
   let steps = 0;
   while ((cur !== "") && (steps < 32)) {
-    {
-      const p = (groupParents).get(cur) ?? "";
-      if (p === anc) {
-        return true;
-      }
-      cur = p;
-      steps += 1;
+    const p = (groupParents).get(cur) ?? "";
+    if (p === anc) {
+      return true;
     }
+    cur = p;
+    steps += 1;
   }
   return false;
 };
   const overlapping = new Set<string>();
   for (const n of nodes) {
     if (!(((n.groups) === undefined)) && ((n.groups).length > 1)) {
-      {
-        const gs = n.groups;
-        for (const g1 of gs) {
-          for (const g2 of gs) {
-            if ((g1 !== g2) && !(isAncestor(g1, g2)) && !(isAncestor(g2, g1))) {
-              {
-                (overlapping).add(g1);
-                (overlapping).add(g2);
-              }
-            }
+      const gs = n.groups;
+      for (const g1 of gs) {
+        for (const g2 of gs) {
+          if ((g1 !== g2) && !(isAncestor(g1, g2)) && !(isAncestor(g2, g1))) {
+            (overlapping).add(g1);
+            (overlapping).add(g2);
           }
         }
       }
@@ -371,101 +325,85 @@ export const computeGroupRegions = (nodes: readonly DiffGraphNode[], positions: 
   let cur = gid;
   let steps = 0;
   while ((cur !== "") && (steps < 32)) {
-    {
-      if (!((overlapping).has(cur))) {
-        {
-          const arr = (members).get(cur) ?? ([] as LayoutNodeBox[]);
-          (arr).push(box);
-          (members).set(cur, arr);
-        }
-      }
-      cur = (groupParents).get(cur) ?? "";
-      steps += 1;
+    if (!((overlapping).has(cur))) {
+      const arr = (members).get(cur) ?? ([] as LayoutNodeBox[]);
+      (arr).push(box);
+      (members).set(cur, arr);
     }
+    cur = (groupParents).get(cur) ?? "";
+    steps += 1;
   }
 };
   for (const n of nodes) {
-    {
-      const box = (positions).get(n.id);
-      if ((box) === undefined) {
-        continue;
-      }
-      if (n.group !== "") {
-        addToGroupChain(n.group, box);
-      }
+    const box = (positions).get(n.id);
+    if ((box) === undefined) {
+      continue;
+    }
+    if (n.group !== "") {
+      addToGroupChain(n.group, box);
     }
   }
   const depthOf = (gid: string): number => {
   let d = 0;
   let cur = gid;
   while (d < 32) {
-    {
-      const p = (groupParents).get(cur) ?? "";
-      if (p === "") {
-        return d;
-      }
-      cur = p;
-      d += 1;
+    const p = (groupParents).get(cur) ?? "";
+    if (p === "") {
+      return d;
     }
+    cur = p;
+    d += 1;
   }
   return d;
 };
   const maxSubtreeDepthMap = new Map<string, number>();
   for (const gid of Array.from(members.keys())) {
-    {
-      const leafD = depthOf(gid);
-      let cur = gid;
-      let steps = 0;
-      while ((cur !== "") && (steps < 32)) {
-        {
-          const prevMax = (maxSubtreeDepthMap).get(cur) ?? 0;
-          if (leafD > prevMax) {
-            (maxSubtreeDepthMap).set(cur, leafD);
-          }
-          cur = (groupParents).get(cur) ?? "";
-          steps += 1;
-        }
+    const leafD = depthOf(gid);
+    let cur = gid;
+    let steps = 0;
+    while ((cur !== "") && (steps < 32)) {
+      const prevMax = (maxSubtreeDepthMap).get(cur) ?? 0;
+      if (leafD > prevMax) {
+        (maxSubtreeDepthMap).set(cur, leafD);
       }
+      cur = (groupParents).get(cur) ?? "";
+      steps += 1;
     }
   }
   const regions = [] as GroupRegionBox[];
   for (const entry of Array.from(members.entries())) {
-    {
-      const gid = entry[0];
-      const boxes = entry[1];
-      if ((boxes).length === 0) {
-        continue;
-      }
-      const depth = depthOf(gid);
-      const maxSubD = (maxSubtreeDepthMap).get(gid) ?? depth;
-      const pad = 16 + (Math.max(0, (maxSubD - depth)) * 16);
-      const headPad = computeNestedGroupHeaderPad(depth, maxSubD);
-      let minX = 1_000_000_000;
-      let minY = 1_000_000_000;
-      let maxX = -1_000_000_000;
-      let maxY = -1_000_000_000;
-      for (const b of boxes) {
-        {
-          const bx1 = b.x - (b.w / 2);
-          const by1 = b.y - (b.h / 2);
-          const bx2 = b.x + (b.w / 2);
-          const by2 = b.y + (b.h / 2);
-          if (bx1 < minX) {
-            minX = bx1;
-          }
-          if (by1 < minY) {
-            minY = by1;
-          }
-          if (bx2 > maxX) {
-            maxX = bx2;
-          }
-          if (by2 > maxY) {
-            maxY = by2;
-          }
-        }
-      }
-      (regions).push({ depth, "h": ((maxY - minY) + (pad + headPad)), "id": gid, "label": gid, "parent": ((groupParents).get(gid) ?? ""), "w": ((maxX - minX) + (pad * 2)), "x": (minX - pad), "y": (minY - headPad) });
+    const gid = entry[0];
+    const boxes = entry[1];
+    if ((boxes).length === 0) {
+      continue;
     }
+    const depth = depthOf(gid);
+    const maxSubD = (maxSubtreeDepthMap).get(gid) ?? depth;
+    const pad = 16 + (Math.max(0, (maxSubD - depth)) * 16);
+    const headPad = computeNestedGroupHeaderPad(depth, maxSubD);
+    let minX = 1_000_000_000;
+    let minY = 1_000_000_000;
+    let maxX = -1_000_000_000;
+    let maxY = -1_000_000_000;
+    for (const b of boxes) {
+      const bx1 = b.x - (b.w / 2);
+      const by1 = b.y - (b.h / 2);
+      const bx2 = b.x + (b.w / 2);
+      const by2 = b.y + (b.h / 2);
+      if (bx1 < minX) {
+        minX = bx1;
+      }
+      if (by1 < minY) {
+        minY = by1;
+      }
+      if (bx2 > maxX) {
+        maxX = bx2;
+      }
+      if (by2 > maxY) {
+        maxY = by2;
+      }
+    }
+    (regions).push({ depth, "h": ((maxY - minY) + (pad + headPad)), "id": gid, "label": gid, "parent": ((groupParents).get(gid) ?? ""), "w": ((maxX - minX) + (pad * 2)), "x": (minX - pad), "y": (minY - headPad) });
   }
   regions.sort(((a, b) => a.depth !== b.depth ? (a.depth - b.depth) : a.id.localeCompare(b.id)));
   return regions;
@@ -478,41 +416,37 @@ export const fitLayoutToViewport = (positions: ReadonlyMap<string, LayoutNodeBox
   let maxX = 0;
   let maxY = 0;
   for (const b of Array.from(positions.values())) {
-    {
-      const x1 = b.x - (b.w / 2);
-      const y1 = b.y - (b.h / 2);
-      const x2 = b.x + (b.w / 2);
-      const y2 = b.y + (b.h / 2);
-      if (x1 < minX) {
-        minX = x1;
-      }
-      if (y1 < minY) {
-        minY = y1;
-      }
-      if (x2 > maxX) {
-        maxX = x2;
-      }
-      if (y2 > maxY) {
-        maxY = y2;
-      }
+    const x1 = b.x - (b.w / 2);
+    const y1 = b.y - (b.h / 2);
+    const x2 = b.x + (b.w / 2);
+    const y2 = b.y + (b.h / 2);
+    if (x1 < minX) {
+      minX = x1;
+    }
+    if (y1 < minY) {
+      minY = y1;
+    }
+    if (x2 > maxX) {
+      maxX = x2;
+    }
+    if (y2 > maxY) {
+      maxY = y2;
     }
   }
   for (const r of groupRegions) {
-    {
-      const rx2 = r.x + r.w;
-      const ry2 = r.y + r.h;
-      if (r.x < minX) {
-        minX = r.x;
-      }
-      if (r.y < minY) {
-        minY = r.y;
-      }
-      if (rx2 > maxX) {
-        maxX = rx2;
-      }
-      if (ry2 > maxY) {
-        maxY = ry2;
-      }
+    const rx2 = r.x + r.w;
+    const ry2 = r.y + r.h;
+    if (r.x < minX) {
+      minX = r.x;
+    }
+    if (r.y < minY) {
+      minY = r.y;
+    }
+    if (rx2 > maxX) {
+      maxX = rx2;
+    }
+    if (ry2 > maxY) {
+      maxY = ry2;
     }
   }
   const dx = minX < margin ? (margin - minX) : 0;
@@ -524,10 +458,8 @@ export const fitLayoutToViewport = (positions: ReadonlyMap<string, LayoutNodeBox
   }
   const shiftedPos = new Map<string, LayoutNodeBox>();
   for (const entry of Array.from(positions.entries())) {
-    {
-      const b = entry[1];
-      (shiftedPos).set(entry[0], { "h": b.h, "id": b.id, "rank": b.rank, "w": b.w, "x": (b.x + dx), "y": (b.y + dy) });
-    }
+    const b = entry[1];
+    (shiftedPos).set(entry[0], { "h": b.h, "id": b.id, "rank": b.rank, "w": b.w, "x": (b.x + dx), "y": (b.y + dy) });
   }
   const shiftedRegions = groupRegions.map(((r) => ({ "depth": r.depth, "h": r.h, "id": r.id, "label": r.label, "parent": r.parent, "w": r.w, "x": (r.x + dx), "y": (r.y + dy) })));
   return { "groupRegions": shiftedRegions, height, "positions": shiftedPos, width };
@@ -540,200 +472,162 @@ export const projectArchGraphForZoom = (nodes: readonly DiffGraphNode[], edges: 
     return { "collapsedCount": 0, edges, "level": "full", nodes, "rolledUpEdges": 0 };
   }
   if (level === "services") {
-    {
-      const isDetailNode = (n: DiffGraphNode) => {
+    const isDetailNode = (n: DiffGraphNode) => {
   const k = n.kind ?? "";
   return !(isZoomDetailIncluded(((k === "message") || (k === "schema") || (k === "channel") || (k === "queue") || (k === "event") || (k === "topic") ? 2 : 1), "services"));
 };
-      const keptNodes = [] as DiffGraphNode[];
-      const hiddenIds = new Set<string>();
-      const nodeById = new Map<string, DiffGraphNode>();
-      for (const n of nodes) {
-        {
-          (nodeById).set(n.id, n);
-          if (isDetailNode(n)) {
-            (hiddenIds).add(n.id);
-          } else {
-            (keptNodes).push(n);
-          }
+    const keptNodes = [] as DiffGraphNode[];
+    const hiddenIds = new Set<string>();
+    const nodeById = new Map<string, DiffGraphNode>();
+    for (const n of nodes) {
+      (nodeById).set(n.id, n);
+      if (isDetailNode(n)) {
+        (hiddenIds).add(n.id);
+      } else {
+        (keptNodes).push(n);
+      }
+    }
+    const inMap = new Map<string, DiffGraphEdge[]>();
+    const outMap = new Map<string, DiffGraphEdge[]>();
+    const directEdges = [] as DiffGraphEdge[];
+    for (const e of edges) {
+      const fh = hiddenIds.has(e.from);
+      const th = hiddenIds.has(e.to);
+      if (!(fh) && !(th)) {
+        (directEdges).push(e);
+      } else {
+        if (!(fh) && th) {
+          const arr = (inMap).get(e.to) ?? [];
+          (arr).push(e);
+          (inMap).set(e.to, arr);
+        }
+        if (fh && !(th)) {
+          const arr = (outMap).get(e.from) ?? [];
+          (arr).push(e);
+          (outMap).set(e.from, arr);
         }
       }
-      const inMap = new Map<string, DiffGraphEdge[]>();
-      const outMap = new Map<string, DiffGraphEdge[]>();
-      const directEdges = [] as DiffGraphEdge[];
-      for (const e of edges) {
-        {
-          const fh = hiddenIds.has(e.from);
-          const th = hiddenIds.has(e.to);
-          if (!(fh) && !(th)) {
-            (directEdges).push(e);
-          } else {
-            {
-              if (!(fh) && th) {
-                {
-                  const arr = (inMap).get(e.to) ?? [];
-                  (arr).push(e);
-                  (inMap).set(e.to, arr);
-                }
-              }
-              if (fh && !(th)) {
-                {
-                  const arr = (outMap).get(e.from) ?? [];
-                  (arr).push(e);
-                  (outMap).set(e.from, arr);
-                }
-              }
-            }
-          }
+    }
+    const agg = new Map<string, { broken: boolean; ch: string; count: number; from: string; labels: string[]; to: string; tone: string }>();
+    let rolledUp: number = 0;
+    for (const e of directEdges) {
+      const k = `${e.from}->${e.to}`;
+      const prev = (agg).get(k);
+      if (prev === undefined) {
+        (agg).set(k, { "broken": (e.broken === true), "ch": (e.ch ?? "same"), "count": 1, "from": e.from, "labels": [e.label], "to": e.to, "tone": e.tone });
+      } else {
+        prev.count = prev.count + 1;
+        if (e.broken === true) {
+          prev.broken = true;
         }
+        (prev.labels).push(e.label);
       }
-      const agg = new Map<string, { broken: boolean; ch: string; count: number; from: string; labels: string[]; to: string; tone: string }>();
-      let rolledUp: number = 0;
-      for (const e of directEdges) {
-        {
-          const k = `${e.from}->${e.to}`;
+    }
+    for (const hid of Array.from(hiddenIds)) {
+      const ins = (inMap).get(hid) ?? [];
+      const outs = (outMap).get(hid) ?? [];
+      const hNode = (nodeById).get(hid);
+      const hLabel = hNode !== undefined ? hNode.label : hid;
+      for (const ie of ins) {
+        for (const oe of outs) {
+          rolledUp += 1;
+          const k = `${ie.from}->${oe.to}`;
+          const isBrk = (ie.broken === true) || (oe.broken === true);
+          const chTag = (ie.ch === "del") || (oe.ch === "del") ? "del" : ((ie.ch === "add") || (oe.ch === "add") ? "add" : "same");
           const prev = (agg).get(k);
           if (prev === undefined) {
-            (agg).set(k, { "broken": (e.broken === true), "ch": (e.ch ?? "same"), "count": 1, "from": e.from, "labels": [e.label], "to": e.to, "tone": e.tone });
+            (agg).set(k, { "broken": isBrk, "ch": chTag, "count": 1, "from": ie.from, "labels": [hLabel], "to": oe.to, "tone": (isBrk ? "error" : "accent") });
           } else {
-            {
-              prev.count = prev.count + 1;
-              if (e.broken === true) {
-                prev.broken = true;
-              }
-              (prev.labels).push(e.label);
+            prev.count = prev.count + 1;
+            if (isBrk) {
+              prev.broken = true;
+              prev.tone = "error";
             }
+            (prev.labels).push(hLabel);
           }
         }
       }
-      for (const hid of Array.from(hiddenIds)) {
-        {
-          const ins = (inMap).get(hid) ?? [];
-          const outs = (outMap).get(hid) ?? [];
-          const hNode = (nodeById).get(hid);
-          const hLabel = hNode !== undefined ? hNode.label : hid;
-          for (const ie of ins) {
-            for (const oe of outs) {
-              {
-                rolledUp += 1;
-                const k = `${ie.from}->${oe.to}`;
-                const isBrk = (ie.broken === true) || (oe.broken === true);
-                const chTag = (ie.ch === "del") || (oe.ch === "del") ? "del" : ((ie.ch === "add") || (oe.ch === "add") ? "add" : "same");
-                const prev = (agg).get(k);
-                if (prev === undefined) {
-                  (agg).set(k, { "broken": isBrk, "ch": chTag, "count": 1, "from": ie.from, "labels": [hLabel], "to": oe.to, "tone": (isBrk ? "error" : "accent") });
-                } else {
-                  {
-                    prev.count = prev.count + 1;
-                    if (isBrk) {
-                      {
-                        prev.broken = true;
-                        prev.tone = "error";
-                      }
-                    }
-                    (prev.labels).push(hLabel);
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-      const outEdges = [] as DiffGraphEdge[];
-      for (const k of (Array.from(agg.keys())).sort()) {
-        {
-          const rec = (agg).get(k);
-          if (rec === undefined) {
-            continue;
-          }
-          const baseLbl = rec.count === 1 ? (rec.labels[0] ?? "link") : `${rec.count} contracts`;
-          const lbl = rec.broken ? `BREAKING · ${baseLbl}` : baseLbl;
-          (outEdges).push({ "broken": rec.broken, "ch": rec.ch, "from": rec.from, "label": lbl, "to": rec.to, "tone": (rec.broken ? "error" : rec.tone) });
-        }
-      }
-      return { "collapsedCount": hiddenIds.size, "edges": outEdges, "level": "services", "nodes": keptNodes, "rolledUpEdges": rolledUp };
     }
+    const outEdges = [] as DiffGraphEdge[];
+    for (const k of (Array.from(agg.keys())).sort()) {
+      const rec = (agg).get(k);
+      if (rec === undefined) {
+        continue;
+      }
+      const baseLbl = rec.count === 1 ? (rec.labels[0] ?? "link") : `${rec.count} contracts`;
+      const lbl = rec.broken ? `BREAKING · ${baseLbl}` : baseLbl;
+      (outEdges).push({ "broken": rec.broken, "ch": rec.ch, "from": rec.from, "label": lbl, "to": rec.to, "tone": (rec.broken ? "error" : rec.tone) });
+    }
+    return { "collapsedCount": hiddenIds.size, "edges": outEdges, "level": "services", "nodes": keptNodes, "rolledUpEdges": rolledUp };
   }
   const domainOfMap = options.domainOf ?? {  };
   const domMembers = new Map<string, DiffGraphNode[]>();
   const nodeToDomain = new Map<string, string>();
   for (const n of nodes) {
-    {
-      const rawDom = domainOfMap[n.id] ?? n.group;
-      const dom = ((typeof rawDom) === "string") && (rawDom.length > 0) ? rawDom : "default";
-      (nodeToDomain).set(n.id, dom);
-      const bucket = (domMembers).get(dom) ?? [];
-      (bucket).push(n);
-      (domMembers).set(dom, bucket);
-    }
+    const rawDom = domainOfMap[n.id] ?? n.group;
+    const dom = ((typeof rawDom) === "string") && (rawDom.length > 0) ? rawDom : "default";
+    (nodeToDomain).set(n.id, dom);
+    const bucket = (domMembers).get(dom) ?? [];
+    (bucket).push(n);
+    (domMembers).set(dom, bucket);
   }
   const overviewNodes = [] as DiffGraphNode[];
   for (const dom of (Array.from(domMembers.keys())).sort()) {
-    {
-      const members = (domMembers).get(dom) ?? [];
-      let hasAdd = false;
-      let hasDel = false;
-      let hasMod = false;
-      let hasSame = false;
-      for (const m of members) {
-        {
-          if (m.ch === "add") {
-            hasAdd = true;
-          }
-          if (m.ch === "del") {
-            hasDel = true;
-          }
-          if (m.ch === "mod") {
-            hasMod = true;
-          }
-          if ((m.ch === "same") || (m.ch === undefined)) {
-            hasSame = true;
-          }
-        }
+    const members = (domMembers).get(dom) ?? [];
+    let hasAdd = false;
+    let hasDel = false;
+    let hasMod = false;
+    let hasSame = false;
+    for (const m of members) {
+      if (m.ch === "add") {
+        hasAdd = true;
       }
-      const aggCh = hasAdd && !(hasDel) && !(hasMod) && !(hasSame) ? "add" : (hasDel && !(hasAdd) && !(hasMod) && !(hasSame) ? "del" : (hasMod || hasAdd || hasDel ? "mod" : "same"));
-      const memberIds = (members.map(((m) => m.id))).sort();
-      (overviewNodes).push({ "bundledIds": memberIds, "ch": aggCh, "group": dom, "id": `domain:${dom}`, "kind": "domain", "label": dom, "metric": `${(members).length} entities`, "subtitle": "overview domain", "tone": (aggCh === "del" ? "error" : (aggCh === "add" ? "ok" : (aggCh === "mod" ? "accent" : "muted"))) });
+      if (m.ch === "del") {
+        hasDel = true;
+      }
+      if (m.ch === "mod") {
+        hasMod = true;
+      }
+      if ((m.ch === "same") || (m.ch === undefined)) {
+        hasSame = true;
+      }
     }
+    const aggCh = hasAdd && !(hasDel) && !(hasMod) && !(hasSame) ? "add" : (hasDel && !(hasAdd) && !(hasMod) && !(hasSame) ? "del" : (hasMod || hasAdd || hasDel ? "mod" : "same"));
+    const memberIds = (members.map(((m) => m.id))).sort();
+    (overviewNodes).push({ "bundledIds": memberIds, "ch": aggCh, "group": dom, "id": `domain:${dom}`, "kind": "domain", "label": dom, "metric": `${(members).length} entities`, "subtitle": "overview domain", "tone": (aggCh === "del" ? "error" : (aggCh === "add" ? "ok" : (aggCh === "mod" ? "accent" : "muted"))) });
   }
   const domEdges = new Map<string, { broken: boolean; count: number; from: string; to: string }>();
   let rolled: number = 0;
   for (const e of edges) {
-    {
-      const fd = (nodeToDomain).get(e.from) ?? "default";
-      const td = (nodeToDomain).get(e.to) ?? "default";
-      const isBrk = e.broken === true;
-      if ((fd === td) && !(isBrk)) {
-        continue;
-      }
-      rolled += 1;
-      const fid = `domain:${fd}`;
-      const tid = `domain:${td}`;
-      const ek = `${fid}->${tid}`;
-      const prev = (domEdges).get(ek);
-      if (prev === undefined) {
-        (domEdges).set(ek, { "broken": isBrk, "count": 1, "from": fid, "to": tid });
-      } else {
-        {
-          prev.count = prev.count + 1;
-          if (isBrk) {
-            prev.broken = true;
-          }
-        }
+    const fd = (nodeToDomain).get(e.from) ?? "default";
+    const td = (nodeToDomain).get(e.to) ?? "default";
+    const isBrk = e.broken === true;
+    if ((fd === td) && !(isBrk)) {
+      continue;
+    }
+    rolled += 1;
+    const fid = `domain:${fd}`;
+    const tid = `domain:${td}`;
+    const ek = `${fid}->${tid}`;
+    const prev = (domEdges).get(ek);
+    if (prev === undefined) {
+      (domEdges).set(ek, { "broken": isBrk, "count": 1, "from": fid, "to": tid });
+    } else {
+      prev.count = prev.count + 1;
+      if (isBrk) {
+        prev.broken = true;
       }
     }
   }
   const overviewEdges = [] as DiffGraphEdge[];
   for (const ek of (Array.from(domEdges.keys())).sort()) {
-    {
-      const r = (domEdges).get(ek);
-      if (r === undefined) {
-        continue;
-      }
-      const unit = r.count === 1 ? " link" : " links";
-      const lbl = r.broken ? `BREAKING · ${r.count}${unit}` : `${r.count}${unit}`;
-      (overviewEdges).push({ "broken": r.broken, "ch": "same", "from": r.from, "label": lbl, "to": r.to, "tone": (r.broken ? "error" : "accent") });
+    const r = (domEdges).get(ek);
+    if (r === undefined) {
+      continue;
     }
+    const unit = r.count === 1 ? " link" : " links";
+    const lbl = r.broken ? `BREAKING · ${r.count}${unit}` : `${r.count}${unit}`;
+    (overviewEdges).push({ "broken": r.broken, "ch": "same", "from": r.from, "label": lbl, "to": r.to, "tone": (r.broken ? "error" : "accent") });
   }
   return { "collapsedCount": Math.max(0, ((nodes).length - (overviewNodes).length)), "edges": overviewEdges, "level": "overview", "nodes": overviewNodes, "rolledUpEdges": rolled };
 };
@@ -755,14 +649,12 @@ export const computeOwnerSwimlaneLayout = (nodes: readonly DiffGraphNode[], edge
   }
   const lanesMap = new Map<string, DiffGraphNode[]>();
   for (const n of nodes) {
-    {
-      const ownerVal = ownerOf[n.id];
-      const rawLane = mode === "owner" ? ((ownerVal ?? n.owner) ?? n.group) : (mode === "system" ? ((n.groups !== undefined) && ((n.groups).length > 0) ? n.groups[0] : n.group) : n.group);
-      const laneKey = ((typeof rawLane) === "string") && (rawLane.length > 0) ? rawLane : "unassigned";
-      const arr = (lanesMap).get(laneKey) ?? [];
-      (arr).push(n);
-      (lanesMap).set(laneKey, arr);
-    }
+    const ownerVal = ownerOf[n.id];
+    const rawLane = mode === "owner" ? ((ownerVal ?? n.owner) ?? n.group) : (mode === "system" ? ((n.groups !== undefined) && ((n.groups).length > 0) ? n.groups[0] : n.group) : n.group);
+    const laneKey = ((typeof rawLane) === "string") && (rawLane.length > 0) ? rawLane : "unassigned";
+    const arr = (lanesMap).get(laneKey) ?? [];
+    (arr).push(n);
+    (lanesMap).set(laneKey, arr);
   }
   const sortedLanes = (Array.from(lanesMap.keys())).sort();
   const positions = new Map<string, LayoutNodeBox>();
@@ -770,8 +662,7 @@ export const computeOwnerSwimlaneLayout = (nodes: readonly DiffGraphNode[], edge
   let maxHeight: number = 220;
   let laneIdx: number = 0;
   for (const laneName of sortedLanes) {
-    {
-      const members = ((((lanesMap).get(laneName) ?? [])).slice()).sort(((a, b) => {
+    const members = ((((lanesMap).get(laneName) ?? [])).slice()).sort(((a, b) => {
   const da = (inDeg).get(a.id) ?? 0;
   const db = (inDeg).get(b.id) ?? 0;
   if (da !== db) {
@@ -779,26 +670,23 @@ export const computeOwnerSwimlaneLayout = (nodes: readonly DiffGraphNode[], edge
   }
   return a.id.localeCompare(b.id);
 }));
-      const laneX = pad + computeSwimlaneOriginX(laneIdx, laneW, gap);
-      const headerH = 44;
-      const memberIds = [] as string[];
-      let rowIdx: number = 0;
-      for (const m of members) {
-        {
-          (memberIds).push(m.id);
-          const cx = laneX + (laneW / 2);
-          const cy = ((topPad + headerH) + (nodeH / 2)) + (rowIdx * (nodeH + rowGap));
-          (positions).set(m.id, { "h": nodeH, "id": m.id, "rank": rowIdx, "w": nodeW, "x": cx, "y": cy });
-          rowIdx += 1;
-        }
-      }
-      const laneH = Math.max(120, ((headerH + ((members).length * (nodeH + rowGap))) + pad));
-      if (((topPad + laneH) + pad) > maxHeight) {
-        maxHeight = (topPad + laneH) + pad;
-      }
-      (swimlanes).push({ "h": laneH, "id": `swimlane:${mode}:${laneName}`, "label": laneName, "laneIndex": laneIdx, memberIds, mode, "w": laneW, "x": laneX, "y": topPad });
-      laneIdx += 1;
+    const laneX = pad + computeSwimlaneOriginX(laneIdx, laneW, gap);
+    const headerH = 44;
+    const memberIds = [] as string[];
+    let rowIdx: number = 0;
+    for (const m of members) {
+      (memberIds).push(m.id);
+      const cx = laneX + (laneW / 2);
+      const cy = ((topPad + headerH) + (nodeH / 2)) + (rowIdx * (nodeH + rowGap));
+      (positions).set(m.id, { "h": nodeH, "id": m.id, "rank": rowIdx, "w": nodeW, "x": cx, "y": cy });
+      rowIdx += 1;
     }
+    const laneH = Math.max(120, ((headerH + ((members).length * (nodeH + rowGap))) + pad));
+    if (((topPad + laneH) + pad) > maxHeight) {
+      maxHeight = (topPad + laneH) + pad;
+    }
+    (swimlanes).push({ "h": laneH, "id": `swimlane:${mode}:${laneName}`, "label": laneName, "laneIndex": laneIdx, memberIds, mode, "w": laneW, "x": laneX, "y": topPad });
+    laneIdx += 1;
   }
   const totalW = (sortedLanes).length === 0 ? (laneW + (pad * 2)) : ((pad + computeSwimlaneOriginX((sortedLanes).length, laneW, gap)) + pad);
   return { "height": maxHeight, mode, positions, swimlanes, "width": totalW };

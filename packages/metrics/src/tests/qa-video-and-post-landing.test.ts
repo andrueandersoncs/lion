@@ -13,6 +13,7 @@ import { Effect, Schema } from "effect";
 
 const QA_FIX_PREFIX_RE = /^qa-fix-/;
 
+import { collectOpsAutonomyData } from "../ops-autonomy-data.ts";
 import {
   inspectLandedDiffForClosure,
   isDerivedPostLandingTaskId,
@@ -20,8 +21,10 @@ import {
 } from "../post-landing-closure.ts";
 import {
   captureQaVideoForTask,
+  findCompanionBlogHtmlPath,
   resolveLocalQaStaticTarget,
   resolveStaticQaContentType,
+  selectDefaultQaTargetUrl,
 } from "../qa-video-capture.ts";
 import {
   clampHttpByteRangeEnd,
@@ -29,10 +32,12 @@ import {
   isQaMediaFilenameAllowed,
 } from "../qa-video-kernel.ts";
 import { openSharedQueueSession } from "../queue-cli.ts";
+import { REPOSITORY } from "../sources.ts";
 import {
   queryRows,
   queryTaskProvenance,
   queryWorkQaArtifacts,
+  recordWorkQaArtifact,
 } from "../work-queue.ts";
 
 const intBetween = (min: number, max: number) =>
@@ -371,6 +376,175 @@ describe("ui/media, QA video capture, and loop-free post-landing closure", () =>
           expect(res.oraclePassed).toBe(true);
           expect(res.passed).toBe(true);
           expect(res.fixTaskId).toBeUndefined();
+        } finally {
+          rmSync(tmp, { force: true, recursive: true });
+        }
+      }),
+    { arbitrary: { runs: 1 } }
+  );
+
+  it.prop(
+    "findCompanionBlogHtmlPath and selectDefaultQaTargetUrl resolve feature blog walkthroughs without spurious matches",
+    {
+      noise: slugArb,
+      sha: slugArb,
+    },
+    ({ noise, sha }) => {
+      const fullTaskPath = findCompanionBlogHtmlPath(
+        REPOSITORY,
+        `res-df-proof-envelopes-constrained-schema-and-ingest ${noise}`
+      );
+      expect(fullTaskPath).toBe(
+        join(
+          REPOSITORY,
+          "docs",
+          "blog",
+          "dogfood-proof-envelopes-constrained-schema-and-ingest.html"
+        )
+      );
+
+      const qaCapturePath = findCompanionBlogHtmlPath(
+        REPOSITORY,
+        `qa-capture-res-df-proof-envelopes-constrain-${sha}`
+      );
+      expect(qaCapturePath).toBe(
+        join(
+          REPOSITORY,
+          "docs",
+          "blog",
+          "dogfood-proof-envelopes-constrained-schema-and-ingest.html"
+        )
+      );
+
+      const defaultUrl = selectDefaultQaTargetUrl(
+        REPOSITORY,
+        "docs",
+        "",
+        undefined,
+        `qa-capture-res-df-proof-envelopes-constrain-${sha}`
+      );
+      expect(defaultUrl).toBe(
+        `file://${join(
+          REPOSITORY,
+          "docs",
+          "blog",
+          "dogfood-proof-envelopes-constrained-schema-and-ingest.html"
+        )}`
+      );
+
+      const opsUrl = selectDefaultQaTargetUrl(
+        REPOSITORY,
+        "ops",
+        "ops dashboard",
+        "http://127.0.0.1:3040",
+        "res-df-proof-envelopes-constrained-schema-and-ingest"
+      );
+      expect(opsUrl).toBe("http://127.0.0.1:3040");
+
+      const unrelated = findCompanionBlogHtmlPath(
+        REPOSITORY,
+        `zzz-${noise}-qqq-${sha}`
+      );
+      expect(unrelated).toBeUndefined();
+    },
+    { arbitrary: { runs: 25 } }
+  );
+
+  it.effect.prop(
+    "captureQaVideoForTask serves local docs ES-module pages over loopback HTTP with zero CORS errors and qaMediaByTask preserves the newest passing artifact",
+    { slug: slugArb },
+    ({ slug }) =>
+      Effect.promise(async () => {
+        const tmp = mkdtempSync(join(tmpdir(), `lion-qadocs-${slug}-`));
+        const storePath = join(tmp, "lion-project.sqlite");
+        const docsDir = join(tmp, "docs");
+        const blogDir = join(docsDir, "blog");
+        mkdirSync(blogDir, { recursive: true });
+        writeFileSync(
+          join(docsDir, "app.js"),
+          `document.documentElement.dataset.loaded = "${slug}";\n`,
+          "utf8"
+        );
+        const blogPage = join(blogDir, `feature-${slug}-walkthrough.html`);
+        writeFileSync(
+          blogPage,
+          `<!doctype html><html><head><script type="module" src="../app.js"></script></head><body><main><h1>Walkthrough ${slug}</h1><p>Loaded cleanly over loopback HTTP.</p></main></body></html>`,
+          "utf8"
+        );
+        try {
+          const handle = await openSharedQueueSession(tmp, storePath);
+          try {
+            const taskId = `res-feature-${slug}-walkthrough`;
+            await recordWorkQaArtifact(handle.session, {
+              artifactId: `qa-${taskId}-e1-old-video`,
+              commitSha: "00001111",
+              createdMs: 1_700_000_000_000,
+              epoch: 1,
+              kind: "video",
+              passed: false,
+              relFile: `qa-${taskId}-e1-old.webm`,
+              summary: "Prior failed file:// capture",
+              taskId,
+            });
+
+            const res = await captureQaVideoForTask(handle.session, {
+              commitSha: "ab7964cb",
+              epoch: 2,
+              repoRoot: tmp,
+              storePath,
+              surface: "docs",
+              taskId,
+            });
+            expect(res.passed).toBe(true);
+            expect(res.consoleErrors).toEqual([]);
+            expect(res.pageErrors).toEqual([]);
+            expect(res.oracleViolations).toBe(0);
+            expect(res.targetUrl).toContain("http://127.0.0.1:");
+            expect(res.targetUrl).toContain(
+              `/blog/feature-${slug}-walkthrough.html`
+            );
+            expect(res.videoFile).toBeTruthy();
+            expect(res.posterFile).toBeTruthy();
+
+            const liveRes = await captureQaVideoForTask(undefined, {
+              commitSha: "ab7964cb",
+              epoch: 1,
+              repoRoot: REPOSITORY,
+              storePath,
+              surface: "docs",
+              taskId: "res-df-proof-envelopes-constrained-schema-and-ingest",
+            });
+            expect(liveRes.passed).toBe(true);
+            expect(liveRes.consoleErrors).toEqual([]);
+            expect(liveRes.pageErrors).toEqual([]);
+            expect(liveRes.oracleViolations).toBe(0);
+            expect(liveRes.targetUrl).toContain(
+              "/blog/dogfood-proof-envelopes-constrained-schema-and-ingest.html"
+            );
+
+            const autonomy = await collectOpsAutonomyData(
+              handle.session,
+              storePath,
+              {
+                agentFrictionCount: 0,
+                completedTasks: 1,
+                firstPassQaPct: 100,
+                intentAlignmentPct: 100,
+                totalTasks: 1,
+              },
+              tmp
+            );
+            const media = autonomy.qaMediaByTask[taskId];
+            expect(media?.passed).toBe(true);
+            expect(media?.videoUrl).toBe(
+              `/api/ops/qa-media/${encodeURIComponent(res.videoFile as string)}`
+            );
+            expect(media?.posterUrl).toBe(
+              `/api/ops/qa-media/${encodeURIComponent(res.posterFile as string)}`
+            );
+          } finally {
+            handle.close();
+          }
         } finally {
           rmSync(tmp, { force: true, recursive: true });
         }

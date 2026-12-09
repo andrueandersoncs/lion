@@ -35,23 +35,17 @@ const SHOWN = 160;
 
 export const substitute = (form: unknown, value: unknown): unknown => {
   if (form === X) {
-    {
-      return value;
-    }
+    return value;
   }
   if (Array.isArray(form)) {
-    {
-      return form.map(((item) => substitute(item, value)));
-    }
+    return form.map(((item) => substitute(item, value)));
   }
   if (((typeof form) === "object") && (form !== null)) {
-    {
-      return Object.fromEntries((Object.entries(form)).map(((__p0) => {
+    return Object.fromEntries((Object.entries(form)).map(((__p0) => {
   const key = __p0[0];
   const item = __p0[1];
   return [key, substitute(item, value)];
 })));
-    }
   }
   return form;
 };
@@ -63,15 +57,11 @@ export const modelOf = (lion: Lion, expression: Expression, world: World): Effec
   Effect.gen(function* () {
   const model = [] as [number, unknown][];
   for (const x of ([...(world.n)]).sort(((a, b) => a - b))) {
-    {
-      const outcome = yield* run(lion, [...(prelude(world)), ...((expression.setup ?? [])), { "value": substitute(expression.form, x) }]);
-      if (!(outcome.ok)) {
-        {
-          return outcome.error;
-        }
-      }
-      model.push([x, ((outcome.value as { readonly value: unknown })).value]);
+    const outcome = yield* run(lion, [...(prelude(world)), ...((expression.setup ?? [])), { "value": substitute(expression.form, x) }]);
+    if (!(outcome.ok)) {
+      return outcome.error;
     }
+    model.push([x, ((outcome.value as { readonly value: unknown })).value]);
   }
   return model;
 });
@@ -89,9 +79,7 @@ export const cellOf = (lion: Lion, expression: Expression, position: Position, m
   Effect.gen(function* () {
   const cell = { "expression": expression.name, "position": position.name };
   if (position.booleanOnly && !(expression.boolean)) {
-    {
-      return { ...(cell), "verdict": "skipped" };
-    }
+    return { ...(cell), "verdict": "skipped" };
   }
   const forms = [...(prelude(world)), ...((expression.setup ?? [])), ...(((position.setup !== undefined ? position.setup(expression.form, model) : []) ?? []))];
   const question = position.question(expression.form, model);
@@ -99,9 +87,7 @@ export const cellOf = (lion: Lion, expression: Expression, position: Position, m
   const known = knownRule(expression.name, position.name);
   const exception = known === undefined ? {  } : { known };
   if (!(outcome.ok)) {
-    {
-      return { ...(cell), ...(exception), "detail": shorten(outcome.error), "verdict": "refused" };
-    }
+    return { ...(cell), ...(exception), "detail": shorten(outcome.error), "verdict": "refused" };
   }
   const actual = canonical((position.read !== undefined ? position.read(outcome.value) : outcome.value));
   const expected = canonical(position.expected(model));
@@ -112,18 +98,14 @@ export const rowOf = (lion: Lion, expression: Expression, world: World): Effect.
   Effect.gen(function* () {
   const model = yield* modelOf(lion, expression, world);
   if ((typeof model) === "string") {
-    {
-      return POSITIONS.map(((position) => ({ "detail": shorten(model), "expression": expression.name, "position": position.name, "verdict": "absent" })));
-    }
+    return POSITIONS.map(((position) => ({ "detail": shorten(model), "expression": expression.name, "position": position.name, "verdict": "absent" })));
   }
   return yield* Effect.forEach(POSITIONS, ((position) => cellOf(lion, expression, position, model, world)));
 });
 
 export const partitionExpressions = <T>(items: readonly T[], shards: number): readonly (readonly T[])[] => {
   if (items.length === 0) {
-    {
-      return [];
-    }
+    return [];
   }
   const count = Math.max(1, Math.min(items.length, (Math.floor(shards) || 1)));
   const base = Math.floor((items.length / count));
@@ -131,11 +113,9 @@ export const partitionExpressions = <T>(items: readonly T[], shards: number): re
   const result = [] as (readonly T[])[];
   let offset = 0;
   for (let i = 0; i < count; i += 1) {
-    {
-      const size = base + (i < extra ? 1 : 0);
-      result.push(items.slice(offset, (offset + size)));
-      offset += size;
-    }
+    const size = base + (i < extra ? 1 : 0);
+    result.push(items.slice(offset, (offset + size)));
+    offset += size;
   }
   return result;
 };

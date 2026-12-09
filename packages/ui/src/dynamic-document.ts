@@ -177,23 +177,21 @@ const buildFieldsForSearch = (search: DynamicPatternSearch, groups: readonly (st
     return { fields, "parseWarnings": warnings };
   }
   for (let ci = 0; ci < search.columns.length; ci += 1) {
-    {
-      const col = search.columns[ci];
-      if (col === undefined) {
-        continue;
-      }
-      const rawGroup = ((groups[(ci + 1)] ?? "")).trim();
-      if (search.numericColumn === col) {
-        const num = Number(rawGroup);
-        if ((rawGroup !== "") && Number.isFinite(num)) {
-          fields[col] = num;
-        } else {
-          fields[col] = 0;
-          warnings += 1;
-        }
+    const col = search.columns[ci];
+    if (col === undefined) {
+      continue;
+    }
+    const rawGroup = ((groups[(ci + 1)] ?? "")).trim();
+    if (search.numericColumn === col) {
+      const num = Number(rawGroup);
+      if ((rawGroup !== "") && Number.isFinite(num)) {
+        fields[col] = num;
       } else {
-        fields[col] = rawGroup;
+        fields[col] = 0;
+        warnings += 1;
       }
+    } else {
+      fields[col] = rawGroup;
     }
   }
   return { fields, "parseWarnings": warnings };
@@ -204,101 +202,89 @@ export const extractDynamicSuggestions = (text: string, searches: readonly Dynam
   const lines = text.split(new RegExp("\\r?\\n"));
   const rawHits = [] as RawExtractedHit[];
   for (let lineIdx = 0; lineIdx < lines.length; lineIdx += 1) {
-    {
-      const lineText = lines[lineIdx];
-      if ((lineText === undefined) || (lineText.trim() === "")) {
+    const lineText = lines[lineIdx];
+    if ((lineText === undefined) || (lineText.trim() === "")) {
+      continue;
+    }
+    for (const search of searches) {
+      if (!(search.enabled)) {
         continue;
       }
-      for (const search of searches) {
-        {
-          if (!(search.enabled)) {
-            continue;
-          }
-          let re = null as RegExp | null;
-          try {
-            re = new RegExp(search.pattern, "g");
-          } catch (_err) {
-            continue;
-          }
-          if (re === null) {
-            continue;
-          }
-          let guard = 0;
-          while (guard < 32) {
-            {
-              guard += 1;
-              const match = re.exec(lineText);
-              if (match === null) {
-                break;
-              }
-              const fullText = match[0];
-              if (fullText.length === 0) {
-                re.lastIndex = re.lastIndex + 1;
-                continue;
-              }
-              const startCol = match.index;
-              const endCol = startCol + fullText.length;
-              const mapped = buildFieldsForSearch(search, match);
-              const hitId = `${search.relation}:${lineIdx}:${startCol}:${endCol}`;
-              (rawHits).push({ "columns": search.columns, endCol, "fields": mapped.fields, "id": hitId, "keyColumn": search.keyColumn, "lineIndex": lineIdx, "parseWarnings": mapped.parseWarnings, "rawText": fullText, "relation": search.relation, "searchId": search.id, startCol });
-            }
-          }
+      let re = null as RegExp | null;
+      try {
+        re = new RegExp(search.pattern, "g");
+      } catch (_err) {
+        continue;
+      }
+      if (re === null) {
+        continue;
+      }
+      let guard = 0;
+      while (guard < 32) {
+        guard += 1;
+        const match = re.exec(lineText);
+        if (match === null) {
+          break;
         }
+        const fullText = match[0];
+        if (fullText.length === 0) {
+          re.lastIndex = re.lastIndex + 1;
+          continue;
+        }
+        const startCol = match.index;
+        const endCol = startCol + fullText.length;
+        const mapped = buildFieldsForSearch(search, match);
+        const hitId = `${search.relation}:${lineIdx}:${startCol}:${endCol}`;
+        (rawHits).push({ "columns": search.columns, endCol, "fields": mapped.fields, "id": hitId, "keyColumn": search.keyColumn, "lineIndex": lineIdx, "parseWarnings": mapped.parseWarnings, "rawText": fullText, "relation": search.relation, "searchId": search.id, startCol });
       }
     }
   }
   const keyCounts = new Map<string, number>();
   for (const hit of rawHits) {
-    {
-      const keyVal = formatFieldValue(hit.fields[hit.keyColumn]);
-      const composite = `${hit.relation}::${keyVal.toLowerCase()}`;
-      const prev = keyCounts.get(composite) ?? 0;
-      keyCounts.set(composite, (prev + 1));
-    }
+    const keyVal = formatFieldValue(hit.fields[hit.keyColumn]);
+    const composite = `${hit.relation}::${keyVal.toLowerCase()}`;
+    const prev = keyCounts.get(composite) ?? 0;
+    keyCounts.set(composite, (prev + 1));
   }
   const suggestions = [] as DynamicFactSuggestion[];
   for (let hi = 0; hi < rawHits.length; hi += 1) {
-    {
-      const hit = rawHits[hi];
-      if (hit === undefined) {
+    const hit = rawHits[hi];
+    if (hit === undefined) {
+      continue;
+    }
+    let overlapCount = 0;
+    for (let hj = 0; hj < rawHits.length; hj += 1) {
+      if (hi === hj) {
         continue;
       }
-      let overlapCount = 0;
-      for (let hj = 0; hj < rawHits.length; hj += 1) {
-        {
-          if (hi === hj) {
-            continue;
-          }
-          const other = rawHits[hj];
-          if (other === undefined) {
-            continue;
-          }
-          if ((other.lineIndex === hit.lineIndex) && spansOverlap(hit.startCol, hit.endCol, other.startCol, other.endCol)) {
-            overlapCount += 1;
-          }
-        }
+      const other = rawHits[hj];
+      if (other === undefined) {
+        continue;
       }
-      const keyVal = formatFieldValue(hit.fields[hit.keyColumn]);
-      const composite = `${hit.relation}::${keyVal.toLowerCase()}`;
-      const totalForKey = keyCounts.get(composite) ?? 0;
-      const duplicateCount = totalForKey > 1 ? (totalForKey - 1) : 0;
-      const ambiguous = classifySuggestionAmbiguity(overlapCount, duplicateCount, hit.parseWarnings);
-      const reasons = [] as string[];
-      if (overlapCount > 0) {
-        (reasons).push("overlapping pattern span on same line");
+      if ((other.lineIndex === hit.lineIndex) && spansOverlap(hit.startCol, hit.endCol, other.startCol, other.endCol)) {
+        overlapCount += 1;
       }
-      if (duplicateCount > 0) {
-        (reasons).push(`duplicate ${hit.relation} key "${keyVal}"`);
-      }
-      if (hit.parseWarnings > 0) {
-        (reasons).push("non-numeric capture value");
-      }
-      const override = overrides[hit.id];
-      const status = override !== undefined ? override.status : "suggested";
-      const fields = (override !== undefined) && (override.fields !== undefined) ? override.fields : hit.fields;
-      const tone = classifySuggestionTone(status, ambiguous);
-      (suggestions).push({ "ambiguityReason": (reasons.length > 0 ? reasons.join("; ") : undefined), ambiguous, "columns": hit.columns, "endCol": hit.endCol, fields, "id": hit.id, "lineIndex": hit.lineIndex, "rawText": hit.rawText, "relation": hit.relation, "searchId": hit.searchId, "startCol": hit.startCol, status, tone });
     }
+    const keyVal = formatFieldValue(hit.fields[hit.keyColumn]);
+    const composite = `${hit.relation}::${keyVal.toLowerCase()}`;
+    const totalForKey = keyCounts.get(composite) ?? 0;
+    const duplicateCount = totalForKey > 1 ? (totalForKey - 1) : 0;
+    const ambiguous = classifySuggestionAmbiguity(overlapCount, duplicateCount, hit.parseWarnings);
+    const reasons = [] as string[];
+    if (overlapCount > 0) {
+      (reasons).push("overlapping pattern span on same line");
+    }
+    if (duplicateCount > 0) {
+      (reasons).push(`duplicate ${hit.relation} key "${keyVal}"`);
+    }
+    if (hit.parseWarnings > 0) {
+      (reasons).push("non-numeric capture value");
+    }
+    const override = overrides[hit.id];
+    const status = override !== undefined ? override.status : "suggested";
+    const fields = (override !== undefined) && (override.fields !== undefined) ? override.fields : hit.fields;
+    const tone = classifySuggestionTone(status, ambiguous);
+    (suggestions).push({ "ambiguityReason": (reasons.length > 0 ? reasons.join("; ") : undefined), ambiguous, "columns": hit.columns, "endCol": hit.endCol, fields, "id": hit.id, "lineIndex": hit.lineIndex, "rawText": hit.rawText, "relation": hit.relation, "searchId": hit.searchId, "startCol": hit.startCol, status, tone });
   }
   return suggestions;
 };
@@ -319,37 +305,29 @@ export const compileEnrichedLionProgram = (suggestions: readonly DynamicFactSugg
   }
   const forms = ["begin"] as unknown[];
   for (const rel of relOrder) {
-    {
-      const cols = relSchemas.get(rel) ?? [];
-      (forms).push(["relation", rel, [...(cols)]]);
-    }
+    const cols = relSchemas.get(rel) ?? [];
+    (forms).push(["relation", rel, [...(cols)]]);
   }
   for (const s of committed) {
-    {
-      const tuple = [s.relation] as unknown[];
-      for (const col of s.columns) {
-        {
-          const val = s.fields[col];
-          (tuple).push((val === undefined ? "" : val));
-        }
-      }
-      (forms).push(["fact", tuple]);
+    const tuple = [s.relation] as unknown[];
+    for (const col of s.columns) {
+      const val = s.fields[col];
+      (tuple).push((val === undefined ? "" : val));
     }
+    (forms).push(["fact", tuple]);
   }
   const primaryRel = relOrder[0] ?? "";
   const primaryCols = relSchemas.get(primaryRel) ?? [];
   const projection = {  } as Record<string, string>;
   const queryAtom = [primaryRel] as string[];
   for (let ci = 0; ci < primaryCols.length; ci += 1) {
-    {
-      const col = primaryCols[ci];
-      if (col === undefined) {
-        continue;
-      }
-      const varName = `?c${ci}`;
-      projection[col] = varName;
-      (queryAtom).push(varName);
+    const col = primaryCols[ci];
+    if (col === undefined) {
+      continue;
     }
+    const varName = `?c${ci}`;
+    projection[col] = varName;
+    (queryAtom).push(varName);
   }
   (forms).push(["find", projection, queryAtom]);
   return forms;
@@ -359,47 +337,43 @@ export const compileEnrichedLionProgram = (suggestions: readonly DynamicFactSugg
 const evaluateFormulas = (formulas: readonly DynamicFormula[], activeFacts: readonly DynamicFactSuggestion[]): readonly FormulaResult[] => {
   const out = [] as FormulaResult[];
   for (const formula of formulas) {
-    {
-      let sum = 0;
-      let count = 0;
-      let minVal = 0;
-      let maxVal = 0;
-      for (const fact of activeFacts) {
-        {
-          if (fact.relation !== formula.relation) {
-            continue;
-          }
-          if ((formula.filterField !== undefined) && (fact.fields[formula.filterField] !== formula.filterValue)) {
-            continue;
-          }
-          const vField = formula.valueField;
-          let num = 1;
-          if (vField !== undefined) {
-            const rawV = fact.fields[vField];
-            if (((typeof rawV) !== "number") || !(Number.isFinite(rawV))) {
-              continue;
-            }
-            num = rawV;
-          }
-          if (count === 0) {
-            minVal = num;
-            maxVal = num;
-          } else {
-            if (num < minVal) {
-              minVal = num;
-            }
-            if (num > maxVal) {
-              maxVal = num;
-            }
-          }
-          sum += num;
-          count += 1;
+    let sum = 0;
+    let count = 0;
+    let minVal = 0;
+    let maxVal = 0;
+    for (const fact of activeFacts) {
+      if (fact.relation !== formula.relation) {
+        continue;
+      }
+      if ((formula.filterField !== undefined) && (fact.fields[formula.filterField] !== formula.filterValue)) {
+        continue;
+      }
+      const vField = formula.valueField;
+      let num = 1;
+      if (vField !== undefined) {
+        const rawV = fact.fields[vField];
+        if (((typeof rawV) !== "number") || !(Number.isFinite(rawV))) {
+          continue;
+        }
+        num = rawV;
+      }
+      if (count === 0) {
+        minVal = num;
+        maxVal = num;
+      } else {
+        if (num < minVal) {
+          minVal = num;
+        }
+        if (num > maxVal) {
+          maxVal = num;
         }
       }
-      const val = round2(computeFormulaMetric(formula.op, sum, count, minVal, maxVal, (formula.denominator ?? 0)));
-      const display = (formula.unit !== undefined) && (formula.unit !== "") ? `${val} ${formula.unit}` : String(val);
-      (out).push({ display, "id": formula.id, "label": formula.label, "matchedCount": count, "op": formula.op, "relation": formula.relation, "value": val });
+      sum += num;
+      count += 1;
     }
+    const val = round2(computeFormulaMetric(formula.op, sum, count, minVal, maxVal, (formula.denominator ?? 0)));
+    const display = (formula.unit !== undefined) && (formula.unit !== "") ? `${val} ${formula.unit}` : String(val);
+    (out).push({ display, "id": formula.id, "label": formula.label, "matchedCount": count, "op": formula.op, "relation": formula.relation, "value": val });
   }
   return out;
 };
@@ -420,31 +394,29 @@ const buildInlineAnnotations = (suggestions: readonly DynamicFactSuggestion[], a
   const annotations = [] as InlineAnnotation[];
   let idx = 0;
   for (const s of suggestions) {
-    {
-      idx += 1;
-      if (s.status === "rejected") {
-        continue;
-      }
-      const committable = canCommitSuggestion(s.status, s.ambiguous);
-      if (s.ambiguous && !(committable)) {
-        (annotations).push({ "id": `ann-amb-${idx}`, "label": "Needs review", "lineIndex": s.lineIndex, "placement": "line_end", "suggestionId": s.id, "tone": "warn", "value": (s.ambiguityReason ?? "ambiguous parse") });
-        continue;
-      }
-      if (s.relation === "metric") {
-        const rawV = s.fields["value"];
-        const numV = (typeof rawV) === "number" ? rawV : 0;
-        const share = metricSum > 0 ? round2(((numV / metricSum) * 100)) : 0;
-        (annotations).push({ "id": `ann-metric-${idx}`, "label": formatFieldValue(s.fields["name"]), "lineIndex": s.lineIndex, "placement": "inline_after", "suggestionId": s.id, "tone": s.tone, "value": (metricCount > 1 ? `${numV} (${share}% of total)` : `${numV} ${formatFieldValue(s.fields["unit"])}`) });
-        continue;
-      }
-      if (s.relation === "task") {
-        const isDone = s.fields["done"] === true;
-        (annotations).push({ "id": `ann-task-${idx}`, "label": "Task", "lineIndex": s.lineIndex, "placement": "line_end", "suggestionId": s.id, "tone": (isDone ? "ok" : s.tone), "value": `${isDone ? "done" : "open"} · @${formatFieldValue(s.fields["owner"])}` });
-        continue;
-      }
-      const argParts = s.columns.map(((c: string) => formatFieldValue(s.fields[c])));
-      (annotations).push({ "id": `ann-fact-${idx}`, "label": s.relation, "lineIndex": s.lineIndex, "placement": "line_end", "suggestionId": s.id, "tone": s.tone, "value": `${s.relation}(${argParts.join(", ")})` });
+    idx += 1;
+    if (s.status === "rejected") {
+      continue;
     }
+    const committable = canCommitSuggestion(s.status, s.ambiguous);
+    if (s.ambiguous && !(committable)) {
+      (annotations).push({ "id": `ann-amb-${idx}`, "label": "Needs review", "lineIndex": s.lineIndex, "placement": "line_end", "suggestionId": s.id, "tone": "warn", "value": (s.ambiguityReason ?? "ambiguous parse") });
+      continue;
+    }
+    if (s.relation === "metric") {
+      const rawV = s.fields["value"];
+      const numV = (typeof rawV) === "number" ? rawV : 0;
+      const share = metricSum > 0 ? round2(((numV / metricSum) * 100)) : 0;
+      (annotations).push({ "id": `ann-metric-${idx}`, "label": formatFieldValue(s.fields["name"]), "lineIndex": s.lineIndex, "placement": "inline_after", "suggestionId": s.id, "tone": s.tone, "value": (metricCount > 1 ? `${numV} (${share}% of total)` : `${numV} ${formatFieldValue(s.fields["unit"])}`) });
+      continue;
+    }
+    if (s.relation === "task") {
+      const isDone = s.fields["done"] === true;
+      (annotations).push({ "id": `ann-task-${idx}`, "label": "Task", "lineIndex": s.lineIndex, "placement": "line_end", "suggestionId": s.id, "tone": (isDone ? "ok" : s.tone), "value": `${isDone ? "done" : "open"} · @${formatFieldValue(s.fields["owner"])}` });
+      continue;
+    }
+    const argParts = s.columns.map(((c: string) => formatFieldValue(s.fields[c])));
+    (annotations).push({ "id": `ann-fact-${idx}`, "label": s.relation, "lineIndex": s.lineIndex, "placement": "line_end", "suggestionId": s.id, "tone": s.tone, "value": `${s.relation}(${argParts.join(", ")})` });
   }
   return annotations;
 };
@@ -478,28 +450,24 @@ export const buildDynamicDocumentUi = (snapshot: DynamicDocumentSnapshot, option
   const safeUncommitted = (snapshot.suggestions.filter(((s: DynamicFactSuggestion) => (s.status === "suggested") && !(s.ambiguous)))).length;
   const annotatedRows = [] as UiNode[];
   for (let li = 0; li < snapshot.lines.length; li += 1) {
-    {
-      const lineText = snapshot.lines[li] ?? "";
-      const lineAnns = snapshot.annotations.filter(((a: InlineAnnotation) => a.lineIndex === li));
-      if ((lineText.trim() === "") && (lineAnns.length === 0)) {
-        continue;
-      }
-      const annBadges = lineAnns.map(((ann: InlineAnnotation) => uiNode("badge", { "id": `dyndoc-ann-${ann.id}`, "tone": ann.tone }, `${ann.label}: ${ann.value}`)));
-      (annotatedRows).push(uiNode("row", { "gap": "sm", "id": `dyndoc-line-${li}` }, uiNode("badge", { "id": `dyndoc-lnum-${li}`, "tone": "muted" }, `L${li + 1}`), uiNode("text", { "id": `dyndoc-ltxt-${li}` }, lineText), ...(annBadges)));
+    const lineText = snapshot.lines[li] ?? "";
+    const lineAnns = snapshot.annotations.filter(((a: InlineAnnotation) => a.lineIndex === li));
+    if ((lineText.trim() === "") && (lineAnns.length === 0)) {
+      continue;
     }
+    const annBadges = lineAnns.map(((ann: InlineAnnotation) => uiNode("badge", { "id": `dyndoc-ann-${ann.id}`, "tone": ann.tone }, `${ann.label}: ${ann.value}`)));
+    (annotatedRows).push(uiNode("row", { "gap": "sm", "id": `dyndoc-line-${li}` }, uiNode("badge", { "id": `dyndoc-lnum-${li}`, "tone": "muted" }, `L${li + 1}`), uiNode("text", { "id": `dyndoc-ltxt-${li}` }, lineText), ...(annBadges)));
   }
   const suggestionCards = [] as UiNode[];
   let sIdx = 0;
   for (const s of snapshot.suggestions) {
-    {
-      sIdx += 1;
-      const isEditing = editingId === s.id;
-      const committable = canCommitSuggestion(s.status, s.ambiguous);
-      const kvItems = s.columns.map(((col: string) => ({ "label": col, "mono": true, "value": formatFieldValue(s.fields[col]) })));
-      const editInputs = isEditing ? s.columns.map(((col: string) => uiNode("input", { "id": `dyndoc-edit-${sIdx}-${col}`, "label": col, "onChange": { "field": col, "suggestionId": s.id, "type": "dynamic-doc-edit-field" }, "value": (editDraft[col] !== undefined ? editDraft[col] : formatFieldValue(s.fields[col])) }))) : [];
-      const cardActions = !(showControls) ? null : (isEditing ? uiNode("row", { "gap": "sm", "id": `dyndoc-edit-actions-${sIdx}` }, uiNode("button", { "action": { "suggestionId": s.id, "type": "dynamic-doc-save-edit" }, "id": `dyndoc-save-${sIdx}`, "label": "Confirm edit", "variant": "secondary" }), uiNode("button", { "action": { "type": "dynamic-doc-cancel-edit" }, "id": `dyndoc-cancel-${sIdx}`, "label": "Cancel", "variant": "ghost" })) : uiNode("row", { "gap": "sm", "id": `dyndoc-actions-${sIdx}` }, (!(committable) && !(s.ambiguous) ? uiNode("button", { "action": { "suggestionId": s.id, "type": "dynamic-doc-accept" }, "id": `dyndoc-accept-${sIdx}`, "label": "Accept", "variant": "secondary" }) : null), uiNode("button", { "action": { "suggestionId": s.id, "type": "dynamic-doc-start-edit" }, "id": `dyndoc-editbtn-${sIdx}`, "label": (s.ambiguous ? "Edit to disambiguate" : "Edit"), "variant": (s.ambiguous ? "secondary" : "ghost") }), (s.status !== "rejected" ? uiNode("button", { "action": { "suggestionId": s.id, "type": "dynamic-doc-reject" }, "id": `dyndoc-reject-${sIdx}`, "label": "Reject", "variant": "ghost" }) : uiNode("button", { "action": { "suggestionId": s.id, "type": "dynamic-doc-reset" }, "id": `dyndoc-reset-${sIdx}`, "label": "Restore", "variant": "ghost" }))));
-      (suggestionCards).push(uiNode("card", { "id": `dyndoc-sug-card-${sIdx}`, "title": `${s.relation} · L${s.lineIndex + 1}`, "tone": s.tone }, uiNode("row", { "gap": "sm", "id": `dyndoc-sug-meta-${sIdx}` }, uiNode("badge", { "id": `dyndoc-sug-status-${sIdx}`, "tone": s.tone }, s.status), uiNode("badge", { "id": `dyndoc-sug-span-${sIdx}`, "tone": "muted" }, `cols ${s.startCol}-${s.endCol}`), (s.ambiguous ? uiNode("badge", { "id": `dyndoc-sug-amb-${sIdx}`, "tone": (committable ? "ok" : "warn") }, (committable ? "disambiguated" : "ambiguous")) : null)), uiNode("text", { "id": `dyndoc-sug-raw-${sIdx}`, "tone": "muted" }, `Match: "${s.rawText}"`), (s.ambiguous && (s.ambiguityReason !== undefined) ? uiNode("text", { "id": `dyndoc-sug-reason-${sIdx}`, "tone": "warn" }, `Ambiguity gate: ${s.ambiguityReason}`) : null), (isEditing ? uiNode("stack", { "gap": "sm", "id": `dyndoc-sug-editbox-${sIdx}` }, ...(editInputs)) : uiNode("kv", { "columns": 2, "id": `dyndoc-sug-kv-${sIdx}`, "items": kvItems })), cardActions));
-    }
+    sIdx += 1;
+    const isEditing = editingId === s.id;
+    const committable = canCommitSuggestion(s.status, s.ambiguous);
+    const kvItems = s.columns.map(((col: string) => ({ "label": col, "mono": true, "value": formatFieldValue(s.fields[col]) })));
+    const editInputs = isEditing ? s.columns.map(((col: string) => uiNode("input", { "id": `dyndoc-edit-${sIdx}-${col}`, "label": col, "onChange": { "field": col, "suggestionId": s.id, "type": "dynamic-doc-edit-field" }, "value": (editDraft[col] !== undefined ? editDraft[col] : formatFieldValue(s.fields[col])) }))) : [];
+    const cardActions = !(showControls) ? null : (isEditing ? uiNode("row", { "gap": "sm", "id": `dyndoc-edit-actions-${sIdx}` }, uiNode("button", { "action": { "suggestionId": s.id, "type": "dynamic-doc-save-edit" }, "id": `dyndoc-save-${sIdx}`, "label": "Confirm edit", "variant": "secondary" }), uiNode("button", { "action": { "type": "dynamic-doc-cancel-edit" }, "id": `dyndoc-cancel-${sIdx}`, "label": "Cancel", "variant": "ghost" })) : uiNode("row", { "gap": "sm", "id": `dyndoc-actions-${sIdx}` }, (!(committable) && !(s.ambiguous) ? uiNode("button", { "action": { "suggestionId": s.id, "type": "dynamic-doc-accept" }, "id": `dyndoc-accept-${sIdx}`, "label": "Accept", "variant": "secondary" }) : null), uiNode("button", { "action": { "suggestionId": s.id, "type": "dynamic-doc-start-edit" }, "id": `dyndoc-editbtn-${sIdx}`, "label": (s.ambiguous ? "Edit to disambiguate" : "Edit"), "variant": (s.ambiguous ? "secondary" : "ghost") }), (s.status !== "rejected" ? uiNode("button", { "action": { "suggestionId": s.id, "type": "dynamic-doc-reject" }, "id": `dyndoc-reject-${sIdx}`, "label": "Reject", "variant": "ghost" }) : uiNode("button", { "action": { "suggestionId": s.id, "type": "dynamic-doc-reset" }, "id": `dyndoc-reset-${sIdx}`, "label": "Restore", "variant": "ghost" }))));
+    (suggestionCards).push(uiNode("card", { "id": `dyndoc-sug-card-${sIdx}`, "title": `${s.relation} · L${s.lineIndex + 1}`, "tone": s.tone }, uiNode("row", { "gap": "sm", "id": `dyndoc-sug-meta-${sIdx}` }, uiNode("badge", { "id": `dyndoc-sug-status-${sIdx}`, "tone": s.tone }, s.status), uiNode("badge", { "id": `dyndoc-sug-span-${sIdx}`, "tone": "muted" }, `cols ${s.startCol}-${s.endCol}`), (s.ambiguous ? uiNode("badge", { "id": `dyndoc-sug-amb-${sIdx}`, "tone": (committable ? "ok" : "warn") }, (committable ? "disambiguated" : "ambiguous")) : null)), uiNode("text", { "id": `dyndoc-sug-raw-${sIdx}`, "tone": "muted" }, `Match: "${s.rawText}"`), (s.ambiguous && (s.ambiguityReason !== undefined) ? uiNode("text", { "id": `dyndoc-sug-reason-${sIdx}`, "tone": "warn" }, `Ambiguity gate: ${s.ambiguityReason}`) : null), (isEditing ? uiNode("stack", { "gap": "sm", "id": `dyndoc-sug-editbox-${sIdx}` }, ...(editInputs)) : uiNode("kv", { "columns": 2, "id": `dyndoc-sug-kv-${sIdx}`, "items": kvItems })), cardActions));
   }
   const formulaMetrics = (snapshot.formulaResults.filter(((fr: FormulaResult) => fr.matchedCount > 0))).map(((fr: FormulaResult) => uiNode("metric", { "id": `dyndoc-formula-${fr.id}`, "label": fr.label, "tone": "accent", "value": fr.display })));
   const searchButtons = snapshot.searches.map(((srch: DynamicPatternSearch) => uiNode("button", { "action": { "searchId": srch.id, "type": "dynamic-doc-toggle-search" }, "id": `dyndoc-search-${srch.id}`, "label": `${srch.enabled ? "On: " : "Off: "}${srch.label}`, "variant": (srch.enabled ? "secondary" : "ghost") })));

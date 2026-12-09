@@ -67,46 +67,36 @@ export const readArguments = (words: readonly string[], options: readonly string
   for (let at = 0; at < words.length; at += 1) {
     const word = words[at] ?? "";
     if (afterTerminator) {
-      {
-        rest.push(word);
-        continue;
-      }
+      rest.push(word);
+      continue;
     }
     const kind = classifyLongOptionToken(word, options);
     if (kind === "terminator") {
-      {
-        afterTerminator = true;
-        continue;
-      }
+      afterTerminator = true;
+      continue;
     }
     if (kind === "positional") {
-      {
-        rest.push(word);
-        continue;
-      }
+      rest.push(word);
+      continue;
     }
     if (kind === "option-inline") {
-      {
-        const key = extractOptionName(word);
-        const val = extractInlineOptionValue(word);
-        values.set(key, val);
-        const list = allValues.get(key) ?? ([] as string[]);
-        list.push(val);
-        allValues.set(key, list);
-        continue;
-      }
+      const key = extractOptionName(word);
+      const val = extractInlineOptionValue(word);
+      values.set(key, val);
+      const list = allValues.get(key) ?? ([] as string[]);
+      list.push(val);
+      allValues.set(key, list);
+      continue;
     }
     if (kind === "option-next") {
-      {
-        const key = extractOptionName(word);
-        const val = words[(at + 1)] ?? "";
-        values.set(key, val);
-        const list = allValues.get(key) ?? ([] as string[]);
-        list.push(val);
-        allValues.set(key, list);
-        at += 1;
-        continue;
-      }
+      const key = extractOptionName(word);
+      const val = words[(at + 1)] ?? "";
+      values.set(key, val);
+      const list = allValues.get(key) ?? ([] as string[]);
+      list.push(val);
+      allValues.set(key, list);
+      at += 1;
+      continue;
     }
     flags.add(word.slice(2));
   }
@@ -118,10 +108,8 @@ export const readArguments = (words: readonly string[], options: readonly string
 export const assertKnownFlags = (cliName: string, args: Arguments, knownFlags: readonly string[]): void => {
   const unknown = args.unknownFlags(knownFlags);
   if (unknown.length > 0) {
-    {
-      const formatted = (unknown.map(((flag) => `--${flag}`))).join(", ");
-      throw new Error(`Unknown flag(s) for ${cliName}: ${formatted}`);
-    }
+    const formatted = (unknown.map(((flag) => `--${flag}`))).join(", ");
+    throw new Error(`Unknown flag(s) for ${cliName}: ${formatted}`);
   }
 };
 
