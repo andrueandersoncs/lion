@@ -69,6 +69,7 @@
       "!packages/agent/src/harness-permissions-kernel.ts",
       "!packages/agent/src/headless.ts",
       "!packages/agent/src/lib.ts",
+      "!packages/agent/src/lmstudio.ts",
       "!packages/agent/src/meta-optimize.ts",
       "!packages/agent/src/model-helpers.ts",
       "!packages/agent/src/models.ts",

@@ -2647,6 +2647,180 @@
             "choice",
             [
               "quote",
+              "lmstudio"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "define",
+              "modelId",
+              [
+                "normalizeLmStudioModelId",
+                [
+                  "??",
+                  [
+                    ".",
+                    "env",
+                    "LMSTUDIO_MODEL"
+                  ],
+                  [
+                    ".",
+                    "env",
+                    "LION_AGENT_AGY_MODEL"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "baseURL",
+              [
+                ".",
+                "env",
+                "LMSTUDIO_BASE_URL"
+              ]
+            ],
+            [
+              "define",
+              "tier",
+              [
+                "resolveExplicitTier",
+                [
+                  ".",
+                  "env",
+                  "LION_AGENT_TIER"
+                ],
+                [
+                  "quote",
+                  "guided-scaffold"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "profile",
+              [
+                "index",
+                "AGENT_TIER_PROFILES",
+                "tier"
+              ]
+            ],
+            [
+              "return",
+              [
+                "object/spread",
+                [
+                  "kv",
+                  "autoCompactMode",
+                  [
+                    ".",
+                    "profile",
+                    "autoCompactMode"
+                  ]
+                ],
+                [
+                  "kv",
+                  "compactThreshold",
+                  "LMSTUDIO_DEFAULT_COMPACT_THRESHOLD"
+                ],
+                [
+                  "kv",
+                  "contextLimit",
+                  "LMSTUDIO_DEFAULT_CONTEXT_LIMIT"
+                ],
+                [
+                  "kv",
+                  "contextWindow",
+                  "LMSTUDIO_DEFAULT_CONTEXT_WINDOW"
+                ],
+                [
+                  "kv",
+                  "model",
+                  [
+                    "createLmStudioModelAdapter",
+                    [
+                      "object/spread",
+                      [
+                        "...",
+                        [
+                          "cond",
+                          [
+                            [
+                              "!=",
+                              "baseURL",
+                              [
+                                "global",
+                                "undefined"
+                              ]
+                            ],
+                            [
+                              "object/spread",
+                              [
+                                "kv",
+                                "baseURL",
+                                "baseURL"
+                              ]
+                            ]
+                          ],
+                          [
+                            "else",
+                            {}
+                          ]
+                        ]
+                      ],
+                      [
+                        "kv",
+                        "modelId",
+                        "modelId"
+                      ],
+                      [
+                        "kv",
+                        "systemPrompt",
+                        "systemPrompt"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "kv",
+                  "modelId",
+                  "modelId"
+                ],
+                [
+                  "kv",
+                  "pricingPerMillionTokens",
+                  "LMSTUDIO_PRICING_PER_MILLION"
+                ],
+                [
+                  "kv",
+                  "provider",
+                  [
+                    "quote",
+                    "lmstudio"
+                  ]
+                ],
+                [
+                  "kv",
+                  "systemPrompt",
+                  "systemPrompt"
+                ],
+                [
+                  "kv",
+                  "tier",
+                  "tier"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "choice",
+            [
+              "quote",
               "agy"
             ]
           ],
@@ -7252,6 +7426,17 @@
         "resolveAgentProviderChoice",
         "resolveClaudeCodeBinary"
       ]
+    },
+    {
+      "from": "./lmstudio.ts",
+      "names": [
+        "createLmStudioModelAdapter",
+        "LMSTUDIO_DEFAULT_COMPACT_THRESHOLD",
+        "LMSTUDIO_DEFAULT_CONTEXT_LIMIT",
+        "LMSTUDIO_DEFAULT_CONTEXT_WINDOW",
+        "LMSTUDIO_PRICING_PER_MILLION",
+        "normalizeLmStudioModelId"
+      ]
     }
   ],
   "interfaces": {
@@ -7268,7 +7453,7 @@
   },
   "types": {
     "SubqReasoningEffort": "\"high\" | \"low\" | \"max\"",
-    "AgentModelProvider": "\"agy\" | \"claude\" | \"fireworks\" | \"subq\"",
+    "AgentModelProvider": "\"agy\" | \"claude\" | \"fireworks\" | \"lmstudio\" | \"subq\"",
     "AgentHarnessTier": "\"frontier-minimal\" | \"guided-scaffold\"",
     "AtifTrajectoryDiff": "AtifTrajectoryDiffSpec",
     "RecordedModelTurn": "RecordedModelTurnSpec",
@@ -10414,6 +10599,23 @@
         "isClaudeModelId",
         "resolveAgentProviderChoice",
         "resolveClaudeCodeModel"
+      ]
+    },
+    {
+      "from": "./lmstudio.ts",
+      "names": [
+        "computeLmStudioCompactThreshold",
+        "createLmStudioModelAdapter",
+        "isLmStudioModelId",
+        "LMSTUDIO_DEFAULT_BASE_URL",
+        "LMSTUDIO_DEFAULT_COMPACT_THRESHOLD",
+        "LMSTUDIO_DEFAULT_CONTEXT_LIMIT",
+        "LMSTUDIO_DEFAULT_CONTEXT_WINDOW",
+        "LMSTUDIO_DEFAULT_MODEL_ID",
+        "LMSTUDIO_PRICING_PER_MILLION",
+        "normalizeLmStudioModelId",
+        "normalizeLmStudioToolName",
+        "parseLmStudioXmlToolCalls"
       ]
     }
   ]
