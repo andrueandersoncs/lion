@@ -1,14 +1,14 @@
 // Generated from specs/rex/pty-stream-transport.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Spec-extracted RFC 6455 binary WebSocket framing and Rex /api/data (rex.data.terminal.v1) ticketed PTY data channel client with 17-byte HELLO, 25-byte RESUME, 32-byte WELCOME, 2-byte REJECT, sub-50ms coalescing, 64 KiB byte-exact cap, and OSC-52 stripping.
+ * Spec-extracted RFC 6455 WebSocket framing, persistent Rex /api/control (rex.control.v1) session.bootstrap + session.attach RPC client, and Rex /api/data (rex.data.terminal.v1) ticketed PTY data channel client with 17-byte HELLO, 25-byte RESUME, 32-byte WELCOME, 2-byte REJECT, sub-50ms coalescing, 64 KiB byte-exact cap, and OSC-52 stripping.
  *
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
 import { createHash, randomBytes } from "node:crypto";
 import { createConnection, type Socket } from "node:net";
-import { isDataFrameWithinCeiling, REX_DATA_MAX_BYTES } from "./protocol-kernel.ts";
-import { classifyDataRejectReason, computeDataResumeDelayMs, hasTerminalV1Subprotocol, isGhosttySnapshotPrefix, isPtyChunkWithin64KiB, isSub50MsFlushWindow, isValidDataTicketByteLen, isValidRejectFrame, isValidWelcomeFrameLen, REX_DATA_HELLO_BYTES, REX_DATA_HELLO_OPCODE, REX_DATA_REJECT_BYTES, REX_DATA_RESUME_BASE_DELAY_MS, REX_DATA_RESUME_BYTES, REX_DATA_RESUME_MAX_ATTEMPTS, REX_DATA_RESUME_MAX_DELAY_MS, REX_DATA_RESUME_OPCODE, REX_DATA_SUBPROTOCOL, REX_DATA_TICKET_BYTES, REX_DATA_WELCOME_BYTES, REX_PTY_CHUNK_MAX_BYTES, REX_PTY_FLUSH_INTERVAL_MS, shouldAttemptDataResume, shouldCoalescePtyFlush } from "./pty-stream-kernel.ts";
+import { isControlFrameWithinCeiling, isDataFrameWithinCeiling, REX_CONTROL_MAX_BYTES, REX_DATA_MAX_BYTES, REX_SUPPORTED_MAX_API_REV } from "./protocol-kernel.ts";
+import { canIssueControlDataConnect, classifyDataRejectReason, computeDataResumeDelayMs, hasControlV1Subprotocol, hasTerminalV1Subprotocol, isGhosttySnapshotPrefix, isPtyChunkWithin64KiB, isSub50MsFlushWindow, isValidControlHelloBytes, isValidControlWelcome, isValidDataTicketByteLen, isValidRejectFrame, isValidWelcomeFrameLen, REX_CONTROL_SUBPROTOCOL, REX_DATA_HELLO_BYTES, REX_DATA_HELLO_OPCODE, REX_DATA_REJECT_BYTES, REX_DATA_RESUME_BASE_DELAY_MS, REX_DATA_RESUME_BYTES, REX_DATA_RESUME_MAX_ATTEMPTS, REX_DATA_RESUME_MAX_DELAY_MS, REX_DATA_RESUME_OPCODE, REX_DATA_SUBPROTOCOL, REX_DATA_TICKET_BYTES, REX_DATA_WELCOME_BYTES, REX_PTY_CHUNK_MAX_BYTES, REX_PTY_FLUSH_INTERVAL_MS, shouldAttemptDataResume, shouldCoalescePtyFlush } from "./pty-stream-kernel.ts";
 import { capVtChunk, stripRexNonceControlSequences, stripUnsafeOsc52 } from "./vt-kernel.ts";
 
 export interface RexDataEndpoint {
@@ -73,6 +73,65 @@ export interface RexDataStreamHandle {
   readonly getReconnectToken: () => Buffer;
   readonly getResumeCount: () => number;
   readonly reconnectToken: Buffer;
+}
+
+export interface RexControlConnection {
+  readonly attachSession: (sessionId: string) => Promise<unknown>;
+  readonly call: (
+    method: string,
+    payload?: Readonly<Record<string, unknown>>
+  ) => Promise<unknown>;
+  readonly close: () => void;
+  readonly isAttached: (sessionId: string) => boolean;
+  readonly isBootstrapped: () => boolean;
+  readonly isOpen: () => boolean;
+  readonly issueDataTicket: (
+    sessionId: string,
+    blockId: string,
+    dataRefId?: string,
+    subprotocol?: string
+  ) => Promise<RexControlDataTicket>;
+  readonly welcome: RexControlWelcome;
+}
+
+export interface RexControlConnectionOptions {
+  readonly apiMinRevision?: number;
+  readonly apiRevision?: number;
+  readonly clientLabel?: string;
+  readonly clientName?: string;
+  readonly clientVersion?: string;
+  readonly endpoint: RexDataEndpoint;
+  readonly eventScope?: "all" | "session";
+  readonly handshakeTimeoutMs?: number;
+  readonly onClose?: (reason: string) => void;
+  readonly onEvent?: (event: Readonly<Record<string, unknown>>) => void;
+  readonly reconnectToken?: string;
+  readonly requestTimeoutMs?: number;
+}
+
+export interface RexControlDataTicket {
+  readonly expires_in_ms?: number;
+  readonly ticket: string;
+}
+
+export interface RexControlSessionManager {
+  readonly close: () => void;
+  readonly getConnection: () => Promise<RexControlConnection>;
+  readonly issueDataTicket: (
+    sessionId: string,
+    blockId: string,
+    dataRefId?: string,
+    subprotocol?: string
+  ) => Promise<RexControlDataTicket>;
+}
+
+export interface RexControlWelcome {
+  readonly apiRevision: number;
+  readonly clientId: string;
+  readonly maxMessageBytes: number;
+  readonly protocol: string;
+  readonly reconnectToken: string;
+  readonly resumed: boolean;
 }
 
 export interface RexDataStreamResumeInfo {
@@ -248,7 +307,7 @@ export const decodeNextWsFrame = (buf: Buffer, maxFrameBytes: number): WsDecodeS
   if (hdr === null) {
     return { "kind": "need_more" };
   }
-  if ((hdr.payloadLen > maxFrameBytes) || !(isDataFrameWithinCeiling(hdr.payloadLen))) {
+  if ((hdr.payloadLen > maxFrameBytes) || !(isControlFrameWithinCeiling(hdr.payloadLen))) {
     return { "kind": "error", "reason": "ws_frame_exceeded_ceiling" };
   }
   const totalLen = hdr.headerLen + hdr.payloadLen;
@@ -289,7 +348,7 @@ export const createWsFrameDecoder = (maxFrameBytes: number, onFrame: (opcode: nu
 }) };
 };
 
-/** Verifies HTTP 101 Switching Protocols, Sec-WebSocket-Accept, and rex.data.terminal.v1 subprotocol on Rex /api/data handshake. */
+/** Verifies HTTP 101 Switching Protocols, Sec-WebSocket-Accept, and expected rex.data.terminal.v1 or rex.control.v1 subprotocol on Rex WebSocket handshake. */
 const validateUpgradeResponse = (rawHeaders: string, expectedAccept: string, subprotocol: string): string | null => {
   const lines = rawHeaders.split("\r\n");
   const statusLine = lines[0] || "";
@@ -313,6 +372,9 @@ const validateUpgradeResponse = (rawHeaders: string, expectedAccept: string, sub
   }
   if (acceptHdr !== expectedAccept) {
     return "ws_invalid_accept_key";
+  }
+  if ((subprotocol === REX_CONTROL_SUBPROTOCOL) && (protoHdr.length > 0) && !(hasControlV1Subprotocol(protoHdr))) {
+    return "ws_subprotocol_mismatch";
   }
   if ((subprotocol === REX_DATA_SUBPROTOCOL) && (protoHdr.length > 0) && !(hasTerminalV1Subprotocol(protoHdr))) {
     return "ws_subprotocol_mismatch";
@@ -596,3 +658,330 @@ export const openRexDataStream = (options: RexDataStreamOptions): Promise<RexDat
 };
   return openAttempt(false);
 }));
+
+/** Builds a compact Rex /api/control hello JSON frame guaranteed to stay within the 512-byte uncompressed hello ceiling. */
+export const buildRexControlHelloPayload = (options: RexControlConnectionOptions): string => {
+  const clientObj = { "kind": "agent", "name": options.clientName || "lion-rex", "version": options.clientVersion || "0.1.0", ...((options.clientLabel ? { "label": options.clientLabel } : {  })) };
+  const helloObj = { "api_min_revision": options.apiMinRevision ?? 0, "api_revision": options.apiRevision ?? REX_SUPPORTED_MAX_API_REV, "client": clientObj, "type": "hello", ...((options.reconnectToken && (options.reconnectToken.length > 0) ? { "reconnect_token": options.reconnectToken } : {  })) };
+  const jsonText = JSON.stringify(helloObj);
+  const byteLen = Buffer.byteLength(jsonText, "utf8");
+  if (!(isValidControlHelloBytes(byteLen))) {
+    throw new Error("Rex /api/control hello payload must be <= 512 bytes");
+  }
+  return jsonText;
+};
+
+/** Opens a persistent Rex /api/control (rex.control.v1) WebSocket, completes hello -> welcome -> session.bootstrap, and maintains session.attach state so data.connect succeeds directly without CLI-mode conflict errors. */
+export const openRexControlConnection = (options: RexControlConnectionOptions): Promise<RexControlConnection> =>
+  new Promise<RexControlConnection>(((resolve, reject) => {
+  let helloJson = "";
+  try {
+    helloJson = buildRexControlHelloPayload(options);
+  } catch (err) {
+    reject((err instanceof Error ? err : new Error(String(err))));
+    return;
+  }
+  const wsKey = (randomBytes(16)).toString("base64");
+  const expectedAccept = computeWsAcceptKey(wsKey);
+  const sock = openRawDataSocket(options.endpoint);
+  const requestTimeoutMs = options.requestTimeoutMs || 10_000;
+  const eventScope = options.eventScope || "session";
+  let settled = false;
+  let closed = false;
+  let upgraded = false;
+  let bootstrapped = false;
+  let httpBuf = Buffer.alloc(0);
+  let reqSeq = 0;
+  let welcomeInfo = null as RexControlWelcome | null;
+  const attachedSessions = new Set<string>();
+  const attachInFlight = new Map<string, Promise<unknown>>();
+  const pending = new Map<string, { readonly reject: (err: Error) => void; readonly resolve: (val: unknown) => void; readonly timer: ReturnType<typeof setTimeout> }>();
+  const rejectAllPending = (reason: string) => {
+  for (const entry of pending.values()) {
+    clearTimeout(entry.timer);
+    entry.reject(new Error(reason));
+  }
+  return pending.clear();
+};
+  const closeControl = (reason: string) => {
+  if (closed) {
+    return;
+  }
+  closed = true;
+  rejectAllPending(reason);
+  attachInFlight.clear();
+  attachedSessions.clear();
+  try {
+    sock.end(encodeWsFrame(8, Buffer.alloc(0), true));
+  } catch (_err) {
+    sock.destroy();
+  }
+  if (options.onClose) {
+    options.onClose(reason);
+  }
+};
+  const failConnect = (reason: string) => {
+  if (!(settled)) {
+    settled = true;
+    reject(new Error(reason));
+  }
+  return closeControl(reason);
+};
+  const handshakeTimer = setTimeout((() => {
+  if (!(settled)) {
+    failConnect("rex_control_handshake_timeout");
+  }
+}), (options.handshakeTimeoutMs || 5000));
+  const sendTextJson = (obj: unknown) => {
+  if (closed) {
+    throw new Error("rex_control_closed");
+  }
+  const buf = Buffer.from(JSON.stringify(obj), "utf8");
+  return sock.write(encodeWsFrame(1, buf, true));
+};
+  const callRpc = (method: string, payload?: Readonly<Record<string, unknown>>) => new Promise<unknown>(((res, rej) => {
+  if (closed) {
+    rej(new Error("rex_control_closed"));
+    return;
+  }
+  reqSeq += 1;
+  const id = String(reqSeq);
+  const timer = setTimeout((() => {
+  pending.delete(id);
+  return rej(new Error(`rex_control_timeout: ${method}`));
+}), requestTimeoutMs);
+  pending.set(id, { "reject": rej, "resolve": res, timer });
+  try {
+    sendTextJson((payload === undefined ? { id, method, "type": "request" } : { id, method, payload, "type": "request" }));
+  } catch (err) {
+    clearTimeout(timer);
+    pending.delete(id);
+    rej((err instanceof Error ? err : new Error(String(err))));
+  }
+}));
+  const attachSession = async (sessionId: string) => {
+  if (attachedSessions.has(sessionId)) {
+    return { "attached": true, "session_id": sessionId };
+  }
+  const existing = attachInFlight.get(sessionId);
+  if (existing !== undefined) {
+    return await existing;
+  }
+  const work = (callRpc("session.attach", { "session_id": sessionId })).then(((res: unknown) => {
+  attachedSessions.add(sessionId);
+  return res;
+}));
+  attachInFlight.set(sessionId, work);
+  try {
+    const attachedRes = await work;
+    attachInFlight.delete(sessionId);
+    return attachedRes;
+  } catch (err) {
+    attachInFlight.delete(sessionId);
+    throw err;
+  }
+};
+  const issueDataTicket = async (sessionId: string, blockId: string, dataRefId = "terminal", subprotocol: string = REX_DATA_SUBPROTOCOL) => {
+  await attachSession(sessionId);
+  if (!(canIssueControlDataConnect(!(closed), bootstrapped, attachedSessions.has(sessionId)))) {
+    throw new Error("rex_control_not_attached_for_data_connect");
+  }
+  try {
+    const res = (await callRpc("data.connect", { "block_id": blockId, "data_ref_id": dataRefId, "session_id": sessionId, subprotocol })) as RexControlDataTicket;
+    return res;
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    if (!(msg.includes("conflict"))) {
+      throw err;
+    }
+    attachedSessions.delete(sessionId);
+    await attachSession(sessionId);
+    const retryRes = (await callRpc("data.connect", { "block_id": blockId, "data_ref_id": dataRefId, "session_id": sessionId, subprotocol })) as RexControlDataTicket;
+    return retryRes;
+  }
+};
+  const handleControlMessage = (raw: string) => {
+  let msg = null as Record<string, unknown> | null;
+  try {
+    msg = JSON.parse(raw) as Record<string, unknown>;
+  } catch (_err) {
+    return;
+  }
+  if ((msg === null) || ((typeof msg) !== "object")) {
+    return;
+  }
+  const msgType = msg.type;
+  if (msgType === "welcome") {
+    if (welcomeInfo !== null) {
+      return;
+    }
+    const proto = (typeof msg.protocol) === "string" ? (msg.protocol as string) : "";
+    const limits = msg.limits as { readonly max_message_bytes?: number } | undefined;
+    const maxBytes = (typeof limits?.max_message_bytes) === "number" ? (limits.max_message_bytes as number) : 0;
+    if (!(isValidControlWelcome(proto, maxBytes))) {
+      clearTimeout(handshakeTimer);
+      failConnect("rex_control_invalid_welcome");
+      return;
+    }
+    const clientMeta = msg.client as { readonly id?: string; readonly reconnect_token?: string; readonly resumed?: boolean } | undefined;
+    welcomeInfo = { "apiRevision": ((typeof msg.api_revision) === "number" ? (msg.api_revision as number) : 0), "clientId": ((typeof clientMeta?.id) === "string" ? (clientMeta.id as string) : ""), "maxMessageBytes": maxBytes, "protocol": proto, "reconnectToken": ((typeof clientMeta?.reconnect_token) === "string" ? (clientMeta.reconnect_token as string) : ""), "resumed": (clientMeta?.resumed === true) };
+    ((callRpc("session.bootstrap", { "attach_session_ids": [], "event_scope": eventScope })).then((() => {
+  clearTimeout(handshakeTimer);
+  bootstrapped = true;
+  settled = true;
+  return resolve({ attachSession, "call": callRpc, "close": (() => closeControl("client_close")), "isAttached": ((sid: string) => attachedSessions.has(sid)), "isBootstrapped": (() => bootstrapped), "isOpen": (() => !(closed)), issueDataTicket, "welcome": (welcomeInfo as RexControlWelcome) });
+}))).catch(((err: unknown) => {
+  clearTimeout(handshakeTimer);
+  return failConnect((err instanceof Error ? err.message : String(err)));
+}));
+    return;
+  }
+  if (msgType === "response") {
+    const id = (typeof msg.id) === "string" ? (msg.id as string) : "";
+    const entry = pending.get(id);
+    if (entry === undefined) {
+      return;
+    }
+    clearTimeout(entry.timer);
+    pending.delete(id);
+    const errObj = msg.error as { readonly code?: string; readonly message?: string; readonly status?: number } | null | undefined;
+    if ((errObj !== null) && (errObj !== undefined)) {
+      const code = errObj.code || "internal";
+      const errMsg = errObj.message || "rex control rpc error";
+      entry.reject(new Error(`rex_control_rpc_error (${code}): ${errMsg}`));
+      return;
+    }
+    entry.resolve(msg.payload);
+    return;
+  }
+  if (msgType === "event") {
+    const evPayload = msg.payload as { readonly payload?: { readonly session_id?: string }; readonly type?: string } | undefined;
+    if ((evPayload?.type === "session_destroyed") && ((typeof evPayload?.payload?.session_id) === "string")) {
+      attachedSessions.delete((evPayload.payload.session_id as string));
+    }
+    if (options.onEvent) {
+      options.onEvent(msg);
+    }
+  }
+};
+  const decoder = createWsFrameDecoder(REX_CONTROL_MAX_BYTES, ((opcode: number, payload: Buffer) => {
+  if (opcode === 9) {
+    sock.write(encodeWsFrame(10, payload, true));
+    return;
+  }
+  if (opcode === 8) {
+    const closeReason = payload.byteLength > 2 ? (payload.subarray(2)).toString("utf8") : "remote_close";
+    if (!(settled)) {
+      clearTimeout(handshakeTimer);
+      failConnect(`rex_control_closed: ${closeReason}`);
+    } else {
+      closeControl(closeReason);
+    }
+    return;
+  }
+  if (opcode === 1) {
+    handleControlMessage(payload.toString("utf8"));
+  }
+}), ((reason: string) => {
+  clearTimeout(handshakeTimer);
+  return failConnect(reason);
+}));
+  sock.on("connect", (() => {
+  const ep = options.endpoint;
+  const hostHdr = ep.port ? `${ep.host || "127.0.0.1"}:${ep.port}` : "localhost";
+  const reqText = `${"GET /api/control HTTP/1.1\r\nHost: "}${hostHdr}${"\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: "}${wsKey}${"\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Protocol: "}${REX_CONTROL_SUBPROTOCOL}${"\r\n\r\n"}`;
+  return sock.write(reqText);
+}));
+  sock.on("data", ((chunk: Buffer) => {
+  if (upgraded) {
+    decoder.push(chunk);
+    return;
+  }
+  httpBuf = Buffer.concat([httpBuf, chunk]);
+  const sepIdx = httpBuf.indexOf(HTTP_HEADER_END_BUF);
+  if (sepIdx < 0) {
+    return;
+  }
+  const hdrStr = (httpBuf.subarray(0, sepIdx)).toString("utf8");
+  const err = validateUpgradeResponse(hdrStr, expectedAccept, REX_CONTROL_SUBPROTOCOL);
+  if (err !== null) {
+    clearTimeout(handshakeTimer);
+    failConnect(err);
+    return;
+  }
+  upgraded = true;
+  const remainder = httpBuf.subarray((sepIdx + 4));
+  httpBuf = Buffer.alloc(0);
+  sock.write(encodeWsFrame(1, Buffer.from(helloJson, "utf8"), true));
+  if (remainder.byteLength > 0) {
+    decoder.push(remainder);
+  }
+}));
+  sock.on("error", ((err: Error) => {
+  clearTimeout(handshakeTimer);
+  return failConnect(err.message);
+}));
+  return sock.on("close", (() => {
+  clearTimeout(handshakeTimer);
+  if (!(settled)) {
+    failConnect("rex_control_socket_closed");
+  } else {
+    closeControl("socket_closed");
+  }
+}));
+}));
+
+/** Creates a lazy, auto-reconnecting persistent Rex /api/control session manager that reuses one bootstrapped WebSocket and reconnect_token for session.attach + data.connect ticket issuance. */
+export const createRexControlSessionManager = (options: RexControlConnectionOptions): RexControlSessionManager => {
+  let active = null as RexControlConnection | null;
+  let inFlight = null as Promise<RexControlConnection> | null;
+  let lastReconnectToken = options.reconnectToken || "";
+  let disposed = false;
+  const getConnection = async () => {
+  if (disposed) {
+    throw new Error("rex_control_manager_disposed");
+  }
+  if ((active !== null) && active.isOpen()) {
+    return active;
+  }
+  if (inFlight !== null) {
+    return await inFlight;
+  }
+  const connPromise = (openRexControlConnection({ ...(options), ...((lastReconnectToken.length > 0 ? { "reconnectToken": lastReconnectToken } : {  })), "onClose": (reason: string) => {
+  active = null;
+  if (options.onClose) {
+    options.onClose(reason);
+  }
+} })).then(((conn: RexControlConnection) => {
+  if (disposed) {
+    conn.close();
+    throw new Error("rex_control_manager_disposed");
+  }
+  active = conn;
+  if (conn.welcome.reconnectToken.length > 0) {
+    lastReconnectToken = conn.welcome.reconnectToken;
+  }
+  return conn;
+}));
+  inFlight = connPromise;
+  try {
+    const resConn = await connPromise;
+    inFlight = null;
+    return resConn;
+  } catch (err) {
+    inFlight = null;
+    throw err;
+  }
+};
+  return { "close": (() => {
+  disposed = true;
+  if (active !== null) {
+    active.close();
+  }
+  active = null;
+  inFlight = null;
+}), getConnection, "issueDataTicket": (async (sessionId: string, blockId: string, dataRefId = "terminal", subprotocol: string = REX_DATA_SUBPROTOCOL) => {
+  const conn = await getConnection();
+  return await conn.issueDataTicket(sessionId, blockId, dataRefId, subprotocol);
+}) };
+};

@@ -120,6 +120,27 @@
       "value": "lion.auth."
     },
     {
+      "doc": "Canonical WebSocket subprotocol for Rex /api/control JSON RPC and event sessions.",
+      "export": true,
+      "name": "REX_CONTROL_SUBPROTOCOL",
+      "type": "string",
+      "value": "rex.control.v1"
+    },
+    {
+      "doc": "Maximum byte length for a Rex /api/control client hello frame (must stay under 512 bytes, uncompressed).",
+      "export": true,
+      "name": "REX_CONTROL_HELLO_MAX_BYTES",
+      "type": "number",
+      "value": 512
+    },
+    {
+      "doc": "Minimum max_message_bytes limit guaranteed by Rex /api/control welcome frames (64 KiB).",
+      "export": true,
+      "name": "REX_CONTROL_MIN_MAX_MESSAGE_BYTES",
+      "type": "number",
+      "value": 65536
+    },
+    {
       "name": "REX_DATA_RESUME_MAX_ATTEMPTS",
       "doc": "Default maximum consecutive automatic RESUME reconnect attempts after a transient /api/data socket drop.",
       "export": true,
@@ -642,6 +663,139 @@
           ]
         ]
       ]
+    },
+    {
+      "body": [
+        "begin",
+        [
+          "define",
+          "parts",
+          [
+            "string/split",
+            "headerValue",
+            ","
+          ]
+        ],
+        [
+          "define",
+          "matches",
+          [
+            "array/filter",
+            "parts",
+            [
+              "lambda",
+              [
+                "p"
+              ],
+              [
+                "value/equals?",
+                [
+                  "string/trim",
+                  "p"
+                ],
+                "rex.control.v1"
+              ]
+            ]
+          ]
+        ],
+        [
+          "number/greaterThan",
+          [
+            "array/length",
+            "matches"
+          ],
+          0
+        ]
+      ],
+      "doc": "Returns true iff a comma-separated Sec-WebSocket-Protocol header includes rex.control.v1.",
+      "name": "hasControlV1Subprotocol",
+      "params": [
+        [
+          "headerValue",
+          "string"
+        ]
+      ],
+      "returns": "boolean"
+    },
+    {
+      "body": [
+        "and",
+        [
+          "number/greaterThan",
+          "byteLen",
+          0
+        ],
+        [
+          "number/lessThanOrEqualTo",
+          "byteLen",
+          512
+        ]
+      ],
+      "doc": "Returns true iff a serialized Rex /api/control hello JSON frame is non-empty and within the 512-byte ceiling.",
+      "name": "isValidControlHelloBytes",
+      "params": [
+        [
+          "byteLen",
+          "number"
+        ]
+      ],
+      "returns": "boolean"
+    },
+    {
+      "body": [
+        "and",
+        [
+          "value/equals?",
+          "protocol",
+          [
+            "quote",
+            "rex.control.v1"
+          ]
+        ],
+        [
+          "number/greaterThanOrEqualTo",
+          "maxMessageBytes",
+          65536
+        ]
+      ],
+      "doc": "Returns true iff a Rex /api/control welcome message negotiates rex.control.v1 with max_message_bytes >= 65536.",
+      "name": "isValidControlWelcome",
+      "params": [
+        [
+          "protocol",
+          "string"
+        ],
+        [
+          "maxMessageBytes",
+          "number"
+        ]
+      ],
+      "returns": "boolean"
+    },
+    {
+      "body": [
+        "and",
+        "controlReady",
+        "bootstrapped",
+        "sessionAttached"
+      ],
+      "doc": "Returns true iff a persistent /api/control WebSocket is open, bootstrapped via session.bootstrap, and attached to the target session via session.attach so data.connect will not fail with conflict.",
+      "name": "canIssueControlDataConnect",
+      "params": [
+        [
+          "controlReady",
+          "boolean"
+        ],
+        [
+          "bootstrapped",
+          "boolean"
+        ],
+        [
+          "sessionAttached",
+          "boolean"
+        ]
+      ],
+      "returns": "boolean"
     },
     {
       "name": "shouldAttemptDataResume",
@@ -1210,6 +1364,144 @@
           ""
         ]
       ]
+    },
+    {
+      "goal": [
+        "and",
+        [
+          "=",
+          [
+            "hasControlV1Subprotocol",
+            "rex.control.v1"
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "hasControlV1Subprotocol",
+            "rex.data.terminal.v1, rex.control.v1"
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "hasControlV1Subprotocol",
+            "rex.data.terminal.v1"
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "isValidControlHelloBytes",
+            1
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isValidControlHelloBytes",
+            512
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isValidControlHelloBytes",
+            0
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "isValidControlHelloBytes",
+            513
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "isValidControlWelcome",
+            "rex.control.v1",
+            1048576
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isValidControlWelcome",
+            "rex.control.v1",
+            65536
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isValidControlWelcome",
+            "rex.control.v1",
+            65535
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "isValidControlWelcome",
+            "other.v1",
+            1048576
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "canIssueControlDataConnect",
+            true,
+            true,
+            true
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "canIssueControlDataConnect",
+            false,
+            true,
+            true
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "canIssueControlDataConnect",
+            true,
+            false,
+            true
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "canIssueControlDataConnect",
+            true,
+            true,
+            false
+          ],
+          false
+        ]
+      ],
+      "name": "Rex /api/control hello, welcome, subprotocol, and session.bootstrap + session.attach readiness predicates hold"
     },
     {
       "name": "shouldAttemptDataResume and computeDataResumeDelayMs bound automatic RESUME retries and backoff",
