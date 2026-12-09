@@ -13,8 +13,10 @@ import { type ArchCatalogSnapshot, type ArchitectureDiffBlastRadiusReport, check
 import { classifyReflexionEdgeStatus, effectiveSnippetCap, isDeclarativeCommutativeHead, SNIPPET_MAX_CHARS } from "./arch-kernel.ts";
 import { sortCanonicalValue } from "@lionlang/core/logic/envelope-kernel";
 import { formatLionProgram } from "@lionlang/core/logic/snapshot";
-import { containsCredentialSecretPattern, redactCredentialSecrets } from "@lionlang/rex/host-security";
+import { cleanGitEnv, containsCredentialSecretPattern, redactCredentialSecrets } from "@lionlang/rex/host-security";
 import { buildShareEnvelopeJson, exceedsShareUrlBudget, extractShareFragmentPayload, formatShareUrl, fromBase64Url, isValidShareWord, toBase64Url, validateShareEnvelope } from "@lionlang/ui/share-codec";
+
+export { cleanGitEnv } from "@lionlang/rex/host-security";
 
 export interface CodeAnchorRecord {
   readonly known?: string | undefined;
@@ -63,20 +65,6 @@ export interface MarkdownDiffOptions {
 
 const TS_IMPORT_RE: RegExp = /from\s+["']([^"']+)["']/g;
 
-const GIT_ENV_STRIP_KEYS = ["GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_COMMON_DIR", "GIT_CONFIG", "GIT_CONFIG_COUNT", "GIT_CONFIG_PARAMETERS", "GIT_DIR", "GIT_GRAFT_FILE", "GIT_IMPLICIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_NO_REPLACE_OBJECTS", "GIT_OBJECT_DIRECTORY", "GIT_PREFIX", "GIT_REPLACE_REF_BASE", "GIT_SHALLOW_FILE", "GIT_WORK_TREE"] as const;
-
-/** Returns a sanitized environment object stripping inherited git hook repository overrides. */
-export const cleanGitEnv = (): NodeJS.ProcessEnv => {
-  const strip = new Set<string>(GIT_ENV_STRIP_KEYS);
-  const pairs = [] as [string, string | undefined][];
-  for (const entry of Object.entries((process.env as Record<string, string | undefined>))) {
-    if (!((strip).has(entry[0]))) {
-      (pairs).push(entry);
-    }
-  }
-  return Object.fromEntries(pairs) as NodeJS.ProcessEnv;
-};
-
 /** Returns true iff text contains an embedded URI credential or API secret pattern (ignoring ${VAR} placeholders). */
 export const containsCredentialSecret = (text: string): boolean =>
   containsCredentialSecretPattern(text);
@@ -95,17 +83,15 @@ export const scrubCredentialSnippet = (text: string, maxChars: number = SNIPPET_
 export const findGitRoot = (startDir: string): string | undefined => {
   let cur = resolve(startDir);
   while (true) {
-    {
-      const gitPath = join(cur, ".git");
-      if (existsSync(gitPath)) {
-        return cur;
-      }
-      const parent = dirname(cur);
-      if (parent === cur) {
-        return undefined;
-      }
-      cur = parent;
+    const gitPath = join(cur, ".git");
+    if (existsSync(gitPath)) {
+      return cur;
     }
+    const parent = dirname(cur);
+    if (parent === cur) {
+      return undefined;
+    }
+    cur = parent;
   }
 };
 
@@ -128,21 +114,17 @@ export const resolveAnchorFileSafe = (repoRoot: string, rawPath: string, denyDir
   const base = fromGit ? (gitRoot as string) : rootReal;
   let cur = base;
   for (const seg of segments) {
-    {
-      if (!(existsSync(cur))) {
-        return { "kind": "missing_file", "message": `\`${rawPath}\` does not exist`, "ok": false };
-      }
-      const entries = readdirSync(cur);
-      if (!(entries.includes(seg))) {
-        {
-          const ciHit = entries.some(((e) => e.toLowerCase() === seg.toLowerCase()));
-          return { "kind": (ciHit ? "case_mismatch" : "missing_file"), "message": (ciHit ? `\`${rawPath}\` failed exact case match` : `\`${rawPath}\` does not exist`), "ok": false };
-        }
-      }
-      cur = join(cur, seg);
-      if ((lstatSync(cur)).isSymbolicLink()) {
-        return { "kind": "symlink_rejected", "message": `\`${rawPath}\` traverses a symbolic link`, "ok": false };
-      }
+    if (!(existsSync(cur))) {
+      return { "kind": "missing_file", "message": `\`${rawPath}\` does not exist`, "ok": false };
+    }
+    const entries = readdirSync(cur);
+    if (!(entries.includes(seg))) {
+      const ciHit = entries.some(((e) => e.toLowerCase() === seg.toLowerCase()));
+      return { "kind": (ciHit ? "case_mismatch" : "missing_file"), "message": (ciHit ? `\`${rawPath}\` failed exact case match` : `\`${rawPath}\` does not exist`), "ok": false };
+    }
+    cur = join(cur, seg);
+    if ((lstatSync(cur)).isSymbolicLink()) {
+      return { "kind": "symlink_rejected", "message": `\`${rawPath}\` traverses a symbolic link`, "ok": false };
     }
   }
   const targetReal = realpathSync(cur);
@@ -168,55 +150,47 @@ export const extractAnchorsFromJson = (parsed: unknown): readonly CodeAnchorReco
   const unwrap = (v: unknown): unknown => Array.isArray(v) && ((v).length === 2) && (v[0] === "quote") ? v[1] : v;
   const pushObj = (item: unknown): void => {
   if ((typeof (item) === "object" && (item) !== null && !Array.isArray(item)) && !(((item) === null)) && !(Array.isArray(item))) {
-    {
-      const rec = item as Record<string, unknown>;
-      const rawSubj = (rec).subject;
-      const subject = typeof (rawSubj) === "string" ? rawSubj : "model";
-      const rawKnown = (rec).known;
-      const rawPath = (rec).path;
-      const rawSnip = (rec).snippet;
-      if (typeof (rawKnown) === "string") {
-        (out).push({ "known": rawKnown, subject });
-      } else if ((typeof (rawPath) === "string") && (typeof (rawSnip) === "string")) {
-        (out).push({ "path": rawPath, "snippet": rawSnip, subject });
-      }
+    const rec = item as Record<string, unknown>;
+    const rawSubj = (rec).subject;
+    const subject = typeof (rawSubj) === "string" ? rawSubj : "model";
+    const rawKnown = (rec).known;
+    const rawPath = (rec).path;
+    const rawSnip = (rec).snippet;
+    if (typeof (rawKnown) === "string") {
+      (out).push({ "known": rawKnown, subject });
+    } else if ((typeof (rawPath) === "string") && (typeof (rawSnip) === "string")) {
+      (out).push({ "path": rawPath, "snippet": rawSnip, subject });
     }
   }
 };
   if ((typeof (parsed) === "object" && (parsed) !== null && !Array.isArray(parsed)) && !(((parsed) === null)) && !(Array.isArray(parsed))) {
-    {
-      const arr = ((parsed as Record<string, unknown>)).anchors;
-      if (Array.isArray(arr)) {
-        for (const item of arr) {
-          pushObj(item);
-        }
+    const arr = ((parsed as Record<string, unknown>)).anchors;
+    if (Array.isArray(arr)) {
+      for (const item of arr) {
+        pushObj(item);
       }
-      return out;
     }
+    return out;
   }
   if (Array.isArray(parsed)) {
-    {
-      if (parsed[0] === "begin") {
-        for (const form of parsed.slice(1)) {
-          if (Array.isArray(form) && (form[0] === "fact")) {
-            for (const atom of form.slice(1)) {
-              if (Array.isArray(atom)) {
-                {
-                  const rel = atom[0];
-                  if ((rel === "anchor") && ((atom).length >= 4)) {
-                    (out).push({ "path": String(unwrap(atom[2])), "snippet": String(unwrap(atom[3])), "subject": String(unwrap(atom[1])) });
-                  } else if ((rel === "known_anchor") && ((atom).length >= 3)) {
-                    (out).push({ "known": String(unwrap(atom[2])), "subject": String(unwrap(atom[1])) });
-                  }
-                }
+    if (parsed[0] === "begin") {
+      for (const form of parsed.slice(1)) {
+        if (Array.isArray(form) && (form[0] === "fact")) {
+          for (const atom of form.slice(1)) {
+            if (Array.isArray(atom)) {
+              const rel = atom[0];
+              if ((rel === "anchor") && ((atom).length >= 4)) {
+                (out).push({ "path": String(unwrap(atom[2])), "snippet": String(unwrap(atom[3])), "subject": String(unwrap(atom[1])) });
+              } else if ((rel === "known_anchor") && ((atom).length >= 3)) {
+                (out).push({ "known": String(unwrap(atom[2])), "subject": String(unwrap(atom[1])) });
               }
             }
           }
         }
-      } else {
-        for (const item of parsed) {
-          pushObj(item);
-        }
+      }
+    } else {
+      for (const item of parsed) {
+        pushObj(item);
       }
     }
   }
@@ -233,13 +207,11 @@ export const extractModeledEdgesFromJson = (parsed: unknown): readonly { readonl
       if (Array.isArray(form) && (form[0] === "fact")) {
         for (const atom of form.slice(1)) {
           if (Array.isArray(atom) && (typeof (atom[0]) === "string") && (edgeRels).has(atom[0]) && ((atom).length >= 3)) {
-            {
-              const rel = atom[0] as string;
-              const src = String(unwrap(atom[1]));
-              const tgt = String(unwrap(atom[2]));
-              const kind = (rel === "edge") && ((atom).length >= 4) ? String(unwrap(atom[3])) : rel;
-              (out).push({ kind, src, tgt });
-            }
+            const rel = atom[0] as string;
+            const src = String(unwrap(atom[1]));
+            const tgt = String(unwrap(atom[2]));
+            const kind = (rel === "edge") && ((atom).length >= 4) ? String(unwrap(atom[3])) : rel;
+            (out).push({ kind, src, tgt });
           }
         }
       }
@@ -255,10 +227,8 @@ export const extractStaticImportEdges = (repoRoot: string): readonly { readonly 
   const recordEdge = (src: string, tgt: string): void => {
   const k = `${src}->${tgt}`;
   if (!((seen).has(k))) {
-    {
-      (seen).add(k);
-      (edges).push({ src, tgt });
-    }
+    (seen).add(k);
+    (edges).push({ src, tgt });
   }
 };
   const walk = (dir: string): void => {
@@ -266,54 +236,40 @@ export const extractStaticImportEdges = (repoRoot: string): readonly { readonly 
     return;
   }
   for (const ent of readdirSync(dir, { "withFileTypes": true })) {
-    {
-      const ename = ent.name;
-      if ((ename === "node_modules") || (ename === ".git") || (ename === "dist")) {
-        continue;
-      }
-      const full = join(dir, ename);
-      if (ent.isDirectory()) {
-        walk(full);
-      } else if (ent.isFile() && (ename.endsWith(".ts") || ename.endsWith(".lion.json"))) {
-        {
-          const src = (relative(repoRoot, full)).replaceAll("\\", "/");
-          const text = readFileSync(full, "utf8");
-          if (ename.endsWith(".lion.json")) {
-            try {
-              {
-                const obj = JSON.parse(text) as Record<string, unknown>;
-                const imps = (obj).imports;
-                if (Array.isArray(imps)) {
-                  for (const imp of imps) {
-                    {
-                      const tgt = ((imp as Record<string, unknown>)).from;
-                      if (typeof (tgt) === "string") {
-                        recordEdge(src, tgt);
-                      }
-                    }
-                  }
-                }
-              }
-            } catch (_err) {
-              {
-
-              }
-            }
-          } else {
-            {
-              TS_IMPORT_RE.lastIndex = 0;
-              let m = TS_IMPORT_RE.exec(text);
-              while (!(((m) === null))) {
-                {
-                  const tgt = m[1];
-                  if (typeof (tgt) === "string") {
-                    recordEdge(src, tgt);
-                  }
-                  m = TS_IMPORT_RE.exec(text);
-                }
+    const ename = ent.name;
+    if ((ename === "node_modules") || (ename === ".git") || (ename === "dist")) {
+      continue;
+    }
+    const full = join(dir, ename);
+    if (ent.isDirectory()) {
+      walk(full);
+    } else if (ent.isFile() && (ename.endsWith(".ts") || ename.endsWith(".lion.json"))) {
+      const src = (relative(repoRoot, full)).replaceAll("\\", "/");
+      const text = readFileSync(full, "utf8");
+      if (ename.endsWith(".lion.json")) {
+        try {
+          const obj = JSON.parse(text) as Record<string, unknown>;
+          const imps = (obj).imports;
+          if (Array.isArray(imps)) {
+            for (const imp of imps) {
+              const tgt = ((imp as Record<string, unknown>)).from;
+              if (typeof (tgt) === "string") {
+                recordEdge(src, tgt);
               }
             }
           }
+        } catch (_err) {
+
+        }
+      } else {
+        TS_IMPORT_RE.lastIndex = 0;
+        let m = TS_IMPORT_RE.exec(text);
+        while (!(((m) === null))) {
+          const tgt = m[1];
+          if (typeof (tgt) === "string") {
+            recordEdge(src, tgt);
+          }
+          m = TS_IMPORT_RE.exec(text);
         }
       }
     }
@@ -331,23 +287,17 @@ const discoverWorkspacePackageMap = (repoRoot: string): ReadonlyMap<string, stri
   }
   for (const ent of readdirSync(pkgsDir, { "withFileTypes": true })) {
     if (ent.isDirectory()) {
-      {
-        const pkgJsonPath = join(pkgsDir, ent.name, "package.json");
-        if (existsSync(pkgJsonPath)) {
-          try {
-            {
-              const raw = readFileSync(pkgJsonPath, "utf8");
-              const parsed = JSON.parse(raw) as Record<string, unknown>;
-              const pName = (parsed).name;
-              if ((typeof (pName) === "string") && (pName.length > 0)) {
-                (dirToPkg).set(ent.name, pName);
-              }
-            }
-          } catch (_err) {
-            {
-
-            }
+      const pkgJsonPath = join(pkgsDir, ent.name, "package.json");
+      if (existsSync(pkgJsonPath)) {
+        try {
+          const raw = readFileSync(pkgJsonPath, "utf8");
+          const parsed = JSON.parse(raw) as Record<string, unknown>;
+          const pName = (parsed).name;
+          if ((typeof (pName) === "string") && (pName.length > 0)) {
+            (dirToPkg).set(ent.name, pName);
           }
+        } catch (_err) {
+
         }
       }
     }
@@ -367,15 +317,13 @@ export const extractStaticWorkspaceEdges = (repoRoot: string): readonly { readon
   const seen = new Set<string>();
   const resolvePkg = (spec: string, fileDir: string, srcDir: string): string | undefined => {
   if (spec.startsWith("..")) {
-    {
-      const resolved = resolve(fileDir, spec);
-      const relPkg = (relative(pkgsRoot, resolved)).replaceAll("\\", "/");
-      const firstSeg = (relPkg.split("/"))[0] ?? "";
-      if ((firstSeg !== srcDir) && (dirToPkg).has(firstSeg)) {
-        return (dirToPkg).get(firstSeg);
-      }
-      return undefined;
+    const resolved = resolve(fileDir, spec);
+    const relPkg = (relative(pkgsRoot, resolved)).replaceAll("\\", "/");
+    const firstSeg = (relPkg.split("/"))[0] ?? "";
+    if ((firstSeg !== srcDir) && (dirToPkg).has(firstSeg)) {
+      return (dirToPkg).get(firstSeg);
     }
+    return undefined;
   }
   if ((pkgNames).has(spec)) {
     return spec;
@@ -383,92 +331,70 @@ export const extractStaticWorkspaceEdges = (repoRoot: string): readonly { readon
   const parts = spec.split("/");
   const p0 = parts[0] ?? "";
   if (p0.startsWith("@") && (parts.length >= 2)) {
-    {
-      const scoped = `${p0}/${parts[1] ?? ""}`;
-      if ((pkgNames).has(scoped)) {
-        return scoped;
-      }
+    const scoped = `${p0}/${parts[1] ?? ""}`;
+    if ((pkgNames).has(scoped)) {
+      return scoped;
     }
   }
   return undefined;
 };
   const recordPkgEdge = (srcPkg: string, tgtPkg: string | undefined): void => {
   if (!(((tgtPkg) === undefined)) && (tgtPkg !== srcPkg)) {
-    {
-      const k = `${srcPkg}->${tgtPkg}`;
-      if (!((seen).has(k))) {
-        {
-          (seen).add(k);
-          (edges).push({ "src": srcPkg, "tgt": tgtPkg });
-        }
-      }
+    const k = `${srcPkg}->${tgtPkg}`;
+    if (!((seen).has(k))) {
+      (seen).add(k);
+      (edges).push({ "src": srcPkg, "tgt": tgtPkg });
     }
   }
 };
   for (const pair of dirToPkg.entries()) {
-    {
-      const srcDir = pair[0];
-      const srcPkg = pair[1];
-      const walkPkg = (dir: string): void => {
+    const srcDir = pair[0];
+    const srcPkg = pair[1];
+    const walkPkg = (dir: string): void => {
   if (!(existsSync(dir))) {
     return;
   }
   for (const ent of readdirSync(dir, { "withFileTypes": true })) {
-    {
-      const ename = ent.name;
-      if ((ename === "node_modules") || (ename === ".git") || (ename === "dist") || (ename === "tests") || (ename === ".cache")) {
-        continue;
-      }
-      const full = join(dir, ename);
-      if (ent.isDirectory()) {
-        walkPkg(full);
-      } else if (ent.isFile() && !(ename.endsWith(".test.ts")) && (ename.endsWith(".ts") || ename.endsWith(".lion.json"))) {
-        {
-          const text = readFileSync(full, "utf8");
-          const fDir = dirname(full);
-          if (ename.endsWith(".lion.json")) {
-            try {
-              {
-                const obj = JSON.parse(text) as Record<string, unknown>;
-                const imps = (obj).imports;
-                if (Array.isArray(imps)) {
-                  for (const imp of imps) {
-                    {
-                      const spec = ((imp as Record<string, unknown>)).from;
-                      if (typeof (spec) === "string") {
-                        recordPkgEdge(srcPkg, resolvePkg(spec, fDir, srcDir));
-                      }
-                    }
-                  }
-                }
-              }
-            } catch (_err) {
-              {
-
-              }
-            }
-          } else {
-            {
-              TS_IMPORT_RE.lastIndex = 0;
-              let m = TS_IMPORT_RE.exec(text);
-              while (!(((m) === null))) {
-                {
-                  const spec = m[1];
-                  if (typeof (spec) === "string") {
-                    recordPkgEdge(srcPkg, resolvePkg(spec, fDir, srcDir));
-                  }
-                  m = TS_IMPORT_RE.exec(text);
-                }
+    const ename = ent.name;
+    if ((ename === "node_modules") || (ename === ".git") || (ename === "dist") || (ename === "tests") || (ename === ".cache")) {
+      continue;
+    }
+    const full = join(dir, ename);
+    if (ent.isDirectory()) {
+      walkPkg(full);
+    } else if (ent.isFile() && !(ename.endsWith(".test.ts")) && (ename.endsWith(".ts") || ename.endsWith(".lion.json"))) {
+      const text = readFileSync(full, "utf8");
+      const fDir = dirname(full);
+      if (ename.endsWith(".lion.json")) {
+        try {
+          const obj = JSON.parse(text) as Record<string, unknown>;
+          const imps = (obj).imports;
+          if (Array.isArray(imps)) {
+            for (const imp of imps) {
+              const spec = ((imp as Record<string, unknown>)).from;
+              if (typeof (spec) === "string") {
+                recordPkgEdge(srcPkg, resolvePkg(spec, fDir, srcDir));
               }
             }
           }
+        } catch (_err) {
+
+        }
+      } else {
+        TS_IMPORT_RE.lastIndex = 0;
+        let m = TS_IMPORT_RE.exec(text);
+        while (!(((m) === null))) {
+          const spec = m[1];
+          if (typeof (spec) === "string") {
+            recordPkgEdge(srcPkg, resolvePkg(spec, fDir, srcDir));
+          }
+          m = TS_IMPORT_RE.exec(text);
         }
       }
     }
   }
 };
-      walkPkg(join(pkgsRoot, srcDir));
-    }
+    walkPkg(join(pkgsRoot, srcDir));
   }
   edges.sort(((a, b) => (`${a.src}->${a.tgt}`).localeCompare(`${b.src}->${b.tgt}`)));
   return edges;
@@ -485,33 +411,27 @@ export const verifyAnchorsInRepo = (options: { readonly denyDir?: string | undef
     if (!(((a.known) === undefined))) {
       knownAnchors += 1;
     } else {
-      {
-        const aPath = a.path;
-        const aSnip = a.snippet;
-        const aSubj = a.subject;
-        if (!(((aPath) === undefined)) && !(((aSnip) === undefined))) {
-          {
-            checkedAnchors += 1;
-            if ((options.strictSecrets !== false) && containsCredentialSecret(aSnip)) {
-              (problems).push({ "kind": "credential_secret", "message": `Anchor snippet for \`${aSubj}\` appears to contain a hardcoded credential`, "path": aPath, "subject": aSubj });
-            }
-            const res = resolveAnchorFileSafe(options.repoRoot, aPath, denyDir);
-            if (!(res.ok)) {
-              (problems).push({ "kind": res.kind, "message": res.message, "path": aPath, "subject": aSubj });
-            } else {
-              {
-                const fullPath = res.fullPath;
-                const cached = (fileCache).get(fullPath);
-                const bytesStr = !(((cached) === undefined)) ? cached : (readFileSync(fullPath)).toString("latin1");
-                if ((cached) === undefined) {
-                  (fileCache).set(fullPath, bytesStr);
-                }
-                const needle = (Buffer.from(aSnip, "utf8")).toString("latin1");
-                if (!(bytesStr.includes(needle))) {
-                  (problems).push({ "kind": "snippet_missing", "message": `the snippet does not appear byte-for-byte in \`${aPath}\``, "path": aPath, "subject": aSubj });
-                }
-              }
-            }
+      const aPath = a.path;
+      const aSnip = a.snippet;
+      const aSubj = a.subject;
+      if (!(((aPath) === undefined)) && !(((aSnip) === undefined))) {
+        checkedAnchors += 1;
+        if ((options.strictSecrets !== false) && containsCredentialSecret(aSnip)) {
+          (problems).push({ "kind": "credential_secret", "message": `Anchor snippet for \`${aSubj}\` appears to contain a hardcoded credential`, "path": aPath, "subject": aSubj });
+        }
+        const res = resolveAnchorFileSafe(options.repoRoot, aPath, denyDir);
+        if (!(res.ok)) {
+          (problems).push({ "kind": res.kind, "message": res.message, "path": aPath, "subject": aSubj });
+        } else {
+          const fullPath = res.fullPath;
+          const cached = (fileCache).get(fullPath);
+          const bytesStr = !(((cached) === undefined)) ? cached : (readFileSync(fullPath)).toString("latin1");
+          if ((cached) === undefined) {
+            (fileCache).set(fullPath, bytesStr);
+          }
+          const needle = (Buffer.from(aSnip, "utf8")).toString("latin1");
+          if (!(bytesStr.includes(needle))) {
+            (problems).push({ "kind": "snippet_missing", "message": `the snippet does not appear byte-for-byte in \`${aPath}\``, "path": aPath, "subject": aSubj });
           }
         }
       }
@@ -519,28 +439,24 @@ export const verifyAnchorsInRepo = (options: { readonly denyDir?: string | undef
   }
   const reflexion = [] as ReflexionEdge[];
   if (Boolean(options.reflexion)) {
-    {
-      const modeled = options.modeledEdges ?? [];
-      const wsMap = discoverWorkspacePackageMap(options.repoRoot);
-      const wsNames = new Set<string>(Array.from(wsMap.values()));
-      const useWorkspaceGranularity = (wsNames.size > 0) && modeled.some(((e) => (wsNames).has(e.src) || (wsNames).has(e.tgt)));
-      const staticEdges = useWorkspaceGranularity ? extractStaticWorkspaceEdges(options.repoRoot) : extractStaticImportEdges(options.repoRoot);
-      const modeledSet = new Set<string>(modeled.map(((e) => `${e.src}->${e.tgt}`)));
-      const staticSet = new Set<string>(staticEdges.map(((e) => `${e.src}->${e.tgt}`)));
-      const allSet = new Set<string>([...(Array.from(modeledSet)), ...(Array.from(staticSet))]);
-      const allKeys = Array.from(allSet);
-      allKeys.sort();
-      for (const key of allKeys) {
-        {
-          const parts = key.split("->");
-          const src = parts[0] ?? "";
-          const tgt = parts[1] ?? "";
-          const status = classifyReflexionEdgeStatus((modeledSet).has(key), (staticSet).has(key));
-          (reflexion).push({ "kind": "import", src, status, tgt });
-          if (status === "divergent") {
-            (problems).push({ "kind": "reflexion_divergence", "message": `unmodeled static edge \`${src}\` -> \`${tgt}\``, "path": src, "subject": key });
-          }
-        }
+    const modeled = options.modeledEdges ?? [];
+    const wsMap = discoverWorkspacePackageMap(options.repoRoot);
+    const wsNames = new Set<string>(Array.from(wsMap.values()));
+    const useWorkspaceGranularity = (wsNames.size > 0) && modeled.some(((e) => (wsNames).has(e.src) || (wsNames).has(e.tgt)));
+    const staticEdges = useWorkspaceGranularity ? extractStaticWorkspaceEdges(options.repoRoot) : extractStaticImportEdges(options.repoRoot);
+    const modeledSet = new Set<string>(modeled.map(((e) => `${e.src}->${e.tgt}`)));
+    const staticSet = new Set<string>(staticEdges.map(((e) => `${e.src}->${e.tgt}`)));
+    const allSet = new Set<string>([...(Array.from(modeledSet)), ...(Array.from(staticSet))]);
+    const allKeys = Array.from(allSet);
+    allKeys.sort();
+    for (const key of allKeys) {
+      const parts = key.split("->");
+      const src = parts[0] ?? "";
+      const tgt = parts[1] ?? "";
+      const status = classifyReflexionEdgeStatus((modeledSet).has(key), (staticSet).has(key));
+      (reflexion).push({ "kind": "import", src, status, tgt });
+      if (status === "divergent") {
+        (problems).push({ "kind": "reflexion_divergence", "message": `unmodeled static edge \`${src}\` -> \`${tgt}\``, "path": src, "subject": key });
       }
     }
   }
@@ -557,18 +473,15 @@ export const canonicalizeDeclarativeForm = (program: unknown): unknown => {
   const normForm = (f: unknown): unknown => {
   const s = sortCanonicalValue(f);
   if (Array.isArray(s) && (s[0] === "fact")) {
-    {
-      const rows = s.slice(1);
-      rows.sort(((a, b) => (JSON.stringify(a)).localeCompare(JSON.stringify(b))));
-      return ["fact", ...(rows)];
-    }
+    const rows = s.slice(1);
+    rows.sort(((a, b) => (JSON.stringify(a)).localeCompare(JSON.stringify(b))));
+    return ["fact", ...(rows)];
   }
   return s;
 };
   const mapped = items.map(normForm);
   if (allDeclarative) {
-    {
-      const orderRank = (x: unknown): number => {
+    const orderRank = (x: unknown): number => {
   if (!(Array.isArray(x))) {
     return 9;
   }
@@ -589,7 +502,7 @@ export const canonicalizeDeclarativeForm = (program: unknown): unknown => {
   }
   return 8;
 };
-      mapped.sort(((a, b) => {
+    mapped.sort(((a, b) => {
   const ra = orderRank(a);
   const rb = orderRank(b);
   if (ra !== rb) {
@@ -597,7 +510,6 @@ export const canonicalizeDeclarativeForm = (program: unknown): unknown => {
   }
   return (JSON.stringify(a)).localeCompare(JSON.stringify(b));
 }));
-    }
   }
   return ["begin", ...(mapped)];
 };
@@ -615,18 +527,16 @@ export const splitModelAndEvidence = (program: unknown): { readonly evidence: un
   const evidenceFacts = [] as unknown[];
   for (const form of program.slice(1)) {
     if (Array.isArray(form) && (form[0] === "fact")) {
-      {
-        const kept = [] as unknown[];
-        for (const atom of form.slice(1)) {
-          if (Array.isArray(atom) && ((atom[0] === "anchor") || (atom[0] === "known_anchor"))) {
-            (evidenceFacts).push(atom);
-          } else {
-            (kept).push(atom);
-          }
+      const kept = [] as unknown[];
+      for (const atom of form.slice(1)) {
+        if (Array.isArray(atom) && ((atom[0] === "anchor") || (atom[0] === "known_anchor"))) {
+          (evidenceFacts).push(atom);
+        } else {
+          (kept).push(atom);
         }
-        if ((kept).length > 0) {
-          (modelForms).push(["fact", ...(kept)]);
-        }
+      }
+      if ((kept).length > 0) {
+        (modelForms).push(["fact", ...(kept)]);
       }
     } else {
       (modelForms).push(form);
@@ -658,17 +568,13 @@ export const encodeShareFragment = (page: unknown, viewerUrl: string, lionVersio
 /** Decodes and allowlist-validates a zero-server deflate-raw base64url URL fragment payload. */
 export const decodeShareFragment = (fragment: string): { readonly ok: true; readonly format: number; readonly lion: string; readonly page: unknown } | { readonly ok: false; readonly reason: string } => {
   try {
-    {
-      const rawPart = extractShareFragmentPayload(fragment);
-      const b64 = fromBase64Url(rawPart);
-      const text = (inflateRawSync(Buffer.from(b64, "base64"))).toString("utf8");
-      const parsed = JSON.parse(text);
-      return validateShareEnvelope(parsed);
-    }
+    const rawPart = extractShareFragmentPayload(fragment);
+    const b64 = fromBase64Url(rawPart);
+    const text = (inflateRawSync(Buffer.from(b64, "base64"))).toString("utf8");
+    const parsed = JSON.parse(text);
+    return validateShareEnvelope(parsed);
   } catch (_err) {
-    {
-      return { "ok": false, "reason": "Failed to decode deflate-raw fragment payload" };
-    }
+    return { "ok": false, "reason": "Failed to decode deflate-raw fragment payload" };
   }
 };
 
@@ -689,24 +595,20 @@ export const renderMarkdownPrDiffReport = (diff: Record<string, unknown>, option
     return { "added": (Array.isArray(directAdded) ? directAdded : added), "removed": (Array.isArray(directRemoved) ? directRemoved : removed) };
   }
   for (const entry of Object.entries(rec)) {
-    {
-      const rel = entry[0];
-      const val = entry[1];
-      if ((typeof (val) === "object" && (val) !== null && !Array.isArray(val)) && !(((val) === null)) && !(Array.isArray(val))) {
-        {
-          const dRec = val as Record<string, unknown>;
-          const rAdd = (dRec).added;
-          const rRem = (dRec).removed;
-          if (Array.isArray(rAdd)) {
-            for (const row of rAdd) {
-              (added).push((Array.isArray(row) ? [rel, ...(row)] : [rel, row]));
-            }
-          }
-          if (Array.isArray(rRem)) {
-            for (const row of rRem) {
-              (removed).push((Array.isArray(row) ? [rel, ...(row)] : [rel, row]));
-            }
-          }
+    const rel = entry[0];
+    const val = entry[1];
+    if ((typeof (val) === "object" && (val) !== null && !Array.isArray(val)) && !(((val) === null)) && !(Array.isArray(val))) {
+      const dRec = val as Record<string, unknown>;
+      const rAdd = (dRec).added;
+      const rRem = (dRec).removed;
+      if (Array.isArray(rAdd)) {
+        for (const row of rAdd) {
+          (added).push((Array.isArray(row) ? [rel, ...(row)] : [rel, row]));
+        }
+      }
+      if (Array.isArray(rRem)) {
+        for (const row of rRem) {
+          (removed).push((Array.isArray(row) ? [rel, ...(row)] : [rel, row]));
         }
       }
     }
@@ -735,56 +637,48 @@ export const renderMarkdownPrDiffReport = (diff: Record<string, unknown>, option
     (lines).push(`**Base facts:** +${(addedFacts).length} added, -${(removedFacts).length} removed. **Derived impact:** +${(addedDerived).length} added, -${(removedDerived).length} removed.`);
   }
   if (((addedFacts).length + (removedFacts).length) > 0) {
-    {
-      (lines).push("");
-      (lines).push("## Facts");
-      const aStrs = (addedFacts.map(((x) => JSON.stringify(x)))).sort();
-      const rStrs = (removedFacts.map(((x) => JSON.stringify(x)))).sort();
-      for (const s of aStrs) {
-        (lines).push(`- added \`${scrubCredentialSnippet(s, cap)}\``);
-      }
-      for (const s of rStrs) {
-        (lines).push(`- removed \`${scrubCredentialSnippet(s, cap)}\``);
-      }
+    (lines).push("");
+    (lines).push("## Facts");
+    const aStrs = (addedFacts.map(((x) => JSON.stringify(x)))).sort();
+    const rStrs = (removedFacts.map(((x) => JSON.stringify(x)))).sort();
+    for (const s of aStrs) {
+      (lines).push(`- added \`${scrubCredentialSnippet(s, cap)}\``);
+    }
+    for (const s of rStrs) {
+      (lines).push(`- removed \`${scrubCredentialSnippet(s, cap)}\``);
     }
   }
   if (((addedDerived).length + (removedDerived).length) > 0) {
-    {
-      (lines).push("");
-      (lines).push("## Derived & Rule Impact");
-      const daStrs = (addedDerived.map(((x) => JSON.stringify(x)))).sort();
-      const drStrs = (removedDerived.map(((x) => JSON.stringify(x)))).sort();
-      for (const s of daStrs) {
-        (lines).push(`- newly derived \`${scrubCredentialSnippet(s, cap)}\``);
-      }
-      for (const s of drStrs) {
-        (lines).push(`- no longer derived \`${scrubCredentialSnippet(s, cap)}\``);
-      }
+    (lines).push("");
+    (lines).push("## Derived & Rule Impact");
+    const daStrs = (addedDerived.map(((x) => JSON.stringify(x)))).sort();
+    const drStrs = (removedDerived.map(((x) => JSON.stringify(x)))).sort();
+    for (const s of daStrs) {
+      (lines).push(`- newly derived \`${scrubCredentialSnippet(s, cap)}\``);
+    }
+    for (const s of drStrs) {
+      (lines).push(`- no longer derived \`${scrubCredentialSnippet(s, cap)}\``);
     }
   }
   if (((movedAdded).length + (movedRemoved).length) > 0) {
-    {
-      (lines).push("");
-      (lines).push("## Anchors moved");
-      (lines).push("<details>");
-      (lines).push(`<summary>${(movedAdded).length + (movedRemoved).length} anchor line(s) changed</summary>`);
-      (lines).push("");
-      for (const m of movedRemoved) {
-        (lines).push(`- removed \`${m}\``);
-      }
-      for (const m of movedAdded) {
-        (lines).push(`- added \`${m}\``);
-      }
-      (lines).push("");
-      (lines).push("</details>");
+    (lines).push("");
+    (lines).push("## Anchors moved");
+    (lines).push("<details>");
+    (lines).push(`<summary>${(movedAdded).length + (movedRemoved).length} anchor line(s) changed</summary>`);
+    (lines).push("");
+    for (const m of movedRemoved) {
+      (lines).push(`- removed \`${m}\``);
     }
+    for (const m of movedAdded) {
+      (lines).push(`- added \`${m}\``);
+    }
+    (lines).push("");
+    (lines).push("</details>");
   }
   const shareUrl = options.shareUrl;
   if (!(((shareUrl) === undefined))) {
-    {
-      (lines).push("");
-      (lines).push(`[Open in the viewer](${shareUrl})`);
-    }
+    (lines).push("");
+    (lines).push(`[Open in the viewer](${shareUrl})`);
   }
   return `${lines.join("\n")}\n`;
 };
@@ -815,43 +709,35 @@ export const projectArchitectureModelToGraph = (parsed: unknown, title = "Lion A
       if (Array.isArray(form) && (form[0] === "fact")) {
         for (const atom of form.slice(1)) {
           if (Array.isArray(atom) && (typeof (atom[0]) === "string")) {
-            {
-              const rel = atom[0] as string;
-              if ((rel === "node") && ((atom).length >= 2)) {
-                {
-                  const id = String(unwrap(atom[1]));
-                  const label = (atom).length >= 3 ? String(unwrap(atom[2])) : id;
-                  const rawKind = (atom).length >= 4 ? String(unwrap(atom[3])) : "package";
-                  const rawPres = (atom).length >= 5 ? String(unwrap(atom[4])) : "observed";
-                  const pres = safePresence(rawPres);
-                  const kind = safeKind(rawKind, "package");
-                  (nodeMap).set(id, { "ch": presenceToCh(pres), "group": "", id, kind, label, "presence": pres, "subtitle": kind });
-                }
-              }
-              if ((rel === "group") && ((atom).length >= 2)) {
-                {
-                  const gid = String(unwrap(atom[1]));
-                  const glabel = (atom).length >= 3 ? String(unwrap(atom[2])) : gid;
-                  const gparent = (atom).length >= 4 ? String(unwrap(atom[3])) : "";
-                  (groupMap).set(gid, { "id": gid, "label": glabel, "parent": gparent });
-                }
-              }
-              if ((rel === "member") && ((atom).length >= 3)) {
-                (memberMap).set(String(unwrap(atom[1])), String(unwrap(atom[2])));
-              }
-              if ((rel === "edge") && ((atom).length >= 3)) {
-                {
-                  const src = String(unwrap(atom[1]));
-                  const tgt = String(unwrap(atom[2]));
-                  const rawKind = (atom).length >= 4 ? String(unwrap(atom[3])) : "import";
-                  const rawPres = (atom).length >= 5 ? String(unwrap(atom[4])) : "observed";
-                  const via = (atom).length >= 6 ? String(unwrap(atom[5])) : "";
-                  const pres = safePresence(rawPres);
-                  const kind = safeKind(rawKind, "import");
-                  const eLabel = via.length > 0 ? `${kind} via ${via}` : kind;
-                  (edges).push({ "ch": presenceToCh(pres), "from": src, kind, "label": eLabel, "presence": pres, "to": tgt });
-                }
-              }
+            const rel = atom[0] as string;
+            if ((rel === "node") && ((atom).length >= 2)) {
+              const id = String(unwrap(atom[1]));
+              const label = (atom).length >= 3 ? String(unwrap(atom[2])) : id;
+              const rawKind = (atom).length >= 4 ? String(unwrap(atom[3])) : "package";
+              const rawPres = (atom).length >= 5 ? String(unwrap(atom[4])) : "observed";
+              const pres = safePresence(rawPres);
+              const kind = safeKind(rawKind, "package");
+              (nodeMap).set(id, { "ch": presenceToCh(pres), "group": "", id, kind, label, "presence": pres, "subtitle": kind });
+            }
+            if ((rel === "group") && ((atom).length >= 2)) {
+              const gid = String(unwrap(atom[1]));
+              const glabel = (atom).length >= 3 ? String(unwrap(atom[2])) : gid;
+              const gparent = (atom).length >= 4 ? String(unwrap(atom[3])) : "";
+              (groupMap).set(gid, { "id": gid, "label": glabel, "parent": gparent });
+            }
+            if ((rel === "member") && ((atom).length >= 3)) {
+              (memberMap).set(String(unwrap(atom[1])), String(unwrap(atom[2])));
+            }
+            if ((rel === "edge") && ((atom).length >= 3)) {
+              const src = String(unwrap(atom[1]));
+              const tgt = String(unwrap(atom[2]));
+              const rawKind = (atom).length >= 4 ? String(unwrap(atom[3])) : "import";
+              const rawPres = (atom).length >= 5 ? String(unwrap(atom[4])) : "observed";
+              const via = (atom).length >= 6 ? String(unwrap(atom[5])) : "";
+              const pres = safePresence(rawPres);
+              const kind = safeKind(rawKind, "import");
+              const eLabel = via.length > 0 ? `${kind} via ${via}` : kind;
+              (edges).push({ "ch": presenceToCh(pres), "from": src, kind, "label": eLabel, "presence": pres, "to": tgt });
             }
           }
         }
@@ -859,13 +745,11 @@ export const projectArchitectureModelToGraph = (parsed: unknown, title = "Lion A
     }
   }
   for (const nPair of nodeMap.entries()) {
-    {
-      const nid = nPair[0];
-      const nObj = nPair[1];
-      const grp = (memberMap).get(nid);
-      if (!(((grp) === undefined))) {
-        nObj.group = grp;
-      }
+    const nid = nPair[0];
+    const nObj = nPair[1];
+    const grp = (memberMap).get(nid);
+    if (!(((grp) === undefined))) {
+      nObj.group = grp;
     }
   }
   return { edges, "groups": Array.from(groupMap.values()), "nodes": Array.from(nodeMap.values()), title };

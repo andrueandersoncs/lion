@@ -182,20 +182,16 @@ export const runShellExecArgs = (args: Readonly<Record<string, unknown>>, shell:
   const rawTimeout = args.timeout_s ?? args.timeoutS;
   let timeoutS = shell.defaultTimeoutS;
   if ((rawTimeout !== undefined) && (rawTimeout !== null)) {
-    {
-      const parsed = Number(rawTimeout);
-      if (!(Number.isFinite(parsed)) || (parsed < 1) || (parsed > shell.maxTimeoutS)) {
-        return Effect.fail(new Error(`shell-exec timeout_s must be between 1 and ${shell.maxTimeoutS} seconds (got ${String(rawTimeout)}).`));
-      }
-      timeoutS = Math.floor(parsed);
+    const parsed = Number(rawTimeout);
+    if (!(Number.isFinite(parsed)) || (parsed < 1) || (parsed > shell.maxTimeoutS)) {
+      return Effect.fail(new Error(`shell-exec timeout_s must be between 1 and ${shell.maxTimeoutS} seconds (got ${String(rawTimeout)}).`));
     }
+    timeoutS = Math.floor(parsed);
   }
   if (shell.preExec !== undefined) {
-    {
-      const blockedReason = shell.preExec(command);
-      if (blockedReason !== undefined) {
-        return Effect.fail(new Error(`shell-exec blocked by preExec policy: ${blockedReason}`));
-      }
+    const blockedReason = shell.preExec(command);
+    if (blockedReason !== undefined) {
+      return Effect.fail(new Error(`shell-exec blocked by preExec policy: ${blockedReason}`));
     }
   }
   return Effect.map(shell.exec(command, timeoutS), ((res) => capAndSpillOutput("shell-exec", res.output)));
@@ -260,19 +256,15 @@ export const buildApprovalCommitForms = (pending: AgentPendingApproval, action: 
 export const collectAgentTailWarnings = (params: CollectTailWarningsParams): string[] => {
   const warnings = [] as string[];
   if (params.budgetPool !== undefined) {
-    {
-      const check = params.budgetPool.checkBeforeCall({ "pricingKnown": (params.pricingPerMillionTokens !== undefined) });
-      if (check.warning !== undefined) {
-        warnings.push(check.warning);
-      }
+    const check = params.budgetPool.checkBeforeCall({ "pricingKnown": (params.pricingPerMillionTokens !== undefined) });
+    if (check.warning !== undefined) {
+      warnings.push(check.warning);
     }
   }
   if ((params.contextWindow !== undefined) && (params.contextWindowWarnFraction !== undefined)) {
-    {
-      const warnPct = Math.round((params.contextWindowWarnFraction * 100));
-      if (shouldEmitContextWindowWarning(params.resourceMeter.activeTokens, params.contextWindow, warnPct)) {
-        warnings.push((params.contextWindowWarningText ?? `[context-warning] Active context reached ${warnPct}% of context window (${params.resourceMeter.activeTokens}/${params.contextWindow} tokens).`));
-      }
+    const warnPct = Math.round((params.contextWindowWarnFraction * 100));
+    if (shouldEmitContextWindowWarning(params.resourceMeter.activeTokens, params.contextWindow, warnPct)) {
+      warnings.push((params.contextWindowWarningText ?? `[context-warning] Active context reached ${warnPct}% of context window (${params.resourceMeter.activeTokens}/${params.contextWindow} tokens).`));
     }
   }
   return warnings;
@@ -283,10 +275,8 @@ export const applyAgentReturnGuards = (params: ApplyReturnGuardsParams): ApplyRe
   const res = params.res;
   const toolCount = res.toolCalls?.length ?? 0;
   if ((toolCount > 0) && params.rejectFinishOnUnobservedOutput && ((typeof res.text) === "string") && ((res.text.trim()).length > 0)) {
-    {
-      const withoutText = Object.fromEntries((Object.entries(res)).filter(((pair: readonly [string, unknown]) => pair[0] !== "text")));
-      return { "attempts": params.attempts, "result": (withoutText as AgentModelResponse) };
-    }
+    const withoutText = Object.fromEntries((Object.entries(res)).filter(((pair: readonly [string, unknown]) => pair[0] !== "text")));
+    return { "attempts": params.attempts, "result": (withoutText as AgentModelResponse) };
   }
   const shouldValidate = (toolCount === 0) && !(isBlankReasoningReply(res)) && ((params.returnSchema !== undefined) || (params.validateReturn !== undefined));
   if (!(shouldValidate)) {

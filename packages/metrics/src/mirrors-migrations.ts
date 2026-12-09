@@ -54,15 +54,13 @@ export const computeLcaFolder = (files: readonly string[]): string => {
   const firstDir = posix.dirname(((files[0] ?? "")).replaceAll("\\", "/"));
   let prefix: string[] = firstDir === "." ? [] : firstDir.split("/");
   for (const f of files.slice(1)) {
-    {
-      const dir = posix.dirname(f.replaceAll("\\", "/"));
-      const segs = dir === "." ? [] : dir.split("/");
-      let k: number = 0;
-      while ((k < prefix.length) && (k < segs.length) && (prefix[k] === segs[k])) {
-        k += 1;
-      }
-      prefix = prefix.slice(0, k);
+    const dir = posix.dirname(f.replaceAll("\\", "/"));
+    const segs = dir === "." ? [] : dir.split("/");
+    let k: number = 0;
+    while ((k < prefix.length) && (k < segs.length) && (prefix[k] === segs[k])) {
+      k += 1;
     }
+    prefix = prefix.slice(0, k);
   }
   return prefix.join("/");
 };
@@ -118,29 +116,27 @@ export const parseMigrationDiffLog = (diffText: string, maxLines: number = DEFAU
     if ((pureRemoved.length > 0) && (pureAdded.length > 0) && (pureRemoved.length <= 4) && (pureAdded.length <= 4)) {
       for (const rem of pureRemoved) {
         for (const add of pureAdded) {
-          {
-            const fromSpec = rem[0];
-            const toSpec = add[0];
-            if (fromSpec === toSpec) {
-              continue;
-            }
-            const key = `${fromSpec}\u0000${toSpec}`;
-            const st = pairStats.get(key) ?? { "commits": new Set<string>(), "files": new Set<string>(), "forward": 0, "sameSymbolHits": 0 };
-            st.forward = st.forward + 1;
-            st.commits.add(currentCommit);
-            st.files.add(currentFile);
-            let sharedSym: boolean = false;
-            for (const sym of rem[1]) {
-              if (add[1].has(sym)) {
-                sharedSym = true;
-                break;
-              }
-            }
-            if (sharedSym) {
-              st.sameSymbolHits = st.sameSymbolHits + 1;
-            }
-            pairStats.set(key, st);
+          const fromSpec = rem[0];
+          const toSpec = add[0];
+          if (fromSpec === toSpec) {
+            continue;
           }
+          const key = `${fromSpec}\u0000${toSpec}`;
+          const st = pairStats.get(key) ?? { "commits": new Set<string>(), "files": new Set<string>(), "forward": 0, "sameSymbolHits": 0 };
+          st.forward = st.forward + 1;
+          st.commits.add(currentCommit);
+          st.files.add(currentFile);
+          let sharedSym: boolean = false;
+          for (const sym of rem[1]) {
+            if (add[1].has(sym)) {
+              sharedSym = true;
+              break;
+            }
+          }
+          if (sharedSym) {
+            st.sameSymbolHits = st.sameSymbolHits + 1;
+          }
+          pairStats.set(key, st);
         }
       }
     }
@@ -151,69 +147,65 @@ export const parseMigrationDiffLog = (diffText: string, maxLines: number = DEFAU
   const lines = diffText.split(/\r?\n/);
   const limit = Math.min(lines.length, maxLines);
   for (let i = 0; i < limit; i += 1) {
-    {
-      const line = lines[i] ?? "";
-      if ((line).startsWith("COMMIT ")) {
-        flushFile();
-        currentCommit = (line.slice(7)).trim();
-        currentFile = "";
-        continue;
-      }
-      if ((line).startsWith("+++ b/")) {
-        flushFile();
-        const cand = (line.slice(6)).trim();
-        currentFile = isMigrationProdFile(cand) ? cand : "";
-        continue;
-      }
-      if (currentFile.length === 0) {
-        continue;
-      }
-      if ((line).startsWith("-") && !((line).startsWith("---"))) {
-        const m = ((line.slice(1)).trim()).match(IMPORT_LINE_RE);
-        if (m !== null) {
-          const canon = normalizeMigrationImport(currentFile, (m[2] ?? ""));
-          const syms = removed.get(canon) ?? new Set<string>();
-          for (const s of extractImportedSymbols((m[1] ?? ""))) {
-            syms.add(s);
-          }
-          removed.set(canon, syms);
+    const line = lines[i] ?? "";
+    if ((line).startsWith("COMMIT ")) {
+      flushFile();
+      currentCommit = (line.slice(7)).trim();
+      currentFile = "";
+      continue;
+    }
+    if ((line).startsWith("+++ b/")) {
+      flushFile();
+      const cand = (line.slice(6)).trim();
+      currentFile = isMigrationProdFile(cand) ? cand : "";
+      continue;
+    }
+    if (currentFile.length === 0) {
+      continue;
+    }
+    if ((line).startsWith("-") && !((line).startsWith("---"))) {
+      const m = ((line.slice(1)).trim()).match(IMPORT_LINE_RE);
+      if (m !== null) {
+        const canon = normalizeMigrationImport(currentFile, (m[2] ?? ""));
+        const syms = removed.get(canon) ?? new Set<string>();
+        for (const s of extractImportedSymbols((m[1] ?? ""))) {
+          syms.add(s);
         }
+        removed.set(canon, syms);
       }
-      if ((line).startsWith("+") && !((line).startsWith("+++"))) {
-        const m = ((line.slice(1)).trim()).match(IMPORT_LINE_RE);
-        if (m !== null) {
-          const canon = normalizeMigrationImport(currentFile, (m[2] ?? ""));
-          const syms = added.get(canon) ?? new Set<string>();
-          for (const s of extractImportedSymbols((m[1] ?? ""))) {
-            syms.add(s);
-          }
-          added.set(canon, syms);
+    }
+    if ((line).startsWith("+") && !((line).startsWith("+++"))) {
+      const m = ((line.slice(1)).trim()).match(IMPORT_LINE_RE);
+      if (m !== null) {
+        const canon = normalizeMigrationImport(currentFile, (m[2] ?? ""));
+        const syms = added.get(canon) ?? new Set<string>();
+        for (const s of extractImportedSymbols((m[1] ?? ""))) {
+          syms.add(s);
         }
+        added.set(canon, syms);
       }
     }
   }
   flushFile();
   const arrows = [] as MigrationArrow[];
   for (const entry of pairStats.entries()) {
-    {
-      const parts = entry[0].split("\u0000");
-      const fromSpec = parts[0] ?? "";
-      const toSpec = parts[1] ?? "";
-      const st = entry[1];
-      const revKey = `${toSpec}\u0000${fromSpec}`;
-      const revSt = pairStats.get(revKey);
-      const reverse = revSt !== undefined ? revSt.forward : 0;
-      const sameSymbol = st.sameSymbolHits > 0;
-      const externalWrap = isExternalSpecifier(fromSpec) && !(isExternalSpecifier(toSpec));
-      const distinctFiles = st.files.size;
-      const distinctCommits = st.commits.size;
-      if (!(isAcceptedMigrationArrow(st.forward, reverse, distinctFiles, distinctCommits, sameSymbol, externalWrap))) {
-        continue;
-      }
-      const dirBps = migrationDirectionalityBps(st.forward, reverse);
-      const scope = computeLcaFolder(([...(st.files)]).sort());
-      arrows.push({ "commits": distinctCommits, "directionality": (dirBps / 10_000), externalWrap, "files": distinctFiles, "forward": st.forward, "from": fromSpec, reverse, sameSymbol, scope, "to": toSpec });
+    const parts = entry[0].split("\u0000");
+    const fromSpec = parts[0] ?? "";
+    const toSpec = parts[1] ?? "";
+    const st = entry[1];
+    const revKey = `${toSpec}\u0000${fromSpec}`;
+    const revSt = pairStats.get(revKey);
+    const reverse = revSt !== undefined ? revSt.forward : 0;
+    const sameSymbol = st.sameSymbolHits > 0;
+    const externalWrap = isExternalSpecifier(fromSpec) && !(isExternalSpecifier(toSpec));
+    const distinctFiles = st.files.size;
+    const distinctCommits = st.commits.size;
+    if (!(isAcceptedMigrationArrow(st.forward, reverse, distinctFiles, distinctCommits, sameSymbol, externalWrap))) {
+      continue;
     }
+    const dirBps = migrationDirectionalityBps(st.forward, reverse);
+    const scope = computeLcaFolder(([...(st.files)]).sort());
+    arrows.push({ "commits": distinctCommits, "directionality": (dirBps / 10_000), externalWrap, "files": distinctFiles, "forward": st.forward, "from": fromSpec, reverse, sameSymbol, scope, "to": toSpec });
   }
   arrows.sort(((a, b) => {
   if (a.files !== b.files) {

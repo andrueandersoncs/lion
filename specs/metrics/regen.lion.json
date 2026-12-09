@@ -1908,10 +1908,26 @@
         ],
         [
           "define",
+          "noPaths",
+          [
+            "=",
+            [
+              "array/length",
+              "changedPaths"
+            ],
+            0
+          ]
+        ],
+        [
+          "define",
           "needDocs",
           [
             "or",
-            "needsGeneratedRegen",
+            [
+              "and",
+              "needsGeneratedRegen",
+              "noPaths"
+            ],
             [
               "array/some?",
               "changedPaths",
@@ -1921,11 +1937,46 @@
                   "p"
                 ],
                 [
-                  "string/startsWith",
-                  "p",
+                  "or",
                   [
-                    "quote",
-                    "docs-model/"
+                    "string/startsWith",
+                    "p",
+                    [
+                      "quote",
+                      "docs-model/"
+                    ]
+                  ],
+                  [
+                    "string/startsWith",
+                    "p",
+                    [
+                      "quote",
+                      "docs/"
+                    ]
+                  ],
+                  [
+                    "string/startsWith",
+                    "p",
+                    [
+                      "quote",
+                      "guidelines/"
+                    ]
+                  ],
+                  [
+                    "=",
+                    "p",
+                    [
+                      "quote",
+                      "AGENTS.md"
+                    ]
+                  ],
+                  [
+                    "=",
+                    "p",
+                    [
+                      "quote",
+                      "CLAUDE.md"
+                    ]
                   ]
                 ]
               ]
@@ -1959,7 +2010,11 @@
           "needHistory",
           [
             "or",
-            "needsGeneratedRegen",
+            [
+              "and",
+              "needsGeneratedRegen",
+              "noPaths"
+            ],
             [
               "array/some?",
               "changedPaths",
@@ -1969,11 +2024,38 @@
                   "p"
                 ],
                 [
-                  "string/startsWith",
-                  "p",
+                  "or",
                   [
-                    "quote",
-                    "history/notes/"
+                    "string/startsWith",
+                    "p",
+                    [
+                      "quote",
+                      "history/notes/"
+                    ]
+                  ],
+                  [
+                    "=",
+                    "p",
+                    [
+                      "quote",
+                      "CHANGELOG.md"
+                    ]
+                  ],
+                  [
+                    "=",
+                    "p",
+                    [
+                      "quote",
+                      "DECISIONS.md"
+                    ]
+                  ],
+                  [
+                    "=",
+                    "p",
+                    [
+                      "quote",
+                      "docs/changelog.html"
+                    ]
                   ]
                 ]
               ]
@@ -2445,6 +2527,28 @@
           [
             "quote",
             "bun run extract --changed && bun run docs && bun run --cwd packages/site-runtime artifacts && bun run history write"
+          ]
+        ],
+        [
+          "=",
+          [
+            "buildSelectiveBatchRegenCmd",
+            true,
+            [
+              "array/make",
+              [
+                "quote",
+                "specs/metrics/foo.lion.json"
+              ],
+              [
+                "quote",
+                "packages/metrics/src/foo.ts"
+              ]
+            ]
+          ],
+          [
+            "quote",
+            "bun run extract --changed && bun run --cwd packages/site-runtime artifacts"
           ]
         ]
       ]

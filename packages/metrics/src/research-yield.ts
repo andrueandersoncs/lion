@@ -26,64 +26,50 @@ export const collectResearchYieldReport = (repoRoot: string = REPOSITORY): Resea
   const capDir = join(repoRoot, "research/probes/capabilities");
   const capRunSet = new Set<string>();
   if (existsSync(capDir)) {
-    {
-      for (const cf of readdirSync(capDir)) {
-        {
-          if (cf.endsWith(".json")) {
-            capRunSet.add(cf.slice(0, -5));
-          }
-        }
+    for (const cf of readdirSync(capDir)) {
+      if (cf.endsWith(".json")) {
+        capRunSet.add(cf.slice(0, -5));
       }
     }
   }
   const observations = [] as YieldObservation[];
   const trackedRuns = new Set<string>();
   if (existsSync(taxPath)) {
-    {
-      const tax = JSON.parse(readFileSync(taxPath, "utf8")) as unknown[];
-      for (const form of tax) {
-        {
-          if (!(Array.isArray(form)) || (form[0] !== "fact")) {
-            continue;
+    const tax = JSON.parse(readFileSync(taxPath, "utf8")) as unknown[];
+    for (const form of tax) {
+      if (!(Array.isArray(form)) || (form[0] !== "fact")) {
+        continue;
+      }
+      for (const atom of form.slice(1)) {
+        if (!(Array.isArray(atom)) || (atom[0] !== "explored_run")) {
+          continue;
+        }
+        const runId = String(atom[1]);
+        const domain = String(atom[2]);
+        const level = String(atom[3]);
+        trackedRuns.add(runId);
+        const reportPath = join(runsDir, runId, "report.md");
+        let adopted = 0;
+        let shipped = 0;
+        if (existsSync(reportPath)) {
+          const txt = readFileSync(reportPath, "utf8");
+          if (txt.includes("worth adopting") || txt.includes("Stage 1")) {
+            adopted = 1;
           }
-          for (const atom of form.slice(1)) {
-            {
-              if (!(Array.isArray(atom)) || (atom[0] !== "explored_run")) {
-                continue;
-              }
-              const runId = String(atom[1]);
-              const domain = String(atom[2]);
-              const level = String(atom[3]);
-              trackedRuns.add(runId);
-              const reportPath = join(runsDir, runId, "report.md");
-              let adopted = 0;
-              let shipped = 0;
-              if (existsSync(reportPath)) {
-                {
-                  const txt = readFileSync(reportPath, "utf8");
-                  if (txt.includes("worth adopting") || txt.includes("Stage 1")) {
-                    adopted = 1;
-                  }
-                  if (txt.includes("Lion does this already") || capRunSet.has(runId)) {
-                    shipped = 1;
-                  }
-                }
-              }
-              observations.push({ adopted, "channel": "historical-run", domain, "evaluated": 1, level, shipped });
-            }
+          if (txt.includes("Lion does this already") || capRunSet.has(runId)) {
+            shipped = 1;
           }
         }
+        observations.push({ adopted, "channel": "historical-run", domain, "evaluated": 1, level, shipped });
       }
     }
   }
   const byLevel = [] as LevelYieldSummary[];
   const levelMap = new Map<string, number>();
   for (const lvl of ABSTRACTION_LEVELS) {
-    {
-      const summary = summarizeLevelPool(lvl, observations);
-      byLevel.push(summary);
-      levelMap.set(lvl, summary.laplaceYieldBps);
-    }
+    const summary = summarizeLevelPool(lvl, observations);
+    byLevel.push(summary);
+    levelMap.set(lvl, summary.laplaceYieldBps);
   }
   return { byLevel, "levelYieldMap": Object.fromEntries(levelMap), observations, "totalRunsTracked": trackedRuns.size };
 };

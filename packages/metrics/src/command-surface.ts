@@ -71,35 +71,31 @@ export const extractRegisteredCliSubcommands = (sourceText: string): readonly st
   const names = new Set<string>();
   const stack = [sf] as Node[];
   while ((stack).length > 0) {
-    {
-      const node = (stack).pop();
-      if ((node) === undefined) {
-        continue;
+    const node = (stack).pop();
+    if ((node) === undefined) {
+      continue;
+    }
+    if (isVariableDeclaration(node) && isIdentifier(node.name) && (node.name.text === "CLI_SUBCOMMAND_REGISTRY") && !(((node.initializer) === undefined))) {
+      let init = node.initializer as Expression;
+      while (isAsExpression(init) || isParenthesizedExpression(init)) {
+        init = init.expression;
       }
-      if (isVariableDeclaration(node) && isIdentifier(node.name) && (node.name.text === "CLI_SUBCOMMAND_REGISTRY") && !(((node.initializer) === undefined))) {
-        {
-          let init = node.initializer as Expression;
-          while (isAsExpression(init) || isParenthesizedExpression(init)) {
-            init = init.expression;
-          }
-          if (isArrayLiteralExpression(init)) {
-            for (const el of init.elements) {
-              if (isObjectLiteralExpression(el)) {
-                for (const prop of el.properties) {
-                  if (isPropertyAssignment(prop) && (isIdentifier(prop.name) || isStringLiteral(prop.name)) && (prop.name.text === "name") && isStringLiteral(prop.initializer)) {
-                    (names).add(prop.initializer.text);
-                  }
-                }
+      if (isArrayLiteralExpression(init)) {
+        for (const el of init.elements) {
+          if (isObjectLiteralExpression(el)) {
+            for (const prop of el.properties) {
+              if (isPropertyAssignment(prop) && (isIdentifier(prop.name) || isStringLiteral(prop.name)) && (prop.name.text === "name") && isStringLiteral(prop.initializer)) {
+                (names).add(prop.initializer.text);
               }
             }
           }
         }
       }
-      forEachChild(node, ((child: Node) => {
+    }
+    forEachChild(node, ((child: Node) => {
   (stack).push(child);
   return;
 }));
-    }
   }
   return (Array.from(names)).sort();
 };
@@ -110,36 +106,32 @@ export const auditCliCommandSourcePositionalArgs = (relPath: string, sourceText:
   const cmdRe = new RegExp(COMMAND_MAKE_POS_RE.source, "g");
   let m = cmdRe.exec(sourceText) as RegExpExecArray | null;
   while (m !== null) {
-    {
-      const cmdName = m[1] ?? "";
-      const cfgBody = m[2] ?? "";
-      const argRe = new RegExp(ARG_CALL_RE.source, "g");
-      const posNames = [] as string[];
-      let variadicIdx = -1 as number;
-      let am = argRe.exec(cfgBody) as RegExpExecArray | null;
-      while (am !== null) {
-        {
-          const argName = am[1] ?? "";
-          const pipeBody = am[2] ?? "";
-          const curIdx = posNames.length;
-          posNames.push(argName);
-          if ((variadicIdx === -1) && pipeBody.includes("Argument.atLeast")) {
-            variadicIdx = curIdx;
-          }
-          am = argRe.exec(cfgBody);
-        }
+    const cmdName = m[1] ?? "";
+    const cfgBody = m[2] ?? "";
+    const argRe = new RegExp(ARG_CALL_RE.source, "g");
+    const posNames = [] as string[];
+    let variadicIdx = -1 as number;
+    let am = argRe.exec(cfgBody) as RegExpExecArray | null;
+    while (am !== null) {
+      const argName = am[1] ?? "";
+      const pipeBody = am[2] ?? "";
+      const curIdx = posNames.length;
+      posNames.push(argName);
+      if ((variadicIdx === -1) && pipeBody.includes("Argument.atLeast")) {
+        variadicIdx = curIdx;
       }
-      if (hasVariadicBeforeRequiredArg(variadicIdx, posNames.length)) {
-        defects.push({ "detail": `Command "${cmdName}" places variadic Argument.atLeast before required positional argument (order: [${posNames.join(", ")}])`, "kind": "cli-positional-arg-order", "subject": relPath });
-      }
-      if ((cmdName === "rename") && (posNames.join(",") !== "file,old,new")) {
-        defects.push({ "detail": `rename positional args must be <file> <old> <new>, got [${posNames.join(", ")}]`, "kind": "cli-positional-arg-order", "subject": relPath });
-      }
-      if ((cmdName === "move") && (posNames.join(",") !== "src,name,dst")) {
-        defects.push({ "detail": `move positional args must be <src> <name> <dst>, got [${posNames.join(", ")}]`, "kind": "cli-positional-arg-order", "subject": relPath });
-      }
-      m = cmdRe.exec(sourceText);
+      am = argRe.exec(cfgBody);
     }
+    if (hasVariadicBeforeRequiredArg(variadicIdx, posNames.length)) {
+      defects.push({ "detail": `Command "${cmdName}" places variadic Argument.atLeast before required positional argument (order: [${posNames.join(", ")}])`, "kind": "cli-positional-arg-order", "subject": relPath });
+    }
+    if ((cmdName === "rename") && (posNames.join(",") !== "file,old,new")) {
+      defects.push({ "detail": `rename positional args must be <file> <old> <new>, got [${posNames.join(", ")}]`, "kind": "cli-positional-arg-order", "subject": relPath });
+    }
+    if ((cmdName === "move") && (posNames.join(",") !== "src,name,dst")) {
+      defects.push({ "detail": `move positional args must be <src> <name> <dst>, got [${posNames.join(", ")}]`, "kind": "cli-positional-arg-order", "subject": relPath });
+    }
+    m = cmdRe.exec(sourceText);
   }
   return defects;
 };
@@ -151,23 +143,21 @@ export const auditHookCommandString = (hookPath: string, cmdText: string, rootSc
   const skipTokens = new Set<string>(["run", "install", "add", "remove", "update", "x", "bunx", "packages", "node", "sh"]);
   let m = re.exec(cmdText) as RegExpExecArray | null;
   while (m !== null) {
-    {
-      const scriptName = m[1] ?? "";
-      const tail = ((m[2] ?? "")).trim();
-      if (!(skipTokens.has(scriptName)) && !(scriptName.includes("/")) && !(scriptName.endsWith(".ts")) && !(scriptName.endsWith(".mjs")) && !(scriptName.endsWith(".js"))) {
-        const scriptBody = rootScripts[scriptName];
-        if (scriptBody === undefined) {
-          defects.push({ "detail": `Hook invokes missing root package.json script "${scriptName}" in command: ${cmdText}`, "kind": "hook-missing-script", "subject": hookPath });
-        } else {
-          const hasChain = scriptBody.includes("&&");
-          const forwardsFlags = tail.includes("--");
-          if (!(isCompoundScriptSafeForForwardedFlags(hasChain, forwardsFlags))) {
-            defects.push({ "detail": `Hook forwards flags ("${tail}") into &&-chained script "${scriptName}" (${scriptBody})`, "kind": "hook-compound-script-flags", "subject": hookPath });
-          }
+    const scriptName = m[1] ?? "";
+    const tail = ((m[2] ?? "")).trim();
+    if (!(skipTokens.has(scriptName)) && !(scriptName.includes("/")) && !(scriptName.endsWith(".ts")) && !(scriptName.endsWith(".mjs")) && !(scriptName.endsWith(".js"))) {
+      const scriptBody = rootScripts[scriptName];
+      if (scriptBody === undefined) {
+        defects.push({ "detail": `Hook invokes missing root package.json script "${scriptName}" in command: ${cmdText}`, "kind": "hook-missing-script", "subject": hookPath });
+      } else {
+        const hasChain = scriptBody.includes("&&");
+        const forwardsFlags = tail.includes("--");
+        if (!(isCompoundScriptSafeForForwardedFlags(hasChain, forwardsFlags))) {
+          defects.push({ "detail": `Hook forwards flags ("${tail}") into &&-chained script "${scriptName}" (${scriptBody})`, "kind": "hook-compound-script-flags", "subject": hookPath });
         }
       }
-      m = re.exec(cmdText);
     }
+    m = re.exec(cmdText);
   }
   return defects;
 };
@@ -184,20 +174,16 @@ export const auditCommandSurface = (repoRoot: string): CommandSurfaceAuditReport
   const validNeedClasses = new Set<string>(manifest.needClasses);
   const allowedRootSet = new Set<string>();
   for (const entry of manifest.rootScripts) {
-    {
-      allowedRootSet.add(entry.name);
-      if (!(validNeedClasses.has(entry.needClass)) || ((entry.provenanceRef.trim()).length === 0)) {
-        defects.push({ "detail": `Invalid needClass or empty provenanceRef for root script "${entry.name}"`, "kind": "manifest-entry-invalid", "subject": "policy/command-surface-manifest.json" });
-      }
+    allowedRootSet.add(entry.name);
+    if (!(validNeedClasses.has(entry.needClass)) || ((entry.provenanceRef.trim()).length === 0)) {
+      defects.push({ "detail": `Invalid needClass or empty provenanceRef for root script "${entry.name}"`, "kind": "manifest-entry-invalid", "subject": "policy/command-surface-manifest.json" });
     }
   }
   const allowedCliSet = new Set<string>();
   for (const entry of manifest.cliTopLevelCommands) {
-    {
-      allowedCliSet.add(entry.name);
-      if (!(validNeedClasses.has(entry.needClass)) || ((entry.provenanceRef.trim()).length === 0)) {
-        defects.push({ "detail": `Invalid needClass or empty provenanceRef for CLI command "${entry.name}"`, "kind": "manifest-entry-invalid", "subject": "policy/command-surface-manifest.json" });
-      }
+    allowedCliSet.add(entry.name);
+    if (!(validNeedClasses.has(entry.needClass)) || ((entry.provenanceRef.trim()).length === 0)) {
+      defects.push({ "detail": `Invalid needClass or empty provenanceRef for CLI command "${entry.name}"`, "kind": "manifest-entry-invalid", "subject": "policy/command-surface-manifest.json" });
     }
   }
   const rootPkgPath = join(root, "package.json");
@@ -206,14 +192,12 @@ export const auditCommandSurface = (repoRoot: string): CommandSurfaceAuditReport
   const rootScriptNames = (Object.keys(rootScriptsMap)).sort();
   const unjustifiedRootScripts = [] as string[];
   for (const sName of rootScriptNames) {
-    {
-      if (!(allowedRootSet.has(sName))) {
-        unjustifiedRootScripts.push(sName);
-      }
-      const sBody = rootScriptsMap[sName] ?? "";
-      if (sBody.includes("--cwd packages/metrics")) {
-        defects.push({ "detail": `Root script "${sName}" uses redundant --cwd packages/metrics mirror indirection instead of bun run packages/metrics/<x>.ts`, "kind": "root-metrics-mirror-indirection", "subject": "package.json" });
-      }
+    if (!(allowedRootSet.has(sName))) {
+      unjustifiedRootScripts.push(sName);
+    }
+    const sBody = rootScriptsMap[sName] ?? "";
+    if (sBody.includes("--cwd packages/metrics")) {
+      defects.push({ "detail": `Root script "${sName}" uses redundant --cwd packages/metrics mirror indirection instead of bun run packages/metrics/<x>.ts`, "kind": "root-metrics-mirror-indirection", "subject": "package.json" });
     }
   }
   if (shouldBlockSurfaceRegression(rootScriptNames.length, manifest.ceilings.maxRootPackageScripts, unjustifiedRootScripts.length, 0)) {
@@ -289,22 +273,18 @@ export const auditCommandSurface = (repoRoot: string): CommandSurfaceAuditReport
     defects.push({ "detail": "lion skill declares positional <action> without reading or validating args.action", "kind": "cli-ignored-action-arg", "subject": "packages/cli/src/ast-commands.ts" });
   }
   for (const hookFile of [".claude/settings.json", ".cursor/hooks.json"]) {
-    {
-      const hp = join(root, hookFile);
-      if (existsSync(hp)) {
-        const rawHook = readFileSync(hp, "utf8");
-        const cmdMatches = rawHook.match(new RegExp("\"command\":\\s*\"([^\"]+)\"", "g"));
-        if (cmdMatches !== null) {
-          for (const cm of cmdMatches) {
-            {
-              const qIdx = cm.indexOf("\":");
-              const inner = (cm.slice((qIdx + 2))).trim();
-              const unquoted = inner.slice(1, -1);
-              if (!(unquoted.startsWith("sh -c"))) {
-                for (const hd of auditHookCommandString(hookFile, unquoted, rootScriptsMap)) {
-                  defects.push(hd);
-                }
-              }
+    const hp = join(root, hookFile);
+    if (existsSync(hp)) {
+      const rawHook = readFileSync(hp, "utf8");
+      const cmdMatches = rawHook.match(new RegExp("\"command\":\\s*\"([^\"]+)\"", "g"));
+      if (cmdMatches !== null) {
+        for (const cm of cmdMatches) {
+          const qIdx = cm.indexOf("\":");
+          const inner = (cm.slice((qIdx + 2))).trim();
+          const unquoted = inner.slice(1, -1);
+          if (!(unquoted.startsWith("sh -c"))) {
+            for (const hd of auditHookCommandString(hookFile, unquoted, rootScriptsMap)) {
+              defects.push(hd);
             }
           }
         }

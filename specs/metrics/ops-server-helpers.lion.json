@@ -6,9 +6,6 @@
   "imports": [
     {
       "from": "node:child_process",
-      "names": [
-        "spawn"
-      ],
       "typeNames": [
         "ChildProcess"
       ]
@@ -29,15 +26,10 @@
       ]
     },
     {
-      "from": "./git-env.ts",
-      "names": [
-        "cleanGitEnv"
-      ]
-    },
-    {
       "from": "./merge-queue-cli.ts",
       "names": [
         "gitExec",
+        "isExternalMergeQueueLockActive",
         "resolveGitSha"
       ]
     },
@@ -46,8 +38,7 @@
       "names": [
         "normalizeBranchSlug",
         "pruneMergedResearchBranches",
-        "pruneStaleTempWorktrees",
-        "resolveMergeLockDir"
+        "pruneStaleTempWorktrees"
       ]
     },
     {
@@ -168,7 +159,6 @@
     {
       "from": "node:path",
       "names": [
-        "join",
         "resolve",
         "sep"
       ]
@@ -199,14 +189,29 @@
       "names": [
         "reconcileAutonomousTraceMemoriesOnSession"
       ]
+    },
+    {
+      "from": "./datalog-rpc.ts",
+      "names": [
+        "shouldKeepDetachedChildOnShutdown"
+      ]
+    },
+    {
+      "from": "./ops-detached-procs.ts",
+      "names": [
+        "readDetachedLogTailLines",
+        "saveDetachedProcsState",
+        "spawnDetachedOpsProcess",
+        "terminateManagedProcess"
+      ]
     }
   ],
   "interfaces": {
-    "ManagedProcRecord": "{\n  child: ChildProcess | null;\n  command: string;\n  exitCode: number | null;\n  id: string;\n  kind: \"digest\" | \"merge-queue\" | \"research\" | \"scout\" | \"worker\";\n  logLines: string[];\n  pid: number | undefined;\n  requestedSlots?: number | undefined;\n  startedAt: string;\n  startedAtMs?: number | undefined;\n  status: \"exited\" | \"running\" | \"stopped\";\n}",
+    "ManagedProcRecord": "{\n  child: ChildProcess | null;\n  command: string;\n  detached?: boolean | undefined;\n  exitCode: number | null;\n  id: string;\n  kind: \"digest\" | \"merge-queue\" | \"research\" | \"scout\" | \"worker\";\n  logLines: string[];\n  logPath?: string | undefined;\n  pid: number | undefined;\n  requestedSlots?: number | undefined;\n  startedAt: string;\n  startedAtMs?: number | undefined;\n  status: \"exited\" | \"running\" | \"stopped\";\n}",
     "OpsManagedSpawnContext": "{\n  readonly broadcastUi: () => unknown;\n  readonly buildCurrentSnapshot: () => Promise<OpsSnapshot>;\n  readonly getLatestSnap: () => OpsSnapshot;\n  readonly nextProcId: (kind: ManagedProcRecord[\"kind\"]) => string;\n  readonly onProcessExit?: ((rec: ManagedProcRecord, elapsedMs: number) => void) | undefined;\n  readonly procs: ManagedProcRecord[];\n  readonly repoRoot: string;\n  readonly reportSubagent: (id: string, state: \"completed\" | \"error\" | \"inferring\", label: string) => void;\n  readonly setLatestSnap: (snap: OpsSnapshot) => void;\n  readonly snapshotProcs: () => readonly OpsManagedProcess[];\n  readonly sseClients: ReadonlyMap<ServerResponse, OpsUiState[\"activeTab\"]>;\n}",
     "OpsQueueInboxActionContext": "{\n  readonly drafts: OpsUiState[\"drafts\"];\n  readonly repoRoot: string;\n  readonly storePath: string | undefined;\n}",
     "OpsHttpApiRouteContext": "{\n  readonly broadcastUi: (tab?: OpsUiState[\"activeTab\"]) => UiNode | undefined;\n  readonly buildCurrentSnapshot: () => Promise<OpsSnapshot>;\n  readonly getRev: () => number;\n  readonly getUiState: () => OpsUiState;\n  readonly handleAction: (action: Record<string, unknown>, value: unknown) => Promise<string>;\n  readonly renderForTab: (tab: OpsUiState[\"activeTab\"]) => UiNode;\n  readonly repoRoot: string;\n  readonly setLatestSnap: (snap: OpsSnapshot) => void;\n  readonly setToast: (message: string, tone: \"error\" | \"ok\") => void;\n  readonly sseClients: Map<ServerResponse, OpsUiState[\"activeTab\"]>;\n  readonly storePath?: string | undefined;\n}",
-    "OpsShutdownContext": "{\n  readonly clearOsc7501: () => void;\n  readonly closeReplica: () => void;\n  readonly pollTimer: ReturnType<typeof setInterval> | undefined;\n  readonly preserveTokenOnClose: boolean;\n  readonly procs: readonly ManagedProcRecord[];\n  readonly server: Server;\n  readonly sseClients: Map<ServerResponse, OpsUiState[\"activeTab\"]>;\n  readonly timers: readonly (ReturnType<typeof setTimeout> | undefined)[];\n  readonly tokenFilePath: string;\n}"
+    "OpsShutdownContext": "{\n  readonly clearOsc7501: () => void;\n  readonly closeReplica: () => void;\n  readonly detachedProcsStatePath?: string | undefined;\n  readonly pollTimer: ReturnType<typeof setInterval> | undefined;\n  readonly preserveTokenOnClose: boolean;\n  readonly procs: readonly ManagedProcRecord[];\n  readonly server: Server;\n  readonly sseClients: Map<ServerResponse, OpsUiState[\"activeTab\"]>;\n  readonly timers: readonly (ReturnType<typeof setTimeout> | undefined)[];\n  readonly tokenFilePath: string;\n}"
   },
   "constants": [
     {
@@ -224,7 +229,7 @@
     {
       "name": "spawnOpsManagedProcess",
       "export": true,
-      "doc": "Spawns one supervised Mission Control child process (`bun <args>`) with clean git env, bounded ring-buffer log tailing, OSC 7501 status reporting, and throttled SSE broadcasts.",
+      "doc": "Spawns one detached file-logged Mission Control child process (`bun <args>`) with clean git env, bounded ring-buffer log tailing, OSC 7501 status reporting, and throttled SSE broadcasts so hot-reloads never kill active workers, mergers, or research runs.",
       "params": [
         [
           "ctx",
@@ -282,45 +287,34 @@
         ],
         [
           "define",
+          "spawned",
+          [
+            "spawnDetachedOpsProcess",
+            [
+              ".",
+              "ctx",
+              "repoRoot"
+            ],
+            "id",
+            "args"
+          ]
+        ],
+        [
+          "define",
           "child",
           [
-            "spawn",
-            [
-              "quote",
-              "bun"
-            ],
-            [
-              "array/make",
-              [
-                "spread",
-                "args"
-              ]
-            ],
-            {
-              "cwd": [
-                ".",
-                "ctx",
-                "repoRoot"
-              ],
-              "env": [
-                "cleanGitEnv"
-              ],
-              "stdio": [
-                "array/make",
-                [
-                  "quote",
-                  "ignore"
-                ],
-                [
-                  "quote",
-                  "pipe"
-                ],
-                [
-                  "quote",
-                  "pipe"
-                ]
-              ]
-            }
+            ".",
+            "spawned",
+            "child"
+          ]
+        ],
+        [
+          "define",
+          "logPath",
+          [
+            ".",
+            "spawned",
+            "logPath"
           ]
         ],
         [
@@ -331,6 +325,7 @@
             {
               "child": "child",
               "command": "cmdText",
+              "detached": true,
               "exitCode": [
                 "null"
               ],
@@ -347,6 +342,7 @@
                   "cmdText"
                 ]
               ],
+              "logPath": "logPath",
               "pid": [
                 ".",
                 "child",
@@ -420,168 +416,20 @@
           ]
         ],
         [
-          "let",
-          "chunkTimer",
-          [
-            "null"
-          ],
-          "ReturnType<typeof setTimeout> | null"
-        ],
-        [
           "define",
-          "scheduleLogBroadcast",
+          "syncTail",
           [
             "lambda",
             [],
             [
-              "if",
-              [
-                "=",
-                "chunkTimer",
-                [
-                  "null"
-                ]
-              ],
-              [
-                "set!",
-                "chunkTimer",
-                [
-                  "ts/call",
-                  [
-                    "global",
-                    "setTimeout"
-                  ],
-                  [
-                    "lambda",
-                    [],
-                    [
-                      "begin",
-                      [
-                        "set!",
-                        "chunkTimer",
-                        [
-                          "null"
-                        ]
-                      ],
-                      [
-                        ".call",
-                        "ctx",
-                        "setLatestSnap",
-                        [
-                          "object/spread",
-                          [
-                            ".call",
-                            "ctx",
-                            "getLatestSnap"
-                          ],
-                          {
-                            "processes": [
-                              ".call",
-                              "ctx",
-                              "snapshotProcs"
-                            ]
-                          }
-                        ]
-                      ],
-                      [
-                        ".call",
-                        "ctx",
-                        "broadcastUi"
-                      ]
-                    ]
-                  ],
-                  120
-                ]
-              ]
-            ]
-          ]
-        ],
-        [
-          "define",
-          "appendChunk",
-          [
-            "lambda",
-            [
-              [
-                "chunk",
-                "Buffer"
-              ]
-            ],
-            [
               "begin",
               [
-                "for-of",
-                "line",
+                "define",
+                "tail",
                 [
-                  ".call",
-                  [
-                    ".call",
-                    "chunk",
-                    "toString",
-                    [
-                      "quote",
-                      "utf8"
-                    ]
-                  ],
-                  "split",
-                  [
-                    "quote",
-                    "\n"
-                  ]
-                ],
-                [
-                  "if",
-                  [
-                    "number/greaterThan",
-                    [
-                      ".",
-                      [
-                        ".call",
-                        "line",
-                        "trim"
-                      ],
-                      "length"
-                    ],
-                    0
-                  ],
-                  [
-                    "block",
-                    [
-                      ".call",
-                      [
-                        ".",
-                        "rec",
-                        "logLines"
-                      ],
-                      "push",
-                      "line"
-                    ],
-                    [
-                      "if",
-                      [
-                        "number/greaterThan",
-                        [
-                          ".",
-                          [
-                            ".",
-                            "rec",
-                            "logLines"
-                          ],
-                          "length"
-                        ],
-                        80
-                      ],
-                      [
-                        ".call",
-                        [
-                          ".",
-                          "rec",
-                          "logLines"
-                        ],
-                        "shift"
-                      ]
-                    ]
-                  ]
+                  "readDetachedLogTailLines",
+                  "logPath",
+                  80
                 ]
               ],
               [
@@ -590,49 +438,115 @@
                   "number/greaterThan",
                   [
                     ".",
-                    [
-                      ".",
-                      "ctx",
-                      "sseClients"
-                    ],
-                    "size"
+                    "tail",
+                    "length"
                   ],
                   0
                 ],
                 [
-                  "ts/call",
-                  "scheduleLogBroadcast"
+                  "begin",
+                  [
+                    "set!",
+                    [
+                      ".",
+                      "rec",
+                      "logLines"
+                    ],
+                    "tail"
+                  ],
+                  [
+                    "return",
+                    true
+                  ]
                 ]
+              ],
+              [
+                "return",
+                false
               ]
             ]
           ]
         ],
         [
-          "if",
+          "define",
+          "tailTimer",
           [
-            "!=",
+            "ts/call",
             [
-              ".",
-              "child",
-              "stdout"
+              "global",
+              "setInterval"
             ],
             [
-              "null"
-            ]
-          ],
-          [
-            ".call",
-            [
-              ".",
-              "child",
-              "stdout"
+              "lambda",
+              [],
+              [
+                "if",
+                [
+                  "and",
+                  [
+                    "=",
+                    [
+                      ".",
+                      "rec",
+                      "status"
+                    ],
+                    [
+                      "quote",
+                      "running"
+                    ]
+                  ],
+                  [
+                    "number/greaterThan",
+                    [
+                      ".",
+                      [
+                        ".",
+                        "ctx",
+                        "sseClients"
+                      ],
+                      "size"
+                    ],
+                    0
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "ts/call",
+                    "syncTail"
+                  ],
+                  [
+                    "begin",
+                    [
+                      ".call",
+                      "ctx",
+                      "setLatestSnap",
+                      [
+                        "object/spread",
+                        [
+                          ".call",
+                          "ctx",
+                          "getLatestSnap"
+                        ],
+                        {
+                          "processes": [
+                            ".call",
+                            "ctx",
+                            "snapshotProcs"
+                          ]
+                        }
+                      ]
+                    ],
+                    [
+                      ".call",
+                      "ctx",
+                      "broadcastUi"
+                    ]
+                  ]
+                ]
+              ]
             ],
-            "on",
-            [
-              "quote",
-              "data"
-            ],
-            "appendChunk"
+            500
           ]
         ],
         [
@@ -641,26 +555,17 @@
             "!=",
             [
               ".",
-              "child",
-              "stderr"
+              "tailTimer",
+              "unref"
             ],
             [
-              "null"
+              "undefined"
             ]
           ],
           [
             ".call",
-            [
-              ".",
-              "child",
-              "stderr"
-            ],
-            "on",
-            [
-              "quote",
-              "data"
-            ],
-            "appendChunk"
+            "tailTimer",
+            "unref"
           ]
         ],
         [
@@ -682,32 +587,16 @@
             [
               "begin",
               [
-                "if",
+                "ts/call",
                 [
-                  "!=",
-                  "chunkTimer",
-                  [
-                    "null"
-                  ]
+                  "global",
+                  "clearInterval"
                 ],
-                [
-                  "block",
-                  [
-                    "ts/call",
-                    [
-                      "global",
-                      "clearTimeout"
-                    ],
-                    "chunkTimer"
-                  ],
-                  [
-                    "set!",
-                    "chunkTimer",
-                    [
-                      "null"
-                    ]
-                  ]
-                ]
+                "tailTimer"
+              ],
+              [
+                "ts/call",
+                "syncTail"
               ],
               [
                 "set!",
@@ -6456,30 +6345,15 @@
               [
                 "if",
                 [
-                  "or",
+                  "=",
                   [
-                    "=",
-                    [
-                      ".",
-                      "tk",
-                      "status"
-                    ],
-                    [
-                      "quote",
-                      "claimed"
-                    ]
+                    ".",
+                    "tk",
+                    "status"
                   ],
                   [
-                    "=",
-                    [
-                      ".",
-                      "tk",
-                      "status"
-                    ],
-                    [
-                      "quote",
-                      "merging"
-                    ]
+                    "quote",
+                    "claimed"
                   ]
                 ],
                 [
@@ -6499,22 +6373,6 @@
             ],
             [
               "define",
-              "mqLockPath",
-              [
-                "join",
-                [
-                  "resolveMergeLockDir",
-                  "repoRoot",
-                  "storePath"
-                ],
-                [
-                  "quote",
-                  "lion-merge-queue.lock"
-                ]
-              ]
-            ],
-            [
-              "define",
               "wtPruned",
               [
                 "pruneStaleTempWorktrees",
@@ -6525,9 +6383,20 @@
                 ],
                 "activeWtBr",
                 [
-                  "existsSync",
-                  "mqLockPath"
-                ]
+                  "isExternalMergeQueueLockActive",
+                  "repoRoot",
+                  "storePath"
+                ],
+                [
+                  "undefined"
+                ],
+                [
+                  "undefined"
+                ],
+                [
+                  "undefined"
+                ],
+                8
               ]
             ],
             [
@@ -9710,13 +9579,30 @@
               ]
             ],
             [
-              "!=",
+              "or",
               [
-                ".",
-                "found",
-                "child"
+                "!=",
+                [
+                  ".",
+                  "found",
+                  "child"
+                ],
+                [
+                  "null"
+                ]
               ],
-              null
+              [
+                "=",
+                [
+                  ".",
+                  "found",
+                  "status"
+                ],
+                [
+                  "quote",
+                  "running"
+                ]
+              ]
             ]
           ],
           [
@@ -9734,17 +9620,8 @@
               ]
             ],
             [
-              ".call",
-              [
-                ".",
-                "found",
-                "child"
-              ],
-              "kill",
-              [
-                "quote",
-                "SIGTERM"
-              ]
+              "terminateManagedProcess",
+              "found"
             ]
           ]
         ],
@@ -10106,7 +9983,7 @@
       "name": "shutdownOpsServerResources",
       "export": true,
       "async": true,
-      "doc": "Clears Mission Control background timers, terminates supervised subprocesses, ends SSE streams, closes the read-only SQLite replica, unlinks the ephemeral auth token file when not preserved, and shuts down the loopback HTTP server.",
+      "doc": "Clears Mission Control background timers, preserves detached running subprocesses during hot-reload (terminating all children on explicit shutdown), ends SSE streams, closes the Datalog session, unlinks ephemeral auth token when not preserved, and shuts down the loopback HTTP server.",
       "params": [
         [
           "ctx",
@@ -10171,6 +10048,41 @@
           ]
         ],
         [
+          "if",
+          [
+            "and",
+            [
+              ".",
+              "ctx",
+              "preserveTokenOnClose"
+            ],
+            [
+              "!=",
+              [
+                ".",
+                "ctx",
+                "detachedProcsStatePath"
+              ],
+              [
+                "undefined"
+              ]
+            ]
+          ],
+          [
+            "saveDetachedProcsState",
+            [
+              ".",
+              "ctx",
+              "detachedProcsStatePath"
+            ],
+            [
+              ".",
+              "ctx",
+              "procs"
+            ]
+          ]
+        ],
+        [
           "for-of",
           "p",
           [
@@ -10181,28 +10093,40 @@
           [
             "if",
             [
-              "!=",
+              "not",
               [
-                ".",
-                "p",
-                "child"
-              ],
-              [
-                "null"
+                "shouldKeepDetachedChildOnShutdown",
+                [
+                  ".",
+                  "ctx",
+                  "preserveTokenOnClose"
+                ],
+                [
+                  "=",
+                  [
+                    ".",
+                    "p",
+                    "detached"
+                  ],
+                  true
+                ],
+                [
+                  "=",
+                  [
+                    ".",
+                    "p",
+                    "status"
+                  ],
+                  [
+                    "quote",
+                    "running"
+                  ]
+                ]
               ]
             ],
             [
-              ".call",
-              [
-                ".",
-                "p",
-                "child"
-              ],
-              "kill",
-              [
-                "quote",
-                "SIGTERM"
-              ]
+              "terminateManagedProcess",
+              "p"
             ]
           ]
         ],
@@ -10241,22 +10165,16 @@
           "clear"
         ],
         [
-          "ts/call",
-          [
-            ".",
-            "ctx",
-            "clearOsc7501"
-          ]
+          ".call",
+          "ctx",
+          "clearOsc7501"
         ],
         [
           "try",
           [
-            "ts/call",
-            [
-              ".",
-              "ctx",
-              "closeReplica"
-            ]
+            ".call",
+            "ctx",
+            "closeReplica"
           ],
           "repCloseErr",
           [
@@ -10350,7 +10268,7 @@
     {
       "name": "computePendingStartupWorkerSlots",
       "export": true,
-      "doc": "Sums requestedSlots of running managed worker processes still inside startup grace whose PID has not yet appeared in liveWorkers heartbeats, preventing double-spawns during boot without straggler blocking.",
+      "doc": "Sums unheartbeated requestedSlots of running managed worker waves (matching both PID and --prefix child agentIds): inside startup grace counts remaining unheartbeated slots; past startup grace keeps reserving prefixed waves that still have 0 heartbeated slots so Mission Control never spawns wave storms, while releasing finished slots once any slot heartbeats for straggler-free refill.",
       "params": [
         [
           "procs",
@@ -10383,38 +10301,75 @@
           ]
         ],
         [
+          "define",
+          "aliveAgentIds",
+          [
+            "array/make"
+          ],
+          "string[]"
+        ],
+        [
           "for-of",
           "w",
           "liveWorkers",
           [
             "if",
             [
-              "and",
-              [
-                ".",
-                "w",
-                "alive"
-              ],
-              [
-                "!=",
-                [
-                  ".",
-                  "w",
-                  "pid"
-                ],
-                [
-                  "undefined"
-                ]
-              ]
+              ".",
+              "w",
+              "alive"
             ],
             [
-              ".call",
-              "alivePids",
-              "add",
+              "block",
               [
-                ".",
-                "w",
-                "pid"
+                "if",
+                [
+                  "!=",
+                  [
+                    ".",
+                    "w",
+                    "pid"
+                  ],
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  ".call",
+                  "alivePids",
+                  "add",
+                  [
+                    ".",
+                    "w",
+                    "pid"
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "w",
+                      "agentId"
+                    ],
+                    "length"
+                  ],
+                  0
+                ],
+                [
+                  ".call",
+                  "aliveAgentIds",
+                  "push",
+                  [
+                    ".",
+                    "w",
+                    "agentId"
+                  ]
+                ]
               ]
             ]
           ]
@@ -10430,7 +10385,7 @@
           "p",
           "procs",
           [
-            "begin",
+            "block",
             [
               "if",
               [
@@ -10466,6 +10421,198 @@
             ],
             [
               "define",
+              "reqSlots",
+              [
+                "??",
+                [
+                  ".",
+                  "p",
+                  "requestedSlots"
+                ],
+                1
+              ]
+            ],
+            [
+              "define",
+              "pfxMatch",
+              [
+                ".call",
+                [
+                  "??",
+                  [
+                    ".",
+                    "p",
+                    "command"
+                  ],
+                  [
+                    "quote",
+                    ""
+                  ]
+                ],
+                "match",
+                [
+                  "regex",
+                  "--prefix\\s+([^\\s]+)",
+                  ""
+                ]
+              ]
+            ],
+            [
+              "define",
+              "pfx",
+              [
+                "if",
+                [
+                  "and",
+                  [
+                    "!=",
+                    "pfxMatch",
+                    [
+                      "null"
+                    ]
+                  ],
+                  [
+                    "!=",
+                    [
+                      "index",
+                      "pfxMatch",
+                      1
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
+                [
+                  "index",
+                  "pfxMatch",
+                  1
+                ],
+                [
+                  "quote",
+                  ""
+                ]
+              ]
+            ],
+            [
+              "let",
+              "matchedAlive",
+              0,
+              "number"
+            ],
+            [
+              "if",
+              [
+                "number/greaterThan",
+                [
+                  ".",
+                  "pfx",
+                  "length"
+                ],
+                0
+              ],
+              [
+                "for-of",
+                "aid",
+                "aliveAgentIds",
+                [
+                  "if",
+                  [
+                    "or",
+                    [
+                      "=",
+                      "aid",
+                      "pfx"
+                    ],
+                    [
+                      ".call",
+                      "aid",
+                      "startsWith",
+                      [
+                        "string/concat",
+                        "pfx",
+                        [
+                          "quote",
+                          "-"
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "set!",
+                    "matchedAlive",
+                    [
+                      "number/add",
+                      "matchedAlive",
+                      1
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "and",
+                  [
+                    "!=",
+                    [
+                      ".",
+                      "p",
+                      "pid"
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    ".call",
+                    "alivePids",
+                    "has",
+                    [
+                      ".",
+                      "p",
+                      "pid"
+                    ]
+                  ]
+                ],
+                [
+                  "set!",
+                  "matchedAlive",
+                  "reqSlots"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "unheartbeated",
+              [
+                ".call",
+                [
+                  "global",
+                  "Math"
+                ],
+                "max",
+                0,
+                [
+                  "number/subtract",
+                  "reqSlots",
+                  "matchedAlive"
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "number/lessThanOrEqualTo",
+                "unheartbeated",
+                0
+              ],
+              [
+                "continue"
+              ]
+            ],
+            [
+              "define",
               "ageMs",
               [
                 "number/subtract",
@@ -10482,7 +10629,8 @@
               ]
             ],
             [
-              "if",
+              "define",
+              "inGrace",
               [
                 "and",
                 [
@@ -10494,34 +10642,36 @@
                   "number/lessThan",
                   "ageMs",
                   "graceMs"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "unbootedPrefixedWave",
+              [
+                "and",
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    "pfx",
+                    "length"
+                  ],
+                  0
                 ],
                 [
-                  "or",
-                  [
-                    "=",
-                    [
-                      ".",
-                      "p",
-                      "pid"
-                    ],
-                    [
-                      "undefined"
-                    ]
-                  ],
-                  [
-                    "not",
-                    [
-                      ".call",
-                      "alivePids",
-                      "has",
-                      [
-                        ".",
-                        "p",
-                        "pid"
-                      ]
-                    ]
-                  ]
+                  "=",
+                  "matchedAlive",
+                  0
                 ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "or",
+                "inGrace",
+                "unbootedPrefixedWave"
               ],
               [
                 "set!",
@@ -10529,15 +10679,7 @@
                 [
                   "number/add",
                   "pending",
-                  [
-                    "??",
-                    [
-                      ".",
-                      "p",
-                      "requestedSlots"
-                    ],
-                    1
-                  ]
+                  "unheartbeated"
                 ]
               ]
             ]

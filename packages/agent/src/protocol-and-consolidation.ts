@@ -209,17 +209,13 @@ const buildInferOutcome = (deps: AgentProtocolDeps, outcome: ActOutcome, seenToo
   appendReasoningFact(forms, turnSeq, res);
   let callIdx: number = 0;
   for (const call of res.toolCalls ?? []) {
-    {
-      let cid: string = call.id;
-      while (seenToolIds.has(cid)) {
-        {
-          callIdx += 1;
-          cid = `${call.id}#t${turnSeq}-${callIdx}`;
-        }
-      }
-      seenToolIds.add(cid);
-      (forms).push(["fact", ["tool_request", cid, turnSeq, call.tool, quoteData(call.args)]]);
+    let cid: string = call.id;
+    while (seenToolIds.has(cid)) {
+      callIdx += 1;
+      cid = `${call.id}#t${turnSeq}-${callIdx}`;
     }
+    seenToolIds.add(cid);
+    (forms).push(["fact", ["tool_request", cid, turnSeq, call.tool, quoteData(call.args)]]);
   }
   const cleanRes = {  } as Record<string, unknown>;
   for (const entry of Object.entries(res)) {

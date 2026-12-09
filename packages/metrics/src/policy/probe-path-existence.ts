@@ -24,12 +24,8 @@ const isTraversalTestPath = (path: string): boolean =>
 export const extractStaticProbeFilePaths = (program: unknown): readonly string[] => {
   const found = new Set<string>();
   for (const call of extractStaticProbeCalls(program, STATIC_FILE_OPS)) {
-    {
-      if ((call.arg !== undefined) && !(isTraversalTestPath(call.arg))) {
-        {
-          found.add(call.arg);
-        }
-      }
+    if ((call.arg !== undefined) && !(isTraversalTestPath(call.arg))) {
+      found.add(call.arg);
     }
   }
   return ([...(found)]).sort();
@@ -37,14 +33,10 @@ export const extractStaticProbeFilePaths = (program: unknown): readonly string[]
 
 const probeLabelOf = (fileName: string, entry: Record<string, unknown>): string => {
   if ((typeof entry.case) === "string") {
-    {
-      return `${fileName}:${entry.case}`;
-    }
+    return `${fileName}:${entry.case}`;
   }
   if ((typeof entry.feature) === "string") {
-    {
-      return `${fileName}:${entry.feature}`;
-    }
+    return `${fileName}:${entry.feature}`;
   }
   return `${fileName}:unknown`;
 };
@@ -52,40 +44,26 @@ const probeLabelOf = (fileName: string, entry: Record<string, unknown>): string 
 export const collectProbeFileRefs = (repoRoot: string): readonly ProbeFileRefFact[] => {
   const probesDir = join(repoRoot, "history/research/probes");
   if (!(existsSync(probesDir))) {
-    {
-      return [];
-    }
+    return [];
   }
   const seen = new Set<string>();
   const facts = [] as ProbeFileRefFact[];
   for (const name of ((readdirSync(probesDir)).filter(((file) => file.endsWith(".json")))).sort()) {
-    {
-      const parsed = JSON.parse(readFileSync(join(probesDir, name), "utf8")) as unknown;
-      if (!(Array.isArray(parsed))) {
-        {
-          continue;
-        }
+    const parsed = JSON.parse(readFileSync(join(probesDir, name), "utf8")) as unknown;
+    if (!(Array.isArray(parsed))) {
+      continue;
+    }
+    for (const entry of parsed) {
+      if (((typeof entry) !== "object") || (entry === null)) {
+        continue;
       }
-      for (const entry of parsed) {
-        {
-          if (((typeof entry) !== "object") || (entry === null)) {
-            {
-              continue;
-            }
-          }
-          const record = entry as Record<string, unknown>;
-          const probe = probeLabelOf(name, record);
-          for (const path of extractStaticProbeFilePaths(record.program)) {
-            {
-              const key = `${probe}\u0000${path}`;
-              if (!(seen.has(key))) {
-                {
-                  seen.add(key);
-                  facts.push({ "exists": existsSync(join(repoRoot, path)), path, probe });
-                }
-              }
-            }
-          }
+      const record = entry as Record<string, unknown>;
+      const probe = probeLabelOf(name, record);
+      for (const path of extractStaticProbeFilePaths(record.program)) {
+        const key = `${probe}\u0000${path}`;
+        if (!(seen.has(key))) {
+          seen.add(key);
+          facts.push({ "exists": existsSync(join(repoRoot, path)), path, probe });
         }
       }
     }

@@ -8,29 +8,39 @@ import {
   readCoordAgentEvents,
 } from "../../../cli/src/agent-coord-sqlite.ts";
 import { runContributors } from "../../../cli/src/hook-runner.ts";
+import {
+  approveTaskQa,
+  collectOpsAlignmentSnapshot,
+  failTaskQa,
+} from "../ops-alignment.ts";
 import { collectOpsAutonomyData } from "../ops-autonomy-data.ts";
 import {
   canSpawnPostLandingTask,
   clampOpsPage,
   clampOpsPageSize,
   computeAlignedAutonomyIndexPct,
+  computeFirstPassQaPct,
   computeOpsPageEnd,
   computeOpsPageStart,
   computeOpsTotalPages,
   computeZeroPromptClosurePct,
   isCompleteTaskProvenance,
+  shouldBackfillQueueTaskProvenance,
   shouldBackfillTaskProvenance,
   shouldTriggerQaFixTask,
 } from "../ops-autonomy-kernel.ts";
 import { collectOpsSnapshot } from "../ops-snapshot.ts";
 import { reconcileOpsZeroClickAutonomyTick } from "../ops-zero-click-autonomy.ts";
 import { openSharedQueueSession } from "../queue-cli.ts";
+import { backfillMissingTaskProvenanceOnSession } from "../work-provenance.ts";
 import {
   backfillMissingTaskProvenance,
+  claimWorkTask,
   DEFAULT_AUTONOMY_GOALS,
   enqueueWorkTask,
   ensureDefaultAutonomyGoals,
   inferDefaultTaskProvenance,
+  markWorkTaskMerging,
   queryTaskProvenance,
   queryWorkFeatureWiring,
   queryWorkGoalFeedback,
@@ -41,10 +51,10 @@ import {
   recordWorkGoalFeedback,
   recordWorkMetricSample,
   recordWorkQaArtifact,
+  settleMergeItemAndTaskAtomic,
   upsertWorkGoal,
   type WorkTaskOriginKind,
 } from "../work-queue.ts";
-import { bootstrapSqliteQueueFromFacts } from "../work-queue-sqlite.ts";
 import { formatActiveGoalsPromptBlock } from "../worker-cli-helpers.ts";
 
 const intBetween = (min: number, max: number) =>
@@ -143,10 +153,24 @@ describe("ops-autonomy-kernel & WAL provenance/goals/QA-media/agent-events", () 
       expect(computeZeroPromptClosurePct(total, a + 1)).toBeGreaterThanOrEqual(
         closurePct
       );
-      expect(shouldBackfillTaskProvenance(total, a)).toBe(
+      expect(shouldBackfillQueueTaskProvenance(total, a)).toBe(
         total > 0 && a < total
       );
-      expect(shouldBackfillTaskProvenance(total, a)).toBe(closurePct < 100);
+      expect(shouldBackfillQueueTaskProvenance(total, a)).toBe(
+        closurePct < 100
+      );
+
+      const fpQa = computeFirstPassQaPct(a, b);
+      if (b <= 0) {
+        expect(fpQa).toBe(-1);
+      } else {
+        expect(fpQa).toBeGreaterThanOrEqual(0);
+        expect(fpQa).toBeLessThanOrEqual(100);
+        expect(fpQa === 100).toBe(a >= b);
+      }
+      expect(shouldBackfillTaskProvenance(alreadyExists, derived)).toBe(
+        !alreadyExists && derived
+      );
     },
     { arbitrary: { runs: 80 } }
   );
@@ -190,7 +214,7 @@ describe("ops-autonomy-kernel & WAL provenance/goals/QA-media/agent-events", () 
   );
 
   it.effect.prop(
-    "reconcileOpsZeroClickAutonomyTick automatically backfills legacy unattributed work/task rows to 100% zero_prompt_closure_pct, mirrors provenance to SQLite, and is strictly idempotent",
+    "reconcileOpsZeroClickAutonomyTick automatically backfills legacy unattributed work/task rows to 100% zero_prompt_closure_pct, persists provenance in native Lion Datalog, and is strictly idempotent",
     { slug: slugArb },
     ({ slug }) =>
       Effect.promise(async () => {
@@ -247,12 +271,7 @@ describe("ops-autonomy-kernel & WAL provenance/goals/QA-media/agent-events", () 
                 ],
               ])
             );
-            // Bootstrap SQLite mirror before backfill (legacy rows start as human/bootstrap)
-            bootstrapSqliteQueueFromFacts(
-              storePath,
-              handle.session.database.facts
-            );
-            // Enqueue 1 new task via enqueueWorkTask (must persist provenance in both WAL + SQLite)
+            // Enqueue 1 new task via enqueueWorkTask (must persist provenance in native Lion Datalog)
             await enqueueWorkTask(handle.session, {
               createdAtMs: t0 + 5,
               id: `wire-${slug}`,
@@ -329,40 +348,32 @@ describe("ops-autonomy-kernel & WAL provenance/goals/QA-media/agent-events", () 
             afterH.close();
           }
 
-          // Verify operational SQLite lion_work_tasks mirrored exact provenance for both backfilled & enqueued tasks
-          const { DatabaseSync } = await import("node:sqlite");
-          const db = new DatabaseSync(storePath, { readOnly: true });
+          // Verify native Lion Datalog persisted exact provenance for both backfilled & enqueued tasks across reopen
+          const roH = await openSharedQueueSession(tmp, storePath, {
+            readOnly: true,
+          });
           try {
-            const rows = db
-              .prepare(
-                "SELECT task_id, origin_kind, goal_id, enqueued_by FROM lion_work_tasks"
-              )
-              .all() as unknown as readonly {
-              readonly enqueued_by: string;
-              readonly goal_id: string;
-              readonly origin_kind: string;
-              readonly task_id: string;
-            }[];
-            const byId = new Map(rows.map((r) => [r.task_id, r]));
-            expect(byId.get(`wire-${slug}`)?.origin_kind).toBe("wire_up");
-            expect(byId.get(`wire-${slug}`)?.enqueued_by).toBe(
+            const rows = await queryTaskProvenance(roH.session);
+            const byId = new Map(rows.map((r) => [r.taskId, r]));
+            expect(byId.get(`wire-${slug}`)?.originKind).toBe("wire_up");
+            expect(byId.get(`wire-${slug}`)?.enqueuedBy).toBe(
               "post-landing-conductor"
             );
-            expect(byId.get(`followup-${slug}`)?.origin_kind).toBe("followup");
-            expect(byId.get(`followup-${slug}`)?.goal_id).toBe(
+            expect(byId.get(`followup-${slug}`)?.originKind).toBe("followup");
+            expect(byId.get(`followup-${slug}`)?.goalId).toBe(
               "zero-prompt-closure-100"
             );
             expect(
-              byId.get(`fix-alignment-regression-${slug}`)?.origin_kind
+              byId.get(`fix-alignment-regression-${slug}`)?.originKind
             ).toBe("alignment_eval");
-            expect(byId.get(`fix-ceiling-${slug}`)?.origin_kind).toBe(
+            expect(byId.get(`fix-ceiling-${slug}`)?.originKind).toBe(
               "policy_ceiling"
             );
-            expect(byId.get(`speed-${slug}`)?.origin_kind).toBe(
+            expect(byId.get(`speed-${slug}`)?.originKind).toBe(
               "metric_hill_climb"
             );
           } finally {
-            db.close();
+            roH.close();
           }
         } finally {
           rmSync(tmp, { force: true, recursive: true });
@@ -553,5 +564,326 @@ describe("ops-autonomy-kernel & WAL provenance/goals/QA-media/agent-events", () 
         }
       }),
     { arbitrary: { runs: 6 } }
+  );
+
+  it.effect.prop(
+    "aligned-autonomy-100 fixes: per-task first-pass QA ignores lease retry epochs, autonomyRatePct uses landed alignment rate, enqueue persists Datalog provenance, and zero-click tick backfills legacy unattributed tasks to 100% closure",
+    {
+      openBacklog: intBetween(1, 3),
+      retryEpoch: intBetween(2, 4),
+      slug: slugArb,
+    },
+    ({ openBacklog, retryEpoch, slug }) =>
+      Effect.promise(async () => {
+        const tmp = mkdtempSync(join(tmpdir(), `lion-aa100-${slug}-`));
+        const storePath = join(tmp, "lion-project.sqlite");
+        try {
+          const handle = await openSharedQueueSession(tmp, storePath);
+          const legacyFollowupId = `followup-legacy-${slug}`;
+          const legacyResId = `res-legacy-${slug}`;
+          const uiRetryPassId = `ui-retry-${slug}`;
+          const uiFailThenPassId = `ui-failpass-${slug}`;
+          const autoDoneId = `auto-done-${slug}`;
+          try {
+            // 1. Seed legacy pre-provenance tasks directly in work/task (no work/task_provenance)
+            await Effect.runPromise(
+              handle.session.commit([
+                "fact",
+                [
+                  "work/task",
+                  ["quote", legacyFollowupId],
+                  ["quote", `Legacy followup ${slug}`],
+                  ["quote", "S"],
+                  ["quote", "done"],
+                  1_700_000_000_000,
+                ],
+                [
+                  "work/task",
+                  ["quote", legacyResId],
+                  ["quote", `Legacy research ${slug}`],
+                  ["quote", "M"],
+                  ["quote", "done"],
+                  1_700_000_000_100,
+                ],
+              ])
+            );
+            // Legacy tasks without work/task_provenance MUST NOT be counted as attributed provenance
+            expect(await queryTaskProvenance(handle.session)).toEqual([]);
+
+            // 2. Enqueue new task via enqueueWorkTask -> must persist full provenance in Lion Datalog
+            await enqueueWorkTask(handle.session, {
+              createdAtMs: 1_700_000_001_000,
+              id: autoDoneId,
+              magnitude: "S",
+              provenance: {
+                enqueuedBy: "property-test",
+                goalId: "aligned-autonomy-100",
+                originKind: "human",
+                originRef: `ref-${slug}`,
+                rationale: `Verify Datalog provenance persistence for ${slug}`,
+              },
+              title: `Auto done task ${slug}`,
+            });
+            const provsAfterEnq = await queryTaskProvenance(handle.session);
+            const persisted = provsAfterEnq.find(
+              (p) => p.taskId === autoDoneId
+            );
+            expect(persisted?.enqueuedBy).toBe("property-test");
+            expect(persisted?.originKind).toBe("human");
+            expect(persisted?.rationale).toContain(slug);
+
+            // Land autoDoneId automatically (no manual QA)
+            const cAuto = await claimWorkTask(handle.session, {
+              agentId: "worker-1",
+              nowMs: 1_700_000_001_100,
+              taskId: autoDoneId,
+              ttlMs: 60_000,
+            });
+            await markWorkTaskMerging(handle.session, {
+              agentId: "worker-1",
+              epoch: cAuto.epoch,
+              taskId: autoDoneId,
+            });
+            await settleMergeItemAndTaskAtomic(handle.session, {
+              baseSha: "111111",
+              branch: `worker/${autoDoneId}-e${cAuto.epoch}`,
+              epoch: cAuto.epoch,
+              headSha: "222222",
+              id: `mq-${autoDoneId}-e${cAuto.epoch}`,
+              outcome: "merged",
+              qaSurface: "internal",
+              qaTouchedSummary: "Internal",
+              requiresManualQa: false,
+            });
+
+            // 3. Add open backlog tasks (must NOT drag down landed autonomyRatePct)
+            for (let i = 0; i < openBacklog; i += 1) {
+              await enqueueWorkTask(handle.session, {
+                createdAtMs: 1_700_000_002_000 + i * 100,
+                id: `open-backlog-${slug}-${i}`,
+                magnitude: "S",
+                provenance: {
+                  enqueuedBy: "property-test",
+                  goalId: "aligned-autonomy-100",
+                  originKind: "human",
+                  originRef: `open-${i}`,
+                  rationale: `Backlog task ${i}`,
+                },
+                title: `Open backlog ${slug} ${i}`,
+              });
+            }
+
+            // 4. UI task that retried worker lease to retryEpoch >= 2 BEFORE QA, then passes on FIRST QA review
+            await enqueueWorkTask(handle.session, {
+              createdAtMs: 1_700_000_003_000,
+              id: uiRetryPassId,
+              magnitude: "S",
+              provenance: {
+                enqueuedBy: "property-test",
+                goalId: "first-pass-qa-100",
+                originKind: "human",
+                originRef: uiRetryPassId,
+                rationale: `Lease retry before QA ${slug}`,
+              },
+              title: `UI retry pass ${slug}`,
+            });
+            let claimEpoch = 0;
+            for (let r = 0; r < retryEpoch; r += 1) {
+              const c = await claimWorkTask(handle.session, {
+                agentId: `worker-r${r}`,
+                nowMs: 1_700_000_003_100 + r * 100_000,
+                taskId: uiRetryPassId,
+                ttlMs: 1000,
+              });
+              claimEpoch = c.epoch;
+            }
+            expect(claimEpoch).toBeGreaterThanOrEqual(2);
+            await markWorkTaskMerging(handle.session, {
+              agentId: `worker-r${retryEpoch - 1}`,
+              epoch: claimEpoch,
+              taskId: uiRetryPassId,
+            });
+            await settleMergeItemAndTaskAtomic(handle.session, {
+              baseSha: "333333",
+              branch: `worker/${uiRetryPassId}-e${claimEpoch}`,
+              epoch: claimEpoch,
+              headSha: "444444",
+              id: `mq-${uiRetryPassId}-e${claimEpoch}`,
+              outcome: "merged",
+              qaSurface: "ui",
+              qaTouchedSummary: "packages/metrics/ops/app.lion.json",
+              requiresManualQa: true,
+            });
+            await approveTaskQa(
+              handle.session,
+              uiRetryPassId,
+              `Approved on first QA pass despite worker lease epoch ${claimEpoch}`
+            );
+
+            // Check alignment with ONLY uiRetryPassId reviewed -> firstPassQaPct MUST be 100!
+            const alignSingle = await collectOpsAlignmentSnapshot(
+              handle.session,
+              [
+                { id: legacyFollowupId, status: "done", title: "Legacy" },
+                { id: legacyResId, status: "done", title: "Legacy res" },
+                { id: autoDoneId, status: "done", title: "Auto" },
+                { id: uiRetryPassId, status: "done", title: "UI retry" },
+              ],
+              [],
+              []
+            );
+            expect(alignSingle.firstPassQaPct).toBe(100);
+
+            // 5. Second UI task that FAILS QA on first review, then passes on second review -> 1 of 2 = 50%
+            await enqueueWorkTask(handle.session, {
+              createdAtMs: 1_700_000_004_000,
+              id: uiFailThenPassId,
+              magnitude: "S",
+              provenance: {
+                enqueuedBy: "property-test",
+                goalId: "first-pass-qa-100",
+                originKind: "human",
+                originRef: uiFailThenPassId,
+                rationale: `Fail then pass QA ${slug}`,
+              },
+              title: `UI fail then pass ${slug}`,
+            });
+            const cf1 = await claimWorkTask(handle.session, {
+              agentId: "worker-f1",
+              nowMs: 1_700_000_004_100,
+              taskId: uiFailThenPassId,
+              ttlMs: 60_000,
+            });
+            await markWorkTaskMerging(handle.session, {
+              agentId: "worker-f1",
+              epoch: cf1.epoch,
+              taskId: uiFailThenPassId,
+            });
+            await settleMergeItemAndTaskAtomic(handle.session, {
+              baseSha: "555555",
+              branch: `worker/${uiFailThenPassId}-e${cf1.epoch}`,
+              epoch: cf1.epoch,
+              headSha: "666666",
+              id: `mq-${uiFailThenPassId}-e${cf1.epoch}`,
+              outcome: "merged",
+              qaSurface: "ui",
+              qaTouchedSummary: "packages/metrics/ops/app.lion.json",
+              requiresManualQa: true,
+            });
+            await failTaskQa(
+              handle.session,
+              uiFailThenPassId,
+              "defect_regression",
+              "First QA pass failed"
+            );
+            const cf2 = await claimWorkTask(handle.session, {
+              agentId: "worker-f2",
+              nowMs: 1_700_000_005_000,
+              taskId: uiFailThenPassId,
+              ttlMs: 60_000,
+            });
+            await markWorkTaskMerging(handle.session, {
+              agentId: "worker-f2",
+              epoch: cf2.epoch,
+              taskId: uiFailThenPassId,
+            });
+            await settleMergeItemAndTaskAtomic(handle.session, {
+              baseSha: "777777",
+              branch: `worker/${uiFailThenPassId}-e${cf2.epoch}`,
+              epoch: cf2.epoch,
+              headSha: "888888",
+              id: `mq-${uiFailThenPassId}-e${cf2.epoch}`,
+              outcome: "merged",
+              qaSurface: "ui",
+              qaTouchedSummary: "packages/metrics/ops/app.lion.json",
+              requiresManualQa: true,
+            });
+            await approveTaskQa(
+              handle.session,
+              uiFailThenPassId,
+              "Second QA pass aligned"
+            );
+          } finally {
+            handle.close();
+          }
+
+          // 6. Snapshot BEFORE zero-click backfill:
+          // - firstPassQaPct = 50 (uiRetryPassId passed first try despite epoch>=2; uiFailThenPassId failed first try)
+          // - autonomyRatePct = alignment.autonomyRatePct (3 autoDone / 5 landed = 60, NOT 5 done / (5 + openBacklog))
+          // - zeroPromptClosurePct < 100 (2 legacy tasks lack provenance)
+          const snapBefore = await collectOpsSnapshot({
+            includeRoadmap: false,
+            repoRoot: tmp,
+            storePath,
+          });
+          expect(snapBefore.alignment?.firstPassQaPct).toBe(50);
+          expect(snapBefore.autonomyData?.dimensions.firstPassQaPct).toBe(50);
+          expect(snapBefore.autonomyData?.dimensions.autonomyRatePct).toBe(
+            snapBefore.alignment?.autonomyRatePct
+          );
+          expect(
+            snapBefore.autonomyData?.dimensions.zeroPromptClosurePct ?? 100
+          ).toBeLessThan(100);
+
+          // 7. Zero-click conductor tick backfills missing legacy provenance idempotently
+          const tick1 = await reconcileOpsZeroClickAutonomyTick(
+            tmp,
+            storePath,
+            snapBefore,
+            Date.now(),
+            true
+          );
+          expect(tick1.backfilledProvenanceTasks).toContain(legacyFollowupId);
+          expect(tick1.backfilledProvenanceTasks).toContain(legacyResId);
+
+          // Verify Datalog holds inferred provenance for legacy tasks
+          const roAfterBf = await openSharedQueueSession(tmp, storePath, {
+            readOnly: true,
+          });
+          try {
+            const provsAfterBf = await queryTaskProvenance(roAfterBf.session);
+            expect(
+              provsAfterBf.find((p) => p.taskId === legacyFollowupId)
+                ?.originKind
+            ).toBe("followup");
+            expect(
+              provsAfterBf.find((p) => p.taskId === legacyResId)?.originKind
+            ).toBe("research");
+          } finally {
+            await roAfterBf.close();
+          }
+
+          // Snapshot AFTER backfill: zeroPromptClosurePct === 100 and alignedAutonomyIndexPct improved!
+          const snapAfter = await collectOpsSnapshot({
+            includeRoadmap: false,
+            repoRoot: tmp,
+            storePath,
+          });
+          expect(snapAfter.autonomyData?.dimensions.zeroPromptClosurePct).toBe(
+            100
+          );
+          expect(
+            snapAfter.autonomyData?.alignedAutonomyIndexPct ?? 0
+          ).toBeGreaterThan(
+            snapBefore.autonomyData?.alignedAutonomyIndexPct ?? 0
+          );
+
+          // Repeat backfill is strictly idempotent (0 new rows)
+          const h2 = await openSharedQueueSession(tmp, storePath);
+          try {
+            const repeatBf = await backfillMissingTaskProvenanceOnSession(
+              h2.session,
+              snapAfter.tasks,
+              storePath
+            );
+            expect(repeatBf).toEqual([]);
+          } finally {
+            h2.close();
+          }
+        } finally {
+          rmSync(tmp, { force: true, recursive: true });
+        }
+      }),
+    { arbitrary: { runs: 4 } }
   );
 });

@@ -15,16 +15,14 @@ export const hasDuplicateRepoFactsStub = (source: string): boolean => {
   const lines = source.split("\n");
   const windowSize = 20;
   for (let start = 0; start < lines.length; start += 1) {
-    {
-      const line = lines[start] ?? "";
-      if (!(line.includes("arityEntries:"))) {
-        continue;
-      }
-      const from = Math.max(0, (start - 4));
-      const chunk = (lines.slice(from, (start + windowSize))).join("\n");
-      if (INLINE_REPO_FACTS_FIELDS.every(((marker) => chunk.includes(marker)))) {
-        return true;
-      }
+    const line = lines[start] ?? "";
+    if (!(line.includes("arityEntries:"))) {
+      continue;
+    }
+    const from = Math.max(0, (start - 4));
+    const chunk = (lines.slice(from, (start + windowSize))).join("\n");
+    if (INLINE_REPO_FACTS_FIELDS.every(((marker) => chunk.includes(marker)))) {
+      return true;
     }
   }
   return false;
@@ -38,12 +36,10 @@ export const collectPolicyTestFixturesAtoms = (repoRoot: string): readonly unkno
   const atoms = [] as unknown[];
   const files = ((readdirSync(testsDir)).filter(((f) => f.endsWith(".test.ts")))).sort();
   for (const file of files) {
-    {
-      const rel = `packages/metrics/src/tests/${file}`;
-      const src = readFileSync(join(testsDir, file), "utf8");
-      const dup = hasDuplicateRepoFactsStub(src);
-      atoms.push(["policy_test_repo_facts_stub", ["quote", rel], dup]);
-    }
+    const rel = `packages/metrics/src/tests/${file}`;
+    const src = readFileSync(join(testsDir, file), "utf8");
+    const dup = hasDuplicateRepoFactsStub(src);
+    atoms.push(["policy_test_repo_facts_stub", ["quote", rel], dup]);
   }
   return atoms;
 };

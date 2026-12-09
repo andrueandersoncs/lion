@@ -54,16 +54,14 @@ export const collectContinuousConsolidationAtoms = (repoRoot: string): readonly 
     }
   }
   for (const chk of REQUIRED_CONSOLIDATION_MARKERS) {
-    {
-      const full = join(root, chk.file);
-      if (!(existsSync(full))) {
-        atoms.push(["continuous_consolidation_problem", ["quote", chk.file], ["quote", chk.label], ["quote", "required file is missing"]]);
-        continue;
-      }
-      const src = readFileSync(full, "utf8");
-      if (!(src.includes(chk.needle))) {
-        atoms.push(["continuous_consolidation_problem", ["quote", chk.file], ["quote", chk.label], ["quote", `missing required marker "${chk.needle}"`]]);
-      }
+    const full = join(root, chk.file);
+    if (!(existsSync(full))) {
+      atoms.push(["continuous_consolidation_problem", ["quote", chk.file], ["quote", chk.label], ["quote", "required file is missing"]]);
+      continue;
+    }
+    const src = readFileSync(full, "utf8");
+    if (!(src.includes(chk.needle))) {
+      atoms.push(["continuous_consolidation_problem", ["quote", chk.file], ["quote", chk.label], ["quote", `missing required marker "${chk.needle}"`]]);
     }
   }
   return atoms;

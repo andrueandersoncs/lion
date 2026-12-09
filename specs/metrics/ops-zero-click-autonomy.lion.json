@@ -909,6 +909,9 @@
           [
             "return",
             {
+              "backfilledProvenanceTasks": [
+                "array/make"
+              ],
               "capturedQaVideos": [
                 "array/make"
               ],
@@ -930,10 +933,7 @@
               "prunedBranches": [
                 "array/make"
               ],
-              "prunedMergeItems": 0,
-              "backfilledProvenanceTasks": [
-                "array/make"
-              ]
+              "prunedMergeItems": 0
             }
           ]
         ],
@@ -1226,55 +1226,112 @@
             "block",
             [
               "define",
-              "bfRep",
+              "provCount",
               [
-                "ts/await",
+                "??",
                 [
-                  "withSharedQueueRetry",
-                  "repoRoot",
-                  "effectiveStorePath",
+                  "?.",
                   [
-                    "ts/async-lambda",
+                    "?.",
                     [
-                      [
-                        "h",
-                        "SharedQueueSessionHandle"
-                      ]
+                      ".",
+                      "snap",
+                      "autonomyData"
                     ],
+                    "provenanceRows"
+                  ],
+                  "length"
+                ],
+                0
+              ]
+            ],
+            [
+              "if",
+              [
+                "and",
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
                     [
-                      "ts/await",
+                      ".",
+                      "snap",
+                      "tasks"
+                    ],
+                    "length"
+                  ],
+                  0
+                ],
+                [
+                  "number/lessThan",
+                  "provCount",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "snap",
+                      "tasks"
+                    ],
+                    "length"
+                  ]
+                ]
+              ],
+              [
+                "block",
+                [
+                  "define",
+                  "bfIds",
+                  [
+                    "ts/await",
+                    [
+                      "withSharedQueueRetry",
+                      "repoRoot",
+                      "effectiveStorePath",
                       [
-                        "backfillMissingTaskProvenance",
+                        "ts/async-lambda",
                         [
-                          ".",
-                          "h",
-                          "session"
+                          [
+                            "h",
+                            "SharedQueueSessionHandle"
+                          ]
+                        ],
+                        [
+                          "ts/await",
+                          [
+                            "backfillMissingTaskProvenanceOnSession",
+                            [
+                              ".",
+                              "h",
+                              "session"
+                            ],
+                            [
+                              ".",
+                              "snap",
+                              "tasks"
+                            ],
+                            "effectiveStorePath"
+                          ]
                         ]
                       ]
                     ]
                   ]
+                ],
+                [
+                  "for-of",
+                  "bfId",
+                  "bfIds",
+                  [
+                    ".call",
+                    "backfilledProvenanceTasks",
+                    "push",
+                    "bfId"
+                  ]
                 ]
-              ]
-            ],
-            [
-              "for-of",
-              "bfId",
-              [
-                ".",
-                "bfRep",
-                "backfilledTaskIds"
-              ],
-              [
-                ".call",
-                "backfilledProvenanceTasks",
-                "push",
-                "bfId"
               ]
             ]
           ],
           "_bfErr",
           [
-            "block",
             "undefined"
           ]
         ],
@@ -2135,6 +2192,226 @@
             ],
             [
               "define",
+              "doneTaskSlugs",
+              [
+                "new",
+                "Set<string>"
+              ]
+            ],
+            [
+              "for-of",
+              "tk",
+              [
+                "??",
+                [
+                  ".",
+                  "snap",
+                  "tasks"
+                ],
+                [
+                  "array/make"
+                ]
+              ],
+              [
+                "if",
+                [
+                  "=",
+                  [
+                    ".",
+                    "tk",
+                    "status"
+                  ],
+                  [
+                    "quote",
+                    "done"
+                  ]
+                ],
+                [
+                  ".call",
+                  "doneTaskSlugs",
+                  "add",
+                  [
+                    "normalizeBranchSlug",
+                    [
+                      ".",
+                      "tk",
+                      "id"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "activeMergeSlugs",
+              [
+                "new",
+                "Set<string>"
+              ]
+            ],
+            [
+              "for-of",
+              "mi",
+              [
+                "??",
+                [
+                  ".",
+                  "snap",
+                  "mergeItems"
+                ],
+                [
+                  "array/make"
+                ]
+              ],
+              [
+                "if",
+                [
+                  "or",
+                  [
+                    "=",
+                    [
+                      ".",
+                      "mi",
+                      "status"
+                    ],
+                    [
+                      "quote",
+                      "queued"
+                    ]
+                  ],
+                  [
+                    "=",
+                    [
+                      ".",
+                      "mi",
+                      "status"
+                    ],
+                    [
+                      "quote",
+                      "testing"
+                    ]
+                  ],
+                  [
+                    "=",
+                    [
+                      ".",
+                      "mi",
+                      "status"
+                    ],
+                    [
+                      "quote",
+                      "bisected"
+                    ]
+                  ]
+                ],
+                [
+                  ".call",
+                  "activeMergeSlugs",
+                  "add",
+                  [
+                    "normalizeBranchSlug",
+                    [
+                      ".",
+                      "mi",
+                      "branch"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "maxEpochBySlug",
+              [
+                "new",
+                "Map<string, number>"
+              ]
+            ],
+            [
+              "for-of",
+              "bdAll",
+              "details",
+              [
+                "block",
+                [
+                  "if",
+                  [
+                    "not",
+                    [
+                      ".call",
+                      [
+                        ".",
+                        "bdAll",
+                        "branch"
+                      ],
+                      "startsWith",
+                      [
+                        "quote",
+                        "worker/"
+                      ]
+                    ]
+                  ],
+                  [
+                    "continue"
+                  ]
+                ],
+                [
+                  "define",
+                  "slAll",
+                  [
+                    "normalizeBranchSlug",
+                    [
+                      ".",
+                      "bdAll",
+                      "branch"
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "epAll",
+                  [
+                    "extractBranchEpoch",
+                    [
+                      ".",
+                      "bdAll",
+                      "branch"
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "prevEp",
+                  [
+                    "??",
+                    [
+                      ".call",
+                      "maxEpochBySlug",
+                      "get",
+                      "slAll"
+                    ],
+                    0
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "number/greaterThan",
+                    "epAll",
+                    "prevEp"
+                  ],
+                  [
+                    ".call",
+                    "maxEpochBySlug",
+                    "set",
+                    "slAll",
+                    "epAll"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
               "toQueue",
               [
                 "as",
@@ -2142,6 +2419,14 @@
                   "array/make"
                 ],
                 "{ readonly baseSha: string; readonly branch: string; readonly headSha: string; readonly id: string }[]"
+              ]
+            ],
+            [
+              "define",
+              "queuedSlugs",
+              [
+                "new",
+                "Set<string>"
               ]
             ],
             [
@@ -2188,15 +2473,85 @@
                   ]
                 ],
                 [
-                  "if",
+                  "define",
+                  "slug",
                   [
-                    "=",
+                    "normalizeBranchSlug",
                     [
                       ".",
                       "bd",
-                      "ahead"
+                      "branch"
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "ep",
+                  [
+                    "extractBranchEpoch",
+                    [
+                      ".",
+                      "bd",
+                      "branch"
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "maxEp",
+                  [
+                    "??",
+                    [
+                      ".call",
+                      "maxEpochBySlug",
+                      "get",
+                      "slug"
                     ],
-                    0
+                    "ep"
+                  ]
+                ],
+                [
+                  "define",
+                  "isSuperseded",
+                  [
+                    "and",
+                    [
+                      "number/greaterThan",
+                      "ep",
+                      0
+                    ],
+                    [
+                      "number/greaterThan",
+                      "maxEp",
+                      "ep"
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "isDone",
+                  [
+                    ".call",
+                    "doneTaskSlugs",
+                    "has",
+                    "slug"
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "or",
+                    [
+                      "=",
+                      [
+                        ".",
+                        "bd",
+                        "ahead"
+                      ],
+                      0
+                    ],
+                    "isSuperseded",
+                    "isDone"
                   ],
                   [
                     "block",
@@ -2244,81 +2599,175 @@
                     ]
                   ],
                   [
-                    "block",
+                    "if",
                     [
-                      "define",
-                      "baseSha",
+                      "and",
                       [
-                        "resolveGitSha",
-                        "repoRoot",
+                        "not",
                         [
-                          "quote",
-                          "main"
-                        ]
-                      ]
-                    ],
-                    [
-                      "define",
-                      "headSha",
-                      [
-                        "resolveGitSha",
-                        "repoRoot",
-                        [
-                          ".",
-                          "bd",
-                          "branch"
-                        ]
-                      ]
-                    ],
-                    [
-                      "if",
-                      [
-                        "and",
-                        [
-                          "number/greaterThan",
-                          [
-                            ".",
-                            "headSha",
-                            "length"
-                          ],
-                          0
-                        ],
-                        [
-                          "!=",
-                          "headSha",
-                          "baseSha"
+                          ".call",
+                          "activeMergeSlugs",
+                          "has",
+                          "slug"
                         ]
                       ],
                       [
-                        ".call",
-                        "toQueue",
-                        "push",
-                        {
-                          "baseSha": "baseSha",
-                          "branch": [
+                        "not",
+                        [
+                          ".call",
+                          "queuedSlugs",
+                          "has",
+                          "slug"
+                        ]
+                      ]
+                    ],
+                    [
+                      "block",
+                      [
+                        "define",
+                        "baseSha",
+                        [
+                          "resolveGitSha",
+                          "repoRoot",
+                          [
+                            "quote",
+                            "main"
+                          ]
+                        ]
+                      ],
+                      [
+                        "define",
+                        "headSha",
+                        [
+                          "resolveGitSha",
+                          "repoRoot",
+                          [
                             ".",
                             "bd",
                             "branch"
-                          ],
-                          "headSha": "headSha",
-                          "id": [
-                            "template",
+                          ]
+                        ]
+                      ],
+                      [
+                        "define",
+                        "subjRes",
+                        [
+                          "gitExec",
+                          "repoRoot",
+                          [
+                            "array/make",
                             [
                               "quote",
-                              "mq-auto-"
+                              "log"
                             ],
+                            [
+                              "quote",
+                              "-1"
+                            ],
+                            [
+                              "quote",
+                              "--format=%s"
+                            ],
+                            [
+                              ".",
+                              "bd",
+                              "branch"
+                            ]
+                          ]
+                        ]
+                      ],
+                      [
+                        "define",
+                        "isPartialWip",
+                        [
+                          "and",
+                          [
+                            ".",
+                            "subjRes",
+                            "ok"
+                          ],
+                          [
+                            ".call",
                             [
                               ".call",
                               [
                                 ".",
+                                "subjRes",
+                                "stdout"
+                              ],
+                              "trim"
+                            ],
+                            "startsWith",
+                            [
+                              "quote",
+                              "wip(worker):"
+                            ]
+                          ]
+                        ]
+                      ],
+                      [
+                        "if",
+                        [
+                          "and",
+                          [
+                            "not",
+                            "isPartialWip"
+                          ],
+                          [
+                            "number/greaterThan",
+                            [
+                              ".",
+                              "headSha",
+                              "length"
+                            ],
+                            0
+                          ],
+                          [
+                            "!=",
+                            "headSha",
+                            "baseSha"
+                          ]
+                        ],
+                        [
+                          "block",
+                          [
+                            ".call",
+                            "queuedSlugs",
+                            "add",
+                            "slug"
+                          ],
+                          [
+                            ".call",
+                            "toQueue",
+                            "push",
+                            {
+                              "baseSha": "baseSha",
+                              "branch": [
+                                ".",
                                 "bd",
                                 "branch"
                               ],
-                              "slice",
-                              7
-                            ]
+                              "headSha": "headSha",
+                              "id": [
+                                "template",
+                                [
+                                  "quote",
+                                  "mq-auto-"
+                                ],
+                                [
+                                  ".call",
+                                  [
+                                    ".",
+                                    "bd",
+                                    "branch"
+                                  ],
+                                  "slice",
+                                  7
+                                ]
+                              ]
+                            }
                           ]
-                        }
+                        ]
                       ]
                     ]
                   ]
@@ -3354,6 +3803,7 @@
         [
           "return",
           {
+            "backfilledProvenanceTasks": "backfilledProvenanceTasks",
             "capturedQaVideos": "capturedQaVideos",
             "enqueuedConsolidationTasks": "enqueuedConsolidationTasks",
             "enqueuedGoalTasks": "enqueuedGoalTasks",
@@ -3361,8 +3811,7 @@
             "enqueuedSessionBottlenecks": "enqueuedSessionBottlenecks",
             "enqueuedVelocityTasks": "enqueuedVelocityTasks",
             "prunedBranches": "prunedBranches",
-            "prunedMergeItems": "prunedMergeItems",
-            "backfilledProvenanceTasks": "backfilledProvenanceTasks"
+            "prunedMergeItems": "prunedMergeItems"
           }
         ]
       ],
@@ -3436,6 +3885,7 @@
       "from": "./merge-queue-recovery.ts",
       "fromSpec": "specs/metrics/merge-queue-recovery.lion.json",
       "names": [
+        "extractBranchEpoch",
         "normalizeBranchSlug"
       ]
     },
@@ -3536,8 +3986,8 @@
       "from": "./work-provenance.ts",
       "fromSpec": "specs/metrics/work-provenance.lion.json",
       "names": [
-        "queryTaskProvenance",
-        "backfillMissingTaskProvenance"
+        "backfillMissingTaskProvenanceOnSession",
+        "queryTaskProvenance"
       ]
     },
     {

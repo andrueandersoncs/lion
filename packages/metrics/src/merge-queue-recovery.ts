@@ -81,18 +81,14 @@ export const isResearchRunCoveredOnTarget = (repoRoot: string, targetBranch: str
   let allAddedOnTarget: boolean = addRes.ok;
   if (allAddedOnTarget) {
     for (const rawPath of addRes.stdout.split("\n")) {
-      {
-        const p = rawPath.trim();
-        if (p.length === 0) {
-          continue;
-        }
-        const chk = gitExec(repoRoot, ["cat-file", "-e", `${targetBranch}:${p}`]);
-        if (!(chk.ok)) {
-          {
-            allAddedOnTarget = false;
-            break;
-          }
-        }
+      const p = rawPath.trim();
+      if (p.length === 0) {
+        continue;
+      }
+      const chk = gitExec(repoRoot, ["cat-file", "-e", `${targetBranch}:${p}`]);
+      if (!(chk.ok)) {
+        allAddedOnTarget = false;
+        break;
       }
     }
   }
@@ -109,14 +105,12 @@ export const acquireMergeQueueLock = (lockDir: string): MergeQueueLockHandle => 
   }
   if (existsSync(lockPath)) {
     try {
-      {
-        const rawPid = (readFileSync(lockPath, "utf8")).trim();
-        const existingPid = Number.parseInt(rawPid, 10);
-        if ((existingPid !== process.pid) && isLocalPidAlive(existingPid)) {
-          return { "acquired": false, lockPath };
-        }
-        unlinkSync(lockPath);
+      const rawPid = (readFileSync(lockPath, "utf8")).trim();
+      const existingPid = Number.parseInt(rawPid, 10);
+      if ((existingPid !== process.pid) && isLocalPidAlive(existingPid)) {
+        return { "acquired": false, lockPath };
       }
+      unlinkSync(lockPath);
     } catch (readLockErr) {
       try {
         unlinkSync(lockPath);
@@ -126,10 +120,8 @@ export const acquireMergeQueueLock = (lockDir: string): MergeQueueLockHandle => 
     }
   }
   try {
-    {
-      writeFileSync(lockPath, String(process.pid), { "encoding": "utf8", "flag": "wx" });
-      return { "acquired": true, lockPath };
-    }
+    writeFileSync(lockPath, String(process.pid), { "encoding": "utf8", "flag": "wx" });
+    return { "acquired": true, lockPath };
   } catch (wxErr) {
     return { "acquired": false, lockPath };
   }
@@ -139,11 +131,9 @@ export const acquireMergeQueueLock = (lockDir: string): MergeQueueLockHandle => 
 export const releaseMergeQueueLock = (lockPath: string): void => {
   try {
     if (existsSync(lockPath)) {
-      {
-        const rawPid = (readFileSync(lockPath, "utf8")).trim();
-        if (rawPid === String(process.pid)) {
-          unlinkSync(lockPath);
-        }
+      const rawPid = (readFileSync(lockPath, "utf8")).trim();
+      if (rawPid === String(process.pid)) {
+        unlinkSync(lockPath);
       }
     }
   } catch (relErr) {
@@ -176,19 +166,15 @@ export const recoverStaleMergeQueueItems = async (repoRoot: string, targetBranch
   let taskRows: readonly Record<string, unknown>[] = [] as readonly Record<string, unknown>[];
   let rejRows: readonly Record<string, unknown>[] = [] as readonly Record<string, unknown>[];
   try {
-    {
-      itemRows = await queryRows(readH.session, ["query", ["work/merge_item", "?id", "?branch", "?base_sha", "?head_sha", "?epoch", "?status"]]);
-      taskRows = await queryRows(readH.session, ["query", ["work/task", "?id", "?_t", "?_m", "?status", "?_ts"]]);
-      if (readH.session.database.relations.has("work/merge_rejection")) {
-        rejRows = await queryRows(readH.session, ["query", ["work/merge_rejection", "?branch", "?_iid", "?_ep", "?_rsn", "?_cf", "?_ts"]]);
-      }
-      readH.close();
+    itemRows = await queryRows(readH.session, ["query", ["work/merge_item", "?id", "?branch", "?base_sha", "?head_sha", "?epoch", "?status"]]);
+    taskRows = await queryRows(readH.session, ["query", ["work/task", "?id", "?_t", "?_m", "?status", "?created"]]);
+    if (readH.session.database.relations.has("work/merge_rejection")) {
+      rejRows = await queryRows(readH.session, ["query", ["work/merge_rejection", "?branch", "?_iid", "?_ep", "?_rsn", "?_cf", "?_ts"]]);
     }
+    readH.close();
   } catch (scanErr) {
-    {
-      readH.close();
-      throw scanErr;
-    }
+    readH.close();
+    throw scanErr;
   }
   const stateCache = new Map<string, MergeQueueBranchState>();
   const getState = (br: string) => {
@@ -204,24 +190,55 @@ export const recoverStaleMergeQueueItems = async (repoRoot: string, targetBranch
   const mergedSlugs = new Set<string>();
   const taskStatusById = new Map<string, string>();
   for (const tRow of taskRows) {
-    {
-      const tid = String((tRow["id"] ?? ""));
-      const tst = String((tRow["status"] ?? ""));
-      taskStatusById.set(tid, tst);
-      if (tst === "done") {
-        mergedSlugs.add(normalizeBranchSlug(tid));
+    const tid = String((tRow["id"] ?? ""));
+    const tst = String((tRow["status"] ?? ""));
+    taskStatusById.set(tid, tst);
+    if (tst === "done") {
+      mergedSlugs.add(normalizeBranchSlug(tid));
+    }
+  }
+  const maxActiveEpochBySlug = new Map<string, number>();
+  for (const row of itemRows) {
+    const br = String((row["branch"] ?? ""));
+    const st = String((row["status"] ?? ""));
+    const bState = getState(br);
+    if ((st === "merged") || (bState.exists && bState.mergedIntoTarget)) {
+      mergedBranches.add(br);
+      mergedSlugs.add(normalizeBranchSlug(br));
+    }
+    if (isActiveMergeItemStatus(st) && br.startsWith("worker/") && bState.exists && !(bState.mergedIntoTarget) && (bState.ahead > 0)) {
+      const ep = extractBranchEpoch(br);
+      const sl = normalizeBranchSlug(br);
+      if (ep > (maxActiveEpochBySlug.get(sl) ?? 0)) {
+        maxActiveEpochBySlug.set(sl, ep);
       }
     }
   }
-  for (const row of itemRows) {
-    {
-      const br = String((row["branch"] ?? ""));
-      const st = String((row["status"] ?? ""));
-      const bState = getState(br);
-      if ((st === "merged") || (bState.exists && bState.mergedIntoTarget)) {
-        {
-          mergedBranches.add(br);
-          mergedSlugs.add(normalizeBranchSlug(br));
+  const supersededRegressionTaskIds = new Set<string>();
+  for (const regPrefix of ["fix-alignment-regression-", "fix-eval-regression-"]) {
+    let winnerTid: string = "";
+    let winnerRank: number = -1;
+    let winnerCreated: number = -1;
+    for (const tRow of taskRows) {
+      const tid = String((tRow["id"] ?? ""));
+      const tst = String((tRow["status"] ?? ""));
+      if ((tst === "done") || !(tid.startsWith(regPrefix))) {
+        continue;
+      }
+      const rank = tst === "claimed" ? 3 : (tst === "merging" ? 2 : 1);
+      const created = Number((tRow["created"] ?? 0));
+      if ((rank > winnerRank) || ((rank === winnerRank) && (created > winnerCreated)) || ((rank === winnerRank) && (created === winnerCreated) && (tid.localeCompare(winnerTid) > 0))) {
+        winnerTid = tid;
+        winnerRank = rank;
+        winnerCreated = created;
+      }
+    }
+    if (winnerTid.length > 0) {
+      for (const tRow of taskRows) {
+        const tid = String((tRow["id"] ?? ""));
+        const tst = String((tRow["status"] ?? ""));
+        if (tid.startsWith(regPrefix) && (tid !== winnerTid) && (tst !== "done") && (tst !== "claimed") && (tst !== "awaiting_qa")) {
+          supersededRegressionTaskIds.add(tid);
         }
       }
     }
@@ -231,86 +248,95 @@ export const recoverStaleMergeQueueItems = async (repoRoot: string, targetBranch
   const tasksToComplete = new Set<string>();
   const phantomTasksToReopen = [] as { readonly epoch: number; readonly taskId: string }[];
   for (const row of itemRows) {
-    {
-      const id = String((row["id"] ?? ""));
-      const br = String((row["branch"] ?? ""));
-      const baseSha = String((row["base_sha"] ?? ""));
-      const headSha = String((row["head_sha"] ?? ""));
-      const epoch = Number((row["epoch"] ?? 1));
-      const st = String((row["status"] ?? ""));
-      if (st === "merged") {
+    const id = String((row["id"] ?? ""));
+    const br = String((row["branch"] ?? ""));
+    const baseSha = String((row["base_sha"] ?? ""));
+    const headSha = String((row["head_sha"] ?? ""));
+    const epoch = Number((row["epoch"] ?? 1));
+    const st = String((row["status"] ?? ""));
+    if (st === "merged") {
+      const doneTid = extractTaskIdFromMergeItem(id, br);
+      if ((doneTid !== undefined) && (taskStatusById.get(doneTid) !== undefined) && (taskStatusById.get(doneTid) !== "done") && (taskStatusById.get(doneTid) !== "awaiting_qa")) {
+        tasksToComplete.add(doneTid);
+      }
+      continue;
+    }
+    const bState = getState(br);
+    const slug = normalizeBranchSlug(br);
+    const coveredResearch = isResearchRunCoveredOnTarget(repoRoot, targetBranch, br);
+    const alreadyMerged = mergedBranches.has(br) || (bState.exists && bState.mergedIntoTarget) || ((st === "rejected") && mergedSlugs.has(slug)) || coveredResearch;
+    if (alreadyMerged) {
+      itemUpdates.push({ baseSha, "branch": br, epoch, headSha, id, "status": "merged" });
+      supersededMerged.push(id);
+      if (st === "testing") {
+        recoveredTesting.push(`${id}:merged`);
+      }
+      const tid = extractTaskIdFromMergeItem(id, br);
+      if ((tid !== undefined) && (taskStatusById.get(tid) !== "done") && (taskStatusById.get(tid) !== undefined)) {
+        tasksToComplete.add(tid);
+      }
+      continue;
+    }
+    if (isActiveMergeItemStatus(st) && br.startsWith("worker/")) {
+      const activeTid = extractTaskIdFromMergeItem(id, br);
+      const brEp = extractBranchEpoch(br);
+      const maxActiveEp = maxActiveEpochBySlug.get(slug) ?? 0;
+      const autoWipSubj = id.startsWith("mq-auto-") && bState.exists ? ((gitExec(repoRoot, ["log", "-1", "--format=%s", br])).stdout).trim() : "";
+      const isSupersededActive = autoWipSubj.startsWith("wip(worker):") || ((activeTid !== undefined) && (supersededRegressionTaskIds.has(activeTid) || ((activeTid.startsWith("fix-alignment-regression-") || activeTid.startsWith("fix-eval-regression-")) && (taskStatusById.get(activeTid) === "done")))) || (id.startsWith("mq-auto-") && mergedSlugs.has(slug)) || ((brEp > 0) && (maxActiveEp > brEp));
+      if (isSupersededActive) {
+        itemsToDismiss.push(id);
+        supersededMerged.push(id);
         continue;
       }
-      const bState = getState(br);
-      const slug = normalizeBranchSlug(br);
-      const coveredResearch = isResearchRunCoveredOnTarget(repoRoot, targetBranch, br);
-      const alreadyMerged = mergedBranches.has(br) || (bState.exists && bState.mergedIntoTarget) || ((st === "rejected") && mergedSlugs.has(slug)) || coveredResearch;
-      if (alreadyMerged) {
-        {
-          itemUpdates.push({ baseSha, "branch": br, epoch, headSha, id, "status": "merged" });
-          supersededMerged.push(id);
-          if (st === "testing") {
-            recoveredTesting.push(`${id}:merged`);
-          }
-          const tid = extractTaskIdFromMergeItem(id, br);
-          if ((tid !== undefined) && (taskStatusById.get(tid) !== "done") && (taskStatusById.get(tid) !== undefined)) {
-            tasksToComplete.add(tid);
-          }
-          continue;
-        }
+    }
+    if (!(bState.exists) && (st === "rejected")) {
+      const rejTid = extractTaskIdFromMergeItem(id, br);
+      const rejTaskSt = rejTid !== undefined ? taskStatusById.get(rejTid) : undefined;
+      if ((rejTaskSt === undefined) || (rejTaskSt === "done")) {
+        itemsToDismiss.push(id);
+        prunedPhantoms.push(id);
       }
-      if (!(bState.exists) && (st === "rejected")) {
-        {
-          const rejTid = extractTaskIdFromMergeItem(id, br);
-          const rejTaskSt = rejTid !== undefined ? taskStatusById.get(rejTid) : undefined;
-          if ((rejTaskSt === undefined) || (rejTaskSt === "done")) {
-            {
-              itemsToDismiss.push(id);
-              prunedPhantoms.push(id);
-            }
-          }
-          continue;
-        }
+      continue;
+    }
+    if (!(bState.exists) && ((st === "queued") || (st === "testing"))) {
+      itemUpdates.push({ baseSha, "branch": br, epoch, headSha, id, "status": "rejected" });
+      prunedPhantoms.push(id);
+      if (st === "testing") {
+        recoveredTesting.push(`${id}:rejected`);
       }
-      if (!(bState.exists) && ((st === "queued") || (st === "testing"))) {
-        {
-          itemUpdates.push({ baseSha, "branch": br, epoch, headSha, id, "status": "rejected" });
-          prunedPhantoms.push(id);
-          if (st === "testing") {
-            recoveredTesting.push(`${id}:rejected`);
-          }
-          const tid = extractTaskIdFromMergeItem(id, br);
-          if ((tid !== undefined) && (taskStatusById.get(tid) === "merging")) {
-            phantomTasksToReopen.push({ epoch, "taskId": tid });
-          }
-          continue;
-        }
+      const tid = extractTaskIdFromMergeItem(id, br);
+      if ((tid !== undefined) && (taskStatusById.get(tid) === "merging")) {
+        phantomTasksToReopen.push({ epoch, "taskId": tid });
       }
-      if (lockHeld && (st === "testing") && bState.exists && !(bState.mergedIntoTarget)) {
-        {
-          itemUpdates.push({ baseSha, "branch": br, epoch, headSha, id, "status": "queued" });
-          recoveredTesting.push(`${id}:requeued`);
-        }
-      }
+      continue;
+    }
+    if (lockHeld && (st === "testing") && bState.exists && !(bState.mergedIntoTarget)) {
+      itemUpdates.push({ baseSha, "branch": br, epoch, headSha, id, "status": "queued" });
+      recoveredTesting.push(`${id}:requeued`);
     }
   }
   for (const tRow of taskRows) {
-    {
-      const tid = String((tRow["id"] ?? ""));
-      const tst = String((tRow["status"] ?? ""));
-      if (tst === "done") {
-        continue;
+    const tid = String((tRow["id"] ?? ""));
+    const tst = String((tRow["status"] ?? ""));
+    if (tst === "done") {
+      continue;
+    }
+    if (tid.startsWith("reconcile-")) {
+      const rSlug = normalizeBranchSlug(tid);
+      if (mergedSlugs.has(rSlug)) {
+        tasksToComplete.add(tid);
+        closedReconciles.push(tid);
       }
-      if (tid.startsWith("reconcile-")) {
-        {
-          const rSlug = normalizeBranchSlug(tid);
-          if (mergedSlugs.has(rSlug)) {
-            {
-              tasksToComplete.add(tid);
-              closedReconciles.push(tid);
-            }
-          }
-        }
+    }
+    if (supersededRegressionTaskIds.has(tid)) {
+      tasksToComplete.add(tid);
+      closedReconciles.push(tid);
+    }
+    if (tst === "quarantined") {
+      if (mergedSlugs.has(normalizeBranchSlug(tid))) {
+        tasksToComplete.add(tid);
+      } else {
+        phantomTasksToReopen.push({ "epoch": 1, "taskId": tid });
       }
     }
   }
@@ -356,16 +382,14 @@ export const recoverStaleMergeQueueItems = async (repoRoot: string, targetBranch
   const dismissedIds = new Set<string>(itemsToDismiss);
   const activeMergeBranches = new Set<string>();
   for (const row of itemRows) {
-    {
-      const id = String((row["id"] ?? ""));
-      if (dismissedIds.has(id)) {
-        continue;
-      }
-      const effSt = updatedStatusById.get(id) ?? String((row["status"] ?? ""));
-      const br = String((row["branch"] ?? ""));
-      if ((br.length > 0) && isActiveMergeItemStatus(effSt)) {
-        activeMergeBranches.add(br);
-      }
+    const id = String((row["id"] ?? ""));
+    if (dismissedIds.has(id)) {
+      continue;
+    }
+    const effSt = updatedStatusById.get(id) ?? String((row["status"] ?? ""));
+    const br = String((row["branch"] ?? ""));
+    if ((br.length > 0) && isActiveMergeItemStatus(effSt)) {
+      activeMergeBranches.add(br);
     }
   }
   const activeWorkerBranches = new Set<string>();
@@ -373,11 +397,9 @@ export const recoverStaleMergeQueueItems = async (repoRoot: string, targetBranch
     activeWorkerBranches.add(activeBr);
   }
   for (const tr of taskRows) {
-    {
-      const tst = String((tr["status"] ?? ""));
-      if ((tst === "claimed") || (tst === "merging")) {
-        activeWorkerBranches.add(normalizeBranchSlug(String((tr["id"] ?? ""))));
-      }
+    const tst = String((tr["status"] ?? ""));
+    if ((tst === "claimed") || (tst === "merging")) {
+      activeWorkerBranches.add(normalizeBranchSlug(String((tr["id"] ?? ""))));
     }
   }
   const wtHygiene = lockHeld ? pruneStaleTempWorktrees(repoRoot, targetBranch, activeWorkerBranches, false) : { "prunedBranches": ([] as readonly string[]), "prunedPaths": ([] as readonly string[]) };
@@ -386,7 +408,7 @@ export const recoverStaleMergeQueueItems = async (repoRoot: string, targetBranch
 };
 
 /** Extracts trailing -e<epoch> integer suffix from a worker branch name, or 0 when absent. */
-const extractBranchEpoch = (branch: string): number => {
+export const extractBranchEpoch = (branch: string): number => {
   const m = branch.match(/-e(\d+)$/);
   if ((m === null) || (m[1] === undefined)) {
     return 0;
@@ -414,53 +436,43 @@ export const pruneSupersededWorkerBranches = (repoRoot: string, targetBranch: st
   const wtRes = gitExec(repoRoot, ["worktree", "list", "--porcelain"]);
   if (wtRes.ok) {
     for (const rawLine of wtRes.stdout.split("\n")) {
-      {
-        const line = rawLine.trim();
-        if (line.startsWith("branch refs/heads/")) {
-          activeWtBranches.add(line.slice(18));
-        }
+      const line = rawLine.trim();
+      if (line.startsWith("branch refs/heads/")) {
+        activeWtBranches.add(line.slice(18));
       }
     }
   }
   const maxEpochBySlug = new Map<string, number>();
   for (const br of branches) {
-    {
-      const slug = normalizeBranchSlug(br);
-      const ep = extractBranchEpoch(br);
-      const prev = maxEpochBySlug.get(slug) ?? 0;
-      if (ep > prev) {
-        maxEpochBySlug.set(slug, ep);
-      }
+    const slug = normalizeBranchSlug(br);
+    const ep = extractBranchEpoch(br);
+    const prev = maxEpochBySlug.get(slug) ?? 0;
+    if (ep > prev) {
+      maxEpochBySlug.set(slug, ep);
     }
   }
   const doneSlugs = new Set<string>();
   for (const entry of taskStatusById.entries()) {
-    {
-      const tid = entry[0];
-      const st = entry[1];
-      if (st === "done") {
-        doneSlugs.add(normalizeBranchSlug(tid));
-      }
+    const tid = entry[0];
+    const st = entry[1];
+    if (st === "done") {
+      doneSlugs.add(normalizeBranchSlug(tid));
     }
   }
   for (const br of branches) {
-    {
-      const hasActiveWorktree = activeWtBranches.has(br);
-      const hasActiveMergeItem = activeMergeBranches.has(br);
-      const bState = inspectBranchState(repoRoot, targetBranch, br);
-      const slug = normalizeBranchSlug(br);
-      const ep = extractBranchEpoch(br);
-      const maxEp = maxEpochBySlug.get(slug) ?? ep;
-      const isSupersededEpoch = (ep > 0) && (maxEp > ep);
-      const isTaskDone = doneSlugs.has(slug);
-      const isWorkerBranch = br.startsWith("worker/");
-      if (canPruneWorkerBranch(isWorkerBranch, hasActiveWorktree, hasActiveMergeItem, bState.mergedIntoTarget, isTaskDone, isSupersededEpoch) && shouldPruneOrphanWorkerBranch(isWorkerBranch, hasActiveWorktree, bState.mergedIntoTarget, isTaskDone, isSupersededEpoch)) {
-        {
-          const delRes = gitExec(repoRoot, ["branch", "-D", br]);
-          if (delRes.ok) {
-            pruned.push(br);
-          }
-        }
+    const hasActiveWorktree = activeWtBranches.has(br);
+    const hasActiveMergeItem = activeMergeBranches.has(br);
+    const bState = inspectBranchState(repoRoot, targetBranch, br);
+    const slug = normalizeBranchSlug(br);
+    const ep = extractBranchEpoch(br);
+    const maxEp = maxEpochBySlug.get(slug) ?? ep;
+    const isSupersededEpoch = (ep > 0) && (maxEp > ep);
+    const isTaskDone = doneSlugs.has(slug);
+    const isWorkerBranch = br.startsWith("worker/");
+    if (canPruneWorkerBranch(isWorkerBranch, hasActiveWorktree, hasActiveMergeItem, bState.mergedIntoTarget, isTaskDone, isSupersededEpoch) && shouldPruneOrphanWorkerBranch(isWorkerBranch, hasActiveWorktree, bState.mergedIntoTarget, isTaskDone, isSupersededEpoch)) {
+      const delRes = gitExec(repoRoot, ["branch", "-D", br]);
+      if (delRes.ok) {
+        pruned.push(br);
       }
     }
   }
@@ -482,26 +494,20 @@ export const pruneMergedResearchBranches = (repoRoot: string, targetBranch: stri
   const wtRes = gitExec(repoRoot, ["worktree", "list", "--porcelain"]);
   if (wtRes.ok) {
     for (const rawLine of wtRes.stdout.split("\n")) {
-      {
-        const line = rawLine.trim();
-        if (line.startsWith("branch refs/heads/")) {
-          activeWtBranches.add(line.slice(18));
-        }
+      const line = rawLine.trim();
+      if (line.startsWith("branch refs/heads/")) {
+        activeWtBranches.add(line.slice(18));
       }
     }
   }
   for (const br of branches) {
-    {
-      const hasActiveWorktree = activeWtBranches.has(br);
-      const bState = inspectBranchState(repoRoot, targetBranch, br);
-      const isCovered = bState.mergedIntoTarget ? false : isResearchRunCoveredOnTarget(repoRoot, targetBranch, br);
-      if (shouldPruneMergedResearchBranch(assertBranchIsolatedSafety(br, true), hasActiveWorktree, bState.mergedIntoTarget, isCovered)) {
-        {
-          const delRes = gitExec(repoRoot, ["branch", "-D", br]);
-          if (delRes.ok) {
-            pruned.push(br);
-          }
-        }
+    const hasActiveWorktree = activeWtBranches.has(br);
+    const bState = inspectBranchState(repoRoot, targetBranch, br);
+    const isCovered = bState.mergedIntoTarget ? false : isResearchRunCoveredOnTarget(repoRoot, targetBranch, br);
+    if (shouldPruneMergedResearchBranch(assertBranchIsolatedSafety(br, true), hasActiveWorktree, bState.mergedIntoTarget, isCovered)) {
+      const delRes = gitExec(repoRoot, ["branch", "-D", br]);
+      if (delRes.ok) {
+        pruned.push(br);
       }
     }
   }
@@ -521,58 +527,46 @@ export const reconcileMergedBranchesInDb = async (repoRoot: string, storePath: s
   const taskStatusById = new Map<string, string>();
   const activeMergeBranches = new Set<string>();
   for (const br of mergedBranches) {
-    {
-      const sl = normalizeBranchSlug(br);
-      slugSet.add(sl);
-      if (br.includes("reconcile-")) {
-        reconciledSlugs.add(sl);
-      }
+    const sl = normalizeBranchSlug(br);
+    slugSet.add(sl);
+    if (br.includes("reconcile-")) {
+      reconciledSlugs.add(sl);
     }
   }
   await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => {
   activeMergeBranches.clear();
   const mRows = await queryRows(h.session, ["query", ["work/merge_item", "?id", "?branch", "?base_sha", "?head_sha", "?epoch", "?status"]]);
+  const tRows = await queryRows(h.session, ["query", ["work/task", "?id", "?_t", "?_m", "?status", "?_ts"]]);
   for (const row of mRows) {
-    {
-      const st = String((row["status"] ?? ""));
-      if (st === "merged") {
-        continue;
-      }
-      const id = String((row["id"] ?? ""));
-      const br = String((row["branch"] ?? ""));
-      const sl = normalizeBranchSlug(br);
-      if (exactSet.has(br) || ((st === "rejected") && slugSet.has(sl))) {
-        {
-          await enqueueMergeItem(h.session, { "baseSha": String((row["base_sha"] ?? "")), "branch": br, "epoch": Number((row["epoch"] ?? 1)), "headSha": String((row["head_sha"] ?? "")), id, "status": "merged" });
-          supersededItems.push(id);
-        }
-      } else if ((br.length > 0) && isActiveMergeItemStatus(st)) {
-        activeMergeBranches.add(br);
-      }
+    const st = String((row["status"] ?? ""));
+    if (st === "merged") {
+      continue;
+    }
+    const id = String((row["id"] ?? ""));
+    const br = String((row["branch"] ?? ""));
+    const sl = normalizeBranchSlug(br);
+    if (exactSet.has(br) || ((st === "rejected") && slugSet.has(sl))) {
+      await enqueueMergeItem(h.session, { "baseSha": String((row["base_sha"] ?? "")), "branch": br, "epoch": Number((row["epoch"] ?? 1)), "headSha": String((row["head_sha"] ?? "")), id, "status": "merged" });
+      supersededItems.push(id);
+    } else if ((br.length > 0) && isActiveMergeItemStatus(st)) {
+      activeMergeBranches.add(br);
     }
   }
-  const tRows = await queryRows(h.session, ["query", ["work/task", "?id", "?_t", "?_m", "?status", "?_ts"]]);
   for (const tRow of tRows) {
-    {
-      const tid = String((tRow["id"] ?? ""));
-      const tst = String((tRow["status"] ?? ""));
-      taskStatusById.set(tid, tst);
-      if (tst === "done") {
-        continue;
-      }
-      if (tid.startsWith("reconcile-") && slugSet.has(normalizeBranchSlug(tid))) {
-        {
-          await completeMergedWorkTask(h.session, tid);
-          taskStatusById.set(tid, "done");
-          closedReconciles.push(tid);
-        }
-      }
-      if (reconciledSlugs.has(normalizeBranchSlug(tid))) {
-        {
-          await completeMergedWorkTask(h.session, tid);
-          taskStatusById.set(tid, "done");
-        }
-      }
+    const tid = String((tRow["id"] ?? ""));
+    const tst = String((tRow["status"] ?? ""));
+    taskStatusById.set(tid, tst);
+    if (tst === "done") {
+      continue;
+    }
+    if (tid.startsWith("reconcile-") && slugSet.has(normalizeBranchSlug(tid))) {
+      await completeMergedWorkTask(h.session, tid);
+      taskStatusById.set(tid, "done");
+      closedReconciles.push(tid);
+    }
+    if (reconciledSlugs.has(normalizeBranchSlug(tid))) {
+      await completeMergedWorkTask(h.session, tid);
+      taskStatusById.set(tid, "done");
     }
   }
   return await pruneOrphanMergeRejections(h.session);
@@ -607,30 +601,24 @@ export const loadExistingMergeItemsByBranch = async (repoRoot: string, storePath
   const existingMergeByBranch = new Map<string, { readonly epoch: number; readonly id: string; readonly status: string }>();
   const exHandle = await openSharedQueueSession(repoRoot, storePath, { "readOnly": true });
   try {
-    {
-      const allMergeRows = await queryRows(exHandle.session, ["query", ["work/merge_item", "?id", "?branch", "?_b", "?_h", "?epoch", "?status"]]);
-      exHandle.close();
-      for (const mRow of allMergeRows) {
-        {
-          const mBr = String((mRow["branch"] ?? ""));
-          const mId = String((mRow["id"] ?? ""));
-          const mSt = String((mRow["status"] ?? ""));
-          const mEp = Number((mRow["epoch"] ?? 1));
-          if ((mBr.length === 0) || (mId.length === 0) || (mSt === "merged")) {
-            continue;
-          }
-          const prev = existingMergeByBranch.get(mBr);
-          if ((prev === undefined) || (mSt === "queued") || ((mSt === "testing") && (prev.status !== "queued")) || ((mSt === "rejected") && mId.startsWith("mq-") && !(prev.id.startsWith("mq-")))) {
-            existingMergeByBranch.set(mBr, { "epoch": mEp, "id": mId, "status": mSt });
-          }
-        }
+    const allMergeRows = await queryRows(exHandle.session, ["query", ["work/merge_item", "?id", "?branch", "?_b", "?_h", "?epoch", "?status"]]);
+    exHandle.close();
+    for (const mRow of allMergeRows) {
+      const mBr = String((mRow["branch"] ?? ""));
+      const mId = String((mRow["id"] ?? ""));
+      const mSt = String((mRow["status"] ?? ""));
+      const mEp = Number((mRow["epoch"] ?? 1));
+      if ((mBr.length === 0) || (mId.length === 0) || (mSt === "merged")) {
+        continue;
+      }
+      const prev = existingMergeByBranch.get(mBr);
+      if ((prev === undefined) || (mSt === "queued") || ((mSt === "testing") && (prev.status !== "queued")) || ((mSt === "rejected") && mId.startsWith("mq-") && !(prev.id.startsWith("mq-")))) {
+        existingMergeByBranch.set(mBr, { "epoch": mEp, "id": mId, "status": mSt });
       }
     }
   } catch (exErr) {
-    {
-      exHandle.close();
-      throw exErr;
-    }
+    exHandle.close();
+    throw exErr;
   }
   return existingMergeByBranch;
 };
@@ -644,13 +632,11 @@ export const findCheckedOutBranchWorktree = (repoRoot: string, targetBranch: str
   const wantRef = `branch refs/heads/${targetBranch}`;
   let currentWt: string | undefined = undefined;
   for (const line of res.stdout.split("\n")) {
-    {
-      const trimmed = line.trim();
-      if (trimmed.startsWith("worktree ")) {
-        currentWt = trimmed.slice(9);
-      } else if ((trimmed === wantRef) && (currentWt !== undefined)) {
-        return currentWt;
-      }
+    const trimmed = line.trim();
+    if (trimmed.startsWith("worktree ")) {
+      currentWt = trimmed.slice(9);
+    } else if ((trimmed === wantRef) && (currentWt !== undefined)) {
+      return currentWt;
     }
   }
   return undefined;
@@ -660,10 +646,16 @@ export const findCheckedOutBranchWorktree = (repoRoot: string, targetBranch: str
 export const advanceTargetRefCas = (repoRoot: string, targetBranch: string, newSha: string, expectedOldSha: string): void => {
   const ref = `refs/heads/${targetBranch}`;
   const checkedOutWt = findCheckedOutBranchWorktree(repoRoot, targetBranch);
+  let savedRuntimeInbox: string | undefined = undefined;
   if (checkedOutWt !== undefined) {
-    {
-      const dirty = gitExec(checkedOutWt, ["status", "--porcelain", "--untracked-files=no"]);
-      if (dirty.ok && (dirty.stdout.length > 0)) {
+    const dirty = gitExec(checkedOutWt, ["status", "--porcelain", "--untracked-files=no"]);
+    if (dirty.ok && (dirty.stdout.length > 0)) {
+      const dirtyFiles = (((dirty.stdout.split("\n")).map(((l: string) => l.trim()))).filter(((l: string) => l.length > 0))).map(((l: string) => (l.slice(2)).trim()));
+      const onlyInbox = (dirtyFiles.length > 0) && dirtyFiles.every(((p: string) => p === "research/inbox.json"));
+      const inboxDiff = onlyInbox ? (gitExec(repoRoot, ["diff", "--name-only", `${expectedOldSha}..${newSha}`, "--", "research/inbox.json"])).stdout : "skip";
+      if (onlyInbox && (inboxDiff.length === 0)) {
+        savedRuntimeInbox = readFileSync(join(checkedOutWt, "research/inbox.json"), "utf8");
+      } else {
         throw new Error(`Refusing CAS update-ref for ${ref}: checked-out worktree ${checkedOutWt} has uncommitted changes.`);
       }
     }
@@ -674,12 +666,15 @@ export const advanceTargetRefCas = (repoRoot: string, targetBranch: string, newS
   }
   if (checkedOutWt !== undefined) {
     gitExec(checkedOutWt, ["reset", "--hard", newSha]);
+    if (savedRuntimeInbox !== undefined) {
+      writeFileSync(join(checkedOutWt, "research/inbox.json"), savedRuntimeInbox, "utf8");
+    }
   }
   return;
 };
 
 /** Fail-closed hygiene sweep that removes orphaned Lion temporary worktrees strictly under os.tmpdir() matching lion-mq-*\/lion-worker-wt-*\/lion-res-wt-* prefixes using canPruneTempWorktree, plus deletes any associated merged 0-ahead worker/* branches. */
-export const pruneStaleTempWorktrees = (repoRoot: string, targetBranch = "main", activeBranches: ReadonlySet<string> = new Set<string>(), mergeLockActive = false, minAgeMs: number = DEFAULT_TEMP_WORKTREE_MIN_AGE_MS, nowMs: number = Date.now(), tmpRootOverride: string | undefined = undefined): { readonly prunedBranches: readonly string[]; readonly prunedPaths: readonly string[] } => {
+export const pruneStaleTempWorktrees = (repoRoot: string, targetBranch = "main", activeBranches: ReadonlySet<string> = new Set<string>(), mergeLockActive = false, minAgeMs: number = DEFAULT_TEMP_WORKTREE_MIN_AGE_MS, nowMs: number = Date.now(), tmpRootOverride: string | undefined = undefined, maxPrune = 0): { readonly prunedBranches: readonly string[]; readonly prunedPaths: readonly string[] } => {
   const prunedPaths = [] as string[];
   const prunedBranches = [] as string[];
   let tmpRoot: string = "";
@@ -699,69 +694,63 @@ export const pruneStaleTempWorktrees = (repoRoot: string, targetBranch = "main",
   const entries = [] as { branch: string; detached: boolean; path: string }[];
   let cur: { branch: string; detached: boolean; path: string } | undefined = undefined;
   for (const rawLine of wtRes.stdout.split("\n")) {
-    {
-      const line = rawLine.trim();
-      if (line.startsWith("worktree ")) {
-        {
-          cur = { "branch": "", "detached": false, "path": line.slice(9) };
-          entries.push(cur);
-        }
-      } else if ((cur !== undefined) && line.startsWith("branch refs/heads/")) {
-        cur.branch = line.slice(18);
-      } else if ((cur !== undefined) && (line === "detached")) {
-        cur.detached = true;
-      }
+    const line = rawLine.trim();
+    if (line.startsWith("worktree ")) {
+      cur = { "branch": "", "detached": false, "path": line.slice(9) };
+      entries.push(cur);
+    } else if ((cur !== undefined) && line.startsWith("branch refs/heads/")) {
+      cur.branch = line.slice(18);
+    } else if ((cur !== undefined) && (line === "detached")) {
+      cur.detached = true;
     }
   }
   for (const ent of entries) {
-    {
-      const dirExists = existsSync(ent.path);
-      let ageMs: number = minAgeMs;
-      if (dirExists) {
-        try {
-          {
-            const st = statSync(ent.path);
-            const delta = nowMs - st.mtimeMs;
-            ageMs = delta > 0 ? delta : 0;
-          }
-        } catch (_sErr) {
-          ageMs = 0;
-        }
+    if ((maxPrune > 0) && (prunedPaths.length >= maxPrune)) {
+      break;
+    }
+    const dirExists = existsSync(ent.path);
+    let ageMs: number = minAgeMs;
+    if (dirExists) {
+      try {
+        const st = statSync(ent.path);
+        const delta = nowMs - st.mtimeMs;
+        ageMs = delta > 0 ? delta : 0;
+      } catch (_sErr) {
+        ageMs = 0;
       }
-      const ownerPid = dirExists ? readWorktreeOwnerPid(ent.path) : undefined;
-      const ownerAlive = (ownerPid !== undefined) && isLocalPidAlive(ownerPid);
-      const hasActiveLease = ownerAlive || (ent.detached ? mergeLockActive : ((ent.branch.length > 0) && (activeBranches.has(ent.branch) || activeBranches.has(normalizeBranchSlug(ent.branch)))));
-      const dirty = dirExists && (!(hasActiveLease) && isWorktreeDirty(ent.path));
-      let ahead: number = 0;
-      let merged: boolean = false;
-      if (!(ent.detached) && (ent.branch.length > 0)) {
-        {
-          const bSt = inspectBranchState(repoRoot, targetBranch, ent.branch);
-          ahead = bSt.ahead;
-          merged = bSt.mergedIntoTarget;
+    }
+    const ownerPid = dirExists ? readWorktreeOwnerPid(ent.path) : undefined;
+    const ownerAlive = (ownerPid !== undefined) && isLocalPidAlive(ownerPid);
+    const hasActiveLease = ownerAlive || (ent.detached ? mergeLockActive : ((ent.branch.length > 0) && (activeBranches.has(ent.branch) || activeBranches.has(normalizeBranchSlug(ent.branch)))));
+    if (!(canPruneTempWorktree(ent.path, tmpRoot, true, hasActiveLease, 0, true, ageMs, minAgeMs, dirExists, false))) {
+      continue;
+    }
+    const dirty = dirExists && (!(hasActiveLease) && isWorktreeDirty(ent.path));
+    let ahead: number = 0;
+    let merged: boolean = false;
+    if (!(ent.detached) && (ent.branch.length > 0)) {
+      const bSt = inspectBranchState(repoRoot, targetBranch, ent.branch);
+      ahead = bSt.ahead;
+      merged = bSt.mergedIntoTarget;
+    }
+    if (!(canPruneTempWorktree(ent.path, tmpRoot, ent.detached, hasActiveLease, ahead, merged, ageMs, minAgeMs, dirExists, dirty))) {
+      continue;
+    }
+    const rmRes = gitExec(repoRoot, ["worktree", "remove", "--force", ent.path]);
+    if (!(rmRes.ok)) {
+      try {
+        if (existsSync(ent.path)) {
+          rmSync(ent.path, { "force": true, "recursive": true });
         }
+      } catch (_rmErr) {
+        undefined;
       }
-      if (!(canPruneTempWorktree(ent.path, tmpRoot, ent.detached, hasActiveLease, ahead, merged, ageMs, minAgeMs, dirExists, dirty))) {
-        continue;
-      }
-      const rmRes = gitExec(repoRoot, ["worktree", "remove", "--force", ent.path]);
-      if (!(rmRes.ok)) {
-        try {
-          if (existsSync(ent.path)) {
-            rmSync(ent.path, { "force": true, "recursive": true });
-          }
-        } catch (_rmErr) {
-          undefined;
-        }
-      }
-      prunedPaths.push(ent.path);
-      if (!(ent.detached) && ent.branch.startsWith("worker/") && merged && (ahead <= 0)) {
-        {
-          const delBr = gitExec(repoRoot, ["branch", "-D", ent.branch]);
-          if (delBr.ok) {
-            prunedBranches.push(ent.branch);
-          }
-        }
+    }
+    prunedPaths.push(ent.path);
+    if (!(ent.detached) && ent.branch.startsWith("worker/") && merged && (ahead <= 0)) {
+      const delBr = gitExec(repoRoot, ["branch", "-D", ent.branch]);
+      if (delBr.ok) {
+        prunedBranches.push(ent.branch);
       }
     }
   }

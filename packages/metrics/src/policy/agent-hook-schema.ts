@@ -25,32 +25,28 @@ export const auditAntigravityHooksJson = (rawJson: string): readonly string[] =>
     }
     const lionObj = lionBlock as Record<string, unknown>;
     for (const flatEv of ["SessionStart", "PreInvocation", "Stop"]) {
-      {
-        const arr = lionObj[flatEv];
-        if (!(Array.isArray(arr)) || (arr.length === 0)) {
-          (issues).push(`missing-event: ${flatEv}`);
-        } else {
-          const first = arr[0] as Record<string, unknown>;
-          if (!(((first.hooks) === undefined))) {
-            (issues).push(`nested-non-tool-event: ${flatEv} must be a flat array of command entries, not wrapped in {hooks:[...]}`);
-          }
+      const arr = lionObj[flatEv];
+      if (!(Array.isArray(arr)) || (arr.length === 0)) {
+        (issues).push(`missing-event: ${flatEv}`);
+      } else {
+        const first = arr[0] as Record<string, unknown>;
+        if (!(((first.hooks) === undefined))) {
+          (issues).push(`nested-non-tool-event: ${flatEv} must be a flat array of command entries, not wrapped in {hooks:[...]}`);
         }
       }
     }
     for (const toolEv of ["PreToolUse", "PostToolUse"]) {
-      {
-        const arr = lionObj[toolEv];
-        if (!(Array.isArray(arr)) || (arr.length === 0)) {
-          (issues).push(`missing-event: ${toolEv}`);
-        } else {
-          const first = arr[0] as Record<string, unknown>;
-          const matcher = String((first.matcher ?? ""));
-          if (matcher.includes("Write|Edit")) {
-            (issues).push(`claude-tool-matcher: ${toolEv} uses Claude matcher Write|Edit instead of Antigravity edit_file|write_file`);
-          }
-          if (!(matcher.includes("edit_file"))) {
-            (issues).push(`missing-antigravity-matcher: ${toolEv} matcher must match edit_file`);
-          }
+      const arr = lionObj[toolEv];
+      if (!(Array.isArray(arr)) || (arr.length === 0)) {
+        (issues).push(`missing-event: ${toolEv}`);
+      } else {
+        const first = arr[0] as Record<string, unknown>;
+        const matcher = String((first.matcher ?? ""));
+        if (matcher.includes("Write|Edit")) {
+          (issues).push(`claude-tool-matcher: ${toolEv} uses Claude matcher Write|Edit instead of Antigravity edit_file|write_file`);
+        }
+        if (!(matcher.includes("edit_file"))) {
+          (issues).push(`missing-antigravity-matcher: ${toolEv} matcher must match edit_file`);
         }
       }
     }

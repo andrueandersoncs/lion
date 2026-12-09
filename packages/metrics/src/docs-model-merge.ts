@@ -36,10 +36,8 @@ const stringArraysEqual = (a: readonly string[], b: readonly string[]): boolean 
     return false;
   }
   for (let i = 0; i < a.length; i += 1) {
-    {
-      if (a[i] !== b[i]) {
-        return false;
-      }
+    if (a[i] !== b[i]) {
+      return false;
     }
   }
   return true;
@@ -51,60 +49,44 @@ const computeDiffHunks = (base: readonly string[], target: readonly string[]): r
   const m = target.length;
   const dp = [] as number[][];
   for (let i = 0; i < n + 1; i += 1) {
-    {
-      const row = [] as number[];
-      for (let j = 0; j < m + 1; j += 1) {
-        {
-          row.push(0);
-        }
-      }
-      dp.push(row);
+    const row = [] as number[];
+    for (let j = 0; j < m + 1; j += 1) {
+      row.push(0);
     }
+    dp.push(row);
   }
   let i = n - 1;
   while (i >= 0) {
-    {
-      const rowCur = dp[i] as number[];
-      const rowNext = dp[(i + 1)] as number[];
-      let j = m - 1;
-      while (j >= 0) {
-        {
-          if (base[i] === target[j]) {
-            (rowCur)[j] = ((rowNext[(j + 1)] ?? 0) + 1);
-          } else {
-            {
-              const down = rowNext[j] ?? 0;
-              const right = rowCur[(j + 1)] ?? 0;
-              (rowCur)[j] = (down >= right ? down : right);
-            }
-          }
-          j -= 1;
-        }
+    const rowCur = dp[i] as number[];
+    const rowNext = dp[(i + 1)] as number[];
+    let j = m - 1;
+    while (j >= 0) {
+      if (base[i] === target[j]) {
+        (rowCur)[j] = ((rowNext[(j + 1)] ?? 0) + 1);
+      } else {
+        const down = rowNext[j] ?? 0;
+        const right = rowCur[(j + 1)] ?? 0;
+        (rowCur)[j] = (down >= right ? down : right);
       }
-      i -= 1;
+      j -= 1;
     }
+    i -= 1;
   }
   const matches = [] as (readonly [number, number])[];
   let bi = 0;
   let ti = 0;
   while ((bi < n) && (ti < m)) {
-    {
-      if (base[bi] === target[ti]) {
-        {
-          matches.push([bi, ti]);
-          bi += 1;
-          ti += 1;
-        }
+    if (base[bi] === target[ti]) {
+      matches.push([bi, ti]);
+      bi += 1;
+      ti += 1;
+    } else {
+      const downVal = ((dp[(bi + 1)] as number[]))[ti] ?? 0;
+      const rightVal = ((dp[bi] as number[]))[(ti + 1)] ?? 0;
+      if (downVal >= rightVal) {
+        bi += 1;
       } else {
-        {
-          const downVal = ((dp[(bi + 1)] as number[]))[ti] ?? 0;
-          const rightVal = ((dp[bi] as number[]))[(ti + 1)] ?? 0;
-          if (downVal >= rightVal) {
-            bi += 1;
-          } else {
-            ti += 1;
-          }
-        }
+        ti += 1;
       }
     }
   }
@@ -112,15 +94,13 @@ const computeDiffHunks = (base: readonly string[], target: readonly string[]): r
   let prevB = 0;
   let prevT = 0;
   for (const pair of matches) {
-    {
-      const mb = pair[0];
-      const mt = pair[1];
-      if ((mb > prevB) || (mt > prevT)) {
-        hunks.push({ "baseEnd": mb, "baseStart": prevB, "replacement": target.slice(prevT, mt) });
-      }
-      prevB = mb + 1;
-      prevT = mt + 1;
+    const mb = pair[0];
+    const mt = pair[1];
+    if ((mb > prevB) || (mt > prevT)) {
+      hunks.push({ "baseEnd": mb, "baseStart": prevB, "replacement": target.slice(prevT, mt) });
     }
+    prevB = mb + 1;
+    prevT = mt + 1;
   }
   if ((prevB < n) || (prevT < m)) {
     hunks.push({ "baseEnd": n, "baseStart": prevB, "replacement": target.slice(prevT, m) });
@@ -158,97 +138,65 @@ export const mergeStringArraysThreeWay = (base: readonly string[], ours: readonl
   let ti = 0;
   let pos = 0;
   while ((oi < oursHunks.length) || (ti < theirsHunks.length)) {
-    {
-      const oh = oursHunks[oi];
-      const th = theirsHunks[ti];
-      if ((oh !== undefined) && (th !== undefined) && (oh.baseStart === oh.baseEnd) && (th.baseStart === th.baseEnd) && (oh.baseStart === th.baseStart)) {
-        {
-          for (let k = pos; k < oh.baseStart; k += 1) {
-            {
-              out.push((base[k] as string));
-            }
-          }
-          for (const line of oh.replacement) {
-            {
-              out.push(line);
-            }
-          }
-          if (!(stringArraysEqual(oh.replacement, th.replacement))) {
-            for (const line of th.replacement) {
-              {
-                out.push(line);
-              }
-            }
-          }
-          pos = oh.baseStart;
-          oi += 1;
-          ti += 1;
-          continue;
+    const oh = oursHunks[oi];
+    const th = theirsHunks[ti];
+    if ((oh !== undefined) && (th !== undefined) && (oh.baseStart === oh.baseEnd) && (th.baseStart === th.baseEnd) && (oh.baseStart === th.baseStart)) {
+      for (let k = pos; k < oh.baseStart; k += 1) {
+        out.push((base[k] as string));
+      }
+      for (const line of oh.replacement) {
+        out.push(line);
+      }
+      if (!(stringArraysEqual(oh.replacement, th.replacement))) {
+        for (const line of th.replacement) {
+          out.push(line);
         }
       }
-      if ((oh !== undefined) && (th !== undefined) && hunksOverlap(oh, th)) {
-        {
-          if ((oh.baseStart === th.baseStart) && (oh.baseEnd === th.baseEnd) && stringArraysEqual(oh.replacement, th.replacement)) {
-            {
-              for (let k = pos; k < oh.baseStart; k += 1) {
-                {
-                  out.push((base[k] as string));
-                }
-              }
-              for (const line of oh.replacement) {
-                {
-                  out.push(line);
-                }
-              }
-              pos = oh.baseEnd;
-              oi += 1;
-              ti += 1;
-              continue;
-            }
-          }
-          return undefined;
+      pos = oh.baseStart;
+      oi += 1;
+      ti += 1;
+      continue;
+    }
+    if ((oh !== undefined) && (th !== undefined) && hunksOverlap(oh, th)) {
+      if ((oh.baseStart === th.baseStart) && (oh.baseEnd === th.baseEnd) && stringArraysEqual(oh.replacement, th.replacement)) {
+        for (let k = pos; k < oh.baseStart; k += 1) {
+          out.push((base[k] as string));
         }
+        for (const line of oh.replacement) {
+          out.push(line);
+        }
+        pos = oh.baseEnd;
+        oi += 1;
+        ti += 1;
+        continue;
       }
-      const takeOurs = (th === undefined) || ((oh !== undefined) && ((oh.baseStart < th.baseStart) || ((oh.baseStart === th.baseStart) && (oh.baseEnd <= th.baseEnd))));
-      if (takeOurs) {
-        {
-          const h = oh as DiffHunk;
-          for (let k = pos; k < h.baseStart; k += 1) {
-            {
-              out.push((base[k] as string));
-            }
-          }
-          for (const line of h.replacement) {
-            {
-              out.push(line);
-            }
-          }
-          pos = h.baseEnd;
-          oi += 1;
-        }
-      } else {
-        {
-          const h = th as DiffHunk;
-          for (let k = pos; k < h.baseStart; k += 1) {
-            {
-              out.push((base[k] as string));
-            }
-          }
-          for (const line of h.replacement) {
-            {
-              out.push(line);
-            }
-          }
-          pos = h.baseEnd;
-          ti += 1;
-        }
+      return undefined;
+    }
+    const takeOurs = (th === undefined) || ((oh !== undefined) && ((oh.baseStart < th.baseStart) || ((oh.baseStart === th.baseStart) && (oh.baseEnd <= th.baseEnd))));
+    if (takeOurs) {
+      const h = oh as DiffHunk;
+      for (let k = pos; k < h.baseStart; k += 1) {
+        out.push((base[k] as string));
       }
+      for (const line of h.replacement) {
+        out.push(line);
+      }
+      pos = h.baseEnd;
+      oi += 1;
+    } else {
+      const h = th as DiffHunk;
+      for (let k = pos; k < h.baseStart; k += 1) {
+        out.push((base[k] as string));
+      }
+      for (const line of h.replacement) {
+        out.push(line);
+      }
+      pos = h.baseEnd;
+      ti += 1;
     }
   }
   for (let k = pos; k < base.length; k += 1) {
-    {
-      out.push((base[k] as string));
-    }
+    out.push((base[k] as string));
   }
   return out;
 };
@@ -272,9 +220,7 @@ const parseDocsModelRepoDoc = (text: string): readonly ParsedDocsModelFact[] | u
   try {
     parsed = JSON.parse(text);
   } catch (err) {
-    {
-      return undefined;
-    }
+    return undefined;
   }
   if (!(Array.isArray(parsed)) || (parsed.length < 2) || (parsed[0] !== "begin")) {
     return undefined;
@@ -282,23 +228,19 @@ const parseDocsModelRepoDoc = (text: string): readonly ParsedDocsModelFact[] | u
   const facts = [] as ParsedDocsModelFact[];
   const seen = new Set<string>();
   for (let i = 1; i < parsed.length; i += 1) {
-    {
-      const block = parsed[i];
-      if (!(Array.isArray(block)) || (block.length < 2) || (block[0] !== "fact")) {
+    const block = parsed[i];
+    if (!(Array.isArray(block)) || (block.length < 2) || (block[0] !== "fact")) {
+      return undefined;
+    }
+    const wrappedInOwnFact = block.length === 2;
+    for (let j = 1; j < block.length; j += 1) {
+      const atom = block[j];
+      const key = docsModelFactKey(atom);
+      if ((key === undefined) || seen.has(key) || !(Array.isArray(atom))) {
         return undefined;
       }
-      const wrappedInOwnFact = block.length === 2;
-      for (let j = 1; j < block.length; j += 1) {
-        {
-          const atom = block[j];
-          const key = docsModelFactKey(atom);
-          if ((key === undefined) || seen.has(key) || !(Array.isArray(atom))) {
-            return undefined;
-          }
-          seen.add(key);
-          facts.push({ atom, key, wrappedInOwnFact });
-        }
-      }
+      seen.add(key);
+      facts.push({ atom, key, wrappedInOwnFact });
     }
   }
   return facts;
@@ -331,47 +273,37 @@ const mergeSingleFactAtom = (baseAtom: readonly unknown[] | undefined, oursAtom:
   }
   const merged = [] as unknown[];
   for (let i = 0; i < baseAtom.length; i += 1) {
-    {
-      const bv = baseAtom[i];
-      const ov = oursAtom[i];
-      const tv = theirsAtom[i];
-      const bs = JSON.stringify(bv);
-      const os = JSON.stringify(ov);
-      const ts = JSON.stringify(tv);
-      if ((os === ts) || (ts === bs)) {
-        {
-          merged.push(ov);
-          continue;
-        }
-      }
-      if (os === bs) {
-        {
-          merged.push(tv);
-          continue;
-        }
-      }
-      if (isQuotedStringArray(bv) && isQuotedStringArray(ov) && isQuotedStringArray(tv)) {
-        {
-          const mergedLines = mergeStringArraysThreeWay((((bv as readonly unknown[]))[1] as readonly string[]), (((ov as readonly unknown[]))[1] as readonly string[]), (((tv as readonly unknown[]))[1] as readonly string[]));
-          if (mergedLines === undefined) {
-            return { "ok": false };
-          }
-          merged.push(["quote", mergedLines]);
-          continue;
-        }
-      }
-      if (isQuotedString(bv) && isQuotedString(ov) && isQuotedString(tv)) {
-        {
-          const mergedLines = mergeStringArraysThreeWay(((((bv as readonly unknown[]))[1] as string)).split("\n"), ((((ov as readonly unknown[]))[1] as string)).split("\n"), ((((tv as readonly unknown[]))[1] as string)).split("\n"));
-          if (mergedLines === undefined) {
-            return { "ok": false };
-          }
-          merged.push(["quote", mergedLines.join("\n")]);
-          continue;
-        }
-      }
-      return { "ok": false };
+    const bv = baseAtom[i];
+    const ov = oursAtom[i];
+    const tv = theirsAtom[i];
+    const bs = JSON.stringify(bv);
+    const os = JSON.stringify(ov);
+    const ts = JSON.stringify(tv);
+    if ((os === ts) || (ts === bs)) {
+      merged.push(ov);
+      continue;
     }
+    if (os === bs) {
+      merged.push(tv);
+      continue;
+    }
+    if (isQuotedStringArray(bv) && isQuotedStringArray(ov) && isQuotedStringArray(tv)) {
+      const mergedLines = mergeStringArraysThreeWay((((bv as readonly unknown[]))[1] as readonly string[]), (((ov as readonly unknown[]))[1] as readonly string[]), (((tv as readonly unknown[]))[1] as readonly string[]));
+      if (mergedLines === undefined) {
+        return { "ok": false };
+      }
+      merged.push(["quote", mergedLines]);
+      continue;
+    }
+    if (isQuotedString(bv) && isQuotedString(ov) && isQuotedString(tv)) {
+      const mergedLines = mergeStringArraysThreeWay(((((bv as readonly unknown[]))[1] as string)).split("\n"), ((((ov as readonly unknown[]))[1] as string)).split("\n"), ((((tv as readonly unknown[]))[1] as string)).split("\n"));
+      if (mergedLines === undefined) {
+        return { "ok": false };
+      }
+      merged.push(["quote", mergedLines.join("\n")]);
+      continue;
+    }
+    return { "ok": false };
   }
   return { "atom": merged, "ok": true };
 };
@@ -387,44 +319,32 @@ export const mergeDocsModelRepoJson = (baseText: string | undefined, oursText: s
   const baseList = base ?? [];
   const baseMap = new Map<string, readonly unknown[]>();
   for (const f of baseList) {
-    {
-      baseMap.set(f.key, f.atom);
-    }
+    baseMap.set(f.key, f.atom);
   }
   const oursMap = new Map<string, readonly unknown[]>();
   for (const f of ours) {
-    {
-      oursMap.set(f.key, f.atom);
-    }
+    oursMap.set(f.key, f.atom);
   }
   const theirsMap = new Map<string, readonly unknown[]>();
   for (const f of theirs) {
-    {
-      theirsMap.set(f.key, f.atom);
-    }
+    theirsMap.set(f.key, f.atom);
   }
   const orderedKeys = [] as string[];
   const seenKeys = new Set<string>();
   for (const f of [...(baseList), ...(ours), ...(theirs)]) {
-    {
-      if (!(seenKeys.has(f.key))) {
-        {
-          seenKeys.add(f.key);
-          orderedKeys.push(f.key);
-        }
-      }
+    if (!(seenKeys.has(f.key))) {
+      seenKeys.add(f.key);
+      orderedKeys.push(f.key);
     }
   }
   const mergedAtoms = [] as (readonly unknown[])[];
   const conflicts = [] as string[];
   for (const key of orderedKeys) {
-    {
-      const res = mergeSingleFactAtom(baseMap.get(key), oursMap.get(key), theirsMap.get(key));
-      if (!(res.ok)) {
-        conflicts.push(key);
-      } else if (res.atom !== undefined) {
-        mergedAtoms.push(res.atom);
-      }
+    const res = mergeSingleFactAtom(baseMap.get(key), oursMap.get(key), theirsMap.get(key));
+    if (!(res.ok)) {
+      conflicts.push(key);
+    } else if (res.atom !== undefined) {
+      mergedAtoms.push(res.atom);
     }
   }
   if (conflicts.length > 0) {

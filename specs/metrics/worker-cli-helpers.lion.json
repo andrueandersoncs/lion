@@ -27,7 +27,6 @@
     {
       "from": "node:path",
       "names": [
-        "basename",
         "dirname",
         "join"
       ]
@@ -90,28 +89,6 @@
       "from": "./sources.ts",
       "names": [
         "REPOSITORY"
-      ]
-    },
-    {
-      "from": "./work-queue-sqlite.ts",
-      "names": [
-        "claimNextSqliteWorkTask",
-        "renewSqliteWorkLease"
-      ]
-    },
-    {
-      "from": "./work-queue.ts",
-      "typeNames": [
-        "WorkLeaseReceipt"
-      ],
-      "names": [
-        "resolveWorkerHeartbeatTimestampMs"
-      ]
-    },
-    {
-      "from": "@lionlang/cli/runtime",
-      "names": [
-        "upsertCoordSession"
       ]
     }
   ],
@@ -1779,6 +1756,27 @@
           ]
         ],
         [
+          "define",
+          "principlesSection",
+          [
+            "formatActivePrinciplesPromptBlock",
+            [
+              "??",
+              "userPrinciples",
+              "DEFAULT_USER_PRINCIPLES"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "goalsSection",
+          [
+            "formatActiveGoalsPromptBlock",
+            "activeGoals",
+            "goalFeedback"
+          ]
+        ],
+        [
           "if",
           [
             "not",
@@ -1827,6 +1825,8 @@
                 "taskId"
               ],
               "resumeSection",
+              "principlesSection",
+              "goalsSection",
               "guardrailSection",
               [
                 "quote",
@@ -1844,27 +1844,6 @@
               ],
               "structuralToolsLine"
             ]
-          ]
-        ],
-        [
-          "define",
-          "principlesSection",
-          [
-            "formatActivePrinciplesPromptBlock",
-            [
-              "??",
-              "userPrinciples",
-              "DEFAULT_USER_PRINCIPLES"
-            ]
-          ]
-        ],
-        [
-          "define",
-          "goalsSection",
-          [
-            "formatActiveGoalsPromptBlock",
-            "activeGoals",
-            "goalFeedback"
           ]
         ],
         [
@@ -3575,117 +3554,6 @@
       ]
     },
     {
-      "name": "claimSqliteWorkForPool",
-      "doc": "Claims the next eligible task directly from lion_work_tasks in <0.5ms SQLite WAL.",
-      "export": true,
-      "params": [
-        [
-          "storePath",
-          "string"
-        ],
-        [
-          "agentId",
-          "string"
-        ],
-        [
-          "nowMs",
-          "number"
-        ],
-        [
-          "scopeLocks",
-          "readonly { readonly mode: \"read\" | \"write\"; readonly pathPrefix: string }[]"
-        ],
-        [
-          "ttlMs",
-          "number"
-        ]
-      ],
-      "returns": "{ readonly magnitude: string; readonly receipt: WorkLeaseReceipt; readonly title: string } | undefined",
-      "body": [
-        "begin",
-        [
-          "define",
-          "sqRec",
-          [
-            "claimNextSqliteWorkTask",
-            "storePath",
-            {
-              "agentId": "agentId",
-              "nowMs": "nowMs",
-              "pid": [
-                ".",
-                [
-                  "global",
-                  "process"
-                ],
-                "pid"
-              ],
-              "scopeLocks": "scopeLocks",
-              "ttlMs": "ttlMs"
-            }
-          ]
-        ],
-        [
-          "if",
-          [
-            "=",
-            "sqRec",
-            [
-              "undefined"
-            ]
-          ],
-          [
-            "return",
-            [
-              "undefined"
-            ]
-          ]
-        ],
-        [
-          "return",
-          {
-            "magnitude": [
-              ".",
-              "sqRec",
-              "magnitude"
-            ],
-            "receipt": {
-              "agentId": [
-                ".",
-                "sqRec",
-                "agentId"
-              ],
-              "epoch": [
-                ".",
-                "sqRec",
-                "epoch"
-              ],
-              "expiresAtMs": [
-                ".",
-                "sqRec",
-                "expiresAtMs"
-              ],
-              "revision": [
-                ".",
-                "sqRec",
-                "revision"
-              ],
-              "taskId": [
-                ".",
-                "sqRec",
-                "taskId"
-              ]
-            },
-            "title": [
-              ".",
-              "sqRec",
-              "title"
-            ]
-          }
-        ]
-      ]
-    },
-    {
       "name": "spawnIsolatedWorkerSlotChild",
       "doc": "Spawns one isolated OS child process (1 process = 1 worktree = 1 event loop) for a worker slot, streaming stderr live and parsing its JSON outcomes.",
       "export": true,
@@ -4636,249 +4504,6 @@
               "forwardStop"
             ]
           ]
-        ]
-      ]
-    },
-    {
-      "name": "runSqliteFastHeartbeatTick",
-      "doc": "Executes one <0.2ms SQLite WAL lease renewal, coord-session heartbeat upsert, and deduplicated worker heartbeat log line.",
-      "export": true,
-      "params": [
-        [
-          "cfg",
-          "{ readonly activeGate: string; readonly agentId: string; readonly branch: string; readonly epoch: number; readonly hbState: { lastGate: string; suppressed: number }; readonly isAgentPhase: boolean; readonly lastProgressMs: number; readonly storePath: string; readonly taskId: string; readonly taskTitle?: string | undefined; readonly ttlMs: number; readonly workerLogPath: string; readonly workerPid: number; readonly wtDir: string }"
-        ]
-      ],
-      "returns": "void",
-      "body": [
-        "begin",
-        [
-          "define",
-          "hbNow",
-          [
-            ".call",
-            [
-              "global",
-              "Date"
-            ],
-            "now"
-          ]
-        ],
-        [
-          "define",
-          "hbPhase",
-          [
-            "if",
-            [
-              "or",
-              [
-                ".call",
-                [
-                  ".",
-                  "cfg",
-                  "activeGate"
-                ],
-                "startsWith",
-                [
-                  "quote",
-                  "verify:"
-                ]
-              ],
-              [
-                ".call",
-                [
-                  ".",
-                  "cfg",
-                  "activeGate"
-                ],
-                "startsWith",
-                [
-                  "quote",
-                  "validate:"
-                ]
-              ]
-            ],
-            [
-              "quote",
-              "validating"
-            ],
-            [
-              "quote",
-              "running"
-            ]
-          ]
-        ],
-        [
-          "define",
-          "hbProgressMs",
-          [
-            "resolveWorkerHeartbeatTimestampMs",
-            "hbNow",
-            [
-              ".",
-              "cfg",
-              "lastProgressMs"
-            ],
-            [
-              ".",
-              "cfg",
-              "isAgentPhase"
-            ]
-          ]
-        ],
-        [
-          "renewSqliteWorkLease",
-          [
-            ".",
-            "cfg",
-            "storePath"
-          ],
-          {
-            "agentId": [
-              ".",
-              "cfg",
-              "agentId"
-            ],
-            "branch": [
-              ".",
-              "cfg",
-              "branch"
-            ],
-            "epoch": [
-              ".",
-              "cfg",
-              "epoch"
-            ],
-            "heartbeatAtMs": "hbProgressMs",
-            "nowMs": "hbNow",
-            "phase": "hbPhase",
-            "pid": [
-              ".",
-              "cfg",
-              "workerPid"
-            ],
-            "taskId": [
-              ".",
-              "cfg",
-              "taskId"
-            ],
-            "ttlMs": [
-              ".",
-              "cfg",
-              "ttlMs"
-            ]
-          }
-        ],
-        [
-          "try",
-          [
-            "upsertCoordSession",
-            [
-              ".",
-              "cfg",
-              "storePath"
-            ],
-            {
-              "agentId": [
-                "template",
-                [
-                  "quote",
-                  "worker:"
-                ],
-                [
-                  ".",
-                  "cfg",
-                  "agentId"
-                ]
-              ],
-              "branch": [
-                ".",
-                "cfg",
-                "branch"
-              ],
-              "host": [
-                "quote",
-                "worker"
-              ],
-              "intent": [
-                "??",
-                [
-                  ".",
-                  "cfg",
-                  "taskTitle"
-                ],
-                [
-                  ".",
-                  "cfg",
-                  "taskId"
-                ]
-              ],
-              "nowMs": "hbNow",
-              "pid": [
-                ".",
-                "cfg",
-                "workerPid"
-              ],
-              "status": [
-                "quote",
-                "active"
-              ],
-              "taskId": [
-                ".",
-                "cfg",
-                "taskId"
-              ],
-              "ttlMs": [
-                ".",
-                "cfg",
-                "ttlMs"
-              ],
-              "worktree": [
-                "basename",
-                [
-                  ".",
-                  "cfg",
-                  "wtDir"
-                ]
-              ]
-            }
-          ],
-          "_sqCoordErr",
-          [
-            "undefined"
-          ]
-        ],
-        [
-          "emitDedupedWorkerHeartbeat",
-          [
-            ".",
-            "cfg",
-            "hbState"
-          ],
-          [
-            ".",
-            "cfg",
-            "agentId"
-          ],
-          [
-            ".",
-            "cfg",
-            "taskId"
-          ],
-          [
-            ".",
-            "cfg",
-            "activeGate"
-          ],
-          [
-            ".",
-            "cfg",
-            "workerLogPath"
-          ],
-          "DEFAULT_HEARTBEAT_SUMMARY_EVERY"
-        ],
-        [
-          "return"
         ]
       ]
     },

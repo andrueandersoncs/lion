@@ -860,9 +860,7 @@ const tupleMatchesPositions = (tuple: Tuple, positions: readonly number[], expec
   for (let i = 0; i < positions.length; i += 1) {
     const pos = positions[i] as number;
     if (valueKey(tuple[pos]) !== expectedKeys[i]) {
-      {
-        return false;
-      }
+      return false;
     }
   }
   return true;
@@ -878,26 +876,18 @@ const decodeProllyFactTuple = (entry: ProllyEntry, database: LogicDatabase, envi
   Effect.gen(function* () {
   const decoded = yield* decodeProllyEntry(entry);
   if (!(Array.isArray(decoded))) {
-    {
-      return yield* Effect.fail(prollyOpError("decode", "expected tuple array"));
-    }
+    return yield* Effect.fail(prollyOpError("decode", "expected tuple array"));
   }
   const tuple: unknown[] = [];
   for (let i = 1; i < decoded.length; i += 1) {
     const raw = decoded[i];
     if (((raw === null) || ((typeof raw) === "number")) || (((typeof raw) === "boolean") || ((typeof raw) === "string"))) {
-      {
-        tuple.push(raw);
-      }
+      tuple.push(raw);
     } else if ((Array.isArray(raw) && (raw.length === 2)) && (raw[0] === "quote")) {
-      {
-        tuple.push(raw[1]);
-      }
+      tuple.push(raw[1]);
     } else {
-      {
-        const val = yield* (run(raw, environment, { database })).pipe(Effect.mapError(((err) => prollyOpError("decode", errorMessage(err)))));
-        tuple.push(val);
-      }
+      const val = yield* (run(raw, environment, { database })).pipe(Effect.mapError(((err) => prollyOpError("decode", errorMessage(err)))));
+      tuple.push(val);
     }
   }
   return tuple;
@@ -922,12 +912,10 @@ export const loadDatabaseFromProlly = (root: ProllyRoot, store: BlockStore, envi
     database.spines.set(name, new LazyProllySpine(root, cachedStore, name, rel.columns.length, database, environment));
   }
   if (invariants.length > 0) {
-    {
-      database.restoringSnapshot = true;
-      yield* (run(["begin", ...(invariants)], environment, { database })).pipe(Effect.ensuring(Effect.sync((() => {
+    database.restoringSnapshot = true;
+    yield* (run(["begin", ...(invariants)], environment, { database })).pipe(Effect.ensuring(Effect.sync((() => {
   database.restoringSnapshot = false;
 }))));
-    }
   }
   return database;
 });
@@ -1096,16 +1084,10 @@ export class LazyProllySpine implements RelationSpine {
   const base = `4:fact:${self.relationName}\u0000`;
   let prefix = base;
   if (prefixVals.length > 0) {
-    {
-      if (prefixVals.length === self.arity) {
-        {
-          prefix = `${base}${valueKey(prefixVals)}`;
-        }
-      } else {
-        {
-          prefix = `${base}[${(prefixVals.map(valueKey)).join(",")},`;
-        }
-      }
+    if (prefixVals.length === self.arity) {
+      prefix = `${base}${valueKey(prefixVals)}`;
+    } else {
+      prefix = `${base}[${(prefixVals.map(valueKey)).join(",")},`;
     }
   }
   const entries = yield* scanProllyRange(self.root, self.store, { prefix });
@@ -1115,21 +1097,15 @@ export class LazyProllySpine implements RelationSpine {
     const tuple = yield* decodeProllyFactTuple(entry, self.database, self.environment);
     const tk = valueKey(tuple);
     if (self.removed.has(tk)) {
-      {
-        continue;
-      }
+      continue;
     }
     if (tupleMatchesPositions(tuple, positions, expectedKeys)) {
-      {
-        seen.set(tk, tuple);
-      }
+      seen.set(tk, tuple);
     }
   }
   for (const [tk, tuple] of self.added) {
     if (tupleMatchesPositions(tuple, positions, expectedKeys)) {
-      {
-        seen.set(tk, tuple);
-      }
+      seen.set(tk, tuple);
     }
   }
   return [...(seen.values())];
@@ -1161,9 +1137,7 @@ export class LazyProllySpine implements RelationSpine {
     const tuple = yield* decodeProllyFactTuple(entry, self.database, self.environment);
     const tk = valueKey(tuple);
     if (!(self.removed.has(tk))) {
-      {
-        seen.set(tk, tuple);
-      }
+      seen.set(tk, tuple);
     }
   }
   for (const [tk, tuple] of self.added) {

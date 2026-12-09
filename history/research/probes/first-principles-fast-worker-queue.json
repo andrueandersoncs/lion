@@ -1,27 +1,6 @@
 [
   {
     "area": "metrics",
-    "case": "sqlite-operational-queue",
-    "program": [
-      "begin",
-      ["define", "sq", ["repo/read", "packages/metrics/src/work-queue-sqlite.ts"]],
-      ["define", "wc", ["repo/read", "packages/metrics/src/worker-cli.ts"]],
-      [
-        "cond",
-        [
-          [
-            "and",
-            ["repo/includes-tokens?", "sq", ["quote", ["claimNextSqliteWorkTask", "renewSqliteWorkLease", "markSqliteWorkTaskMerging", "settleSqliteMergeItem", "querySqliteQueueSnapshot"]]],
-            ["repo/includes-tokens?", "wc", ["quote", ["ensureSqliteOperationalQueueBootstrapped", "claimSqliteWorkForPool", "markSqliteWorkTaskMerging"]]]
-          ],
-          ["quote", "supported"]
-        ],
-        ["else", ["quote", "missing"]]
-      ]
-    ]
-  },
-  {
-    "area": "metrics",
     "case": "fast-code-and-tests-worker",
     "program": [
       "begin",
