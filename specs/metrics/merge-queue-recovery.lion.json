@@ -2223,14 +2223,6 @@
                           "quote",
                           "claimed"
                         ]
-                      ],
-                      [
-                        "!=",
-                        "tst",
-                        [
-                          "quote",
-                          "awaiting_qa"
-                        ]
                       ]
                     ],
                     [
@@ -2500,19 +2492,6 @@
                       [
                         "quote",
                         "done"
-                      ]
-                    ],
-                    [
-                      "!=",
-                      [
-                        ".call",
-                        "taskStatusById",
-                        "get",
-                        "doneTid"
-                      ],
-                      [
-                        "quote",
-                        "awaiting_qa"
                       ]
                     ],
                     [
@@ -5966,24 +5945,13 @@
                           ]
                         ],
                         [
-                          "if",
+                          ".call",
+                          "taskStatusById",
+                          "set",
+                          "tid",
                           [
-                            "!=",
-                            "tst",
-                            [
-                              "quote",
-                              "awaiting_qa"
-                            ]
-                          ],
-                          [
-                            ".call",
-                            "taskStatusById",
-                            "set",
-                            "tid",
-                            [
-                              "quote",
-                              "done"
-                            ]
+                            "quote",
+                            "done"
                           ]
                         ],
                         [
@@ -6033,24 +6001,13 @@
                           ]
                         ],
                         [
-                          "if",
+                          ".call",
+                          "taskStatusById",
+                          "set",
+                          "tid",
                           [
-                            "!=",
-                            "tst",
-                            [
-                              "quote",
-                              "awaiting_qa"
-                            ]
-                          ],
-                          [
-                            ".call",
-                            "taskStatusById",
-                            "set",
-                            "tid",
-                            [
-                              "quote",
-                              "done"
-                            ]
+                            "quote",
+                            "done"
                           ]
                         ]
                       ]
@@ -8787,14 +8744,6 @@
                   [
                     "quote",
                     "done"
-                  ]
-                ],
-                [
-                  "=",
-                  "tst",
-                  [
-                    "quote",
-                    "awaiting_qa"
                   ]
                 ],
                 "hasFailedQa"

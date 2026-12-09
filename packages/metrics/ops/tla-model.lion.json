@@ -21512,7 +21512,25 @@
               [
                 "object/get",
                 "s",
-                "humanApproved"
+                "merged"
+              ],
+              0
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "flagged"
+              ],
+              0
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "liveQaRecorded"
               ],
               0
             ]
@@ -21559,14 +21577,14 @@
                 "s",
                 "phase"
               ],
-              3
+              2
             ],
             [
               "number/greaterThanOrEqualTo",
               [
                 "object/get",
                 "s",
-                "humanApproved"
+                "merged"
               ],
               0
             ],
@@ -21575,7 +21593,43 @@
               [
                 "object/get",
                 "s",
-                "humanApproved"
+                "merged"
+              ],
+              1
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                "flagged"
+              ],
+              0
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                "flagged"
+              ],
+              1
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                "liveQaRecorded"
+              ],
+              0
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                "liveQaRecorded"
               ],
               1
             ],
@@ -21584,36 +21638,69 @@
               [
                 "object/get",
                 "s",
-                "humanApproved"
+                "flagged"
               ],
               [
                 "object/get",
                 "s",
-                "isUserFacing"
+                "merged"
               ]
             ],
             [
-              "number/lessThanOrEqualTo",
+              "or",
               [
-                "number/add",
+                "=",
+                [
+                  "object/get",
+                  "s",
+                  "merged"
+                ],
+                0
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s",
+                  "flagged"
+                ],
+                1
+              ],
+              [
+                "=",
                 [
                   "object/get",
                   "s",
                   "phase"
                 ],
+                2
+              ]
+            ],
+            [
+              "or",
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "object/get",
+                    "s",
+                    "phase"
+                  ],
+                  2
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s",
+                  "liveQaRecorded"
+                ],
                 [
                   "object/get",
                   "s",
                   "isUserFacing"
-                ]
-              ],
-              [
-                "number/add",
-                3,
-                [
-                  "object/get",
-                  "s",
-                  "humanApproved"
                 ]
               ]
             ]
@@ -21667,9 +21754,39 @@
                   [
                     "object/get",
                     "s2",
-                    "humanApproved"
+                    "merged"
                   ],
-                  0
+                  [
+                    "object/get",
+                    "s",
+                    "merged"
+                  ]
+                ],
+                [
+                  "=",
+                  [
+                    "object/get",
+                    "s2",
+                    "flagged"
+                  ],
+                  [
+                    "object/get",
+                    "s",
+                    "flagged"
+                  ]
+                ],
+                [
+                  "=",
+                  [
+                    "object/get",
+                    "s2",
+                    "liveQaRecorded"
+                  ],
+                  [
+                    "object/get",
+                    "s",
+                    "liveQaRecorded"
+                  ]
                 ]
               ],
               [
@@ -21687,28 +21804,49 @@
                   "=",
                   [
                     "object/get",
-                    "s",
-                    "isUserFacing"
-                  ],
-                  0
-                ],
-                [
-                  "=",
-                  [
-                    "object/get",
                     "s2",
                     "phase"
                   ],
-                  3
+                  0
                 ],
                 [
                   "=",
                   [
                     "object/get",
                     "s2",
-                    "humanApproved"
+                    "merged"
                   ],
-                  0
+                  [
+                    "object/get",
+                    "s",
+                    "merged"
+                  ]
+                ],
+                [
+                  "=",
+                  [
+                    "object/get",
+                    "s2",
+                    "flagged"
+                  ],
+                  [
+                    "object/get",
+                    "s",
+                    "flagged"
+                  ]
+                ],
+                [
+                  "=",
+                  [
+                    "object/get",
+                    "s2",
+                    "liveQaRecorded"
+                  ],
+                  [
+                    "object/get",
+                    "s",
+                    "liveQaRecorded"
+                  ]
                 ]
               ],
               [
@@ -21719,15 +21857,6 @@
                     "object/get",
                     "s",
                     "phase"
-                  ],
-                  1
-                ],
-                [
-                  "=",
-                  [
-                    "object/get",
-                    "s",
-                    "isUserFacing"
                   ],
                   1
                 ],
@@ -21745,48 +21874,31 @@
                   [
                     "object/get",
                     "s2",
-                    "humanApproved"
+                    "merged"
                   ],
-                  0
-                ]
-              ],
-              [
-                "and",
+                  1
+                ],
                 [
                   "=",
                   [
                     "object/get",
-                    "s",
-                    "phase"
+                    "s2",
+                    "flagged"
                   ],
-                  2
+                  0
                 ],
                 [
                   "=",
+                  [
+                    "object/get",
+                    "s2",
+                    "liveQaRecorded"
+                  ],
                   [
                     "object/get",
                     "s",
                     "isUserFacing"
-                  ],
-                  1
-                ],
-                [
-                  "=",
-                  [
-                    "object/get",
-                    "s2",
-                    "phase"
-                  ],
-                  3
-                ],
-                [
-                  "=",
-                  [
-                    "object/get",
-                    "s2",
-                    "humanApproved"
-                  ],
-                  1
+                  ]
                 ]
               ],
               [
@@ -21804,6 +21916,15 @@
                   "=",
                   [
                     "object/get",
+                    "s",
+                    "merged"
+                  ],
+                  1
+                ],
+                [
+                  "=",
+                  [
+                    "object/get",
                     "s2",
                     "phase"
                   ],
@@ -21814,9 +21935,31 @@
                   [
                     "object/get",
                     "s2",
-                    "humanApproved"
+                    "merged"
                   ],
-                  0
+                  1
+                ],
+                [
+                  "=",
+                  [
+                    "object/get",
+                    "s2",
+                    "flagged"
+                  ],
+                  1
+                ],
+                [
+                  "=",
+                  [
+                    "object/get",
+                    "s2",
+                    "liveQaRecorded"
+                  ],
+                  [
+                    "object/get",
+                    "s",
+                    "liveQaRecorded"
+                  ]
                 ]
               ]
             ]
@@ -21826,14 +21969,16 @@
           "array/make",
           "isUserFacing",
           "phase",
-          "humanApproved"
+          "merged",
+          "flagged",
+          "liveQaRecorded"
         ]
       }
     ]
   ],
   [
     "define",
-    "ui_task_skip_qa_bug_bmc",
+    "landed_task_waits_on_human_bug_bmc",
     [
       "proof/bmc",
       {
@@ -21868,7 +22013,25 @@
               [
                 "object/get",
                 "s",
-                "humanApproved"
+                "merged"
+              ],
+              0
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "flagged"
+              ],
+              0
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "liveQaRecorded"
               ],
               0
             ]
@@ -21922,9 +22085,39 @@
                   [
                     "object/get",
                     "s2",
-                    "humanApproved"
+                    "merged"
                   ],
-                  0
+                  [
+                    "object/get",
+                    "s",
+                    "merged"
+                  ]
+                ],
+                [
+                  "=",
+                  [
+                    "object/get",
+                    "s2",
+                    "flagged"
+                  ],
+                  [
+                    "object/get",
+                    "s",
+                    "flagged"
+                  ]
+                ],
+                [
+                  "=",
+                  [
+                    "object/get",
+                    "s2",
+                    "liveQaRecorded"
+                  ],
+                  [
+                    "object/get",
+                    "s",
+                    "liveQaRecorded"
+                  ]
                 ]
               ],
               [
@@ -21942,19 +22135,46 @@
                   "=",
                   [
                     "object/get",
-                    "s2",
-                    "phase"
+                    "s",
+                    "isUserFacing"
                   ],
-                  3
+                  1
                 ],
                 [
                   "=",
                   [
                     "object/get",
                     "s2",
-                    "humanApproved"
+                    "phase"
+                  ],
+                  1
+                ],
+                [
+                  "=",
+                  [
+                    "object/get",
+                    "s2",
+                    "merged"
+                  ],
+                  1
+                ],
+                [
+                  "=",
+                  [
+                    "object/get",
+                    "s2",
+                    "flagged"
                   ],
                   0
+                ],
+                [
+                  "=",
+                  [
+                    "object/get",
+                    "s2",
+                    "liveQaRecorded"
+                  ],
+                  1
                 ]
               ]
             ]
@@ -21966,28 +22186,33 @@
             "s"
           ],
           [
-            "number/lessThanOrEqualTo",
+            "or",
             [
-              "number/add",
+              "=",
+              [
+                "object/get",
+                "s",
+                "merged"
+              ],
+              0
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "flagged"
+              ],
+              1
+            ],
+            [
+              "=",
               [
                 "object/get",
                 "s",
                 "phase"
               ],
-              [
-                "object/get",
-                "s",
-                "isUserFacing"
-              ]
-            ],
-            [
-              "number/add",
-              3,
-              [
-                "object/get",
-                "s",
-                "humanApproved"
-              ]
+              2
             ]
           ]
         ],
@@ -21995,7 +22220,9 @@
           "array/make",
           "isUserFacing",
           "phase",
-          "humanApproved"
+          "merged",
+          "flagged",
+          "liveQaRecorded"
         ]
       }
     ]
@@ -22017,7 +22244,7 @@
             [
               "=",
               "s",
-              0
+              1
             ],
             [
               "=",
@@ -22025,7 +22252,7 @@
               "land_ui_branch"
             ]
           ],
-          1
+          2
         ],
         [
           [
@@ -22033,15 +22260,15 @@
             [
               "=",
               "s",
-              1
+              2
             ],
             [
               "=",
               "act",
-              "human_approve_qa"
+              "operator_flag_task"
             ]
           ],
-          2
+          1
         ],
         [
           "else",
@@ -22059,19 +22286,18 @@
         "actions": [
           "array/make",
           "land_ui_branch",
-          "human_approve_qa"
+          "operator_flag_task"
         ],
         "init": [
           "array/make",
-          0
+          1
         ],
-        "p": 0,
+        "p": 1,
         "q": 2,
         "step": "selective_qa_liveness_step",
         "wf": [
           "array/make",
-          "land_ui_branch",
-          "human_approve_qa"
+          "land_ui_branch"
         ]
       }
     ]
@@ -31467,7 +31693,7 @@
     {
       "detail": [
         "quote",
-        "Single-queue lifecycle guarantees UI/CLI tasks never reach done without merged==1 and humanApproved==1, while internal tasks auto-complete with 0 human approvals"
+        "Single-queue lifecycle: landing alone settles every merged task to done (no reachable state where merged==1 and the task is not done unless an operator flag reopened it), with 0 human approvals; UI/CLI/user-facing landings record liveQaRecorded==1 for automated capture"
       ],
       "holds": [
         "=",
@@ -31494,7 +31720,7 @@
     {
       "detail": [
         "quote",
-        "Negative BMC catches injected bug marking a merged UI/CLI task done without live manual QA approval at depth 3"
+        "Negative BMC catches injected bug leaving a merged UI/CLI task non-done waiting on a human approval at depth 3"
       ],
       "holds": [
         "and",
@@ -31502,7 +31728,7 @@
           "=",
           [
             "object/get",
-            "ui_task_skip_qa_bug_bmc",
+            "landed_task_waits_on_human_bug_bmc",
             "proved"
           ],
           false
@@ -31513,7 +31739,7 @@
             "array/length",
             [
               "object/get",
-              "ui_task_skip_qa_bug_bmc",
+              "landed_task_waits_on_human_bug_bmc",
               "trace"
             ]
           ],
@@ -31526,13 +31752,13 @@
       ],
       "name": [
         "quote",
-        "ui_task_skip_qa_bug_caught"
+        "landed_task_waits_on_human_bug_caught"
       ],
       "valid": [
         "=",
         [
           "object/get",
-          "ui_task_skip_qa_bug_bmc",
+          "landed_task_waits_on_human_bug_bmc",
           "phase"
         ],
         [
@@ -31544,7 +31770,7 @@
     {
       "detail": [
         "quote",
-        "Under WF(land_ui_branch, human_approve_qa), every claimed UI/CLI task eventually lands on main and settles to done"
+        "Under WF(land_ui_branch) alone (no human action), every claimed UI/CLI task eventually lands on main and settles to done; operator flags reopen for repair but never block re-landing"
       ],
       "holds": [
         "=",

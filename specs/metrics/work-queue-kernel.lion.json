@@ -17,7 +17,7 @@
     "WorkMergeRejectionInput": "{\n  readonly branch: string;\n  readonly conflictedFiles?: readonly string[] | undefined;\n  readonly epoch: number;\n  readonly itemId: string;\n  readonly reason: string;\n  readonly updatedAtMs?: number | undefined;\n}",
     "WorkMergeRequeueInput": "{\n  readonly baseSha: string;\n  readonly branch: string;\n  readonly headSha: string;\n  readonly id?: string | undefined;\n}",
     "WorkWorkerHeartbeatInput": "{\n  readonly agentId: string;\n  readonly branch: string;\n  readonly epoch: number;\n  readonly phase: \"running\" | \"stopped\" | \"validating\";\n  readonly pid: number;\n  readonly taskId: string;\n  readonly updatedAtMs?: number;\n}",
-    "WorkMergeSettleRequest": "{\n  readonly agentId?: string | undefined;\n  readonly baseSha: string;\n  readonly branch: string;\n  readonly epoch: number;\n  readonly headSha: string;\n  readonly id: string;\n  readonly outcome: \"merged\" | \"rejected\";\n  readonly qaSurface?: string | undefined;\n  readonly qaTouchedSummary?: string | undefined;\n  readonly reason?: string | undefined;\n  readonly requiresManualQa?: boolean | undefined;\n}"
+    "WorkMergeSettleRequest": "{\n  readonly agentId?: string | undefined;\n  readonly baseSha: string;\n  readonly branch: string;\n  readonly epoch: number;\n  readonly headSha: string;\n  readonly id: string;\n  readonly outcome: \"merged\" | \"rejected\";\n  readonly qaSurface?: string | undefined;\n  readonly qaTouchedSummary?: string | undefined;\n  readonly reason?: string | undefined;\n  readonly requiresLiveQa?: boolean | undefined;\n}"
   },
   "constants": [
     {
@@ -763,7 +763,7 @@
     },
     {
       "name": "shouldCloseParentTaskOnMerge",
-      "doc": "Fail-closed parent task closure guard when a reconcile-* or mq-auto-* branch lands: never closes non-reconcile/non-auto merges, non-matching tasks, already-done tasks, awaiting_qa tasks, or tasks reopened by human QA failure at or after the merged epoch; always closes matching open/claimed/merging parent tasks.",
+      "doc": "Fail-closed parent task closure guard when a reconcile-* or mq-auto-* branch lands: never closes non-reconcile/non-auto merges, non-matching tasks, already-done tasks, or tasks reopened by an operator flag at or after the merged epoch; always closes matching open/claimed/merging parent tasks.",
       "export": true,
       "params": [
         [
@@ -779,10 +779,6 @@
           "boolean"
         ],
         [
-          "currentTaskStatusIsAwaitingQa",
-          "boolean"
-        ],
-        [
           "hasFailedQaAtOrAfterEpoch",
           "boolean"
         ]
@@ -795,10 +791,6 @@
         [
           "not",
           "currentTaskStatusIsDone"
-        ],
-        [
-          "not",
-          "currentTaskStatusIsAwaitingQa"
         ],
         [
           "not",
@@ -1840,7 +1832,7 @@
       ]
     },
     {
-      "name": "shouldCloseParentTaskOnMerge never closes non-reconcile/non-auto merges, non-matching tasks, done or awaiting_qa tasks, or tasks with failed QA at or after epoch",
+      "name": "shouldCloseParentTaskOnMerge never closes non-reconcile/non-auto merges, non-matching tasks, done tasks, or tasks with failed QA at or after epoch",
       "goal": [
         "not",
         [
@@ -1849,7 +1841,6 @@
             "?ra",
             "?pm",
             "?dn",
-            "?qa",
             "?fq"
           ],
           [
@@ -1871,11 +1862,6 @@
             ],
             [
               "schema/fits?",
-              "?qa",
-              "value/boolean?"
-            ],
-            [
-              "schema/fits?",
               "?fq",
               "value/boolean?"
             ],
@@ -1886,7 +1872,6 @@
                 "?ra",
                 "?pm",
                 "?dn",
-                "?qa",
                 "?fq"
               ],
               true
@@ -1902,7 +1887,6 @@
                 "?pm"
               ],
               "?dn",
-              "?qa",
               "?fq"
             ]
           ]
@@ -1910,7 +1894,7 @@
       ]
     },
     {
-      "name": "shouldCloseParentTaskOnMerge always closes matching active parent tasks when a reconcile or mq-auto branch lands without done, awaiting_qa, or newer failed QA",
+      "name": "shouldCloseParentTaskOnMerge always closes matching active parent tasks when a reconcile or mq-auto branch lands without done or a newer operator flag",
       "goal": [
         "not",
         [
@@ -1919,7 +1903,6 @@
             "?ra",
             "?pm",
             "?dn",
-            "?qa",
             "?fq"
           ],
           [
@@ -1941,11 +1924,6 @@
             ],
             [
               "schema/fits?",
-              "?qa",
-              "value/boolean?"
-            ],
-            [
-              "schema/fits?",
               "?fq",
               "value/boolean?"
             ],
@@ -1954,10 +1932,6 @@
             [
               "not",
               "?dn"
-            ],
-            [
-              "not",
-              "?qa"
             ],
             [
               "not",
@@ -1970,7 +1944,6 @@
                 "?ra",
                 "?pm",
                 "?dn",
-                "?qa",
                 "?fq"
               ],
               false

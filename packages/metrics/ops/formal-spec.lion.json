@@ -5877,18 +5877,15 @@
           "exists",
           [
             "?surface",
-            "?override"
+            "?override",
+            "?prior",
+            "?merged"
           ],
           [
             "and",
             [
               "schema/fits?",
               "?surface",
-              "value/integer?"
-            ],
-            [
-              "schema/fits?",
-              "?override",
               "value/integer?"
             ],
             [
@@ -5902,6 +5899,11 @@
               3
             ],
             [
+              "schema/fits?",
+              "?override",
+              "value/integer?"
+            ],
+            [
               "number/greaterThanOrEqualTo",
               "?override",
               0
@@ -5912,7 +5914,49 @@
               2
             ],
             [
+              "schema/fits?",
+              "?prior",
+              "value/integer?"
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "?prior",
+              0
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              "?prior",
+              1
+            ],
+            [
+              "=",
+              "?merged",
+              1
+            ],
+            [
               "or",
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "cond",
+                    [
+                      [
+                        "=",
+                        "?merged",
+                        1
+                      ],
+                      2
+                    ],
+                    [
+                      "else",
+                      "?prior"
+                    ]
+                  ],
+                  2
+                ]
+              ],
               [
                 "and",
                 [
@@ -5926,39 +5970,42 @@
                   0
                 ],
                 [
-                  "=",
+                  "not",
                   [
-                    "cond",
+                    "=",
                     [
+                      "cond",
                       [
-                        "=",
-                        "?override",
-                        2
-                      ],
-                      0
-                    ],
-                    [
-                      [
-                        "=",
-                        "?override",
-                        1
-                      ],
-                      1
-                    ],
-                    [
-                      [
-                        "number/greaterThan",
-                        "?surface",
+                        [
+                          "=",
+                          "?override",
+                          2
+                        ],
                         0
                       ],
-                      1
+                      [
+                        [
+                          "=",
+                          "?override",
+                          1
+                        ],
+                        1
+                      ],
+                      [
+                        [
+                          "number/greaterThan",
+                          "?surface",
+                          0
+                        ],
+                        1
+                      ],
+                      [
+                        "else",
+                        0
+                      ]
                     ],
-                    [
-                      "else",
-                      0
-                    ]
-                  ],
-                  1
+                    0
+                  ]
                 ]
               ],
               [
@@ -5974,39 +6021,42 @@
                   0
                 ],
                 [
-                  "=",
+                  "not",
                   [
-                    "cond",
+                    "=",
                     [
+                      "cond",
                       [
-                        "=",
-                        "?override",
-                        2
-                      ],
-                      0
-                    ],
-                    [
-                      [
-                        "=",
-                        "?override",
-                        1
-                      ],
-                      1
-                    ],
-                    [
-                      [
-                        "number/greaterThan",
-                        "?surface",
+                        [
+                          "=",
+                          "?override",
+                          2
+                        ],
                         0
                       ],
-                      1
+                      [
+                        [
+                          "=",
+                          "?override",
+                          1
+                        ],
+                        1
+                      ],
+                      [
+                        [
+                          "number/greaterThan",
+                          "?surface",
+                          0
+                        ],
+                        1
+                      ],
+                      [
+                        "else",
+                        0
+                      ]
                     ],
-                    [
-                      "else",
-                      0
-                    ]
-                  ],
-                  0
+                    1
+                  ]
                 ]
               ]
             ]
@@ -6158,84 +6208,150 @@
             "and",
             [
               "number/greaterThanOrEqualTo",
-              "human_acl",
+              "conductor_acl",
               0
             ],
             [
               "number/lessThanOrEqualTo",
-              "human_acl",
+              "conductor_acl",
               1
             ],
             [
               "number/greaterThanOrEqualTo",
-              "verdict_aligned",
+              "review_written",
               0
             ],
             [
               "number/lessThanOrEqualTo",
-              "verdict_aligned",
+              "review_written",
               1
             ],
             [
-              "=",
-              "is_user_facing",
+              "number/greaterThanOrEqualTo",
+              "verdict_misaligned",
+              0
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              "verdict_misaligned",
               1
             ],
             [
-              "=",
-              "merged",
+              "number/greaterThanOrEqualTo",
+              "was_done",
+              0
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              "was_done",
               1
             ],
             [
-              "=",
-              "task_done",
+              "number/greaterThanOrEqualTo",
+              "reopened",
+              0
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              "reopened",
               1
             ],
             [
               "number/lessThanOrEqualTo",
+              "review_written",
+              "conductor_acl"
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              "reopened",
+              "review_written"
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              "reopened",
+              "verdict_misaligned"
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              "reopened",
+              "was_done"
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "reopened",
               [
-                "number/add",
-                "task_done",
-                "is_user_facing"
-              ],
-              [
-                "number/add",
-                1,
-                "human_acl"
+                "number/subtract",
+                [
+                  "number/add",
+                  "review_written",
+                  "verdict_misaligned",
+                  "was_done"
+                ],
+                2
               ]
             ],
             [
-              "number/lessThanOrEqualTo",
+              "or",
               [
-                "number/add",
-                "task_done",
-                "is_user_facing"
+                "and",
+                [
+                  "=",
+                  "review_written",
+                  1
+                ],
+                [
+                  "=",
+                  "conductor_acl",
+                  0
+                ]
               ],
               [
-                "number/add",
-                1,
-                "verdict_aligned"
+                "and",
+                [
+                  "=",
+                  "reopened",
+                  1
+                ],
+                [
+                  "=",
+                  "was_done",
+                  0
+                ]
+              ],
+              [
+                "and",
+                [
+                  "=",
+                  "review_written",
+                  1
+                ],
+                [
+                  "=",
+                  "verdict_misaligned",
+                  1
+                ],
+                [
+                  "=",
+                  "was_done",
+                  1
+                ],
+                [
+                  "=",
+                  "reopened",
+                  0
+                ]
               ]
-            ],
-            [
-              "number/lessThanOrEqualTo",
-              [
-                "number/add",
-                "human_acl",
-                "verdict_aligned"
-              ],
-              1
             ]
           ]
         ],
         "sorts": [
           "quote",
           {
-            "human_acl": "int",
-            "is_user_facing": "int",
-            "merged": "int",
-            "task_done": "int",
-            "verdict_aligned": "int"
+            "conductor_acl": "int",
+            "reopened": "int",
+            "review_written": "int",
+            "verdict_misaligned": "int",
+            "was_done": "int"
           }
         ]
       }
@@ -9340,7 +9456,7 @@
     {
       "detail": [
         "quote",
-        "Selective QA gate routes internal merges directly to done (0 human touches) and UI/CLI/user-facing merges into awaiting_qa unless explicitly overridden"
+        "Every merged task settles directly to done with 0 human touches (no awaiting state); UI/CLI/user-facing merges are recorded as live_qa for automated QA video capture and internal merges as auto_done unless explicitly overridden"
       ],
       "holds": [
         "=",
@@ -9394,7 +9510,7 @@
     {
       "detail": [
         "quote",
-        "User-facing awaiting_qa tasks cannot transition to done without conductor human ACL and aligned verdict (UNSAT)"
+        "work/qa_review verdicts are written only via the conductor ACL, and only a misaligned operator flag on a done task reopens it for worker repair; a flag never reopens a non-done task and never needs approval to land (UNSAT)"
       ],
       "holds": [
         "=",

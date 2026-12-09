@@ -165,7 +165,7 @@ describe("ui/media, QA video capture, and loop-free post-landing closure", () =>
               commitSha: "deadbeef1234",
               diffText: "+// TODO: finish wiring\n",
               parentTaskId: `res-${slug}`,
-              requiresManualQa: false,
+              requiresLiveQa: false,
             });
             expect(cands.map((c) => c.originKind).sort()).toEqual([
               "cleanup",
@@ -177,7 +177,7 @@ describe("ui/media, QA video capture, and loop-free post-landing closure", () =>
               commitSha: "deadbeef1234",
               diffText: "+// TODO: finish wiring\n",
               parentTaskId: `res-${slug}`,
-              requiresManualQa: false,
+              requiresLiveQa: false,
             });
             expect(first.skippedDerived).toBe(false);
             expect(first.enqueuedTaskIds).toHaveLength(2);
@@ -190,7 +190,7 @@ describe("ui/media, QA video capture, and loop-free post-landing closure", () =>
                 commitSha: "deadbeef1234",
                 diffText: "+// TODO: finish wiring\n",
                 parentTaskId: `res-${slug}`,
-                requiresManualQa: false,
+                requiresLiveQa: false,
               }
             );
             expect(second.enqueuedTaskIds).toEqual([]);
@@ -205,7 +205,7 @@ describe("ui/media, QA video capture, and loop-free post-landing closure", () =>
                   commitSha: "cafebabe5678",
                   diffText: "+// FIXME: never loop\n",
                   parentTaskId: derivedId,
-                  requiresManualQa: false,
+                  requiresLiveQa: false,
                 }
               );
               expect(nested.skippedDerived).toBe(true);

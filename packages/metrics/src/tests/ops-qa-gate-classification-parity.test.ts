@@ -220,7 +220,7 @@ describe("Pre-land #queue QA Gate preview and post-land merge-queue classificati
         ])
       ),
       overrideTag: Arbitrary.schema(
-        Schema.Literals(["", " [qa:auto]", " [qa:manual]"])
+        Schema.Literals(["", " [qa:auto]", " [qa:live]"])
       ),
       pathBundle: Arbitrary.schema(
         Schema.Literals([
@@ -270,11 +270,11 @@ describe("Pre-land #queue QA Gate preview and post-land merge-queue classificati
       const previewExplicit = classifyTaskQaSurfacePreview(plainTitle, paths);
 
       expect(previewInline).toEqual({
-        requiresManualQa: postLand.requiresManualQa,
+        requiresLiveQa: postLand.requiresLiveQa,
         surface: postLand.surface,
       });
       expect(previewExplicit).toEqual({
-        requiresManualQa: postLand.requiresManualQa,
+        requiresLiveQa: postLand.requiresLiveQa,
         surface: postLand.surface,
       });
 
@@ -294,14 +294,14 @@ describe("Pre-land #queue QA Gate preview and post-land merge-queue classificati
         "specs/metrics/ops-kernel.lion.json",
       ]);
       expect(classifyTaskQaSurfacePreview(unscopedInternal, [])).toEqual({
-        requiresManualQa: false,
+        requiresLiveQa: false,
         surface: "internal",
       });
 
       // Unscoped visual UI title mentioning app.lion.json predicts Manual (ui)
       const unscopedUi = `Polish Mission Control badge in packages/metrics/ops/app.lion.json (${slug})`;
       expect(classifyTaskQaSurfacePreview(unscopedUi, [])).toEqual({
-        requiresManualQa: true,
+        requiresLiveQa: true,
         surface: "ui",
       });
     },
@@ -309,7 +309,7 @@ describe("Pre-land #queue QA Gate preview and post-land merge-queue classificati
   );
 
   it.effect.prop(
-    "merge-queue-cli settles diverged internal/CLI-plumbing branches to done without 2-dot main UI contamination, gates genuine visual UI branches in awaiting_qa, and auto-graduates legacy plumbing false positives",
+    "merge-queue-cli settles diverged internal/CLI-plumbing branches to done without 2-dot main UI contamination, lands genuine visual UI branches as done recorded for live QA capture, and keeps the plumbing branch out of live QA",
     { slug: slugArb },
     ({ slug }) =>
       Effect.promise(async () => {
@@ -380,19 +380,17 @@ describe("Pre-land #queue QA Gate preview and post-land merge-queue classificati
             internalTitle
           );
           expect(directCls.surface).toBe("internal");
-          expect(directCls.requiresManualQa).toBe(false);
+          expect(directCls.requiresLiveQa).toBe(false);
 
           // Pre-land #queue preview agrees with both tasks
           const intPreview = classifyTaskQaSurfacePreview(internalTitle, []);
           expect(intPreview).toEqual({
-            requiresManualQa: false,
+            requiresLiveQa: false,
             surface: "internal",
           });
           const uiPreview = classifyTaskQaSurfacePreview(uiTitle, []);
-          expect(uiPreview).toEqual({ requiresManualQa: true, surface: "ui" });
+          expect(uiPreview).toEqual({ requiresLiveQa: true, surface: "ui" });
 
-          // Also seed a legacy false-positive awaiting_qa task pointing to internalHeadSha
-          const legacyFpId = `legacy-fp-${slug}`;
           const handle = await openSharedQueueSession(repoDir, storePath);
           try {
             await enqueueWorkTask(handle.session, {
@@ -444,33 +442,6 @@ describe("Pre-land #queue QA Gate preview and post-land merge-queue classificati
               id: `mq-${uiTaskId}-e${cUi.epoch}`,
               status: "queued",
             });
-
-            await Effect.runPromise(
-              handle.session.commit([
-                "begin",
-                [
-                  "fact",
-                  [
-                    "work/task",
-                    ["quote", legacyFpId],
-                    ["quote", `Legacy plumbing FP ${slug}`],
-                    ["quote", "M"],
-                    ["quote", "awaiting_qa"],
-                    500,
-                  ],
-                  [
-                    "work/qa_gate",
-                    ["quote", legacyFpId],
-                    1,
-                    ["quote", internalHeadSha],
-                    ["quote", "cli"],
-                    ["quote", "packages/cli/src/mcp-protocol.ts"],
-                    ["quote", "manual_qa"],
-                    501,
-                  ],
-                ],
-              ])
-            );
           } finally {
             handle.close();
           }
@@ -499,8 +470,25 @@ describe("Pre-land #queue QA Gate preview and post-land merge-queue classificati
             ]);
             const byId = new Map(rows.map((r) => [String(r.id), String(r.st)]));
             expect(byId.get(internalTaskId)).toBe("done");
-            expect(byId.get(uiTaskId)).toBe("awaiting_qa");
-            expect(byId.get(legacyFpId)).toBe("done");
+            expect(byId.get(uiTaskId)).toBe("done");
+            const gates = await queryRows(verifyH.session, [
+              "query",
+              [
+                "work/qa_gate",
+                "?id",
+                "?_e",
+                "?_sha",
+                "?surf",
+                "?_t",
+                "?mode",
+                "?_ts",
+              ],
+            ]);
+            const modeById = new Map(
+              gates.map((g) => [String(g.id), String(g.mode)])
+            );
+            expect(modeById.get(internalTaskId)).toBe("auto_done");
+            expect(modeById.get(uiTaskId)).toBe("live_qa");
           } finally {
             verifyH.close();
           }

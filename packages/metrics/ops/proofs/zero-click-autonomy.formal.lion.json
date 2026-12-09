@@ -552,10 +552,6 @@
     ],
     [
       "ui_button_action",
-      "approve-qa"
-    ],
-    [
-      "ui_button_action",
       "autofill-inbox-url"
     ],
     [
@@ -604,7 +600,7 @@
     ],
     [
       "ui_button_action",
-      "fail-qa"
+      "flag-task"
     ],
     [
       "ui_button_action",
@@ -708,10 +704,6 @@
     ],
     [
       "human_intent_action",
-      "approve-qa"
-    ],
-    [
-      "human_intent_action",
       "autofill-inbox-url"
     ],
     [
@@ -748,7 +740,7 @@
     ],
     [
       "human_intent_action",
-      "fail-qa"
+      "flag-task"
     ],
     [
       "human_intent_action",
@@ -1139,7 +1131,7 @@
         "retract",
         [
           "human_intent_action",
-          "approve-qa"
+          "flag-task"
         ]
       ],
       [
@@ -1254,14 +1246,14 @@
     {
       "detail": [
         "quote",
-        "Define-then-enumerate over all 39 Mission Control ui/button action types and 25 autonomous chores: 0 unclassified, 0 ambiguous, 0 chore buttons in app.lion.json (counterfactual injection & retraction caught)"
+        "Define-then-enumerate over all 38 Mission Control ui/button action types and 25 autonomous chores: 0 unclassified, 0 ambiguous, 0 chore buttons in app.lion.json (counterfactual injection & retraction caught)"
       ],
       "holds": [
         "and",
         [
           "=",
           "n_ui",
-          39
+          38
         ],
         [
           "=",

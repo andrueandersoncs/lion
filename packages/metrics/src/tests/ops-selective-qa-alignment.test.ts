@@ -6,10 +6,9 @@ import { verifyUiTree } from "@lionlang/ui/verify";
 import { Arbitrary, Effect, Schema } from "effect";
 import {
   addUserPrinciple,
-  approveTaskQa,
   classifyPathsQaSurface,
   collectOpsAlignmentSnapshot,
-  failTaskQa,
+  flagLandedTask,
   formatActivePrinciplesPromptBlock,
   queryUserPrinciples,
   recordIntentSignal,
@@ -22,8 +21,7 @@ import {
   computeAlignmentScorePct,
   computeAutonomyRatePct,
   isAllowedOpsAction,
-  postMergeTaskStatus,
-  taskRequiresManualQa,
+  taskRequiresLiveQa,
 } from "../ops-kernel.ts";
 import type { OpsSnapshot } from "../ops-snapshot.ts";
 import {
@@ -91,7 +89,7 @@ const emptySnapshot = (): OpsSnapshot => ({
 
 describe("Unified single-queue selective QA & measurable intent alignment", () => {
   it.prop(
-    "classifyQaSurfaceFromPath, taskRequiresManualQa, and postMergeTaskStatus gate live QA strictly on UI/CLI/user-facing surfaces and keep internal/test edits zero-touch",
+    "classifyQaSurfaceFromPath and taskRequiresLiveQa select automated live QA capture strictly for UI/CLI/user-facing surfaces and keep internal/test edits capture-free",
     {
       fname: Arbitrary.schema(Schema.String.check(Schema.isPattern(FILE_RE))),
       internalPrefix: Arbitrary.schema(
@@ -126,32 +124,30 @@ describe("Unified single-queue selective QA & measurable intent alignment", () =
 
       const userSurf = classifyQaSurfaceFromPath(userPath);
       expect(userSurf).not.toBe("internal");
-      expect(taskRequiresManualQa(userSurf, `Update ${fname}`)).toBe(true);
-      expect(postMergeTaskStatus(true)).toBe("awaiting_qa");
-      expect(taskRequiresManualQa(userSurf, `Update ${fname} [qa:auto]`)).toBe(
+      expect(taskRequiresLiveQa(userSurf, `Update ${fname}`)).toBe(true);
+      expect(taskRequiresLiveQa(userSurf, `Update ${fname} [qa:auto]`)).toBe(
         false
       );
 
       expect(classifyQaSurfaceFromPath(internalPath)).toBe("internal");
       expect(classifyQaSurfaceFromPath(testPath)).toBe("internal");
-      expect(taskRequiresManualQa("internal", `Refactor ${fname}`)).toBe(false);
-      expect(postMergeTaskStatus(false)).toBe("done");
+      expect(taskRequiresLiveQa("internal", `Refactor ${fname}`)).toBe(false);
       expect(
-        taskRequiresManualQa("internal", `Refactor ${fname} [qa:manual]`)
+        taskRequiresLiveQa("internal", `Refactor ${fname} [qa:live]`)
       ).toBe(true);
 
       const mixed = classifyPathsQaSurface(
         [internalPath, testPath, userPath],
         `Mixed ${fname}`
       );
-      expect(mixed.requiresManualQa).toBe(true);
+      expect(mixed.requiresLiveQa).toBe(true);
       expect(mixed.userFacingFiles).toEqual([userPath]);
 
       const pureInternal = classifyPathsQaSurface(
         [internalPath, testPath],
         `Internal ${fname}`
       );
-      expect(pureInternal.requiresManualQa).toBe(false);
+      expect(pureInternal.requiresLiveQa).toBe(false);
       expect(pureInternal.surface).toBe("internal");
     },
     { arbitrary: { runs: 25 } }
@@ -203,9 +199,10 @@ describe("Unified single-queue selective QA & measurable intent alignment", () =
       expect(alignmentMisalignmentWeight("overengineered_scope")).toBe(1);
       expect(alignmentMisalignmentWeight("none")).toBe(0);
 
+      expect(isAllowedOpsAction("approve-qa")).toBe(false);
+      expect(isAllowedOpsAction("fail-qa")).toBe(false);
       for (const act of [
-        "approve-qa",
-        "fail-qa",
+        "flag-task",
         "record-intent-signal",
         "add-user-principle",
         "toggle-user-principle",
@@ -217,7 +214,7 @@ describe("Unified single-queue selective QA & measurable intent alignment", () =
   );
 
   it.effect.prop(
-    "SQLite selective QA settlement, human approve/fail transitions, living user principles, and prompt injection work end-to-end",
+    "SQLite settlement lands every task as done, operator flags reopen landed tasks without gating, living user principles, and prompt injection work end-to-end",
     {
       mismatchKind: Arbitrary.schema(
         Schema.Literals([
@@ -269,7 +266,7 @@ describe("Unified single-queue selective QA & measurable intent alignment", () =
               outcome: "merged",
               qaSurface: "internal",
               qaTouchedSummary: "Internal changes only",
-              requiresManualQa: false,
+              requiresLiveQa: false,
             });
             expect(sInt.taskStatus).toBe("done");
 
@@ -293,19 +290,20 @@ describe("Unified single-queue selective QA & measurable intent alignment", () =
               outcome: "merged",
               qaSurface: "ui",
               qaTouchedSummary: "packages/metrics/ops/app.lion.json",
-              requiresManualQa: true,
+              requiresLiveQa: true,
             });
-            expect(sUi.taskStatus).toBe("awaiting_qa");
+            // A UI landing completes immediately: nothing waits on a human
+            expect(sUi.taskStatus).toBe("done");
 
-            // Guard: recovery helper must never overwrite awaiting_qa into done
+            // Recovery helper is idempotent on landed tasks
             await completeMergedWorkTask(handle.session, uiId);
             const rowsAfterRecovery = await queryRows(handle.session, [
               "query",
               ["work/task", ["quote", uiId], "?_t", "?_m", "?status", "?_c"],
             ]);
-            expect(rowsAfterRecovery[0]?.status).toBe("awaiting_qa");
+            expect(rowsAfterRecovery[0]?.status).toBe("done");
 
-            // Unmeasured alignment before any human verdict
+            // Unmeasured alignment before any operator flag or signal
             const snap0 = await collectOpsAlignmentSnapshot(
               handle.session,
               [
@@ -316,7 +314,7 @@ describe("Unified single-queue selective QA & measurable intent alignment", () =
                 },
                 {
                   id: uiId,
-                  status: "awaiting_qa",
+                  status: "done",
                   title: `Mission Control polish ${slug}`,
                 },
               ],
@@ -325,12 +323,26 @@ describe("Unified single-queue selective QA & measurable intent alignment", () =
             );
             expect(snap0.intentAlignmentPct).toBeNull();
             expect(snap0.confidence).toBe("unmeasured");
-            expect(snap0.autoDoneCount).toBe(1);
-            expect(snap0.pendingQaCount).toBe(1);
-            expect(snap0.autonomyRatePct).toBe(50);
+            expect(snap0.autoDoneCount).toBe(2);
+            expect(snap0.autonomyRatePct).toBe(100);
+            expect(snap0.liveQaLandedCount).toBe(1);
+            expect(snap0.firstPassQaPct).toBe(100);
+            expect(snap0.liveQaItems.map((i) => [i.taskId, i.flagged])).toEqual(
+              [[uiId, false]]
+            );
 
-            // Human fails live QA -> reopens task, records misalignment & friction
-            const failRes = await failTaskQa(
+            // Only landed tasks can be flagged
+            await expect(
+              flagLandedTask(
+                handle.session,
+                `missing-${slug}`,
+                mismatchKind,
+                ""
+              )
+            ).rejects.toThrow();
+
+            // Operator flags the landed UI task -> reopens it, records misalignment & friction
+            const failRes = await flagLandedTask(
               handle.session,
               uiId,
               mismatchKind,
@@ -343,7 +355,7 @@ describe("Unified single-queue selective QA & measurable intent alignment", () =
             ]);
             expect(rowsAfterFail[0]?.status).toBe("open");
 
-            // Re-claim, re-merge epoch 2, and approve live QA
+            // Re-claim and re-land epoch 2 -> done again with no approval step
             const cUi2 = await claimWorkTask(handle.session, {
               agentId: "worker-2",
               nowMs: 2000,
@@ -365,9 +377,8 @@ describe("Unified single-queue selective QA & measurable intent alignment", () =
               outcome: "merged",
               qaSurface: "ui",
               qaTouchedSummary: "packages/metrics/ops/app.lion.json",
-              requiresManualQa: true,
+              requiresLiveQa: true,
             });
-            await approveTaskQa(handle.session, uiId, `Looks aligned ${slug}`);
             await recordIntentSignal(
               handle.session,
               uiId,
@@ -422,9 +433,10 @@ describe("Unified single-queue selective QA & measurable intent alignment", () =
               [],
               []
             );
-            expect(snap1.pendingQaCount).toBe(0);
-            expect(snap1.manualQaDoneCount).toBe(1);
-            expect(snap1.alignedCount).toBe(2);
+            expect(snap1.liveQaLandedCount).toBe(1);
+            expect(snap1.liveQaItems[0]?.flagged).toBe(true);
+            expect(snap1.firstPassQaPct).toBe(0);
+            expect(snap1.alignedCount).toBe(1);
             expect(snap1.misalignedCount).toBe(1);
             expect(snap1.intentAlignmentPct).not.toBeNull();
             expect(snap1.intentAlignmentPct ?? 0).toBeGreaterThan(0);
@@ -445,7 +457,7 @@ describe("Unified single-queue selective QA & measurable intent alignment", () =
   );
 
   it.effect.prop(
-    "app.lion.json removes the top-level Merge tab, aliases legacy merge -> queue, renders Alignment + Pending QA cleanly, and passes verifyUiTree",
+    "app.lion.json removes the top-level Merge tab, aliases legacy merge -> queue, renders Alignment + recently landed live-QA changes with Flag actions cleanly, and passes verifyUiTree",
     { slug: Arbitrary.schema(Schema.String.check(Schema.isPattern(SLUG_RE))) },
     ({ slug }) =>
       Effect.gen(function* () {
@@ -462,7 +474,7 @@ describe("Unified single-queue selective QA & measurable intent alignment", () =
             firstPassQaPct: 100,
             intentAlignmentPct: 83,
             interventionsPerLandedTask: 0.6,
-            manualQaDoneCount: 1,
+            liveQaLandedCount: 1,
             mentalModelClarityPct: 100,
             misalignedCount: 1,
             mismatchBreakdown: {
@@ -471,8 +483,7 @@ describe("Unified single-queue selective QA & measurable intent alignment", () =
               overengineeredScope: 0,
               wrongIntent: 0,
             },
-            pendingQaCount: 1,
-            pendingQaItems: [
+            liveQaItems: [
               {
                 changedFiles: ["packages/metrics/ops/app.lion.json"],
                 commitSha: "abc1234def",
@@ -481,6 +492,7 @@ describe("Unified single-queue selective QA & measurable intent alignment", () =
                 diffStat: "1 file changed, 12 insertions(+)",
                 epoch: 1,
                 fileStat: " packages/metrics/ops/app.lion.json | 12 ++",
+                flagged: false,
                 landedMs: Date.now(),
                 surface: "ui",
                 taskId: `ui-${slug}`,
@@ -495,7 +507,7 @@ describe("Unified single-queue selective QA & measurable intent alignment", () =
               {
                 active: true,
                 principleId: "p-single-queue-dod",
-                statement: "Merged + live QA for UI/CLI is done.",
+                statement: "Merged into main is done.",
                 status: "active",
                 title: "Single Queue DoD",
                 updatedMs: 0,
@@ -520,8 +532,8 @@ describe("Unified single-queue selective QA & measurable intent alignment", () =
               leaseEpoch: 1,
               magnitude: "M",
               qaSurface: "ui",
-              requiresManualQa: true,
-              status: "awaiting_qa",
+              requiresLiveQa: true,
+              status: "done",
               title: `UI polish ${slug}`,
             },
           ],
@@ -539,11 +551,12 @@ describe("Unified single-queue selective QA & measurable intent alignment", () =
           if (tab === "overview") {
             expect(json).toContain("ops-alignment-card");
             expect(json).toContain("ops-principles-card");
-            expect(json).toContain("83%");
+            expect(json).toContain("Nothing waits on you");
           } else {
             expect(json).toContain("ops-qa-pending-card");
-            expect(json).toContain("Approve QA");
-            expect(json).toContain("Fail QA");
+            expect(json).not.toContain("Approve QA");
+            expect(json).not.toContain("awaiting_qa");
+            expect(json).toContain('"type":"flag-task"');
             expect(json).toContain(`ui-${slug}`);
           }
           const verified = yield* verifyUiTree(tree, {
@@ -558,7 +571,7 @@ describe("Unified single-queue selective QA & measurable intent alignment", () =
   );
 
   it.effect.prop(
-    "firstPassQaPct measures first human QA pass per task rather than worker lease epoch === 1 and exposes untruncated qaReviewCount",
+    "firstPassQaPct measures live-QA landings never flagged (not worker lease epoch === 1) and exposes untruncated qaReviewCount",
     {
       epochOneCount: Arbitrary.schema(
         Schema.Int.check(Schema.isBetween({ maximum: 13, minimum: 8 }))
@@ -603,13 +616,8 @@ describe("Unified single-queue selective QA & measurable intent alignment", () =
                 outcome: "merged",
                 qaSurface: "ui",
                 qaTouchedSummary: "packages/metrics/ops/app.lion.json",
-                requiresManualQa: true,
+                requiresLiveQa: true,
               });
-              await approveTaskQa(
-                handle.session,
-                tid,
-                `Approved on first human QA pass (${i})`
-              );
               taskMeta.push({ id: tid, status: "done", title });
             }
 
@@ -619,14 +627,16 @@ describe("Unified single-queue selective QA & measurable intent alignment", () =
               [],
               []
             );
-            expect(snapAllFirstPass.intentAlignmentPct).toBe(100);
+            // No flags: every live-QA landing passes first time, with no human verdict needed
+            expect(snapAllFirstPass.intentAlignmentPct).toBeNull();
             expect(snapAllFirstPass.firstPassQaPct).toBe(100);
-            expect(snapAllFirstPass.qaReviewCount).toBe(totalFirstPass);
+            expect(snapAllFirstPass.liveQaLandedCount).toBe(totalFirstPass);
+            expect(snapAllFirstPass.qaReviewCount).toBe(0);
             expect(snapAllFirstPass.recentReviews.length).toBeLessThanOrEqual(
               12
             );
 
-            // Fail a retried-worker task on its first human QA pass (epoch >= 2), then fix and approve at epoch + 1
+            // Flag a retried-worker task after it lands (epoch >= 2), then it re-lands at epoch + 1 with no approval step
             const failTid = `fp-fail-${slug}`;
             const failTitle = `UI polish retry-fail ${slug}`;
             await enqueueWorkTask(handle.session, {
@@ -643,13 +653,13 @@ describe("Unified single-queue selective QA & measurable intent alignment", () =
               outcome: "merged",
               qaSurface: "ui",
               qaTouchedSummary: "packages/metrics/ops/app.lion.json",
-              requiresManualQa: true,
+              requiresLiveQa: true,
             });
-            await failTaskQa(
+            await flagLandedTask(
               handle.session,
               failTid,
               "defect_regression",
-              `First QA pass failed for ${slug}`
+              `Flagged after landing for ${slug}`
             );
             await settleMergeItemAndTaskAtomic(handle.session, {
               baseSha: "ccc111",
@@ -660,13 +670,8 @@ describe("Unified single-queue selective QA & measurable intent alignment", () =
               outcome: "merged",
               qaSurface: "ui",
               qaTouchedSummary: "packages/metrics/ops/app.lion.json",
-              requiresManualQa: true,
+              requiresLiveQa: true,
             });
-            await approveTaskQa(
-              handle.session,
-              failTid,
-              `Approved on second human QA pass for ${slug}`
-            );
             taskMeta.push({ id: failTid, status: "done", title: failTitle });
 
             const snapAfterOneFail = await collectOpsAlignmentSnapshot(
@@ -675,7 +680,7 @@ describe("Unified single-queue selective QA & measurable intent alignment", () =
               [],
               []
             );
-            expect(snapAfterOneFail.qaReviewCount).toBe(totalFirstPass + 2);
+            expect(snapAfterOneFail.qaReviewCount).toBe(1);
             expect(snapAfterOneFail.firstPassQaPct).toBe(
               Math.floor((totalFirstPass * 100) / (totalFirstPass + 1))
             );
@@ -683,7 +688,7 @@ describe("Unified single-queue selective QA & measurable intent alignment", () =
             await handle.close();
           }
 
-          // checkAlignmentEvalHealth must NOT false-alarm when all tasks pass on first human QA pass
+          // checkAlignmentEvalHealth must NOT false-alarm when no landing is flagged
           const tmpHealthyDir = mkdtempSync(
             join(tmpdir(), "lion-fpqa-healthy-")
           );
@@ -709,9 +714,8 @@ describe("Unified single-queue selective QA & measurable intent alignment", () =
                   outcome: "merged",
                   qaSurface: "ui",
                   qaTouchedSummary: "packages/metrics/ops/app.lion.json",
-                  requiresManualQa: true,
+                  requiresLiveQa: true,
                 });
-                await approveTaskQa(h2.session, tid, "Aligned");
               }
             } finally {
               await h2.close();
@@ -724,11 +728,9 @@ describe("Unified single-queue selective QA & measurable intent alignment", () =
               80,
               true
             );
-            expect(health.alignmentScorePct).toBe(100);
+            expect(health.alignmentScorePct).toBeNull();
             expect(health.firstPassQaPct).toBe(100);
-            expect(health.alignmentVerdicts).toBe(
-              epochOneCount + retriedWorkerCount
-            );
+            expect(health.alignmentVerdicts).toBe(0);
             expect(health.alignmentRegressed).toBe(false);
             expect(health.enqueuedAlignmentTaskId).toBeUndefined();
           } finally {
@@ -754,7 +756,7 @@ describe("Unified single-queue selective QA & measurable intent alignment", () =
       "alignment_score_honesty_and_monotonicity",
       "qa_review_non_forgery_smt",
       "single_queue_selective_qa_safety",
-      "ui_task_skip_qa_bug_caught",
+      "landed_task_waits_on_human_bug_caught",
       "selective_qa_liveness",
     ]) {
       expect(names.has(req)).toBe(true);

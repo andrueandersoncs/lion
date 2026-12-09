@@ -17,7 +17,7 @@ import {
   adoptUserPrinciple,
   collectOpsAlignmentSnapshot,
   dismissUserPrinciple,
-  failTaskQa,
+  flagLandedTask,
   formatActivePrinciplesPromptBlock,
   inspectLandedQaCommit,
   queryUserPrinciples,
@@ -205,7 +205,7 @@ describe("10s Live QA verification cards, closed-loop principle proposals, self-
   );
 
   it.effect.prop(
-    "enriches awaiting_qa items with real git diffStat + verifyTarget, keeps proposed principles isolated until adopted, and triggers alignment self-eval regression only at >= minVerdicts",
+    "enriches recently landed live-QA items with real git diffStat + verifyTarget, keeps proposed principles isolated until adopted, and triggers alignment self-eval regression only at >= minVerdicts",
     { slug: slugArb },
     ({ slug }) =>
       Effect.promise(async () => {
@@ -255,22 +255,22 @@ describe("10s Live QA verification cards, closed-loop principle proposals, self-
 
             const snapBefore = await collectOpsAlignmentSnapshot(
               handle.session,
-              [{ id: taskId, status: "awaiting_qa", title: `Polish ${slug}` }],
+              [{ id: taskId, status: "done", title: `Polish ${slug}` }],
               [],
               [],
               repoDir,
               3040
             );
-            expect(snapBefore.pendingQaItems).toHaveLength(1);
-            expect(snapBefore.pendingQaItems[0]?.verifyTarget).toContain(
+            expect(snapBefore.liveQaItems).toHaveLength(1);
+            expect(snapBefore.liveQaItems[0]?.verifyTarget).toContain(
               "127.0.0.1:3040"
             );
-            expect(snapBefore.pendingQaItems[0]?.diffStat).toContain(
+            expect(snapBefore.liveQaItems[0]?.diffStat).toContain(
               "1 file changed"
             );
 
-            // Fail QA with wrong_intent synthesizes a proposed principle (NOT yet active in worker prompts!)
-            const failRes = await failTaskQa(
+            // Flagging with wrong_intent synthesizes a proposed principle (NOT yet active in worker prompts!)
+            const failRes = await flagLandedTask(
               handle.session,
               taskId,
               "wrong_intent",
@@ -592,7 +592,7 @@ describe("10s Live QA verification cards, closed-loop principle proposals, self-
             firstPassQaPct: 100,
             intentAlignmentPct: 80,
             interventionsPerLandedTask: 0.5,
-            manualQaDoneCount: 1,
+            liveQaLandedCount: 1,
             mentalModelClarityPct: 100,
             misalignedCount: 1,
             mismatchBreakdown: {
@@ -601,8 +601,7 @@ describe("10s Live QA verification cards, closed-loop principle proposals, self-
               overengineeredScope: 0,
               wrongIntent: 1,
             },
-            pendingQaCount: 1,
-            pendingQaItems: [
+            liveQaItems: [
               {
                 changedFiles: ["packages/metrics/ops/app.lion.json"],
                 commitSha: "abc1234567",
@@ -611,6 +610,7 @@ describe("10s Live QA verification cards, closed-loop principle proposals, self-
                 diffStat: "1 file changed, 24 insertions(+)",
                 epoch: 1,
                 fileStat: " packages/metrics/ops/app.lion.json | 24 ++++",
+                flagged: false,
                 landedMs: Date.now(),
                 surface: "ui",
                 taskId: `ui-${slug}`,
@@ -742,8 +742,8 @@ describe("10s Live QA verification cards, closed-loop principle proposals, self-
               leaseEpoch: 1,
               magnitude: "S",
               qaSurface: "ui",
-              requiresManualQa: true,
-              status: "awaiting_qa",
+              requiresLiveQa: true,
+              status: "done",
               title: `Upgrade QA card ${slug}`,
             },
           ],

@@ -621,39 +621,6 @@
         ],
         [
           "define",
-          "pendingQaCount",
-          [
-            "array/length",
-            [
-              ".call",
-              "tasks",
-              "filter",
-              [
-                "lambda",
-                [
-                  [
-                    "t",
-                    "OpsTaskItem"
-                  ]
-                ],
-                [
-                  "=",
-                  [
-                    ".",
-                    "t",
-                    "status"
-                  ],
-                  [
-                    "quote",
-                    "awaiting_qa"
-                  ]
-                ]
-              ]
-            ]
-          ]
-        ],
-        [
-          "define",
           "openTaskCount",
           [
             "array/length",
@@ -745,17 +712,9 @@
               "Aligned Autonomy"
             ],
             [
-              "and",
-              [
-                "number/greaterThanOrEqualTo",
-                "alignIdx",
-                100
-              ],
-              [
-                "=",
-                "pendingQaCount",
-                0
-              ]
+              "number/greaterThanOrEqualTo",
+              "alignIdx",
+              100
             ],
             [
               "cond",
@@ -814,9 +773,7 @@
               ],
               " toward 100% (",
               "doneTaskCount",
-              " done, ",
-              "pendingQaCount",
-              " awaiting QA)"
+              " done)"
             ],
             [
               "cond",
@@ -868,48 +825,12 @@
               "%"
             ],
             [
-              "cond",
-              [
-                [
-                  "number/greaterThan",
-                  "pendingQaCount",
-                  0
-                ],
-                [
-                  "template",
-                  "Review ",
-                  "pendingQaCount",
-                  " QA video(s)"
-                ]
-              ],
-              [
-                "else",
-                [
-                  "quote",
-                  "Autonomous"
-                ]
-              ]
+              "quote",
+              "Autonomous"
             ],
             [
-              "cond",
-              [
-                [
-                  "number/greaterThan",
-                  "pendingQaCount",
-                  0
-                ],
-                [
-                  "quote",
-                  "queue"
-                ]
-              ],
-              [
-                "else",
-                [
-                  "quote",
-                  "overview"
-                ]
-              ]
+              "quote",
+              "overview"
             ]
           ]
         ],
@@ -3202,22 +3123,6 @@
               ]
             ],
             [
-              [
-                "number/greaterThan",
-                "pendingQaCount",
-                0
-              ],
-              [
-                "template",
-                "optimizingCount",
-                " optimizing · ",
-                "healthyCount",
-                " healthy · ",
-                "pendingQaCount",
-                " QA ready"
-              ]
-            ],
-            [
               "else",
               [
                 "template",
@@ -3280,11 +3185,6 @@
                   "kv",
                   "attentionCount",
                   "attentionCount"
-                ],
-                [
-                  "kv",
-                  "pendingQaCount",
-                  "pendingQaCount"
                 ],
                 [
                   "kv",
@@ -3499,7 +3399,7 @@
   "description": "Formally verified Closed-Loop Autonomous Optimization Ledger for Lion Mission Control: transforms raw OpsSnapshot telemetry into manager/QA loop verdicts (healthy, optimizing, stalled, undriven, degraded) with explicit active optimization mechanisms (HOW) and last proven moves, eliminating vanity KPI cards.",
   "interfaces": {
     "OpsOptimizationLoopRow": "{\n  readonly id: string;\n  readonly name: string;\n  readonly verdict: OpsOptimizationLoopVerdict;\n  readonly verdictLabel: string;\n  readonly tone: \"ok\" | \"accent\" | \"warn\" | \"bad\" | \"muted\";\n  readonly statusSummary: string;\n  readonly howOptimizing: string;\n  readonly lastProvenMove: string;\n  readonly qaAction: string;\n  readonly targetTab: \"overview\" | \"queue\" | \"workers\" | \"researchers\" | \"board\" | \"proofs\";\n  readonly activeDrivers: number;\n  readonly queuedDrivers: number;\n}",
-    "OpsOptimizationLoopSummary": "{\n  readonly totalLoops: number;\n  readonly healthyCount: number;\n  readonly optimizingCount: number;\n  readonly stalledCount: number;\n  readonly undrivenCount: number;\n  readonly degradedCount: number;\n  readonly attentionCount: number;\n  readonly pendingQaCount: number;\n  readonly headline: string;\n}",
+    "OpsOptimizationLoopSummary": "{\n  readonly totalLoops: number;\n  readonly healthyCount: number;\n  readonly optimizingCount: number;\n  readonly stalledCount: number;\n  readonly undrivenCount: number;\n  readonly degradedCount: number;\n  readonly attentionCount: number;\n  readonly headline: string;\n}",
     "OpsOptimizationLoopLedger": "{\n  readonly loops: readonly OpsOptimizationLoopRow[];\n  readonly summary: OpsOptimizationLoopSummary;\n}"
   }
 }

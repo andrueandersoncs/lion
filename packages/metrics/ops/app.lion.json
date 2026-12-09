@@ -174,32 +174,6 @@
       "?id",
       [
         "quote",
-        "awaiting QA"
-      ],
-      [
-        "quote",
-        "warn"
-      ]
-    ],
-    [
-      "ops/task",
-      "?id",
-      [
-        "quote",
-        "awaiting_qa"
-      ],
-      "?_",
-      "?_",
-      "?_"
-    ]
-  ],
-  [
-    "rule",
-    [
-      "ops/task_display",
-      "?id",
-      [
-        "quote",
         "landing"
       ],
       [
@@ -249,17 +223,6 @@
         [
           "quote",
           "done"
-        ]
-      ]
-    ],
-    [
-      "not",
-      [
-        "=",
-        "?st",
-        [
-          "quote",
-          "awaiting_qa"
         ]
       ]
     ]
@@ -4623,46 +4586,6 @@
         ],
         [
           "define",
-          "al_root",
-          [
-            "object/get",
-            "snap",
-            [
-              "quote",
-              "alignment"
-            ],
-            null
-          ]
-        ],
-        [
-          "define",
-          "pending_qa_cnt",
-          [
-            "cond",
-            [
-              [
-                "=",
-                "al_root",
-                null
-              ],
-              0
-            ],
-            [
-              "else",
-              [
-                "object/get",
-                "al_root",
-                [
-                  "quote",
-                  "pendingQaCount"
-                ],
-                0
-              ]
-            ]
-          ]
-        ],
-        [
-          "define",
           "toast",
           [
             "object/get",
@@ -5189,31 +5112,6 @@
                       ]
                     ],
                     [
-                      [
-                        "number/greaterThan",
-                        [
-                          "object/get",
-                          [
-                            "object/get",
-                            "ops/optimization_loops",
-                            [
-                              "quote",
-                              "summary"
-                            ]
-                          ],
-                          [
-                            "quote",
-                            "pendingQaCount"
-                          ]
-                        ],
-                        0
-                      ],
-                      [
-                        "quote",
-                        "warn"
-                      ]
-                    ],
-                    [
                       "else",
                       [
                         "quote",
@@ -5678,45 +5576,10 @@
                 },
                 {
                   "badge": [
-                    "cond",
+                    "number/toString",
                     [
-                      [
-                        "number/greaterThan",
-                        "pending_qa_cnt",
-                        0
-                      ],
-                      [
-                        "string/concat",
-                        [
-                          "number/toString",
-                          [
-                            "array/length",
-                            "tasks"
-                          ]
-                        ],
-                        [
-                          "quote",
-                          " · "
-                        ],
-                        [
-                          "number/toString",
-                          "pending_qa_cnt"
-                        ],
-                        [
-                          "quote",
-                          " QA"
-                        ]
-                      ]
-                    ],
-                    [
-                      "else",
-                      [
-                        "number/toString",
-                        [
-                          "array/length",
-                          "tasks"
-                        ]
-                      ]
+                      "array/length",
+                      "tasks"
                     ]
                   ],
                   "id": [

@@ -33,8 +33,8 @@
  * - [prove] shouldBroadcastTabUpdate never broadcasts with zero clients or when neither tab fingerprint nor UI state changed (proved: true, proof/valid?: true)
  * - [prove] shouldAutoHarvestResearchInbox never harvests when inbox is non-empty, frontier is full, scout is active, or spend hits cap (proved: true, proof/valid?: true)
  * - [prove] shouldEnqueueCeilingSplitTask never enqueues below threshold or when an open split task already exists (proved: true, proof/valid?: true)
- * - [prove] classifyQaSurfaceFromPath routes UI, CLI, and user-facing paths to manual surfaces while keeping core, policy, docs, research, and tests internal (proved: true, proof/valid?: true)
- * - [prove] taskRequiresManualQa and postMergeTaskStatus gate awaiting_qa strictly on UI/CLI/user-facing tasks unless overridden (proved: true, proof/valid?: true)
+ * - [prove] classifyQaSurfaceFromPath routes UI, CLI, and user-facing paths to live-QA surfaces while keeping core, policy, docs, research, and tests internal (proved: true, proof/valid?: true)
+ * - [prove] taskRequiresLiveQa selects automated live QA capture strictly for UI/CLI/user-facing tasks unless overridden (proved: true, proof/valid?: true)
  * - [prove] alignmentMisalignmentWeight, computeAlignmentScorePct, and computeAutonomyRatePct are honest when unmeasured, bounded in [0,100], and monotonic (proved: true, proof/valid?: true)
  * - [prove] computeRollingBaselineBps returns 0 for non-positive inputs and exact half-up rounded averages for positive windows (proved: true, proof/valid?: true)
  * - [prove] detectProcEvalRegression suppresses stagnant and isolated single-failure false alarms across all integers (proved: true, proof/valid?: true)
@@ -78,7 +78,7 @@ export type OpsWorkerBranchStatus = "active-lease" | "queued-merge" | "orphan";
 
 export const MAX_OPS_TOAST_STACK: number = 4;
 
-export const ALLOWED_OPS_ACTIONS: readonly string[] = ["add-inbox-lead", "advance-clock", "approve-proposal", "archive-run", "approve-brief", "approve-child", "auto-resolve-branch", "autofill-inbox-url", "board-ack", "board-eval", "board-eval-preset", "board-post", "board-resolve", "capture-qa-video", "clear-toast", "deny-child", "discard-research-branch", "dismiss-merge-item", "enqueue-research-merge", "enqueue-task", "goal-feedback", "hill-climb-goal", "optimize-iteration-bottleneck", "expedite-task", "unexpedite-task", "reset-auto-drain-breaker", "post-board", "promote-candidate", "promote-run", "prune-branch", "prune-closed-merge-items", "queue-branch", "queue-scout-lead", "refresh", "refresh-roadmap", "reject-proposal", "release-task", "remove-inbox-lead", "requeue-merge-item", "retry-run", "run-inbox-research", "run-merge-queue", "set-page", "set-page-size", "upsert-goal", "run-research-cycle", "run-research-digest", "run-scout-harvest", "select-live-worker", "select-process", "select-research-run", "select-run", "set-auto-drain", "set-auto-land", "set-auto-push", "set-auto-upgrade", "set-autonomy", "set-tab", "start-worker", "stop-process", "update-draft", "verify-models", "run-self-eval", "take-conductor", "compact-db", "approve-qa", "fail-qa", "record-intent-signal", "add-user-principle", "toggle-user-principle", "adopt-user-principle", "dismiss-user-principle", "select-qa-item", "run-jaz-eval", "demote-guardrail"];
+export const ALLOWED_OPS_ACTIONS: readonly string[] = ["add-inbox-lead", "advance-clock", "approve-proposal", "archive-run", "approve-brief", "approve-child", "auto-resolve-branch", "autofill-inbox-url", "board-ack", "board-eval", "board-eval-preset", "board-post", "board-resolve", "capture-qa-video", "clear-toast", "deny-child", "discard-research-branch", "dismiss-merge-item", "enqueue-research-merge", "enqueue-task", "goal-feedback", "hill-climb-goal", "optimize-iteration-bottleneck", "expedite-task", "unexpedite-task", "reset-auto-drain-breaker", "post-board", "promote-candidate", "promote-run", "prune-branch", "prune-closed-merge-items", "queue-branch", "queue-scout-lead", "refresh", "refresh-roadmap", "reject-proposal", "release-task", "remove-inbox-lead", "requeue-merge-item", "retry-run", "run-inbox-research", "run-merge-queue", "set-page", "set-page-size", "upsert-goal", "run-research-cycle", "run-research-digest", "run-scout-harvest", "select-live-worker", "select-process", "select-research-run", "select-run", "set-auto-drain", "set-auto-land", "set-auto-push", "set-auto-upgrade", "set-autonomy", "set-tab", "start-worker", "stop-process", "update-draft", "verify-models", "run-self-eval", "take-conductor", "compact-db", "flag-task", "record-intent-signal", "add-user-principle", "toggle-user-principle", "adopt-user-principle", "dismiss-user-principle", "select-qa-item", "run-jaz-eval", "demote-guardrail"];
 
 export const HOT_RELOAD_EXIT_CODE: number = 75;
 
@@ -117,9 +117,6 @@ export const taskStatusTone = (status: string, isBlocked: boolean, hasExpiredLea
   }
   if ((status === "claimed") && hasExpiredLease) {
     return "error";
-  }
-  if (status === "awaiting_qa") {
-    return "warn";
   }
   if (isBlocked) {
     return "warn";
@@ -304,21 +301,17 @@ export const classifyQaSurfaceFromPath = (filePath: string): OpsQaSurface => {
   return "internal";
 };
 
-/** Fail-closed selective live QA gate: returns true iff the task touches a UI, CLI, or user-facing surface (or carries [qa:manual]), and does not carry an explicit [qa:auto] override. */
-export const taskRequiresManualQa = (surface: OpsQaSurface, title: string): boolean => {
+/** Fail-closed selective live QA gate: returns true iff the task touches a UI, CLI, or user-facing surface (or carries [qa:live]), and does not carry an explicit [qa:auto] override. */
+export const taskRequiresLiveQa = (surface: OpsQaSurface, title: string): boolean => {
   const lower = (title).toLowerCase();
   if ((lower).includes("[qa:auto]")) {
     return false;
   }
-  if ((lower).includes("[qa:manual]")) {
+  if ((lower).includes("[qa:live]")) {
     return true;
   }
   return surface !== "internal";
 };
-
-/** Maps whether a landed branch requires live manual QA into its authoritative post-merge work/task status: awaiting_qa for UI/CLI/user-facing tasks, done for internal tasks. */
-export const postMergeTaskStatus = (requiresManualQa: boolean): "awaiting_qa" | "done" =>
-  requiresManualQa ? "awaiting_qa" : "done";
 
 /** Deterministic severity weight for structured QA/intent misalignment categories: wrong_intent and mental_model_gap carry 2x weight over routine defects or scope creep; none carries 0. */
 export const alignmentMisalignmentWeight = (mismatchKind: string): number => {
@@ -380,9 +373,9 @@ export const workTaskLaneTone = (lane: number): OpsTone => {
   return "muted";
 };
 
-/** Maps a work/task status, claimable flag, and expired-lease flag into Mission Control #queue row group order: 0 = active in-flight (awaiting_qa, merging, live claimed), 1 = claimable (live fair-share scheduling order), 2 = blocked open, 3 = done/other. */
+/** Maps a work/task status, claimable flag, and expired-lease flag into Mission Control #queue row group order: 0 = active in-flight (merging, live claimed), 1 = claimable (live fair-share scheduling order), 2 = blocked open, 3 = done/other. */
 export const opsQueueDisplayGroup = (status: string, isClaimable: boolean, hasExpiredLease: boolean): number => {
-  if ((status === "awaiting_qa") || (status === "merging") || ((status === "claimed") && !(isClaimable) && !(hasExpiredLease))) {
+  if ((status === "merging") || ((status === "claimed") && !(isClaimable) && !(hasExpiredLease))) {
     return 0;
   }
   if (isClaimable) {
@@ -428,7 +421,7 @@ export const buildQaVerificationTarget = (surface: OpsQaSurface, touchedSummary:
   if (surface === "ui") {
     return `${"Open http://127.0.0.1:"}${pStr}${"/ (or REPL UI) and verify changed view live"}`;
   }
-  return "Internal change — auto-completes on merge (no manual QA needed)";
+  return "Internal change — auto-completes on merge (no live QA capture)";
 };
 
 /** Returns true iff a human misalignment category reflects an intent or mental-model mismatch (wrong_intent or mental_model_gap) that should synthesize a draft User Principle proposal for 1-click adoption. */

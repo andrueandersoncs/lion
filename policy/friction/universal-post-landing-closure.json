@@ -6,7 +6,7 @@
       "friction_lesson",
       "universal-post-landing-closure",
       "agent",
-      "merge-queue-cli.ts gated post-landing closure behind useDb && worker-only extractTaskIdFromMergeItem, hardcoded requiresManualQa: false, gated merge_landed events behind explicit options.storePath, and omitted automatic velocity-bottleneck task enqueueing",
+      "merge-queue-cli.ts gated post-landing closure behind useDb && worker-only extractTaskIdFromMergeItem, hardcoded requiresLiveQa: false, gated merge_landed events behind explicit options.storePath, and omitted automatic velocity-bottleneck task enqueueing",
       "promoted",
       "history/notes/universal-post-landing-closure.json",
       "policy:universal-post-landing-closure"

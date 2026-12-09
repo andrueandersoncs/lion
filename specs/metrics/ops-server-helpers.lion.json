@@ -140,9 +140,8 @@
       "names": [
         "addUserPrinciple",
         "adoptUserPrinciple",
-        "approveTaskQa",
         "dismissUserPrinciple",
-        "failTaskQa",
+        "flagLandedTask",
         "readQaCommitFullDiff",
         "recordIntentSignal",
         "toggleUserPrinciple"
@@ -6962,7 +6961,7 @@
     },
     {
       "name": "handleOpsAlignmentAction",
-      "doc": "Handles human-only Mission Control live QA signoff (approve-qa, fail-qa), intent alignment signals (record-intent-signal), and user principles (add-user-principle, toggle-user-principle).",
+      "doc": "Handles non-blocking operator flags on landed tasks (flag-task), intent alignment signals (record-intent-signal), and user principles (add-user-principle, toggle-user-principle).",
       "export": true,
       "async": true,
       "params": [
@@ -6998,7 +6997,7 @@
             "type",
             [
               "quote",
-              "approve-qa"
+              "flag-task"
             ]
           ],
           [
@@ -7051,200 +7050,7 @@
                   "Error",
                   [
                     "quote",
-                    "Missing taskId for approve-qa."
-                  ]
-                ]
-              ]
-            ],
-            [
-              "define",
-              "note",
-              [
-                "ts/call",
-                [
-                  "global",
-                  "String"
-                ],
-                [
-                  "??",
-                  [
-                    "index",
-                    "action",
-                    [
-                      "quote",
-                      "note"
-                    ]
-                  ],
-                  [
-                    "??",
-                    [
-                      ".",
-                      "drafts",
-                      "qaNote"
-                    ],
-                    [
-                      "quote",
-                      ""
-                    ]
-                  ]
-                ]
-              ]
-            ],
-            [
-              "ts/await",
-              [
-                "withSharedQueueRetry",
-                "repoRoot",
-                "storePath",
-                [
-                  "ts/async-lambda",
-                  [
-                    [
-                      "h",
-                      "SharedQueueSessionHandle"
-                    ]
-                  ],
-                  [
-                    "ts/await",
-                    [
-                      "approveTaskQa",
-                      [
-                        ".",
-                        "h",
-                        "session"
-                      ],
-                      "taskId",
-                      "note"
-                    ]
-                  ]
-                ]
-              ]
-            ],
-            [
-              "return",
-              {
-                "drafts": [
-                  "object/spread",
-                  "drafts",
-                  {
-                    "qaNote": [
-                      "quote",
-                      ""
-                    ],
-                    "selectedQaTaskId": [
-                      "if",
-                      [
-                        "=",
-                        [
-                          "??",
-                          [
-                            ".",
-                            "drafts",
-                            "selectedQaTaskId"
-                          ],
-                          [
-                            "quote",
-                            ""
-                          ]
-                        ],
-                        "taskId"
-                      ],
-                      [
-                        "quote",
-                        ""
-                      ],
-                      [
-                        "??",
-                        [
-                          ".",
-                          "drafts",
-                          "selectedQaTaskId"
-                        ],
-                        [
-                          "quote",
-                          ""
-                        ]
-                      ]
-                    ]
-                  }
-                ],
-                "message": [
-                  "template",
-                  [
-                    "quote",
-                    "Live QA approved — marked "
-                  ],
-                  "taskId",
-                  [
-                    "quote",
-                    " done (aligned)."
-                  ]
-                ]
-              }
-            ]
-          ]
-        ],
-        [
-          "if",
-          [
-            "=",
-            "type",
-            [
-              "quote",
-              "fail-qa"
-            ]
-          ],
-          [
-            "block",
-            [
-              "define",
-              "taskId",
-              [
-                ".call",
-                [
-                  "ts/call",
-                  [
-                    "global",
-                    "String"
-                  ],
-                  [
-                    "??",
-                    [
-                      "index",
-                      "action",
-                      [
-                        "quote",
-                        "taskId"
-                      ]
-                    ],
-                    [
-                      "quote",
-                      ""
-                    ]
-                  ]
-                ],
-                "trim"
-              ]
-            ],
-            [
-              "if",
-              [
-                "=",
-                [
-                  ".",
-                  "taskId",
-                  "length"
-                ],
-                0
-              ],
-              [
-                "throw",
-                [
-                  "new",
-                  "Error",
-                  [
-                    "quote",
-                    "Missing taskId for fail-qa."
+                    "Missing taskId for flag-task."
                   ]
                 ]
               ]
@@ -7337,7 +7143,7 @@
                     [
                       "ts/await",
                       [
-                        "failTaskQa",
+                        "flagLandedTask",
                         [
                           ".",
                           "h",
@@ -7404,7 +7210,7 @@
                   "template",
                   [
                     "quote",
-                    "Live QA failed ("
+                    "Flagged ("
                   ],
                   [
                     ".",

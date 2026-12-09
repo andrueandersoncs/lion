@@ -58,7 +58,7 @@
                 "al",
                 [
                   "quote",
-                  "pendingQaItems"
+                  "liveQaItems"
                 ],
                 [
                   "array/make"
@@ -220,7 +220,7 @@
               "string/concat",
               [
                 "quote",
-                "Only UI, user-facing, and CLI changes pause here after landing on main. Internal tasks auto-complete to done ("
+                "Read-only: the most recent UI, user-facing, and CLI landings on main. Every landed task is already done — automated QA video capture is the only gate. Flag a task to reopen it for worker repair. Internal tasks auto-complete ("
               ],
               [
                 "number/toString",
@@ -235,7 +235,7 @@
               "string/concat",
               [
                 "quote",
-                "Awaiting Live Manual QA ("
+                "Recently Landed Live-QA Changes ("
               ],
               [
                 "number/toString",
@@ -275,7 +275,7 @@
                 },
                 [
                   "quote",
-                  "All landed UI, user-facing, and CLI tasks are QA-verified — zero manual intervention needed right now."
+                  "No recent UI/CLI landings. Nothing waits on you — automated QA captures every visual landing."
                 ]
               ]
             ],
@@ -315,7 +315,7 @@
                       ],
                       "label": [
                         "quote",
-                        "If failing QA: Mismatch Reason"
+                        "If flagging: reason"
                       ],
                       "onChange": {
                         "field": [
@@ -369,7 +369,7 @@
                       ],
                       "label": [
                         "quote",
-                        "QA Note (optional for Approve, recommended for Fail)"
+                        "Flag note (optional)"
                       ],
                       "onChange": {
                         "debounce": true,
@@ -457,7 +457,7 @@
                         ],
                         "label": [
                           "quote",
-                          "Live QA Decision"
+                          "Inspect / Flag"
                         ]
                       }
                     ],
@@ -722,68 +722,78 @@
                                 }
                               ],
                               [
-                                "ui/button",
-                                {
-                                  "action": {
-                                    "taskId": "qid",
-                                    "type": [
-                                      "quote",
-                                      "approve-qa"
-                                    ]
-                                  },
-                                  "id": [
-                                    "string/concat",
+                                "cond",
+                                [
+                                  [
+                                    "=",
+                                    [
+                                      "object/get",
+                                      "qa",
+                                      [
+                                        "quote",
+                                        "flagged"
+                                      ],
+                                      false
+                                    ],
+                                    true
+                                  ],
+                                  [
+                                    "ui/badge",
+                                    {
+                                      "id": [
+                                        "string/concat",
+                                        [
+                                          "quote",
+                                          "ops-qa-flagged-"
+                                        ],
+                                        "qid"
+                                      ],
+                                      "tone": [
+                                        "quote",
+                                        "warn"
+                                      ]
+                                    },
                                     [
                                       "quote",
-                                      "ops-qa-pass-"
-                                    ],
-                                    "qid"
-                                  ],
-                                  "label": [
-                                    "quote",
-                                    "Approve QA"
-                                  ],
-                                  "tone": [
-                                    "quote",
-                                    "ok"
-                                  ],
-                                  "variant": [
-                                    "quote",
-                                    "secondary"
-                                  ]
-                                }
-                              ],
-                              [
-                                "ui/button",
-                                {
-                                  "action": {
-                                    "taskId": "qid",
-                                    "type": [
-                                      "quote",
-                                      "fail-qa"
+                                      "Flagged"
                                     ]
-                                  },
-                                  "id": [
-                                    "string/concat",
-                                    [
-                                      "quote",
-                                      "ops-qa-fail-"
-                                    ],
-                                    "qid"
-                                  ],
-                                  "label": [
-                                    "quote",
-                                    "Fail QA"
-                                  ],
-                                  "tone": [
-                                    "quote",
-                                    "warn"
-                                  ],
-                                  "variant": [
-                                    "quote",
-                                    "ghost"
                                   ]
-                                }
+                                ],
+                                [
+                                  "else",
+                                  [
+                                    "ui/button",
+                                    {
+                                      "action": {
+                                        "taskId": "qid",
+                                        "type": [
+                                          "quote",
+                                          "flag-task"
+                                        ]
+                                      },
+                                      "id": [
+                                        "string/concat",
+                                        [
+                                          "quote",
+                                          "ops-qa-flag-"
+                                        ],
+                                        "qid"
+                                      ],
+                                      "label": [
+                                        "quote",
+                                        "Flag"
+                                      ],
+                                      "tone": [
+                                        "quote",
+                                        "warn"
+                                      ],
+                                      "variant": [
+                                        "quote",
+                                        "ghost"
+                                      ]
+                                    }
+                                  ]
+                                ]
                               ]
                             ],
                             "id": "qid",
@@ -800,7 +810,7 @@
                                 ],
                                 "tone": [
                                   "quote",
-                                  "warn"
+                                  "accent"
                                 ]
                               },
                               "qsurf"
@@ -2384,48 +2394,6 @@
                           "cond",
                           [
                             [
-                              "=",
-                              "tst",
-                              [
-                                "quote",
-                                "awaiting_qa"
-                              ]
-                            ],
-                            [
-                              "ui/button",
-                              {
-                                "action": {
-                                  "taskId": "tid",
-                                  "type": [
-                                    "quote",
-                                    "approve-qa"
-                                  ]
-                                },
-                                "id": [
-                                  "string/concat",
-                                  [
-                                    "quote",
-                                    "ops-q-qa-"
-                                  ],
-                                  "tid"
-                                ],
-                                "label": [
-                                  "quote",
-                                  "Approve QA"
-                                ],
-                                "tone": [
-                                  "quote",
-                                  "ok"
-                                ],
-                                "variant": [
-                                  "quote",
-                                  "secondary"
-                                ]
-                              }
-                            ]
-                          ],
-                          [
-                            [
                               "and",
                               [
                                 "not",
@@ -2727,7 +2695,7 @@
                                     "t",
                                     [
                                       "quote",
-                                      "requiresManualQa"
+                                      "requiresLiveQa"
                                     ],
                                     false
                                   ],
@@ -2735,7 +2703,7 @@
                                 ],
                                 [
                                   "quote",
-                                  "warn"
+                                  "accent"
                                 ]
                               ],
                               [
@@ -2757,7 +2725,7 @@
                                   "t",
                                   [
                                     "quote",
-                                    "requiresManualQa"
+                                    "requiresLiveQa"
                                   ],
                                   false
                                 ],
@@ -2767,7 +2735,7 @@
                                 "string/concat",
                                 [
                                   "quote",
-                                  "Manual ("
+                                  "Live QA ("
                                 ],
                                 [
                                   "object/get",
@@ -2791,7 +2759,7 @@
                               "else",
                               [
                                 "quote",
-                                "Auto-Done"
+                                "Auto"
                               ]
                             ]
                           ]
@@ -5754,7 +5722,7 @@
                     ],
                     [
                       "quote",
-                      " landed). UI/CLI branches move to Awaiting Live QA; internal tasks auto-complete to done. Auto-Resolve & Merge appears only for live branches with unmerged commits."
+                      " landed). Every landed branch completes to done; UI/CLI landings get an automated QA video capture, and capture failures auto-enqueue qa-fix tasks. The operator may flag any landed task to reopen it. Auto-Resolve & Merge appears only for live branches with unmerged commits."
                     ]
                   ]
                 ],
@@ -8458,7 +8426,7 @@
                   "string/concat",
                   [
                     "quote",
-                    "Live QA Change Inspector — "
+                    "Landed Change Inspector — "
                   ],
                   "qid"
                 ]
@@ -8782,35 +8750,7 @@
                         "taskId": "qid",
                         "type": [
                           "quote",
-                          "approve-qa"
-                        ]
-                      },
-                      "id": [
-                        "quote",
-                        "ops-qa-insp-approve"
-                      ],
-                      "label": [
-                        "quote",
-                        "Approve QA"
-                      ],
-                      "tone": [
-                        "quote",
-                        "ok"
-                      ],
-                      "variant": [
-                        "quote",
-                        "secondary"
-                      ]
-                    }
-                  ],
-                  [
-                    "ui/button",
-                    {
-                      "action": {
-                        "taskId": "qid",
-                        "type": [
-                          "quote",
-                          "fail-qa"
+                          "flag-task"
                         ]
                       },
                       "id": [
@@ -8819,7 +8759,7 @@
                       ],
                       "label": [
                         "quote",
-                        "Fail QA"
+                        "Flag"
                       ],
                       "tone": [
                         "quote",

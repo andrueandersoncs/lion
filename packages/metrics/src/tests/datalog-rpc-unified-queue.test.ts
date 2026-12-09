@@ -327,7 +327,7 @@ describe("Pure Lion Datalog single-writer RPC, zero shadow SQLite tables, and ze
               headSha: "bbb222",
               id: `mq-${first.taskId}-e${first.epoch}`,
               outcome: "merged",
-              requiresManualQa: false,
+              requiresLiveQa: false,
             });
           });
 

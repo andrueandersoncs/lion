@@ -177,7 +177,7 @@ export const parseFrictionEventEpochStr = (eventId: string): string => {
 export const isFailureAttemptFrictionCategory = (category: string): boolean =>
   (category === "task-reopened") || (category === "task-retrying") || (category === "worker-failure") || (category === "procedure-missing");
 
-/** Honest active agent friction gate: excludes non-agent sources, resolved done tasks, and retired task-quarantined events whose task is no longer quarantined, while preserving all open, claimed, merging, awaiting_qa, quarantined, and unlinked agent friction events. */
+/** Honest active agent friction gate: excludes non-agent sources, resolved done tasks, and retired task-quarantined events whose task is no longer quarantined, while preserving all open, claimed, merging, quarantined, and unlinked agent friction events. */
 export const isActiveAgentFrictionEvent = (source: string, category: string, taskStatus: string): boolean =>
   (source === "agent") && (taskStatus !== "done") && ((category !== "task-quarantined") || (taskStatus === "quarantined"));
 

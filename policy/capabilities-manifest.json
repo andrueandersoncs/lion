@@ -135,7 +135,7 @@
       "kind": "file-marker",
       "layer": "mission_control_ui",
       "target": "packages/metrics/ops/tabs/queue.lion.json",
-      "title": "Mission Control selective live QA change inspector with video walkthroughs"
+      "title": "Mission Control landed-change inspector with automated QA video walkthroughs and operator flags"
     },
     {
       "anchor": "ops-tasks-table",

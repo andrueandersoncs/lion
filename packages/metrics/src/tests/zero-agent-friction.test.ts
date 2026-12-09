@@ -80,7 +80,6 @@ describe("structural agent friction elimination (zero-agent-friction)", () => {
         "open",
         "claimed",
         "merging",
-        "awaiting_qa",
         "quarantined",
         "done",
         "",

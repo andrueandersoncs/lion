@@ -1,0 +1,54 @@
+{
+  "alternatives": [
+    {
+      "option": "Keep the gate only for intent-ambiguous changes with a before/after view",
+      "rejected": "Still blocks landed work on a human and still depends on a path heuristic to guess what a human can judge."
+    },
+    {
+      "option": "Keep the blocking gate as is",
+      "rejected": "Operator gets no value; it parks backend changes for visual review and produced no human-found defects."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "every landed task goes straight to done, automated QA capture stays the only QA gate",
+      "says": {
+        "area": "metrics",
+        "because": "The blocking human gate produced no human-found defects, misclassified backend changes as UI, and violates zero-click autonomy; automated QA already creates fix tasks.",
+        "chose": "automated-qa-gate-with-optional-operator-flags",
+        "decision": "remove-manual-qa-gate-design",
+        "over": [
+          "blocking-manual-qa-gate",
+          "manual-qa-only-for-ambiguous-intent"
+        ]
+      }
+    },
+    {
+      "quote": "every landed task goes straight to done, automated QA capture stays the only QA gate",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "manual-qa-gate-removed",
+            "is": "supported"
+          }
+        ],
+        "rule": "remove-manual-qa-gate-invariant",
+        "statement": "The remove-manual-qa-gate change satisfies manual-qa-gate-removed"
+      }
+    },
+    {
+      "quote": "every landed task goes straight to done, automated QA capture stays the only QA gate",
+      "says": {
+        "area": "metrics",
+        "behavior": "manual-qa-gate-removed",
+        "is": "supported"
+      }
+    }
+  ],
+  "consequences": "No landed work waits on a human. The operator's attention is spent only on tasks they choose to flag.",
+  "context": "Mission Control parked every landed task whose diff touched UI, user-facing, or CLI paths in a blocking awaiting_qa state until a human clicked Approve or Fail. In practice it gated 23 of 417 tasks, every fix task came from automated QA capture rather than a human verdict, and the path classifier asked for human review of backend changes (fix-ops-research-inbox-out-of-git-worktree was parked as 'ui' for touching ops-ui.ts while its real defect was invisible in any UI). The operator reported getting zero value from it.",
+  "decision": "Delete the awaiting_qa status and the Approve/Fail gate: every landed task goes straight to done, automated QA capture stays the only QA gate, and an operator may flag any landed task at any time (non-blocking), which enqueues the same fix task Fail QA used to. Intent alignment is measured from flags instead of gate verdicts.",
+  "title": "Remove the blocking manual QA gate; automated QA gates, humans flag"
+}

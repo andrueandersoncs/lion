@@ -167,7 +167,7 @@ export interface OpsTaskItem {
   readonly leaseEpoch: number | undefined;
   readonly magnitude: string;
   readonly qaSurface?: string | undefined;
-  readonly requiresManualQa?: boolean | undefined;
+  readonly requiresLiveQa?: boolean | undefined;
   readonly scheduleLane?: OpsTaskLane | undefined;
   readonly scheduleLaneTone?: OpsTone | undefined;
   readonly scheduleOrder?: number | undefined;

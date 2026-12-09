@@ -11,9 +11,9 @@
           ["s"],
           [
             "and",
-            ["=", ["object/get", "s", "pending"], 2],
+            ["=", ["object/get", "s", "inspectable"], 2],
             ["=", ["object/get", "s", "selected"], 1],
-            ["=", ["object/get", "s", "graduated"], 0]
+            ["=", ["object/get", "s", "flagged"], 0]
           ]
         ],
         "invariant": [
@@ -21,11 +21,11 @@
           ["s"],
           [
             "and",
-            ["number/greaterThanOrEqualTo", ["object/get", "s", "pending"], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "inspectable"], 0],
             ["number/greaterThanOrEqualTo", ["object/get", "s", "selected"], 0],
             ["number/lessThanOrEqualTo", ["object/get", "s", "selected"], 1],
-            ["number/lessThanOrEqualTo", ["object/get", "s", "selected"], ["object/get", "s", "pending"]],
-            ["number/greaterThanOrEqualTo", ["object/get", "s", "graduated"], 0]
+            ["number/lessThanOrEqualTo", ["object/get", "s", "selected"], ["object/get", "s", "inspectable"]],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "flagged"], 0]
           ]
         ],
         "next": [
@@ -35,36 +35,36 @@
             "or",
             [
               "and",
-              ["number/greaterThan", ["object/get", "s", "pending"], 0],
-              ["=", ["object/get", "s2", "pending"], ["object/get", "s", "pending"]],
+              ["number/greaterThan", ["object/get", "s", "inspectable"], 0],
+              ["=", ["object/get", "s2", "inspectable"], ["object/get", "s", "inspectable"]],
               ["=", ["object/get", "s2", "selected"], 1],
-              ["=", ["object/get", "s2", "graduated"], ["object/get", "s", "graduated"]]
+              ["=", ["object/get", "s2", "flagged"], ["object/get", "s", "flagged"]]
             ],
             [
               "and",
-              ["number/greaterThan", ["object/get", "s", "pending"], 1],
-              ["=", ["object/get", "s2", "pending"], ["number/subtract", ["object/get", "s", "pending"], 1]],
+              ["number/greaterThan", ["object/get", "s", "inspectable"], 1],
+              ["=", ["object/get", "s2", "inspectable"], ["number/subtract", ["object/get", "s", "inspectable"], 1]],
               ["=", ["object/get", "s2", "selected"], 1],
-              ["=", ["object/get", "s2", "graduated"], ["number/add", ["object/get", "s", "graduated"], 1]]
+              ["=", ["object/get", "s2", "flagged"], ["number/add", ["object/get", "s", "flagged"], 1]]
             ],
             [
               "and",
-              ["=", ["object/get", "s", "pending"], 1],
-              ["=", ["object/get", "s2", "pending"], 0],
+              ["=", ["object/get", "s", "inspectable"], 1],
+              ["=", ["object/get", "s2", "inspectable"], 0],
               ["=", ["object/get", "s2", "selected"], 0],
-              ["=", ["object/get", "s2", "graduated"], ["number/add", ["object/get", "s", "graduated"], 1]]
+              ["=", ["object/get", "s2", "flagged"], ["number/add", ["object/get", "s", "flagged"], 1]]
             ],
             [
               "and",
-              ["=", ["object/get", "s2", "pending"], ["number/add", ["object/get", "s", "pending"], 1]],
+              ["=", ["object/get", "s2", "inspectable"], ["number/add", ["object/get", "s", "inspectable"], 1]],
               ["=", ["object/get", "s2", "selected"], 1],
-              ["=", ["object/get", "s2", "graduated"], ["object/get", "s", "graduated"]]
+              ["=", ["object/get", "s2", "flagged"], ["object/get", "s", "flagged"]]
             ]
           ]
         ],
         "vars": {
-          "graduated": "value/integer?",
-          "pending": "value/integer?",
+          "flagged": "value/integer?",
+          "inspectable": "value/integer?",
           "selected": "value/integer?"
         }
       }
@@ -82,7 +82,7 @@
           ["s"],
           [
             "and",
-            ["=", ["object/get", "s", "pending"], 1],
+            ["=", ["object/get", "s", "inspectable"], 1],
             ["=", ["object/get", "s", "selected"], 1]
           ]
         ],
@@ -91,18 +91,18 @@
           ["s", "s2"],
           [
             "and",
-            ["=", ["object/get", "s", "pending"], 1],
-            ["=", ["object/get", "s2", "pending"], 0],
+            ["=", ["object/get", "s", "inspectable"], 1],
+            ["=", ["object/get", "s2", "inspectable"], 0],
             ["=", ["object/get", "s2", "selected"], ["object/get", "s", "selected"]]
           ]
         ],
         "property": [
           "lambda",
           ["s"],
-          ["number/lessThanOrEqualTo", ["object/get", "s", "selected"], ["object/get", "s", "pending"]]
+          ["number/lessThanOrEqualTo", ["object/get", "s", "selected"], ["object/get", "s", "inspectable"]]
         ],
         "vars": {
-          "pending": "value/integer?",
+          "inspectable": "value/integer?",
           "selected": "value/integer?"
         }
       }
@@ -116,9 +116,8 @@
       ["s", "act"],
       [
         "cond",
-        [["and", ["=", "s", 0], ["=", "act", "reconcile_false_positives"]], 1],
+        [["and", ["=", "s", 0], ["=", "act", "capture_qa_video"]], 1],
         [["and", ["=", "s", 1], ["=", "act", "inspect_ui_diff"]], 2],
-        [["and", ["=", "s", 2], ["=", "act", "approve_or_fail_qa"]], 3],
         ["else", "s"]
       ]
     ]
@@ -131,19 +130,17 @@
       {
         "actions": [
           "array/make",
-          "reconcile_false_positives",
-          "inspect_ui_diff",
-          "approve_or_fail_qa"
+          "capture_qa_video",
+          "inspect_ui_diff"
         ],
         "init": ["array/make", 0],
         "p": 0,
-        "q": 3,
+        "q": 2,
         "step": "qa_inspector_liveness_step",
         "wf": [
           "array/make",
-          "reconcile_false_positives",
-          "inspect_ui_diff",
-          "approve_or_fail_qa"
+          "capture_qa_video",
+          "inspect_ui_diff"
         ]
       }
     ]
@@ -157,16 +154,16 @@
       [
         "cond",
         [
-          ["and", ["=", ["object/get", "s", "pending"], 2], ["=", "act", "select_qa_item"]],
-          { "pending": 2, "selected": 1, "settled": ["object/get", "s", "settled"] }
+          ["and", ["=", ["object/get", "s", "inspectable"], 2], ["=", "act", "select_qa_item"]],
+          { "inspectable": 2, "selected": 1, "flagged": ["object/get", "s", "flagged"] }
         ],
         [
-          ["and", ["=", ["object/get", "s", "pending"], 2], ["=", "act", "reconcile_fp"]],
-          { "pending": 1, "selected": 1, "settled": ["number/add", ["object/get", "s", "settled"], 1] }
+          ["and", ["=", ["object/get", "s", "inspectable"], 2], ["=", "act", "flag_task"]],
+          { "inspectable": 1, "selected": 1, "flagged": ["number/add", ["object/get", "s", "flagged"], 1] }
         ],
         [
-          ["and", ["=", ["object/get", "s", "pending"], 1], ["=", "act", "approve_qa"]],
-          { "pending": 0, "selected": 0, "settled": ["number/add", ["object/get", "s", "settled"], 1] }
+          ["and", ["=", ["object/get", "s", "inspectable"], 1], ["=", "act", "flag_final_task"]],
+          { "inspectable": 0, "selected": 0, "flagged": ["number/add", ["object/get", "s", "flagged"], 1] }
         ],
         ["else", "s"]
       ]
@@ -194,19 +191,19 @@
           "actions": [
             "array/make",
             "select_qa_item",
-            "reconcile_fp",
-            "approve_qa"
+            "flag_task",
+            "flag_final_task"
           ],
           "init": [
             "array/make",
-            { "pending": 2, "selected": 1, "settled": 0 }
+            { "inspectable": 2, "selected": 1, "flagged": 0 }
           ],
           "step": "qa_inspector_refines_step"
         },
         "map": [
           "lambda",
           ["s"],
-          ["object/get", "s", "settled"]
+          ["object/get", "s", "flagged"]
         ],
         "maxStates": 64
       }
@@ -217,7 +214,7 @@
     {
       "detail": [
         "quote",
-        "Inductive safety: Live QA Change Inspector selection stays bounded (0 <= selected <= pending) across select, reconcile, approve/fail, and new landings with zero orphaned selection"
+        "Inductive safety: Landed Change Inspector selection stays bounded (0 <= selected <= inspectable) across select, operator flag-task, and new landings with zero orphaned selection"
       ],
       "holds": [
         "=",
@@ -231,7 +228,7 @@
     {
       "detail": [
         "quote",
-        "Negative BMC catches injected approve-qa handler that forgets to clear selectedQaTaskId when the final pending QA item settles (depth <= 3)"
+        "Negative BMC catches injected flag-task handler that forgets to clear selectedQaTaskId when the final inspectable landed task is flagged and reopened (depth <= 3)"
       ],
       "holds": [
         "and",
@@ -249,7 +246,7 @@
     {
       "detail": [
         "quote",
-        "Under WF(reconcile_false_positives, inspect_ui_diff, approve_or_fail_qa), pending QA queues graduate false positives and reach live signoff"
+        "Under WF(capture_qa_video, inspect_ui_diff), every landed live-QA task gets its automated QA video captured and becomes inspectable with no blocking signoff"
       ],
       "holds": [
         "=",
@@ -263,7 +260,7 @@
     {
       "detail": [
         "quote",
-        "Concrete select-qa-item + false-positive reconciliation + approve-qa state machine stuttering-refines monotonic settled task progression"
+        "Concrete select-qa-item + flag-task state machine stuttering-refines monotonic flagged-task progression"
       ],
       "holds": [
         "=",

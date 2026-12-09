@@ -87,7 +87,7 @@
   ],
   [
     "define",
-    "qa_reconcile_never_graduates_ui_smt",
+    "qa_live_capture_surface_precision_smt",
     [
       "proof/smt",
       {
@@ -96,17 +96,24 @@
           [
             "and",
             ["number/greaterThanOrEqualTo", "ui_cli_files", 0],
-            ["number/greaterThanOrEqualTo", "manual_tag", 0],
-            ["number/lessThanOrEqualTo", "manual_tag", 1],
-            ["number/greaterThanOrEqualTo", "graduated", 0],
-            ["number/lessThanOrEqualTo", "graduated", 1],
-            ["=", "graduated", 1],
-            ["=", "ui_cli_files", 0],
-            ["=", "manual_tag", 0],
+            ["number/greaterThanOrEqualTo", "live_tag", 0],
+            ["number/lessThanOrEqualTo", "live_tag", 1],
+            ["number/greaterThanOrEqualTo", "auto_tag", 0],
+            ["number/lessThanOrEqualTo", "auto_tag", 1],
+            ["number/greaterThanOrEqualTo", "recorded_live_qa", 0],
+            ["number/lessThanOrEqualTo", "recorded_live_qa", 1],
+            ["number/lessThanOrEqualTo", ["number/add", "recorded_live_qa", "auto_tag"], 1],
+            ["number/lessThanOrEqualTo", "recorded_live_qa", ["number/add", "ui_cli_files", "live_tag"]],
             [
               "or",
-              ["number/greaterThanOrEqualTo", "ui_cli_files", 1],
-              ["=", "manual_tag", 1]
+              ["=", "auto_tag", 1],
+              ["and", ["=", "ui_cli_files", 0], ["=", "live_tag", 0]],
+              ["=", "recorded_live_qa", 1]
+            ],
+            [
+              "or",
+              ["and", ["=", "recorded_live_qa", 0], ["=", "auto_tag", 0], ["or", ["number/greaterThanOrEqualTo", "ui_cli_files", 1], ["=", "live_tag", 1]]],
+              ["and", ["=", "recorded_live_qa", 1], ["=", "ui_cli_files", 0], ["=", "live_tag", 0]]
             ]
           ]
         ]
@@ -140,7 +147,7 @@
     {
       "detail": [
         "quote",
-        "Precision QA surface classification keeps tests, formal/TLA+ proofs, and backend ops plumbing strictly internal while routing visual UI, CLI, and user-facing edits to manual QA"
+        "Precision QA surface classification keeps tests, formal/TLA+ proofs, and backend ops plumbing strictly internal while recording visual UI, CLI, and user-facing landings for automated live QA video capture"
       ],
       "holds": [
         "=",
@@ -168,18 +175,18 @@
     {
       "detail": [
         "quote",
-        "reconcileFalsePositivePendingQa can never graduate an awaiting_qa task that touches >= 1 UI/CLI file or carries [qa:manual] (UNSAT)"
+        "Live QA capture surface precision: every landed task touching >= 1 UI/CLI file or carrying [qa:live] (and no [qa:auto]) is recorded live_qa for automated video capture, and a task with 0 UI/CLI files and no [qa:live] never is (UNSAT)"
       ],
       "holds": [
         "=",
-        ["object/get", "qa_reconcile_never_graduates_ui_smt", "satisfiable"],
+        ["object/get", "qa_live_capture_surface_precision_smt", "satisfiable"],
         false
       ],
       "kind": ["quote", "proof/smt"],
-      "name": ["quote", "qa_reconcile_never_graduates_ui_smt"],
+      "name": ["quote", "qa_live_capture_surface_precision_smt"],
       "valid": [
         "proof/valid?",
-        ["object/get", "qa_reconcile_never_graduates_ui_smt", "proof"]
+        ["object/get", "qa_live_capture_surface_precision_smt", "proof"]
       ]
     },
     {

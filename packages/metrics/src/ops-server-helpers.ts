@@ -19,7 +19,7 @@ import { assertBranchIsolatedSafety } from "./research-runner-kernel.ts";
 import { reconcileZombieResearchRuns } from "./research-watchdog.ts";
 import { advanceWorkClock, enqueueMergeItem, enqueueWorkTask, expediteWorkTask, normalizeTaskOriginKind, queryRows, releaseWorkLease, reopenWorkTaskForRetry, unexpediteWorkTask } from "./work-queue.ts";
 import { hydrateResearchLeadMetadata, parseRelatedUrlsText } from "./research-execute.ts";
-import { addUserPrinciple, adoptUserPrinciple, approveTaskQa, dismissUserPrinciple, failTaskQa, readQaCommitFullDiff, recordIntentSignal, toggleUserPrinciple } from "./ops-alignment.ts";
+import { addUserPrinciple, adoptUserPrinciple, dismissUserPrinciple, flagLandedTask, readQaCommitFullDiff, recordIntentSignal, toggleUserPrinciple } from "./ops-alignment.ts";
 import { existsSync, readFileSync, unlinkSync } from "node:fs";
 import { resolve, sep } from "node:path";
 import type { UiNode } from "@lionlang/ui/types";
@@ -577,26 +577,17 @@ export const autoIntegratePendingResearchBranches = async (repoRoot: string, sto
   return changed;
 };
 
-/** Handles human-only Mission Control live QA signoff (approve-qa, fail-qa), intent alignment signals (record-intent-signal), and user principles (add-user-principle, toggle-user-principle). */
+/** Handles non-blocking operator flags on landed tasks (flag-task), intent alignment signals (record-intent-signal), and user principles (add-user-principle, toggle-user-principle). */
 export const handleOpsAlignmentAction = async (repoRoot: string, storePath: string | undefined, type: string, action: Record<string, unknown>, drafts: OpsUiState["drafts"]): Promise<{ readonly drafts?: OpsUiState["drafts"] | undefined; readonly message: string } | undefined> => {
-  if (type === "approve-qa") {
+  if (type === "flag-task") {
     const taskId = (String((action["taskId"] ?? ""))).trim();
     if (taskId.length === 0) {
-      throw new Error("Missing taskId for approve-qa.");
-    }
-    const note = String((action["note"] ?? (drafts.qaNote ?? "")));
-    await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await approveTaskQa(h.session, taskId, note)));
-    return { "drafts": { ...(drafts), "qaNote": "", "selectedQaTaskId": (drafts.selectedQaTaskId ?? "") === taskId ? "" : (drafts.selectedQaTaskId ?? "") }, "message": `Live QA approved — marked ${taskId} done (aligned).` };
-  }
-  if (type === "fail-qa") {
-    const taskId = (String((action["taskId"] ?? ""))).trim();
-    if (taskId.length === 0) {
-      throw new Error("Missing taskId for fail-qa.");
+      throw new Error("Missing taskId for flag-task.");
     }
     const kind = String((action["mismatchKind"] ?? (drafts.qaMismatchKind ?? "wrong_intent")));
     const note = String((action["note"] ?? (drafts.qaNote ?? "")));
-    const res = await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await failTaskQa(h.session, taskId, kind, note)));
-    return { "drafts": { ...(drafts), "qaNote": "", "selectedQaTaskId": (drafts.selectedQaTaskId ?? "") === taskId ? "" : (drafts.selectedQaTaskId ?? "") }, "message": `Live QA failed (${res.mismatchKind}) — reopened ${taskId} for worker repair.` };
+    const res = await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await flagLandedTask(h.session, taskId, kind, note)));
+    return { "drafts": { ...(drafts), "qaNote": "", "selectedQaTaskId": (drafts.selectedQaTaskId ?? "") === taskId ? "" : (drafts.selectedQaTaskId ?? "") }, "message": `Flagged (${res.mismatchKind}) — reopened ${taskId} for worker repair.` };
   }
   if (type === "record-intent-signal") {
     const aligned = (action["aligned"] === true) || (action["aligned"] === "true");

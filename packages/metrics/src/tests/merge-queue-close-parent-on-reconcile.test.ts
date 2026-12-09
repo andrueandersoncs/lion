@@ -94,7 +94,6 @@ describe("automatic parent work/task closure on reconcile-* and mq-auto-* merge 
         Schema.Int.check(Schema.isBetween({ maximum: 25, minimum: 1 }))
       ),
       failedQa: Arbitrary.schema(Schema.Boolean),
-      isAwaitingQa: Arbitrary.schema(Schema.Boolean),
       isDone: Arbitrary.schema(Schema.Boolean),
       isMatch: Arbitrary.schema(Schema.Boolean),
       isRecAuto: Arbitrary.schema(Schema.Boolean),
@@ -103,26 +102,10 @@ describe("automatic parent work/task closure on reconcile-* and mq-auto-* merge 
       ),
       slug: slugArb,
     },
-    ({
-      epoch,
-      failedQa,
-      isAwaitingQa,
-      isDone,
-      isMatch,
-      isRecAuto,
-      round,
-      slug,
-    }) => {
-      const expected =
-        isRecAuto && isMatch && !isDone && !isAwaitingQa && !failedQa;
+    ({ epoch, failedQa, isDone, isMatch, isRecAuto, round, slug }) => {
+      const expected = isRecAuto && isMatch && !isDone && !failedQa;
       expect(
-        shouldCloseParentTaskOnMerge(
-          isRecAuto,
-          isMatch,
-          isDone,
-          isAwaitingQa,
-          failedQa
-        )
+        shouldCloseParentTaskOnMerge(isRecAuto, isMatch, isDone, failedQa)
       ).toBe(expected);
 
       // 56-char boundary with hyphen at index 55 must canonicalize identically for parent and reconcile branch
@@ -194,7 +177,7 @@ describe("automatic parent work/task closure on reconcile-* and mq-auto-* merge 
   );
 
   it.effect.prop(
-    "settleMergeItemAndTaskAtomic atomically closes open/claimed/merging original work/task rows when reconcile-* or mq-auto-* lands, retracts parent scope locks, preserves awaiting_qa, and removes closed tasks from queryClaimableWork",
+    "settleMergeItemAndTaskAtomic atomically closes open/claimed/merging original work/task rows when reconcile-* or mq-auto-* lands, retracts parent scope locks, leaves already-done parents untouched, and removes closed tasks from queryClaimableWork",
     { slug: slugArb },
     ({ slug }) =>
       Effect.promise(async () => {
@@ -249,12 +232,12 @@ describe("automatic parent work/task closure on reconcile-* and mq-auto-* merge 
               title: "Original task with dots in ID",
             });
 
-            // 3. Parent task already in awaiting_qa must NOT be clobbered to done
+            // 3. Parent task already done must stay done (idempotent landing)
             await enqueueWorkTask(h.session, {
               createdAtMs: 1_700_000_000_040,
               id: qaParentId,
               magnitude: "S",
-              title: "Parent task already awaiting QA",
+              title: "Parent task already done",
             });
             await Effect.runPromise(
               h.session.commit([
@@ -262,9 +245,9 @@ describe("automatic parent work/task closure on reconcile-* and mq-auto-* merge 
                 [
                   "work/task",
                   ["quote", qaParentId],
-                  ["quote", "Parent task already awaiting QA"],
+                  ["quote", "Parent task already done"],
                   ["quote", "S"],
-                  ["quote", "awaiting_qa"],
+                  ["quote", "done"],
                   1_700_000_000_040,
                 ],
               ])
@@ -292,7 +275,7 @@ describe("automatic parent work/task closure on reconcile-* and mq-auto-* merge 
               outcome: "merged",
             });
 
-            // Land reconcile branch for qaParentId -> MUST leave qaParentId in awaiting_qa
+            // Land reconcile branch for qaParentId -> MUST leave qaParentId done
             await settleMergeItemAndTaskAtomic(h.session, {
               agentId: "merge-queue",
               baseSha: "aaa1111",
@@ -323,7 +306,7 @@ describe("automatic parent work/task closure on reconcile-* and mq-auto-* merge 
           expect(statuses.get(longParentId)).toBe("done");
           expect(statuses.get(recTaskId)).toBe("done");
           expect(statuses.get(dotParentId)).toBe("done");
-          expect(statuses.get(qaParentId)).toBe("awaiting_qa");
+          expect(statuses.get(qaParentId)).toBe("done");
         } finally {
           rmSync(tmpDir, { force: true, recursive: true });
         }
@@ -367,7 +350,7 @@ describe("automatic parent work/task closure on reconcile-* and mq-auto-* merge 
           const taskC = `orig-stale-${slug}`;
           const recTaskC = `reconcile-${taskC}-r1`;
 
-          // D: original open task reopened by human failTaskQa at epoch 1 with stale mq-auto-*-e1 merged row -> MUST stay open!
+          // D: original open task reopened by an operator flag (flagLandedTask) at epoch 1 with stale mq-auto-*-e1 merged row -> MUST stay open!
           const taskD = `orig-qafail-${slug}`;
 
           // E: original task stuck in merging whose reconcile-* item is already merged (reconcileStuckMergeStates path)

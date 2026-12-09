@@ -1,6 +1,6 @@
 // Generated from specs/metrics/ops-alignment.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Selective live QA surface classification, awaiting_qa settlement and human approve/fail transitions, living user understanding/intention principles, and grounded Intent Alignment & Autonomy metrics for Lion Mission Control.
+ * Live QA surface classification for automated capture, non-blocking operator flags on landed tasks, living user understanding/intention principles, and grounded Intent Alignment & Autonomy metrics for Lion Mission Control.
  *
  * Formally verified in Lion (`proof/valid?` = true):
  */
@@ -8,33 +8,16 @@
 import { Effect } from "effect";
 import { gitExec } from "./hot-reload.ts";
 import { computeFirstPassQaPct } from "./ops-autonomy-kernel.ts";
-import { alignmentMisalignmentWeight, buildQaVerificationTarget, classifyQaSurfaceFromPath, computeAlignmentScorePct, computeAutonomyRatePct, isValidGitCommitSha, mergeQaSurfaces, type OpsQaSurface, selectQaDiffMode, selectQaPreviewPathSource, shouldProposePrincipleFromMismatch, taskRequiresManualQa } from "./ops-kernel.ts";
+import { alignmentMisalignmentWeight, buildQaVerificationTarget, classifyQaSurfaceFromPath, computeAlignmentScorePct, computeAutonomyRatePct, isValidGitCommitSha, mergeQaSurfaces, type OpsQaSurface, selectQaDiffMode, selectQaPreviewPathSource, shouldProposePrincipleFromMismatch, taskRequiresLiveQa } from "./ops-kernel.ts";
 import { extractTaskIdFromMergeItem, queryRows, settleMergeItemAndTaskAtomic, type WorkBriefRow, type WorkChildApprovalDecisionRow, type WorkMergeSettleRequest } from "./work-queue.ts";
 import type { LionRuntimeSession } from "@lionlang/cli/runtime";
 
 export interface OpsQaSurfaceClassification {
   readonly inspectedPathCount?: number | undefined;
-  readonly requiresManualQa: boolean;
+  readonly requiresLiveQa: boolean;
   readonly surface: OpsQaSurface;
   readonly touchedSummary: string;
   readonly userFacingFiles: readonly string[];
-}
-
-export interface OpsPendingQaItem {
-  readonly blogPath?: string | undefined;
-  readonly changedFiles: readonly string[];
-  readonly commitSha: string;
-  readonly commitSubject: string;
-  readonly diffPreview: string;
-  readonly diffStat: string;
-  readonly epoch: number;
-  readonly fileStat: string;
-  readonly landedMs: number;
-  readonly surface: string;
-  readonly taskId: string;
-  readonly title: string;
-  readonly touchedSummary: string;
-  readonly verifyTarget: string;
 }
 
 export interface OpsQaCommitInspection {
@@ -89,12 +72,11 @@ export interface OpsAlignmentSummary {
   readonly firstPassQaPct: number | null;
   readonly intentAlignmentPct: number | null;
   readonly interventionsPerLandedTask: number;
-  readonly manualQaDoneCount: number;
+  readonly liveQaItems: readonly OpsLiveQaItem[];
+  readonly liveQaLandedCount: number;
   readonly mentalModelClarityPct: number | null;
   readonly misalignedCount: number;
   readonly mismatchBreakdown: OpsMismatchBreakdown;
-  readonly pendingQaCount: number;
-  readonly pendingQaItems: readonly OpsPendingQaItem[];
   readonly preventableInterventionPct: number | null;
   readonly principles: readonly OpsUserPrincipleItem[];
   readonly proposedPrinciples: readonly OpsUserPrincipleItem[];
@@ -106,7 +88,36 @@ export interface OpsAlignmentSummary {
   readonly totalLandedCount: number;
 }
 
-export const DEFAULT_USER_PRINCIPLES: readonly OpsUserPrincipleItem[] = [{ "active": true, "principleId": "p-single-queue-dod", "statement": "Merged into main (plus live manual QA for UI, user-facing, and CLI changes) is done; keep branch landing internal instead of exposing a separate merge queue.", "title": "Single Queue Definition of Done", "updatedMs": 0, "status": "active" }, { "active": true, "principleId": "p-minimal-human-intervention", "statement": "Maximize autonomy: only UI, user-facing, and CLI tasks pause in awaiting_qa for live QA; internal core, policy, compiler, test, and research tasks auto-complete on merge.", "title": "Minimal Human Intervention", "updatedMs": 0, "status": "active" }, { "active": true, "principleId": "p-workers-auto-drain", "statement": "Autonomous workers automatically claim, implement, verify, and land queued tasks without requiring manual start clicks.", "title": "Automatic Queue Drain", "updatedMs": 0, "status": "active" }, { "active": true, "principleId": "p-honest-mental-model", "statement": "Never show controls that contradict live state or fake alignment metrics; always explain plainly what changed, why, and how to verify it live.", "title": "Mental-Model Honest Controls", "updatedMs": 0, "status": "active" }];
+export interface OpsLiveQaItem {
+  readonly blogPath?: string | undefined;
+  readonly changedFiles: readonly string[];
+  readonly commitSha: string;
+  readonly commitSubject: string;
+  readonly diffPreview: string;
+  readonly diffStat: string;
+  readonly epoch: number;
+  readonly fileStat: string;
+  readonly flagged: boolean;
+  readonly landedMs: number;
+  readonly surface: string;
+  readonly taskId: string;
+  readonly title: string;
+  readonly touchedSummary: string;
+  readonly verifyTarget: string;
+}
+
+export interface OpsLiveQaCandidate {
+  readonly commitSha: string;
+  readonly epoch: number;
+  readonly flagged: boolean;
+  readonly landedMs: number;
+  readonly surface: string;
+  readonly taskId: string;
+  readonly title: string;
+  readonly touchedSummary: string;
+}
+
+export const DEFAULT_USER_PRINCIPLES: readonly OpsUserPrincipleItem[] = [{ "active": true, "principleId": "p-single-queue-dod", "statement": "Merged into main is done (UI, user-facing, and CLI landings also get automated live QA capture); keep branch landing internal instead of exposing a separate merge queue.", "title": "Single Queue Definition of Done", "updatedMs": 0, "status": "active" }, { "active": true, "principleId": "p-minimal-human-intervention", "statement": "Maximize autonomy: every landed task completes on merge; UI, user-facing, and CLI landings get automated live QA capture, and the operator flags only what they choose to.", "title": "Minimal Human Intervention", "updatedMs": 0, "status": "active" }, { "active": true, "principleId": "p-workers-auto-drain", "statement": "Autonomous workers automatically claim, implement, verify, and land queued tasks without requiring manual start clicks.", "title": "Automatic Queue Drain", "updatedMs": 0, "status": "active" }, { "active": true, "principleId": "p-honest-mental-model", "statement": "Never show controls that contradict live state or fake alignment metrics; always explain plainly what changed, why, and how to verify it live.", "title": "Mental-Model Honest Controls", "updatedMs": 0, "status": "active" }];
 
 const QA_COMMIT_INSPECTION_CACHE: Map<string, OpsQaCommitInspection> = new Map<string, OpsQaCommitInspection>();
 
@@ -183,7 +194,7 @@ export const normalizeMismatchKind = (raw: string): "defect_regression" | "menta
   return "wrong_intent";
 };
 
-/** Classifies a set of changed repository paths plus task title into its highest-priority QA surface and whether live manual QA is required. */
+/** Classifies a set of changed repository paths plus task title into its highest-priority QA surface and whether automated live QA capture is required. */
 export const classifyPathsQaSurface = (paths: readonly string[], title: string): OpsQaSurfaceClassification => {
   let bestSurface: OpsQaSurface = "internal";
   let inspectedPathCount: number = 0;
@@ -200,22 +211,22 @@ export const classifyPathsQaSurface = (paths: readonly string[], title: string):
     }
   }
   const ufFiles = (Array.from(ufSet)).sort();
-  const requiresManualQa = taskRequiresManualQa(bestSurface, title);
-  const touchedSummary = ufFiles.length > 4 ? `${(ufFiles.slice(0, 4)).join(", ")} (+${ufFiles.length - 4} more)` : (ufFiles.length > 0 ? ufFiles.join(", ") : (requiresManualQa ? "Tagged [qa:manual]" : "Internal changes only"));
-  return { inspectedPathCount, requiresManualQa, "surface": bestSurface, touchedSummary, "userFacingFiles": ufFiles.slice(0, 12) };
+  const requiresLiveQa = taskRequiresLiveQa(bestSurface, title);
+  const touchedSummary = ufFiles.length > 4 ? `${(ufFiles.slice(0, 4)).join(", ")} (+${ufFiles.length - 4} more)` : (ufFiles.length > 0 ? ufFiles.join(", ") : (requiresLiveQa ? "Tagged [qa:live]" : "Internal changes only"));
+  return { inspectedPathCount, requiresLiveQa, "surface": bestSurface, touchedSummary, "userFacingFiles": ufFiles.slice(0, 12) };
 };
 
 /** Previews a queued task's expected QA tier using the exact same canonical path classifier as post-land merge-queue settlement: strictly honors explicit or inline [scope:write:...] paths (never overridden by prose keywords), falling back to explicitly mentioned repo paths only when no scope is declared. */
-export const classifyTaskQaSurfacePreview = (title: string, scopePrefixes: readonly string[]): { readonly requiresManualQa: boolean; readonly surface: OpsQaSurface } => {
+export const classifyTaskQaSurfacePreview = (title: string, scopePrefixes: readonly string[]): { readonly requiresLiveQa: boolean; readonly surface: OpsQaSurface } => {
   const inlineScopes = extractWriteScopePathsFromTitle(title);
   const mentionedPaths = extractMentionedRepoPathsFromTitle(title);
   const source = selectQaPreviewPathSource(scopePrefixes.length, inlineScopes.length, mentionedPaths.length);
   const effectivePaths = source === "scope_paths" ? [...(scopePrefixes), ...(inlineScopes)] : (source === "mentioned_paths" ? mentionedPaths : ([] as readonly string[]));
   const cls = classifyPathsQaSurface(effectivePaths, title);
-  return { "requiresManualQa": cls.requiresManualQa, "surface": cls.surface };
+  return { "requiresLiveQa": cls.requiresLiveQa, "surface": cls.surface };
 };
 
-/** Inspects committed files on a landing branch using explicit touchedPaths or contamination-free 3-dot merge-base diff (baseSha...headSha) and classifies whether the merged branch requires live manual QA. */
+/** Inspects committed files on a landing branch using explicit touchedPaths or contamination-free 3-dot merge-base diff (baseSha...headSha) and classifies whether the merged branch requires automated live QA capture. */
 export const classifyBranchQaSurface = (repoRoot: string, baseSha: string, headSha: string, taskTitle: string, explicitPaths: readonly string[] = []): OpsQaSurfaceClassification => {
   let paths: string[] = [];
   const mode = selectQaDiffMode((explicitPaths.length > 0), (baseSha.length > 0), (headSha.length > 0), (baseSha === headSha));
@@ -240,7 +251,7 @@ export const classifyBranchQaSurface = (repoRoot: string, baseSha: string, headS
   return classifyPathsQaSurface(paths, taskTitle);
 };
 
-/** Atomically settles a merged branch via settleMergeItemAndTaskAtomic while classifying committed branch paths (preferring pre-computed touchedPaths or 3-dot merge-base diff) so UI/user-facing/CLI tasks pause in awaiting_qa and internal tasks auto-complete to done. */
+/** Atomically settles a merged branch via settleMergeItemAndTaskAtomic while classifying committed branch paths (preferring pre-computed touchedPaths or 3-dot merge-base diff) so UI/user-facing/CLI landings are recorded for automated live QA capture; every task completes to done. */
 export const settleMergedItemWithSelectiveQa = async (session: LionRuntimeSession, repoRoot: string, req: Omit<WorkMergeSettleRequest, "outcome"> & { readonly touchedPaths?: readonly string[] | undefined }): Promise<{ readonly revision: number; readonly taskId: string | undefined; readonly taskStatus: string | undefined }> => {
   const taskId = extractTaskIdFromMergeItem(req.id, req.branch);
   let title: string = "";
@@ -252,11 +263,11 @@ export const settleMergedItemWithSelectiveQa = async (session: LionRuntimeSessio
     }
   }
   const cls = classifyBranchQaSurface(repoRoot, req.baseSha, req.headSha, title, (req.touchedPaths ?? []));
-  return await settleMergeItemAndTaskAtomic(session, { "agentId": req.agentId, "baseSha": req.baseSha, "branch": req.branch, "epoch": req.epoch, "headSha": req.headSha, "id": req.id, "outcome": "merged", "qaSurface": cls.surface, "qaTouchedSummary": cls.touchedSummary, "reason": req.reason, "requiresManualQa": cls.requiresManualQa });
+  return await settleMergeItemAndTaskAtomic(session, { "agentId": req.agentId, "baseSha": req.baseSha, "branch": req.branch, "epoch": req.epoch, "headSha": req.headSha, "id": req.id, "outcome": "merged", "qaSurface": cls.surface, "qaTouchedSummary": cls.touchedSummary, "reason": req.reason, "requiresLiveQa": cls.requiresLiveQa });
 };
 
-/** Human-only live QA approval: records aligned work/qa_review and atomically transitions an awaiting_qa work/task to done. */
-export const approveTaskQa = async (session: LionRuntimeSession, taskId: string, note = ""): Promise<{ readonly revision: number; readonly taskId: string }> => {
+/** Non-blocking operator flag on a landed task: records a misaligned work/qa_review with a structured mismatchKind, reopens the done work/task to open for worker repair (preserving its monotonic lease epoch), logs human friction for HFI, and posts the verbatim note to canonical board/message. Never gates landing. */
+export const flagLandedTask = async (session: LionRuntimeSession, taskId: string, mismatchKind: string, note = ""): Promise<{ readonly mismatchKind: string; readonly proposedPrincipleId?: string | undefined; readonly revision: number; readonly taskId: string }> => {
   const baseRev = session.revision;
   const taskRows = await queryRows(session, ["query", ["work/task", qStr(taskId), "?title", "?mag", "?status", "?created"]]);
   const taskRow = taskRows[0];
@@ -264,40 +275,8 @@ export const approveTaskQa = async (session: LionRuntimeSession, taskId: string,
     throw new Error(`Unknown work/task: ${taskId}`);
   }
   const status = String((taskRow.status ?? ""));
-  if (status !== "awaiting_qa") {
-    throw new Error(`Task ${taskId} is not awaiting_qa (status=${status})`);
-  }
-  let epoch: number = 1;
-  if (session.database.relations.has("work/qa_gate")) {
-    const gates = await queryRows(session, ["query", ["work/qa_gate", qStr(taskId), "?ep", "?_sha", "?_s", "?_t", "?_m", "?_ts"]]);
-    for (const g of gates) {
-      const gep = Number((g.ep ?? 1));
-      if (gep > epoch) {
-        epoch = gep;
-      }
-    }
-  }
-  const forms: unknown[] = [];
-  if (!(session.database.relations.has("work/qa_review"))) {
-    forms.push(["relation", "work/qa_review", ["task_id", "epoch", "verdict", "mismatch_kind", "note", "reviewed_ms"], { "certified": true, "key": ["task_id", "epoch"] }]);
-  }
-  const cleanNote = (note.trim()).slice(0, 400);
-  forms.push(["fact", ["work/qa_review", qStr(taskId), epoch, qStr("aligned"), qStr("none"), qStr(cleanNote), Date.now()], ["work/task", qStr(taskId), qStr(String((taskRow.title ?? ""))), qStr(String((taskRow.mag ?? "S"))), qStr("done"), Number((taskRow.created ?? 0))]]);
-  const res = await Effect.runPromise(session.commit(["begin", ...(forms)], { "expectedRevision": baseRev }));
-  return { "revision": Number((res.revision ?? session.revision)), taskId };
-};
-
-/** Human-only live QA rejection: records misaligned work/qa_review with structured mismatchKind, reopens work/task to open (preserving monotonic lease epoch), logs human friction for HFI, and posts verbatim feedback to canonical board/message. */
-export const failTaskQa = async (session: LionRuntimeSession, taskId: string, mismatchKind: string, note = ""): Promise<{ readonly mismatchKind: string; readonly proposedPrincipleId?: string | undefined; readonly revision: number; readonly taskId: string }> => {
-  const baseRev = session.revision;
-  const taskRows = await queryRows(session, ["query", ["work/task", qStr(taskId), "?title", "?mag", "?status", "?created"]]);
-  const taskRow = taskRows[0];
-  if (taskRow === undefined) {
-    throw new Error(`Unknown work/task: ${taskId}`);
-  }
-  const status = String((taskRow.status ?? ""));
-  if (status !== "awaiting_qa") {
-    throw new Error(`Task ${taskId} is not awaiting_qa (status=${status})`);
+  if (status !== "done") {
+    throw new Error(`Task ${taskId} has not landed (status=${status}); only landed tasks can be flagged`);
   }
   const kind = normalizeMismatchKind(mismatchKind);
   let epoch: number = 1;
@@ -311,7 +290,7 @@ export const failTaskQa = async (session: LionRuntimeSession, taskId: string, mi
     }
   }
   const existingLeases = await queryRows(session, ["query", ["work/lease", qStr(taskId), "?agent", "?ep", "?_exp"]]);
-  let leaseAgent: string = "human-qa";
+  let leaseAgent: string = "human-operator";
   let leaseEpoch: number = epoch;
   for (const lr of existingLeases) {
     const lep = Number((lr.ep ?? 0));
@@ -327,9 +306,9 @@ export const failTaskQa = async (session: LionRuntimeSession, taskId: string, mi
   if (!(session.database.relations.has("work/qa_review"))) {
     forms.push(["relation", "work/qa_review", ["task_id", "epoch", "verdict", "mismatch_kind", "note", "reviewed_ms"], { "certified": true, "key": ["task_id", "epoch"] }]);
   }
-  const facts: unknown[] = [["work/qa_review", qStr(taskId), epoch, qStr("misaligned"), qStr(kind), qStr(cleanNote), nowMs], ["work/task", qStr(taskId), qStr(String((taskRow.title ?? ""))), qStr(String((taskRow.mag ?? "S"))), qStr("open"), Number((taskRow.created ?? 0))], ["work/lease", qStr(taskId), qStr(leaseAgent), leaseEpoch, 0], ["work/friction_event", qStr(`fr-qa-fail-${taskId}-e${epoch}-${nowMs}`), qStr("human-operator"), qStr("human"), qStr(kind), qStr(cleanNote), epoch]];
+  const facts: unknown[] = [["work/qa_review", qStr(taskId), epoch, qStr("misaligned"), qStr(kind), qStr(cleanNote), nowMs], ["work/task", qStr(taskId), qStr(String((taskRow.title ?? ""))), qStr(String((taskRow.mag ?? "S"))), qStr("open"), Number((taskRow.created ?? 0))], ["work/lease", qStr(taskId), qStr(leaseAgent), leaseEpoch, 0], ["work/friction_event", qStr(`fr-qa-flag-${taskId}-e${epoch}-${nowMs}`), qStr("human-operator"), qStr("human"), qStr(kind), qStr(cleanNote), epoch]];
   if (session.database.relations.has("board/message")) {
-    facts.push(["board/message", qStr(`qa-fail-${taskId}-e${epoch}-${nowMs}`), qStr("blockers"), qStr("human-operator"), qStr("alert"), qStr(`[Live QA Failed: ${kind}] ${cleanNote}`), qStr(""), qStr(taskId), qStr(""), nowMs]);
+    facts.push(["board/message", qStr(`qa-flag-${taskId}-e${epoch}-${nowMs}`), qStr("blockers"), qStr("human-operator"), qStr("alert"), qStr(`[Flagged: ${kind}] ${cleanNote}`), qStr(""), qStr(taskId), qStr(""), nowMs]);
   }
   forms.push(["fact", ...(facts)]);
   const res = await Effect.runPromise(session.commit(["begin", ...(forms)], { "expectedRevision": baseRev }));
@@ -453,7 +432,7 @@ export const collectOpsAlignmentSnapshot = async (session: LionRuntimeSession, t
   const principles = await queryUserPrinciples(session);
   const gateByTask = new Map<string, { readonly commitSha: string; readonly epoch: number; readonly landedMs: number; readonly mode: string; readonly surface: string; readonly touchedSummary: string }>();
   let autoDoneCount: number = 0;
-  let manualGateCount: number = 0;
+  let liveQaLandedCount: number = 0;
   if (session.database.relations.has("work/qa_gate")) {
     const gRows = await queryRows(session, ["query", ["work/qa_gate", "?tid", "?ep", "?sha", "?surf", "?touched", "?mode", "?ts"]]);
     for (const g of gRows) {
@@ -481,27 +460,30 @@ export const collectOpsAlignmentSnapshot = async (session: LionRuntimeSession, t
     }
   }
   signals.sort(((a: OpsIntentSignalItem, b: OpsIntentSignalItem) => b.recordedMs - a.recordedMs));
-  const pendingQaItems: OpsPendingQaItem[] = [];
-  let manualQaDoneCount: number = 0;
+  const flaggedTaskIds = new Set<string>((reviews.filter(((r: OpsQaReviewItem) => r.verdict !== "aligned"))).map(((r: OpsQaReviewItem) => r.taskId)));
+  const liveQaCandidates: OpsLiveQaCandidate[] = [];
+  let liveFirstPassCount: number = 0;
   for (const t of tasks) {
     const gate = gateByTask.get(t.id);
-    if (t.status === "awaiting_qa") {
-      manualGateCount += 1;
-      const gSha = gate !== undefined ? gate.commitSha : "";
-      const gSurf = gate !== undefined ? gate.surface : "ui";
-      const gTouched = gate !== undefined ? gate.touchedSummary : "UI/CLI surface change on main";
-      const qaInfo = inspectLandedQaCommit(repoRoot, gSha, gSurf, gTouched, opsPort);
-      pendingQaItems.push({ "blogPath": qaInfo.blogPath, "changedFiles": qaInfo.changedFiles, "commitSha": gSha, "commitSubject": qaInfo.commitSubject, "diffPreview": qaInfo.diffPreview, "diffStat": qaInfo.diffStat, "epoch": (gate !== undefined ? gate.epoch : 1), "fileStat": qaInfo.fileStat, "landedMs": (gate !== undefined ? gate.landedMs : 0), "surface": gSurf, "taskId": t.id, "title": t.title, "touchedSummary": gTouched, "verifyTarget": qaInfo.verifyTarget });
-    } else if (t.status === "done") {
-      if ((gate !== undefined) && (gate.mode === "manual_qa")) {
-        manualGateCount += 1;
-        manualQaDoneCount += 1;
-      } else {
+    if (gate !== undefined) {
+      const isFlagged = flaggedTaskIds.has(t.id);
+      if (!(isFlagged)) {
         autoDoneCount += 1;
+      }
+      if (gate.mode === "live_qa") {
+        liveQaLandedCount += 1;
+        if (!(isFlagged)) {
+          liveFirstPassCount += 1;
+        }
+        liveQaCandidates.push({ "commitSha": gate.commitSha, "epoch": gate.epoch, "flagged": isFlagged, "landedMs": gate.landedMs, "surface": gate.surface, "taskId": t.id, "title": t.title, "touchedSummary": gate.touchedSummary });
       }
     }
   }
-  pendingQaItems.sort(((a: OpsPendingQaItem, b: OpsPendingQaItem) => b.landedMs - a.landedMs));
+  liveQaCandidates.sort(((a: OpsLiveQaCandidate, b: OpsLiveQaCandidate) => b.landedMs - a.landedMs));
+  const liveQaItems: OpsLiveQaItem[] = (liveQaCandidates.slice(0, 12)).map(((c: OpsLiveQaCandidate) => {
+  const qaInfo = inspectLandedQaCommit(repoRoot, c.commitSha, c.surface, c.touchedSummary, opsPort);
+  return { "blogPath": qaInfo.blogPath, "changedFiles": qaInfo.changedFiles, "commitSha": c.commitSha, "commitSubject": qaInfo.commitSubject, "diffPreview": qaInfo.diffPreview, "diffStat": qaInfo.diffStat, "epoch": c.epoch, "fileStat": qaInfo.fileStat, "flagged": c.flagged, "landedMs": c.landedMs, "surface": c.surface, "taskId": c.taskId, "title": c.title, "touchedSummary": c.touchedSummary, "verifyTarget": qaInfo.verifyTarget };
+}));
   let alignedCount: number = 0;
   let misalignedCount: number = 0;
   let alignedWeight: number = 0;
@@ -511,14 +493,8 @@ export const collectOpsAlignmentSnapshot = async (session: LionRuntimeSession, t
   let defectRegression: number = 0;
   let overengineeredScope: number = 0;
   let qaTotalCount: number = 0;
-  const firstQaReviewByTask = new Map<string, OpsQaReviewItem>();
   for (const rev of reviews) {
     qaTotalCount += 1;
-    const revTaskKey = rev.taskId.length > 0 ? rev.taskId : `anon-${qaTotalCount}`;
-    const prevFirstRev = firstQaReviewByTask.get(revTaskKey);
-    if ((prevFirstRev === undefined) || ((rev.epoch < prevFirstRev.epoch) || ((rev.epoch === prevFirstRev.epoch) && (rev.reviewedMs < prevFirstRev.reviewedMs)))) {
-      firstQaReviewByTask.set(revTaskKey, rev);
-    }
     if (rev.verdict === "aligned") {
       alignedCount += 1;
       alignedWeight += 2;
@@ -583,28 +559,22 @@ export const collectOpsAlignmentSnapshot = async (session: LionRuntimeSession, t
   const ratedDecisions = alignedCount + misalignedCount;
   const rawAlign = computeAlignmentScorePct(alignedWeight, misalignedWeight);
   const intentAlignmentPct = rawAlign < 0 ? null : rawAlign;
-  const totalLandedCount = autoDoneCount + manualGateCount;
+  const totalLandedCount = gateByTask.size;
   const rawAutonomy = computeAutonomyRatePct(autoDoneCount, totalLandedCount);
   const autonomyRatePct = rawAutonomy < 0 ? null : rawAutonomy;
   const interventionsPerLandedTask = totalLandedCount > 0 ? (Math.round(((ratedDecisions / totalLandedCount) * 100)) / 100) : 0;
   const preventableInterventionPct = ratedDecisions > 0 ? Math.floor(((misalignedCount * 100) / ratedDecisions)) : null;
-  let firstPassAlignedTasks: number = 0;
-  for (const firstRev of firstQaReviewByTask.values()) {
-    if (firstRev.verdict === "aligned") {
-      firstPassAlignedTasks += 1;
-    }
-  }
-  const rawFirstPassQa = computeFirstPassQaPct(firstPassAlignedTasks, firstQaReviewByTask.size);
+  const rawFirstPassQa = computeFirstPassQaPct(liveFirstPassCount, liveQaLandedCount);
   const firstPassQaPct = rawFirstPassQa < 0 ? null : rawFirstPassQa;
   const clarityDenom = qaTotalCount + signals.length;
   const mentalModelClarityPct = clarityDenom > 0 ? Math.max(0, Math.floor((((clarityDenom - mentalModelGap) * 100) / clarityDenom))) : null;
   const confidence: "high" | "low" | "medium" | "unmeasured" = ratedDecisions === 0 ? "unmeasured" : (ratedDecisions < 5 ? "low" : (ratedDecisions < 15 ? "medium" : "high"));
   const proposedPrinciples = principles.filter(((p: OpsUserPrincipleItem) => p.status === "proposed"));
   const settledPrinciples = principles.filter(((p: OpsUserPrincipleItem) => p.status !== "proposed"));
-  return { alignedCount, autoDoneCount, autonomyRatePct, confidence, firstPassQaPct, intentAlignmentPct, interventionsPerLandedTask, manualQaDoneCount, mentalModelClarityPct, misalignedCount, "mismatchBreakdown": { defectRegression, mentalModelGap, overengineeredScope, wrongIntent }, "pendingQaCount": pendingQaItems.length, pendingQaItems, preventableInterventionPct, "principles": settledPrinciples, ratedDecisions, "recentReviews": reviews.slice(0, 12), "recentSignals": signals.slice(0, 12), totalLandedCount, proposedPrinciples, "proposedPrinciplesCount": proposedPrinciples.length, "qaReviewCount": qaTotalCount };
+  return { alignedCount, autoDoneCount, autonomyRatePct, confidence, firstPassQaPct, intentAlignmentPct, interventionsPerLandedTask, mentalModelClarityPct, misalignedCount, "mismatchBreakdown": { defectRegression, mentalModelGap, overengineeredScope, wrongIntent }, preventableInterventionPct, "principles": settledPrinciples, ratedDecisions, "recentReviews": reviews.slice(0, 12), "recentSignals": signals.slice(0, 12), totalLandedCount, proposedPrinciples, "proposedPrinciplesCount": proposedPrinciples.length, "qaReviewCount": qaTotalCount, liveQaItems, liveQaLandedCount };
 };
 
-/** Extracts UI/CLI-ranked changedFiles, commitSubject, per-file stat, bounded inline diffPreview, optional docs blog walkthrough path, shortstat diffStat, and deterministic 10-second verifyTarget for an awaiting_qa task (memoized per immutable commit SHA). */
+/** Extracts UI/CLI-ranked changedFiles, commitSubject, per-file stat, bounded inline diffPreview, optional docs blog walkthrough path, shortstat diffStat, and deterministic 10-second verifyTarget for a landed live-QA task (memoized per immutable commit SHA). */
 export const inspectLandedQaCommit = (repoRoot: string, commitSha: string, surface: string, touchedSummary: string, opsPort = 3040): OpsQaCommitInspection => {
   const normSurf = ((surface === "ui") || (surface === "cli") || (surface === "user-facing") ? surface : "internal") as OpsQaSurface;
   const cacheKey = `${repoRoot}|${commitSha}|${normSurf}|${opsPort}`;
@@ -762,100 +732,4 @@ export const readQaCommitFullDiff = (repoRoot: string, rawSha: string): { readon
   const text = patchText.length > 0 ? `${statRes.stdout}\n\n# Source & Spec Diff (generated docs/*.html, docs/artifacts/*, CHANGELOG/DECISIONS omitted from patch; see stat above)\n\n${patchText}` : statRes.stdout;
   const bounded = text.length > 240_000 ? `${text.slice(0, 240_000)}\n\n... (diff truncated at 240 KB; inspect locally with: git show ${sha})\n` : text;
   return { "diff": bounded, "status": 200 };
-};
-
-/** Re-classifies existing awaiting_qa tasks against the tightened visual UI/CLI classifier using each landed branch's full git diff via classifyBranchQaSurface (with matching work/merge_item base_sha when present) and atomically graduates internal-only false positives to done (work/qa_gate mode = auto_done). */
-export const reconcileFalsePositivePendingQa = async (session: LionRuntimeSession, repoRoot: string): Promise<{ readonly checked: number; readonly graduated: readonly string[] }> => {
-  if (!(session.database.relations.has("work/task")) || !(session.database.relations.has("work/qa_gate"))) {
-    return { "checked": 0, "graduated": [] };
-  }
-  const tRows = await queryRows(session, ["query", ["work/task", "?id", "?title", "?mag", "?st", "?cr"]]);
-  const gRows = await queryRows(session, ["query", ["work/qa_gate", "?tid", "?ep", "?sha", "?surf", "?touched", "?mode", "?ts"]]);
-  const gateByTask = new Map<string, { readonly commitSha: string; readonly epoch: number; readonly landedMs: number }>();
-  for (const g of gRows) {
-    const tid = String((g.tid ?? ""));
-    if (tid.length > 0) {
-      const ep = Number((g.ep ?? 1));
-      const prev = gateByTask.get(tid);
-      if ((prev === undefined) || (ep >= prev.epoch)) {
-        gateByTask.set(tid, { "commitSha": (String((g.sha ?? ""))).trim(), "epoch": ep, "landedMs": Number((g.ts ?? 0)) });
-      }
-    }
-  }
-  const mergeItems = [] as { readonly baseSha: string; readonly epoch: number; readonly headSha: string; readonly status: string; readonly taskId: string | undefined }[];
-  if (session.database.relations.has("work/merge_item")) {
-    const mRows = await queryRows(session, ["query", ["work/merge_item", "?id", "?branch", "?base", "?head", "?ep", "?st"]]);
-    for (const m of mRows) {
-      const mid = String((m.id ?? ""));
-      const mbranch = String((m.branch ?? ""));
-      const mbase = (String((m.base ?? ""))).trim();
-      const mhead = (String((m.head ?? ""))).trim();
-      if (isValidGitCommitSha(mbase)) {
-        mergeItems.push({ "baseSha": mbase, "epoch": Number((m.ep ?? 0)), "headSha": mhead, "status": String((m.st ?? "")), "taskId": extractTaskIdFromMergeItem(mid, mbranch) });
-      }
-    }
-  }
-  const forms = [] as unknown[];
-  const graduated = [] as string[];
-  let checked: number = 0;
-  for (const t of tRows) {
-    if (String((t.st ?? "")) !== "awaiting_qa") {
-      continue;
-    }
-    checked += 1;
-    const tid = String((t.id ?? ""));
-    const title = String((t.title ?? ""));
-    const mag = String((t.mag ?? "M"));
-    const cr = Number((t.cr ?? 0));
-    const gate = gateByTask.get(tid);
-    if ((gate === undefined) || !(isValidGitCommitSha(gate.commitSha))) {
-      continue;
-    }
-    const baseSha = findMatchingMergeBaseSha(mergeItems, tid, gate.commitSha, gate.epoch);
-    const cls = classifyBranchQaSurface(repoRoot, baseSha, gate.commitSha, title);
-    if ((cls.inspectedPathCount ?? 0) === 0) {
-      continue;
-    }
-    if (!(cls.requiresManualQa)) {
-      forms.push(["fact", ["work/task", qStr(tid), qStr(title), qStr(mag), qStr("done"), cr]]);
-      forms.push(["fact", ["work/qa_gate", qStr(tid), gate.epoch, qStr(gate.commitSha), qStr("internal"), qStr("Internal changes only (reconciled)"), qStr("auto_done"), gate.landedMs]]);
-      graduated.push(tid);
-    }
-  }
-  if (forms.length > 0) {
-    await Effect.runPromise(session.commit(["begin", ...(forms)]));
-  }
-  return { checked, graduated };
-};
-
-/** Selects the best matching work/merge_item base_sha for an awaiting_qa task and qa_gate (preferring matching taskId + headSha + merged status + epoch while never cross-matching distinct tasks). */
-export const findMatchingMergeBaseSha = (mergeItems: readonly { readonly baseSha: string; readonly epoch: number; readonly headSha: string; readonly status: string; readonly taskId: string | undefined }[], taskId: string, commitSha: string, epoch: number): string => {
-  let bestBase: string = "";
-  let bestScore: number = -1;
-  let bestDistinct: number = -1;
-  let bestEpoch: number = -1;
-  for (const m of mergeItems) {
-    if (!(isValidGitCommitSha(m.baseSha))) {
-      continue;
-    }
-    if ((m.taskId !== undefined) && (m.taskId !== taskId)) {
-      continue;
-    }
-    const sameTask = m.taskId === taskId;
-    const sameHead = m.headSha === commitSha;
-    const isMerged = m.status === "merged";
-    const sameEpoch = m.epoch === epoch;
-    if (!(((sameTask && sameHead) || (sameTask && (sameEpoch && isMerged)) || ((m.taskId === undefined) && sameHead)))) {
-      continue;
-    }
-    const score = ((sameTask ? 8 : 0) + (sameHead ? 4 : 0)) + ((isMerged ? 2 : 0) + (sameEpoch ? 1 : 0));
-    const distinct = m.baseSha !== commitSha ? 1 : 0;
-    if ((score > bestScore) || ((score === bestScore) && ((distinct > bestDistinct) || ((distinct === bestDistinct) && (m.epoch >= bestEpoch))))) {
-      bestBase = m.baseSha;
-      bestScore = score;
-      bestDistinct = distinct;
-      bestEpoch = m.epoch;
-    }
-  }
-  return bestBase;
 };

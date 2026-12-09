@@ -3808,7 +3808,7 @@
         ],
         [
           "define",
-          "man_done",
+          "live_qa_landed",
           [
             "cond",
             [
@@ -3826,34 +3826,7 @@
                 "al",
                 [
                   "quote",
-                  "manualQaDoneCount"
-                ],
-                0
-              ]
-            ]
-          ]
-        ],
-        [
-          "define",
-          "pend_qa",
-          [
-            "cond",
-            [
-              [
-                "=",
-                "al",
-                null
-              ],
-              0
-            ],
-            [
-              "else",
-              [
-                "object/get",
-                "al",
-                [
-                  "quote",
-                  "pendingQaCount"
+                  "liveQaLandedCount"
                 ],
                 0
               ]
@@ -4313,74 +4286,30 @@
                 }
               ],
               [
-                "cond",
+                "ui/badge",
+                {
+                  "id": [
+                    "quote",
+                    "ops-zero-qa-badge"
+                  ],
+                  "tone": [
+                    "quote",
+                    "ok"
+                  ]
+                },
                 [
+                  "string/concat",
                   [
-                    "number/greaterThan",
-                    "pend_qa",
-                    0
+                    "quote",
+                    "Nothing waits on you — "
                   ],
                   [
-                    "ui/button",
-                    {
-                      "action": {
-                        "tab": [
-                          "quote",
-                          "queue"
-                        ],
-                        "type": [
-                          "quote",
-                          "set-tab"
-                        ]
-                      },
-                      "id": [
-                        "quote",
-                        "ops-go-pending-qa-btn"
-                      ],
-                      "label": [
-                        "string/concat",
-                        [
-                          "quote",
-                          "Review Pending QA ("
-                        ],
-                        [
-                          "number/toString",
-                          "pend_qa"
-                        ],
-                        [
-                          "quote",
-                          ")"
-                        ]
-                      ],
-                      "tone": [
-                        "quote",
-                        "warn"
-                      ],
-                      "variant": [
-                        "quote",
-                        "secondary"
-                      ]
-                    }
-                  ]
-                ],
-                [
-                  "else",
+                    "number/toString",
+                    "live_qa_landed"
+                  ],
                   [
-                    "ui/badge",
-                    {
-                      "id": [
-                        "quote",
-                        "ops-zero-qa-badge"
-                      ],
-                      "tone": [
-                        "quote",
-                        "ok"
-                      ]
-                    },
-                    [
-                      "quote",
-                      "0 UI/CLI items waiting on you"
-                    ]
+                    "quote",
+                    " live-QA landing(s) auto-captured"
                   ]
                 ]
               ]
@@ -6136,45 +6065,23 @@
             "cond",
             [
               [
-                "or",
+                "number/greaterThan",
                 [
-                  "number/greaterThan",
+                  "object/get",
                   [
                     "object/get",
-                    [
-                      "object/get",
-                      "ops/optimization_loops",
-                      [
-                        "quote",
-                        "summary"
-                      ]
-                    ],
+                    "ops/optimization_loops",
                     [
                       "quote",
-                      "attentionCount"
+                      "summary"
                     ]
                   ],
-                  0
+                  [
+                    "quote",
+                    "attentionCount"
+                  ]
                 ],
-                [
-                  "number/greaterThan",
-                  [
-                    "object/get",
-                    [
-                      "object/get",
-                      "ops/optimization_loops",
-                      [
-                        "quote",
-                        "summary"
-                      ]
-                    ],
-                    [
-                      "quote",
-                      "pendingQaCount"
-                    ]
-                  ],
-                  0
-                ]
+                0
               ],
               [
                 "ui/alert",
@@ -6185,42 +6092,11 @@
                   ],
                   "title": [
                     "quote",
-                    "Manager / QA Attention Needed"
+                    "Manager Attention Needed"
                   ],
                   "tone": [
-                    "cond",
-                    [
-                      [
-                        "number/greaterThan",
-                        [
-                          "object/get",
-                          [
-                            "object/get",
-                            "ops/optimization_loops",
-                            [
-                              "quote",
-                              "summary"
-                            ]
-                          ],
-                          [
-                            "quote",
-                            "attentionCount"
-                          ]
-                        ],
-                        0
-                      ],
-                      [
-                        "quote",
-                        "bad"
-                      ]
-                    ],
-                    [
-                      "else",
-                      [
-                        "quote",
-                        "warn"
-                      ]
-                    ]
+                    "quote",
+                    "bad"
                   ]
                 },
                 [

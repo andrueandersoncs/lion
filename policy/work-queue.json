@@ -1813,7 +1813,7 @@
     ],
     {
       "certified": true,
-      "description": "Selective post-merge QA gate record: UI, user-facing, and CLI merges enter manual_qa (awaiting_qa) while internal merges record auto_done",
+      "description": "Post-merge QA surface record (never a gate on completion): every landed task settles to done; UI, user-facing, and CLI merges record live_qa so Mission Control automatically captures a QA video walkthrough, while internal merges record auto_done",
       "key": [
         "task_id",
         "epoch"
@@ -1833,76 +1833,12 @@
     ],
     {
       "certified": true,
-      "description": "Human-only (conductor ACL) live QA verdict on a merged UI/user-facing/CLI task (verdict: aligned|misaligned; mismatch_kind: none|wrong_intent|mental_model_gap|defect_regression|overengineered_scope)",
+      "description": "Operator flag (conductor ACL) on a landed (done) task: a misaligned verdict reopens the task to open for worker repair and logs human friction; it never blocks landing (verdict: aligned|misaligned; mismatch_kind: none|wrong_intent|mental_model_gap|defect_regression|overengineered_scope)",
       "key": [
         "task_id",
         "epoch"
       ]
     }
-  ],
-  [
-    "relation",
-    "work/qa_pending",
-    [
-      "task_id",
-      "epoch",
-      "commit_sha",
-      "surface",
-      "touched_summary",
-      "landed_ms"
-    ],
-    {
-      "certified": true,
-      "description": "Derived merged UI/user-facing/CLI tasks in awaiting_qa status with no human work/qa_review verdict for that epoch yet"
-    }
-  ],
-  [
-    "rule",
-    [
-      "work/qa_pending",
-      "?tid",
-      "?ep",
-      "?sha",
-      "?surf",
-      "?touched",
-      "?ts"
-    ],
-    [
-      "work/task",
-      "?tid",
-      "?_title",
-      "?_mag",
-      [
-        "quote",
-        "awaiting_qa"
-      ],
-      "?_created"
-    ],
-    [
-      "work/qa_gate",
-      "?tid",
-      "?ep",
-      "?sha",
-      "?surf",
-      "?touched",
-      [
-        "quote",
-        "manual_qa"
-      ],
-      "?ts"
-    ],
-    [
-      "not",
-      [
-        "work/qa_review",
-        "?tid",
-        "?ep",
-        "?_v",
-        "?_mk",
-        "?_note",
-        "?_rts"
-      ]
-    ]
   ],
   [
     "relation",
@@ -2047,7 +1983,7 @@
           "?mode",
           [
             "quote",
-            "manual_qa"
+            "live_qa"
           ]
         ]
       ],

@@ -529,7 +529,7 @@ describe("Zero-Click Autonomous Mission Control: zero chore buttons & 100% auton
       const seedH = await openSharedQueueSession(REPO_ROOT, storePath);
       try {
         await ensureDefaultAutonomyGoals(seedH.session);
-        // Seed an awaiting_qa task so the live #queue QA Inspector displays the captured QA video
+        // Seed a landed live-QA task (done + work/qa_gate live_qa) so the live #queue Landed Change Inspector displays the captured QA video
         await Effect.runPromise(
           seedH.session.commit([
             "begin",
@@ -543,7 +543,20 @@ describe("Zero-Click Autonomous Mission Control: zero chore buttons & 100% auton
                   "Zero-click autonomous Mission Control eliminating all 25 operational-chore button classes",
                 ],
                 ["quote", "L"],
-                ["quote", "awaiting_qa"],
+                ["quote", "done"],
+                Date.now(),
+              ],
+            ],
+            [
+              "fact",
+              [
+                "work/qa_gate",
+                ["quote", "branch-zero-click-autonomy"],
+                1,
+                ["quote", ZERO_CLICK_COMMIT_SHA],
+                ["quote", "ui"],
+                ["quote", "packages/metrics/ops/app.lion.json"],
+                ["quote", "live_qa"],
                 Date.now(),
               ],
             ],
@@ -831,7 +844,7 @@ describe("Zero-Click Autonomous Mission Control: zero chore buttons & 100% auton
         await srv.close();
       }
 
-      // 4. Verify zero-click Conductor auto-captures QA video for an awaiting_qa item missing media
+      // 4. Verify zero-click Conductor auto-captures QA video for a landed live-QA item missing media
       const snap = await collectOpsSnapshot({ repoRoot: REPO_ROOT, storePath });
       if (!snap.alignment) {
         throw new Error("Expected snap.alignment to be populated");
@@ -841,7 +854,7 @@ describe("Zero-Click Autonomous Mission Control: zero chore buttons & 100% auton
         ...snap,
         alignment: {
           ...snap.alignment,
-          pendingQaItems: [
+          liveQaItems: [
             {
               changedFiles: [
                 "docs/blog/zero-click-autonomous-mission-control.html",
@@ -853,6 +866,7 @@ describe("Zero-Click Autonomous Mission Control: zero chore buttons & 100% auton
               diffStat: "1 file changed",
               epoch: 1,
               fileStat: "docs/blog/zero-click-autonomous-mission-control.html",
+              flagged: false,
               landedMs: Date.now(),
               surface: "docs",
               taskId: pendingProbeId,

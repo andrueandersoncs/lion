@@ -15,8 +15,8 @@
  * - [prove] resolveWorkerHeartbeatTimestampMs anchors to positive lastProgressMs during agent phase and uses hbNow outside agent phase (proved: true, proof/valid?: true)
  * - [prove] classifyClaimedTaskStall prevents false-positive stalls during fresh active heartbeats while flagging expired leases and genuinely silent tasks (proved: true, proof/valid?: true)
  * - [prove] shouldEmitWorkerProgressPost enforces strict post cap, requires advancing lastStepMs > lastPostMs, and honors minIntervalMs (proved: true, proof/valid?: true)
- * - [prove] shouldCloseParentTaskOnMerge never closes non-reconcile/non-auto merges, non-matching tasks, done or awaiting_qa tasks, or tasks with failed QA at or after epoch (proved: true, proof/valid?: true)
- * - [prove] shouldCloseParentTaskOnMerge always closes matching active parent tasks when a reconcile or mq-auto branch lands without done, awaiting_qa, or newer failed QA (proved: true, proof/valid?: true)
+ * - [prove] shouldCloseParentTaskOnMerge never closes non-reconcile/non-auto merges, non-matching tasks, done tasks, or tasks with failed QA at or after epoch (proved: true, proof/valid?: true)
+ * - [prove] shouldCloseParentTaskOnMerge always closes matching active parent tasks when a reconcile or mq-auto branch lands without done or a newer operator flag (proved: true, proof/valid?: true)
  */
 
 export interface WorkScopeLockInput {
@@ -139,7 +139,7 @@ export interface WorkMergeSettleRequest {
   readonly qaSurface?: string | undefined;
   readonly qaTouchedSummary?: string | undefined;
   readonly reason?: string | undefined;
-  readonly requiresManualQa?: boolean | undefined;
+  readonly requiresLiveQa?: boolean | undefined;
 }
 
 export const DEFAULT_LEASE_TTL_MS: number = 300_000;
@@ -265,6 +265,6 @@ export const classifyClaimedTaskStall = (nowMs: number, createdAtMs: number, lat
 export const shouldEmitWorkerProgressPost = (nowMs: number, lastStepMs: number, lastPostMs: number, postsEmitted: number, minIntervalMs: number, maxPosts: number): boolean =>
   !((maxPosts <= 0) || (postsEmitted < 0) || (postsEmitted >= maxPosts)) && (!((lastStepMs <= 0) || (lastStepMs <= lastPostMs)) && ((lastPostMs <= 0) || ((nowMs - lastPostMs) >= (minIntervalMs < 1 ? 1 : minIntervalMs))));
 
-/** Fail-closed parent task closure guard when a reconcile-* or mq-auto-* branch lands: never closes non-reconcile/non-auto merges, non-matching tasks, already-done tasks, awaiting_qa tasks, or tasks reopened by human QA failure at or after the merged epoch; always closes matching open/claimed/merging parent tasks. */
-export const shouldCloseParentTaskOnMerge = (isReconcileOrAutoMerge: boolean, isParentMatch: boolean, currentTaskStatusIsDone: boolean, currentTaskStatusIsAwaitingQa: boolean, hasFailedQaAtOrAfterEpoch: boolean): boolean =>
-  isReconcileOrAutoMerge && isParentMatch && !(currentTaskStatusIsDone) && !(currentTaskStatusIsAwaitingQa) && !(hasFailedQaAtOrAfterEpoch);
+/** Fail-closed parent task closure guard when a reconcile-* or mq-auto-* branch lands: never closes non-reconcile/non-auto merges, non-matching tasks, already-done tasks, or tasks reopened by an operator flag at or after the merged epoch; always closes matching open/claimed/merging parent tasks. */
+export const shouldCloseParentTaskOnMerge = (isReconcileOrAutoMerge: boolean, isParentMatch: boolean, currentTaskStatusIsDone: boolean, hasFailedQaAtOrAfterEpoch: boolean): boolean =>
+  isReconcileOrAutoMerge && isParentMatch && !(currentTaskStatusIsDone) && !(hasFailedQaAtOrAfterEpoch);

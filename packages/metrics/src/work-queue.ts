@@ -8,7 +8,7 @@
 import { Effect } from "effect";
 import type { LionRuntimeSession } from "@lionlang/cli/runtime";
 import { computeRoundRobinRotatedTimestamp } from "./infinite-retry-kernel.ts";
-import { postMergeTaskStatus } from "./ops-kernel.ts";
+import {  } from "./ops-kernel.ts";
 import { commitFactRev, qStr, queryExpediteState, queryRows } from "./work-queue-hitl.ts";
 import { buildMissingRelationDeclForm, validateTaskProvenance, type WorkTaskProvenanceInput } from "./work-provenance.ts";
 import { compareClaimableTasksWithExpedite, computeLeaseExpiry, DEFAULT_LEASE_TTL_MS, DEFAULT_MAX_CONSECUTIVE_EXPEDITED, isLeaseExpired, nextExpediteStreak, nextLeaseEpoch, scopeModesConflict, shouldCloseParentTaskOnMerge, shouldYieldExpediteLane, type WorkClaimableTask, type WorkClaimRequest, type WorkCompleteRequest, type WorkFrictionInput, type WorkLeaseReceipt, type WorkMergeSettleRequest, type WorkRenewRequest, type WorkScopeLockInput, type WorkTelemetryInput, type WorkWorkerHeartbeatInput } from "./work-queue-kernel.ts";
@@ -267,7 +267,7 @@ export const completeMergedWorkTask = async (session: LionRuntimeSession, taskId
   const baseRev = session.revision;
   const taskRows = await queryRows(session, ["query", ["work/task", qStr(taskId), "?title", "?mag", "?status", "?created"]]);
   const taskRow = taskRows[0];
-  if ((taskRow === undefined) || (String((taskRow.status ?? "")) === "done") || (String((taskRow.status ?? "")) === "awaiting_qa")) {
+  if ((taskRow === undefined) || (String((taskRow.status ?? "")) === "done")) {
     return baseRev;
   }
   const locks = await queryRows(session, ["query", ["work/scope_lock", qStr(taskId), "?agent", "?prefix", "?mode"]]);
@@ -317,7 +317,7 @@ export const reopenWorkTaskForContinuousRetry = async (session: LionRuntimeSessi
   const taskId = req.taskId;
   const taskRows = await queryRows(session, ["query", ["work/task", qStr(taskId), "?title", "?mag", "?status", "?created"]]);
   const taskRow = taskRows[0];
-  if ((taskRow === undefined) || (String((taskRow.status ?? "")) === "done") || (String((taskRow.status ?? "")) === "awaiting_qa")) {
+  if ((taskRow === undefined) || (String((taskRow.status ?? "")) === "done")) {
     return { "revision": baseRev, "rotatedCreatedAt": Number((taskRow?.created ?? 0)) };
   }
   const meta = await resolveTaskLeaseAndTail(session, taskId, Number((taskRow.created ?? 0)), req.agentId, req.epoch);
@@ -329,7 +329,7 @@ export const reopenWorkTaskForContinuousRetry = async (session: LionRuntimeSessi
   return { "revision": Number((res.revision ?? session.revision)), "rotatedCreatedAt": meta.rotatedCreatedAt };
 };
 
-/** Atomically commits both work/merge_item terminal status (merged or rejected) and the owning work/task transition (done/awaiting_qa on merge, automatically closing the original parent work/task when a reconcile-* or mq-auto-* branch lands, or open rotated to the tail of FIFO on rejection — never quarantined) in one single transaction. */
+/** Atomically commits both work/merge_item terminal status (merged or rejected) and the owning work/task transition (done on merge, automatically closing the original parent work/task when a reconcile-* or mq-auto-* branch lands, or open rotated to the tail of FIFO on rejection — never quarantined) in one single transaction. */
 export const settleMergeItemAndTaskAtomic = async (session: LionRuntimeSession, req: WorkMergeSettleRequest): Promise<{ readonly revision: number; readonly taskId: string | undefined; readonly taskStatus: string | undefined }> => {
   const baseRev = session.revision;
   const taskId = extractTaskIdFromMergeItem(req.id, req.branch);
@@ -342,8 +342,8 @@ export const settleMergeItemAndTaskAtomic = async (session: LionRuntimeSession, 
     if (taskRow !== undefined) {
       const curStatus = String((taskRow.status ?? ""));
       if (req.outcome === "merged") {
-        const needsQa = req.requiresManualQa === true;
-        nextTaskStatus = postMergeTaskStatus(needsQa);
+        const needsQa = req.requiresLiveQa === true;
+        nextTaskStatus = "done";
         const locks = await queryRows(session, ["query", ["work/scope_lock", qStr(taskId), "?agent", "?prefix", "?mode"]]);
         for (const lock of locks) {
           forms.push(["retract", ["work/scope_lock", qStr(taskId), qStr(String((lock.agent ?? ""))), qStr(String((lock.prefix ?? ""))), qStr(String((lock.mode ?? "")))]]);
@@ -352,8 +352,8 @@ export const settleMergeItemAndTaskAtomic = async (session: LionRuntimeSession, 
         if (!(session.database.relations.has("work/qa_gate"))) {
           forms.push(["relation", "work/qa_gate", ["task_id", "epoch", "commit_sha", "surface", "touched_summary", "mode", "landed_ms"], { "certified": true, "key": ["task_id", "epoch"] }]);
         }
-        facts.push(["work/qa_gate", qStr(taskId), req.epoch, qStr(req.headSha), qStr((req.qaSurface ?? "internal")), qStr(((req.qaTouchedSummary ?? "")).slice(0, 400)), qStr((needsQa ? "manual_qa" : "auto_done")), Date.now()]);
-      } else if ((curStatus !== "done") && (curStatus !== "awaiting_qa")) {
+        facts.push(["work/qa_gate", qStr(taskId), req.epoch, qStr(req.headSha), qStr((req.qaSurface ?? "internal")), qStr(((req.qaTouchedSummary ?? "")).slice(0, 400)), qStr((needsQa ? "live_qa" : "auto_done")), Date.now()]);
+      } else if (curStatus !== "done") {
         const meta = await resolveTaskLeaseAndTail(session, taskId, Number((taskRow.created ?? 0)), (req.agentId ?? "merge-queue"), req.epoch);
         nextTaskStatus = "open";
         forms.push(...(meta.retractForms));
@@ -388,7 +388,7 @@ export const settleMergeItemAndTaskAtomic = async (session: LionRuntimeSession, 
       }
       const pStatus = String((pTask.status ?? ""));
       const isParentMatch = originTaskIds.has(pTid) || (canonicalWorkTaskSlug(pTid) === landedSlug);
-      if (shouldCloseParentTaskOnMerge(true, isParentMatch, (pStatus === "done"), (pStatus === "awaiting_qa"), false)) {
+      if (shouldCloseParentTaskOnMerge(true, isParentMatch, (pStatus === "done"), false)) {
         const pLocks = await queryRows(session, ["query", ["work/scope_lock", qStr(pTid), "?agent", "?prefix", "?mode"]]);
         for (const pLock of pLocks) {
           forms.push(["retract", ["work/scope_lock", qStr(pTid), qStr(String((pLock.agent ?? ""))), qStr(String((pLock.prefix ?? ""))), qStr(String((pLock.mode ?? "")))]]);

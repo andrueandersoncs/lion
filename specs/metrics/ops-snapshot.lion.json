@@ -2647,7 +2647,7 @@
                       ],
                       "surface"
                     ],
-                    "requiresManualQa": [
+                    "requiresLiveQa": [
                       ".",
                       [
                         "classifyTaskQaSurfacePreview",
@@ -2674,7 +2674,7 @@
                           "array/make"
                         ]
                       ],
-                      "requiresManualQa"
+                      "requiresLiveQa"
                     ],
                     "scheduleLane": [
                       "workTaskLaneLabel",
@@ -5646,14 +5646,6 @@
                 ],
                 [
                   "=",
-                  "tst",
-                  [
-                    "quote",
-                    "awaiting_qa"
-                  ]
-                ],
-                [
-                  "=",
                   [
                     ".call",
                     "taskExpiredById",
@@ -6453,30 +6445,15 @@
                       ]
                     ],
                     [
-                      "or",
+                      "=",
                       [
-                        "=",
-                        [
-                          ".",
-                          "t",
-                          "status"
-                        ],
-                        [
-                          "quote",
-                          "done"
-                        ]
+                        ".",
+                        "t",
+                        "status"
                       ],
                       [
-                        "=",
-                        [
-                          ".",
-                          "t",
-                          "status"
-                        ],
-                        [
-                          "quote",
-                          "awaiting_qa"
-                        ]
+                        "quote",
+                        "done"
                       ]
                     ]
                   ]

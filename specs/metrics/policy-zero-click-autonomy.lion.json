@@ -176,10 +176,6 @@
         ],
         [
           "quote",
-          "approve-qa"
-        ],
-        [
-          "quote",
           "autofill-inbox-url"
         ],
         [
@@ -228,7 +224,7 @@
         ],
         [
           "quote",
-          "fail-qa"
+          "flag-task"
         ],
         [
           "quote",

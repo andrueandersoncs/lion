@@ -241,7 +241,7 @@ export const recoverStaleMergeQueueItems = async (repoRoot: string, targetBranch
       for (const tRow of taskRows) {
         const tid = String((tRow["id"] ?? ""));
         const tst = String((tRow["status"] ?? ""));
-        if (tid.startsWith(regPrefix) && (tid !== winnerTid) && (tst !== "done") && (tst !== "claimed") && (tst !== "awaiting_qa")) {
+        if (tid.startsWith(regPrefix) && (tid !== winnerTid) && (tst !== "done") && (tst !== "claimed")) {
           supersededRegressionTaskIds.add(tid);
         }
       }
@@ -260,7 +260,7 @@ export const recoverStaleMergeQueueItems = async (repoRoot: string, targetBranch
     const st = String((row["status"] ?? ""));
     if (st === "merged") {
       const doneTid = extractTaskIdFromMergeItem(id, br);
-      if ((doneTid !== undefined) && (taskStatusById.get(doneTid) !== undefined) && (taskStatusById.get(doneTid) !== "done") && (taskStatusById.get(doneTid) !== "awaiting_qa") && !(hasFailedQaAtOrAfterEpoch(qaReviewRows, doneTid, epoch))) {
+      if ((doneTid !== undefined) && (taskStatusById.get(doneTid) !== undefined) && (taskStatusById.get(doneTid) !== "done") && !(hasFailedQaAtOrAfterEpoch(qaReviewRows, doneTid, epoch))) {
         tasksToComplete.add(doneTid);
       }
       continue;
@@ -575,16 +575,12 @@ export const reconcileMergedBranchesInDb = async (repoRoot: string, storePath: s
     }
     if (tid.startsWith("reconcile-") && slugSet.has(normalizeBranchSlug(tid))) {
       await completeMergedWorkTask(h.session, tid);
-      if (tst !== "awaiting_qa") {
-        taskStatusById.set(tid, "done");
-      }
+      taskStatusById.set(tid, "done");
       closedReconciles.push(tid);
     }
     if (parentCloseSet.has(tid) && (taskStatusById.get(tid) !== "done")) {
       await completeMergedWorkTask(h.session, tid);
-      if (tst !== "awaiting_qa") {
-        taskStatusById.set(tid, "done");
-      }
+      taskStatusById.set(tid, "done");
     }
   }
   return await pruneOrphanMergeRejections(h.session);
@@ -839,7 +835,7 @@ const findParentTasksClosedByReconcileOrAuto = (itemRows: readonly Record<string
     const failedQaEp = maxFailedQaEpochByTask.get(tid) ?? 0;
     const autoEp = maxAutoEpochBySlug.get(tSlug) ?? 1;
     const hasFailedQa = !(isRecMatch) && (failedQaEp > 0) && (failedQaEp >= autoEp);
-    if (shouldCloseParentTaskOnMerge((isRecMatch || isAutoMatch), true, (tst === "done"), (tst === "awaiting_qa"), hasFailedQa)) {
+    if (shouldCloseParentTaskOnMerge((isRecMatch || isAutoMatch), true, (tst === "done"), hasFailedQa)) {
       out.push(tid);
     }
   }

@@ -1108,7 +1108,7 @@
     {
       "name": "isActiveAgentFrictionEvent",
       "export": true,
-      "doc": "Honest active agent friction gate: excludes non-agent sources, resolved done tasks, and retired task-quarantined events whose task is no longer quarantined, while preserving all open, claimed, merging, awaiting_qa, quarantined, and unlinked agent friction events.",
+      "doc": "Honest active agent friction gate: excludes non-agent sources, resolved done tasks, and retired task-quarantined events whose task is no longer quarantined, while preserving all open, claimed, merging, quarantined, and unlinked agent friction events.",
       "params": [
         [
           "source",

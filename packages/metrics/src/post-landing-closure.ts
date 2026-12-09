@@ -33,7 +33,7 @@ export interface PostLandingClosureInput {
   readonly commitSha: string;
   readonly diffText?: string | undefined;
   readonly parentTaskId: string;
-  readonly requiresManualQa: boolean;
+  readonly requiresLiveQa: boolean;
 }
 
 export interface PostLandingClosureReport {
@@ -102,7 +102,7 @@ export const inspectLandedDiffForClosure = (input: PostLandingClosureInput): rea
   if (input.diffText && TODO_ADDED_RE.test(input.diffText)) {
     out.push({ "goalId": "zero-prompt-closure-100", "id": `cleanup-${seg}-${sha}`, "magnitude": "S", "originKind": "cleanup", "rationale": `Landed diff for ${input.parentTaskId} (${sha}) left residual TODO/FIXME markers`, "title": `Resolve residual TODO/FIXME cleanup from ${input.parentTaskId} (${sha}) [qa:auto]` });
   }
-  if (input.requiresManualQa) {
+  if (input.requiresLiveQa) {
     out.push({ "goalId": "first-pass-qa-100", "id": `qa-capture-${seg}-${sha}`, "magnitude": "S", "originKind": "qa_capture", "rationale": `Landed change ${input.parentTaskId} (${sha}) touched user-facing UI/CLI surface requiring automated Playwright QA verification and video`, "title": `Verify live UI/CLI & capture QA walkthrough video for ${input.parentTaskId} (${sha}) [qa:auto]` });
   }
   return out;

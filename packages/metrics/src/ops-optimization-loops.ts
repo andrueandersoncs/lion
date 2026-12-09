@@ -37,7 +37,6 @@ export interface OpsOptimizationLoopSummary {
   readonly undrivenCount: number;
   readonly degradedCount: number;
   readonly attentionCount: number;
-  readonly pendingQaCount: number;
   readonly headline: string;
 }
 
@@ -111,11 +110,10 @@ export const deriveOpsOptimizationLoops = (snap: OpsSnapshot): OpsOptimizationLo
   const autonomy = snap.autonomyData;
   const conductorLive = snap.conductor?.isConductor === true;
   const activeWorkerCount = (liveWorkers.filter(((w: OpsLiveWorkerItem) => w.alive === true))).length;
-  const pendingQaCount = (tasks.filter(((t: OpsTaskItem) => t.status === "awaiting_qa"))).length;
   const openTaskCount = (tasks.filter(((t: OpsTaskItem) => t.status === "open"))).length;
   const doneTaskCount = (tasks.filter(((t: OpsTaskItem) => t.status === "done"))).length;
   const alignIdx = autonomy?.alignedAutonomyIndexPct ?? 0;
-  const loopAlign = buildLoopRow("aligned-autonomy", "Aligned Autonomy", ((alignIdx >= 100) && (pendingQaCount === 0)), ((activeWorkerCount > 0) || conductorLive ? Math.max(activeWorkerCount, 1) : 0), openTaskCount, false, `Currently ${alignIdx < 0 ? "pending" : `${alignIdx}%`} toward 100% (${doneTaskCount} done, ${pendingQaCount} awaiting QA)`, (activeWorkerCount > 0 ? `Conductor auto-draining ${activeWorkerCount} live worker(s) with selective QA video capture` : (conductorLive ? "Conductor watching queue & goals; auto-spawning workers on claimable work" : "No active Conductor or worker driving alignment")), `${doneTaskCount} tasks verified; first-pass QA ${autonomy?.dimensions?.firstPassQaPct ?? 100}%`, (pendingQaCount > 0 ? `Review ${pendingQaCount} QA video(s)` : "Autonomous"), (pendingQaCount > 0 ? "queue" : "overview"));
+  const loopAlign = buildLoopRow("aligned-autonomy", "Aligned Autonomy", (alignIdx >= 100), ((activeWorkerCount > 0) || conductorLive ? Math.max(activeWorkerCount, 1) : 0), openTaskCount, false, `Currently ${alignIdx < 0 ? "pending" : `${alignIdx}%`} toward 100% (${doneTaskCount} done)`, (activeWorkerCount > 0 ? `Conductor auto-draining ${activeWorkerCount} live worker(s) with selective QA video capture` : (conductorLive ? "Conductor watching queue & goals; auto-spawning workers on claimable work" : "No active Conductor or worker driving alignment")), `${doneTaskCount} tasks verified; first-pass QA ${autonomy?.dimensions?.firstPassQaPct ?? 100}%`, "Autonomous", "overview");
   const cons = autonomy?.consolidation;
   const pdPct = cons?.powerDensityScore ?? 0;
   const zlPct = cons?.zeroLossIntegrityPct ?? 100;
@@ -162,6 +160,6 @@ export const deriveOpsOptimizationLoops = (snap: OpsSnapshot): OpsOptimizationLo
   const undrivenCount = (loops.filter(((l: OpsOptimizationLoopRow) => l.verdict === "undriven"))).length;
   const degradedCount = (loops.filter(((l: OpsOptimizationLoopRow) => l.verdict === "degraded"))).length;
   const attentionCount = stalledCount + (undrivenCount + degradedCount);
-  const headline = attentionCount > 0 ? `${optimizingCount} optimizing · ${healthyCount} healthy · ${attentionCount} need attention` : (pendingQaCount > 0 ? `${optimizingCount} optimizing · ${healthyCount} healthy · ${pendingQaCount} QA ready` : `${optimizingCount} optimizing · ${healthyCount} healthy · all loops autonomous`);
-  return { loops, "summary": { "totalLoops": (loops).length, healthyCount, optimizingCount, stalledCount, undrivenCount, degradedCount, attentionCount, pendingQaCount, headline } };
+  const headline = attentionCount > 0 ? `${optimizingCount} optimizing · ${healthyCount} healthy · ${attentionCount} need attention` : `${optimizingCount} optimizing · ${healthyCount} healthy · all loops autonomous`;
+  return { loops, "summary": { "totalLoops": (loops).length, healthyCount, optimizingCount, stalledCount, undrivenCount, degradedCount, attentionCount, headline } };
 };

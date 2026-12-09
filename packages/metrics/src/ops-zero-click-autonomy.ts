@@ -5,7 +5,7 @@
  * Formally verified in Lion (`proof/valid?` = true):
  * - [prove] shouldAutoHillClimbGoal suppresses paused goals, unmeasured metrics, and goals with active tasks (proved: true, proof/valid?: true)
  * - [prove] shouldAutoHillClimbGoal automatically triggers for every lagging active goal with zero active tasks (proved: true, proof/valid?: true)
- * - [prove] shouldAutoCaptureQaVideo captures iff awaiting_qa has no video and has not yet been attempted (proved: true, proof/valid?: true)
+ * - [prove] shouldAutoCaptureQaVideo captures iff a landed live-QA task has no video and has not yet been attempted (proved: true, proof/valid?: true)
  * - [prove] shouldAutoResetAutoDrainBreaker only self-recovers tripped breakers after recovery cooldown elapses (proved: true, proof/valid?: true)
  * - [prove] shouldAutoDispatchInboxResearch enforces non-empty inbox, zero overlap, and optional positive budget caps (uncapped when <= 0) (proved: true, proof/valid?: true)
  * - [prove] shouldIngestAutonomousTrace strictly rejects non-Lion workspaces, already-ingested traces, empty traces, and contaminated traces (proved: true, proof/valid?: true)
@@ -18,7 +18,7 @@ import { gitExec } from "./hot-reload.ts";
 import { readIterationSpeedSummary } from "./iteration-speed-telemetry.ts";
 import { resolveGitSha } from "./merge-queue-cli-helpers.ts";
 import { extractBranchEpoch, normalizeBranchSlug } from "./merge-queue-recovery.ts";
-import type { OpsPendingQaItem } from "./ops-alignment.ts";
+import type { OpsLiveQaItem } from "./ops-alignment.ts";
 import type { OpsQaMediaSummary } from "./ops-autonomy-data.ts";
 import { classifyRejectedMergeItem, computeAutoDrainRetryCooldownMs, DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES, shouldTripAutoDrainCircuitBreaker } from "./ops-kernel.ts";
 import type { OpsAutonomyState } from "./ops-ui.ts";
@@ -109,7 +109,7 @@ export const MAX_AUTO_GOAL_TASKS_PER_TICK: number = 2;
 
 export const AUTONOMOUS_CHORE_BUTTON_ACTIONS: readonly string[] = ["archive-run", "auto-resolve-branch", "capture-qa-video", "compact-db", "discard-research-branch", "dismiss-merge-item", "enqueue-research-merge", "hill-climb-goal", "optimize-iteration-bottleneck", "promote-candidate", "prune-branch", "prune-closed-merge-items", "queue-branch", "queue-scout-lead", "requeue-merge-item", "reset-auto-drain-breaker", "retry-run", "run-inbox-research", "run-jaz-eval", "run-merge-queue", "run-research-cycle", "run-research-digest", "run-scout-harvest", "run-self-eval", "start-worker"];
 
-export const HUMAN_INTENT_BUTTON_ACTIONS: readonly string[] = ["add-inbox-lead", "add-user-principle", "adopt-user-principle", "approve-brief", "approve-child", "approve-proposal", "approve-qa", "autofill-inbox-url", "board-ack", "board-post", "board-resolve", "demote-guardrail", "deny-child", "dismiss-user-principle", "enqueue-task", "expedite-task", "fail-qa", "goal-feedback", "post-board", "record-intent-signal", "reject-proposal", "release-task", "remove-inbox-lead", "stop-process", "take-conductor", "toggle-user-principle", "unexpedite-task", "upsert-goal"];
+export const HUMAN_INTENT_BUTTON_ACTIONS: readonly string[] = ["add-inbox-lead", "add-user-principle", "adopt-user-principle", "approve-brief", "approve-child", "approve-proposal", "autofill-inbox-url", "board-ack", "board-post", "board-resolve", "demote-guardrail", "deny-child", "dismiss-user-principle", "enqueue-task", "expedite-task", "flag-task", "goal-feedback", "post-board", "record-intent-signal", "reject-proposal", "release-task", "remove-inbox-lead", "stop-process", "take-conductor", "toggle-user-principle", "unexpedite-task", "upsert-goal"];
 
 export const READONLY_NAV_BUTTON_ACTIONS: readonly string[] = ["board-eval", "board-eval-preset", "clear-toast", "select-live-worker", "select-process", "select-qa-item", "select-research-run", "select-run", "set-page", "set-page-size", "set-tab"];
 
@@ -133,9 +133,9 @@ const RESIDUAL_TRACE_SECRET_RE: RegExp = new RegExp("\\bsk-[A-Za-z0-9_-]{20,}|\\
 export const shouldAutoHillClimbGoal = (goalActive: boolean, directionCode: number, currentValue: number, targetValue: number, hasActiveGoalTask: boolean): boolean =>
   goalActive && !(hasActiveGoalTask) && (currentValue >= 0) && (((directionCode === 1) && (currentValue < targetValue)) || ((directionCode === -1) && (currentValue > targetValue)));
 
-/** Returns true iff an awaiting_qa task is missing its QA walkthrough video and has not yet been attempted in this conductor lifecycle. */
-export const shouldAutoCaptureQaVideo = (isAwaitingQa: boolean, hasExistingVideo: boolean, alreadyAttempted: boolean): boolean =>
-  isAwaitingQa && !(hasExistingVideo) && !(alreadyAttempted);
+/** Returns true iff a landed live-QA task is missing its QA walkthrough video and has not yet been attempted in this conductor lifecycle. */
+export const shouldAutoCaptureQaVideo = (isLiveQaLanding: boolean, hasExistingVideo: boolean, alreadyAttempted: boolean): boolean =>
+  isLiveQaLanding && !(hasExistingVideo) && !(alreadyAttempted);
 
 /** Returns true iff a tripped auto-drain circuit breaker has waited past its self-recovery cooldown and should automatically reset and resume without human clicks. */
 export const shouldAutoResetAutoDrainBreaker = (fastFailures: number, maxFailures: number, elapsedSinceTripMs: number, recoveryCooldownMs: number): boolean =>
@@ -400,7 +400,7 @@ export const reconcileOpsZeroClickAutonomyTick = async (repoRoot: string, storeP
     undefined;
   }
   try {
-    const qaPending = snap.alignment?.pendingQaItems ?? ([] as readonly OpsPendingQaItem[]);
+    const qaPending = snap.alignment?.liveQaItems ?? ([] as readonly OpsLiveQaItem[]);
     const qaMap = snap.autonomyData?.qaMediaByTask ?? ({  } as Readonly<Record<string, OpsQaMediaSummary>>);
     for (const qi of qaPending) {
       const tid = qi.taskId;

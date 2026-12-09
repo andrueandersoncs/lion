@@ -1016,7 +1016,7 @@
           [
             ".",
             "input",
-            "requiresManualQa"
+            "requiresLiveQa"
           ],
           [
             "block",
@@ -2400,7 +2400,7 @@
   ],
   "interfaces": {
     "PostLandingCandidateTask": "{\n  readonly goalId: string;\n  readonly id: string;\n  readonly magnitude: \"S\" | \"M\";\n  readonly originKind: WorkTaskOriginKind;\n  readonly rationale: string;\n  readonly title: string;\n}",
-    "PostLandingClosureInput": "{\n  readonly changedFiles: readonly string[];\n  readonly commitSha: string;\n  readonly diffText?: string | undefined;\n  readonly parentTaskId: string;\n  readonly requiresManualQa: boolean;\n}",
+    "PostLandingClosureInput": "{\n  readonly changedFiles: readonly string[];\n  readonly commitSha: string;\n  readonly diffText?: string | undefined;\n  readonly parentTaskId: string;\n  readonly requiresLiveQa: boolean;\n}",
     "PostLandingClosureReport": "{\n  readonly enqueuedTaskIds: readonly string[];\n  readonly skippedDerived: boolean;\n}"
   },
   "module": "metrics-post-landing-closure",

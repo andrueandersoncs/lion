@@ -287,11 +287,7 @@
         ],
         [
           "quote",
-          "approve-qa"
-        ],
-        [
-          "quote",
-          "fail-qa"
+          "flag-task"
         ],
         [
           "quote",
@@ -491,20 +487,6 @@
           [
             "quote",
             "error"
-          ]
-        ],
-        [
-          [
-            "=",
-            "status",
-            [
-              "quote",
-              "awaiting_qa"
-            ]
-          ],
-          [
-            "quote",
-            "warn"
           ]
         ],
         [
@@ -2094,8 +2076,8 @@
       ]
     },
     {
-      "name": "taskRequiresManualQa",
-      "doc": "Fail-closed selective live QA gate: returns true iff the task touches a UI, CLI, or user-facing surface (or carries [qa:manual]), and does not carry an explicit [qa:auto] override.",
+      "name": "taskRequiresLiveQa",
+      "doc": "Fail-closed selective live QA gate: returns true iff the task touches a UI, CLI, or user-facing surface (or carries [qa:live]), and does not carry an explicit [qa:auto] override.",
       "params": [
         [
           "surface",
@@ -2136,7 +2118,7 @@
               "lower",
               [
                 "quote",
-                "[qa:manual]"
+                "[qa:live]"
               ]
             ],
             true
@@ -2154,34 +2136,6 @@
                 ]
               ]
             ]
-          ]
-        ]
-      ]
-    },
-    {
-      "name": "postMergeTaskStatus",
-      "doc": "Maps whether a landed branch requires live manual QA into its authoritative post-merge work/task status: awaiting_qa for UI/CLI/user-facing tasks, done for internal tasks.",
-      "params": [
-        [
-          "requiresManualQa",
-          "boolean"
-        ]
-      ],
-      "returns": "\"awaiting_qa\" | \"done\"",
-      "body": [
-        "cond",
-        [
-          "requiresManualQa",
-          [
-            "quote",
-            "awaiting_qa"
-          ]
-        ],
-        [
-          "else",
-          [
-            "quote",
-            "done"
           ]
         ]
       ]
@@ -2531,7 +2485,7 @@
     {
       "name": "opsQueueDisplayGroup",
       "export": true,
-      "doc": "Maps a work/task status, claimable flag, and expired-lease flag into Mission Control #queue row group order: 0 = active in-flight (awaiting_qa, merging, live claimed), 1 = claimable (live fair-share scheduling order), 2 = blocked open, 3 = done/other.",
+      "doc": "Maps a work/task status, claimable flag, and expired-lease flag into Mission Control #queue row group order: 0 = active in-flight (merging, live claimed), 1 = claimable (live fair-share scheduling order), 2 = blocked open, 3 = done/other.",
       "params": [
         [
           "status",
@@ -2552,14 +2506,6 @@
         [
           [
             "or",
-            [
-              "=",
-              "status",
-              [
-                "quote",
-                "awaiting_qa"
-              ]
-            ],
             [
               "=",
               "status",
@@ -3020,7 +2966,7 @@
             "else",
             [
               "quote",
-              "Internal change — auto-completes on merge (no manual QA needed)"
+              "Internal change — auto-completes on merge (no live QA capture)"
             ]
           ]
         ]
@@ -8009,7 +7955,7 @@
       ]
     },
     {
-      "name": "classifyQaSurfaceFromPath routes UI, CLI, and user-facing paths to manual surfaces while keeping core, policy, docs, research, and tests internal",
+      "name": "classifyQaSurfaceFromPath routes UI, CLI, and user-facing paths to live-QA surfaces while keeping core, policy, docs, research, and tests internal",
       "goal": [
         "and",
         [
@@ -8197,13 +8143,13 @@
       ]
     },
     {
-      "name": "taskRequiresManualQa and postMergeTaskStatus gate awaiting_qa strictly on UI/CLI/user-facing tasks unless overridden",
+      "name": "taskRequiresLiveQa selects automated live QA capture strictly for UI/CLI/user-facing tasks unless overridden",
       "goal": [
         "and",
         [
           "=",
           [
-            "taskRequiresManualQa",
+            "taskRequiresLiveQa",
             [
               "quote",
               "internal"
@@ -8218,7 +8164,7 @@
         [
           "=",
           [
-            "taskRequiresManualQa",
+            "taskRequiresLiveQa",
             [
               "quote",
               "ui"
@@ -8233,7 +8179,7 @@
         [
           "=",
           [
-            "taskRequiresManualQa",
+            "taskRequiresLiveQa",
             [
               "quote",
               "cli"
@@ -8248,7 +8194,7 @@
         [
           "=",
           [
-            "taskRequiresManualQa",
+            "taskRequiresLiveQa",
             [
               "quote",
               "ui"
@@ -8263,39 +8209,17 @@
         [
           "=",
           [
-            "taskRequiresManualQa",
+            "taskRequiresLiveQa",
             [
               "quote",
               "internal"
             ],
             [
               "quote",
-              "Critical policy [qa:manual]"
+              "Critical policy [qa:live]"
             ]
           ],
           true
-        ],
-        [
-          "=",
-          [
-            "postMergeTaskStatus",
-            true
-          ],
-          [
-            "quote",
-            "awaiting_qa"
-          ]
-        ],
-        [
-          "=",
-          [
-            "postMergeTaskStatus",
-            false
-          ],
-          [
-            "quote",
-            "done"
-          ]
         ]
       ]
     },
@@ -11249,19 +11173,6 @@
             [
               "quote",
               "merging"
-            ],
-            false,
-            false
-          ],
-          0
-        ],
-        [
-          "=",
-          [
-            "opsQueueDisplayGroup",
-            [
-              "quote",
-              "awaiting_qa"
             ],
             false,
             false

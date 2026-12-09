@@ -124,12 +124,12 @@ describe("Universal Post-Landing Closure, QA Surface Classification, and Velocit
         );
       }
 
-      // requiresManualQa=true always emits a qa_capture task traced to first-pass-qa-100
+      // requiresLiveQa=true always emits a qa_capture task traced to first-pass-qa-100
       const cands = inspectLandedDiffForClosure({
         changedFiles: [`packages/repl/src/${slug}.ts`],
         commitSha: "abcdef123456",
         parentTaskId: syntheticId,
-        requiresManualQa: true,
+        requiresLiveQa: true,
       });
       const qaCand = cands.find((c) => c.originKind === "qa_capture");
       expect(qaCand).toBeDefined();
@@ -410,7 +410,7 @@ describe("Universal Post-Landing Closure, QA Surface Classification, and Velocit
         ],
         commitSha: "576f4a20893e",
         parentTaskId: `fix-ceiling-metrics-${slug}-ts`,
-        requiresManualQa: false,
+        requiresLiveQa: false,
       });
       expect(policyCeilingCands).toEqual([]);
 
@@ -420,7 +420,7 @@ describe("Universal Post-Landing Closure, QA Surface Classification, and Velocit
         commitSha: "576f4a20893e",
         diffText: `+// TODO: follow up ${slug}\n`,
         parentTaskId: `fix-ceiling-cli-${slug}-ts`,
-        requiresManualQa: true,
+        requiresLiveQa: true,
       });
       expect(runtimeCeilingCands.map((c) => c.originKind).sort()).toEqual([
         "cleanup",
@@ -432,7 +432,7 @@ describe("Universal Post-Landing Closure, QA Surface Classification, and Velocit
         changedFiles: [`specs/${slug}.lion.json`],
         commitSha: "deadbeef1234",
         parentTaskId: `res-${slug}`,
-        requiresManualQa: false,
+        requiresLiveQa: false,
       });
       expect(featureCands.map((c) => c.originKind)).toEqual(["wire_up"]);
     },

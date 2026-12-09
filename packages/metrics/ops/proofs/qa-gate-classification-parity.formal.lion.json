@@ -30,14 +30,14 @@
   ],
   [
     "define",
-    "requires_manual_qa",
+    "requires_live_qa",
     [
       "lambda",
-      ["surf", "has_manual", "has_auto"],
+      ["surf", "has_live", "has_auto"],
       [
         "cond",
         ["has_auto", false],
-        ["has_manual", true],
+        ["has_live", true],
         ["else", ["not", ["=", "surf", ["quote", "internal"]]]]
       ]
     ]
@@ -81,13 +81,13 @@
         "not",
         [
           "exists",
-          ["?is_ui", "?is_cli", "?is_uf", "?man", "?auto"],
+          ["?is_ui", "?is_cli", "?is_uf", "?live", "?auto"],
           [
             "and",
             ["schema/fits?", "?is_ui", "value/boolean?"],
             ["schema/fits?", "?is_cli", "value/boolean?"],
             ["schema/fits?", "?is_uf", "value/boolean?"],
-            ["schema/fits?", "?man", "value/boolean?"],
+            ["schema/fits?", "?live", "value/boolean?"],
             ["schema/fits?", "?auto", "value/boolean?"],
             [
               "begin",
@@ -104,10 +104,10 @@
               ],
               [
                 "or",
-                ["!=", ["requires_manual_qa", "surf", "?man", "?auto"], ["requires_manual_qa", "surf", "?man", "?auto"]],
-                ["and", "?auto", ["requires_manual_qa", "surf", "?man", "?auto"]],
-                ["and", ["not", "?auto"], "?man", ["not", ["requires_manual_qa", "surf", "?man", "?auto"]]],
-                ["and", ["not", "?auto"], ["not", "?man"], ["not", "?is_ui"], ["not", "?is_cli"], ["not", "?is_uf"], ["requires_manual_qa", "surf", "?man", "?auto"]]
+                ["!=", ["requires_live_qa", "surf", "?live", "?auto"], ["requires_live_qa", "surf", "?live", "?auto"]],
+                ["and", "?auto", ["requires_live_qa", "surf", "?live", "?auto"]],
+                ["and", ["not", "?auto"], "?live", ["not", ["requires_live_qa", "surf", "?live", "?auto"]]],
+                ["and", ["not", "?auto"], ["not", "?live"], ["not", "?is_ui"], ["not", "?is_cli"], ["not", "?is_uf"], ["requires_live_qa", "surf", "?live", "?auto"]]
               ]
             ]
           ]
@@ -177,11 +177,11 @@
             "and",
             ["number/greaterThanOrEqualTo", "cli_plumbing_files", 1],
             ["=", "visual_ui_cli_files", 0],
-            ["=", "manual_tag", 0],
-            ["number/greaterThanOrEqualTo", "enters_awaiting_qa", 0],
-            ["number/lessThanOrEqualTo", "enters_awaiting_qa", 1],
-            ["=", "enters_awaiting_qa", 0],
-            ["=", "enters_awaiting_qa", 1]
+            ["=", "live_tag", 0],
+            ["number/greaterThanOrEqualTo", "recorded_live_qa", 0],
+            ["number/lessThanOrEqualTo", "recorded_live_qa", 1],
+            ["=", "recorded_live_qa", 0],
+            ["=", "recorded_live_qa", 1]
           ]
         ]
       }
@@ -213,7 +213,7 @@
     {
       "detail": [
         "quote",
-        "Unified pre-land preview and post-land settlement share one deterministic surface-and-tag classifier: internal tasks auto-complete unless [qa:manual], and [qa:auto] always overrides"
+        "Unified pre-land preview and post-land settlement share one deterministic surface-and-tag classifier: every landing settles to done; internal tasks record auto_done unless [qa:live], and [qa:auto] always overrides"
       ],
       "holds": ["=", ["object/get", "qa_parity_single_classifier_proof", "proved"], true],
       "kind": ["quote", "proof/prove"],
@@ -243,7 +243,7 @@
     {
       "detail": [
         "quote",
-        "Commits touching only internal CLI plumbing/kernels/manifests (0 visual UI/CLI files, no [qa:manual]) can never enter awaiting_qa (UNSAT)"
+        "Commits touching only internal CLI plumbing/kernels/manifests (0 visual UI/CLI files, no [qa:live]) are never recorded for live QA capture (recorded_live_qa == 0; landing settles them auto_done) (UNSAT)"
       ],
       "holds": ["=", ["object/get", "qa_parity_cli_plumbing_auto_done_smt", "satisfiable"], false],
       "kind": ["quote", "proof/smt"],

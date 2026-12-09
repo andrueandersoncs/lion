@@ -25,9 +25,7 @@
     },
     {
       "from": "./ops-kernel.ts",
-      "names": [
-        "postMergeTaskStatus"
-      ]
+      "names": []
     },
     {
       "from": "./work-queue-hitl.ts",
@@ -3946,32 +3944,6 @@
                 "quote",
                 "done"
               ]
-            ],
-            [
-              "=",
-              [
-                "ts/call",
-                [
-                  "global",
-                  "String"
-                ],
-                [
-                  "??",
-                  [
-                    ".",
-                    "taskRow",
-                    "status"
-                  ],
-                  [
-                    "quote",
-                    ""
-                  ]
-                ]
-              ],
-              [
-                "quote",
-                "awaiting_qa"
-              ]
             ]
           ],
           [
@@ -4837,32 +4809,6 @@
                 "quote",
                 "done"
               ]
-            ],
-            [
-              "=",
-              [
-                "ts/call",
-                [
-                  "global",
-                  "String"
-                ],
-                [
-                  "??",
-                  [
-                    ".",
-                    "taskRow",
-                    "status"
-                  ],
-                  [
-                    "quote",
-                    ""
-                  ]
-                ]
-              ],
-              [
-                "quote",
-                "awaiting_qa"
-              ]
             ]
           ],
           [
@@ -5185,7 +5131,7 @@
     },
     {
       "name": "settleMergeItemAndTaskAtomic",
-      "doc": "Atomically commits both work/merge_item terminal status (merged or rejected) and the owning work/task transition (done/awaiting_qa on merge, automatically closing the original parent work/task when a reconcile-* or mq-auto-* branch lands, or open rotated to the tail of FIFO on rejection — never quarantined) in one single transaction.",
+      "doc": "Atomically commits both work/merge_item terminal status (merged or rejected) and the owning work/task transition (done on merge, automatically closing the original parent work/task when a reconcile-* or mq-auto-* branch lands, or open rotated to the tail of FIFO on rejection — never quarantined) in one single transaction.",
       "export": true,
       "async": true,
       "params": [
@@ -5427,7 +5373,7 @@
                         [
                           ".",
                           "req",
-                          "requiresManualQa"
+                          "requiresLiveQa"
                         ],
                         true
                       ]
@@ -5436,8 +5382,8 @@
                       "set!",
                       "nextTaskStatus",
                       [
-                        "postMergeTaskStatus",
-                        "needsQa"
+                        "quote",
+                        "done"
                       ]
                     ],
                     [
@@ -5809,7 +5755,7 @@
                             "needsQa",
                             [
                               "quote",
-                              "manual_qa"
+                              "live_qa"
                             ],
                             [
                               "quote",
@@ -5831,22 +5777,11 @@
                   [
                     "if",
                     [
-                      "and",
+                      "!=",
+                      "curStatus",
                       [
-                        "!=",
-                        "curStatus",
-                        [
-                          "quote",
-                          "done"
-                        ]
-                      ],
-                      [
-                        "!=",
-                        "curStatus",
-                        [
-                          "quote",
-                          "awaiting_qa"
-                        ]
+                        "quote",
+                        "done"
                       ]
                     ],
                     [
@@ -6504,14 +6439,6 @@
                       [
                         "quote",
                         "done"
-                      ]
-                    ],
-                    [
-                      "=",
-                      "pStatus",
-                      [
-                        "quote",
-                        "awaiting_qa"
                       ]
                     ],
                     false

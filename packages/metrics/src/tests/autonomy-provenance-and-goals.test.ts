@@ -9,9 +9,8 @@ import {
 } from "../../../cli/src/agent-coord-sqlite.ts";
 import { runContributors } from "../../../cli/src/hook-runner.ts";
 import {
-  approveTaskQa,
   collectOpsAlignmentSnapshot,
-  failTaskQa,
+  flagLandedTask,
 } from "../ops-alignment.ts";
 import { collectOpsAutonomyData } from "../ops-autonomy-data.ts";
 import {
@@ -567,7 +566,7 @@ describe("ops-autonomy-kernel & WAL provenance/goals/QA-media/agent-events", () 
   );
 
   it.effect.prop(
-    "aligned-autonomy-100 fixes: per-task first-pass QA ignores lease retry epochs, autonomyRatePct uses landed alignment rate, enqueue persists Datalog provenance, and zero-click tick backfills legacy unattributed tasks to 100% closure",
+    "aligned-autonomy-100 fixes: per-task first-pass QA (never flagged) ignores lease retry epochs, autonomyRatePct uses landed alignment rate, enqueue persists Datalog provenance, and zero-click tick backfills legacy unattributed tasks to 100% closure",
     {
       openBacklog: intBetween(1, 3),
       retryEpoch: intBetween(2, 4),
@@ -653,7 +652,7 @@ describe("ops-autonomy-kernel & WAL provenance/goals/QA-media/agent-events", () 
               outcome: "merged",
               qaSurface: "internal",
               qaTouchedSummary: "Internal",
-              requiresManualQa: false,
+              requiresLiveQa: false,
             });
 
             // 3. Add open backlog tasks (must NOT drag down landed autonomyRatePct)
@@ -712,15 +711,9 @@ describe("ops-autonomy-kernel & WAL provenance/goals/QA-media/agent-events", () 
               outcome: "merged",
               qaSurface: "ui",
               qaTouchedSummary: "packages/metrics/ops/app.lion.json",
-              requiresManualQa: true,
+              requiresLiveQa: true,
             });
-            await approveTaskQa(
-              handle.session,
-              uiRetryPassId,
-              `Approved on first QA pass despite worker lease epoch ${claimEpoch}`
-            );
-
-            // Check alignment with ONLY uiRetryPassId reviewed -> firstPassQaPct MUST be 100!
+            // Check alignment: uiRetryPassId landed unflagged despite lease epoch >= 2 -> firstPassQaPct MUST be 100!
             const alignSingle = await collectOpsAlignmentSnapshot(
               handle.session,
               [
@@ -734,7 +727,7 @@ describe("ops-autonomy-kernel & WAL provenance/goals/QA-media/agent-events", () 
             );
             expect(alignSingle.firstPassQaPct).toBe(100);
 
-            // 5. Second UI task that FAILS QA on first review, then passes on second review -> 1 of 2 = 50%
+            // 5. Second UI task flagged after its first landing, then re-landed -> 1 of 2 never flagged = 50%
             await enqueueWorkTask(handle.session, {
               createdAtMs: 1_700_000_004_000,
               id: uiFailThenPassId,
@@ -768,13 +761,13 @@ describe("ops-autonomy-kernel & WAL provenance/goals/QA-media/agent-events", () 
               outcome: "merged",
               qaSurface: "ui",
               qaTouchedSummary: "packages/metrics/ops/app.lion.json",
-              requiresManualQa: true,
+              requiresLiveQa: true,
             });
-            await failTaskQa(
+            await flagLandedTask(
               handle.session,
               uiFailThenPassId,
               "defect_regression",
-              "First QA pass failed"
+              "Flagged after first landing"
             );
             const cf2 = await claimWorkTask(handle.session, {
               agentId: "worker-f2",
@@ -796,20 +789,15 @@ describe("ops-autonomy-kernel & WAL provenance/goals/QA-media/agent-events", () 
               outcome: "merged",
               qaSurface: "ui",
               qaTouchedSummary: "packages/metrics/ops/app.lion.json",
-              requiresManualQa: true,
+              requiresLiveQa: true,
             });
-            await approveTaskQa(
-              handle.session,
-              uiFailThenPassId,
-              "Second QA pass aligned"
-            );
           } finally {
             handle.close();
           }
 
           // 6. Snapshot BEFORE zero-click backfill:
-          // - firstPassQaPct = 50 (uiRetryPassId passed first try despite epoch>=2; uiFailThenPassId failed first try)
-          // - autonomyRatePct = alignment.autonomyRatePct (3 autoDone / 5 landed = 60, NOT 5 done / (5 + openBacklog))
+          // - firstPassQaPct = 50 (uiRetryPassId never flagged despite epoch>=2; uiFailThenPassId flagged once)
+          // - autonomyRatePct = alignment.autonomyRatePct (unflagged landings / landings, NOT done / (done + openBacklog))
           // - zeroPromptClosurePct < 100 (2 legacy tasks lack provenance)
           const snapBefore = await collectOpsSnapshot({
             includeRoadmap: false,

@@ -628,7 +628,7 @@ describe("Loopback HTTP QA video capture and hot-reload stale dist rebuilds", ()
           const storePath = join(tmp, "lion-project.sqlite");
           const fakeSnap = {
             alignment: {
-              pendingQaItems: [
+              liveQaItems: [
                 {
                   changedFiles: ["packages/metrics/ops/app.lion.json"],
                   commitSha: "abcdef1234",
@@ -637,6 +637,7 @@ describe("Loopback HTTP QA video capture and hot-reload stale dist rebuilds", ()
                   diffStat: "",
                   epoch: 1,
                   fileStat: "",
+                  flagged: false,
                   landedMs: Date.now(),
                   surface: "ops",
                   taskId: "qa-loopback-ops-wire",

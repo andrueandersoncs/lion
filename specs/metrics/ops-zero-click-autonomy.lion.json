@@ -160,10 +160,6 @@
         ],
         [
           "quote",
-          "approve-qa"
-        ],
-        [
-          "quote",
           "autofill-inbox-url"
         ],
         [
@@ -200,7 +196,7 @@
         ],
         [
           "quote",
-          "fail-qa"
+          "flag-task"
         ],
         [
           "quote",
@@ -600,7 +596,7 @@
     {
       "body": [
         "and",
-        "isAwaitingQa",
+        "isLiveQaLanding",
         [
           "not",
           "hasExistingVideo"
@@ -610,12 +606,12 @@
           "alreadyAttempted"
         ]
       ],
-      "doc": "Returns true iff an awaiting_qa task is missing its QA walkthrough video and has not yet been attempted in this conductor lifecycle.",
+      "doc": "Returns true iff a landed live-QA task is missing its QA walkthrough video and has not yet been attempted in this conductor lifecycle.",
       "export": true,
       "name": "shouldAutoCaptureQaVideo",
       "params": [
         [
-          "isAwaitingQa",
+          "isLiveQaLanding",
           "boolean"
         ],
         [
@@ -3797,14 +3793,14 @@
                     "snap",
                     "alignment"
                   ],
-                  "pendingQaItems"
+                  "liveQaItems"
                 ],
                 [
                   "as",
                   [
                     "array/make"
                   ],
-                  "readonly OpsPendingQaItem[]"
+                  "readonly OpsLiveQaItem[]"
                 ]
               ]
             ],
@@ -10030,7 +10026,7 @@
       "from": "./ops-alignment.ts",
       "fromSpec": "specs/metrics/ops-alignment.lion.json",
       "typeNames": [
-        "OpsPendingQaItem"
+        "OpsLiveQaItem"
       ]
     },
     {
@@ -10382,7 +10378,7 @@
         ]
       ],
       "kind": "prove",
-      "name": "shouldAutoCaptureQaVideo captures iff awaiting_qa has no video and has not yet been attempted"
+      "name": "shouldAutoCaptureQaVideo captures iff a landed live-QA task has no video and has not yet been attempted"
     },
     {
       "goal": [

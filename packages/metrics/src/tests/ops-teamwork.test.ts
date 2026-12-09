@@ -14,7 +14,7 @@ import { openObjectStoreJournal } from "@lionlang/core/logic/object-store";
 import { verifyUiTree } from "@lionlang/ui/verify";
 import { Arbitrary, Effect, Schema } from "effect";
 import { projectDbPermissionsForRole } from "../mcp-repo.ts";
-import { failTaskQa } from "../ops-alignment.ts";
+import { flagLandedTask } from "../ops-alignment.ts";
 import { isAllowedOpsAction } from "../ops-kernel.ts";
 import { collectOpsSnapshot, type OpsSnapshot } from "../ops-snapshot.ts";
 import {
@@ -816,7 +816,7 @@ describe("Stage-1 Teamwork Ops: work/brief, work/milestone, board, watchdog & ve
   );
 
   it.effect.prop(
-    "failTaskQa posts live QA rejection directly to canonical board/message and queryBoardPosts merges pre-existing legacy work/board_post rows losslessly",
+    "flagLandedTask posts the operator flag directly to canonical board/message and queryBoardPosts merges pre-existing legacy work/board_post rows losslessly",
     {
       mismatchKind: Arbitrary.schema(
         Schema.Literals(["wrong_intent", "mental_model_gap", "ux_friction"])
@@ -877,7 +877,7 @@ describe("Stage-1 Teamwork Ops: work/brief, work/milestone, board, watchdog & ve
             sqlite.close();
           }
 
-          // 2. Open with unified schema, put task into awaiting_qa, and fail live QA
+          // 2. Open with unified schema, land the task (done), and flag it
           const handle = await openSharedQueueSession(REPOSITORY, storePath);
           try {
             await Effect.runPromise(
@@ -888,12 +888,12 @@ describe("Stage-1 Teamwork Ops: work/brief, work/milestone, board, watchdog & ve
                   ["quote", taskId],
                   ["quote", `QA task ${slug}`],
                   ["quote", "M"],
-                  ["quote", "awaiting_qa"],
+                  ["quote", "done"],
                   1000,
                 ],
               ])
             );
-            await failTaskQa(
+            await flagLandedTask(
               handle.session,
               taskId,
               mismatchKind,

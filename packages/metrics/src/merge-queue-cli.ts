@@ -22,7 +22,7 @@ import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 import { openSharedQueueSession, queryQueueStatus, releasePidLockFile, type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
 import { reachMapStatus } from "./reach.ts";
 import { classifyConflicts, generatedPathsOf, isGeneratedPath, resolveFrictionConflictsInRepo } from "./regen.ts";
-import { reconcileFalsePositivePendingQa, settleMergedItemWithSelectiveQa } from "./ops-alignment.ts";
+import { settleMergedItemWithSelectiveQa } from "./ops-alignment.ts";
 import { promoteRoadmapCandidatesToQueue } from "./research-promote.ts";
 import { finalizeLandedResearchBranch } from "./research-self-review.ts";
 import { REPOSITORY } from "./sources.ts";
@@ -32,7 +32,7 @@ import { canEnqueueReconcile } from "./worker-procedure-kernel.ts";
 import { checkMergeCandidateVerificationGate } from "./worker-verifier.ts";
 import { batchKey, cleanupDetachedWorktree, compareMergeCandidatePriority, emitMergeQueueProgress, formatMergeQueueProgressLine, type GitMergeCycleOptions, isExternalMergeQueueLockActive, listBranchTouchedPaths, refreshResearchProbesAfterMerge, resolveGitSha, validateBatchInWorktree } from "./merge-queue-cli-helpers.ts";
 import { readIterationSpeedSummary } from "./iteration-speed-telemetry.ts";
-import { classifyQaSurfaceFromPath, mergeQaSurfaces, type OpsQaSurface, taskRequiresManualQa } from "./ops-kernel.ts";
+import { classifyQaSurfaceFromPath, mergeQaSurfaces, type OpsQaSurface, taskRequiresLiveQa } from "./ops-kernel.ts";
 import { enqueueVelocityBottleneckTasksOnSession, resolvePostLandingParentTaskId, runPostLandingClosureOnSession, shouldRunPostLandingClosureForLanding } from "./post-landing-closure.ts";
 import { finalizeAndQueueSessionSlowestAspectOnSession } from "./session-bottleneck.ts";
 import { appendCoordAgentEvent } from "@lionlang/cli/runtime";
@@ -486,9 +486,9 @@ const runGitSpeculativeMergeCycleBody = async (options: GitMergeCycleOptions, re
           for (const mf of mFiles) {
             mSurface = mergeQaSurfaces(mSurface, classifyQaSurfaceFromPath(mf));
           }
-          const mRequiresManualQa = taskRequiresManualQa(mSurface, mItem.branch);
+          const mRequiresLiveQa = taskRequiresLiveQa(mSurface, mItem.branch);
           const mDiffRes = gitExec(repoRoot, ["diff", "-U0", `${mItem.baseSha}..${mItem.headSha}`]);
-          await withSharedQueueRetry(repoRoot, effectiveStorePath, (async (ch: SharedQueueSessionHandle) => await runPostLandingClosureOnSession(ch.session, { "changedFiles": mFiles, "commitSha": mItem.headSha, "diffText": (mDiffRes.ok ? mDiffRes.stdout.slice(0, 16_000) : ""), "parentTaskId": mTaskId, "requiresManualQa": mRequiresManualQa })));
+          await withSharedQueueRetry(repoRoot, effectiveStorePath, (async (ch: SharedQueueSessionHandle) => await runPostLandingClosureOnSession(ch.session, { "changedFiles": mFiles, "commitSha": mItem.headSha, "diffText": (mDiffRes.ok ? mDiffRes.stdout.slice(0, 16_000) : ""), "parentTaskId": mTaskId, "requiresLiveQa": mRequiresLiveQa })));
           appendCoordAgentEvent(effectiveStorePath, { "agentId": "merge-queue:conductor", "branch": mItem.branch, "detail": `Merged ${mItem.branch} into ${targetBranch}`, "eventKind": "merge_landed", "host": "conductor", "pathOrTool": "merge-queue", "taskId": mTaskId });
         } catch (_plcErr) {
           undefined;
@@ -502,24 +502,6 @@ const runGitSpeculativeMergeCycleBody = async (options: GitMergeCycleOptions, re
   return await finalizeAndQueueSessionSlowestAspectOnSession(ch.session, effectiveStorePath, { "branch": targetBranch, "completedAtMs": Date.now(), "sessionId": "merge-queue", "sessionKind": "merge_queue_session", "startedAtMs": cycleStartMs });
 }));
     } catch (_velErr) {
-      undefined;
-    }
-  }
-  if (!(dryRun) && useDb) {
-    try {
-      const qaProbeH = await openSharedQueueSession(repoRoot, options.storePath, { "readOnly": true });
-      let hasPendingQa: boolean = false;
-      try {
-        const qaRows = await queryRows(qaProbeH.session, ["query", ["work/task", "?id", "?_t", "?_m", ["quote", "awaiting_qa"], "?_ts"]]);
-        hasPendingQa = qaRows.length > 0;
-        qaProbeH.close();
-      } catch (qaProbeErr) {
-        qaProbeH.close();
-      }
-      if (hasPendingQa) {
-        await withSharedQueueRetry(repoRoot, options.storePath, (async (h: SharedQueueSessionHandle) => await reconcileFalsePositivePendingQa(h.session, repoRoot)));
-      }
-    } catch (qaRecErr) {
       undefined;
     }
   }

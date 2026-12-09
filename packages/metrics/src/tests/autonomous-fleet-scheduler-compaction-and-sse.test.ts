@@ -563,7 +563,7 @@ describe("FIFO task scheduler, SQLite auto-compaction, tab-scoped SSE caching, a
     "workTaskLaneLabel, workTaskLaneTone, and opsQueueDisplayGroup partition lanes and strictly prioritize active and claimable open rows",
     [
       intBetween(-2, 5),
-      Schema.Literals(["open", "claimed", "merging", "awaiting_qa", "done"]),
+      Schema.Literals(["open", "claimed", "merging", "done"]),
       Schema.Boolean,
       Schema.Boolean,
     ],

@@ -7,10 +7,8 @@ import { verifyUiTree } from "@lionlang/ui/verify";
 import { Arbitrary, Effect, Schema } from "effect";
 import { cleanGitEnv } from "../git-env.ts";
 import {
-  findMatchingMergeBaseSha,
   inspectLandedQaCommit,
   readQaCommitFullDiff,
-  reconcileFalsePositivePendingQa,
 } from "../ops-alignment.ts";
 import {
   classifyQaSurfaceFromPath,
@@ -25,9 +23,7 @@ import {
   createDefaultOpsUiState,
   runOpsFormalVerification,
 } from "../ops-ui.ts";
-import { openSharedQueueSession } from "../queue-cli.ts";
 import { REPOSITORY } from "../sources.ts";
-import { queryRows } from "../work-queue.ts";
 
 const SLUG_RE = /^[a-z][a-z0-9-]{2,14}$/;
 const HEX7_RE = /^[0-9a-f]{7,16}$/;
@@ -60,7 +56,7 @@ const makeBaseSnapshot = (): OpsSnapshot => ({
     firstPassQaPct: 100,
     intentAlignmentPct: 100,
     interventionsPerLandedTask: 0.28,
-    manualQaDoneCount: 1,
+    liveQaLandedCount: 1,
     mentalModelClarityPct: 100,
     misalignedCount: 0,
     mismatchBreakdown: {
@@ -69,8 +65,7 @@ const makeBaseSnapshot = (): OpsSnapshot => ({
       overengineeredScope: 0,
       wrongIntent: 0,
     },
-    pendingQaCount: 1,
-    pendingQaItems: [
+    liveQaItems: [
       {
         blogPath: "blog/typed-hole-live-incomplete-eval.html",
         changedFiles: [
@@ -86,6 +81,7 @@ const makeBaseSnapshot = (): OpsSnapshot => ({
         epoch: 2,
         fileStat:
           " packages/repl/src/editor/editor.ts | 48 ++++\n packages/repl/src/editor/moldable-inspector.ts | 19 ++",
+        flagged: false,
         landedMs: Date.now(),
         surface: "ui",
         taskId: "res-typed-hole-live-incomplete-eval",
@@ -152,8 +148,8 @@ const makeBaseSnapshot = (): OpsSnapshot => ({
       leaseEpoch: undefined,
       magnitude: "M",
       qaSurface: "ui",
-      requiresManualQa: true,
-      status: "awaiting_qa",
+      requiresLiveQa: true,
+      status: "done",
       title: "Implement live typed-hole preview in REPL editor",
     },
   ],
@@ -164,7 +160,7 @@ const makeBaseSnapshot = (): OpsSnapshot => ({
   workerRuns: [],
 });
 
-describe("Live QA Change Inspector, fail-closed diff/doc endpoints, and ops surface precision", () => {
+describe("Landed Change Inspector, fail-closed diff/doc endpoints, and ops surface precision", () => {
   it.prop(
     "classifyQaSurfaceFromPath keeps backend ops plumbing and formal/TLA+ proofs internal while gating visual UI files",
     {
@@ -248,15 +244,13 @@ describe("Live QA Change Inspector, fail-closed diff/doc endpoints, and ops surf
   );
 
   it.effect.prop(
-    "inspectLandedQaCommit ranks UI/CLI files ahead of root boilerplate, extracts diffPreview/fileStat/blogPath, and reconcileFalsePositivePendingQa graduates backend-only tasks",
+    "inspectLandedQaCommit ranks UI/CLI files ahead of root boilerplate, extracts diffPreview/fileStat/blogPath",
     {
       slug: Arbitrary.schema(Schema.String.check(Schema.isPattern(SLUG_RE))),
     },
     ({ slug }) =>
-      Effect.promise(async () => {
+      Effect.sync(() => {
         const repoDir = makeTempGitRepo();
-        const storeDir = mkdtempSync(join(tmpdir(), "lion-qa-rec-store-"));
-        const storePath = join(storeDir, "project.sqlite");
         try {
           for (const rootFile of [
             ".gitattributes",
@@ -327,89 +321,26 @@ describe("Live QA Change Inspector, fail-closed diff/doc endpoints, and ops surf
           );
           expect(readQaCommitFullDiff(repoDir, "--flag").status).toBe(400);
 
-          const handle = await openSharedQueueSession(repoDir, storePath);
-          try {
-            await Effect.runPromise(
-              handle.session.commit([
-                "begin",
-                [
-                  "fact",
-                  [
-                    "work/task",
-                    ["quote", `ui-${slug}`],
-                    ["quote", `UI feature ${slug}`],
-                    ["quote", "M"],
-                    ["quote", "awaiting_qa"],
-                    1000,
-                  ],
-                ],
-                [
-                  "fact",
-                  [
-                    "work/qa_gate",
-                    ["quote", `ui-${slug}`],
-                    1,
-                    ["quote", uiSha],
-                    ["quote", "ui"],
-                    ["quote", `packages/repl/src/editor/${slug}.ts`],
-                    ["quote", "manual_qa"],
-                    1001,
-                  ],
-                ],
-                [
-                  "fact",
-                  [
-                    "work/task",
-                    ["quote", `ops-fp-${slug}`],
-                    ["quote", `Backend proof cache ${slug}`],
-                    ["quote", "M"],
-                    ["quote", "awaiting_qa"],
-                    1002,
-                  ],
-                ],
-                [
-                  "fact",
-                  [
-                    "work/qa_gate",
-                    ["quote", `ops-fp-${slug}`],
-                    1,
-                    ["quote", backendSha],
-                    ["quote", "ui"],
-                    ["quote", "packages/metrics/src/ops-proof-cache.ts"],
-                    ["quote", "manual_qa"],
-                    1003,
-                  ],
-                ],
-              ])
-            );
-
-            const rec = await reconcileFalsePositivePendingQa(
-              handle.session,
-              repoDir
-            );
-            expect(rec.checked).toBe(2);
-            expect(rec.graduated).toEqual([`ops-fp-${slug}`]);
-
-            const rows = await queryRows(handle.session, [
-              "query",
-              ["work/task", "?id", "?_t", "?_m", "?st", "?_c"],
-            ]);
-            const byId = new Map(rows.map((r) => [String(r.id), String(r.st)]));
-            expect(byId.get(`ops-fp-${slug}`)).toBe("done");
-            expect(byId.get(`ui-${slug}`)).toBe("awaiting_qa");
-          } finally {
-            await handle.close();
-          }
+          const backendInfo = inspectLandedQaCommit(
+            repoDir,
+            backendSha,
+            "internal",
+            "",
+            3040
+          );
+          expect(backendInfo.changedFiles).toContain(
+            "packages/metrics/src/ops-proof-cache.ts"
+          );
+          expect(backendInfo.blogPath).toBeUndefined();
         } finally {
           rmSync(repoDir, { force: true, recursive: true });
-          rmSync(storeDir, { force: true, recursive: true });
         }
       }),
     { arbitrary: { runs: 3 } }
   );
 
   it.effect.prop(
-    "Pure-Lion Mission Control #queue renders the Live QA Change Inspector with diff/walkthrough links and passes verifyUiTree with 0 violations, and HTTP routes serve /api/ops/qa-diff and /api/ops/doc/* fail-closed",
+    "Pure-Lion Mission Control #queue renders the Landed Change Inspector with diff/walkthrough links and passes verifyUiTree with 0 violations, and HTTP routes serve /api/ops/qa-diff and /api/ops/doc/* fail-closed",
     {
       slug: Arbitrary.schema(Schema.String.check(Schema.isPattern(SLUG_RE))),
     },
@@ -530,331 +461,12 @@ describe("Live QA Change Inspector, fail-closed diff/doc endpoints, and ops surf
     { arbitrary: { runs: 2 } }
   );
 
-  it.prop(
-    "findMatchingMergeBaseSha selects matching task/head/merged base_sha and never cross-matches distinct tasks",
-    {
-      baseA: Arbitrary.schema(Schema.String.check(Schema.isPattern(HEX7_RE))),
-      baseB: Arbitrary.schema(Schema.String.check(Schema.isPattern(HEX7_RE))),
-      baseUntagged: Arbitrary.schema(
-        Schema.String.check(Schema.isPattern(HEX7_RE))
-      ),
-      epoch: Arbitrary.schema(
-        Schema.Int.check(Schema.isBetween({ maximum: 10, minimum: 2 }))
-      ),
-      headSha: Arbitrary.schema(Schema.String.check(Schema.isPattern(HEX7_RE))),
-      slug: Arbitrary.schema(Schema.String.check(Schema.isPattern(SLUG_RE))),
-    },
-    ({ baseA, baseB, baseUntagged, epoch, headSha, slug }) => {
-      const taskId = `task-${slug}`;
-      const otherTaskId = `other-${slug}`;
-      const distinctBaseA = baseA === headSha ? `${baseA}0` : baseA;
-      const distinctBaseB = baseB === headSha ? `${baseB}1` : baseB;
-      const distinctUntagged =
-        baseUntagged === headSha ? `${baseUntagged}2` : baseUntagged;
-
-      // Never cross-match a distinct task even when headSha and epoch match
-      expect(
-        findMatchingMergeBaseSha(
-          [
-            {
-              baseSha: distinctBaseB,
-              epoch,
-              headSha,
-              status: "merged",
-              taskId: otherTaskId,
-            },
-          ],
-          taskId,
-          headSha,
-          epoch
-        )
-      ).toBe("");
-
-      // Prefer exact task + headSha + merged + matching epoch over older/rejected/untagged/invalid rows
-      expect(
-        findMatchingMergeBaseSha(
-          [
-            {
-              baseSha: "--not-a-sha",
-              epoch,
-              headSha,
-              status: "merged",
-              taskId,
-            },
-            {
-              baseSha: distinctUntagged,
-              epoch,
-              headSha,
-              status: "merged",
-              taskId: undefined,
-            },
-            {
-              baseSha: distinctBaseB,
-              epoch: epoch - 1,
-              headSha,
-              status: "rejected",
-              taskId,
-            },
-            {
-              baseSha: distinctBaseA,
-              epoch,
-              headSha,
-              status: "merged",
-              taskId,
-            },
-          ],
-          taskId,
-          headSha,
-          epoch
-        )
-      ).toBe(distinctBaseA);
-
-      // Untagged merge items still match by headSha when no task-owned item exists
-      expect(
-        findMatchingMergeBaseSha(
-          [
-            {
-              baseSha: distinctUntagged,
-              epoch,
-              headSha,
-              status: "merged",
-              taskId: undefined,
-            },
-          ],
-          taskId,
-          headSha,
-          epoch
-        )
-      ).toBe(distinctUntagged);
-    },
-    { arbitrary: { runs: 25 } }
-  );
-
-  it.effect.prop(
-    "reconcileFalsePositivePendingQa passes matching work/merge_item base_sha to classifyBranchQaSurface so multi-commit branches inspect full branch diff and stay fail-closed on empty/missing commits",
-    {
-      slug: Arbitrary.schema(Schema.String.check(Schema.isPattern(SLUG_RE))),
-      visualSurface: Arbitrary.schema(Schema.Literals(["ui", "ops-ui", "cli"])),
-    },
-    ({ slug, visualSurface }) =>
-      Effect.promise(async () => {
-        const repoDir = makeTempGitRepo();
-        const storeDir = mkdtempSync(join(tmpdir(), "lion-qa-multi-rec-"));
-        const storePath = join(storeDir, "project.sqlite");
-        try {
-          const baseM0 = gitIn(repoDir, ["rev-parse", "HEAD"]);
-
-          // Multi-commit branch 1: Commit 1 touches visual UI/CLI, Commit 2 (tip) touches ONLY internal file
-          const multiUiTaskId = `multi-ui-${slug}`;
-          const multiUiBranch = `worker/${multiUiTaskId}-e1`;
-          gitIn(repoDir, ["checkout", "-b", multiUiBranch, baseM0]);
-          const visualPaths: Record<"cli" | "ops-ui" | "ui", string> = {
-            cli: `packages/cli/src/${slug}-command.ts`,
-            "ops-ui": "packages/metrics/ops/app.lion.json",
-            ui: `packages/ui/src/${slug}.ts`,
-          };
-          const visualPath = visualPaths[visualSurface];
-          mkdirSync(join(repoDir, visualPath, ".."), { recursive: true });
-          writeFileSync(
-            join(repoDir, visualPath),
-            `export const visual_${slug.replaceAll("-", "_")} = "${slug}";\n`,
-            "utf8"
-          );
-          gitIn(repoDir, ["add", "."]);
-          gitIn(repoDir, ["commit", "-m", `feat: visual change ${slug}`]);
-
-          mkdirSync(join(repoDir, "packages/metrics/src"), { recursive: true });
-          writeFileSync(
-            join(repoDir, "packages/metrics/src/ops-kernel.ts"),
-            `export const internalTip = "${slug}";\n`,
-            "utf8"
-          );
-          gitIn(repoDir, ["add", "."]);
-          gitIn(repoDir, ["commit", "-m", `chore: internal tip ${slug}`]);
-          const multiUiTipSha = gitIn(repoDir, ["rev-parse", "HEAD"]);
-
-          // Advance main to M1 with an unrelated visual UI commit to verify 3-dot diff avoids 2-dot contamination
-          gitIn(repoDir, ["checkout", "main"]);
-          mkdirSync(join(repoDir, "packages/ui/src"), { recursive: true });
-          writeFileSync(
-            join(repoDir, "packages/ui/src/unrelated-main-ui.ts"),
-            `export const mainUi = "${slug}";\n`,
-            "utf8"
-          );
-          gitIn(repoDir, ["add", "."]);
-          gitIn(repoDir, ["commit", "-m", `feat(ui): unrelated main ${slug}`]);
-          const mainM1 = gitIn(repoDir, ["rev-parse", "HEAD"]);
-
-          // Multi-commit branch 2: forked from M0, BOTH commits touch ONLY internal plumbing
-          const multiIntTaskId = `multi-int-${slug}`;
-          const multiIntBranch = `worker/${multiIntTaskId}-e1`;
-          gitIn(repoDir, ["checkout", "-b", multiIntBranch, baseM0]);
-          mkdirSync(join(repoDir, "packages/cli/src"), { recursive: true });
-          writeFileSync(
-            join(repoDir, "packages/cli/src/mcp-protocol.ts"),
-            `export const mcpTag = "${slug}";\n`,
-            "utf8"
-          );
-          gitIn(repoDir, ["add", "."]);
-          gitIn(repoDir, ["commit", "-m", `chore(cli): plumbing 1 ${slug}`]);
-
-          mkdirSync(join(repoDir, "packages/metrics/src"), { recursive: true });
-          writeFileSync(
-            join(repoDir, "packages/metrics/src/ops-proof-cache.ts"),
-            `export const cacheTag = "${slug}";\n`,
-            "utf8"
-          );
-          gitIn(repoDir, ["add", "."]);
-          gitIn(repoDir, ["commit", "-m", `chore(ops): plumbing 2 ${slug}`]);
-          const multiIntTipSha = gitIn(repoDir, ["rev-parse", "HEAD"]);
-
-          const missingShaTaskId = `missing-sha-${slug}`;
-          const equalBaseTaskId = `equal-base-${slug}`;
-          const missingCommitSha = "deadbeef0123456789abcdef0123456789abcdef";
-
-          const handle = await openSharedQueueSession(repoDir, storePath);
-          try {
-            await Effect.runPromise(
-              handle.session.commit([
-                "begin",
-                [
-                  "fact",
-                  [
-                    "work/task",
-                    ["quote", multiUiTaskId],
-                    ["quote", `Multi-commit visual feature ${slug}`],
-                    ["quote", "M"],
-                    ["quote", "awaiting_qa"],
-                    2000,
-                  ],
-                  [
-                    "work/qa_gate",
-                    ["quote", multiUiTaskId],
-                    1,
-                    ["quote", multiUiTipSha],
-                    ["quote", "ui"],
-                    ["quote", visualPath],
-                    ["quote", "manual_qa"],
-                    2001,
-                  ],
-                  [
-                    "work/merge_item",
-                    ["quote", `mq-${multiUiTaskId}-e1`],
-                    ["quote", multiUiBranch],
-                    ["quote", baseM0],
-                    ["quote", multiUiTipSha],
-                    1,
-                    ["quote", "merged"],
-                  ],
-                  [
-                    "work/task",
-                    ["quote", multiIntTaskId],
-                    ["quote", `Multi-commit internal plumbing ${slug}`],
-                    ["quote", "S"],
-                    ["quote", "awaiting_qa"],
-                    2002,
-                  ],
-                  [
-                    "work/qa_gate",
-                    ["quote", multiIntTaskId],
-                    1,
-                    ["quote", multiIntTipSha],
-                    ["quote", "cli"],
-                    ["quote", "packages/cli/src/mcp-protocol.ts"],
-                    ["quote", "manual_qa"],
-                    2003,
-                  ],
-                  [
-                    "work/merge_item",
-                    ["quote", `mq-${multiIntTaskId}-e1`],
-                    ["quote", multiIntBranch],
-                    ["quote", mainM1],
-                    ["quote", multiIntTipSha],
-                    1,
-                    ["quote", "merged"],
-                  ],
-                  [
-                    "work/task",
-                    ["quote", missingShaTaskId],
-                    ["quote", `Uninspectable missing commit ${slug}`],
-                    ["quote", "S"],
-                    ["quote", "awaiting_qa"],
-                    2004,
-                  ],
-                  [
-                    "work/qa_gate",
-                    ["quote", missingShaTaskId],
-                    1,
-                    ["quote", missingCommitSha],
-                    ["quote", "ui"],
-                    ["quote", "packages/ui/src/unknown.ts"],
-                    ["quote", "manual_qa"],
-                    2005,
-                  ],
-                  [
-                    "work/task",
-                    ["quote", equalBaseTaskId],
-                    ["quote", `Degenerate equal base/head ${slug}`],
-                    ["quote", "S"],
-                    ["quote", "awaiting_qa"],
-                    2006,
-                  ],
-                  [
-                    "work/qa_gate",
-                    ["quote", equalBaseTaskId],
-                    1,
-                    ["quote", multiIntTipSha],
-                    ["quote", "ui"],
-                    ["quote", "packages/ui/src/unknown.ts"],
-                    ["quote", "manual_qa"],
-                    2007,
-                  ],
-                  [
-                    "work/merge_item",
-                    ["quote", `mq-${equalBaseTaskId}-e1`],
-                    ["quote", `worker/${equalBaseTaskId}-e1`],
-                    ["quote", multiIntTipSha],
-                    ["quote", multiIntTipSha],
-                    1,
-                    ["quote", "merged"],
-                  ],
-                ],
-              ])
-            );
-
-            const rec = await reconcileFalsePositivePendingQa(
-              handle.session,
-              repoDir
-            );
-            expect(rec.checked).toBe(4);
-            expect(rec.graduated).toEqual([multiIntTaskId]);
-
-            const rows = await queryRows(handle.session, [
-              "query",
-              ["work/task", "?id", "?_t", "?_m", "?st", "?_c"],
-            ]);
-            const byId = new Map(rows.map((r) => [String(r.id), String(r.st)]));
-            expect(byId.get(multiUiTaskId)).toBe("awaiting_qa");
-            expect(byId.get(multiIntTaskId)).toBe("done");
-            expect(byId.get(missingShaTaskId)).toBe("awaiting_qa");
-            expect(byId.get(equalBaseTaskId)).toBe("awaiting_qa");
-          } finally {
-            await handle.close();
-          }
-        } finally {
-          rmSync(repoDir, { force: true, recursive: true });
-          rmSync(storeDir, { force: true, recursive: true });
-        }
-      }),
-    { arbitrary: { runs: 3 } }
-  );
-
   it("modular formal and TLA+ proof shards for QA inspector & surface precision hold and pass proof/valid?", () => {
     const checks = runOpsFormalVerification(REPOSITORY);
     const names = [
       "qa_surface_precision_visual_only",
       "qa_diff_and_doc_route_fail_closed",
-      "qa_reconcile_never_graduates_ui_smt",
+      "qa_live_capture_surface_precision_smt",
       "qa_diff_sha_length_bounds_smt",
       "qa_inspector_selection_tla_safety",
       "qa_inspector_stale_selection_bug_caught",
