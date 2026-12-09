@@ -495,56 +495,6 @@
     },
     {
       "body": [
-        "cond",
-        [
-          [
-            "=",
-            "fn",
-            [
-              "undefined"
-            ]
-          ],
-          [
-            ".call",
-            "Effect",
-            "succeed",
-            true
-          ]
-        ],
-        [
-          "else",
-          [
-            "evalSymbolicFormula",
-            "fn",
-            [
-              "array/make",
-              "state"
-            ],
-            "label"
-          ]
-        ]
-      ],
-      "export": false,
-      "name": "evalOpt",
-      "params": [
-        [
-          "fn",
-          "unknown"
-        ],
-        [
-          "state",
-          "unknown"
-        ],
-        [
-          "label",
-          "string"
-        ]
-      ],
-      "returns": "Effect.Effect<unknown, EvaluationError, LionEnvironmentService>",
-      "runtimeOnly": true
-    },
-    {
-      "body": [
         "effect/gen",
         [
           "define",
@@ -1163,7 +1113,7 @@
                           ],
                           [
                             "quote",
-                            "expects [left, right] tuples"
+                            "[left, right] tuple"
                           ]
                         ]
                       ]
@@ -1223,7 +1173,7 @@
                   ],
                   [
                     "quote",
-                    "requires pairs or relation"
+                    "pairs/relation required"
                   ]
                 ]
               ]
@@ -4111,7 +4061,7 @@
             [
               "yield*",
               [
-                "evalOpt",
+                "evalOptionalStateFormula",
                 "lInv",
                 [
                   ".",
@@ -4127,7 +4077,7 @@
             [
               "yield*",
               [
-                "evalOpt",
+                "evalOptionalStateFormula",
                 "rInv",
                 [
                   ".",
@@ -4492,7 +4442,7 @@
                   ],
                   [
                     "quote",
-                    "requires left/right next or step"
+                    "next/step required"
                   ]
                 ]
               ]
@@ -4899,7 +4849,7 @@
             [
               "yield*",
               [
-                "evalOpt",
+                "evalOptionalStateFormula",
                 [
                   ".",
                   "fns",
@@ -5224,7 +5174,7 @@
                   ],
                   [
                     "quote",
-                    "requires source.step and target.step/next"
+                    "step/next required"
                   ]
                 ]
               ]
@@ -5876,7 +5826,7 @@
                   ],
                   [
                     "quote",
-                    "requires seeds and step"
+                    "seeds/step required"
                   ]
                 ]
               ]
@@ -6357,7 +6307,7 @@
                   ],
                   [
                     "quote",
-                    "requires morphism, source, target"
+                    "morphism/source/target required"
                   ]
                 ]
               ]
@@ -6756,7 +6706,7 @@
                 ],
                 [
                   "quote",
-                  "requires left/right or morphism"
+                  "left/right or morphism"
                 ]
               ]
             ]
@@ -6908,6 +6858,12 @@
       "from": "@/logic/model",
       "names": [
         "Model"
+      ]
+    },
+    {
+      "from": "@/logic/symbolic-temporal",
+      "names": [
+        "evalOptionalStateFormula"
       ]
     },
     {

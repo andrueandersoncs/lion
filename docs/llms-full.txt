@@ -162,7 +162,7 @@ These docs follow the [Diátaxis](https://diataxis.fr/) framework. There are fou
 
 - **Explanation**: 6 (Understanding-oriented)
 
-- **Live examples**: 327 (Verified on every build)
+- **Live examples**: 328 (Verified on every build)
 
 > **Self-hosted in Lion**: Every page, metric, guideline, and README is computed from Lion programs in docs-model/ and checked by Lion Datalog rules on every build.
 
@@ -10491,6 +10491,10 @@ Checks TLA+-style temporal liveness over finite or unbounded state systems: `p ~
 
 Checks stuttering-invariant refinement mapping a concrete state machine to an abstract specification, supporting both explicit finite-state BFS (with replayable certificates) and unbounded symbolic SMT refinement (`concrete.vars`).
 
+#### `proof/bisim`
+
+Verifies relational bisimulation (`R <= Phi(R)`) and single-step coalgebra morphisms (`morphism` / `fmap` + `unfold` or `observe` + `step`) in explicit finite-state and unbounded symbolic SMT modes, closing one-way `proof/refines` stuttering blindness while enforcing pure callbacks and emitting zero-solver `proof/valid?` kernel certificates.
+
 #### `proof/invariant`
 
 Proves TLAPS-style inductive invariants (initiation, consecution, optional safety, two-state `actionProperty`, and `enabled` deadlock freedom) over unbounded symbolic state spaces, with named `actions`/`invariant` attribution, automated `k`-induction, and frame-based IC3/PDR + Farkas interpolation (`strengthen: true`).
@@ -10619,6 +10623,34 @@ Result:
 
 ```json
 {"proved":true,"valid":true}
+```
+
+**Example: Proof bisimulation**
+
+```json
+["begin",
+  ["define", "b", ["proof/bisim", {
+    "left": {
+      "actions": ["array/make", "tick"],
+      "init": ["array/make", 0],
+      "observe": ["lambda", ["s"], ["number/remainder", "s", 2]],
+      "step": ["lambda", ["s", "act"], ["cond", [["=", "act", "tick"], ["number/remainder", ["number/add", "s", 1], 4]], ["else", null]]]
+    },
+    "right": {
+      "actions": ["array/make", "tick"],
+      "init": ["array/make", 0],
+      "observe": ["lambda", ["s"], "s"],
+      "step": ["lambda", ["s", "act"], ["cond", [["=", "act", "tick"], ["number/remainder", ["number/add", "s", 1], 2]], ["else", null]]]
+    },
+    "relation": ["lambda", ["l", "r"], ["=", ["number/remainder", "l", 2], "r"]]
+  }]],
+  {"proved": ["object/get", "b", "proved"], "bisimilar": ["object/get", "b", "bisimilar"], "checkedPairs": ["object/get", "b", "checkedPairs"], "valid": ["proof/valid?", "b"]}]
+```
+
+Result:
+
+```json
+{"proved":true,"bisimilar":true,"checkedPairs":4,"valid":true}
 ```
 
 ### `time`

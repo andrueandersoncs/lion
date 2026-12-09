@@ -5638,11 +5638,174 @@
       "doc_block",
       "standard-library",
       43,
+      "example",
+      [
+        "quote",
+        {
+          "name": "Proof bisimulation",
+          "program": [
+            "begin",
+            [
+              "define",
+              "b",
+              [
+                "proof/bisim",
+                {
+                  "left": {
+                    "actions": [
+                      "array/make",
+                      "tick"
+                    ],
+                    "init": [
+                      "array/make",
+                      0
+                    ],
+                    "observe": [
+                      "lambda",
+                      [
+                        "s"
+                      ],
+                      [
+                        "number/remainder",
+                        "s",
+                        2
+                      ]
+                    ],
+                    "step": [
+                      "lambda",
+                      [
+                        "s",
+                        "act"
+                      ],
+                      [
+                        "cond",
+                        [
+                          [
+                            "=",
+                            "act",
+                            "tick"
+                          ],
+                          [
+                            "number/remainder",
+                            [
+                              "number/add",
+                              "s",
+                              1
+                            ],
+                            4
+                          ]
+                        ],
+                        [
+                          "else",
+                          null
+                        ]
+                      ]
+                    ]
+                  },
+                  "relation": [
+                    "lambda",
+                    [
+                      "l",
+                      "r"
+                    ],
+                    [
+                      "=",
+                      [
+                        "number/remainder",
+                        "l",
+                        2
+                      ],
+                      "r"
+                    ]
+                  ],
+                  "right": {
+                    "actions": [
+                      "array/make",
+                      "tick"
+                    ],
+                    "init": [
+                      "array/make",
+                      0
+                    ],
+                    "observe": [
+                      "lambda",
+                      [
+                        "s"
+                      ],
+                      "s"
+                    ],
+                    "step": [
+                      "lambda",
+                      [
+                        "s",
+                        "act"
+                      ],
+                      [
+                        "cond",
+                        [
+                          [
+                            "=",
+                            "act",
+                            "tick"
+                          ],
+                          [
+                            "number/remainder",
+                            [
+                              "number/add",
+                              "s",
+                              1
+                            ],
+                            2
+                          ]
+                        ],
+                        [
+                          "else",
+                          null
+                        ]
+                      ]
+                    ]
+                  }
+                }
+              ]
+            ],
+            {
+              "bisimilar": [
+                "object/get",
+                "b",
+                "bisimilar"
+              ],
+              "checkedPairs": [
+                "object/get",
+                "b",
+                "checkedPairs"
+              ],
+              "proved": [
+                "object/get",
+                "b",
+                "proved"
+              ],
+              "valid": [
+                "proof/valid?",
+                "b"
+              ]
+            }
+          ],
+          "source": "[\"begin\",\n  [\"define\", \"b\", [\"proof/bisim\", {\n    \"left\": {\n      \"actions\": [\"array/make\", \"tick\"],\n      \"init\": [\"array/make\", 0],\n      \"observe\": [\"lambda\", [\"s\"], [\"number/remainder\", \"s\", 2]],\n      \"step\": [\"lambda\", [\"s\", \"act\"], [\"cond\", [[\"=\", \"act\", \"tick\"], [\"number/remainder\", [\"number/add\", \"s\", 1], 4]], [\"else\", null]]]\n    },\n    \"right\": {\n      \"actions\": [\"array/make\", \"tick\"],\n      \"init\": [\"array/make\", 0],\n      \"observe\": [\"lambda\", [\"s\"], \"s\"],\n      \"step\": [\"lambda\", [\"s\", \"act\"], [\"cond\", [[\"=\", \"act\", \"tick\"], [\"number/remainder\", [\"number/add\", \"s\", 1], 2]], [\"else\", null]]]\n    },\n    \"relation\": [\"lambda\", [\"l\", \"r\"], [\"=\", [\"number/remainder\", \"l\", 2], \"r\"]]\n  }]],\n  {\"proved\": [\"object/get\", \"b\", \"proved\"], \"bisimilar\": [\"object/get\", \"b\", \"bisimilar\"], \"checkedPairs\": [\"object/get\", \"b\", \"checkedPairs\"], \"valid\": [\"proof/valid?\", \"b\"]}]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "standard-library",
+      44,
       "ui",
       [
         "quote",
         {
-          "name": "standard-library-section-43",
+          "name": "standard-library-section-44",
           "program": [
             "ui/prose",
             [
@@ -5746,7 +5909,7 @@
     [
       "doc_block",
       "standard-library",
-      44,
+      45,
       "example",
       [
         "quote",
@@ -5828,12 +5991,12 @@
     [
       "doc_block",
       "standard-library",
-      45,
+      46,
       "ui",
       [
         "quote",
         {
-          "name": "standard-library-section-45",
+          "name": "standard-library-section-46",
           "program": [
             "ui/prose",
             [
@@ -5965,7 +6128,7 @@
     [
       "doc_block",
       "standard-library",
-      46,
+      47,
       "example",
       [
         "quote",
@@ -6223,12 +6386,12 @@
     [
       "doc_block",
       "standard-library",
-      47,
+      48,
       "ui",
       [
         "quote",
         {
-          "name": "standard-library-section-47",
+          "name": "standard-library-section-48",
           "program": [
             "ui/prose",
             [

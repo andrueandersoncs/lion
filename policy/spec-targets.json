@@ -21,6 +21,10 @@
       "target": "packages/agent/src/board.ts"
     },
     {
+      "spec": "specs/agent/claude-code.lion.json",
+      "target": "packages/agent/src/claude-code.ts"
+    },
+    {
       "spec": "specs/agent/constrained-schema-kernel.lion.json",
       "target": "packages/agent/src/constrained-schema-kernel.ts"
     },
@@ -39,6 +43,14 @@
     {
       "spec": "specs/agent/dogfood-runner.lion.json",
       "target": "packages/agent/src/dogfood-runner.ts"
+    },
+    {
+      "spec": "specs/agent/equilibrium-auditor-kernel.lion.json",
+      "target": "packages/agent/src/equilibrium-auditor-kernel.ts"
+    },
+    {
+      "spec": "specs/agent/equilibrium-auditor.lion.json",
+      "target": "packages/agent/src/equilibrium-auditor.ts"
     },
     {
       "spec": "specs/agent/governance-kernel.lion.json",
@@ -79,6 +91,14 @@
     {
       "spec": "specs/agent/models.lion.json",
       "target": "packages/agent/src/models.ts"
+    },
+    {
+      "spec": "specs/agent/polynomial-tool-interface-kernel.lion.json",
+      "target": "packages/agent/src/polynomial-tool-interface-kernel.ts"
+    },
+    {
+      "spec": "specs/agent/polynomial-tool-interface.lion.json",
+      "target": "packages/agent/src/polynomial-tool-interface.ts"
     },
     {
       "spec": "specs/agent/protocol-and-consolidation.lion.json",
@@ -147,6 +167,10 @@
     {
       "spec": "specs/agent/workflow-compiler.lion.json",
       "target": "packages/agent/src/workflow-compiler.ts"
+    },
+    {
+      "spec": "specs/agent/workflow-optics-kernel.lion.json",
+      "target": "packages/agent/src/workflow-optics-kernel.ts"
     },
     {
       "spec": "specs/cli/admission-kernel.lion.json",
@@ -249,6 +273,10 @@
       "target": "packages/cli/src/execution-limits-kernel.ts"
     },
     {
+      "spec": "specs/cli/fs-object-store.lion.json",
+      "target": "packages/cli/src/fs-object-store.ts"
+    },
+    {
       "spec": "specs/cli/hook-bin.lion.json",
       "target": "packages/cli/src/hook-bin.ts"
     },
@@ -325,6 +353,26 @@
       "target": "packages/cli/src/profiler-tree.ts"
     },
     {
+      "spec": "specs/cli/projections-http.lion.json",
+      "target": "packages/cli/src/projections-http.ts"
+    },
+    {
+      "spec": "specs/cli/projections-kernel.lion.json",
+      "target": "packages/cli/src/projections-kernel.ts"
+    },
+    {
+      "spec": "specs/cli/projections-selectors.lion.json",
+      "target": "packages/cli/src/projections-selectors.ts"
+    },
+    {
+      "spec": "specs/cli/projections-wal.lion.json",
+      "target": "packages/cli/src/projections-wal.ts"
+    },
+    {
+      "spec": "specs/cli/projections.lion.json",
+      "target": "packages/cli/src/projections.ts"
+    },
+    {
       "spec": "specs/cli/repl-server-kernel.lion.json",
       "target": "packages/cli/src/repl-server-kernel.ts"
     },
@@ -351,6 +399,14 @@
     {
       "spec": "specs/cli/sql-object-store.lion.json",
       "target": "packages/cli/src/sql-object-store.ts"
+    },
+    {
+      "spec": "specs/cli/storage-kernel.lion.json",
+      "target": "packages/cli/src/storage-kernel.ts"
+    },
+    {
+      "spec": "specs/cli/storage.lion.json",
+      "target": "packages/cli/src/storage.ts"
     },
     {
       "spec": "specs/cli/summarize.lion.json",
@@ -615,6 +671,14 @@
     {
       "spec": "specs/euf.lion.json",
       "target": "packages/core/src/logic/euf.ts"
+    },
+    {
+      "spec": "specs/event-sourcing-kernel.lion.json",
+      "target": "packages/core/src/logic/event-sourcing-kernel.ts"
+    },
+    {
+      "spec": "specs/event-sourcing.lion.json",
+      "target": "packages/core/src/logic/event-sourcing.ts"
     },
     {
       "spec": "specs/explain.lion.json",
@@ -1101,6 +1165,10 @@
       "target": "packages/history/src/pages.ts"
     },
     {
+      "spec": "specs/history/plan-at-risk.lion.json",
+      "target": "packages/history/src/plan-at-risk.ts"
+    },
+    {
       "spec": "specs/history/plan-constraints.lion.json",
       "target": "packages/history/src/plan-constraints.ts"
     },
@@ -1409,6 +1477,10 @@
       "target": "packages/metrics/src/docs-model-merge.ts"
     },
     {
+      "spec": "specs/metrics/efficacy-kernel.lion.json",
+      "target": "packages/metrics/src/efficacy-kernel.ts"
+    },
+    {
       "spec": "specs/metrics/efficacy-tasks-a.lion.json",
       "target": "packages/metrics/src/efficacy-tasks-a.ts"
     },
@@ -1419,6 +1491,10 @@
     {
       "spec": "specs/metrics/efficacy-tasks.lion.json",
       "target": "packages/metrics/src/efficacy-tasks.ts"
+    },
+    {
+      "spec": "specs/metrics/efficacy.lion.json",
+      "target": "packages/metrics/src/efficacy.ts"
     },
     {
       "spec": "specs/metrics/eval-gates.lion.json",
@@ -1659,6 +1735,10 @@
     {
       "spec": "specs/metrics/ops-kernel.lion.json",
       "target": "packages/metrics/src/ops-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/ops-optimization-loops.lion.json",
+      "target": "packages/metrics/src/ops-optimization-loops.ts"
     },
     {
       "spec": "specs/metrics/ops-proof-cache.lion.json",
@@ -1973,6 +2053,10 @@
       "target": "packages/metrics/src/policy/structural-lion-editing-merge-skills.ts"
     },
     {
+      "spec": "specs/metrics/policy-tcb-safe-boundary.lion.json",
+      "target": "packages/metrics/src/policy/tcb-safe-boundary.ts"
+    },
+    {
       "spec": "specs/metrics/policy-test-determinism-guards.lion.json",
       "target": "packages/metrics/src/policy/test-determinism-guards.ts"
     },
@@ -2019,6 +2103,10 @@
     {
       "spec": "specs/metrics/policy-unused-kernel-exports.lion.json",
       "target": "packages/metrics/src/policy/unused-kernel-exports.ts"
+    },
+    {
+      "spec": "specs/metrics/policy-verification-bug-model.lion.json",
+      "target": "packages/metrics/src/policy/verification-bug-model.ts"
     },
     {
       "spec": "specs/metrics/policy-vitest-shared-config.lion.json",
@@ -2365,6 +2453,10 @@
       "target": "packages/metrics/src/tooling-spine-kernel.ts"
     },
     {
+      "spec": "specs/metrics/trace-conformance.lion.json",
+      "target": "packages/metrics/src/trace-conformance.ts"
+    },
+    {
       "spec": "specs/metrics/ts-module-graph.lion.json",
       "target": "packages/metrics/src/ts-module-graph.ts"
     },
@@ -2435,6 +2527,10 @@
     {
       "spec": "specs/metrics/work-queue-kernel.lion.json",
       "target": "packages/metrics/src/work-queue-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/work-queue-merge.lion.json",
+      "target": "packages/metrics/src/work-queue-merge.ts"
     },
     {
       "spec": "specs/metrics/work-queue.lion.json",
@@ -3035,11 +3131,14 @@
     "packages/agent/src/board-kernel.ts",
     "packages/agent/src/board-sqlite.ts",
     "packages/agent/src/board.ts",
+    "packages/agent/src/claude-code.ts",
     "packages/agent/src/constrained-schema-kernel.ts",
     "packages/agent/src/context-helpers.ts",
     "packages/agent/src/declarative-workflow.ts",
     "packages/agent/src/diagnostics.ts",
     "packages/agent/src/dogfood-runner.ts",
+    "packages/agent/src/equilibrium-auditor-kernel.ts",
+    "packages/agent/src/equilibrium-auditor.ts",
     "packages/agent/src/governance-kernel.ts",
     "packages/agent/src/governance.ts",
     "packages/agent/src/grounding.ts",
@@ -3050,6 +3149,8 @@
     "packages/agent/src/meta-optimize.ts",
     "packages/agent/src/model-helpers.ts",
     "packages/agent/src/models.ts",
+    "packages/agent/src/polynomial-tool-interface-kernel.ts",
+    "packages/agent/src/polynomial-tool-interface.ts",
     "packages/agent/src/protocol-and-consolidation.ts",
     "packages/agent/src/replay.ts",
     "packages/agent/src/rex-shell-wiring.ts",
@@ -3067,6 +3168,7 @@
     "packages/agent/src/trace-memory.ts",
     "packages/agent/src/workflow-compiler-kernel.ts",
     "packages/agent/src/workflow-compiler.ts",
+    "packages/agent/src/workflow-optics-kernel.ts",
     "packages/cli/src/admission-kernel.ts",
     "packages/cli/src/agent-coord-kernel.ts",
     "packages/cli/src/agent-coord-sqlite.ts",
@@ -3092,6 +3194,7 @@
     "packages/cli/src/disk-cached-object-store.ts",
     "packages/cli/src/duckbox.ts",
     "packages/cli/src/execution-limits-kernel.ts",
+    "packages/cli/src/fs-object-store.ts",
     "packages/cli/src/hook-bin.ts",
     "packages/cli/src/hook-commands.ts",
     "packages/cli/src/hook-install.ts",
@@ -3111,6 +3214,11 @@
     "packages/cli/src/ossie-kernel.ts",
     "packages/cli/src/ossie.ts",
     "packages/cli/src/profiler-tree.ts",
+    "packages/cli/src/projections-http.ts",
+    "packages/cli/src/projections-kernel.ts",
+    "packages/cli/src/projections-selectors.ts",
+    "packages/cli/src/projections-wal.ts",
+    "packages/cli/src/projections.ts",
     "packages/cli/src/repl-server-kernel.ts",
     "packages/cli/src/runtime-commands.ts",
     "packages/cli/src/runtime.ts",
@@ -3118,6 +3226,8 @@
     "packages/cli/src/server.ts",
     "packages/cli/src/span-caret.ts",
     "packages/cli/src/sql-object-store.ts",
+    "packages/cli/src/storage-kernel.ts",
+    "packages/cli/src/storage.ts",
     "packages/cli/src/summarize.ts",
     "packages/cli/src/tenants-kernel.ts",
     "packages/cli/src/trace-ingest.ts",
@@ -3184,6 +3294,8 @@
     "packages/core/src/logic/envelope.ts",
     "packages/core/src/logic/euf-kernel.ts",
     "packages/core/src/logic/euf.ts",
+    "packages/core/src/logic/event-sourcing-kernel.ts",
+    "packages/core/src/logic/event-sourcing.ts",
     "packages/core/src/logic/explain.ts",
     "packages/core/src/logic/fit.ts",
     "packages/core/src/logic/fts-kernel.ts",
@@ -3305,6 +3417,7 @@
     "packages/history/src/git.ts",
     "packages/history/src/model.ts",
     "packages/history/src/pages.ts",
+    "packages/history/src/plan-at-risk.ts",
     "packages/history/src/plan-constraints.ts",
     "packages/history/src/plan-friction.ts",
     "packages/history/src/plan-kernel.ts",
@@ -3382,9 +3495,11 @@
     "packages/metrics/src/dist-hash.ts",
     "packages/metrics/src/doc-programs.ts",
     "packages/metrics/src/docs-model-merge.ts",
+    "packages/metrics/src/efficacy-kernel.ts",
     "packages/metrics/src/efficacy-tasks-a.ts",
     "packages/metrics/src/efficacy-tasks-b.ts",
     "packages/metrics/src/efficacy-tasks.ts",
+    "packages/metrics/src/efficacy.ts",
     "packages/metrics/src/eval-gates.ts",
     "packages/metrics/src/evolution-search.ts",
     "packages/metrics/src/extract-batch.ts",
@@ -3445,6 +3560,7 @@
     "packages/metrics/src/ops-conductor.ts",
     "packages/metrics/src/ops-detached-procs.ts",
     "packages/metrics/src/ops-kernel.ts",
+    "packages/metrics/src/ops-optimization-loops.ts",
     "packages/metrics/src/ops-proof-cache.ts",
     "packages/metrics/src/ops-proof-merge.ts",
     "packages/metrics/src/ops-server-helpers.ts",
@@ -3523,6 +3639,7 @@
     "packages/metrics/src/policy/spec-unused-private-types.ts",
     "packages/metrics/src/policy/spec-unused-symbols.ts",
     "packages/metrics/src/policy/structural-lion-editing-merge-skills.ts",
+    "packages/metrics/src/policy/tcb-safe-boundary.ts",
     "packages/metrics/src/policy/test-determinism-guards.ts",
     "packages/metrics/src/policy/tooling-file-size-ceiling.ts",
     "packages/metrics/src/policy/tsdown-asset-exports.ts",
@@ -3535,6 +3652,7 @@
     "packages/metrics/src/policy/unsanitized-git-spawn.ts",
     "packages/metrics/src/policy/unscaled-test-timeout.ts",
     "packages/metrics/src/policy/unused-kernel-exports.ts",
+    "packages/metrics/src/policy/verification-bug-model.ts",
     "packages/metrics/src/policy/vitest-shared-config.ts",
     "packages/metrics/src/policy/wal-relation-arity-evolution.ts",
     "packages/metrics/src/policy/worker-autonomy-guards.ts",
@@ -3621,6 +3739,7 @@
     "packages/metrics/src/telemetry.ts",
     "packages/metrics/src/timeout.ts",
     "packages/metrics/src/tooling-spine-kernel.ts",
+    "packages/metrics/src/trace-conformance.ts",
     "packages/metrics/src/ts-module-graph.ts",
     "packages/metrics/src/tsdown-asset-exports-kernel.ts",
     "packages/metrics/src/turbo-test-deps-kernel.ts",
@@ -3639,6 +3758,7 @@
     "packages/metrics/src/work-provenance.ts",
     "packages/metrics/src/work-queue-hitl.ts",
     "packages/metrics/src/work-queue-kernel.ts",
+    "packages/metrics/src/work-queue-merge.ts",
     "packages/metrics/src/work-queue.ts",
     "packages/metrics/src/worker-cli-helpers.ts",
     "packages/metrics/src/worker-cli.ts",

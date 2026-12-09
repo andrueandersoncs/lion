@@ -13,6 +13,7 @@ import { classifyEffectTier } from "@/logic/calm-kernel";
 import type { LogicDatabase } from "@/logic/database";
 import { isPureLambda } from "@/logic/induction";
 import { Model } from "@/logic/model";
+import { evalOptionalStateFormula } from "@/logic/symbolic-temporal";
 import { isPlainObject, lambdaInfo, LogicForm, nameOf, optionalField, sameValue, valueKey } from "@/logic/terms";
 import { buildSymbolicState, decodeWitnessState, optionalFunctionField, optionsObjectError, proofSpecError, requireFunctionField, type SymbolicState, validateVarsSpec } from "@/logic/transition-spec";
 import type { LionEnvironmentService } from "@/services/evaluation";
@@ -54,9 +55,6 @@ const symEq = (a: unknown, b: unknown): unknown => {
 
 const failBisim = (mode: string, phase: string, counterexample?: unknown): Record<string, unknown> =>
   ({ "bisimilar": false, ...(optionalField("counterexample", counterexample)), "kind": "bisimulation", mode, phase, "proved": false });
-
-const evalOpt = (fn: unknown, state: unknown, label: string): Effect.Effect<unknown, EvaluationError, LionEnvironmentService> =>
-  fn === undefined ? Effect.succeed(true) : evalSymbolicFormula(fn, [state], label);
 
 const evalSteps = (sys: Record<string, unknown>, state: unknown): Effect.Effect<readonly StepRow[], EvaluationError> =>
   Effect.gen(function* () {
@@ -115,14 +113,14 @@ const collectFinitePairs = (spec: Record<string, unknown>, left: Record<string, 
   if (Array.isArray(spec.pairs)) {
     for (const p of spec.pairs) {
       if (!(Array.isArray(p)) || (p.length !== 2)) {
-        return yield* proofSpecError("proof/bisim", "pairs", "expects [left, right] tuples");
+        return yield* proofSpecError("proof/bisim", "pairs", "[left, right] tuple");
       }
       out.push([p[0], p[1]]);
     }
     return out;
   }
   if (relFn === undefined) {
-    return yield* proofSpecError("proof/bisim", "pairs", "requires pairs or relation");
+    return yield* proofSpecError("proof/bisim", "pairs", "pairs/relation required");
   }
   const lim = (typeof spec.maxStates) === "number" ? spec.maxStates : 500;
   const ls = yield* exploreFinite(left, lim);
@@ -313,7 +311,7 @@ const proveSymbolicBisim = (database: LogicDatabase, spec: Record<string, unknow
   const r0 = buildSymbolicState("r", rVars);
   const baseVars = [...(l0.varNames), ...(r0.varNames)];
   const rel0 = yield* evalSymbolicFormula(relFn, [l0.state, r0.state], "proof/bisim relation");
-  const basePrem = [...(l0.guards), ...(r0.guards), (yield* evalOpt(lInv, l0.state, "proof/bisim left.invariant")), (yield* evalOpt(rInv, r0.state, "proof/bisim right.invariant")), rel0];
+  const basePrem = [...(l0.guards), ...(r0.guards), (yield* evalOptionalStateFormula(lInv, l0.state, "proof/bisim left.invariant")), (yield* evalOptionalStateFormula(rInv, r0.state, "proof/bisim right.invariant")), rel0];
   const decLR = (ce: unknown) => ({ "left": decodeWitnessState(ce, "l", lVars), "right": decodeWitnessState(ce, "r", rVars) });
   const ioRes = yield* dischargeInitObs(model, l0, r0, baseVars, basePrem, rel0, { lInit, lObs, rInit, rObs }, decLR);
   if (ioRes.fail !== undefined) {
@@ -327,7 +325,7 @@ const proveSymbolicBisim = (database: LogicDatabase, spec: Record<string, unknow
     return { "back": sRes.proof, "bisimilar": true, "forth": sRes.proof, ...(optionalField("initiation", ioRes.initProof)), "kind": "bisimulation", "mode": "symbolic", ...(optionalField("observation", ioRes.obsProof)), "proved": true };
   }
   if ((lNext === undefined) || (rNext === undefined)) {
-    return yield* proofSpecError("proof/bisim", "next", "requires left/right next or step");
+    return yield* proofSpecError("proof/bisim", "next", "next/step required");
   }
   const relRes = yield* dischargeSymRel(model, l0, r0, lVars, rVars, baseVars, basePrem, { backFn, forthFn, lNext, lStep, rNext, rStep, relFn });
   return relRes.fail ?? { "back": relRes.back, "bisimilar": true, "forth": relRes.forth, ...(optionalField("initiation", ioRes.initProof)), "kind": "bisimulation", "mode": "symbolic", ...(optionalField("observation", ioRes.obsProof)), "proved": true };
@@ -344,7 +342,7 @@ const proveSymbolicMorphism = (database: LogicDatabase, spec: Record<string, unk
   const vSpec = yield* validateVarsSpec((src.vars !== undefined ? src : spec), "proof/bisim");
   const model = new Model(database.facts, database.rules);
   const s0 = buildSymbolicState("s", vSpec);
-  const prem = [...(s0.guards), (yield* evalOpt(fns.invFn, s0.state, "proof/bisim invariant"))];
+  const prem = [...(s0.guards), (yield* evalOptionalStateFormula(fns.invFn, s0.state, "proof/bisim invariant"))];
   const m0 = yield* writing(apply(fns.morphFn, [s0.state]));
   if (((fns.fmapFn !== undefined) && (fns.sUnf !== undefined)) && (fns.tUnf !== undefined)) {
     return yield* dischargeUnfoldMorphism(model, s0, prem, m0, vSpec, fns);
@@ -358,7 +356,7 @@ const proveSymbolicMorphism = (database: LogicDatabase, spec: Record<string, unk
     obsP = oR.proof;
   }
   if ((fns.sStep === undefined) || ((fns.tStep === undefined) && (fns.tNext === undefined))) {
-    return yield* proofSpecError("proof/bisim", "coalgebra-morphism", "requires source.step and target.step/next");
+    return yield* proofSpecError("proof/bisim", "coalgebra-morphism", "step/next required");
   }
   const sNx = yield* writing(apply(fns.sStep, [s0.state]));
   const mNx = Array.isArray(sNx) ? (yield* Effect.forEach(sNx, ((c) => writing(apply(fns.morphFn, [c]))))) : (yield* writing(apply(fns.morphFn, [sNx])));
@@ -393,7 +391,7 @@ const proveFiniteMorphism = (spec: Record<string, unknown>, src: Record<string, 
   Effect.gen(function* () {
   const seeds = (spec.seeds ?? src.seeds) ?? src.init;
   if (((!(Array.isArray(seeds)) || (seeds.length === 0)) || (fns.sStep === undefined)) || (fns.tStep === undefined)) {
-    return yield* proofSpecError("proof/bisim", "coalgebra-morphism", "requires seeds and step");
+    return yield* proofSpecError("proof/bisim", "coalgebra-morphism", "seeds/step required");
   }
   const seedKeys = new Set(seeds.map(((s) => valueKey(s))));
   const squares: (readonly [string, string, string, readonly EdgeTriple[]])[] = [] as (readonly [string, string, string, readonly EdgeTriple[]])[];
@@ -421,7 +419,7 @@ export const proveCoalgebraMorphism = (database: LogicDatabase, spec: Record<str
   const src = spec.source ?? spec.left;
   const tgt = spec.target ?? spec.right;
   if ((((typeof morphFn) !== "function") || !(isPlainObject(src))) || !(isPlainObject(tgt))) {
-    return yield* proofSpecError("proof/bisim", "coalgebra-morphism", "requires morphism, source, target");
+    return yield* proofSpecError("proof/bisim", "coalgebra-morphism", "morphism/source/target required");
   }
   const fns: MorphFns = { "fmapFn": (yield* optionalFunctionField(spec, "fmap", "proof/bisim")), "invFn": (yield* optionalFunctionField((spec.invariant !== undefined ? spec : src), "invariant", "proof/bisim")), morphFn, "sObs": (yield* optionalFunctionField(src, "observe", "proof/bisim source")), "sStep": (yield* optionalFunctionField(src, "step", "proof/bisim source")), "sUnf": (yield* optionalFunctionField(src, "unfold", "proof/bisim source")), "tNext": (yield* optionalFunctionField(tgt, "next", "proof/bisim target")), "tObs": (yield* optionalFunctionField(tgt, "observe", "proof/bisim target")), "tStep": (yield* optionalFunctionField(tgt, "step", "proof/bisim target")), "tUnf": (yield* optionalFunctionField(tgt, "unfold", "proof/bisim target")) };
   yield* checkPure(Object.values(fns), "coalgebra-morphism");
@@ -436,7 +434,7 @@ export const proveBisimulation = (database: LogicDatabase, spec: unknown): Effec
     return proveCoalgebraMorphism(database, spec);
   }
   if (!(isPlainObject(spec.left)) || !(isPlainObject(spec.right))) {
-    return proofSpecError("proof/bisim", "spec", "requires left/right or morphism");
+    return proofSpecError("proof/bisim", "spec", "left/right or morphism");
   }
   return (spec.vars !== undefined) || (spec.left.vars !== undefined) ? proveSymbolicBisim(database, spec, spec.left, spec.right) : proveFiniteBisim(spec, spec.left, spec.right);
 };
