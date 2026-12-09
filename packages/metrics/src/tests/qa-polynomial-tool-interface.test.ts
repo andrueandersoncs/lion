@@ -613,7 +613,6 @@ describe("QA verification & walkthrough video for res-khio-dependent-polynomial-
         } finally {
           rmSync(tmp, { force: true, recursive: true });
         }
-      }),
-    { timeout: 60_000 }
+      })
   );
 });

@@ -728,7 +728,6 @@ describe("Zero-Click Autonomous Mission Control: zero chore buttons & 100% auton
           ] as const;
           const tabEvidence: string[] = [];
           const initResp = await page.goto(`${srv.url}/#overview`, {
-            timeout: 20_000,
             waitUntil: "domcontentloaded",
           });
           expect(initResp?.status() ?? 200).toBeLessThan(400);
@@ -918,5 +917,5 @@ describe("Zero-Click Autonomous Mission Control: zero chore buttons & 100% auton
     } finally {
       rmSync(tmp, { force: true, recursive: true });
     }
-  }, 120_000);
+  });
 });

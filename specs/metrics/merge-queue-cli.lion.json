@@ -264,8 +264,9 @@
       "type": "string",
       "value": [
         "quote",
-        "bun run extract --changed --check && bun run typecheck && bun run check"
-      ]
+        "bun run extract --changed --check && bun run typecheck && bun run check && bun run policy --new-only"
+      ],
+      "doc": "Default merge-queue batch validation: fast targeted extract/typecheck/lint plus a Lion-native policy ratchet (bun run policy --new-only, ~7s) that rejects any batch introducing violations absent from the base checkout, so stale branches cannot land banned artifacts or test-determinism regressions while a red main never deadlocks unrelated landings; the full suite still runs asynchronously in Mission Control verification sweeps."
     },
     {
       "name": "DEFAULT_MERGE_REGEN_CMD",

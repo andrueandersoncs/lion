@@ -5,17 +5,19 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
+import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { Effect } from "effect";
 import { load } from "./src/lion.ts";
 import { collectOuterHostBoundaryAtoms } from "./src/policy/outer-host-boundary.ts";
 import { collectToolingFileSizeMeasurements } from "./src/policy/tooling-file-size-ceiling.ts";
-import { collectRepoFacts, createPolicyProofEnvelope, evaluateRepoPolicy, formatPolicyHint, loadPolicyProgram } from "./src/policy.ts";
+import { collectRepoFacts, createPolicyProofEnvelope, diffRepoPolicy, evaluateRepoPolicy, formatPolicyHint, loadPolicyProgram } from "./src/policy.ts";
 import { assertKnownFlags, readArguments, table } from "./src/report.ts";
 import { CORE, REPOSITORY } from "./src/sources.ts";
 import { retireFloorEntryWithDecision, writeOrAppendRatchetSnapshots } from "./src/ratchet-retire-cli.ts";
 import { recordIterationTimingSafe } from "./src/iteration-speed-telemetry.ts";
+import { cleanGitEnv } from "./src/git-env.ts";
 
 interface CeilingBudgetRow {
   readonly actual: number;
@@ -70,10 +72,23 @@ const printCeilingBudget = (rows: readonly CeilingBudgetRow[]): void => {
   console.log(table([["Subject", "Kind", "Actual / Ceiling", "Remaining", "% Used"], ...(rows.map(((r) => [r.subject, r.kind, `${r.actual} / ${r.ceiling}`, String(r.remaining), `${r.pct.toFixed(1)}%`])))]));
 };
 
+/** Resolves the primary checkout (parent of the shared git common dir) that a linked worktree such as a merge-queue batch worktree was created from, or undefined when unavailable. */
+const resolvePrimaryCheckoutRoot = (repoRoot: string): string | undefined => {
+  const res = spawnSync("git", ["rev-parse", "--path-format=absolute", "--git-common-dir"], { "cwd": repoRoot, "encoding": "utf8", "env": cleanGitEnv() });
+  if (res.status !== 0) {
+    return undefined;
+  }
+  const commonDir = (String((res.stdout ?? ""))).trim();
+  if (commonDir.length === 0) {
+    return undefined;
+  }
+  return resolve(dirname(commonDir));
+};
+
 const main = Effect.gen(function* () {
   const policyT0 = Date.now();
   const args = readArguments(process.argv.slice(2), ["attest", "retire-floor", "reason", "topic"]);
-  assertKnownFlags("policy", args, ["attest", "budget", "json", "ratchet-snapshot", "retire-floor", "reason", "topic"]);
+  assertKnownFlags("policy", args, ["attest", "budget", "json", "new-only", "ratchet-snapshot", "retire-floor", "reason", "topic"]);
   const retireFloorId = args.option("retire-floor");
   if (retireFloorId !== undefined) {
     const reason = args.option("reason") ?? "";
@@ -105,6 +120,29 @@ const main = Effect.gen(function* () {
   const policyProgram = loadPolicyProgram(REPOSITORY);
   const facts = collectRepoFacts(REPOSITORY, lion);
   const report = yield* evaluateRepoPolicy(lion, policyProgram, facts);
+  if (args.flag("new-only")) {
+    const baseRoot = resolvePrimaryCheckoutRoot(REPOSITORY);
+    if ((baseRoot !== undefined) && (baseRoot !== resolve(REPOSITORY))) {
+      const baseFacts = collectRepoFacts(baseRoot, lion);
+      const diff = yield* diffRepoPolicy(lion, policyProgram, baseFacts, facts);
+      const tolerated = diff.current.violations.length - diff.newViolations.length;
+      if (diff.newViolations.length === 0) {
+        console.log(`Lion repo policy RATCHET PASSED (0 new violations vs ${baseRoot}; ${tolerated} pre-existing tolerated, ${diff.resolvedViolations.length} resolved)`);
+      } else {
+        console.error(`Lion repo policy RATCHET FAILED (${diff.newViolations.length} new violation(s) vs ${baseRoot}):`);
+        for (const nv of diff.newViolations) {
+          console.error(`  [${nv.kind}] ${nv.subject} — ${nv.detail}`);
+          const nvHint = formatPolicyHint(nv);
+          if (nvHint !== undefined) {
+            console.error(`    hint: ${nvHint}`);
+          }
+        }
+        process.exitCode = 1;
+      }
+      recordIterationTimingSafe({ "detail": "bun run policy --new-only", "durationMs": (Date.now() - policyT0), "loopKind": "merge_queue", "ok": (diff.newViolations.length === 0), "phase": "policy", "source": "policy-cli" });
+      return;
+    }
+  }
   const budgetRows = collectCeilingBudgetRows(REPOSITORY);
   const tightRows = budgetRows.filter(((r) => r.pct >= 95));
   if (showJson) {

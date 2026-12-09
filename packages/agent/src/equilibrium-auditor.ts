@@ -10,7 +10,7 @@ import type { ExecutionLimits } from "@lionlang/core/evaluation/sandbox";
 import { quoteData } from "@lionlang/core/logic/reconcile";
 import { safeStdlib } from "@lionlang/core/modules";
 import { Effect } from "effect";
-import type { AgentBoardAdapter } from "./board.ts";
+import { type AgentBoardAdapter, checkProofCertificateValid } from "./board.ts";
 import { canonicalizeParamRecord, mergeParamRecords, type WorkflowParamRecord, type WorkflowReparametrization2Cell } from "./declarative-workflow.ts";
 import { clampAuditExecutionSteps, classifyEquilibriumAlignment, computeHicksWelfareGap, DEFAULT_EQUILIBRIUM_AUDIT_MAX_STEPS, type EquilibriumAlignmentStatus, HARD_EQUILIBRIUM_AUDIT_MAX_STEPS, isSelectionDomainWithinBound, isSelectionProfileCountWithinBound, MAX_SELECTION_ACTIONS_PER_AGENT, MAX_SELECTION_PROFILES, shouldBlockProtocolDeployment } from "./equilibrium-auditor-kernel.ts";
 
@@ -177,18 +177,10 @@ const makeRejectedAuditResult = (gameId: string, domainError: string, executionL
   return { "alignedEquilibria": [], "alignment": "rejected_domain_bound", "bestNashWelfare": null, "blockDeployment": true, domainError, executionLimits, gameId, "hicksOptimal": [], "maxHicksWelfare": null, "misalignedNashEquilibria": [], "nashEquilibria": [], "ok": false, "oscillationDetected": false, profileCount, "proofs": [], "scopeLimitations": EQUILIBRIUM_AUDIT_SCOPE_LIMITATIONS, "welfareGap": 0, "worstNashWelfare": null };
 };
 
-const checkProofCertValid = (candidate: unknown): boolean => {
-  try {
-    return Effect.runSync(run(["proof/valid?", "__cert"], { ...(safeStdlib), "__cert": candidate })) === true;
-  } catch (_err) {
-    return false;
-  }
-};
-
 const extractCert = (name: string, claim: string, rawCert: unknown): EquilibriumProofCertificate => {
   const rec = (rawCert !== null) && ((typeof rawCert) === "object") && !(Array.isArray(rawCert)) ? (rawCert as Record<string, unknown>) : undefined;
   const proved = (rec !== undefined) && (rec.proved === true);
-  const valid = proved && checkProofCertValid(rawCert);
+  const valid = proved && checkProofCertificateValid(rawCert);
   return { claim, "holds": (proved && valid), name, valid };
 };
 

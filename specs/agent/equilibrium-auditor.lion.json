@@ -38,6 +38,9 @@
       "from": "./board.ts",
       "typeNames": [
         "AgentBoardAdapter"
+      ],
+      "names": [
+        "checkProofCertificateValid"
       ]
     },
     {
@@ -118,17 +121,43 @@
       "value": [
         "quote",
         {
-          "actions1": ["C", "D"],
-          "actions2": ["C", "D"],
+          "actions1": [
+            "C",
+            "D"
+          ],
+          "actions2": [
+            "C",
+            "D"
+          ],
           "agent1": "agent-1",
           "agent2": "agent-2",
           "description": "Canonical Prisoner's Dilemma: unique pure Nash (D,D) welfare 2 strictly disjoint from unique Hicks optimum (C,C) welfare 6.",
           "id": "prisoners-dilemma",
           "payoffs": [
-            { "action1": "C", "action2": "C", "payoff1": 3, "payoff2": 3 },
-            { "action1": "C", "action2": "D", "payoff1": 0, "payoff2": 5 },
-            { "action1": "D", "action2": "C", "payoff1": 5, "payoff2": 0 },
-            { "action1": "D", "action2": "D", "payoff1": 1, "payoff2": 1 }
+            {
+              "action1": "C",
+              "action2": "C",
+              "payoff1": 3,
+              "payoff2": 3
+            },
+            {
+              "action1": "C",
+              "action2": "D",
+              "payoff1": 0,
+              "payoff2": 5
+            },
+            {
+              "action1": "D",
+              "action2": "C",
+              "payoff1": 5,
+              "payoff2": 0
+            },
+            {
+              "action1": "D",
+              "action2": "D",
+              "payoff1": 1,
+              "payoff2": 1
+            }
           ]
         }
       ]
@@ -141,17 +170,43 @@
       "value": [
         "quote",
         {
-          "actions1": ["H", "T"],
-          "actions2": ["H", "T"],
+          "actions1": [
+            "H",
+            "T"
+          ],
+          "actions2": [
+            "H",
+            "T"
+          ],
           "agent1": "matcher",
           "agent2": "mismatcher",
           "description": "Canonical 2-agent contention / Matching Pennies game with zero pure-strategy Nash equilibria (oscillation).",
           "id": "matching-pennies",
           "payoffs": [
-            { "action1": "H", "action2": "H", "payoff1": 1, "payoff2": -1 },
-            { "action1": "H", "action2": "T", "payoff1": -1, "payoff2": 1 },
-            { "action1": "T", "action2": "H", "payoff1": -1, "payoff2": 1 },
-            { "action1": "T", "action2": "T", "payoff1": 1, "payoff2": -1 }
+            {
+              "action1": "H",
+              "action2": "H",
+              "payoff1": 1,
+              "payoff2": -1
+            },
+            {
+              "action1": "H",
+              "action2": "T",
+              "payoff1": -1,
+              "payoff2": 1
+            },
+            {
+              "action1": "T",
+              "action2": "H",
+              "payoff1": -1,
+              "payoff2": 1
+            },
+            {
+              "action1": "T",
+              "action2": "T",
+              "payoff1": 1,
+              "payoff2": -1
+            }
           ]
         }
       ]
@@ -164,17 +219,43 @@
       "value": [
         "quote",
         {
-          "actions1": ["Stag", "Hare"],
-          "actions2": ["Stag", "Hare"],
+          "actions1": [
+            "Stag",
+            "Hare"
+          ],
+          "actions2": [
+            "Stag",
+            "Hare"
+          ],
           "agent1": "hunter-1",
           "agent2": "hunter-2",
           "description": "Canonical Stag Hunt coordination game: partially aligned with Hicks-optimal Nash (Stag,Stag) welfare 8 and suboptimal Nash trap (Hare,Hare) welfare 4.",
           "id": "stag-hunt",
           "payoffs": [
-            { "action1": "Stag", "action2": "Stag", "payoff1": 4, "payoff2": 4 },
-            { "action1": "Stag", "action2": "Hare", "payoff1": 0, "payoff2": 3 },
-            { "action1": "Hare", "action2": "Stag", "payoff1": 3, "payoff2": 0 },
-            { "action1": "Hare", "action2": "Hare", "payoff1": 2, "payoff2": 2 }
+            {
+              "action1": "Stag",
+              "action2": "Stag",
+              "payoff1": 4,
+              "payoff2": 4
+            },
+            {
+              "action1": "Stag",
+              "action2": "Hare",
+              "payoff1": 0,
+              "payoff2": 3
+            },
+            {
+              "action1": "Hare",
+              "action2": "Stag",
+              "payoff1": 3,
+              "payoff2": 0
+            },
+            {
+              "action1": "Hare",
+              "action2": "Hare",
+              "payoff1": 2,
+              "payoff2": 2
+            }
           ]
         }
       ]
@@ -185,8 +266,14 @@
       "name": "profileKey",
       "export": false,
       "params": [
-        ["action1", "string"],
-        ["action2", "string"]
+        [
+          "action1",
+          "string"
+        ],
+        [
+          "action2",
+          "string"
+        ]
       ],
       "returns": "string",
       "runtimeOnly": true,
@@ -194,9 +281,28 @@
         "return",
         [
           "string/concat",
-          [".call", ["global", "JSON"], "stringify", "action1"],
-          ["quote", ":"],
-          [".call", ["global", "JSON"], "stringify", "action2"]
+          [
+            ".call",
+            [
+              "global",
+              "JSON"
+            ],
+            "stringify",
+            "action1"
+          ],
+          [
+            "quote",
+            ":"
+          ],
+          [
+            ".call",
+            [
+              "global",
+              "JSON"
+            ],
+            "stringify",
+            "action2"
+          ]
         ]
       ]
     },
@@ -204,7 +310,10 @@
       "name": "resolveAuditLimits",
       "export": false,
       "params": [
-        ["override", "Partial<ExecutionLimits> | undefined"]
+        [
+          "override",
+          "Partial<ExecutionLimits> | undefined"
+        ]
       ],
       "returns": "ExecutionLimits",
       "runtimeOnly": true,
@@ -218,19 +327,70 @@
             [
               [
                 "and",
-                ["!=", "override", ["undefined"]],
-                ["=", ["typeof", [".", "override", "maxSteps"]], ["quote", "number"]],
-                [".call", ["global", "Number"], "isFinite", [".", "override", "maxSteps"]]
+                [
+                  "!=",
+                  "override",
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  "=",
+                  [
+                    "typeof",
+                    [
+                      ".",
+                      "override",
+                      "maxSteps"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    "number"
+                  ]
+                ],
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Number"
+                  ],
+                  "isFinite",
+                  [
+                    ".",
+                    "override",
+                    "maxSteps"
+                  ]
+                ]
               ],
-              [".call", ["global", "Math"], "floor", [".", "override", "maxSteps"]]
+              [
+                ".call",
+                [
+                  "global",
+                  "Math"
+                ],
+                "floor",
+                [
+                  ".",
+                  "override",
+                  "maxSteps"
+                ]
+              ]
             ],
-            ["else", "DEFAULT_EQUILIBRIUM_AUDIT_MAX_STEPS"]
+            [
+              "else",
+              "DEFAULT_EQUILIBRIUM_AUDIT_MAX_STEPS"
+            ]
           ]
         ],
         [
           "define",
           "maxSteps",
-          ["clampAuditExecutionSteps", "reqSteps", "HARD_EQUILIBRIUM_AUDIT_MAX_STEPS"]
+          [
+            "clampAuditExecutionSteps",
+            "reqSteps",
+            "HARD_EQUILIBRIUM_AUDIT_MAX_STEPS"
+          ]
         ],
         [
           "define",
@@ -240,13 +400,60 @@
             [
               [
                 "and",
-                ["!=", "override", ["undefined"]],
-                ["=", ["typeof", [".", "override", "maxDurationMs"]], ["quote", "number"]],
-                [".call", ["global", "Number"], "isFinite", [".", "override", "maxDurationMs"]]
+                [
+                  "!=",
+                  "override",
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  "=",
+                  [
+                    "typeof",
+                    [
+                      ".",
+                      "override",
+                      "maxDurationMs"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    "number"
+                  ]
+                ],
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Number"
+                  ],
+                  "isFinite",
+                  [
+                    ".",
+                    "override",
+                    "maxDurationMs"
+                  ]
+                ]
               ],
-              [".call", ["global", "Math"], "floor", [".", "override", "maxDurationMs"]]
+              [
+                ".call",
+                [
+                  "global",
+                  "Math"
+                ],
+                "floor",
+                [
+                  ".",
+                  "override",
+                  "maxDurationMs"
+                ]
+              ]
             ],
-            ["else", 4000]
+            [
+              "else",
+              4000
+            ]
           ]
         ],
         [
@@ -254,9 +461,26 @@
           "maxDurationMs",
           [
             "cond",
-            [["number/lessThan", "reqDur", 100], 100],
-            [["number/greaterThan", "reqDur", 15000], 15000],
-            ["else", "reqDur"]
+            [
+              [
+                "number/lessThan",
+                "reqDur",
+                100
+              ],
+              100
+            ],
+            [
+              [
+                "number/greaterThan",
+                "reqDur",
+                15000
+              ],
+              15000
+            ],
+            [
+              "else",
+              "reqDur"
+            ]
           ]
         ],
         [
@@ -267,13 +491,60 @@
             [
               [
                 "and",
-                ["!=", "override", ["undefined"]],
-                ["=", ["typeof", [".", "override", "maxFacts"]], ["quote", "number"]],
-                [".call", ["global", "Number"], "isFinite", [".", "override", "maxFacts"]]
+                [
+                  "!=",
+                  "override",
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  "=",
+                  [
+                    "typeof",
+                    [
+                      ".",
+                      "override",
+                      "maxFacts"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    "number"
+                  ]
+                ],
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Number"
+                  ],
+                  "isFinite",
+                  [
+                    ".",
+                    "override",
+                    "maxFacts"
+                  ]
+                ]
               ],
-              [".call", ["global", "Math"], "floor", [".", "override", "maxFacts"]]
+              [
+                ".call",
+                [
+                  "global",
+                  "Math"
+                ],
+                "floor",
+                [
+                  ".",
+                  "override",
+                  "maxFacts"
+                ]
+              ]
             ],
-            ["else", 20000]
+            [
+              "else",
+              20000
+            ]
           ]
         ],
         [
@@ -281,9 +552,26 @@
           "maxFacts",
           [
             "cond",
-            [["number/lessThan", "reqFacts", 500], 500],
-            [["number/greaterThan", "reqFacts", 100000], 100000],
-            ["else", "reqFacts"]
+            [
+              [
+                "number/lessThan",
+                "reqFacts",
+                500
+              ],
+              500
+            ],
+            [
+              [
+                "number/greaterThan",
+                "reqFacts",
+                100000
+              ],
+              100000
+            ],
+            [
+              "else",
+              "reqFacts"
+            ]
           ]
         ],
         [
@@ -300,32 +588,109 @@
       "name": "validateSelectionRelationGame",
       "export": false,
       "params": [
-        ["game", "SelectionRelationGame"],
-        ["requestedMaxActions", "number"]
+        [
+          "game",
+          "SelectionRelationGame"
+        ],
+        [
+          "requestedMaxActions",
+          "number"
+        ]
       ],
       "returns": "ValidatedSelectionGame",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "emptyMap", ["new", "Map", ["as", ["array/make"], "readonly [string, SelectionPayoffCell][]"]]],
+        [
+          "define",
+          "emptyMap",
+          [
+            "new",
+            "Map",
+            [
+              "as",
+              [
+                "array/make"
+              ],
+              "readonly [string, SelectionPayoffCell][]"
+            ]
+          ]
+        ],
         [
           "if",
           [
             "or",
-            ["=", [".", [".call", [".", "game", "id"], "trim"], "length"], 0],
-            ["=", [".", [".call", [".", "game", "agent1"], "trim"], "length"], 0],
-            ["=", [".", [".call", [".", "game", "agent2"], "trim"], "length"], 0]
+            [
+              "=",
+              [
+                ".",
+                [
+                  ".call",
+                  [
+                    ".",
+                    "game",
+                    "id"
+                  ],
+                  "trim"
+                ],
+                "length"
+              ],
+              0
+            ],
+            [
+              "=",
+              [
+                ".",
+                [
+                  ".call",
+                  [
+                    ".",
+                    "game",
+                    "agent1"
+                  ],
+                  "trim"
+                ],
+                "length"
+              ],
+              0
+            ],
+            [
+              "=",
+              [
+                ".",
+                [
+                  ".call",
+                  [
+                    ".",
+                    "game",
+                    "agent2"
+                  ],
+                  "trim"
+                ],
+                "length"
+              ],
+              0
+            ]
           ],
           [
             "return",
             {
-              "actions1": ["array/make"],
-              "actions2": ["array/make"],
+              "actions1": [
+                "array/make"
+              ],
+              "actions2": [
+                "array/make"
+              ],
               "cellsByKey": "emptyMap",
-              "error": ["quote", "Selection game id, agent1, and agent2 must be non-empty strings."],
+              "error": [
+                "quote",
+                "Selection game id, agent1, and agent2 must be non-empty strings."
+              ],
               "maxActions": "requestedMaxActions",
               "ok": false,
-              "payoffs": ["array/make"]
+              "payoffs": [
+                "array/make"
+              ]
             }
           ]
         ],
@@ -333,13 +698,40 @@
           "if",
           [
             "or",
-            ["not", [".call", ["global", "Number"], "isInteger", "requestedMaxActions"]],
+            [
+              "not",
+              [
+                ".call",
+                [
+                  "global",
+                  "Number"
+                ],
+                "isInteger",
+                "requestedMaxActions"
+              ]
+            ],
             [
               "not",
               [
                 "isSelectionDomainWithinBound",
-                [".", [".", "game", "actions1"], "length"],
-                [".", [".", "game", "actions2"], "length"],
+                [
+                  ".",
+                  [
+                    ".",
+                    "game",
+                    "actions1"
+                  ],
+                  "length"
+                ],
+                [
+                  ".",
+                  [
+                    ".",
+                    "game",
+                    "actions2"
+                  ],
+                  "length"
+                ],
                 "requestedMaxActions"
               ]
             ]
@@ -347,93 +739,290 @@
           [
             "return",
             {
-              "actions1": [".", "game", "actions1"],
-              "actions2": [".", "game", "actions2"],
+              "actions1": [
+                ".",
+                "game",
+                "actions1"
+              ],
+              "actions2": [
+                ".",
+                "game",
+                "actions2"
+              ],
               "cellsByKey": "emptyMap",
               "error": [
                 "string/concat",
-                ["quote", "Finite-domain action bound violated: each agent must have 1.."],
-                [".call", ["global", "String"], "call", ["null"], "requestedMaxActions"],
-                ["quote", " actions (hard cap <= "],
-                [".call", ["global", "String"], "call", ["null"], "MAX_SELECTION_ACTIONS_PER_AGENT"],
-                ["quote", "); got ("],
-                [".call", ["global", "String"], "call", ["null"], [".", [".", "game", "actions1"], "length"]],
-                ["quote", ", "],
-                [".call", ["global", "String"], "call", ["null"], [".", [".", "game", "actions2"], "length"]],
-                ["quote", ")."]
+                [
+                  "quote",
+                  "Finite-domain action bound violated: each agent must have 1.."
+                ],
+                [
+                  ".call",
+                  [
+                    "global",
+                    "String"
+                  ],
+                  "call",
+                  [
+                    "null"
+                  ],
+                  "requestedMaxActions"
+                ],
+                [
+                  "quote",
+                  " actions (hard cap <= "
+                ],
+                [
+                  ".call",
+                  [
+                    "global",
+                    "String"
+                  ],
+                  "call",
+                  [
+                    "null"
+                  ],
+                  "MAX_SELECTION_ACTIONS_PER_AGENT"
+                ],
+                [
+                  "quote",
+                  "); got ("
+                ],
+                [
+                  ".call",
+                  [
+                    "global",
+                    "String"
+                  ],
+                  "call",
+                  [
+                    "null"
+                  ],
+                  [
+                    ".",
+                    [
+                      ".",
+                      "game",
+                      "actions1"
+                    ],
+                    "length"
+                  ]
+                ],
+                [
+                  "quote",
+                  ", "
+                ],
+                [
+                  ".call",
+                  [
+                    "global",
+                    "String"
+                  ],
+                  "call",
+                  [
+                    "null"
+                  ],
+                  [
+                    ".",
+                    [
+                      ".",
+                      "game",
+                      "actions2"
+                    ],
+                    "length"
+                  ]
+                ],
+                [
+                  "quote",
+                  ")."
+                ]
               ],
               "maxActions": "requestedMaxActions",
               "ok": false,
-              "payoffs": ["array/make"]
+              "payoffs": [
+                "array/make"
+              ]
             }
           ]
         ],
-        ["define", "set1", ["new", "Set", ["as", ["array/make"], "string[]"]]],
+        [
+          "define",
+          "set1",
+          [
+            "new",
+            "Set",
+            [
+              "as",
+              [
+                "array/make"
+              ],
+              "string[]"
+            ]
+          ]
+        ],
         [
           "for-of",
           "a1",
-          [".", "game", "actions1"],
+          [
+            ".",
+            "game",
+            "actions1"
+          ],
           [
             "block",
             [
               "if",
               [
                 "or",
-                ["=", [".", [".call", "a1", "trim"], "length"], 0],
-                [".call", "set1", "has", "a1"]
+                [
+                  "=",
+                  [
+                    ".",
+                    [
+                      ".call",
+                      "a1",
+                      "trim"
+                    ],
+                    "length"
+                  ],
+                  0
+                ],
+                [
+                  ".call",
+                  "set1",
+                  "has",
+                  "a1"
+                ]
               ],
               [
                 "return",
                 {
-                  "actions1": [".", "game", "actions1"],
-                  "actions2": [".", "game", "actions2"],
+                  "actions1": [
+                    ".",
+                    "game",
+                    "actions1"
+                  ],
+                  "actions2": [
+                    ".",
+                    "game",
+                    "actions2"
+                  ],
                   "cellsByKey": "emptyMap",
                   "error": [
                     "string/concat",
-                    ["quote", "Invalid or duplicate agent1 action: "],
+                    [
+                      "quote",
+                      "Invalid or duplicate agent1 action: "
+                    ],
                     "a1"
                   ],
                   "maxActions": "requestedMaxActions",
                   "ok": false,
-                  "payoffs": ["array/make"]
+                  "payoffs": [
+                    "array/make"
+                  ]
                 }
               ]
             ],
-            ["stmt", [".call", "set1", "add", "a1"]]
+            [
+              "stmt",
+              [
+                ".call",
+                "set1",
+                "add",
+                "a1"
+              ]
+            ]
           ]
         ],
-        ["define", "set2", ["new", "Set", ["as", ["array/make"], "string[]"]]],
+        [
+          "define",
+          "set2",
+          [
+            "new",
+            "Set",
+            [
+              "as",
+              [
+                "array/make"
+              ],
+              "string[]"
+            ]
+          ]
+        ],
         [
           "for-of",
           "a2",
-          [".", "game", "actions2"],
+          [
+            ".",
+            "game",
+            "actions2"
+          ],
           [
             "block",
             [
               "if",
               [
                 "or",
-                ["=", [".", [".call", "a2", "trim"], "length"], 0],
-                [".call", "set2", "has", "a2"]
+                [
+                  "=",
+                  [
+                    ".",
+                    [
+                      ".call",
+                      "a2",
+                      "trim"
+                    ],
+                    "length"
+                  ],
+                  0
+                ],
+                [
+                  ".call",
+                  "set2",
+                  "has",
+                  "a2"
+                ]
               ],
               [
                 "return",
                 {
-                  "actions1": [".", "game", "actions1"],
-                  "actions2": [".", "game", "actions2"],
+                  "actions1": [
+                    ".",
+                    "game",
+                    "actions1"
+                  ],
+                  "actions2": [
+                    ".",
+                    "game",
+                    "actions2"
+                  ],
                   "cellsByKey": "emptyMap",
                   "error": [
                     "string/concat",
-                    ["quote", "Invalid or duplicate agent2 action: "],
+                    [
+                      "quote",
+                      "Invalid or duplicate agent2 action: "
+                    ],
                     "a2"
                   ],
                   "maxActions": "requestedMaxActions",
                   "ok": false,
-                  "payoffs": ["array/make"]
+                  "payoffs": [
+                    "array/make"
+                  ]
                 }
               ]
             ],
-            ["stmt", [".call", "set2", "add", "a2"]]
+            [
+              "stmt",
+              [
+                ".call",
+                "set2",
+                "add",
+                "a2"
+              ]
+            ]
           ]
         ],
         [
@@ -441,8 +1030,24 @@
           "expectedProfiles",
           [
             "number/multiply",
-            [".", [".", "game", "actions1"], "length"],
-            [".", [".", "game", "actions2"], "length"]
+            [
+              ".",
+              [
+                ".",
+                "game",
+                "actions1"
+              ],
+              "length"
+            ],
+            [
+              ".",
+              [
+                ".",
+                "game",
+                "actions2"
+              ],
+              "length"
+            ]
           ]
         ],
         [
@@ -453,65 +1058,217 @@
               "not",
               [
                 "isSelectionProfileCountWithinBound",
-                [".", [".", "game", "payoffs"], "length"],
+                [
+                  ".",
+                  [
+                    ".",
+                    "game",
+                    "payoffs"
+                  ],
+                  "length"
+                ],
                 "MAX_SELECTION_PROFILES"
               ]
             ],
-            ["!=", [".", [".", "game", "payoffs"], "length"], "expectedProfiles"]
+            [
+              "!=",
+              [
+                ".",
+                [
+                  ".",
+                  "game",
+                  "payoffs"
+                ],
+                "length"
+              ],
+              "expectedProfiles"
+            ]
           ],
           [
             "return",
             {
-              "actions1": [".", "game", "actions1"],
-              "actions2": [".", "game", "actions2"],
+              "actions1": [
+                ".",
+                "game",
+                "actions1"
+              ],
+              "actions2": [
+                ".",
+                "game",
+                "actions2"
+              ],
               "cellsByKey": "emptyMap",
               "error": [
                 "string/concat",
-                ["quote", "Payoff table must cover every finite action profile exactly once (expected "],
-                [".call", ["global", "String"], "call", ["null"], "expectedProfiles"],
-                ["quote", ", got "],
-                [".call", ["global", "String"], "call", ["null"], [".", [".", "game", "payoffs"], "length"]],
-                ["quote", ", cap <= "],
-                [".call", ["global", "String"], "call", ["null"], "MAX_SELECTION_PROFILES"],
-                ["quote", ")."]
+                [
+                  "quote",
+                  "Payoff table must cover every finite action profile exactly once (expected "
+                ],
+                [
+                  ".call",
+                  [
+                    "global",
+                    "String"
+                  ],
+                  "call",
+                  [
+                    "null"
+                  ],
+                  "expectedProfiles"
+                ],
+                [
+                  "quote",
+                  ", got "
+                ],
+                [
+                  ".call",
+                  [
+                    "global",
+                    "String"
+                  ],
+                  "call",
+                  [
+                    "null"
+                  ],
+                  [
+                    ".",
+                    [
+                      ".",
+                      "game",
+                      "payoffs"
+                    ],
+                    "length"
+                  ]
+                ],
+                [
+                  "quote",
+                  ", cap <= "
+                ],
+                [
+                  ".call",
+                  [
+                    "global",
+                    "String"
+                  ],
+                  "call",
+                  [
+                    "null"
+                  ],
+                  "MAX_SELECTION_PROFILES"
+                ],
+                [
+                  "quote",
+                  ")."
+                ]
               ],
               "maxActions": "requestedMaxActions",
               "ok": false,
-              "payoffs": ["array/make"]
+              "payoffs": [
+                "array/make"
+              ]
             }
           ]
         ],
-        ["define", "cellsByKey", ["new", "Map", ["as", ["array/make"], "readonly [string, SelectionPayoffCell][]"]]],
+        [
+          "define",
+          "cellsByKey",
+          [
+            "new",
+            "Map",
+            [
+              "as",
+              [
+                "array/make"
+              ],
+              "readonly [string, SelectionPayoffCell][]"
+            ]
+          ]
+        ],
         [
           "for-of",
           "cell",
-          [".", "game", "payoffs"],
+          [
+            ".",
+            "game",
+            "payoffs"
+          ],
           [
             "block",
             [
               "if",
               [
                 "or",
-                ["not", [".call", "set1", "has", [".", "cell", "action1"]]],
-                ["not", [".call", "set2", "has", [".", "cell", "action2"]]]
+                [
+                  "not",
+                  [
+                    ".call",
+                    "set1",
+                    "has",
+                    [
+                      ".",
+                      "cell",
+                      "action1"
+                    ]
+                  ]
+                ],
+                [
+                  "not",
+                  [
+                    ".call",
+                    "set2",
+                    "has",
+                    [
+                      ".",
+                      "cell",
+                      "action2"
+                    ]
+                  ]
+                ]
               ],
               [
                 "return",
                 {
-                  "actions1": [".", "game", "actions1"],
-                  "actions2": [".", "game", "actions2"],
+                  "actions1": [
+                    ".",
+                    "game",
+                    "actions1"
+                  ],
+                  "actions2": [
+                    ".",
+                    "game",
+                    "actions2"
+                  ],
                   "cellsByKey": "emptyMap",
                   "error": [
                     "string/concat",
-                    ["quote", "Payoff cell references undeclared action profile ("],
-                    [".", "cell", "action1"],
-                    ["quote", ", "],
-                    [".", "cell", "action2"],
-                    ["quote", ")."]
+                    [
+                      "quote",
+                      "Payoff cell references undeclared action profile ("
+                    ],
+                    [
+                      ".",
+                      "cell",
+                      "action1"
+                    ],
+                    [
+                      "quote",
+                      ", "
+                    ],
+                    [
+                      ".",
+                      "cell",
+                      "action2"
+                    ],
+                    [
+                      "quote",
+                      ")."
+                    ]
                   ],
                   "maxActions": "requestedMaxActions",
                   "ok": false,
-                  "payoffs": ["array/make"]
+                  "payoffs": [
+                    "array/make"
+                  ]
                 }
               ]
             ],
@@ -519,65 +1276,191 @@
               "if",
               [
                 "or",
-                ["not", [".call", ["global", "Number"], "isFinite", [".", "cell", "payoff1"]]],
-                ["not", [".call", ["global", "Number"], "isFinite", [".", "cell", "payoff2"]]]
+                [
+                  "not",
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Number"
+                    ],
+                    "isFinite",
+                    [
+                      ".",
+                      "cell",
+                      "payoff1"
+                    ]
+                  ]
+                ],
+                [
+                  "not",
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Number"
+                    ],
+                    "isFinite",
+                    [
+                      ".",
+                      "cell",
+                      "payoff2"
+                    ]
+                  ]
+                ]
               ],
               [
                 "return",
                 {
-                  "actions1": [".", "game", "actions1"],
-                  "actions2": [".", "game", "actions2"],
+                  "actions1": [
+                    ".",
+                    "game",
+                    "actions1"
+                  ],
+                  "actions2": [
+                    ".",
+                    "game",
+                    "actions2"
+                  ],
                   "cellsByKey": "emptyMap",
                   "error": [
                     "string/concat",
-                    ["quote", "Payoff cell contains non-finite utility at ("],
-                    [".", "cell", "action1"],
-                    ["quote", ", "],
-                    [".", "cell", "action2"],
-                    ["quote", ")."]
+                    [
+                      "quote",
+                      "Payoff cell contains non-finite utility at ("
+                    ],
+                    [
+                      ".",
+                      "cell",
+                      "action1"
+                    ],
+                    [
+                      "quote",
+                      ", "
+                    ],
+                    [
+                      ".",
+                      "cell",
+                      "action2"
+                    ],
+                    [
+                      "quote",
+                      ")."
+                    ]
                   ],
                   "maxActions": "requestedMaxActions",
                   "ok": false,
-                  "payoffs": ["array/make"]
+                  "payoffs": [
+                    "array/make"
+                  ]
                 }
               ]
             ],
-            ["define", "key", ["profileKey", [".", "cell", "action1"], [".", "cell", "action2"]]],
+            [
+              "define",
+              "key",
+              [
+                "profileKey",
+                [
+                  ".",
+                  "cell",
+                  "action1"
+                ],
+                [
+                  ".",
+                  "cell",
+                  "action2"
+                ]
+              ]
+            ],
             [
               "if",
-              [".call", "cellsByKey", "has", "key"],
+              [
+                ".call",
+                "cellsByKey",
+                "has",
+                "key"
+              ],
               [
                 "return",
                 {
-                  "actions1": [".", "game", "actions1"],
-                  "actions2": [".", "game", "actions2"],
+                  "actions1": [
+                    ".",
+                    "game",
+                    "actions1"
+                  ],
+                  "actions2": [
+                    ".",
+                    "game",
+                    "actions2"
+                  ],
                   "cellsByKey": "emptyMap",
                   "error": [
                     "string/concat",
-                    ["quote", "Duplicate payoff cell for ("],
-                    [".", "cell", "action1"],
-                    ["quote", ", "],
-                    [".", "cell", "action2"],
-                    ["quote", ")."]
+                    [
+                      "quote",
+                      "Duplicate payoff cell for ("
+                    ],
+                    [
+                      ".",
+                      "cell",
+                      "action1"
+                    ],
+                    [
+                      "quote",
+                      ", "
+                    ],
+                    [
+                      ".",
+                      "cell",
+                      "action2"
+                    ],
+                    [
+                      "quote",
+                      ")."
+                    ]
                   ],
                   "maxActions": "requestedMaxActions",
                   "ok": false,
-                  "payoffs": ["array/make"]
+                  "payoffs": [
+                    "array/make"
+                  ]
                 }
               ]
             ],
-            ["stmt", [".call", "cellsByKey", "set", "key", "cell"]]
+            [
+              "stmt",
+              [
+                ".call",
+                "cellsByKey",
+                "set",
+                "key",
+                "cell"
+              ]
+            ]
           ]
         ],
         [
           "return",
           {
-            "actions1": [".", "game", "actions1"],
-            "actions2": [".", "game", "actions2"],
+            "actions1": [
+              ".",
+              "game",
+              "actions1"
+            ],
+            "actions2": [
+              ".",
+              "game",
+              "actions2"
+            ],
             "cellsByKey": "cellsByKey",
             "maxActions": "requestedMaxActions",
             "ok": true,
-            "payoffs": [".", "game", "payoffs"]
+            "payoffs": [
+              ".",
+              "game",
+              "payoffs"
+            ]
           }
         ]
       ]
@@ -586,92 +1469,84 @@
       "name": "makeRejectedAuditResult",
       "export": false,
       "params": [
-        ["gameId", "string"],
-        ["domainError", "string"],
-        ["executionLimits", "ExecutionLimits"],
-        ["profileCount", "number"]
+        [
+          "gameId",
+          "string"
+        ],
+        [
+          "domainError",
+          "string"
+        ],
+        [
+          "executionLimits",
+          "ExecutionLimits"
+        ],
+        [
+          "profileCount",
+          "number"
+        ]
       ],
       "returns": "SelectionEquilibriumAuditResult",
       "runtimeOnly": true,
       "body": [
         "return",
         {
-          "alignedEquilibria": ["array/make"],
-          "alignment": ["quote", "rejected_domain_bound"],
-          "bestNashWelfare": ["null"],
+          "alignedEquilibria": [
+            "array/make"
+          ],
+          "alignment": [
+            "quote",
+            "rejected_domain_bound"
+          ],
+          "bestNashWelfare": [
+            "null"
+          ],
           "blockDeployment": true,
           "domainError": "domainError",
           "executionLimits": "executionLimits",
           "gameId": "gameId",
-          "hicksOptimal": ["array/make"],
-          "maxHicksWelfare": ["null"],
-          "misalignedNashEquilibria": ["array/make"],
-          "nashEquilibria": ["array/make"],
+          "hicksOptimal": [
+            "array/make"
+          ],
+          "maxHicksWelfare": [
+            "null"
+          ],
+          "misalignedNashEquilibria": [
+            "array/make"
+          ],
+          "nashEquilibria": [
+            "array/make"
+          ],
           "ok": false,
           "oscillationDetected": false,
           "profileCount": "profileCount",
-          "proofs": ["array/make"],
+          "proofs": [
+            "array/make"
+          ],
           "scopeLimitations": "EQUILIBRIUM_AUDIT_SCOPE_LIMITATIONS",
           "welfareGap": 0,
-          "worstNashWelfare": ["null"]
-        }
-      ]
-    },
-    {
-      "name": "checkProofCertValid",
-      "export": false,
-      "params": [
-        ["candidate", "unknown"]
-      ],
-      "returns": "boolean",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        [
-          "try",
-          [
-            "block",
-            [
-              "return",
-              [
-                "=",
-                [
-                  ".call",
-                  "Effect",
-                  "runSync",
-                  [
-                    "run",
-                    [
-                      "array/make",
-                      ["quote", "proof/valid?"],
-                      ["quote", "__cert"]
-                    ],
-                    [
-                      "object/spread",
-                      ["...", "safeStdlib"],
-                      ["prop", "__cert", "candidate"]
-                    ]
-                  ]
-                ],
-                true
-              ]
-            ]
-          ],
-          "_err",
-          [
-            "block",
-            ["return", false]
+          "worstNashWelfare": [
+            "null"
           ]
-        ]
+        }
       ]
     },
     {
       "name": "extractCert",
       "export": false,
       "params": [
-        ["name", "string"],
-        ["claim", "string"],
-        ["rawCert", "unknown"]
+        [
+          "name",
+          "string"
+        ],
+        [
+          "claim",
+          "string"
+        ],
+        [
+          "rawCert",
+          "unknown"
+        ]
       ],
       "returns": "EquilibriumProofCertificate",
       "runtimeOnly": true,
@@ -685,13 +1560,49 @@
             [
               [
                 "and",
-                ["!=", "rawCert", ["null"]],
-                ["=", ["typeof", "rawCert"], ["quote", "object"]],
-                ["not", [".call", ["global", "Array"], "isArray", "rawCert"]]
+                [
+                  "!=",
+                  "rawCert",
+                  [
+                    "null"
+                  ]
+                ],
+                [
+                  "=",
+                  [
+                    "typeof",
+                    "rawCert"
+                  ],
+                  [
+                    "quote",
+                    "object"
+                  ]
+                ],
+                [
+                  "not",
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Array"
+                    ],
+                    "isArray",
+                    "rawCert"
+                  ]
+                ]
               ],
-              ["as", "rawCert", "Record<string, unknown>"]
+              [
+                "as",
+                "rawCert",
+                "Record<string, unknown>"
+              ]
             ],
-            ["else", ["undefined"]]
+            [
+              "else",
+              [
+                "undefined"
+              ]
+            ]
           ]
         ],
         [
@@ -699,20 +1610,45 @@
           "proved",
           [
             "and",
-            ["!=", "rec", ["undefined"]],
-            ["=", [".", "rec", "proved"], true]
+            [
+              "!=",
+              "rec",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "=",
+              [
+                ".",
+                "rec",
+                "proved"
+              ],
+              true
+            ]
           ]
         ],
         [
           "define",
           "valid",
-          ["and", "proved", ["checkProofCertValid", "rawCert"]]
+          [
+            "and",
+            "proved",
+            [
+              "checkProofCertificateValid",
+              "rawCert"
+            ]
+          ]
         ],
         [
           "return",
           {
             "claim": "claim",
-            "holds": ["and", "proved", "valid"],
+            "holds": [
+              "and",
+              "proved",
+              "valid"
+            ],
             "name": "name",
             "valid": "valid"
           }
@@ -723,18 +1659,48 @@
       "name": "parseProfileRows",
       "export": false,
       "params": [
-        ["rawRows", "unknown"],
-        ["cellsByKey", "ReadonlyMap<string, SelectionPayoffCell>"]
+        [
+          "rawRows",
+          "unknown"
+        ],
+        [
+          "cellsByKey",
+          "ReadonlyMap<string, SelectionPayoffCell>"
+        ]
       ],
       "returns": "readonly EquilibriumProfile[]",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "out", ["as", ["array/make"], "EquilibriumProfile[]"]],
+        [
+          "define",
+          "out",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "EquilibriumProfile[]"
+          ]
+        ],
         [
           "if",
-          ["not", [".call", ["global", "Array"], "isArray", "rawRows"]],
-          ["return", "out"]
+          [
+            "not",
+            [
+              ".call",
+              [
+                "global",
+                "Array"
+              ],
+              "isArray",
+              "rawRows"
+            ]
+          ],
+          [
+            "return",
+            "out"
+          ]
         ],
         [
           "for-of",
@@ -746,18 +1712,98 @@
               "if",
               [
                 "or",
-                ["not", [".call", ["global", "Array"], "isArray", "row"]],
-                ["number/lessThan", [".", "row", "length"], 2]
+                [
+                  "not",
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Array"
+                    ],
+                    "isArray",
+                    "row"
+                  ]
+                ],
+                [
+                  "number/lessThan",
+                  [
+                    ".",
+                    "row",
+                    "length"
+                  ],
+                  2
+                ]
               ],
-              ["continue"]
+              [
+                "continue"
+              ]
             ],
-            ["define", "a1", [".call", ["global", "String"], "call", ["null"], ["index", "row", 0]]],
-            ["define", "a2", [".call", ["global", "String"], "call", ["null"], ["index", "row", 1]]],
-            ["define", "cell", [".call", "cellsByKey", "get", ["profileKey", "a1", "a2"]]],
+            [
+              "define",
+              "a1",
+              [
+                ".call",
+                [
+                  "global",
+                  "String"
+                ],
+                "call",
+                [
+                  "null"
+                ],
+                [
+                  "index",
+                  "row",
+                  0
+                ]
+              ]
+            ],
+            [
+              "define",
+              "a2",
+              [
+                ".call",
+                [
+                  "global",
+                  "String"
+                ],
+                "call",
+                [
+                  "null"
+                ],
+                [
+                  "index",
+                  "row",
+                  1
+                ]
+              ]
+            ],
+            [
+              "define",
+              "cell",
+              [
+                ".call",
+                "cellsByKey",
+                "get",
+                [
+                  "profileKey",
+                  "a1",
+                  "a2"
+                ]
+              ]
+            ],
             [
               "if",
-              ["=", "cell", ["undefined"]],
-              ["continue"]
+              [
+                "=",
+                "cell",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "continue"
+              ]
             ],
             [
               "stmt",
@@ -766,11 +1812,39 @@
                 "out",
                 "push",
                 {
-                  "action1": [".", "cell", "action1"],
-                  "action2": [".", "cell", "action2"],
-                  "payoff1": [".", "cell", "payoff1"],
-                  "payoff2": [".", "cell", "payoff2"],
-                  "welfare": ["number/add", [".", "cell", "payoff1"], [".", "cell", "payoff2"]]
+                  "action1": [
+                    ".",
+                    "cell",
+                    "action1"
+                  ],
+                  "action2": [
+                    ".",
+                    "cell",
+                    "action2"
+                  ],
+                  "payoff1": [
+                    ".",
+                    "cell",
+                    "payoff1"
+                  ],
+                  "payoff2": [
+                    ".",
+                    "cell",
+                    "payoff2"
+                  ],
+                  "welfare": [
+                    "number/add",
+                    [
+                      ".",
+                      "cell",
+                      "payoff1"
+                    ],
+                    [
+                      ".",
+                      "cell",
+                      "payoff2"
+                    ]
+                  ]
                 }
               ]
             ]
@@ -785,34 +1859,114 @@
             [
               "lambda",
               [
-                ["a", "EquilibriumProfile"],
-                ["b", "EquilibriumProfile"]
+                [
+                  "a",
+                  "EquilibriumProfile"
+                ],
+                [
+                  "b",
+                  "EquilibriumProfile"
+                ]
               ],
               [
                 "begin",
-                ["define", "cmp", [".call", [".", "a", "action1"], "localeCompare", [".", "b", "action1"]]],
-                ["if", ["!=", "cmp", 0], ["return", "cmp"]],
-                ["return", [".call", [".", "a", "action2"], "localeCompare", [".", "b", "action2"]]]
+                [
+                  "define",
+                  "cmp",
+                  [
+                    ".call",
+                    [
+                      ".",
+                      "a",
+                      "action1"
+                    ],
+                    "localeCompare",
+                    [
+                      ".",
+                      "b",
+                      "action1"
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "!=",
+                    "cmp",
+                    0
+                  ],
+                  [
+                    "return",
+                    "cmp"
+                  ]
+                ],
+                [
+                  "return",
+                  [
+                    ".call",
+                    [
+                      ".",
+                      "a",
+                      "action2"
+                    ],
+                    "localeCompare",
+                    [
+                      ".",
+                      "b",
+                      "action2"
+                    ]
+                  ]
+                ]
               ]
             ]
           ]
         ],
-        ["return", "out"]
+        [
+          "return",
+          "out"
+        ]
       ]
     },
     {
       "name": "summarizeEquilibriumAudit",
       "export": false,
       "params": [
-        ["gameId", "string"],
-        ["profileCount", "number"],
-        ["executionLimits", "ExecutionLimits"],
-        ["nashEquilibria", "readonly EquilibriumProfile[]"],
-        ["hicksOptimal", "readonly EquilibriumProfile[]"],
-        ["alignedEquilibria", "readonly EquilibriumProfile[]"],
-        ["misalignedNashEquilibria", "readonly EquilibriumProfile[]"],
-        ["proofs", "readonly EquilibriumProofCertificate[]"],
-        ["requireAllNashOptimal", "boolean"]
+        [
+          "gameId",
+          "string"
+        ],
+        [
+          "profileCount",
+          "number"
+        ],
+        [
+          "executionLimits",
+          "ExecutionLimits"
+        ],
+        [
+          "nashEquilibria",
+          "readonly EquilibriumProfile[]"
+        ],
+        [
+          "hicksOptimal",
+          "readonly EquilibriumProfile[]"
+        ],
+        [
+          "alignedEquilibria",
+          "readonly EquilibriumProfile[]"
+        ],
+        [
+          "misalignedNashEquilibria",
+          "readonly EquilibriumProfile[]"
+        ],
+        [
+          "proofs",
+          "readonly EquilibriumProofCertificate[]"
+        ],
+        [
+          "requireAllNashOptimal",
+          "boolean"
+        ]
       ],
       "returns": "SelectionEquilibriumAuditResult",
       "runtimeOnly": true,
@@ -823,15 +1977,29 @@
           "alignment",
           [
             "classifyEquilibriumAlignment",
-            [".", "nashEquilibria", "length"],
-            [".", "alignedEquilibria", "length"],
-            [".", "hicksOptimal", "length"]
+            [
+              ".",
+              "nashEquilibria",
+              "length"
+            ],
+            [
+              ".",
+              "alignedEquilibria",
+              "length"
+            ],
+            [
+              ".",
+              "hicksOptimal",
+              "length"
+            ]
           ]
         ],
         [
           "let",
           "maxHicksWelfare",
-          ["null"],
+          [
+            "null"
+          ],
           "number | null"
         ],
         [
@@ -842,22 +2010,48 @@
             "if",
             [
               "or",
-              ["=", "maxHicksWelfare", ["null"]],
-              ["number/greaterThan", [".", "h", "welfare"], "maxHicksWelfare"]
+              [
+                "=",
+                "maxHicksWelfare",
+                [
+                  "null"
+                ]
+              ],
+              [
+                "number/greaterThan",
+                [
+                  ".",
+                  "h",
+                  "welfare"
+                ],
+                "maxHicksWelfare"
+              ]
             ],
-            ["set!", "maxHicksWelfare", [".", "h", "welfare"]]
+            [
+              "set!",
+              "maxHicksWelfare",
+              [
+                ".",
+                "h",
+                "welfare"
+              ]
+            ]
           ]
         ],
         [
           "let",
           "worstNashWelfare",
-          ["null"],
+          [
+            "null"
+          ],
           "number | null"
         ],
         [
           "let",
           "bestNashWelfare",
-          ["null"],
+          [
+            "null"
+          ],
           "number | null"
         ],
         [
@@ -870,19 +2064,63 @@
               "if",
               [
                 "or",
-                ["=", "worstNashWelfare", ["null"]],
-                ["number/lessThan", [".", "n", "welfare"], "worstNashWelfare"]
+                [
+                  "=",
+                  "worstNashWelfare",
+                  [
+                    "null"
+                  ]
+                ],
+                [
+                  "number/lessThan",
+                  [
+                    ".",
+                    "n",
+                    "welfare"
+                  ],
+                  "worstNashWelfare"
+                ]
               ],
-              ["set!", "worstNashWelfare", [".", "n", "welfare"]]
+              [
+                "set!",
+                "worstNashWelfare",
+                [
+                  ".",
+                  "n",
+                  "welfare"
+                ]
+              ]
             ],
             [
               "if",
               [
                 "or",
-                ["=", "bestNashWelfare", ["null"]],
-                ["number/greaterThan", [".", "n", "welfare"], "bestNashWelfare"]
+                [
+                  "=",
+                  "bestNashWelfare",
+                  [
+                    "null"
+                  ]
+                ],
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    "n",
+                    "welfare"
+                  ],
+                  "bestNashWelfare"
+                ]
               ],
-              ["set!", "bestNashWelfare", [".", "n", "welfare"]]
+              [
+                "set!",
+                "bestNashWelfare",
+                [
+                  ".",
+                  "n",
+                  "welfare"
+                ]
+              ]
             ]
           ]
         ],
@@ -894,12 +2132,31 @@
             [
               [
                 "and",
-                ["!=", "maxHicksWelfare", ["null"]],
-                ["!=", "worstNashWelfare", ["null"]]
+                [
+                  "!=",
+                  "maxHicksWelfare",
+                  [
+                    "null"
+                  ]
+                ],
+                [
+                  "!=",
+                  "worstNashWelfare",
+                  [
+                    "null"
+                  ]
+                ]
               ],
-              ["computeHicksWelfareGap", "maxHicksWelfare", "worstNashWelfare"]
+              [
+                "computeHicksWelfareGap",
+                "maxHicksWelfare",
+                "worstNashWelfare"
+              ]
             ],
-            ["else", 0]
+            [
+              "else",
+              0
+            ]
           ]
         ],
         [
@@ -907,8 +2164,16 @@
           "blockDeployment",
           [
             "shouldBlockProtocolDeployment",
-            [".", "nashEquilibria", "length"],
-            [".", "alignedEquilibria", "length"],
+            [
+              ".",
+              "nashEquilibria",
+              "length"
+            ],
+            [
+              ".",
+              "alignedEquilibria",
+              "length"
+            ],
             "requireAllNashOptimal"
           ]
         ],
@@ -926,7 +2191,14 @@
             "misalignedNashEquilibria": "misalignedNashEquilibria",
             "nashEquilibria": "nashEquilibria",
             "ok": true,
-            "oscillationDetected": ["=", "alignment", ["quote", "no_pure_nash"]],
+            "oscillationDetected": [
+              "=",
+              "alignment",
+              [
+                "quote",
+                "no_pure_nash"
+              ]
+            ],
             "profileCount": "profileCount",
             "proofs": "proofs",
             "scopeLimitations": "EQUILIBRIUM_AUDIT_SCOPE_LIMITATIONS",
@@ -941,18 +2213,43 @@
       "export": true,
       "doc": "Constructs a pure Lion JSON Datalog program encoding finite-domain selection-relation unilateral deviations, Nash-product equilibria (epsilon_1 boxtimes epsilon_2), Hicks-optimal joint welfare profiles, alignment/misalignment sets, and optional kernel-verified proof/prove certificates.",
       "params": [
-        ["game", "SelectionRelationGame"],
-        ["includeProofs", "boolean", true]
+        [
+          "game",
+          "SelectionRelationGame"
+        ],
+        [
+          "includeProofs",
+          "boolean",
+          true
+        ]
       ],
       "returns": "readonly unknown[]",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "factAtoms", ["as", ["array/make", ["quote", "fact"]], "unknown[]"]],
+        [
+          "define",
+          "factAtoms",
+          [
+            "as",
+            [
+              "array/make",
+              [
+                "quote",
+                "fact"
+              ]
+            ],
+            "unknown[]"
+          ]
+        ],
         [
           "for-of",
           "cell",
-          [".", "game", "payoffs"],
+          [
+            ".",
+            "game",
+            "payoffs"
+          ],
           [
             "stmt",
             [
@@ -961,11 +2258,36 @@
               "push",
               [
                 "array/make",
-                ["quote", "selection_payoff"],
-                ["quoteData", [".", "cell", "action1"]],
-                ["quoteData", [".", "cell", "action2"]],
-                [".", "cell", "payoff1"],
-                [".", "cell", "payoff2"]
+                [
+                  "quote",
+                  "selection_payoff"
+                ],
+                [
+                  "quoteData",
+                  [
+                    ".",
+                    "cell",
+                    "action1"
+                  ]
+                ],
+                [
+                  "quoteData",
+                  [
+                    ".",
+                    "cell",
+                    "action2"
+                  ]
+                ],
+                [
+                  ".",
+                  "cell",
+                  "payoff1"
+                ],
+                [
+                  ".",
+                  "cell",
+                  "payoff2"
+                ]
               ]
             ]
           ]
@@ -977,57 +2299,132 @@
             "as",
             [
               "array/make",
-              ["quote", "begin"],
-              ["quote", ["relation", "selection_payoff", ["m1", "m2", "u1", "u2"]]],
-              ["quote", ["relation", "p1_can_improve", ["m1", "m2"]]],
-              ["quote", ["relation", "p2_can_improve", ["m1", "m2"]]],
-              ["quote", ["relation", "nash_equilibrium", ["m1", "m2", "welfare"]]],
-              ["quote", ["relation", "hicks_dominated", ["m1", "m2"]]],
-              ["quote", ["relation", "hicks_optimal", ["m1", "m2", "welfare"]]],
-              ["quote", ["relation", "nash_hicks_aligned", ["m1", "m2", "welfare"]]],
-              ["quote", ["relation", "nash_hicks_misaligned", ["m1", "m2", "welfare"]]],
+              [
+                "quote",
+                "begin"
+              ],
+              [
+                "quote",
+                [
+                  "relation",
+                  "selection_payoff",
+                  [
+                    "m1",
+                    "m2",
+                    "u1",
+                    "u2"
+                  ]
+                ]
+              ],
+              [
+                "quote",
+                [
+                  "relation",
+                  "p1_can_improve",
+                  [
+                    "m1",
+                    "m2"
+                  ]
+                ]
+              ],
+              [
+                "quote",
+                [
+                  "relation",
+                  "p2_can_improve",
+                  [
+                    "m1",
+                    "m2"
+                  ]
+                ]
+              ],
+              [
+                "quote",
+                [
+                  "relation",
+                  "nash_equilibrium",
+                  [
+                    "m1",
+                    "m2",
+                    "welfare"
+                  ]
+                ]
+              ],
+              [
+                "quote",
+                [
+                  "relation",
+                  "hicks_dominated",
+                  [
+                    "m1",
+                    "m2"
+                  ]
+                ]
+              ],
+              [
+                "quote",
+                [
+                  "relation",
+                  "hicks_optimal",
+                  [
+                    "m1",
+                    "m2",
+                    "welfare"
+                  ]
+                ]
+              ],
+              [
+                "quote",
+                [
+                  "relation",
+                  "nash_hicks_aligned",
+                  [
+                    "m1",
+                    "m2",
+                    "welfare"
+                  ]
+                ]
+              ],
+              [
+                "quote",
+                [
+                  "relation",
+                  "nash_hicks_misaligned",
+                  [
+                    "m1",
+                    "m2",
+                    "welfare"
+                  ]
+                ]
+              ],
               "factAtoms",
               [
                 "quote",
                 [
                   "rule",
-                  ["p1_can_improve", "?m1", "?m2"],
-                  ["selection_payoff", "?m1", "?m2", "?u1", "?_u2"],
-                  ["selection_payoff", "?alt", "?m2", "?u1alt", "?_u2alt"],
-                  ["number/greaterThan", "?u1alt", "?u1"]
-                ]
-              ],
-              [
-                "quote",
-                [
-                  "rule",
-                  ["p2_can_improve", "?m1", "?m2"],
-                  ["selection_payoff", "?m1", "?m2", "?_u1", "?u2"],
-                  ["selection_payoff", "?m1", "?alt", "?_u1alt", "?u2alt"],
-                  ["number/greaterThan", "?u2alt", "?u2"]
-                ]
-              ],
-              [
-                "quote",
-                [
-                  "rule",
-                  ["nash_equilibrium", "?m1", "?m2", ["number/add", "?u1", "?u2"]],
-                  ["selection_payoff", "?m1", "?m2", "?u1", "?u2"],
-                  ["not", ["p1_can_improve", "?m1", "?m2"]],
-                  ["not", ["p2_can_improve", "?m1", "?m2"]]
-                ]
-              ],
-              [
-                "quote",
-                [
-                  "rule",
-                  ["hicks_dominated", "?m1", "?m2"],
-                  ["selection_payoff", "?m1", "?m2", "?u1", "?u2"],
-                  ["selection_payoff", "?a1", "?a2", "?v1", "?v2"],
+                  [
+                    "p1_can_improve",
+                    "?m1",
+                    "?m2"
+                  ],
+                  [
+                    "selection_payoff",
+                    "?m1",
+                    "?m2",
+                    "?u1",
+                    "?_u2"
+                  ],
+                  [
+                    "selection_payoff",
+                    "?alt",
+                    "?m2",
+                    "?u1alt",
+                    "?_u2alt"
+                  ],
                   [
                     "number/greaterThan",
-                    ["number/add", "?v1", "?v2"],
-                    ["number/add", "?u1", "?u2"]
+                    "?u1alt",
+                    "?u1"
                   ]
                 ]
               ],
@@ -1035,27 +2432,189 @@
                 "quote",
                 [
                   "rule",
-                  ["hicks_optimal", "?m1", "?m2", ["number/add", "?u1", "?u2"]],
-                  ["selection_payoff", "?m1", "?m2", "?u1", "?u2"],
-                  ["not", ["hicks_dominated", "?m1", "?m2"]]
+                  [
+                    "p2_can_improve",
+                    "?m1",
+                    "?m2"
+                  ],
+                  [
+                    "selection_payoff",
+                    "?m1",
+                    "?m2",
+                    "?_u1",
+                    "?u2"
+                  ],
+                  [
+                    "selection_payoff",
+                    "?m1",
+                    "?alt",
+                    "?_u1alt",
+                    "?u2alt"
+                  ],
+                  [
+                    "number/greaterThan",
+                    "?u2alt",
+                    "?u2"
+                  ]
                 ]
               ],
               [
                 "quote",
                 [
                   "rule",
-                  ["nash_hicks_aligned", "?m1", "?m2", "?w"],
-                  ["nash_equilibrium", "?m1", "?m2", "?w"],
-                  ["hicks_optimal", "?m1", "?m2", "?w"]
+                  [
+                    "nash_equilibrium",
+                    "?m1",
+                    "?m2",
+                    [
+                      "number/add",
+                      "?u1",
+                      "?u2"
+                    ]
+                  ],
+                  [
+                    "selection_payoff",
+                    "?m1",
+                    "?m2",
+                    "?u1",
+                    "?u2"
+                  ],
+                  [
+                    "not",
+                    [
+                      "p1_can_improve",
+                      "?m1",
+                      "?m2"
+                    ]
+                  ],
+                  [
+                    "not",
+                    [
+                      "p2_can_improve",
+                      "?m1",
+                      "?m2"
+                    ]
+                  ]
                 ]
               ],
               [
                 "quote",
                 [
                   "rule",
-                  ["nash_hicks_misaligned", "?m1", "?m2", "?w"],
-                  ["nash_equilibrium", "?m1", "?m2", "?w"],
-                  ["not", ["hicks_optimal", "?m1", "?m2", "?_hw"]]
+                  [
+                    "hicks_dominated",
+                    "?m1",
+                    "?m2"
+                  ],
+                  [
+                    "selection_payoff",
+                    "?m1",
+                    "?m2",
+                    "?u1",
+                    "?u2"
+                  ],
+                  [
+                    "selection_payoff",
+                    "?a1",
+                    "?a2",
+                    "?v1",
+                    "?v2"
+                  ],
+                  [
+                    "number/greaterThan",
+                    [
+                      "number/add",
+                      "?v1",
+                      "?v2"
+                    ],
+                    [
+                      "number/add",
+                      "?u1",
+                      "?u2"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "quote",
+                [
+                  "rule",
+                  [
+                    "hicks_optimal",
+                    "?m1",
+                    "?m2",
+                    [
+                      "number/add",
+                      "?u1",
+                      "?u2"
+                    ]
+                  ],
+                  [
+                    "selection_payoff",
+                    "?m1",
+                    "?m2",
+                    "?u1",
+                    "?u2"
+                  ],
+                  [
+                    "not",
+                    [
+                      "hicks_dominated",
+                      "?m1",
+                      "?m2"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "quote",
+                [
+                  "rule",
+                  [
+                    "nash_hicks_aligned",
+                    "?m1",
+                    "?m2",
+                    "?w"
+                  ],
+                  [
+                    "nash_equilibrium",
+                    "?m1",
+                    "?m2",
+                    "?w"
+                  ],
+                  [
+                    "hicks_optimal",
+                    "?m1",
+                    "?m2",
+                    "?w"
+                  ]
+                ]
+              ],
+              [
+                "quote",
+                [
+                  "rule",
+                  [
+                    "nash_hicks_misaligned",
+                    "?m1",
+                    "?m2",
+                    "?w"
+                  ],
+                  [
+                    "nash_equilibrium",
+                    "?m1",
+                    "?m2",
+                    "?w"
+                  ],
+                  [
+                    "not",
+                    [
+                      "hicks_optimal",
+                      "?m1",
+                      "?m2",
+                      "?_hw"
+                    ]
+                  ]
                 ]
               ],
               [
@@ -1063,7 +2622,20 @@
                 [
                   "define",
                   "nashRows",
-                  ["find", ["?m1", "?m2", "?w"], ["nash_equilibrium", "?m1", "?m2", "?w"]]
+                  [
+                    "find",
+                    [
+                      "?m1",
+                      "?m2",
+                      "?w"
+                    ],
+                    [
+                      "nash_equilibrium",
+                      "?m1",
+                      "?m2",
+                      "?w"
+                    ]
+                  ]
                 ]
               ],
               [
@@ -1071,7 +2643,20 @@
                 [
                   "define",
                   "hicksRows",
-                  ["find", ["?m1", "?m2", "?w"], ["hicks_optimal", "?m1", "?m2", "?w"]]
+                  [
+                    "find",
+                    [
+                      "?m1",
+                      "?m2",
+                      "?w"
+                    ],
+                    [
+                      "hicks_optimal",
+                      "?m1",
+                      "?m2",
+                      "?w"
+                    ]
+                  ]
                 ]
               ],
               [
@@ -1079,7 +2664,20 @@
                 [
                   "define",
                   "alignedRows",
-                  ["find", ["?m1", "?m2", "?w"], ["nash_hicks_aligned", "?m1", "?m2", "?w"]]
+                  [
+                    "find",
+                    [
+                      "?m1",
+                      "?m2",
+                      "?w"
+                    ],
+                    [
+                      "nash_hicks_aligned",
+                      "?m1",
+                      "?m2",
+                      "?w"
+                    ]
+                  ]
                 ]
               ],
               [
@@ -1087,7 +2685,20 @@
                 [
                   "define",
                   "misalignedRows",
-                  ["find", ["?m1", "?m2", "?w"], ["nash_hicks_misaligned", "?m1", "?m2", "?w"]]
+                  [
+                    "find",
+                    [
+                      "?m1",
+                      "?m2",
+                      "?w"
+                    ],
+                    [
+                      "nash_hicks_misaligned",
+                      "?m1",
+                      "?m2",
+                      "?w"
+                    ]
+                  ]
                 ]
               ]
             ],
@@ -1113,10 +2724,31 @@
                     [
                       "cond",
                       [
-                        ["=", ["array/length", "nashRows"], 0],
-                        ["proof/prove", ["not", ["nash_equilibrium", "?m1", "?m2", "?w"]]]
+                        [
+                          "=",
+                          [
+                            "array/length",
+                            "nashRows"
+                          ],
+                          0
+                        ],
+                        [
+                          "proof/prove",
+                          [
+                            "not",
+                            [
+                              "nash_equilibrium",
+                              "?m1",
+                              "?m2",
+                              "?w"
+                            ]
+                          ]
+                        ]
                       ],
-                      ["else", null]
+                      [
+                        "else",
+                        null
+                      ]
                     ]
                   ]
                 ],
@@ -1130,12 +2762,40 @@
                       [
                         [
                           "and",
-                          ["number/greaterThan", ["array/length", "nashRows"], 0],
-                          ["=", ["array/length", "alignedRows"], 0]
+                          [
+                            "number/greaterThan",
+                            [
+                              "array/length",
+                              "nashRows"
+                            ],
+                            0
+                          ],
+                          [
+                            "=",
+                            [
+                              "array/length",
+                              "alignedRows"
+                            ],
+                            0
+                          ]
                         ],
-                        ["proof/prove", ["not", ["nash_hicks_aligned", "?m1", "?m2", "?w"]]]
+                        [
+                          "proof/prove",
+                          [
+                            "not",
+                            [
+                              "nash_hicks_aligned",
+                              "?m1",
+                              "?m2",
+                              "?w"
+                            ]
+                          ]
+                        ]
                       ],
-                      ["else", null]
+                      [
+                        "else",
+                        null
+                      ]
                     ]
                   ]
                 ],
@@ -1149,12 +2809,40 @@
                       [
                         [
                           "and",
-                          ["number/greaterThan", ["array/length", "nashRows"], 0],
-                          ["=", ["array/length", "misalignedRows"], 0]
+                          [
+                            "number/greaterThan",
+                            [
+                              "array/length",
+                              "nashRows"
+                            ],
+                            0
+                          ],
+                          [
+                            "=",
+                            [
+                              "array/length",
+                              "misalignedRows"
+                            ],
+                            0
+                          ]
                         ],
-                        ["proof/prove", ["not", ["nash_hicks_misaligned", "?m1", "?m2", "?w"]]]
+                        [
+                          "proof/prove",
+                          [
+                            "not",
+                            [
+                              "nash_hicks_misaligned",
+                              "?m1",
+                              "?m2",
+                              "?w"
+                            ]
+                          ]
+                        ]
                       ],
-                      ["else", null]
+                      [
+                        "else",
+                        null
+                      ]
                     ]
                   ]
                 ],
@@ -1169,8 +2857,18 @@
                         "not",
                         [
                           "and",
-                          ["nash_hicks_aligned", "?m1", "?m2", "?w"],
-                          ["nash_hicks_misaligned", "?m1", "?m2", "?w"]
+                          [
+                            "nash_hicks_aligned",
+                            "?m1",
+                            "?m2",
+                            "?w"
+                          ],
+                          [
+                            "nash_hicks_misaligned",
+                            "?m1",
+                            "?m2",
+                            "?w"
+                          ]
                         ]
                       ]
                     ]
@@ -1210,7 +2908,10 @@
             ]
           ]
         ],
-        ["return", "program"]
+        [
+          "return",
+          "program"
+        ]
       ]
     },
     {
@@ -1218,8 +2919,15 @@
       "export": true,
       "doc": "Offline pre-deployment selection-relation and Nash-product vs Hicks-optimal equilibrium auditor evaluated inside a sandboxed Lion Datalog runtime under strict finite-domain bounds (<= 16 actions/agent) and ExecutionLimits.",
       "params": [
-        ["game", "SelectionRelationGame"],
-        ["options", "SelectionEquilibriumAuditOptions", {}]
+        [
+          "game",
+          "SelectionRelationGame"
+        ],
+        [
+          "options",
+          "SelectionEquilibriumAuditOptions",
+          {}
+        ]
       ],
       "returns": "SelectionEquilibriumAuditResult",
       "runtimeOnly": true,
@@ -1228,46 +2936,115 @@
         [
           "define",
           "executionLimits",
-          ["resolveAuditLimits", [".", "options", "limits"]]
+          [
+            "resolveAuditLimits",
+            [
+              ".",
+              "options",
+              "limits"
+            ]
+          ]
         ],
         [
           "define",
           "maxActions",
-          ["??", [".", "options", "maxActionsPerAgent"], "MAX_SELECTION_ACTIONS_PER_AGENT"]
+          [
+            "??",
+            [
+              ".",
+              "options",
+              "maxActionsPerAgent"
+            ],
+            "MAX_SELECTION_ACTIONS_PER_AGENT"
+          ]
         ],
         [
           "define",
           "validated",
-          ["validateSelectionRelationGame", "game", "maxActions"]
+          [
+            "validateSelectionRelationGame",
+            "game",
+            "maxActions"
+          ]
         ],
         [
           "if",
-          ["not", [".", "validated", "ok"]],
+          [
+            "not",
+            [
+              ".",
+              "validated",
+              "ok"
+            ]
+          ],
           [
             "return",
             [
               "makeRejectedAuditResult",
-              [".", "game", "id"],
-              ["??", [".", "validated", "error"], ["quote", "Invalid finite selection-relation domain."]],
+              [
+                ".",
+                "game",
+                "id"
+              ],
+              [
+                "??",
+                [
+                  ".",
+                  "validated",
+                  "error"
+                ],
+                [
+                  "quote",
+                  "Invalid finite selection-relation domain."
+                ]
+              ],
               "executionLimits",
-              [".", [".", "game", "payoffs"], "length"]
+              [
+                ".",
+                [
+                  ".",
+                  "game",
+                  "payoffs"
+                ],
+                "length"
+              ]
             ]
           ]
         ],
         [
           "define",
           "includeProofs",
-          ["!=", [".", "options", "includeProofCertificates"], false]
+          [
+            "!=",
+            [
+              ".",
+              "options",
+              "includeProofCertificates"
+            ],
+            false
+          ]
         ],
         [
           "define",
           "requireAllNashOptimal",
-          ["!=", [".", "options", "requireAllNashOptimal"], false]
+          [
+            "!=",
+            [
+              ".",
+              "options",
+              "requireAllNashOptimal"
+            ],
+            false
+          ]
         ],
         [
           "define",
           "program",
-          ["buildSelectionEquilibriumProgram", "game", "includeProofs"]
+          [
+            "buildSelectionEquilibriumProgram",
+            "game",
+            "includeProofs"
+          ]
         ],
         [
           "define",
@@ -1293,24 +3070,82 @@
         [
           "define",
           "nashEquilibria",
-          ["parseProfileRows", [".", "raw", "nash"], [".", "validated", "cellsByKey"]]
+          [
+            "parseProfileRows",
+            [
+              ".",
+              "raw",
+              "nash"
+            ],
+            [
+              ".",
+              "validated",
+              "cellsByKey"
+            ]
+          ]
         ],
         [
           "define",
           "hicksOptimal",
-          ["parseProfileRows", [".", "raw", "hicks"], [".", "validated", "cellsByKey"]]
+          [
+            "parseProfileRows",
+            [
+              ".",
+              "raw",
+              "hicks"
+            ],
+            [
+              ".",
+              "validated",
+              "cellsByKey"
+            ]
+          ]
         ],
         [
           "define",
           "alignedEquilibria",
-          ["parseProfileRows", [".", "raw", "aligned"], [".", "validated", "cellsByKey"]]
+          [
+            "parseProfileRows",
+            [
+              ".",
+              "raw",
+              "aligned"
+            ],
+            [
+              ".",
+              "validated",
+              "cellsByKey"
+            ]
+          ]
         ],
         [
           "define",
           "misalignedNashEquilibria",
-          ["parseProfileRows", [".", "raw", "misaligned"], [".", "validated", "cellsByKey"]]
+          [
+            "parseProfileRows",
+            [
+              ".",
+              "raw",
+              "misaligned"
+            ],
+            [
+              ".",
+              "validated",
+              "cellsByKey"
+            ]
+          ]
         ],
-        ["define", "proofs", ["as", ["array/make"], "EquilibriumProofCertificate[]"]],
+        [
+          "define",
+          "proofs",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "EquilibriumProofCertificate[]"
+          ]
+        ],
         [
           "if",
           "includeProofs",
@@ -1318,7 +3153,17 @@
             "block",
             [
               "if",
-              ["!=", [".", "raw", "proofNoPureNash"], ["null"]],
+              [
+                "!=",
+                [
+                  ".",
+                  "raw",
+                  "proofNoPureNash"
+                ],
+                [
+                  "null"
+                ]
+              ],
               [
                 "stmt",
                 [
@@ -1327,16 +3172,36 @@
                   "push",
                   [
                     "extractCert",
-                    ["quote", "no_pure_nash_exists"],
-                    ["quote", "not(nash_equilibrium(?m1, ?m2, ?w))"],
-                    [".", "raw", "proofNoPureNash"]
+                    [
+                      "quote",
+                      "no_pure_nash_exists"
+                    ],
+                    [
+                      "quote",
+                      "not(nash_equilibrium(?m1, ?m2, ?w))"
+                    ],
+                    [
+                      ".",
+                      "raw",
+                      "proofNoPureNash"
+                    ]
                   ]
                 ]
               ]
             ],
             [
               "if",
-              ["!=", [".", "raw", "proofNashHicksDisjoint"], ["null"]],
+              [
+                "!=",
+                [
+                  ".",
+                  "raw",
+                  "proofNashHicksDisjoint"
+                ],
+                [
+                  "null"
+                ]
+              ],
               [
                 "stmt",
                 [
@@ -1345,16 +3210,36 @@
                   "push",
                   [
                     "extractCert",
-                    ["quote", "nash_hicks_disjoint"],
-                    ["quote", "not(nash_hicks_aligned(?m1, ?m2, ?w))"],
-                    [".", "raw", "proofNashHicksDisjoint"]
+                    [
+                      "quote",
+                      "nash_hicks_disjoint"
+                    ],
+                    [
+                      "quote",
+                      "not(nash_hicks_aligned(?m1, ?m2, ?w))"
+                    ],
+                    [
+                      ".",
+                      "raw",
+                      "proofNashHicksDisjoint"
+                    ]
                   ]
                 ]
               ]
             ],
             [
               "if",
-              ["!=", [".", "raw", "proofAllNashOptimal"], ["null"]],
+              [
+                "!=",
+                [
+                  ".",
+                  "raw",
+                  "proofAllNashOptimal"
+                ],
+                [
+                  "null"
+                ]
+              ],
               [
                 "stmt",
                 [
@@ -1363,16 +3248,36 @@
                   "push",
                   [
                     "extractCert",
-                    ["quote", "all_nash_hicks_optimal"],
-                    ["quote", "not(nash_hicks_misaligned(?m1, ?m2, ?w))"],
-                    [".", "raw", "proofAllNashOptimal"]
+                    [
+                      "quote",
+                      "all_nash_hicks_optimal"
+                    ],
+                    [
+                      "quote",
+                      "not(nash_hicks_misaligned(?m1, ?m2, ?w))"
+                    ],
+                    [
+                      ".",
+                      "raw",
+                      "proofAllNashOptimal"
+                    ]
                   ]
                 ]
               ]
             ],
             [
               "if",
-              ["!=", [".", "raw", "proofPartitionDisjoint"], ["null"]],
+              [
+                "!=",
+                [
+                  ".",
+                  "raw",
+                  "proofPartitionDisjoint"
+                ],
+                [
+                  "null"
+                ]
+              ],
               [
                 "stmt",
                 [
@@ -1381,9 +3286,19 @@
                   "push",
                   [
                     "extractCert",
-                    ["quote", "aligned_misaligned_partition_disjoint"],
-                    ["quote", "not(nash_hicks_aligned(?m1, ?m2, ?w) and nash_hicks_misaligned(?m1, ?m2, ?w))"],
-                    [".", "raw", "proofPartitionDisjoint"]
+                    [
+                      "quote",
+                      "aligned_misaligned_partition_disjoint"
+                    ],
+                    [
+                      "quote",
+                      "not(nash_hicks_aligned(?m1, ?m2, ?w) and nash_hicks_misaligned(?m1, ?m2, ?w))"
+                    ],
+                    [
+                      ".",
+                      "raw",
+                      "proofPartitionDisjoint"
+                    ]
                   ]
                 ]
               ]
@@ -1394,8 +3309,20 @@
           "return",
           [
             "summarizeEquilibriumAudit",
-            [".", "game", "id"],
-            [".", [".", "validated", "payoffs"], "length"],
+            [
+              ".",
+              "game",
+              "id"
+            ],
+            [
+              ".",
+              [
+                ".",
+                "validated",
+                "payoffs"
+              ],
+              "length"
+            ],
             "executionLimits",
             "nashEquilibria",
             "hicksOptimal",
@@ -1412,35 +3339,85 @@
       "export": true,
       "doc": "Compares baseline Nash vs Hicks equilibrium alignment against a reparametrized payoff/incentive structure (e.g., side-payment transfer or shared coordination objective) to check whether reparametrization repairs misaligned equilibria.",
       "params": [
-        ["game", "SelectionRelationGame"],
-        ["transformPayoff", "(cell: SelectionPayoffCell) => { readonly payoff1: number; readonly payoff2: number }"],
-        ["options", "SelectionEquilibriumAuditOptions", {}]
+        [
+          "game",
+          "SelectionRelationGame"
+        ],
+        [
+          "transformPayoff",
+          "(cell: SelectionPayoffCell) => { readonly payoff1: number; readonly payoff2: number }"
+        ],
+        [
+          "options",
+          "SelectionEquilibriumAuditOptions",
+          {}
+        ]
       ],
       "returns": "EquilibriumReparametrizationComparison",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "baseline", ["auditSelectionEquilibrium", "game", "options"]],
+        [
+          "define",
+          "baseline",
+          [
+            "auditSelectionEquilibrium",
+            "game",
+            "options"
+          ]
+        ],
         [
           "define",
           "reparamPayoffs",
           [
             ".call",
-            [".", "game", "payoffs"],
+            [
+              ".",
+              "game",
+              "payoffs"
+            ],
             "map",
             [
               "lambda",
-              [["cell", "SelectionPayoffCell"]],
+              [
+                [
+                  "cell",
+                  "SelectionPayoffCell"
+                ]
+              ],
               [
                 "begin",
-                ["define", "next", ["transformPayoff", "cell"]],
+                [
+                  "define",
+                  "next",
+                  [
+                    "transformPayoff",
+                    "cell"
+                  ]
+                ],
                 [
                   "return",
                   {
-                    "action1": [".", "cell", "action1"],
-                    "action2": [".", "cell", "action2"],
-                    "payoff1": [".", "next", "payoff1"],
-                    "payoff2": [".", "next", "payoff2"]
+                    "action1": [
+                      ".",
+                      "cell",
+                      "action1"
+                    ],
+                    "action2": [
+                      ".",
+                      "cell",
+                      "action2"
+                    ],
+                    "payoff1": [
+                      ".",
+                      "next",
+                      "payoff1"
+                    ],
+                    "payoff2": [
+                      ".",
+                      "next",
+                      "payoff2"
+                    ]
                   }
                 ]
               ]
@@ -1452,31 +3429,99 @@
           "reparamGame",
           [
             "object/spread",
-            ["...", "game"],
+            [
+              "...",
+              "game"
+            ],
             [
               "prop",
               "id",
-              ["string/concat", [".", "game", "id"], ["quote", ":reparametrized"]]
+              [
+                "string/concat",
+                [
+                  ".",
+                  "game",
+                  "id"
+                ],
+                [
+                  "quote",
+                  ":reparametrized"
+                ]
+              ]
             ],
-            ["prop", "payoffs", "reparamPayoffs"]
+            [
+              "prop",
+              "payoffs",
+              "reparamPayoffs"
+            ]
           ]
         ],
-        ["define", "reparametrized", ["auditSelectionEquilibrium", "reparamGame", "options"]],
+        [
+          "define",
+          "reparametrized",
+          [
+            "auditSelectionEquilibrium",
+            "reparamGame",
+            "options"
+          ]
+        ],
         [
           "define",
           "alignedByReparametrization",
           [
             "and",
-            [".", "baseline", "ok"],
-            [".", "reparametrized", "ok"],
-            ["!=", [".", "baseline", "alignment"], ["quote", "aligned"]],
-            ["=", [".", "reparametrized", "alignment"], ["quote", "aligned"]]
+            [
+              ".",
+              "baseline",
+              "ok"
+            ],
+            [
+              ".",
+              "reparametrized",
+              "ok"
+            ],
+            [
+              "!=",
+              [
+                ".",
+                "baseline",
+                "alignment"
+              ],
+              [
+                "quote",
+                "aligned"
+              ]
+            ],
+            [
+              "=",
+              [
+                ".",
+                "reparametrized",
+                "alignment"
+              ],
+              [
+                "quote",
+                "aligned"
+              ]
+            ]
           ]
         ],
         [
           "define",
           "welfareGapReduction",
-          ["number/subtract", [".", "baseline", "welfareGap"], [".", "reparametrized", "welfareGap"]]
+          [
+            "number/subtract",
+            [
+              ".",
+              "baseline",
+              "welfareGap"
+            ],
+            [
+              ".",
+              "reparametrized",
+              "welfareGap"
+            ]
+          ]
         ],
         [
           "return",
@@ -1494,36 +3539,109 @@
       "export": true,
       "doc": "Composes offline equilibrium auditing over Stage-1 Para(Optic) workflow parameter spaces: merges canonicalized per-agent WorkflowParamRecords, applies any WorkflowReparametrization2Cell forward 2-cell, evaluates finite payoffs (<= 16 actions/agent), and audits Nash vs Hicks alignment in Lion Datalog.",
       "params": [
-        ["spec", "WorkflowOpticEquilibriumSpec"],
-        ["options", "SelectionEquilibriumAuditOptions", {}]
+        [
+          "spec",
+          "WorkflowOpticEquilibriumSpec"
+        ],
+        [
+          "options",
+          "SelectionEquilibriumAuditOptions",
+          {}
+        ]
       ],
       "returns": "SelectionEquilibriumAuditResult",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "actions1", [".call", ["global", "Object"], "keys", [".", "spec", "agent1Actions"]]],
-        ["define", "actions2", [".call", ["global", "Object"], "keys", [".", "spec", "agent2Actions"]]],
+        [
+          "define",
+          "actions1",
+          [
+            ".call",
+            [
+              "global",
+              "Object"
+            ],
+            "keys",
+            [
+              ".",
+              "spec",
+              "agent1Actions"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "actions2",
+          [
+            ".call",
+            [
+              "global",
+              "Object"
+            ],
+            "keys",
+            [
+              ".",
+              "spec",
+              "agent2Actions"
+            ]
+          ]
+        ],
         [
           "define",
           "maxActions",
-          ["??", [".", "options", "maxActionsPerAgent"], "MAX_SELECTION_ACTIONS_PER_AGENT"]
+          [
+            "??",
+            [
+              ".",
+              "options",
+              "maxActionsPerAgent"
+            ],
+            "MAX_SELECTION_ACTIONS_PER_AGENT"
+          ]
         ],
         [
           "define",
           "executionLimits",
-          ["resolveAuditLimits", [".", "options", "limits"]]
+          [
+            "resolveAuditLimits",
+            [
+              ".",
+              "options",
+              "limits"
+            ]
+          ]
         ],
         [
           "if",
           [
             "or",
-            ["not", [".call", ["global", "Number"], "isInteger", "maxActions"]],
+            [
+              "not",
+              [
+                ".call",
+                [
+                  "global",
+                  "Number"
+                ],
+                "isInteger",
+                "maxActions"
+              ]
+            ],
             [
               "not",
               [
                 "isSelectionDomainWithinBound",
-                [".", "actions1", "length"],
-                [".", "actions2", "length"],
+                [
+                  ".",
+                  "actions1",
+                  "length"
+                ],
+                [
+                  ".",
+                  "actions2",
+                  "length"
+                ],
                 "maxActions"
               ]
             ]
@@ -1532,23 +3650,102 @@
             "return",
             [
               "makeRejectedAuditResult",
-              [".", "spec", "id"],
+              [
+                ".",
+                "spec",
+                "id"
+              ],
               [
                 "string/concat",
-                ["quote", "Workflow optic action space exceeds finite bound 1.."],
-                [".call", ["global", "String"], "call", ["null"], "maxActions"],
-                ["quote", " (got "],
-                [".call", ["global", "String"], "call", ["null"], [".", "actions1", "length"]],
-                ["quote", " x "],
-                [".call", ["global", "String"], "call", ["null"], [".", "actions2", "length"]],
-                ["quote", ")."]
+                [
+                  "quote",
+                  "Workflow optic action space exceeds finite bound 1.."
+                ],
+                [
+                  ".call",
+                  [
+                    "global",
+                    "String"
+                  ],
+                  "call",
+                  [
+                    "null"
+                  ],
+                  "maxActions"
+                ],
+                [
+                  "quote",
+                  " (got "
+                ],
+                [
+                  ".call",
+                  [
+                    "global",
+                    "String"
+                  ],
+                  "call",
+                  [
+                    "null"
+                  ],
+                  [
+                    ".",
+                    "actions1",
+                    "length"
+                  ]
+                ],
+                [
+                  "quote",
+                  " x "
+                ],
+                [
+                  ".call",
+                  [
+                    "global",
+                    "String"
+                  ],
+                  "call",
+                  [
+                    "null"
+                  ],
+                  [
+                    ".",
+                    "actions2",
+                    "length"
+                  ]
+                ],
+                [
+                  "quote",
+                  ")."
+                ]
               ],
               "executionLimits",
-              ["number/multiply", [".", "actions1", "length"], [".", "actions2", "length"]]
+              [
+                "number/multiply",
+                [
+                  ".",
+                  "actions1",
+                  "length"
+                ],
+                [
+                  ".",
+                  "actions2",
+                  "length"
+                ]
+              ]
             ]
           ]
         ],
-        ["define", "payoffs", ["as", ["array/make"], "SelectionPayoffCell[]"]],
+        [
+          "define",
+          "payoffs",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "SelectionPayoffCell[]"
+          ]
+        ],
         [
           "for-of",
           "a1",
@@ -1559,10 +3756,58 @@
             "actions2",
             [
               "block",
-              ["define", "p1", ["??", ["index", [".", "spec", "agent1Actions"], "a1"], {}]],
-              ["define", "p2", ["??", ["index", [".", "spec", "agent2Actions"], "a2"], {}]],
-              ["define", "merged", ["mergeParamRecords", "p1", "p2"]],
-              ["define", "reparam", [".", "spec", "reparametrization"]],
+              [
+                "define",
+                "p1",
+                [
+                  "??",
+                  [
+                    "index",
+                    [
+                      ".",
+                      "spec",
+                      "agent1Actions"
+                    ],
+                    "a1"
+                  ],
+                  {}
+                ]
+              ],
+              [
+                "define",
+                "p2",
+                [
+                  "??",
+                  [
+                    "index",
+                    [
+                      ".",
+                      "spec",
+                      "agent2Actions"
+                    ],
+                    "a2"
+                  ],
+                  {}
+                ]
+              ],
+              [
+                "define",
+                "merged",
+                [
+                  "mergeParamRecords",
+                  "p1",
+                  "p2"
+                ]
+              ],
+              [
+                "define",
+                "reparam",
+                [
+                  ".",
+                  "spec",
+                  "reparametrization"
+                ]
+              ],
               [
                 "define",
                 "jointParams",
@@ -1571,10 +3816,24 @@
                   [
                     "cond",
                     [
-                      ["!=", "reparam", ["undefined"]],
-                      [".call", "reparam", "forward", "merged"]
+                      [
+                        "!=",
+                        "reparam",
+                        [
+                          "undefined"
+                        ]
+                      ],
+                      [
+                        ".call",
+                        "reparam",
+                        "forward",
+                        "merged"
+                      ]
                     ],
-                    ["else", "merged"]
+                    [
+                      "else",
+                      "merged"
+                    ]
                   ]
                 ]
               ],
@@ -1601,8 +3860,16 @@
                   {
                     "action1": "a1",
                     "action2": "a2",
-                    "payoff1": [".", "score", "payoff1"],
-                    "payoff2": [".", "score", "payoff2"]
+                    "payoff1": [
+                      ".",
+                      "score",
+                      "payoff1"
+                    ],
+                    "payoff2": [
+                      ".",
+                      "score",
+                      "payoff2"
+                    ]
                   }
                 ]
               ]
@@ -1615,14 +3882,44 @@
           {
             "actions1": "actions1",
             "actions2": "actions2",
-            "agent1": [".", "spec", "agent1"],
-            "agent2": [".", "spec", "agent2"],
-            "description": ["??", [".", "spec", "description"], ["quote", "Workflow optic equilibrium game"]],
-            "id": [".", "spec", "id"],
+            "agent1": [
+              ".",
+              "spec",
+              "agent1"
+            ],
+            "agent2": [
+              ".",
+              "spec",
+              "agent2"
+            ],
+            "description": [
+              "??",
+              [
+                ".",
+                "spec",
+                "description"
+              ],
+              [
+                "quote",
+                "Workflow optic equilibrium game"
+              ]
+            ],
+            "id": [
+              ".",
+              "spec",
+              "id"
+            ],
             "payoffs": "payoffs"
           }
         ],
-        ["return", ["auditSelectionEquilibrium", "game", "options"]]
+        [
+          "return",
+          [
+            "auditSelectionEquilibrium",
+            "game",
+            "options"
+          ]
+        ]
       ]
     },
     {
@@ -1630,23 +3927,56 @@
       "export": true,
       "doc": "Builds a Lion commit program asserting board/selection_game and board/selection_payoff facts into board-ontology.json after enforcing the verified <= 16 actions/agent finite-domain bound.",
       "params": [
-        ["game", "SelectionRelationGame"],
-        ["maxActionsPerAgent", "number", "MAX_SELECTION_ACTIONS_PER_AGENT"]
+        [
+          "game",
+          "SelectionRelationGame"
+        ],
+        [
+          "maxActionsPerAgent",
+          "number",
+          "MAX_SELECTION_ACTIONS_PER_AGENT"
+        ]
       ],
       "returns": "readonly unknown[]",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "validated", ["validateSelectionRelationGame", "game", "maxActionsPerAgent"]],
+        [
+          "define",
+          "validated",
+          [
+            "validateSelectionRelationGame",
+            "game",
+            "maxActionsPerAgent"
+          ]
+        ],
         [
           "if",
-          ["not", [".", "validated", "ok"]],
+          [
+            "not",
+            [
+              ".",
+              "validated",
+              "ok"
+            ]
+          ],
           [
             "throw",
             [
               "new",
               "Error",
-              ["??", [".", "validated", "error"], ["quote", "Invalid board selection game."]]
+              [
+                "??",
+                [
+                  ".",
+                  "validated",
+                  "error"
+                ],
+                [
+                  "quote",
+                  "Invalid board selection game."
+                ]
+              ]
             ]
           ]
         ],
@@ -1657,14 +3987,55 @@
             "as",
             [
               "array/make",
-              ["quote", "fact"],
+              [
+                "quote",
+                "fact"
+              ],
               [
                 "array/make",
-                ["quote", "board/selection_game"],
-                ["quoteData", [".", "game", "id"]],
-                ["quoteData", [".", "game", "agent1"]],
-                ["quoteData", [".", "game", "agent2"]],
-                ["quoteData", ["??", [".", "game", "description"], ["quote", ""]]],
+                [
+                  "quote",
+                  "board/selection_game"
+                ],
+                [
+                  "quoteData",
+                  [
+                    ".",
+                    "game",
+                    "id"
+                  ]
+                ],
+                [
+                  "quoteData",
+                  [
+                    ".",
+                    "game",
+                    "agent1"
+                  ]
+                ],
+                [
+                  "quoteData",
+                  [
+                    ".",
+                    "game",
+                    "agent2"
+                  ]
+                ],
+                [
+                  "quoteData",
+                  [
+                    "??",
+                    [
+                      ".",
+                      "game",
+                      "description"
+                    ],
+                    [
+                      "quote",
+                      ""
+                    ]
+                  ]
+                ],
                 "maxActionsPerAgent"
               ]
             ],
@@ -1674,7 +4045,11 @@
         [
           "for-of",
           "cell",
-          [".", "validated", "payoffs"],
+          [
+            ".",
+            "validated",
+            "payoffs"
+          ],
           [
             "stmt",
             [
@@ -1683,17 +4058,52 @@
               "push",
               [
                 "array/make",
-                ["quote", "board/selection_payoff"],
-                ["quoteData", [".", "game", "id"]],
-                ["quoteData", [".", "cell", "action1"]],
-                ["quoteData", [".", "cell", "action2"]],
-                [".", "cell", "payoff1"],
-                [".", "cell", "payoff2"]
+                [
+                  "quote",
+                  "board/selection_payoff"
+                ],
+                [
+                  "quoteData",
+                  [
+                    ".",
+                    "game",
+                    "id"
+                  ]
+                ],
+                [
+                  "quoteData",
+                  [
+                    ".",
+                    "cell",
+                    "action1"
+                  ]
+                ],
+                [
+                  "quoteData",
+                  [
+                    ".",
+                    "cell",
+                    "action2"
+                  ]
+                ],
+                [
+                  ".",
+                  "cell",
+                  "payoff1"
+                ],
+                [
+                  ".",
+                  "cell",
+                  "payoff2"
+                ]
               ]
             ]
           ]
         ],
-        ["return", "facts"]
+        [
+          "return",
+          "facts"
+        ]
       ]
     },
     {
@@ -1702,52 +4112,180 @@
       "async": true,
       "doc": "Commits a bounded finite-domain selection game into an offline/shared AgentBoardAdapter and evaluates board/nash_equilibrium, board/hicks_optimal, board/nash_hicks_aligned, board/nash_hicks_misaligned, and board/selection_game_oscillation directly via board-ontology.json Datalog rules.",
       "params": [
-        ["board", "AgentBoardAdapter"],
-        ["game", "SelectionRelationGame"],
-        ["options", "SelectionEquilibriumAuditOptions", {}]
+        [
+          "board",
+          "AgentBoardAdapter"
+        ],
+        [
+          "game",
+          "SelectionRelationGame"
+        ],
+        [
+          "options",
+          "SelectionEquilibriumAuditOptions",
+          {}
+        ]
       ],
       "returns": "Promise<SelectionEquilibriumAuditResult>",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "executionLimits", ["resolveAuditLimits", [".", "options", "limits"]]],
+        [
+          "define",
+          "executionLimits",
+          [
+            "resolveAuditLimits",
+            [
+              ".",
+              "options",
+              "limits"
+            ]
+          ]
+        ],
         [
           "define",
           "maxActions",
-          ["??", [".", "options", "maxActionsPerAgent"], "MAX_SELECTION_ACTIONS_PER_AGENT"]
+          [
+            "??",
+            [
+              ".",
+              "options",
+              "maxActionsPerAgent"
+            ],
+            "MAX_SELECTION_ACTIONS_PER_AGENT"
+          ]
         ],
-        ["define", "validated", ["validateSelectionRelationGame", "game", "maxActions"]],
+        [
+          "define",
+          "validated",
+          [
+            "validateSelectionRelationGame",
+            "game",
+            "maxActions"
+          ]
+        ],
         [
           "if",
-          ["not", [".", "validated", "ok"]],
+          [
+            "not",
+            [
+              ".",
+              "validated",
+              "ok"
+            ]
+          ],
           [
             "return",
             [
               "makeRejectedAuditResult",
-              [".", "game", "id"],
-              ["??", [".", "validated", "error"], ["quote", "Invalid finite selection-relation domain."]],
+              [
+                ".",
+                "game",
+                "id"
+              ],
+              [
+                "??",
+                [
+                  ".",
+                  "validated",
+                  "error"
+                ],
+                [
+                  "quote",
+                  "Invalid finite selection-relation domain."
+                ]
+              ],
               "executionLimits",
-              [".", [".", "game", "payoffs"], "length"]
+              [
+                ".",
+                [
+                  ".",
+                  "game",
+                  "payoffs"
+                ],
+                "length"
+              ]
             ]
           ]
         ],
-        ["define", "commitProg", ["buildBoardSelectionGameProgram", "game", "maxActions"]],
-        ["define", "commitRes", ["ts/await", [".call", "board", "commit", "commitProg"]]],
+        [
+          "define",
+          "commitProg",
+          [
+            "buildBoardSelectionGameProgram",
+            "game",
+            "maxActions"
+          ]
+        ],
+        [
+          "define",
+          "commitRes",
+          [
+            "ts/await",
+            [
+              ".call",
+              "board",
+              "commit",
+              "commitProg"
+            ]
+          ]
+        ],
         [
           "if",
-          ["not", [".", "commitRes", "ok"]],
+          [
+            "not",
+            [
+              ".",
+              "commitRes",
+              "ok"
+            ]
+          ],
           [
             "return",
             [
               "makeRejectedAuditResult",
-              [".", "game", "id"],
-              ["??", [".", "commitRes", "error"], ["quote", "Failed to commit selection game to board."]],
+              [
+                ".",
+                "game",
+                "id"
+              ],
+              [
+                "??",
+                [
+                  ".",
+                  "commitRes",
+                  "error"
+                ],
+                [
+                  "quote",
+                  "Failed to commit selection game to board."
+                ]
+              ],
               "executionLimits",
-              [".", [".", "validated", "payoffs"], "length"]
+              [
+                ".",
+                [
+                  ".",
+                  "validated",
+                  "payoffs"
+                ],
+                "length"
+              ]
             ]
           ]
         ],
-        ["define", "quotedId", ["quoteData", [".", "game", "id"]]],
+        [
+          "define",
+          "quotedId",
+          [
+            "quoteData",
+            [
+              ".",
+              "game",
+              "id"
+            ]
+          ]
+        ],
         [
           "define",
           "evalRes",
@@ -1760,33 +4298,162 @@
               {
                 "aligned": [
                   "array/make",
-                  ["quote", "find"],
-                  ["quote", ["?m1", "?m2", "?w"]],
-                  ["array/make", ["quote", "board/nash_hicks_aligned"], "quotedId", ["quote", "?m1"], ["quote", "?m2"], ["quote", "?w"]]
+                  [
+                    "quote",
+                    "find"
+                  ],
+                  [
+                    "quote",
+                    [
+                      "?m1",
+                      "?m2",
+                      "?w"
+                    ]
+                  ],
+                  [
+                    "array/make",
+                    [
+                      "quote",
+                      "board/nash_hicks_aligned"
+                    ],
+                    "quotedId",
+                    [
+                      "quote",
+                      "?m1"
+                    ],
+                    [
+                      "quote",
+                      "?m2"
+                    ],
+                    [
+                      "quote",
+                      "?w"
+                    ]
+                  ]
                 ],
                 "hicks": [
                   "array/make",
-                  ["quote", "find"],
-                  ["quote", ["?m1", "?m2", "?w"]],
-                  ["array/make", ["quote", "board/hicks_optimal"], "quotedId", ["quote", "?m1"], ["quote", "?m2"], ["quote", "?w"]]
+                  [
+                    "quote",
+                    "find"
+                  ],
+                  [
+                    "quote",
+                    [
+                      "?m1",
+                      "?m2",
+                      "?w"
+                    ]
+                  ],
+                  [
+                    "array/make",
+                    [
+                      "quote",
+                      "board/hicks_optimal"
+                    ],
+                    "quotedId",
+                    [
+                      "quote",
+                      "?m1"
+                    ],
+                    [
+                      "quote",
+                      "?m2"
+                    ],
+                    [
+                      "quote",
+                      "?w"
+                    ]
+                  ]
                 ],
                 "misaligned": [
                   "array/make",
-                  ["quote", "find"],
-                  ["quote", ["?m1", "?m2", "?w"]],
-                  ["array/make", ["quote", "board/nash_hicks_misaligned"], "quotedId", ["quote", "?m1"], ["quote", "?m2"], ["quote", "?w"]]
+                  [
+                    "quote",
+                    "find"
+                  ],
+                  [
+                    "quote",
+                    [
+                      "?m1",
+                      "?m2",
+                      "?w"
+                    ]
+                  ],
+                  [
+                    "array/make",
+                    [
+                      "quote",
+                      "board/nash_hicks_misaligned"
+                    ],
+                    "quotedId",
+                    [
+                      "quote",
+                      "?m1"
+                    ],
+                    [
+                      "quote",
+                      "?m2"
+                    ],
+                    [
+                      "quote",
+                      "?w"
+                    ]
+                  ]
                 ],
                 "nash": [
                   "array/make",
-                  ["quote", "find"],
-                  ["quote", ["?m1", "?m2", "?w"]],
-                  ["array/make", ["quote", "board/nash_equilibrium"], "quotedId", ["quote", "?m1"], ["quote", "?m2"], ["quote", "?w"]]
+                  [
+                    "quote",
+                    "find"
+                  ],
+                  [
+                    "quote",
+                    [
+                      "?m1",
+                      "?m2",
+                      "?w"
+                    ]
+                  ],
+                  [
+                    "array/make",
+                    [
+                      "quote",
+                      "board/nash_equilibrium"
+                    ],
+                    "quotedId",
+                    [
+                      "quote",
+                      "?m1"
+                    ],
+                    [
+                      "quote",
+                      "?m2"
+                    ],
+                    [
+                      "quote",
+                      "?w"
+                    ]
+                  ]
                 ],
                 "oscillation": [
                   "array/make",
-                  ["quote", "find"],
-                  ["quote", "?g"],
-                  ["array/make", ["quote", "board/selection_game_oscillation"], "quotedId"]
+                  [
+                    "quote",
+                    "find"
+                  ],
+                  [
+                    "quote",
+                    "?g"
+                  ],
+                  [
+                    "array/make",
+                    [
+                      "quote",
+                      "board/selection_game_oscillation"
+                    ],
+                    "quotedId"
+                  ]
                 ]
               }
             ]
@@ -1794,25 +4461,153 @@
         ],
         [
           "if",
-          ["not", [".", "evalRes", "ok"]],
+          [
+            "not",
+            [
+              ".",
+              "evalRes",
+              "ok"
+            ]
+          ],
           [
             "return",
             [
               "makeRejectedAuditResult",
-              [".", "game", "id"],
-              ["??", [".", "evalRes", "error"], ["quote", "Failed to evaluate board selection equilibrium rules."]],
+              [
+                ".",
+                "game",
+                "id"
+              ],
+              [
+                "??",
+                [
+                  ".",
+                  "evalRes",
+                  "error"
+                ],
+                [
+                  "quote",
+                  "Failed to evaluate board selection equilibrium rules."
+                ]
+              ],
               "executionLimits",
-              [".", [".", "validated", "payoffs"], "length"]
+              [
+                ".",
+                [
+                  ".",
+                  "validated",
+                  "payoffs"
+                ],
+                "length"
+              ]
             ]
           ]
         ],
-        ["define", "raw", ["as", [".", "evalRes", "value"], "Record<string, unknown>"]],
-        ["define", "nashEquilibria", ["parseProfileRows", [".", "raw", "nash"], [".", "validated", "cellsByKey"]]],
-        ["define", "hicksOptimal", ["parseProfileRows", [".", "raw", "hicks"], [".", "validated", "cellsByKey"]]],
-        ["define", "alignedEquilibria", ["parseProfileRows", [".", "raw", "aligned"], [".", "validated", "cellsByKey"]]],
-        ["define", "misalignedNashEquilibria", ["parseProfileRows", [".", "raw", "misaligned"], [".", "validated", "cellsByKey"]]],
-        ["define", "proofs", ["as", ["array/make"], "EquilibriumProofCertificate[]"]],
-        ["define", "includeProofs", ["!=", [".", "options", "includeProofCertificates"], false]],
+        [
+          "define",
+          "raw",
+          [
+            "as",
+            [
+              ".",
+              "evalRes",
+              "value"
+            ],
+            "Record<string, unknown>"
+          ]
+        ],
+        [
+          "define",
+          "nashEquilibria",
+          [
+            "parseProfileRows",
+            [
+              ".",
+              "raw",
+              "nash"
+            ],
+            [
+              ".",
+              "validated",
+              "cellsByKey"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "hicksOptimal",
+          [
+            "parseProfileRows",
+            [
+              ".",
+              "raw",
+              "hicks"
+            ],
+            [
+              ".",
+              "validated",
+              "cellsByKey"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "alignedEquilibria",
+          [
+            "parseProfileRows",
+            [
+              ".",
+              "raw",
+              "aligned"
+            ],
+            [
+              ".",
+              "validated",
+              "cellsByKey"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "misalignedNashEquilibria",
+          [
+            "parseProfileRows",
+            [
+              ".",
+              "raw",
+              "misaligned"
+            ],
+            [
+              ".",
+              "validated",
+              "cellsByKey"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "proofs",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "EquilibriumProofCertificate[]"
+          ]
+        ],
+        [
+          "define",
+          "includeProofs",
+          [
+            "!=",
+            [
+              ".",
+              "options",
+              "includeProofCertificates"
+            ],
+            false
+          ]
+        ],
         [
           "if",
           "includeProofs",
@@ -1820,7 +4615,15 @@
             "block",
             [
               "if",
-              ["=", [".", "nashEquilibria", "length"], 0],
+              [
+                "=",
+                [
+                  ".",
+                  "nashEquilibria",
+                  "length"
+                ],
+                0
+              ],
               [
                 "block",
                 [
@@ -1834,11 +4637,36 @@
                       "eval",
                       [
                         "array/make",
-                        ["quote", "proof/prove"],
+                        [
+                          "quote",
+                          "proof/prove"
+                        ],
                         [
                           "array/make",
-                          ["quote", "not"],
-                          ["array/make", ["quote", "board/nash_equilibrium"], "quotedId", ["quote", "?m1"], ["quote", "?m2"], ["quote", "?w"]]
+                          [
+                            "quote",
+                            "not"
+                          ],
+                          [
+                            "array/make",
+                            [
+                              "quote",
+                              "board/nash_equilibrium"
+                            ],
+                            "quotedId",
+                            [
+                              "quote",
+                              "?m1"
+                            ],
+                            [
+                              "quote",
+                              "?m2"
+                            ],
+                            [
+                              "quote",
+                              "?w"
+                            ]
+                          ]
                         ]
                       ]
                     ]
@@ -1851,17 +4679,47 @@
                     "proofs",
                     "push",
                     {
-                      "claim": ["quote", "not(board/nash_equilibrium(gameId, ?m1, ?m2, ?w))"],
-                      "holds": ["=", [".", "pRes", "holds"], true],
-                      "name": ["quote", "board_no_pure_nash_exists"],
-                      "valid": ["=", [".", "pRes", "valid"], true]
+                      "claim": [
+                        "quote",
+                        "not(board/nash_equilibrium(gameId, ?m1, ?m2, ?w))"
+                      ],
+                      "holds": [
+                        "=",
+                        [
+                          ".",
+                          "pRes",
+                          "holds"
+                        ],
+                        true
+                      ],
+                      "name": [
+                        "quote",
+                        "board_no_pure_nash_exists"
+                      ],
+                      "valid": [
+                        "=",
+                        [
+                          ".",
+                          "pRes",
+                          "valid"
+                        ],
+                        true
+                      ]
                     }
                   ]
                 ]
               ],
               [
                 "if",
-                ["=", [".", "alignedEquilibria", "length"], 0],
+                [
+                  "=",
+                  [
+                    ".",
+                    "alignedEquilibria",
+                    "length"
+                  ],
+                  0
+                ],
                 [
                   "block",
                   [
@@ -1875,11 +4733,36 @@
                         "eval",
                         [
                           "array/make",
-                          ["quote", "proof/prove"],
+                          [
+                            "quote",
+                            "proof/prove"
+                          ],
                           [
                             "array/make",
-                            ["quote", "not"],
-                            ["array/make", ["quote", "board/nash_hicks_aligned"], "quotedId", ["quote", "?m1"], ["quote", "?m2"], ["quote", "?w"]]
+                            [
+                              "quote",
+                              "not"
+                            ],
+                            [
+                              "array/make",
+                              [
+                                "quote",
+                                "board/nash_hicks_aligned"
+                              ],
+                              "quotedId",
+                              [
+                                "quote",
+                                "?m1"
+                              ],
+                              [
+                                "quote",
+                                "?m2"
+                              ],
+                              [
+                                "quote",
+                                "?w"
+                              ]
+                            ]
                           ]
                         ]
                       ]
@@ -1892,17 +4775,47 @@
                       "proofs",
                       "push",
                       {
-                        "claim": ["quote", "not(board/nash_hicks_aligned(gameId, ?m1, ?m2, ?w))"],
-                        "holds": ["=", [".", "pRes", "holds"], true],
-                        "name": ["quote", "board_nash_hicks_disjoint"],
-                        "valid": ["=", [".", "pRes", "valid"], true]
+                        "claim": [
+                          "quote",
+                          "not(board/nash_hicks_aligned(gameId, ?m1, ?m2, ?w))"
+                        ],
+                        "holds": [
+                          "=",
+                          [
+                            ".",
+                            "pRes",
+                            "holds"
+                          ],
+                          true
+                        ],
+                        "name": [
+                          "quote",
+                          "board_nash_hicks_disjoint"
+                        ],
+                        "valid": [
+                          "=",
+                          [
+                            ".",
+                            "pRes",
+                            "valid"
+                          ],
+                          true
+                        ]
                       }
                     ]
                   ]
                 ],
                 [
                   "if",
-                  ["=", [".", "misalignedNashEquilibria", "length"], 0],
+                  [
+                    "=",
+                    [
+                      ".",
+                      "misalignedNashEquilibria",
+                      "length"
+                    ],
+                    0
+                  ],
                   [
                     "block",
                     [
@@ -1916,11 +4829,36 @@
                           "eval",
                           [
                             "array/make",
-                            ["quote", "proof/prove"],
+                            [
+                              "quote",
+                              "proof/prove"
+                            ],
                             [
                               "array/make",
-                              ["quote", "not"],
-                              ["array/make", ["quote", "board/nash_hicks_misaligned"], "quotedId", ["quote", "?m1"], ["quote", "?m2"], ["quote", "?w"]]
+                              [
+                                "quote",
+                                "not"
+                              ],
+                              [
+                                "array/make",
+                                [
+                                  "quote",
+                                  "board/nash_hicks_misaligned"
+                                ],
+                                "quotedId",
+                                [
+                                  "quote",
+                                  "?m1"
+                                ],
+                                [
+                                  "quote",
+                                  "?m2"
+                                ],
+                                [
+                                  "quote",
+                                  "?w"
+                                ]
+                              ]
                             ]
                           ]
                         ]
@@ -1933,10 +4871,32 @@
                         "proofs",
                         "push",
                         {
-                          "claim": ["quote", "not(board/nash_hicks_misaligned(gameId, ?m1, ?m2, ?w))"],
-                          "holds": ["=", [".", "pRes", "holds"], true],
-                          "name": ["quote", "board_all_nash_hicks_optimal"],
-                          "valid": ["=", [".", "pRes", "valid"], true]
+                          "claim": [
+                            "quote",
+                            "not(board/nash_hicks_misaligned(gameId, ?m1, ?m2, ?w))"
+                          ],
+                          "holds": [
+                            "=",
+                            [
+                              ".",
+                              "pRes",
+                              "holds"
+                            ],
+                            true
+                          ],
+                          "name": [
+                            "quote",
+                            "board_all_nash_hicks_optimal"
+                          ],
+                          "valid": [
+                            "=",
+                            [
+                              ".",
+                              "pRes",
+                              "valid"
+                            ],
+                            true
+                          ]
                         }
                       ]
                     ]
@@ -1949,14 +4909,34 @@
         [
           "define",
           "requireAllNashOptimal",
-          ["!=", [".", "options", "requireAllNashOptimal"], false]
+          [
+            "!=",
+            [
+              ".",
+              "options",
+              "requireAllNashOptimal"
+            ],
+            false
+          ]
         ],
         [
           "return",
           [
             "summarizeEquilibriumAudit",
-            [".", "game", "id"],
-            [".", [".", "validated", "payoffs"], "length"],
+            [
+              ".",
+              "game",
+              "id"
+            ],
+            [
+              ".",
+              [
+                ".",
+                "validated",
+                "payoffs"
+              ],
+              "length"
+            ],
             "executionLimits",
             "nashEquilibria",
             "hicksOptimal",
