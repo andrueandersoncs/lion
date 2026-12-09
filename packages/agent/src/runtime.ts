@@ -48,7 +48,7 @@ export { type AgentAutoCompactMode, type AgentCodeletFact, type AgentContextMess
 export { canNonHumanMutateHostRelation, isBoardPostCountWithinCap, isTaskStalledAt, resolvePermissionDecisionRank } from "./harness-permissions-kernel.ts";
 export { type AgentBoardAdapter, type BoardCommitResult, type BoardEvalResult, type BoardPostRequest, type BoardPostResult, type BoardSnapshot, type BoardSnapshotOptions, createSharedBoardSlot, runBoardCommitTool, runBoardEvalTool, runBoardPostTool, type SharedBoardSlot } from "./board.ts";
 export { makeAgentBindings, makeAgentModule } from "./context-helpers.ts";
-export { agentStep, checkWorkflowReturnSchema, type DeclarativeWorkflowResult, makeWorkflowBindings, parallel, phase, pipeline, runDeclarativeWorkflow, type WorkflowAgentStepSpec, type WorkflowParallelStepSpec, type WorkflowPhaseStepSpec, type WorkflowPipelineStepSpec, type WorkflowStepSpec } from "./declarative-workflow.ts";
+export { agentStep, canonicalizeParamRecord, checkWorkflowReturnSchema, composeReparametrizations, composeWorkflowOptics, type DeclarativeWorkflowResult, DEFAULT_OPTIC_INLINE_RESIDUAL_MAX_CHARS, DEFAULT_OPTIC_MAX_COPLAY_DEPTH, DEFAULT_OPTIC_STAGE_COST_ESTIMATE, identityReparametrization, makeWorkflowBindings, mergeParamRecords, parallel, parallelWorkflowOptics, phase, pipeline, recordOpticResidualRef, reparametrization2Cell, reparametrizeWorkflowOptic, resolveOpticResidualPayload, runDeclarativeWorkflow, runWorkflowOptic, runWorkflowOpticFeedbackLoop, type WorkflowAgentStepSpec, type WorkflowCoplayContext, type WorkflowCoplayHandler, type WorkflowCoplayOutput, type WorkflowCoplaySignal, workflowOptic, type WorkflowOpticCoplayTraceEntry, type WorkflowOpticFeedbackLoopOptions, type WorkflowOpticFeedbackLoopResult, type WorkflowOpticLeafSpec, type WorkflowOpticNode, type WorkflowOpticParSpec, type WorkflowOpticResidualRef, type WorkflowOpticResult, type WorkflowOpticRunOptions, type WorkflowOpticSeqSpec, type WorkflowParallelStepSpec, type WorkflowParamRecord, type WorkflowPhaseStepSpec, type WorkflowPipelineStepSpec, type WorkflowReparametrization2Cell, type WorkflowStepSpec } from "./declarative-workflow.ts";
 export { cleanupSubagentWorktree, createSubagentWorktree, type SubagentWorktreeCleanupResult, type SubagentWorktreeHandle } from "./subagent-worktree.ts";
 export { auditSentenceGrounding } from "./grounding.ts";
 export { createAgentRexShellAdapter, isRexShellAdapter, type ResolveAgentRexShellOptions, resolveDefaultAgentShellAdapter } from "./rex-shell-wiring.ts";
@@ -383,7 +383,7 @@ export const DEFAULT_MIN_GROUNDING: number = DEFAULT_MIN_GROUNDING_IMPL;
 
 const SIGNED_STEER_RE = /^\[user-steer:([0-9a-f]+)\] ([\s\S]*)$/;
 
-export const WORKFLOW_COMBINATOR_BINDINGS: readonly string[] = ["workflow/agent", "workflow/phase", "workflow/parallel", "workflow/pipeline", "workflow/run"];
+export const WORKFLOW_COMBINATOR_BINDINGS: readonly string[] = ["workflow/agent", "workflow/phase", "workflow/parallel", "workflow/pipeline", "workflow/run", "workflow/optic", "workflow/composeOptics", "workflow/parallelOptics", "workflow/reparametrize", "workflow/runOptic", "workflow/runOpticLoop"];
 
 export const AGENT_HARNESS_PROGRAM: readonly unknown[] = harnessProgram;
 

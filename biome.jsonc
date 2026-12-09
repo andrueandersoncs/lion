@@ -86,6 +86,7 @@
       "!packages/agent/src/trace-memory.ts",
       "!packages/agent/src/workflow-compiler-kernel.ts",
       "!packages/agent/src/workflow-compiler.ts",
+      "!packages/agent/src/workflow-optics-kernel.ts",
       "!packages/cli/src/admission-kernel.ts",
       "!packages/cli/src/agent-coord-kernel.ts",
       "!packages/cli/src/agent-coord-sqlite.ts",

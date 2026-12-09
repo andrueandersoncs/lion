@@ -135,6 +135,60 @@
         "shouldAutoFlagDemotion",
         "shouldDistillContrastiveBounce"
       ]
+    },
+    {
+      "from": "./declarative-workflow.ts",
+      "names": [
+        "agentStep",
+        "canonicalizeParamRecord",
+        "checkWorkflowReturnSchema",
+        "composeReparametrizations",
+        "composeWorkflowOptics",
+        "identityReparametrization",
+        "makeWorkflowBindings",
+        "mergeParamRecords",
+        "parallel",
+        "parallelWorkflowOptics",
+        "phase",
+        "pipeline",
+        "recordOpticResidualRef",
+        "reparametrization2Cell",
+        "reparametrizeWorkflowOptic",
+        "resolveOpticResidualPayload",
+        "runDeclarativeWorkflow",
+        "runWorkflowOptic",
+        "runWorkflowOpticFeedbackLoop",
+        "workflowOptic"
+      ],
+      "typeNames": [
+        "DeclarativeWorkflowResult",
+        "WorkflowCoplayContext",
+        "WorkflowCoplayHandler",
+        "WorkflowCoplayOutput",
+        "WorkflowCoplaySignal",
+        "WorkflowOpticCoplayTraceEntry",
+        "WorkflowOpticFeedbackLoopOptions",
+        "WorkflowOpticFeedbackLoopResult",
+        "WorkflowOpticLeafSpec",
+        "WorkflowOpticNode",
+        "WorkflowOpticParSpec",
+        "WorkflowOpticResidualRef",
+        "WorkflowOpticResult",
+        "WorkflowOpticRunOptions",
+        "WorkflowOpticSeqSpec",
+        "WorkflowParamRecord",
+        "WorkflowReparametrization2Cell",
+        "WorkflowStepSpec"
+      ]
+    },
+    {
+      "from": "./workflow-optics-kernel.ts",
+      "names": [
+        "clampOpticFeedbackIterations",
+        "isOpticCoplayCheaperThanFullReplay",
+        "shouldRouteOpticCoplay",
+        "shouldUseSpillResidualRef"
+      ]
     }
   ],
   "functions": [],
