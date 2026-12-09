@@ -8,7 +8,7 @@
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
-import { basename, dirname, join, relative, resolve, sep } from "node:path";
+import { basename, dirname, extname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { BROWSER_SNAPSHOT_SCRIPT } from "@lionlang/ui/oracle";
 import type { LionRuntimeSession } from "@lionlang/cli/runtime";
@@ -347,4 +347,62 @@ export const startStaticQaServerForFileUrl = async (fileUrl: string, repoRoot: s
 }));
 })) as Promise<void>;
   return { close, url };
+};
+
+export const resolveStaticQaContentType = (filePath: string): string => {
+  const ext = (extname(filePath)).toLowerCase();
+  if ((ext === ".html") || (ext === ".htm")) {
+    return "text/html; charset=utf-8";
+  }
+  if ((ext === ".js") || (ext === ".mjs")) {
+    return "application/javascript; charset=utf-8";
+  }
+  if (ext === ".css") {
+    return "text/css; charset=utf-8";
+  }
+  if (ext === ".json") {
+    return "application/json; charset=utf-8";
+  }
+  if (ext === ".svg") {
+    return "image/svg+xml";
+  }
+  if (ext === ".png") {
+    return "image/png";
+  }
+  if (ext === ".webp") {
+    return "image/webp";
+  }
+  if ((ext === ".jpg") || (ext === ".jpeg")) {
+    return "image/jpeg";
+  }
+  if (ext === ".ico") {
+    return "image/x-icon";
+  }
+  if (ext === ".woff2") {
+    return "font/woff2";
+  }
+  if ((ext === ".txt") || (ext === ".md")) {
+    return "text/plain; charset=utf-8";
+  }
+  return "application/octet-stream";
+};
+
+export const resolveLocalQaStaticTarget = (repoRoot: string, fileUrl: string): { readonly relEntry: string; readonly serveRoot: string } | undefined => {
+  let localPath: string;
+  try {
+    localPath = fileURLToPath(fileUrl);
+  } catch (_urlErr) {
+    return undefined;
+  }
+  const absFile = resolve(localPath);
+  if (!(existsSync(absFile)) || (statSync(absFile)).isDirectory()) {
+    return undefined;
+  }
+  const docsRoot = resolve(repoRoot, "docs");
+  const docsPrefix = `${docsRoot}${sep}`;
+  if (absFile.startsWith(docsPrefix)) {
+    const relEntry = ((relative(docsRoot, absFile)).split(sep)).join("/");
+    return { relEntry, "serveRoot": docsRoot };
+  }
+  return { "relEntry": basename(absFile), "serveRoot": dirname(absFile) };
 };
