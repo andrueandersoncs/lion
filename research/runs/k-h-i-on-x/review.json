@@ -1,0 +1,21 @@
+{
+  "verdict": "approved",
+  "reviewerModel": "gemini-4-neon-high",
+  "depthScore": 94,
+  "checkedAxes": {
+    "primarySourceDepth": true,
+    "hostAuditSharpness": true,
+    "formalProofNonTrivial": true,
+    "caveatsExamined": true,
+    "queueDeduplicated": true
+  },
+  "blockingFindings": [],
+  "improvementsApplied": [
+    "Regenerated research/steps/20261209-150002-khio-lion.json via record.mjs and replayed model.json (--no-cache), closing all 4/4 formal obligations (openObs=[]) and restoring 5018/5018 verbatim quotes (0 missing).",
+    "Eliminated all ungrounded numeric tokens in report.md by grounding default_tool_catalog_avg_chars (260) and saved_pct_per_turn bounds (62.5%–87.5%) as typed Lion claims, fixing the hyphen tokenization of 62.5%–87.5% in 20261209-150000-khio-frame.json, and replacing fragile line-number references with symbol names so check-report.mjs --facts passes with 0 ungrounded numbers and 0 judging words.",
+    "Upgraded research/probes/khio-formal-proofs.json from 15/15 to 18/18 genuinely non-trivial kernel-valid proofs (proof/valid? = true): added reachable_state Datalog recursion and contravariant phi_dir functionality (p1_polytr_dir_functional); replaced the beta-reduction tautology in p3_para_reparam_functorial with reverse-mode coplay chain-rule pullback across all 3 channels plus 3-stage sequential optic associativity (p3c_para_optic_seq_associative); strengthened Riley lens verification to all 3 laws (GetPut, PutGet, PutPut) on a non-trivial affine lens (p3b_optic_lens_getput_putget_putput); added general symbolic-arity Chu padding waste SMT lower bound (p4b_chu_general_heterogeneous_waste_smt); and refactored p5_epoch_barrier_invariant into a guard-coupled 7-variable inductive invariant tracking turn_start_epoch and approved_epoch so safety directly depends on both in_flight=0 and approved=1 guards.",
+    "Sharpened research/probes/k-h-i-on-x/run.mjs and report.md with a second live Lion host blind spot: buildAgentToolSchemas in packages/agent/src/models.ts does not filter by allowedTools or policy_blocked_tool (build_agent_tool_schemas_filters_allowed_tools=false), compounding the computeBlockedToolsForFork static-catalog custom/MCP tool leak with unfiltered prompt-schema advertisement on restricted subagent forks.",
+    "Deepened primary-source grounding in report.md with verbatim Nash-product non-communication exclusion from Capucci et al. Section 5, synced research/README.md's k-h-i-on-x row without modifying any prior run, rebuilt explorer.html and docs/research.html artifacts, and verified all 12 mechanical gates, ultracite check, and bun run policy pass with 0 violations."
+  ],
+  "summary": "Approved for landing and automatic work/task promotion (depthScore=94): all 12 baseline mechanical gates, 18/18 non-trivial kernel-verified formal proofs, 26/26 scope comprehensiveness, live host blind-spot audits, and cross-run/queue deduplication pass with 0 violations."
+}

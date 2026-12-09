@@ -1,0 +1,1537 @@
+[
+ "begin",
+ [
+  "fact",
+  [
+   "source",
+   [
+    "quote",
+    "khio-primary-source"
+   ],
+   [
+    "quote",
+    "https://x.com/khoiiiind/status/2129445566577020996?s=46"
+   ],
+   [
+    "quote",
+    "k h ô i on X: Categorical cybernetics / Polynomial functors (reply to @qualiascript with @analytichegel and @capthaddockfan)"
+   ],
+   [
+    "quote",
+    "X / k h ô i (@khoiiiind)"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261206000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "khio-cat-cybernetics-full"
+   ],
+   [
+    "quote",
+    "https://arxiv.org/html/2105.06332v2"
+   ],
+   [
+    "quote",
+    "Towards Foundations of Categorical Cybernetics (arXiv:2105.06332v2, EPTCS 372, 2022, pp. 235-248)"
+   ],
+   [
+    "quote",
+    "EPTCS / University of Strathclyde (Capucci, Gavranovic, Hedges & Rischel)"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20221103000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "khio-polytr-full"
+   ],
+   [
+    "quote",
+    "https://arxiv.org/html/2602.17917v1"
+   ],
+   [
+    "quote",
+    "Interactions that reshape the interfaces of the interacting parties (arXiv:2602.17917v1, PolyTr and OrgTr)"
+   ],
+   [
+    "quote",
+    "Topos Institute (David I. Spivak)"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20260220000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "khio-niu-spivak-poly"
+   ],
+   [
+    "quote",
+    "https://arxiv.org/abs/2312.00990"
+   ],
+   [
+    "quote",
+    "Polynomial Functors: A Mathematical Theory of Interaction (arXiv:2312.00990v2, 372 pages)"
+   ],
+   [
+    "quote",
+    "Cambridge University Press / arXiv (Niu & Spivak)"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20240816000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "khio-nlab-chu-space"
+   ],
+   [
+    "quote",
+    "https://ncatlab.org/nlab/show/Chu+space"
+   ],
+   [
+    "quote",
+    "nLab: Chu construction and Chu spaces"
+   ],
+   [
+    "quote",
+    "nLab"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20260101000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "khio-mcp-tools-spec"
+   ],
+   [
+    "quote",
+    "https://modelcontextprotocol.io/specification/2025-03-26/server/tools"
+   ],
+   [
+    "quote",
+    "Model Context Protocol Specification (2025-03-26): Server Features — Tools"
+   ],
+   [
+    "quote",
+    "Model Context Protocol"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20250326000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "khio-riley-optics"
+   ],
+   [
+    "quote",
+    "https://arxiv.org/abs/1809.00738"
+   ],
+   [
+    "quote",
+    "Categories of Optics (arXiv:1809.00738v2, 51 pages)"
+   ],
+   [
+    "quote",
+    "Wesleyan / arXiv (Mitchell Riley)"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20180907000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "khio-myers-open-dyn"
+   ],
+   [
+    "quote",
+    "https://arxiv.org/abs/2005.05956"
+   ],
+   [
+    "quote",
+    "Double Categories of Open Dynamical Systems (arXiv:2005.05956v2, EPTCS 333, 2021, pp. 154-167)"
+   ],
+   [
+    "quote",
+    "Johns Hopkins / EPTCS 333 (David Jaz Myers)"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20210204000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "khio-cat-dl-icml2024"
+   ],
+   [
+    "quote",
+    "https://arxiv.org/abs/2402.15332"
+   ],
+   [
+    "quote",
+    "Position: Categorical Deep Learning is an Algebraic Theory of All Architectures (arXiv:2402.15332v2, ICML 2024)"
+   ],
+   [
+    "quote",
+    "ICML 2024 / DeepMind & Strathclyde (Gavranovic et al.)"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20240606000000
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "khio-s1"
+   ],
+   [
+    "quote",
+    "khio-primary-source"
+   ],
+   [
+    "quote",
+    "so do we have a catchy name for the field of research that's somewhere between programming language theory, formal verification, categorical semantics and agent harness development yet?"
+   ],
+   [
+    "quote",
+    {
+     "raises": "categorical cybernetics and polynomial functors for verified agent harnesses"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "khio-s1"
+   ],
+   [
+    "quote",
+    "Prompt by @qualiascript (Dec 5, 2026)"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "khio-s2"
+   ],
+   [
+    "quote",
+    "khio-primary-source"
+   ],
+   [
+    "quote",
+    "I feel like categorical cybernetics is something more specific than what @qualiascript is talking about. Most of the literature at the intersection of fields they are talking about don’t discuss lenses or optics"
+   ],
+   [
+    "quote",
+    {
+     "covers": "khio-c-cybernetics-narrower-than-whole-field",
+     "by": "parametrized bidirectional workflow optics (Para(Optic)) pairing forward play with backward coplay counterexample routing and composable reparametrization 2-cells",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "khio-s2"
+   ],
+   [
+    "quote",
+    "Critique by Jules @analytichegel (Dec 6, 2026)"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "khio-s3"
+   ],
+   [
+    "quote",
+    "khio-primary-source"
+   ],
+   [
+    "quote",
+    "Chu spaces!"
+   ],
+   [
+    "quote",
+    {
+     "raises": "Chu spaces as categorical semantics for agent interaction"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "khio-s3"
+   ],
+   [
+    "quote",
+    "Reply by @capthaddockfan (Dec 6, 2026)"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "khio-s4"
+   ],
+   [
+    "quote",
+    "khio-polytr-full"
+   ],
+   [
+    "quote",
+    "a polynomial tree is a coinductive tree whose nodes carry polynomials, and in which each round of interaction—an output chosen and an input received—determines a child tree, hence the next interface."
+   ],
+   [
+    "quote",
+    {
+     "covers": "state-indexed polynomial agent tool interfaces with per-tool typed response schemas and epoch-gated reshaping",
+     "by": "finite-state JSON polynomial interface trees pairing state-indexed tool positions with per-tool direction response schemas and epoch-gated transitions",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "khio-s4"
+   ],
+   [
+    "quote",
+    "Abstract — Polynomial trees"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "khio-s5"
+   ],
+   [
+    "quote",
+    "khio-polytr-full"
+   ],
+   [
+    "quote",
+    "The polynomial tree encodes the full protocol, with the coinductive structure capturing unbounded interaction. This perspective is closely related to session types"
+   ],
+   [
+    "quote",
+    {
+     "defines": "polynomial tree interaction protocol"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "khio-s5"
+   ],
+   [
+    "quote",
+    "Example 5.2 (Communication protocols)"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "khio-s6"
+   ],
+   [
+    "quote",
+    "khio-polytr-full"
+   ],
+   [
+    "quote",
+    "The read-only protocol sits inside the full protocol at every depth, using only a subset of"
+   ],
+   [
+    "quote",
+    {
+     "covers": "verified multi-turn PolyTr protocol refinement checking forward tool narrowing and contravariant response coverage for subagents",
+     "by": "PolyTr protocol-refinement verification checking forward position inclusion and contravariant direction coverage across reachable interaction states",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "khio-s6"
+   ],
+   [
+    "quote",
+    "Example 6.6 (Protocol refinement)"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "khio-s7"
+   ],
+   [
+    "quote",
+    "khio-polytr-full"
+   ],
+   [
+    "quote",
+    "The tree terminates along any branch where"
+   ],
+   [
+    "quote",
+    {
+     "covers": "khio-c-finite-state-tree-truncation",
+     "by": "finite-state JSON polynomial interface trees pairing state-indexed tool positions with per-tool direction response schemas and epoch-gated transitions",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "khio-s7"
+   ],
+   [
+    "quote",
+    "Section 5 — Finite termination vs unbounded coinduction"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "khio-s8"
+   ],
+   [
+    "quote",
+    "khio-polytr-full"
+   ],
+   [
+    "quote",
+    "the multiplication would require the type-theoretic axiom of choice ( 14 ) to be an equality of sets, not merely a bijection, and there is no such distributive law"
+   ],
+   [
+    "quote",
+    {
+     "covers": "khio-c-nogo-distributive-law-and-core-bicategory-bloat",
+     "by": "general coinductive PolyTr_U / OrgTr bicategory and Chu(C, d) star-autonomous engine embedded in @lionlang/core",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "khio-s8"
+   ],
+   [
+    "quote",
+    "Remark 8.23 — No distributive law for u ◁ u"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "khio-s9"
+   ],
+   [
+    "quote",
+    "khio-polytr-full"
+   ],
+   [
+    "quote",
+    "This example is speculative; we have not implemented it."
+   ],
+   [
+    "quote",
+    {
+     "designed": "general coinductive PolyTr_U / OrgTr bicategory and Chu(C, d) star-autonomous engine embedded in @lionlang/core",
+     "in": "Spivak OrgTr (arXiv:2602.17917)"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "khio-s9"
+   ],
+   [
+    "quote",
+    "Chapter 4, Section 9 — Progressive GAN example status"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "khio-s10"
+   ],
+   [
+    "quote",
+    "khio-polytr-full"
+   ],
+   [
+    "quote",
+    "enriched categories, operads, and monoidal categories is left for future work."
+   ],
+   [
+    "quote",
+    {
+     "duplicates": "finite-state JSON schema and Datalog transition verification",
+     "by": "general coinductive PolyTr_U / OrgTr bicategory and Chu(C, d) star-autonomous engine embedded in @lionlang/core"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "khio-s10"
+   ],
+   [
+    "quote",
+    "Remark 10.13 — OrgTr enrichment future work"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "khio-s11"
+   ],
+   [
+    "quote",
+    "khio-polytr-full"
+   ],
+   [
+    "quote",
+    "We construct a monoidal closed category"
+   ],
+   [
+    "quote",
+    {
+     "covers": "general coinductive PolyTr_U bicategory and Chu(C, d) star-autonomous algebra inside @lionlang/core",
+     "by": "general coinductive PolyTr_U / OrgTr bicategory and Chu(C, d) star-autonomous engine embedded in @lionlang/core",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "khio-s11"
+   ],
+   [
+    "quote",
+    "Chapter 3 — PolyTr morphisms and general bicategory design"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "khio-s12"
+   ],
+   [
+    "quote",
+    "khio-niu-spivak-poly"
+   ],
+   [
+    "quote",
+    "This monograph is a study of the category of polynomial endofunctors on the category of sets and its applications to modeling interaction protocols and dynamical systems."
+   ],
+   [
+    "quote",
+    {
+     "covers": "state-indexed polynomial agent tool interfaces with per-tool typed response schemas and epoch-gated reshaping",
+     "by": "finite-state JSON polynomial interface trees pairing state-indexed tool positions with per-tool direction response schemas and epoch-gated transitions",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "khio-s12"
+   ],
+   [
+    "quote",
+    "Abstract — Polynomial Functors monograph"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "khio-s13"
+   ],
+   [
+    "quote",
+    "khio-niu-spivak-poly"
+   ],
+   [
+    "quote",
+    "applications to modeling interaction protocols and dynamical systems."
+   ],
+   [
+    "quote",
+    {
+     "covers": "verified multi-turn PolyTr protocol refinement checking forward tool narrowing and contravariant response coverage for subagents",
+     "by": "PolyTr protocol-refinement verification checking forward position inclusion and contravariant direction coverage across reachable interaction states",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "khio-s13"
+   ],
+   [
+    "quote",
+    "Abstract — Interaction protocols and dynamical systems"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "khio-s14"
+   ],
+   [
+    "quote",
+    "khio-mcp-tools-spec"
+   ],
+   [
+    "quote",
+    "indicates whether the server will emit notifications when the list of available tools changes."
+   ],
+   [
+    "quote",
+    {
+     "covers": "state-indexed polynomial agent tool interfaces with per-tool typed response schemas and epoch-gated reshaping",
+     "by": "finite-state JSON polynomial interface trees pairing state-indexed tool positions with per-tool direction response schemas and epoch-gated transitions",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "khio-s14"
+   ],
+   [
+    "quote",
+    "Capabilities — tools.listChanged"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "khio-s15"
+   ],
+   [
+    "quote",
+    "khio-mcp-tools-spec"
+   ],
+   [
+    "quote",
+    "notifications/tools/list_changed"
+   ],
+   [
+    "quote",
+    {
+     "covers": "mid-turn unapproved dynamic tool-schema mutation during active inference",
+     "by": "unguarded mid-turn dynamic tool schema mutation from external MCP list_changed notifications without epoch barriers or approval",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "khio-s15"
+   ],
+   [
+    "quote",
+    "List Changed Notification"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "khio-s16"
+   ],
+   [
+    "quote",
+    "khio-mcp-tools-spec"
+   ],
+   [
+    "quote",
+    "tool annotations to be untrusted unless they come from trusted servers."
+   ],
+   [
+    "quote",
+    {
+     "covers": "khio-c-midturn-kv-cache-and-tool-poisoning-break",
+     "by": "unguarded mid-turn dynamic tool schema mutation from external MCP list_changed notifications without epoch barriers or approval",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "khio-s16"
+   ],
+   [
+    "quote",
+    "Data Types — Tool annotations security warning"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "khio-s17"
+   ],
+   [
+    "quote",
+    "khio-mcp-tools-spec"
+   ],
+   [
+    "quote",
+    "be a human in the loop with the ability to deny tool invocations."
+   ],
+   [
+    "quote",
+    {
+     "disables": "byte-0 KV prompt-cache prefix invariance and tool-call pairing",
+     "by": "unguarded mid-turn dynamic tool schema mutation from external MCP list_changed notifications without epoch barriers or approval",
+     "scope": "always_on"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "khio-s17"
+   ],
+   [
+    "quote",
+    "User Interaction Model — Human-in-the-loop requirement"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "khio-s18"
+   ],
+   [
+    "quote",
+    "khio-mcp-tools-spec"
+   ],
+   [
+    "quote",
+    "inputSchema : JSON Schema defining expected parameters"
+   ],
+   [
+    "quote",
+    {
+     "covers": "khio-c-opaque-tool-output-direction-gap",
+     "by": "PolyTr protocol-refinement verification checking forward position inclusion and contravariant direction coverage across reachable interaction states",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "khio-s18"
+   ],
+   [
+    "quote",
+    "Data Types — Tool definition inputSchema only"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "khio-s19"
+   ],
+   [
+    "quote",
+    "khio-mcp-tools-spec"
+   ],
+   [
+    "quote",
+    "Provide UI that makes clear which tools are being exposed to the AI model"
+   ],
+   [
+    "quote",
+    {
+     "covers": "verified multi-turn PolyTr protocol refinement checking forward tool narrowing and contravariant response coverage for subagents",
+     "by": "PolyTr protocol-refinement verification checking forward position inclusion and contravariant direction coverage across reachable interaction states",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "khio-s19"
+   ],
+   [
+    "quote",
+    "User Interaction Model — Exposing tools transparently"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "khio-s20"
+   ],
+   [
+    "quote",
+    "khio-mcp-tools-spec"
+   ],
+   [
+    "quote",
+    "Servers that support tools MUST declare the tools capability:"
+   ],
+   [
+    "quote",
+    {
+     "covers": "khio-c-epoch-cache-invalidation-cost",
+     "by": "finite-state JSON polynomial interface trees pairing state-indexed tool positions with per-tool direction response schemas and epoch-gated transitions",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "khio-s20"
+   ],
+   [
+    "quote",
+    "Capabilities — Dynamic tool list changes"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "khio-s21"
+   ],
+   [
+    "quote",
+    "khio-cat-cybernetics-full"
+   ],
+   [
+    "quote",
+    "A parametrised optic describes open systems that have bidirectional information flow, with a control on the forward direction and an objective on the backwards direction."
+   ],
+   [
+    "quote",
+    {
+     "covers": "compositional parametrized bidirectional workflow optics with backward feedback routing and reparametrization 2-cells",
+     "by": "parametrized bidirectional workflow optics (Para(Optic)) pairing forward play with backward coplay counterexample routing and composable reparametrization 2-cells",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "khio-s21"
+   ],
+   [
+    "quote",
+    "Section 1 Introduction — Parametrised optics"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "khio-s22"
+   ],
+   [
+    "quote",
+    "khio-cat-cybernetics-full"
+   ],
+   [
+    "quote",
+    "is a feedback mechanism, central in cybernetics."
+   ],
+   [
+    "quote",
+    {
+     "covers": "khio-c-no-internal-feedback-loop-in-para-optic",
+     "by": "parametrized bidirectional workflow optics (Para(Optic)) pairing forward play with backward coplay counterexample routing and composable reparametrization 2-cells",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "khio-s22"
+   ],
+   [
+    "quote",
+    "Section 4 — Cybernetic systems missing feedback loop"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "khio-s23"
+   ],
+   [
+    "quote",
+    "khio-cat-cybernetics-full"
+   ],
+   [
+    "quote",
+    "Commutative monoidal categories are rare in practice, but for presentation purposes in this paper we assume that"
+   ],
+   [
+    "quote",
+    {
+     "covers": "khio-c-strict-commutativity-and-residual-memory-overhead",
+     "by": "parametrized bidirectional workflow optics (Para(Optic)) pairing forward play with backward coplay counterexample routing and composable reparametrization 2-cells",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "khio-s23"
+   ],
+   [
+    "quote",
+    "Section 2.1 — Monoidal structure commutativity assumption"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "khio-s24"
+   ],
+   [
+    "quote",
+    "khio-cat-cybernetics-full"
+   ],
+   [
+    "quote",
+    "The Nash product models a situation where players make their choices without communication, and so we conservatively rule out any non-independent states as Nash equilibria."
+   ],
+   [
+    "quote",
+    {
+     "covers": "formal multi-agent selection-relation and Nash vs Hicks equilibrium auditing over composed agent protocols",
+     "by": "finite-domain selection-relation and Nash-product equilibrium auditing separating agent decisions from objective policies",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "khio-s24"
+   ],
+   [
+    "quote",
+    "Section 5 — Selection relations and Nash product"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "khio-s25"
+   ],
+   [
+    "quote",
+    "khio-cat-cybernetics-full"
+   ],
+   [
+    "quote",
+    "The top parts of Figure 8 are currently informal"
+   ],
+   [
+    "quote",
+    {
+     "covers": "khio-c-informal-selection-boundary-and-finite-domain-scope",
+     "by": "finite-domain selection-relation and Nash-product equilibrium auditing separating agent decisions from objective policies",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "khio-s25"
+   ],
+   [
+    "quote",
+    "Section 6 Footnote 8 — Informal selection boundary"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "khio-s26"
+   ],
+   [
+    "quote",
+    "khio-cat-cybernetics-full"
+   ],
+   [
+    "quote",
+    "is a pure strategy Nash equilibrium for the 2-player normal form game with payoff matrix"
+   ],
+   [
+    "quote",
+    {
+     "covers": "khio-c-equilibrium-state-explosion",
+     "by": "finite-domain selection-relation and Nash-product equilibrium auditing separating agent decisions from objective policies",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "khio-s26"
+   ],
+   [
+    "quote",
+    "Section 6 — Pure strategy Nash equilibrium complexity"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "khio-s27"
+   ],
+   [
+    "quote",
+    "khio-cat-cybernetics-full"
+   ],
+   [
+    "quote",
+    "are more naturally denoted using string diagrams, as shown in Figure 1 ."
+   ],
+   [
+    "quote",
+    {
+     "covers": "every program is valid JSON",
+     "by": "non-JSON graphical string-diagram syntax and live network/LLM cybernetic feedback runtime inside @lionlang/core",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "khio-s27"
+   ],
+   [
+    "quote",
+    "Section 2 — String diagrams notation"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "khio-s28"
+   ],
+   [
+    "quote",
+    "khio-cat-cybernetics-full"
+   ],
+   [
+    "quote",
+    "This adversarial component is in our framework captured by reparametrisation, allowing us to specify agent preferences internal to the agent ."
+   ],
+   [
+    "quote",
+    {
+     "covers": "native graphical string-diagram syntax and live LLM cybernetic loop inside @lionlang/core",
+     "by": "non-JSON graphical string-diagram syntax and live network/LLM cybernetic feedback runtime inside @lionlang/core",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "khio-s28"
+   ],
+   [
+    "quote",
+    "Section 4.1 — Reparametrisation in adversarial learners"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "khio-s29"
+   ],
+   [
+    "quote",
+    "khio-cat-cybernetics-full"
+   ],
+   [
+    "quote",
+    "We propose a categorical framework for processes which interact bidirectionally with both an environment and a ‘controller’."
+   ],
+   [
+    "quote",
+    {
+     "covers": "evaluates entirely in memory",
+     "by": "non-JSON graphical string-diagram syntax and live network/LLM cybernetic feedback runtime inside @lionlang/core",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "khio-s29"
+   ],
+   [
+    "quote",
+    "Section 1 — Coupling to external dynamical environment"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "khio-s30"
+   ],
+   [
+    "quote",
+    "khio-riley-optics"
+   ],
+   [
+    "quote",
+    "Bidirectional data accessors such as lenses, prisms and traversals are all instances of the same general 'optic' construction."
+   ],
+   [
+    "quote",
+    {
+     "covers": "compositional parametrized bidirectional workflow optics with backward feedback routing and reparametrization 2-cells",
+     "by": "parametrized bidirectional workflow optics (Para(Optic)) pairing forward play with backward coplay counterexample routing and composable reparametrization 2-cells",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "khio-s30"
+   ],
+   [
+    "quote",
+    "Abstract — Categories of Optics and lawfulness"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "khio-s31"
+   ],
+   [
+    "quote",
+    "khio-myers-open-dyn"
+   ],
+   [
+    "quote",
+    "To study systems that interact with their environment, and to design such systems in a modular way, we need a robust theory of open dynamical systems."
+   ],
+   [
+    "quote",
+    {
+     "covers": "compositional parametrized bidirectional workflow optics with backward feedback routing and reparametrization 2-cells",
+     "by": "parametrized bidirectional workflow optics (Para(Optic)) pairing forward play with backward coplay counterexample routing and composable reparametrization 2-cells",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "khio-s31"
+   ],
+   [
+    "quote",
+    "Abstract — Open dynamical systems"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "khio-s32"
+   ],
+   [
+    "quote",
+    "khio-myers-open-dyn"
+   ],
+   [
+    "quote",
+    "We define an indexed double category of open dynamical systems indexed by their interface and use a double Grothendieck construction to construct a double category of open dynamical systems."
+   ],
+   [
+    "quote",
+    {
+     "covers": "formal multi-agent selection-relation and Nash vs Hicks equilibrium auditing over composed agent protocols",
+     "by": "finite-domain selection-relation and Nash-product equilibrium auditing separating agent decisions from objective policies",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "khio-s32"
+   ],
+   [
+    "quote",
+    "Abstract — Covariant and contravariant interface morphisms"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "khio-s33"
+   ],
+   [
+    "quote",
+    "khio-cat-dl-icml2024"
+   ],
+   [
+    "quote",
+    "we propose to apply category theory -- precisely, the universal algebra of monads valued in a 2-category of parametric maps -- as a single theory elegantly subsuming both of these flavours of neural network design."
+   ],
+   [
+    "quote",
+    {
+     "covers": "compositional parametrized bidirectional workflow optics with backward feedback routing and reparametrization 2-cells",
+     "by": "parametrized bidirectional workflow optics (Para(Optic)) pairing forward play with backward coplay counterexample routing and composable reparametrization 2-cells",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "khio-s33"
+   ],
+   [
+    "quote",
+    "Abstract — Categorical Deep Learning ICML 2024"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "khio-s34"
+   ],
+   [
+    "quote",
+    "khio-nlab-chu-space"
+   ],
+   [
+    "quote",
+    "is a method for constructing a star-autonomous category from a closed symmetric monoidal category ."
+   ],
+   [
+    "quote",
+    {
+     "defines": "Chu construction star-autonomous duality"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "khio-s34"
+   ],
+   [
+    "quote",
+    "Idea — Chu construction and star-autonomous linear logic"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "khio-s35"
+   ],
+   [
+    "quote",
+    "khio-nlab-chu-space"
+   ],
+   [
+    "quote",
+    "Early discussion of application of the Chu construction as categorical semantics for linear logic is due to Barr 1991"
+   ],
+   [
+    "quote",
+    {
+     "adopted": "general coinductive PolyTr_U / OrgTr bicategory and Chu(C, d) star-autonomous engine embedded in @lionlang/core",
+     "in": "linear logic Chu semantics"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "khio-s35"
+   ],
+   [
+    "quote",
+    "Idea — Linear logic semantics"
+   ]
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "khio-primary-source"
+   ],
+   [
+    "quote",
+    "khio-lead-primary-x-and-papers"
+   ],
+   109
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "khio-cat-cybernetics-full"
+   ],
+   [
+    "quote",
+    "khio-lead-primary-x-and-papers"
+   ],
+   110
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "khio-polytr-full"
+   ],
+   [
+    "quote",
+    "khio-lead-primary-x-and-papers"
+   ],
+   111
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "khio-niu-spivak-poly"
+   ],
+   [
+    "quote",
+    "khio-lead-corroborating-theory-and-mcp"
+   ],
+   112
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "khio-nlab-chu-space"
+   ],
+   [
+    "quote",
+    "khio-lead-corroborating-theory-and-mcp"
+   ],
+   113
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "khio-mcp-tools-spec"
+   ],
+   [
+    "quote",
+    "khio-lead-corroborating-theory-and-mcp"
+   ],
+   114
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "khio-riley-optics"
+   ],
+   [
+    "quote",
+    "khio-lead-corroborating-theory-and-mcp"
+   ],
+   115
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "khio-myers-open-dyn"
+   ],
+   [
+    "quote",
+    "khio-lead-corroborating-theory-and-mcp"
+   ],
+   116
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "khio-cat-dl-icml2024"
+   ],
+   [
+    "quote",
+    "khio-lead-corroborating-theory-and-mcp"
+   ],
+   117
+  ]
+ ],
+ "recorded"
+]
