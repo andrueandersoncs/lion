@@ -129,6 +129,17 @@ const LION_WORKSPACE_ANCHORS: readonly string[] = ["@lionlang/", "specs/metrics/
 
 const RESIDUAL_TRACE_SECRET_RE: RegExp = new RegExp("\\bsk-[A-Za-z0-9_-]{20,}|\\bgh[pousr]_[A-Za-z0-9]{20,}|\\bgithub_pat_[A-Za-z0-9_]{20,}|\\bAKIA[0-9A-Z]{16}\\b|\\bxox[abprs]-[A-Za-z0-9-]{10,}|\\beyJ[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}|\\bbearer\\s+[A-Za-z0-9._~+/=-]{16,}|-----BEGIN [A-Z ]*PRIVATE KEY-----", "i");
 
+/** Returns `<branch>@<headSha>` for every rejected merge item. A branch whose current head is in this set has already failed the merge queue at that exact head, so re-queueing it unchanged would only fail again; it is retried after its head moves (a reconcile or repair commit). */
+export const collectRejectedBranchHeads = (items: readonly { readonly branch: string; readonly headSha: string; readonly status: string }[]): ReadonlySet<string> => {
+  const out = new Set<string>();
+  for (const mi of items) {
+    if (mi.status === "rejected") {
+      out.add(`${mi.branch}@${mi.headSha}`);
+    }
+  }
+  return out;
+};
+
 /** Returns true iff an active measured goal currently lags its target and has zero active tasks working toward it. */
 export const shouldAutoHillClimbGoal = (goalActive: boolean, directionCode: number, currentValue: number, targetValue: number, hasActiveGoalTask: boolean): boolean =>
   goalActive && !(hasActiveGoalTask) && (currentValue >= 0) && (((directionCode === 1) && (currentValue < targetValue)) || ((directionCode === -1) && (currentValue > targetValue)));
@@ -305,6 +316,7 @@ export const reconcileOpsZeroClickAutonomyTick = async (repoRoot: string, storeP
         activeMergeSlugs.add(normalizeBranchSlug(mi.branch));
       }
     }
+    const rejectedHeads = collectRejectedBranchHeads((snap.mergeItems ?? []));
     const maxEpochBySlug = new Map<string, number>();
     for (const bdAll of details) {
       if (!(bdAll.branch.startsWith("worker/"))) {
@@ -338,7 +350,7 @@ export const reconcileOpsZeroClickAutonomyTick = async (repoRoot: string, storeP
         const headSha = resolveGitSha(repoRoot, bd.branch);
         const subjRes = gitExec(repoRoot, ["log", "-1", "--format=%s", bd.branch]);
         const isPartialWip = subjRes.ok && (subjRes.stdout.trim()).startsWith("wip(worker):");
-        if (!(isPartialWip) && (headSha.length > 0) && (headSha !== baseSha)) {
+        if (!(isPartialWip) && (headSha.length > 0) && (headSha !== baseSha) && !(rejectedHeads.has(`${bd.branch}@${headSha}`))) {
           queuedSlugs.add(slug);
           toQueue.push({ baseSha, "branch": bd.branch, headSha, "id": `mq-auto-${bd.branch.slice(7)}` });
         }

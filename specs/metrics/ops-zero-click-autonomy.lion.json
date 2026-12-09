@@ -524,6 +524,75 @@
   "description": "Zero-click autonomous Mission Control conductor loops: post-completion velocity re-triggering, lagging active goal hill-climbing, automatic QA video capture, circuit-breaker self-recovery, orphan branch/closed merge-item hygiene, immediate reactive inbox research dispatch, and incremental Lion-workspace trace-memory distillation with secret scrubbing and chronological supersedes drift evaluation.",
   "functions": [
     {
+      "name": "collectRejectedBranchHeads",
+      "export": true,
+      "doc": "Returns `<branch>@<headSha>` for every rejected merge item. A branch whose current head is in this set has already failed the merge queue at that exact head, so re-queueing it unchanged would only fail again; it is retried after its head moves (a reconcile or repair commit).",
+      "params": [
+        [
+          "items",
+          "readonly { readonly branch: string; readonly headSha: string; readonly status: string }[]"
+        ]
+      ],
+      "returns": "ReadonlySet<string>",
+      "body": [
+        "begin",
+        [
+          "define",
+          "out",
+          [
+            "new",
+            "Set<string>"
+          ]
+        ],
+        [
+          "for-of",
+          "mi",
+          "items",
+          [
+            "if",
+            [
+              "=",
+              [
+                ".",
+                "mi",
+                "status"
+              ],
+              [
+                "quote",
+                "rejected"
+              ]
+            ],
+            [
+              ".call",
+              "out",
+              "add",
+              [
+                "template",
+                [
+                  ".",
+                  "mi",
+                  "branch"
+                ],
+                [
+                  "quote",
+                  "@"
+                ],
+                [
+                  ".",
+                  "mi",
+                  "headSha"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          "out"
+        ]
+      ]
+    },
+    {
       "body": [
         "and",
         "goalActive",
@@ -2530,6 +2599,24 @@
             ],
             [
               "define",
+              "rejectedHeads",
+              [
+                "collectRejectedBranchHeads",
+                [
+                  "??",
+                  [
+                    ".",
+                    "snap",
+                    "mergeItems"
+                  ],
+                  [
+                    "array/make"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
               "maxEpochBySlug",
               [
                 "new",
@@ -2935,6 +3022,27 @@
                             "!=",
                             "headSha",
                             "baseSha"
+                          ],
+                          [
+                            "not",
+                            [
+                              ".call",
+                              "rejectedHeads",
+                              "has",
+                              [
+                                "template",
+                                [
+                                  ".",
+                                  "bd",
+                                  "branch"
+                                ],
+                                [
+                                  "quote",
+                                  "@"
+                                ],
+                                "headSha"
+                              ]
+                            ]
                           ]
                         ],
                         [
