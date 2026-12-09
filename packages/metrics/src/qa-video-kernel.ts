@@ -6,6 +6,7 @@
  * - [prove] isSafeQaMediaCharCode strictly rejects slash (47), backslash (92), and NUL (0) (proved: true, proof/valid?: true)
  * - [prove] isQaMediaFilenameAllowed rejects traversal, slashes, hidden files, and executable scripts (proved: true, proof/valid?: true)
  * - [prove] clampHttpByteRangeStart and clampHttpByteRangeEnd always form a valid in-bounds inclusive byte range for non-empty files (proved: true, proof/valid?: true)
+ * - [prove] isSafeQaStaticRelPath rejects traversal/absolute paths and mimeTypeForQaStaticPath serves HTML, JS modules, and CSS with exact MIME types (proved: true, proof/valid?: true)
  */
 
 export const QA_VIDEO_WIDTH: number = 1280;
@@ -55,4 +56,40 @@ export const clampHttpByteRangeEnd = (start: number, end: number, totalBytes: nu
     return last;
   }
   return end;
+};
+
+/** Fail-closed guard for loopback static QA file server paths: rejects empty paths, traversal (..), backslashes, and leading slashes. */
+export const isSafeQaStaticRelPath = (relPath: string): boolean =>
+  ((relPath).length > 0) && ((relPath).length <= 512) && !((relPath).includes("..")) && !((relPath).includes("\\")) && !((relPath).startsWith("/"));
+
+/** Maps static QA asset file extensions to safe HTTP Content-Type headers so ES modules, styles, and media load cleanly over loopback HTTP. */
+export const mimeTypeForQaStaticPath = (filePath: string): string => {
+  if ((filePath).endsWith(".html")) {
+    return "text/html; charset=utf-8";
+  }
+  if ((filePath).endsWith(".js") || (filePath).endsWith(".mjs")) {
+    return "application/javascript; charset=utf-8";
+  }
+  if ((filePath).endsWith(".css")) {
+    return "text/css; charset=utf-8";
+  }
+  if ((filePath).endsWith(".json")) {
+    return "application/json; charset=utf-8";
+  }
+  if ((filePath).endsWith(".svg")) {
+    return "image/svg+xml";
+  }
+  if ((filePath).endsWith(".png")) {
+    return "image/png";
+  }
+  if ((filePath).endsWith(".webp")) {
+    return "image/webp";
+  }
+  if ((filePath).endsWith(".woff2")) {
+    return "font/woff2";
+  }
+  if ((filePath).endsWith(".txt")) {
+    return "text/plain; charset=utf-8";
+  }
+  return "application/octet-stream";
 };

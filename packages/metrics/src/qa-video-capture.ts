@@ -6,14 +6,15 @@
  */
 
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
-import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
-import { dirname, extname, join, relative, resolve, sep } from "node:path";
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import type { AddressInfo } from "node:net";
+import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { BROWSER_SNAPSHOT_SCRIPT } from "@lionlang/ui/oracle";
 import type { LionRuntimeSession } from "@lionlang/cli/runtime";
 import { shouldTriggerQaFixTask } from "./ops-autonomy-kernel.ts";
 import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
-import { isQaMediaFilenameAllowed, QA_VIDEO_HEIGHT, QA_VIDEO_WIDTH } from "./qa-video-kernel.ts";
+import { isQaMediaFilenameAllowed, isSafeQaStaticRelPath, mimeTypeForQaStaticPath, QA_VIDEO_HEIGHT, QA_VIDEO_WIDTH } from "./qa-video-kernel.ts";
 import { enqueueWorkTask, queryRows, recordWorkQaArtifact } from "./work-queue.ts";
 import { sanitizeBranchSegment } from "./worker-cli-helpers.ts";
 
@@ -68,6 +69,8 @@ interface PlaywrightModuleLike {
     readonly launch: (opts: Record<string, unknown>) => Promise<PlaywrightBrowserLike>;
   };
 }
+
+export interface StaticQaServerHandle { readonly close: () => Promise<void>; readonly url: string; }
 
 export const resolveSharedQaMediaDir = (repoRoot: string, storePath?: string | undefined): string =>
   join(dirname(resolveSharedProjectDbPath(repoRoot, storePath)), "lion-qa-media");
@@ -125,7 +128,7 @@ export const captureQaVideoForTask = async (session: LionRuntimeSession | undefi
   mkdirSync(tempVidDir, { "recursive": true });
   const rawTargetUrl = options.targetUrl ?? selectDefaultQaTargetUrl(options.repoRoot, options.surface, (options.touchedSummary ?? ""), options.opsBaseUrl, options.taskId);
   let targetUrl = rawTargetUrl;
-  let closeStaticServer: (() => Promise<void>) | undefined;
+  let staticServer: StaticQaServerHandle | undefined;
   const consoleErrors: string[] = [] as string[];
   const pageErrors: string[] = [] as string[];
   let oraclePassed = true;
@@ -134,13 +137,14 @@ export const captureQaVideoForTask = async (session: LionRuntimeSession | undefi
   let posterFile: string | undefined;
   let browser: PlaywrightBrowserLike | undefined;
   try {
-    const navTarget = await resolvePlaywrightNavigationTarget(options.repoRoot, rawTargetUrl);
-    targetUrl = navTarget.url;
-    closeStaticServer = navTarget.close;
+    if (rawTargetUrl.startsWith("file://")) {
+      staticServer = await startStaticQaServerForFileUrl(rawTargetUrl, options.repoRoot);
+      targetUrl = staticServer.url;
+    }
     const pw = ((await import("playwright")) as unknown) as PlaywrightModuleLike;
     browser = await pw.chromium.launch({ "headless": true });
     const extraHeaders: Record<string, string> = {  } as Record<string, string>;
-    if (options.authToken && targetUrl.startsWith("http")) {
+    if (options.authToken && rawTargetUrl.startsWith("http")) {
       extraHeaders["Authorization"] = `Bearer ${options.authToken}`;
     }
     const ctx = await browser.newContext({ "extraHTTPHeaders": extraHeaders, "recordVideo": { "dir": tempVidDir, "size": { "height": QA_VIDEO_HEIGHT, "width": QA_VIDEO_WIDTH } }, "viewport": { "height": QA_VIDEO_HEIGHT, "width": QA_VIDEO_WIDTH } });
@@ -205,9 +209,9 @@ export const captureQaVideoForTask = async (session: LionRuntimeSession | undefi
         undefined;
       }
     }
-    if (closeStaticServer !== undefined) {
+    if (staticServer !== undefined) {
       try {
-        await closeStaticServer();
+        await staticServer.close();
       } catch (_srvErr) {
         undefined;
       }
@@ -239,38 +243,6 @@ export const captureQaVideoForTask = async (session: LionRuntimeSession | undefi
     }
   }
   return { consoleErrors, fixTaskId, oraclePassed, oracleViolations, pageErrors, passed, posterFile, summary, targetUrl, videoFile };
-};
-
-const mimeForStaticDoc = (filePath: string): string => {
-  const ext = (extname(filePath)).toLowerCase();
-  if (ext === ".html") {
-    return "text/html; charset=utf-8";
-  }
-  if ((ext === ".js") || (ext === ".mjs")) {
-    return "application/javascript; charset=utf-8";
-  }
-  if (ext === ".css") {
-    return "text/css; charset=utf-8";
-  }
-  if (ext === ".json") {
-    return "application/json; charset=utf-8";
-  }
-  if (ext === ".svg") {
-    return "image/svg+xml";
-  }
-  if (ext === ".png") {
-    return "image/png";
-  }
-  if (ext === ".webp") {
-    return "image/webp";
-  }
-  if (ext === ".woff2") {
-    return "font/woff2";
-  }
-  if (ext === ".txt") {
-    return "text/plain; charset=utf-8";
-  }
-  return "application/octet-stream";
 };
 
 export const findCompanionBlogHtmlPath = (repoRoot: string, hintText: string): string | undefined => {
@@ -317,63 +289,62 @@ export const findCompanionBlogHtmlPath = (repoRoot: string, hintText: string): s
   return undefined;
 };
 
-const startLoopbackStaticDocsServer = async (docsDir: string): Promise<{ readonly close: () => Promise<void>; readonly port: number }> => {
-  const rootDir = resolve(docsDir);
-  const rootPrefix = rootDir.endsWith(sep) ? rootDir : `${rootDir}${sep}`;
-  const server: Server = createServer(((req: IncomingMessage, res: ServerResponse) => {
+/** Serves a local file:// QA target over an ephemeral loopback 127.0.0.1 HTTP server so ES modules and relative assets load without file:// CORS errors. */
+export const startStaticQaServerForFileUrl = async (fileUrl: string, repoRoot: string): Promise<StaticQaServerHandle> => {
+  const noQuery = (fileUrl.split("?"))[0] ?? fileUrl;
+  const cleanUrl = (noQuery.split("#"))[0] ?? noQuery;
+  const absFile = resolve(fileURLToPath(cleanUrl));
+  const docsDir = resolve(repoRoot, "docs");
+  const docsPrefix = `${docsDir}${sep}`;
+  const inDocs = absFile.startsWith(docsPrefix);
+  const serveRoot = inDocs ? docsDir : dirname(absFile);
+  const relTarget = inDocs ? ((relative(docsDir, absFile)).split(sep)).join("/") : basename(absFile);
+  const servePrefix = `${serveRoot}${sep}`;
+  const server = createServer(((req: IncomingMessage, res: ServerResponse) => {
   const rawUrl = req.url ?? "/";
-  const qIdx = rawUrl.indexOf("?");
-  const rawPath = qIdx >= 0 ? rawUrl.slice(0, qIdx) : rawUrl;
-  let decoded = rawPath;
-  try {
-    decoded = decodeURIComponent(rawPath);
-  } catch (_decErr) {
-
+  const rawPath = (rawUrl.split("?"))[0] ?? "/";
+  let rel = rawPath === "/" ? "index.html" : rawPath;
+  while (rel.startsWith("/")) {
+    rel = rel.slice(1);
   }
-  const rel = decoded === "/" ? "index.html" : decoded.replace(new RegExp("^/+"), "");
-  const fullPath = resolve(rootDir, rel);
-  if ((fullPath !== rootDir) && !(fullPath.startsWith(rootPrefix))) {
-    res.statusCode = 403;
+  try {
+    rel = decodeURIComponent(rel);
+  } catch (_decodeErr) {
+    res.writeHead(400);
+    res.end("Bad Request");
+    return undefined;
+  }
+  if (!(isSafeQaStaticRelPath(rel))) {
+    res.writeHead(403);
     res.end("Forbidden");
-    return;
+    return undefined;
   }
-  if (!(existsSync(fullPath)) || !((statSync(fullPath)).isFile())) {
-    res.statusCode = 404;
-    res.end("Not Found");
-    return;
+  const abs = resolve(serveRoot, rel);
+  if ((abs !== serveRoot) && !(abs.startsWith(servePrefix))) {
+    res.writeHead(403);
+    res.end("Forbidden");
+    return undefined;
   }
-  const body = readFileSync(fullPath);
-  res.writeHead(200, { "content-type": mimeForStaticDoc(fullPath) });
-  return res.end(body);
+  if (!(existsSync(abs)) || !((statSync(abs)).isFile())) {
+    res.writeHead(404);
+    res.end("Not found");
+    return undefined;
+  }
+  res.writeHead(200, { "Content-Type": mimeTypeForQaStaticPath(abs) });
+  return res.end(readFileSync(abs));
 }));
-  await new Promise(((resolveListen: (value: unknown) => void, rejectListen: (err: unknown) => void) => {
+  await (new Promise(((resolveListen: (value: void) => void, rejectListen: (reason?: unknown) => void) => {
   server.once("error", rejectListen);
-  return server.listen(0, "127.0.0.1", (() => resolveListen(undefined)));
+  return server.listen(0, "127.0.0.1", (() => {
+  return resolveListen(undefined);
 }));
-  const addr = server.address();
-  const port = (addr !== null) && ((typeof addr) === "object") ? ((addr as { readonly port: number })).port : 0;
-  return { "close": (() => new Promise(((resolveClose: (value: unknown) => void) => server.close((() => resolveClose(undefined))))) as Promise<void>), port };
-};
-
-const resolvePlaywrightNavigationTarget = async (repoRoot: string, rawTargetUrl: string): Promise<{ readonly close?: (() => Promise<void>) | undefined; readonly url: string }> => {
-  if (!(rawTargetUrl.startsWith("file://"))) {
-    return { "url": rawTargetUrl };
-  }
-  let filePath: string | undefined;
-  try {
-    filePath = resolve(fileURLToPath(rawTargetUrl));
-  } catch (_urlErr) {
-
-  }
-  if (filePath === undefined) {
-    return { "url": rawTargetUrl };
-  }
-  const docsRoot = resolve(join(repoRoot, "docs"));
-  const docsPrefix = docsRoot.endsWith(sep) ? docsRoot : `${docsRoot}${sep}`;
-  if ((!(existsSync(docsRoot)) || !(existsSync(filePath))) || !(filePath.startsWith(docsPrefix))) {
-    return { "url": rawTargetUrl };
-  }
-  const relPath = ((relative(docsRoot, filePath)).split(sep)).join("/");
-  const srv = await startLoopbackStaticDocsServer(docsRoot);
-  return { "close": srv.close, "url": `http://127.0.0.1:${srv.port}/${relPath}` };
+})) as Promise<void>);
+  const addr = server.address() as AddressInfo;
+  const url = `http://127.0.0.1:${addr.port}/${relTarget}`;
+  const close = () => new Promise(((resolveClose: (value: void) => void) => {
+  return server.close((() => {
+  return resolveClose(undefined);
+}));
+})) as Promise<void>;
+  return { close, url };
 };
