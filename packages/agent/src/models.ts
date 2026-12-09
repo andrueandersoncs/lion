@@ -33,7 +33,10 @@ export interface AgentTierProfile {
 }
 
 export interface BuildAgentToolSchemasOptions {
+  readonly allowedTools?: readonly string[];
+  readonly blockedTools?: readonly string[];
   readonly enableShellExec?: boolean;
+  readonly polynomialPositions?: readonly string[];
   readonly tier?: AgentHarnessTier;
 }
 
@@ -194,7 +197,20 @@ export const buildAgentToolSchemas = (options: BuildAgentToolSchemasOptions = { 
   if (options.enableShellExec === true) {
     ((base as Record<string, unknown>))["shell-exec"] = SHELL_EXEC_TOOL_SCHEMA["shell-exec"];
   }
-  return base;
+  let entries = Object.entries(base);
+  if (options.polynomialPositions !== undefined) {
+    const polySet = new Set(options.polynomialPositions);
+    entries = entries.filter(((pair) => polySet.has(pair[0])));
+  }
+  if (options.allowedTools !== undefined) {
+    const allowSet = new Set(options.allowedTools);
+    entries = entries.filter(((pair) => allowSet.has(pair[0])));
+  }
+  if (options.blockedTools !== undefined) {
+    const blockSet = new Set(options.blockedTools);
+    entries = entries.filter(((pair) => !(blockSet.has(pair[0]))));
+  }
+  return Object.fromEntries(entries);
 };
 
 /** Opt-in Draft 2020-12 lionProgramJsonSchema builder gated by constrained-schema-kernel so constrained decoding is only enabled when explicitly requested on providers supporting tools+schema cleanly. */
