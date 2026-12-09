@@ -1,6 +1,6 @@
 // Generated from specs/history/history-cli.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * The command line of the model of Lion's development. bun run history write build the model and write every page history/outputs.json names bun run history check build the model, and fail when a check finds something or a page is out of date bun run history plan <topic> evaluate a plan note's Lion assertions and probes to check completion bun run history new-note <topic> [--friction] scaffold a schema-valid plan note + starter probe (and optional friction ledger) bun run history at-risk [ref] evaluate existing probes reading files changed since <ref> (default HEAD) bun run history unclaimed [ref] list feat/fix commits in <ref>..HEAD (default main) lacking a history claim bun run history merge-probes <ref> fold legacy probes.json from <ref> into probes/*.json bun run history ask <lion> evaluate a Lion expression, or a file holding one, against the model
+ * The command line of the model of Lion's development. bun run history write build the model and write every page history/outputs.json names bun run history check build the model, and fail when a check finds something or a page is out of date bun run history plan <topic> evaluate a plan note's Lion assertions and probes to check completion bun run history new-note <topic> [--friction] scaffold a schema-valid plan note + starter probe (and optional friction ledger) bun run history at-risk [ref] evaluate existing probes reading files changed since <ref> (default HEAD) bun run history unclaimed [ref] list feat/fix commits in <ref>..HEAD (default main) lacking a history claim bun run history merge-probes <ref> fold legacy probes.json from <ref> into probes/*.json bun run history ask <lion> evaluate a Lion expression, or a file holding one, against the model, with the probe functions `repo/*` and the history functions `repo/at` (a program at a commit) and `repo/since` (since when a program has given what it gives now)
  *
  * Formally verified in Lion (`proof/valid?` = true):
  */
@@ -22,6 +22,7 @@ import { checkAtRiskProbes, checkPlan, checkUnclaimedCommits, parseAtRiskArgs, p
 import { mergeProbesFromRef } from "./src/probes.ts";
 import { claimsOf, type Notes, readEntries, REPOSITORY, SHIPPED_CLAIMS_QUERY } from "./src/record.ts";
 import { RESEARCH } from "./src/research.ts";
+import { askEnvironment } from "./src/time-travel.ts";
 
 interface Outcome {
   readonly ok: boolean;
@@ -187,7 +188,7 @@ const COMMANDS: Record<
   const database = yield* savedModel(REPOSITORY);
   const rawExpr = expressionOf(argument);
   const execExpr = statsFlag ? injectStatsOptionIntoQueryForm(rawExpr) : rawExpr;
-  const value = yield* run((execExpr as never), stdlib, { database });
+  const value = yield* run((execExpr as never), (askEnvironment(REPOSITORY) as never), { database });
   const report = statsFlag ? extractQueryStatsFromResult(value) : undefined;
   const output = report === undefined ? value : Object.assign({  }, (value as Record<string, unknown>), { "diagnostic": summarizeQueryStatsReport("history:ask", report, 25) });
   return { "ok": true, "text": JSON.stringify(output, null, 2) };

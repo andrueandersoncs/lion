@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### Added
+
+- `packages/metrics/src/invariant-mining.lion.json` mines candidate invariants from a database's facts: keys, functional dependencies, and inclusions between text columns, ranked by how many rows could have broken them. Each candidate carries the rules that derive `mined_broken` when it is broken, so `mine-holds?` checks it under `assuming`, `mine-why` gives its evidence with `why`, and `mine-falsifiable?` assumes its counterexample fact and checks that the candidate then fails. (`invariant-mining` added)
+
 ### Removed
 
 - All Husky git hooks (.husky/, husky package, git-hook-check, git-hook-changeset) are deleted outright (`husky-pre-commit` removed)
@@ -386,9 +390,12 @@
 - ranks merge candidates by fewest prior attempts before commits behind, and drains batches until a ten-minute budget elapses (`merge-queue-fair-bounded-drain` is `supported`)
 - AGENTS.md now has three goals — keep Lion a small, correct, in-memory JSON Lisp with logic; prove what matters and test the rest with properties; delete more than you add — and `bun run policy` holds process tooling to a shrink-only ratio of the language and records which invariants ever fire (`bun run policy --budget`) (`agents-three-goals` is `supported`; `high-genius-review-linked` is `supported`; `policy-fire-ledger` is `supported`; `tooling-overhead-budget` is `supported`)
 - derives the LM Studio output budget and compaction threshold from the context window and confines workspace paths by their real paths (`lmstudio-harness-budgets-and-confinement` is `supported`)
+- evaluate a quoted program as a probe with the repository checked out at a commit through a private index (`history-ask-at-commit` is `supported`)
+- the other 54 are minimal keys that a declared `key` already enforces, since a fact with the same key replaces the old row (`invariant-mining-declared-key-is-an-upsert` is `upsert`)
+- `packages/metrics/src/invariant-mining.lion.json` mines candidate invariants from a database's facts: keys, functional dependencies, and inclusions between text columns, ranked by how many rows could have broken them. (`invariant-mining-proposes-held-falsifiable-candidates` is `supported`)
+- the research-comprehensiveness-proof policy evaluates each run's probe against research/universes/<run>.json and proves every independent item is accounted (`independent-universe-check-in-policy` is `supported`)
 - research/probes/df-comprehensiveness-proof.json says what it accounts for through an accounted(kind, id) relation (`dogfooding-proof-declares-accounted` is `supported`)
 - research/universes/dogfooding.json derives the dogfooding scope from disk with repo/files and never reads research/probes/ (`dogfooding-universe-built-from-disk` is `supported`)
-- the research-comprehensiveness-proof policy evaluates each run's probe against research/universes/<run>.json and proves every independent item is accounted (`independent-universe-check-in-policy` is `supported`)
 - policy_hint facts in policy/invariants/ are the only source of policy hints; the 75 unreachable PolicyExtensionSpec.formatHint functions are deleted (`policy-hint-single-source` is `supported`)
 - property tests show a hand-picked universe missing an item makes the proof invalid (`universe-property-tests` is `supported`)
 
@@ -609,6 +616,8 @@
 - ranks merge candidates by fewest prior attempts before commits behind, and drains batches until a ten-minute budget elapses (`merge-queue-fair-bounded-drain-design`: `attempts-first-ordering-with-bounded-drain` over `unbounded-drain-all`, `persisted-rejection-counter`)
 - AGENTS.md now has three goals — keep Lion a small, correct, in-memory JSON Lisp with logic; prove what matters and test the rest with properties; delete more than you add — and `bun run policy` holds process tooling to a shrink-only ratio of the language and records which invariants ever fire (`bun run policy --budget`) (`high-genius-review-design`: `three-goals-with-measured-overhead` over `seventeen-goals`, `delete-enforcement-with-goals`, `standalone-overhead-invariant`)
 - derives the LM Studio output budget and compaction threshold from the context window and confines workspace paths by their real paths (`lmstudio-harness-budgets-and-confinement-design`: `window-derived-budgets-and-realpath-confinement` over `disable-reasoning`, `lexical-private-prefix-special-case`)
+- evaluate a quoted program as a probe with the repository checked out at a commit through a private index (`time-travel-assuming-design`: `history-ask-at-commit` over `assuming-switches-commit`, `git-object-readers`)
+- Write the miner as a Lion program, `packages/metrics/src/invariant-mining.lion.json`, loaded beside the facts it reads, not as a standard-library function in `@lionlang/core`. (`invariant-mining-placement`: `lion-library-in-metrics` over `core-stdlib-function`, `typescript-miner`)
 - Have a separate agent, one that never saw the proof, build the scope universe, and only count the proof if it still holds against that universe. (`adversarial-proof-universes-design`: `independent-universe-file` over `self-defined-universe-only`, `second-agent-reviews-proof`)
 - formatPolicyHint returned the invariant's policy_hint whenever one existed, and every kind any formatHint handled had one (`pay-tooling-budget-by-deleting-dead-hints`: `policy-hint-single-source` over `raise-tooling-overhead-ceiling`, `delete-a-research-tool`)
 
@@ -851,6 +860,7 @@
 - ranks merge candidates by fewest prior attempts before commits behind, and drains batches until a ten-minute budget elapses (rule `merge-queue-fair-bounded-drain-invariant`)
 - AGENTS.md now has three goals — keep Lion a small, correct, in-memory JSON Lisp with logic; prove what matters and test the rest with properties; delete more than you add — and `bun run policy` holds process tooling to a shrink-only ratio of the language and records which invariants ever fire (`bun run policy --budget`) (rule `high-genius-review-invariant`)
 - derives the LM Studio output budget and compaction threshold from the context window and confines workspace paths by their real paths (rule `lmstudio-harness-budgets-and-confinement-invariant`)
+- evaluate a quoted program as a probe with the repository checked out at a commit through a private index (rule `time-travel-assuming-invariant`)
 
 ## 2026-12-04 — @lionlang/core 0.27.0, @lionlang/cli 0.27.0, @lionlang/typesafe-ai 0.2.0
 

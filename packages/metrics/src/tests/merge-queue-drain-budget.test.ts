@@ -1,3 +1,13 @@
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Effect, Schema } from "effect";
 import {
@@ -7,6 +17,10 @@ import {
 import { compareMergeCandidatePriority } from "../merge-queue-cli-helpers.ts";
 import { buildOpsAutoLandSpawnArgs } from "../ops-server-helpers.ts";
 import { collectRejectedBranchHeads } from "../ops-zero-click-autonomy.ts";
+import {
+  acquireSharedMergeLockBlocking,
+  hasLiveMergeLockWaiter,
+} from "../shared-merge-lock.ts";
 
 const candidate = (i: number, epoch = 1): MergeQueueCandidate => ({
   baseSha: "base",
@@ -135,5 +149,80 @@ describe("orphan-branch sweep never re-queues a branch at a head the merge queue
         ).toBe(true);
       }
     }
+  );
+});
+
+describe("the merge queue hands the merge lock to a waiting merge-main between batches", () => {
+  it.effect.prop(
+    "a drain stops after its first window whenever an interactive landing is waiting, and drains everything when none is",
+    {
+      count: Schema.Int.check(Schema.isBetween({ maximum: 24, minimum: 3 })),
+      window: Schema.Int.check(Schema.isBetween({ maximum: 4, minimum: 1 })),
+    },
+    ({ count, window }) =>
+      Effect.promise(async () => {
+        const cands = Array.from({ length: count }, (_, i) => candidate(i));
+        const pass = () => Promise.resolve({ ok: true });
+        const yielded = await runSpeculativeMergeCycle(cands, pass, {
+          currentWindow: window,
+          drainAll: true,
+          maxWindow: window,
+          shouldYield: () => true,
+        });
+        expect(yielded.merged.length).toBe(Math.min(window, count));
+        expect(yielded.merged.length + yielded.deferred.length).toBe(count);
+        const full = await runSpeculativeMergeCycle(cands, pass, {
+          currentWindow: window,
+          drainAll: true,
+          maxWindow: window,
+          shouldYield: () => false,
+        });
+        expect(full.merged.length).toBe(count);
+      }),
+    { arbitrary: { runs: 15 } }
+  );
+
+  it.prop(
+    "waiter PID files count only live processes, dead ones are pruned, and a merge-main that gives up leaves no waiter behind",
+    {
+      deadPid: Schema.Int.check(
+        Schema.isBetween({ maximum: 4_000_000, minimum: 3_000_000 })
+      ),
+    },
+    ({ deadPid }) => {
+      const dir = mkdtempSync(join(tmpdir(), "lion-merge-waiters-"));
+      const lockPath = join(dir, "project.sqlite.merge.lock");
+      try {
+        expect(hasLiveMergeLockWaiter(lockPath)).toBe(false);
+        mkdirSync(`${lockPath}.waiters`, { recursive: true });
+        writeFileSync(join(`${lockPath}.waiters`, String(deadPid)), "");
+        expect(hasLiveMergeLockWaiter(lockPath)).toBe(false);
+        expect(readdirSync(`${lockPath}.waiters`)).toEqual([]);
+        writeFileSync(join(`${lockPath}.waiters`, String(process.pid)), "");
+        expect(hasLiveMergeLockWaiter(lockPath)).toBe(true);
+        rmSync(join(`${lockPath}.waiters`, String(process.pid)));
+        writeFileSync(
+          lockPath,
+          JSON.stringify({
+            holder: "merge-queue",
+            pid: process.ppid,
+            startedAtMs: Date.now(),
+          })
+        );
+        const handle = acquireSharedMergeLockBlocking({
+          holder: "merge-main",
+          lockPath,
+          pollMs: 5,
+          waitMs: 20,
+        });
+        expect(handle.acquired).toBe(false);
+        expect(
+          existsSync(join(`${lockPath}.waiters`, String(process.pid)))
+        ).toBe(false);
+      } finally {
+        rmSync(dir, { force: true, recursive: true });
+      }
+    },
+    { arbitrary: { runs: 10 } }
   );
 });

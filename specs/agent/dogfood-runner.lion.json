@@ -86,6 +86,13 @@
       "names": [
         "resolveAgentProviderChoice"
       ]
+    },
+    {
+      "from": "./lmstudio.ts",
+      "names": [
+        "computeLmStudioCompactThreshold",
+        "fetchLmStudioLoadedContextWindow"
+      ]
     }
   ],
   "interfaces": {
@@ -280,7 +287,7 @@
           "LionAgentWorktreeTaskOptions"
         ]
       ],
-      "returns": "{ readonly model: ModelAdapter; readonly pricing: AgentModelPricing | undefined }",
+      "returns": "Promise<{ readonly compactThreshold: number; readonly contextLimit: number; readonly contextWindow: number; readonly model: ModelAdapter; readonly pricing: AgentModelPricing | undefined }>",
       "runtimeOnly": true,
       "body": [
         "begin",
@@ -318,7 +325,10 @@
                     "pricingPerMillionTokens"
                   ],
                   "AGY_NEON_PRICING_PER_MILLION"
-                ]
+                ],
+                "compactThreshold": "SUBQ_DEFAULT_COMPACT_THRESHOLD",
+                "contextLimit": "SUBQ_DEFAULT_CONTEXT_LIMIT",
+                "contextWindow": 1000000
               }
             ]
           ]
@@ -487,7 +497,10 @@
                     "pricingPerMillionTokens"
                   ],
                   "SUBQ_SAVANT_PRICING_PER_MILLION"
-                ]
+                ],
+                "compactThreshold": "SUBQ_DEFAULT_COMPACT_THRESHOLD",
+                "contextLimit": "SUBQ_DEFAULT_CONTEXT_LIMIT",
+                "contextWindow": 1000000
               }
             ]
           ]
@@ -599,7 +612,10 @@
                   ".",
                   "options",
                   "pricingPerMillionTokens"
-                ]
+                ],
+                "compactThreshold": "SUBQ_DEFAULT_COMPACT_THRESHOLD",
+                "contextLimit": "SUBQ_DEFAULT_CONTEXT_LIMIT",
+                "contextWindow": 1000000
               }
             ]
           ]
@@ -616,6 +632,55 @@
           ],
           [
             "begin",
+            [
+              "define",
+              "lmWindow",
+              [
+                "ts/await",
+                [
+                  "fetchLmStudioLoadedContextWindow",
+                  [
+                    "object/spread",
+                    [
+                      "...",
+                      [
+                        "cond",
+                        [
+                          [
+                            "!=",
+                            [
+                              ".",
+                              "options",
+                              "modelId"
+                            ],
+                            [
+                              "global",
+                              "undefined"
+                            ]
+                          ],
+                          [
+                            "object/spread",
+                            [
+                              "kv",
+                              "modelId",
+                              [
+                                ".",
+                                "options",
+                                "modelId"
+                              ]
+                            ]
+                          ]
+                        ],
+                        [
+                          "else",
+                          {}
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
             [
               "return",
               [
@@ -711,6 +776,11 @@
                             {}
                           ]
                         ]
+                      ],
+                      [
+                        "kv",
+                        "contextWindow",
+                        "lmWindow"
                       ]
                     ]
                   ]
@@ -727,6 +797,24 @@
                     ],
                     "LMSTUDIO_PRICING_PER_MILLION"
                   ]
+                ],
+                [
+                  "kv",
+                  "compactThreshold",
+                  [
+                    "computeLmStudioCompactThreshold",
+                    "lmWindow"
+                  ]
+                ],
+                [
+                  "kv",
+                  "contextLimit",
+                  "SUBQ_DEFAULT_CONTEXT_LIMIT"
+                ],
+                [
+                  "kv",
+                  "contextWindow",
+                  "lmWindow"
                 ]
               ]
             ]
@@ -973,10 +1061,15 @@
                   "AGY_NEON_PRICING_PER_MILLION"
                 ]
               ]
-            ]
+            ],
+            "compactThreshold": "SUBQ_DEFAULT_COMPACT_THRESHOLD",
+            "contextLimit": "SUBQ_DEFAULT_CONTEXT_LIMIT",
+            "contextWindow": 1000000
           }
         ]
-      ]
+      ],
+      "async": true,
+      "doc": "Resolves the worker's model adapter together with the context budgets that fit it: LM Studio reports the window the model is actually loaded with, and the compaction threshold and output budget are derived from it; hosted providers keep their large-window defaults."
     },
     {
       "name": "runLionAgentWorktreeTask",
@@ -1149,8 +1242,11 @@
           "define",
           "resolved",
           [
-            "resolveDogfoodModelAdapter",
-            "options"
+            "ts/await",
+            [
+              "resolveDogfoodModelAdapter",
+              "options"
+            ]
           ]
         ],
         [
@@ -1694,7 +1790,11 @@
                         "options",
                         "compactThreshold"
                       ],
-                      "SUBQ_DEFAULT_COMPACT_THRESHOLD"
+                      [
+                        ".",
+                        "resolved",
+                        "compactThreshold"
+                      ]
                     ]
                   ],
                   [
@@ -1707,7 +1807,11 @@
                         "options",
                         "contextLimit"
                       ],
-                      "SUBQ_DEFAULT_CONTEXT_LIMIT"
+                      [
+                        ".",
+                        "resolved",
+                        "contextLimit"
+                      ]
                     ]
                   ],
                   [
@@ -1720,7 +1824,11 @@
                         "options",
                         "contextWindow"
                       ],
-                      1000000
+                      [
+                        ".",
+                        "resolved",
+                        "contextWindow"
+                      ]
                     ]
                   ],
                   [

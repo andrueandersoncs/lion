@@ -5,6 +5,7 @@ import {
   computeLmStudioCompactThreshold,
   computeLmStudioOutputBudget,
   createLmStudioModelAdapter,
+  fetchLmStudioLoadedContextWindow,
   isLmStudioModelId,
   LMSTUDIO_DEFAULT_CONTEXT_WINDOW,
   LMSTUDIO_DEFAULT_MODEL_ID,
@@ -206,6 +207,49 @@ describe("LM Studio local OpenAI-compatible provider (packages/agent/src/lmstudi
         expect(summary.length).toBeGreaterThan(0);
         expect(summary).toContain(note.slice(0, 20));
         expect(sentMax).toBe(8192);
+      })
+  );
+
+  it.effect.prop(
+    "the worker reads the context length LM Studio actually loaded (any base URL form), and falls back to the default window when LM Studio is down or reports nothing usable",
+    {
+      loaded: Schema.Int.check(
+        Schema.isBetween({ maximum: 1_048_576, minimum: 1 })
+      ),
+      suffix: Schema.Literals(["", "/", "/v1", "/v1/"]),
+      broken: Schema.Literals(["ok", "http-500", "throws", "zero"]),
+    },
+    ({ loaded, suffix, broken }) =>
+      Effect.promise(async () => {
+        let asked = "";
+        const fakeFetch = ((url: string) => {
+          asked = url;
+          if (broken === "throws") {
+            return Promise.reject(new Error("ECONNREFUSED"));
+          }
+          if (broken === "http-500") {
+            return Promise.resolve(new Response("{}", { status: 500 }));
+          }
+          return Promise.resolve(
+            new Response(
+              JSON.stringify({
+                loaded_context_length: broken === "zero" ? 0 : loaded,
+              }),
+              { status: 200 }
+            )
+          );
+        }) as unknown as typeof fetch;
+        const n = await fetchLmStudioLoadedContextWindow({
+          baseURL: `http://127.0.0.1:1234${suffix}`,
+          fetch: fakeFetch,
+          modelId: LMSTUDIO_DEFAULT_MODEL_ID,
+        });
+        expect(asked).toBe(
+          `http://127.0.0.1:1234/api/v0/models/${LMSTUDIO_DEFAULT_MODEL_ID}`
+        );
+        expect(n).toBe(
+          broken === "ok" ? loaded : LMSTUDIO_DEFAULT_CONTEXT_WINDOW
+        );
       })
   );
 });

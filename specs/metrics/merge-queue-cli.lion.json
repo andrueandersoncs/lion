@@ -250,6 +250,12 @@
       "names": [
         "hasLegacySqliteWorkTables"
       ]
+    },
+    {
+      "from": "./shared-merge-lock.ts",
+      "names": [
+        "hasLiveMergeLockWaiter"
+      ]
     }
   ],
   "interfaces": {
@@ -905,6 +911,20 @@
       "runtimeOnly": true,
       "body": [
         "begin",
+        [
+          "if",
+          [
+            "hasLiveMergeLockWaiter",
+            "lockPath"
+          ],
+          [
+            "block",
+            [
+              "return",
+              false
+            ]
+          ]
+        ],
         [
           "mkdirSync",
           [
@@ -4619,6 +4639,45 @@
                     "drainBudgetMs"
                   ],
                   "DEFAULT_MERGE_DRAIN_BUDGET_MS"
+                ],
+                "shouldYield": [
+                  "cond",
+                  [
+                    [
+                      "and",
+                      "useDb",
+                      [
+                        "not",
+                        "dryRun"
+                      ]
+                    ],
+                    [
+                      "lambda",
+                      [],
+                      [
+                        "hasLiveMergeLockWaiter",
+                        [
+                          "template",
+                          [
+                            "resolveSharedProjectDbPath",
+                            "repoRoot",
+                            [
+                              ".",
+                              "options",
+                              "storePath"
+                            ]
+                          ],
+                          ".merge.lock"
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "else",
+                    [
+                      "undefined"
+                    ]
+                  ]
                 ]
               }
             ]

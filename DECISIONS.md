@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 745 questions have been decided, 475 records explain them, and of what the records assert, 2363 hold when Lion is run, 0 are broken, 936 are stated but not checked by running Lion, and 65 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 747 questions have been decided, 477 records explain them, and of what the records assert, 2368 hold when Lion is run, 0 are broken, 938 are stated but not checked by running Lion, and 65 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -749,6 +749,8 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-09 | [`merge-queue-fair-bounded-drain-design`](#merge-queue-fair-bounded-drain-design) | `attempts-first-ordering-with-bounded-drain` | [Merge queue drains fairly within a time budget](#merge-queue-fair-bounded-drain) |
 | 2026-12-09 | [`high-genius-review-design`](#high-genius-review-design) | `three-goals-with-measured-overhead` | [High genius review: shrink the process, grow the language](#high-genius-review) |
 | 2026-12-09 | [`lmstudio-harness-budgets-and-confinement-design`](#lmstudio-harness-budgets-and-confinement-design) | `window-derived-budgets-and-realpath-confinement` | [LM Studio budgets fit reasoning, and confinement compares real paths](#lmstudio-harness-budgets-and-confinement) |
+| 2026-12-09 | [`time-travel-assuming-design`](#time-travel-assuming-design) | `history-ask-at-commit` | [Ask a probe about an older commit, and since when it has held](#time-travel-assuming) |
+| 2026-12-09 | [`invariant-mining-placement`](#invariant-mining-placement) | `lion-library-in-metrics` | [Mine candidate invariants from facts as a Lion library in @lionlang/metrics](#invariant-mining) |
 | 2026-12-09 | [`adversarial-proof-universes-design`](#adversarial-proof-universes-design) | `independent-universe-file` | [Adversarial proof universes: comprehensiveness proofs checked against an independently built universe](#adversarial-proof-universes) |
 | 2026-12-09 | [`pay-tooling-budget-by-deleting-dead-hints`](#pay-tooling-budget-by-deleting-dead-hints) | `policy-hint-single-source` | [Adversarial proof universes: comprehensiveness proofs checked against an independently built universe](#adversarial-proof-universes) |
 
@@ -19319,7 +19321,7 @@ Recorded 2026-12-09 in `history/notes/merge-queue-fair-bounded-drain.json`.
 
 **Decision.** The merge queue ranks merge candidates by fewest prior attempts before commits behind, and drains batches until a ten-minute budget elapses, releasing the shared lock between runs.
 
-**Consequences.** Fresh work lands ahead of repeat failures and each run keeps landing batches for up to ten minutes. Mission Control's orphan-branch sweep no longer re-queues a branch at a head the merge queue already rejected, so repeat failures stop recycling into every run.
+**Consequences.** Fresh work lands ahead of repeat failures and each run keeps landing batches for up to ten minutes. Mission Control's orphan-branch sweep no longer re-queues a branch at a head the merge queue already rejected, so repeat failures stop recycling into every run. A merge-main waiting for the merge lock is served after the batch in flight: the queue yields between batches and a new run does not take the lock while one waits.
 
 **Alternatives considered.**
 
@@ -19385,7 +19387,7 @@ Recorded 2026-12-09 in `history/notes/lmstudio-harness-budgets-and-confinement.j
 
 **Decision.** The agent harness derives the LM Studio output budget and compaction threshold from the context window and confines workspace paths by their real paths.
 
-**Consequences.** Workers can write files they address by real path, symlink escapes are refused, and reasoning turns keep room for an answer within the window.
+**Consequences.** Workers can write files they address by real path, symlink escapes are refused, and reasoning turns keep room for an answer within the window. Workers read the context length LM Studio actually loaded the model with, so the harness compacts before LM Studio would silently drop history.
 
 **Alternatives considered.**
 
@@ -19397,6 +19399,71 @@ Recorded 2026-12-09 in `history/notes/lmstudio-harness-budgets-and-confinement.j
 - Stated, not checked by running Lion: decided `lmstudio-harness-budgets-and-confinement-design`: `window-derived-budgets-and-realpath-confinement`. "derives the LM Studio output budget and compaction threshold from the context window and confines workspace paths by their real paths"
 - Holds when Lion is run: rule `lmstudio-harness-budgets-and-confinement-invariant` holds. "derives the LM Studio output budget and compaction threshold from the context window and confines workspace paths by their real paths"
 - Holds when Lion is run: `lmstudio-harness-budgets-and-confinement` is `supported`. "derives the LM Studio output budget and compaction threshold from the context window and confines workspace paths by their real paths"
+
+<a id="time-travel-assuming-design"></a>
+
+## time-travel-assuming-design
+
+Now: `history-ask-at-commit`.
+
+- 2026-12-09 `time-travel-assuming-design`: `history-ask-at-commit` over `assuming-switches-commit`, `git-object-readers`: "evaluate a quoted program as a probe with the repository checked out at a commit through a private index" (`time-travel-assuming.json`)
+
+<a id="time-travel-assuming"></a>
+
+### Ask a probe about an older commit, and since when it has held
+
+Recorded 2026-12-09 in `history/notes/time-travel-assuming.json`.
+
+**Context.** HIGH-GENIUS-REVIEW.md #6 asks for time-travel `assuming`: would this rule have held at commit X, and since when has it held? Probes already read the repository through `repo/read`, `repo/json` and `repo/files`, but only the working tree, and `bun run history ask` gave a program the standard library alone.
+
+**Decision.** We give `bun run history ask` `repo/at` and `repo/since`, which evaluate a quoted program as a probe with the repository checked out at a commit through a private index, and walk first parents re-evaluating only where a file the program read changed.
+
+**Consequences.** `bun run history ask` is given the functions a probe is given (`repo/*` over the working tree) and two more: `["repo/at", rev, ["quote", program]]` evaluates the program as a probe at commit `rev`, and `["repo/since", ["quote", program]]` (optionally with a revision) gives `{value, since, until, evaluations}` and, when it changed, `broke` and `broke_value`. Code lives in specs/history/time-travel.lion.json; @lionlang/core is unchanged. Each evaluation at a commit checks it out into a temporary folder (about a second for this repository); `repo/run` is an error at a commit; paths a program reads through a symbolic link or another case are recorded by their real path too. The functions are not given to probes, so a probe's value still depends only on the working tree.
+
+**Alternatives considered.**
+
+- Let `assuming` switch the commit the repository is read at. `assuming` changes the facts and rules of a logic database; which files `repo/*` reads is the host's environment, not the database, so this would mean a change to @lionlang/core and a second meaning for `assuming`. A program at a commit needs no new form: it is a probe evaluated with other `repo/*` functions.
+- Read each file with `git show <commit>:<path>` behind the same `repo/*` names. `repo/exports` and `repo/read-closure` follow imports through the file system, and a reader of git objects would be a second implementation of every `repo/*` function that can drift from the first. A checkout through a private index is read by the same functions, so a program at a commit gives what it gives in a checkout by construction.
+- Evaluate a program at every first-parent commit to find since when it held. A checkout costs about a second and main has thousands of commits. Evaluating again only where a git object for a path the program read changed gives the same answer, since evaluation is in memory and reads nothing else.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `time-travel-assuming-design`: `history-ask-at-commit`. "evaluate a quoted program as a probe with the repository checked out at a commit through a private index"
+- Holds when Lion is run: rule `time-travel-assuming-invariant` holds. "evaluate a quoted program as a probe with the repository checked out at a commit through a private index"
+- Holds when Lion is run: `history-ask-at-commit` is `supported`. "evaluate a quoted program as a probe with the repository checked out at a commit through a private index"
+
+<a id="invariant-mining-placement"></a>
+
+## invariant-mining-placement
+
+Now: `lion-library-in-metrics`.
+
+- 2026-12-09 `invariant-mining-placement`: `lion-library-in-metrics` over `core-stdlib-function`, `typescript-miner`: "Write the miner as a Lion program, `packages/metrics/src/invariant-mining.lion.json`, loaded beside the facts it reads, not as a standard-library function in `@lionlang/core`." (`invariant-mining.json`)
+
+<a id="invariant-mining"></a>
+
+### Mine candidate invariants from facts as a Lion library in @lionlang/metrics
+
+Recorded 2026-12-09 in `history/notes/invariant-mining.json`.
+
+**Context.** HIGH-GENIUS-REVIEW.md #6 asked for a Lion that writes its own invariants: find rules that hold over every fact and have never been broken, then ask a person whether each is a law or an accident. The repository's policy has 76 hand-written invariant files over about 34,500 facts in 120 relations from `collectRepoFacts`, with `key` and `references` declared on relations by hand. Nothing proposed candidates from the facts, so nobody could see which laws the facts already obey but no rule states, or which declared keys say nothing.
+
+**Decision.** Write the miner as a Lion program, `packages/metrics/src/invariant-mining.lion.json`, loaded beside the facts it reads, not as a standard-library function in `@lionlang/core`. It proposes keys, functional dependencies, and inclusions between text columns, ranked by support. Each candidate carries the rules that derive `mined_broken` when the candidate is broken, so `assuming` those rules decides whether it holds, `why` over `mined_broken` gives its evidence, and assuming its counterexample fact shows the check can fail.
+
+**Consequences.** `packages/metrics/src/invariant-mining.lion.json` mines candidate invariants from a database's facts: keys, functional dependencies, and inclusions between text columns, ranked by how many rows could have broken them. Each candidate carries the rules that derive `mined_broken` when it is broken, so `mine-holds?` checks it under `assuming`, `mine-why` gives its evidence with `why`, and `mine-falsifiable?` assumes its counterexample fact and checks that the candidate then fails. @lionlang/core does not change: the miner needs only `db/describe`, `query`, `eval`, `assuming`, and `why`, which Lion already has. On the repository's policy facts it proposes 292 candidates in about 5 seconds: 91 keys, 40 functional dependencies, and 161 inclusions, a basis from which every holding inclusion between text columns follows (380 before reduction). All 292 hold; 238 are broken by their counterexample, and the other 54 are minimal keys that a declared `key` already enforces, since a fact with the same key replaces the old row. Of the hand-declared constraints, 57 are mined directly, 12 more hold but are implied, 21 have too few rows to say, none is broken, and 113 declared keys name every column of their relation, which set semantics already guarantees. Of the 235 candidates no declaration states, the policy's rules already reject the counterexample of 131; the other 104 are a ranked queue for a person to call law or accident. A candidate the policy guards may be caught by a rule for some other reason, so that count is an upper bound.
+
+**Alternatives considered.**
+
+- A `db/mine` function in the @lionlang/core standard library. It would grow the core's specs and complexity for a feature that the existing forms already express; Lion should stay small, and a library that only composes `query`, `assuming`, and `why` shows that it can.
+- A TypeScript miner in @lionlang/metrics. Lion should compute it: written in Lion, each candidate is a Lion rule that `why`, `assuming`, and the policy's own rules can read, which TypeScript output could not be.
+- List every inclusion that holds. Columns with the same values give an inclusion each way and implied chains multiply them; the 380 inclusions on the policy facts reduce to 161 with nothing lost, a shorter list for a person to judge.
+
+**What it asserts, checked.**
+
+- Holds when Lion is run: `invariant-mining` exists. "`packages/metrics/src/invariant-mining.lion.json` mines candidate invariants from a database's facts: keys, functional dependencies, and inclusions between text columns, ranked by how many rows could have broken them. Each candidate carries the rules that derive `mined_broken` when it is broken, so `mine-holds?` checks it under `assuming`, `mine-why` gives its evidence with `why`, and `mine-falsifiable?` assumes its counterexample fact and checks that the candidate then fails."
+- Stated, not checked by running Lion: decided `invariant-mining-placement`: `lion-library-in-metrics`. "Write the miner as a Lion program, `packages/metrics/src/invariant-mining.lion.json`, loaded beside the facts it reads, not as a standard-library function in `@lionlang/core`."
+- Holds when Lion is run: `invariant-mining-proposes-held-falsifiable-candidates` is `supported`. "`packages/metrics/src/invariant-mining.lion.json` mines candidate invariants from a database's facts: keys, functional dependencies, and inclusions between text columns, ranked by how many rows could have broken them."
+- Holds when Lion is run: `invariant-mining-declared-key-is-an-upsert` is `upsert`. "the other 54 are minimal keys that a declared `key` already enforces, since a fact with the same key replaces the old row"
 
 <a id="adversarial-proof-universes-design"></a>
 

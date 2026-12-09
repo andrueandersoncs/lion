@@ -352,6 +352,7 @@
       "!packages/history/src/record.ts",
       "!packages/history/src/repo.ts",
       "!packages/history/src/research.ts",
+      "!packages/history/src/time-travel.ts",
       "!packages/history/src/ts-closure.ts",
       "!packages/metrics/affected.ts",
       "!packages/metrics/bench.ts",

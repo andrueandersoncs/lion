@@ -148,6 +148,27 @@ const buildLmStudioOpenAiTools = (enableShellExec: boolean): readonly Record<str
   return tools;
 };
 
+/** Asks LM Studio which context length the model is actually loaded with (GET <root>/api/v0/models/<id>, loaded_context_length), so budgets track the loaded window instead of a constant. Falls back to LMSTUDIO_DEFAULT_CONTEXT_WINDOW when LM Studio is unreachable or the model is not loaded. */
+export const fetchLmStudioLoadedContextWindow = async (options: { readonly baseURL?: string | undefined; readonly fetch?: typeof fetch | undefined; readonly modelId?: string | undefined }): Promise<number> => {
+  const rawBase = (options.baseURL ?? process.env.LMSTUDIO_BASE_URL) ?? LMSTUDIO_DEFAULT_BASE_URL;
+  const root = (rawBase.replace(/\/+$/, "")).replace(/\/v1$/, "");
+  const modelId = normalizeLmStudioModelId((options.modelId ?? process.env.LMSTUDIO_MODEL));
+  const fetchImpl = options.fetch ?? fetch;
+  try {
+    const resp = await fetchImpl(`${root}/api/v0/models/${modelId}`);
+    if (resp.ok) {
+      const info = (await resp.json()) as { readonly loaded_context_length?: number };
+      const n = info.loaded_context_length ?? 0;
+      if (Number.isInteger(n) && (n > 0)) {
+        return n;
+      }
+    }
+  } catch (_err) {
+    undefined;
+  }
+  return LMSTUDIO_DEFAULT_CONTEXT_WINDOW;
+};
+
 /** Creates a local zero-cost OpenAI-compatible ModelAdapter backed by LM Studio (default http://127.0.0.1:1234/v1, qwen/qwen4-35b-a3b) supporting both native OpenAI tool_calls and Qwen XML <tool_call> blocks, underscore-to-hyphen tool normalization, reasoning_content capture, and summarize() compaction. */
 export const createLmStudioModelAdapter = (options: LmStudioModelAdapterOptions = {}): ModelAdapter => {
   const rawBase = (options.baseURL ?? process.env.LMSTUDIO_BASE_URL) ?? LMSTUDIO_DEFAULT_BASE_URL;

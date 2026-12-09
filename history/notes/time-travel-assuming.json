@@ -1,0 +1,58 @@
+{
+  "alternatives": [
+    {
+      "option": "Let `assuming` switch the commit the repository is read at",
+      "rejected": "`assuming` changes the facts and rules of a logic database; which files `repo/*` reads is the host's environment, not the database, so this would mean a change to @lionlang/core and a second meaning for `assuming`. A program at a commit needs no new form: it is a probe evaluated with other `repo/*` functions."
+    },
+    {
+      "option": "Read each file with `git show <commit>:<path>` behind the same `repo/*` names",
+      "rejected": "`repo/exports` and `repo/read-closure` follow imports through the file system, and a reader of git objects would be a second implementation of every `repo/*` function that can drift from the first. A checkout through a private index is read by the same functions, so a program at a commit gives what it gives in a checkout by construction."
+    },
+    {
+      "option": "Evaluate a program at every first-parent commit to find since when it held",
+      "rejected": "A checkout costs about a second and main has thousands of commits. Evaluating again only where a git object for a path the program read changed gives the same answer, since evaluation is in memory and reads nothing else."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "evaluate a quoted program as a probe with the repository checked out at a commit through a private index",
+      "says": {
+        "area": "record",
+        "because": "a rule or probe about the repository is a question that can be asked of any commit, and a checkout through a private index makes the existing `repo/*` functions answer it",
+        "chose": "history-ask-at-commit",
+        "decision": "time-travel-assuming-design",
+        "over": [
+          "assuming-switches-commit",
+          "git-object-readers"
+        ]
+      }
+    },
+    {
+      "quote": "evaluate a quoted program as a probe with the repository checked out at a commit through a private index",
+      "says": {
+        "area": "record",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "history-ask-at-commit",
+            "is": "supported"
+          }
+        ],
+        "rule": "time-travel-assuming-invariant",
+        "statement": "A program evaluated with `repo/at` at a commit gives what it gives in a checkout of that commit, and `repo/since` finds the commits a walk evaluating every first-parent commit finds"
+      }
+    },
+    {
+      "quote": "evaluate a quoted program as a probe with the repository checked out at a commit through a private index",
+      "says": {
+        "area": "record",
+        "behavior": "history-ask-at-commit",
+        "is": "supported"
+      }
+    }
+  ],
+  "consequences": "`bun run history ask` is given the functions a probe is given (`repo/*` over the working tree) and two more: `[\"repo/at\", rev, [\"quote\", program]]` evaluates the program as a probe at commit `rev`, and `[\"repo/since\", [\"quote\", program]]` (optionally with a revision) gives `{value, since, until, evaluations}` and, when it changed, `broke` and `broke_value`. Code lives in specs/history/time-travel.lion.json; @lionlang/core is unchanged. Each evaluation at a commit checks it out into a temporary folder (about a second for this repository); `repo/run` is an error at a commit; paths a program reads through a symbolic link or another case are recorded by their real path too. The functions are not given to probes, so a probe's value still depends only on the working tree.",
+  "context": "HIGH-GENIUS-REVIEW.md #6 asks for time-travel `assuming`: would this rule have held at commit X, and since when has it held? Probes already read the repository through `repo/read`, `repo/json` and `repo/files`, but only the working tree, and `bun run history ask` gave a program the standard library alone.",
+  "decision": "We give `bun run history ask` `repo/at` and `repo/since`, which evaluate a quoted program as a probe with the repository checked out at a commit through a private index, and walk first parents re-evaluating only where a file the program read changed.",
+  "title": "Ask a probe about an older commit, and since when it has held"
+}
