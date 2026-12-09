@@ -667,6 +667,12 @@
     ],
     [
       "explored_run",
+      "ghostdogpr-purelogic",
+      "ai_agents_neurosymbolic",
+      "system"
+    ],
+    [
+      "explored_run",
       "k-h-i-on-x",
       "ai_agents_neurosymbolic",
       "system"
