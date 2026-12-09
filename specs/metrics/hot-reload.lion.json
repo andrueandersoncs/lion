@@ -65,9 +65,9 @@
     }
   ],
   "interfaces": {
-    "CheckoutUpgradeResult": "{\n  readonly fromSha: string;\n  readonly reason: string;\n  readonly toSha: string;\n  readonly upgraded: boolean;\n}",
+    "CheckoutUpgradeResult": "{\n  readonly distRefresh?: HotReloadDistRefreshResult | undefined;\n  readonly fromSha: string;\n  readonly reason: string;\n  readonly toSha: string;\n  readonly upgraded: boolean;\n}",
     "CheckoutUpgradeState": "{\n  readonly branch: string;\n  readonly canFastForward: boolean;\n  readonly headSha: string;\n  readonly isCleanTree: boolean;\n  readonly isMainCheckout: boolean;\n  readonly mode: \"ff-merge\" | \"none\" | \"sync-updated-ref\";\n  readonly targetSha: string;\n}",
-    "SupervisedHotReloadOptions": "{\n  readonly argv: readonly string[];\n  readonly childEnvKey: string;\n  readonly cwd?: string | undefined;\n  readonly entryScript: string;\n  readonly label: string;\n  readonly maxCrashes?: number | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly skipDistFreshness?: boolean | undefined;\n}",
+    "SupervisedHotReloadOptions": "{\n  readonly argv: readonly string[];\n  readonly childEnvKey: string;\n  readonly cwd?: string | undefined;\n  readonly entryScript: string;\n  readonly label: string;\n  readonly maxCrashes?: number | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly retryDelayMs?: number | undefined;\n  readonly skipDistFreshness?: boolean | undefined;\n}",
     "HotReloadDistRefreshResult": "{\n  readonly ok: boolean;\n  readonly packages: readonly string[];\n  readonly rebuiltCount: number;\n}"
   },
   "constants": [
@@ -3103,7 +3103,7 @@
     {
       "name": "ensureFreshBuiltPackagesForHotReload",
       "export": true,
-      "doc": "Detects stale built workspace dist/ packages via SHA-256 content hashes and runs filtered rebuilds before launching or hot-reloading a supervised daemon so code upgrades never crash-loop on stale dist exports.",
+      "doc": "Detects stale built workspace dist/ packages via SHA-256 content hashes and runs filtered rebuilds before launching, crash-retrying, or post-merge upgrading a supervised daemon so code upgrades never crash-loop on stale dist exports.",
       "params": [
         [
           "repoRoot",
@@ -3312,9 +3312,18 @@
             ],
             "packages": "names",
             "rebuiltCount": [
-              ".",
-              "names",
-              "length"
+              "if",
+              [
+                ".",
+                "res",
+                "ok"
+              ],
+              [
+                ".",
+                "names",
+                "length"
+              ],
+              0
             ]
           }
         ]
@@ -3324,7 +3333,7 @@
       "name": "runSupervisedHotReloadLoop",
       "export": true,
       "async": true,
-      "doc": "Thin parent supervisor loop that refreshes stale dist/ packages before launch/respawn, spawns a Lion daemon child, and automatically respawns it on HOT_RELOAD_EXIT_CODE (75) with crash-loop protection.",
+      "doc": "Thin parent supervisor loop that refreshes stale dist/ packages before launch, on hot-reload respawn, and on crash retries, spawning a Lion daemon child and automatically respawning it on HOT_RELOAD_EXIT_CODE (75) with crash-loop protection.",
       "params": [
         [
           "options",
@@ -3346,6 +3355,19 @@
               "maxCrashes"
             ],
             3
+          ]
+        ],
+        [
+          "define",
+          "retryDelayMs",
+          [
+            "??",
+            [
+              ".",
+              "options",
+              "retryDelayMs"
+            ],
+            2000
           ]
         ],
         [
@@ -3374,6 +3396,12 @@
         [
           "let",
           "stopping",
+          false,
+          "boolean"
+        ],
+        [
+          "let",
+          "skipNextPrelaunchDistCheck",
           false,
           "boolean"
         ],
@@ -3454,41 +3482,50 @@
           ],
           [
             "if",
+            "skipNextPrelaunchDistCheck",
             [
-              "and",
+              "set!",
+              "skipNextPrelaunchDistCheck",
+              false
+            ],
+            [
+              "if",
               [
-                "!=",
+                "and",
                 [
-                  ".",
-                  "options",
-                  "skipDistFreshness"
+                  "!=",
+                  [
+                    ".",
+                    "options",
+                    "skipDistFreshness"
+                  ],
+                  true
                 ],
-                true
-              ],
-              [
-                "!=",
-                "distRepoRoot",
                 [
-                  "undefined"
+                  "!=",
+                  "distRepoRoot",
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    "distRepoRoot",
+                    "length"
+                  ],
+                  0
                 ]
               ],
               [
-                "number/greaterThan",
+                "ensureFreshBuiltPackagesForHotReload",
+                "distRepoRoot",
                 [
                   ".",
-                  "distRepoRoot",
-                  "length"
-                ],
-                0
-              ]
-            ],
-            [
-              "ensureFreshBuiltPackagesForHotReload",
-              "distRepoRoot",
-              [
-                ".",
-                "options",
-                "label"
+                  "options",
+                  "label"
+                ]
               ]
             ]
           ],
@@ -3940,7 +3977,67 @@
               "maxCrashes",
               [
                 "quote",
-                ") — retrying in 2s...\n"
+                ") — checking stale dist/ and retrying in "
+              ],
+              "retryDelayMs",
+              [
+                "quote",
+                "ms...\n"
+              ]
+            ]
+          ],
+          [
+            "if",
+            [
+              "and",
+              [
+                "!=",
+                [
+                  ".",
+                  "options",
+                  "skipDistFreshness"
+                ],
+                true
+              ],
+              [
+                "!=",
+                "distRepoRoot",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "number/greaterThan",
+                [
+                  ".",
+                  "distRepoRoot",
+                  "length"
+                ],
+                0
+              ]
+            ],
+            [
+              "block",
+              [
+                "ensureFreshBuiltPackagesForHotReload",
+                "distRepoRoot",
+                [
+                  "template",
+                  [
+                    ".",
+                    "options",
+                    "label"
+                  ],
+                  [
+                    "quote",
+                    "-crash-retry"
+                  ]
+                ]
+              ],
+              [
+                "set!",
+                "skipNextPrelaunchDistCheck",
+                true
               ]
             ]
           ],
@@ -3964,7 +4061,7 @@
                     "setTimeout"
                   ],
                   "r",
-                  2000
+                  "retryDelayMs"
                 ]
               ]
             ]
@@ -4463,7 +4560,7 @@
     {
       "name": "tryAutoFastForwardCheckout",
       "export": true,
-      "doc": "Safely fast-forwards a clean targetBranch checkout when refs/heads/<targetBranch> advances and activeChildren <= 0, governed by verified shouldAutoFastForwardCheckout.",
+      "doc": "Safely fast-forwards a clean targetBranch checkout when refs/heads/<targetBranch> advances and activeChildren <= 0, governed by verified shouldAutoFastForwardCheckout, and rebuilds stale workspace dist/ packages on post-merge landing.",
       "params": [
         [
           "repoRoot",
@@ -4494,6 +4591,11 @@
             "quote",
             ""
           ]
+        ],
+        [
+          "skipDistFreshness",
+          "boolean",
+          false
         ]
       ],
       "returns": "CheckoutUpgradeResult",
@@ -4622,62 +4724,129 @@
           ]
         ],
         [
-          "return",
-          {
-            "fromSha": [
+          "define",
+          "reason",
+          [
+            "if",
+            [
+              ".",
+              "res",
+              "ok"
+            ],
+            [
               ".",
               "st",
-              "headSha"
+              "mode"
             ],
-            "reason": [
+            [
               "if",
+              [
+                "number/greaterThan",
+                [
+                  ".",
+                  [
+                    ".",
+                    "res",
+                    "stderr"
+                  ],
+                  "length"
+                ],
+                0
+              ],
+              [
+                ".",
+                "res",
+                "stderr"
+              ],
+              [
+                "quote",
+                "git-ff-failed"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "distRefresh",
+          [
+            "if",
+            [
+              "and",
               [
                 ".",
                 "res",
                 "ok"
               ],
               [
-                ".",
-                "st",
-                "mode"
-              ],
-              [
-                "if",
-                [
-                  "number/greaterThan",
-                  [
-                    ".",
-                    [
-                      ".",
-                      "res",
-                      "stderr"
-                    ],
-                    "length"
-                  ],
-                  0
-                ],
-                [
-                  ".",
-                  "res",
-                  "stderr"
-                ],
-                [
-                  "quote",
-                  "git-ff-failed"
-                ]
+                "not",
+                "skipDistFreshness"
               ]
             ],
-            "toSha": [
-              ".",
-              "st",
-              "targetSha"
+            [
+              "ensureFreshBuiltPackagesForHotReload",
+              "repoRoot",
+              [
+                "quote",
+                "post-merge"
+              ]
             ],
-            "upgraded": [
-              ".",
-              "res",
-              "ok"
+            [
+              "undefined"
             ]
-          }
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "distRefresh",
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "return",
+            {
+              "fromSha": [
+                ".",
+                "st",
+                "headSha"
+              ],
+              "reason": "reason",
+              "toSha": [
+                ".",
+                "st",
+                "targetSha"
+              ],
+              "upgraded": [
+                ".",
+                "res",
+                "ok"
+              ]
+            }
+          ],
+          [
+            "return",
+            {
+              "distRefresh": "distRefresh",
+              "fromSha": [
+                ".",
+                "st",
+                "headSha"
+              ],
+              "reason": "reason",
+              "toSha": [
+                ".",
+                "st",
+                "targetSha"
+              ],
+              "upgraded": [
+                ".",
+                "res",
+                "ok"
+              ]
+            }
+          ]
         ]
       ]
     },
