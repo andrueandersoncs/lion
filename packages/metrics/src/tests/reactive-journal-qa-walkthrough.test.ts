@@ -9,7 +9,6 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
-import { scaledVitestTimeout } from "../../../../vitest.shared.ts";
 import { startOpsServer } from "../ops-server.ts";
 import {
   captureQaVideoForTask,
@@ -35,19 +34,20 @@ const waitForMcpServerUrl = (
   new Promise((resolveUrl, rejectUrl) => {
     let stdoutBuf = "";
     let stderrBuf = "";
-    const mcpListenTimeoutMs = scaledVitestTimeout(15_000);
-    const timer = setTimeout(() => {
+    const deadline = AbortSignal.timeout(15_000);
+    const onDeadline = () => {
       rejectUrl(
         new Error(
           `Timed out waiting for mcp:repo HTTP server (stdout=${stdoutBuf}, stderr=${stderrBuf})`
         )
       );
-    }, mcpListenTimeoutMs);
+    };
+    deadline.addEventListener("abort", onDeadline, { once: true });
     child.stdout?.on("data", (chunk: unknown) => {
       stdoutBuf += String(chunk);
       const match = MCP_LISTEN_RE.exec(stdoutBuf);
       if (match?.[1] !== undefined) {
-        clearTimeout(timer);
+        deadline.removeEventListener("abort", onDeadline);
         resolveUrl(match[1]);
       }
     });
@@ -55,7 +55,7 @@ const waitForMcpServerUrl = (
       stderrBuf += String(chunk);
     });
     child.on("exit", (code) => {
-      clearTimeout(timer);
+      deadline.removeEventListener("abort", onDeadline);
       rejectUrl(
         new Error(
           `mcp:repo exited early (${code ?? "signal"}): stdout=${stdoutBuf} stderr=${stderrBuf}`

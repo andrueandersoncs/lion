@@ -316,7 +316,7 @@
     [
       "obligation",
       "weif-ob-host-audit-and-trust-boundary",
-      "Audit Lion HEAD across all 11 workspace packages, 187 @lionlang/core source files, and 33 existing logic/*-kernel.ts files to establish baseline strengths (20 proof/* primitives, 18 kinded verifiers, spec-generated proof.ts with provedGoals WeakMap, ExecutionMeter, Z-set weights.ts, model.ts firstOnly solver steps, exact BigInt arithmetic, paired AB/BA + Student-t LCB, LCB2 columnar codec) alongside concrete trust-boundary leaks (4 solver imports in proof.ts, 3 in verify.ts, 2 in envelope.ts) and absent mechanisms (0 native/AGPL files in core)"
+      "Audit Lion HEAD across all 11 workspace packages, 187 @lionlang/core source files (166 spec-generated, 21 handwritten host files under the 1100-LOC core ceiling), and 33 existing logic/*-kernel.ts files to establish baseline strengths (20 proof/* primitives, 28 total kinded verifiers [18 literal + 10 THEORY_CERT_VERIFIERS], spec-generated proof.ts with provedGoals WeakMap, ExecutionMeter, Z-set weights.ts, temporal scalarset symmetry guard, model.ts firstOnly solver steps, exact BigInt arithmetic, paired AB/BA + Student-t LCB, LCB2 columnar codec) alongside direct and transitive trust-boundary leaks (6 solver/symbolic/explain imports plus module-load registerModelProvers in proof.ts, 3 in verify.ts, 2 in envelope.ts, and 6 solver-coupled sub-verifier modules) and absent mechanisms (0 native/AGPL files in core)"
     ],
     [
       "obligation",
@@ -326,7 +326,7 @@
     [
       "obligation",
       "weif-ob-authority-safety-bmc-and-datalog-closure-proto",
-      "Prove all 6 non-trivial safety, rank-acyclicity, live Datalog support/closure, multi-field SMT source/contract/checker/schema binding, and 5-transition CEGAR campaign inductive invariant theorems with proof/valid? = true, verify proof/bmc detects a realistic 2-step cached-receipt forgery exploit at depth 2, and execute a pure-Lion Datalog support+closure prototype catching injected omission (=1), spurious derivation (=1), and cyclic equal-rank forgery (=2) via assuming"
+      "Prove all 6 non-trivial safety, rank-acyclicity, live Datalog support/closure, combined QF_UFLIA (EUF digest congruence + LIA work_cells budget) SMT binding, and 5-transition CEGAR campaign inductive invariant theorems with proof/valid? = true, verify proof/bmc detects a realistic 2-step cached-receipt forgery exploit at depth 2, and execute a pure-Lion Datalog support+closure prototype catching injected omission (=1), spurious derivation (=1), and cyclic equal-rank forgery (=2) via assuming"
     ],
     [
       "obligation",
@@ -349,13 +349,16 @@
       "closed_obligation",
       "weif-ob-host-audit-and-trust-boundary",
       "proved",
-      "Live host audit v2 at commit cc2307ba9 (@lionlang/core 0.27.0, MIT, 11 packages, 187 core TS files, 33 logic/*-kernel.ts files) confirms 20 proof/* primitives, 18 kinded verifiers, spec-generated proof.ts with provedGoals WeakMap, ExecutionMeter, Z-set weights.ts, exact BigInt numbers, LCB2 columnar codec, and paired AB/BA + Student-t LCB, while exposing solver imports in proof.ts (4), verify.ts (3), and envelope.ts (2), and 0 whole-model Datalog closure certificates, contract/checker implementation identities, opaque admission tokens, present-head pruning, or hardware-counter/negative-control benchmark gates (0 native daemon/AGPL files in core)"
+      "Live host audit v3 at commit 054582574 (@lionlang/core 0.27.0, MIT, 11 packages, 187 core TS files [166 spec-generated, 21 handwritten under the 1100-LOC host ceiling], 33 logic/*-kernel.ts files) confirms 20 proof/* primitives, 28 total kinded verifiers (18 literal + 10 THEORY_CERT_VERIFIERS), spec-generated proof.ts with provedGoals WeakMap, ExecutionMeter, Z-set weights.ts, temporal scalarset symmetry guard, exact BigInt numbers, LCB2 columnar codec, and paired AB/BA + Student-t LCB, while exposing direct and transitive solver coupling in proof.ts (6 imports + module-load registerModelProvers), verify.ts (3), envelope.ts (2), and 6 sub-verifier modules (certificate, smt, ltl, temporal, symbolic-temporal, simp), and 0 whole-model Datalog closure certificates, contract/checker implementation identities, opaque admission tokens, present-head pruning, or hardware-counter/negative-control benchmark gates (0 native daemon/AGPL files in core)"
     ],
     ["stated", { "counted": "weif core proof module primitives" }, 20],
+    ["stated", { "counted": "weif core kinded proof verifiers" }, 28],
     ["stated", { "counted": "weif core logic kernel files" }, 33],
-    ["stated", { "counted": "weif core proof ts solver imports" }, 4],
+    ["stated", { "counted": "weif core proof ts solver imports" }, 6],
     ["stated", { "counted": "weif core verify ts solver imports" }, 3],
     ["stated", { "counted": "weif core envelope ts solver imports" }, 2],
+    ["stated", { "counted": "weif core subverifier modules with solver imports" }, 6],
+    ["stated", { "counted": "weif core host loc ceiling" }, 1100],
     ["stated", { "counted": "weif core native daemon or agpl files" }, 0],
     ["stated", { "lion has": "whole-model positive Datalog support-and-closure completeness certificates" }, false],
     ["stated", { "lion has": "non-deserializable in-process admission tokens separating ProofGenerating exact solves from RestrictedOnly heuristics" }, false],
@@ -382,7 +385,7 @@
       "closed_obligation",
       "weif-ob-authority-safety-bmc-and-datalog-closure-proto",
       "proved",
-      "All 6 non-trivial kernel proofs (authority_separation_safety over canRunExact, rank_acyclicity_wellfounded_safety, live Datalog datalog_support_safety and datalog_closure_safety, multi-field source_and_checker_binding_smt, and 5-transition cegar_campaign_invariant) verify with proof/valid? = true, proof/bmc catches the realistic 2-step cached-receipt forgery exploit at depth 2, and the pure-Lion Datalog ranked support+closure prototype records 0 unsupported/missing tuples at rest while assuming counterfactuals catch injected omission (1), spurious derivation (1), and cyclic equal-rank forgery (2)"
+      "All 6 non-trivial kernel proofs (authority_separation_safety over canRunExact, rank_acyclicity_wellfounded_safety, live Datalog datalog_support_safety and datalog_closure_safety, combined QF_UFLIA EUF+LIA source_and_checker_binding_smt, and 5-transition cegar_campaign_invariant) verify with proof/valid? = true, proof/bmc catches the realistic 2-step cached-receipt forgery exploit at depth 2, and the pure-Lion Datalog ranked support+closure prototype records 0 unsupported/missing tuples at rest while assuming counterfactuals catch injected omission (1), spurious derivation (1), and cyclic equal-rank forgery (2)"
     ],
     ["stated", { "counted": "weif valid safety proofs count" }, 6],
     ["stated", { "counted": "weif bmc forgery violation depth" }, 2],

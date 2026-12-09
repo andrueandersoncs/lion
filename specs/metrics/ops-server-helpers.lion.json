@@ -9163,7 +9163,7 @@
     },
     {
       "name": "buildOpsAutoLandSpawnArgs",
-      "doc": "Constructs merge-queue CLI arguments for autonomous landing waves and prunes zero-ahead orphan worker branches.",
+      "doc": "Constructs bounded single-batch merge-queue CLI arguments for autonomous landing waves (each run re-collects and re-prioritizes candidates and releases the shared merge lock between batches so merge-main and newly finished research never starve behind an hours-long drain) and prunes zero-ahead orphan worker branches.",
       "export": true,
       "params": [
         [
@@ -9260,7 +9260,7 @@
             ],
             [
               "quote",
-              "--drain-all"
+              "--no-drain-all"
             ],
             [
               "quote",

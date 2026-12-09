@@ -1,0 +1,1191 @@
+Lion programs run for research with @lionlang/cli 0.27.0 built at commit 4253b6f63 (core 0.27.0), 2026-12-08.
+
+== program huox-formal-proofs.json
+[
+  "begin",
+  ["relation", "node", ["id"], { "key": ["id"] }],
+  ["relation", "node_const", ["id", "val"], { "key": ["id"] }],
+  ["relation", "node_add", ["id", "left", "right"], { "key": ["id"] }],
+  ["relation", "node_mul", ["id", "left", "right"], { "key": ["id"] }],
+  ["relation", "dist", ["x", "y"]],
+  ["relation", "bisim", ["x", "y"]],
+  [
+    "fact",
+    ["node", "c1"],
+    ["node", "c0"],
+    ["node", "n0"],
+    ["node", "n1"],
+    ["node", "n2"],
+    ["node", "d0"],
+    ["node", "d1"],
+    ["node_const", "c1", 1],
+    ["node_const", "c0", 0],
+    ["node_mul", "n0", "c1", "n0"],
+    ["node_mul", "n1", "c1", "n2"],
+    ["node_mul", "n2", "c1", "n1"],
+    ["node_mul", "d0", "c1", "d1"],
+    ["node_const", "d1", 0]
+  ],
+  [
+    "rule",
+    ["dist", "?x", "?y"],
+    ["node_const", "?x", "?vx"],
+    ["node_const", "?y", "?vy"],
+    ["not", ["=", "?vx", "?vy"]]
+  ],
+  [
+    "rule",
+    ["dist", "?x", "?y"],
+    ["node_const", "?x", "?_"],
+    ["or", ["node_add", "?y", "?_", "?_"], ["node_mul", "?y", "?_", "?_"]]
+  ],
+  [
+    "rule",
+    ["dist", "?x", "?y"],
+    ["or", ["node_add", "?x", "?_", "?_"], ["node_mul", "?x", "?_", "?_"]],
+    ["node_const", "?y", "?_"]
+  ],
+  [
+    "rule",
+    ["dist", "?x", "?y"],
+    ["node_add", "?x", "?_", "?_"],
+    ["node_mul", "?y", "?_", "?_"]
+  ],
+  [
+    "rule",
+    ["dist", "?x", "?y"],
+    ["node_mul", "?x", "?_", "?_"],
+    ["node_add", "?y", "?_", "?_"]
+  ],
+  [
+    "rule",
+    ["dist", "?x", "?y"],
+    ["node_add", "?x", "?lx", "?rx"],
+    ["node_add", "?y", "?ly", "?ry"],
+    ["or", ["dist", "?lx", "?ly"], ["dist", "?rx", "?ry"]]
+  ],
+  [
+    "rule",
+    ["dist", "?x", "?y"],
+    ["node_mul", "?x", "?lx", "?rx"],
+    ["node_mul", "?y", "?ly", "?ry"],
+    ["or", ["dist", "?lx", "?ly"], ["dist", "?rx", "?ry"]]
+  ],
+  [
+    "rule",
+    ["bisim", "?x", "?y"],
+    ["node", "?x"],
+    ["node", "?y"],
+    ["not", ["dist", "?x", "?y"]]
+  ],
+
+  [
+    "define",
+    "mkConst",
+    ["lambda", ["v"], ["delay", { "tag": "Const", "val": "v" }]]
+  ],
+  [
+    "define",
+    "mkAdd",
+    ["lambda", ["l", "r"], ["delay", { "tag": "Add", "left": "l", "right": "r" }]]
+  ],
+  [
+    "define",
+    "mkMul",
+    ["lambda", ["l", "r"], ["delay", { "tag": "Mul", "left": "l", "right": "r" }]]
+  ],
+  [
+    "define",
+    "unfoldLayer",
+    ["lambda", ["x"], ["value/force", "x"]]
+  ],
+  [
+    "define",
+    "exprFmap",
+    [
+      "lambda",
+      ["f", "layer"],
+      [
+        "cond",
+        [["=", ["object/get", "layer", "tag"], "Const"], "layer"],
+        [
+          "else",
+          {
+            "tag": ["object/get", "layer", "tag"],
+            "left": ["f", ["object/get", "layer", "left"]],
+            "right": ["f", ["object/get", "layer", "right"]]
+          }
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "exprZip",
+    [
+      "lambda",
+      ["lx", "ly"],
+      [
+        "cond",
+        [
+          ["not", ["=", ["object/get", "lx", "tag"], ["object/get", "ly", "tag"]]],
+          null
+        ],
+        [
+          ["=", ["object/get", "lx", "tag"], "Const"],
+          [
+            "cond",
+            [
+              ["=", ["object/get", "lx", "val"], ["object/get", "ly", "val"]],
+              { "tag": "Const", "val": ["object/get", "lx", "val"] }
+            ],
+            ["else", null]
+          ]
+        ],
+        [
+          "else",
+          {
+            "tag": ["object/get", "lx", "tag"],
+            "left": ["array/make", ["object/get", "lx", "left"], ["object/get", "ly", "left"]],
+            "right": ["array/make", ["object/get", "lx", "right"], ["object/get", "ly", "right"]]
+          }
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "exprEvery",
+    [
+      "lambda",
+      ["pred", "layer"],
+      [
+        "cond",
+        [["=", ["object/get", "layer", "tag"], "Const"], true],
+        [
+          "else",
+          [
+            "and",
+            ["pred", ["object/get", "layer", "left"]],
+            ["pred", ["object/get", "layer", "right"]]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "exprLift",
+    [
+      "lambda",
+      ["rel", "lx", "ly"],
+      [
+        "begin",
+        ["define", "z", ["exprZip", "lx", "ly"]],
+        [
+          "cond",
+          [["=", "z", null], false],
+          [
+            "else",
+            [
+              "exprEvery",
+              ["lambda", ["p"], ["rel", ["array/at", "p", 0], ["array/at", "p", 1]]],
+              "z"
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "eqUpto",
+    [
+      "lambda",
+      ["k", "x", "y"],
+      [
+        "cond",
+        [["=", "k", 0], true],
+        [
+          "else",
+          [
+            "exprLift",
+            ["lambda", ["a", "b"], ["eqUpto", ["number/subtract", "k", 1], "a", "b"]],
+            ["unfoldLayer", "x"],
+            ["unfoldLayer", "y"]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "mulChain",
+    [
+      "lambda",
+      ["n"],
+      [
+        "delay",
+        {
+          "tag": "Mul",
+          "left": ["mkConst", "n"],
+          "right": ["mulChain", ["number/add", "n", 1]]
+        }
+      ]
+    ]
+  ],
+  [
+    "define",
+    "addMulStream",
+    [
+      "lambda",
+      ["n"],
+      [
+        "delay",
+        {
+          "tag": "Add",
+          "left": ["mkConst", "n"],
+          "right": ["mulChain", ["number/add", "n", 1]]
+        }
+      ]
+    ]
+  ],
+  [
+    "define",
+    "coalgUnfold",
+    [
+      "lambda",
+      ["coalg", "seed"],
+      [
+        "delay",
+        [
+          "exprFmap",
+          ["lambda", ["t"], ["coalgUnfold", "coalg", "t"]],
+          ["coalg", "seed"]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "chainCoalg",
+    [
+      "lambda",
+      ["s"],
+      [
+        "cond",
+        [
+          ["object/get", "s", "leaf"],
+          { "tag": "Const", "val": ["object/get", "s", "n"] }
+        ],
+        [
+          "else",
+          {
+            "tag": "Mul",
+            "left": { "leaf": true, "n": ["object/get", "s", "n"] },
+            "right": { "leaf": false, "n": ["number/add", ["object/get", "s", "n"], 1] }
+          }
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "mirrorExpr",
+    [
+      "lambda",
+      ["x"],
+      [
+        "delay",
+        [
+          "begin",
+          ["define", "lx", ["unfoldLayer", "x"]],
+          [
+            "cond",
+            [["=", ["object/get", "lx", "tag"], "Const"], "lx"],
+            [
+              "else",
+              {
+                "tag": ["object/get", "lx", "tag"],
+                "left": ["mirrorExpr", ["object/get", "lx", "right"]],
+                "right": ["mirrorExpr", ["object/get", "lx", "left"]]
+              }
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "cutChain",
+    [
+      "lambda",
+      ["n", "m"],
+      [
+        "delay",
+        [
+          "cond",
+          [["=", "n", "m"], { "tag": "Const", "val": 0 }],
+          [
+            "else",
+            {
+              "tag": "Mul",
+              "left": ["mkConst", "n"],
+              "right": ["cutChain", ["number/add", "n", 1], "m"]
+            }
+          ]
+        ]
+      ]
+    ]
+  ],
+
+  [
+    "define",
+    "stutter_refines_live",
+    [
+      "proof/refines",
+      {
+        "concrete": {
+          "init": ["quote", [{ "s": 0 }]],
+          "actions": ["quote", ["stutter"]],
+          "step": ["lambda", ["st", "_a"], "st"]
+        },
+        "abstract": {
+          "init": ["quote", [{ "s": 0 }]],
+          "actions": ["quote", ["tick"]],
+          "step": [
+            "lambda",
+            ["st", "_a"],
+            { "s": ["cond", [["=", ["object/get", "st", "s"], 0], 1], ["else", 0]] }
+          ]
+        },
+        "map": ["lambda", ["st"], "st"]
+      }
+    ]
+  ],
+
+  [
+    "define",
+    "cut_chain_agree_bounds",
+    [
+      "proof/bounds",
+      "?k",
+      [
+        "and",
+        ["schema/fits?", "?k", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?k", 0],
+        ["number/lessThan", "?k", 10]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "cut_chain_agree_valid",
+    ["proof/valid?", "cut_chain_agree_bounds", { "atLeast": 0, "atMost": 9 }]
+  ],
+  [
+    "define",
+    "spine_unfold_cost_bounds",
+    [
+      "proof/bounds",
+      ["number/add", ["number/multiply", 2, "?k"], 1],
+      [
+        "and",
+        ["schema/fits?", "?k", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?k", 1],
+        ["number/lessThanOrEqualTo", "?k", 50]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "spine_unfold_cost_valid",
+    ["proof/valid?", "spine_unfold_cost_bounds", { "atLeast": 3, "atMost": 101 }]
+  ],
+  [
+    "define",
+    "quotient_compression_bounds",
+    [
+      "proof/bounds",
+      ["number/divide", "?s", 5],
+      [
+        "and",
+        ["schema/fits?", "?s", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?s", 20],
+        ["number/lessThanOrEqualTo", "?s", 50]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "quotient_compression_valid",
+    ["proof/valid?", "quotient_compression_bounds", { "atLeast": 4, "atMost": 10 }]
+  ],
+
+  [
+    "define",
+    "coinduction_depth_induction",
+    [
+      "proof/invariant",
+      {
+        "vars": {
+          "depth": "value/integer?",
+          "r_sub_phi_r": "value/integer?",
+          "mono_ok": "value/integer?",
+          "in_approx": "value/integer?"
+        },
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "depth"], 0],
+            ["=", ["object/get", "s", "r_sub_phi_r"], 1],
+            ["=", ["object/get", "s", "mono_ok"], 1],
+            ["=", ["object/get", "s", "in_approx"], 1]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "depth"], 0],
+            ["=", ["object/get", "s", "r_sub_phi_r"], 1],
+            ["=", ["object/get", "s", "mono_ok"], 1],
+            ["=", ["object/get", "s", "in_approx"], 1]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "and",
+            ["=", ["object/get", "s2", "depth"], ["number/add", ["object/get", "s", "depth"], 1]],
+            ["=", ["object/get", "s2", "r_sub_phi_r"], ["object/get", "s", "r_sub_phi_r"]],
+            ["=", ["object/get", "s2", "mono_ok"], ["object/get", "s", "mono_ok"]],
+            [
+              "or",
+              [
+                "and",
+                ["=", ["object/get", "s", "r_sub_phi_r"], 1],
+                ["=", ["object/get", "s", "mono_ok"], 1],
+                ["=", ["object/get", "s", "in_approx"], 1],
+                ["=", ["object/get", "s2", "in_approx"], 1]
+              ],
+              [
+                "and",
+                [
+                  "or",
+                  ["=", ["object/get", "s", "r_sub_phi_r"], 0],
+                  ["=", ["object/get", "s", "mono_ok"], 0],
+                  ["=", ["object/get", "s", "in_approx"], 0]
+                ],
+                ["=", ["object/get", "s2", "in_approx"], 0]
+              ]
+            ]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          ["=", ["object/get", "s", "in_approx"], 1]
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "bmc_non_bisim_breaks_approx",
+    [
+      "proof/bmc",
+      {
+        "vars": {
+          "depth": "value/integer?",
+          "r_sub_phi_r": "value/integer?",
+          "mono_ok": "value/integer?",
+          "in_approx": "value/integer?"
+        },
+        "depth": 2,
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "depth"], 0],
+            ["=", ["object/get", "s", "r_sub_phi_r"], 0],
+            ["=", ["object/get", "s", "mono_ok"], 1],
+            ["=", ["object/get", "s", "in_approx"], 1]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "and",
+            ["=", ["object/get", "s2", "depth"], ["number/add", ["object/get", "s", "depth"], 1]],
+            ["=", ["object/get", "s2", "r_sub_phi_r"], ["object/get", "s", "r_sub_phi_r"]],
+            ["=", ["object/get", "s2", "mono_ok"], ["object/get", "s", "mono_ok"]],
+            [
+              "or",
+              [
+                "and",
+                ["=", ["object/get", "s", "r_sub_phi_r"], 1],
+                ["=", ["object/get", "s", "mono_ok"], 1],
+                ["=", ["object/get", "s", "in_approx"], 1],
+                ["=", ["object/get", "s2", "in_approx"], 1]
+              ],
+              [
+                "and",
+                [
+                  "or",
+                  ["=", ["object/get", "s", "r_sub_phi_r"], 0],
+                  ["=", ["object/get", "s", "mono_ok"], 0],
+                  ["=", ["object/get", "s", "in_approx"], 0]
+                ],
+                ["=", ["object/get", "s2", "in_approx"], 0]
+              ]
+            ]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          ["=", ["object/get", "s", "in_approx"], 1]
+        ]
+      }
+    ]
+  ],
+
+  [
+    "define",
+    "cutChainAgreesAt",
+    [
+      "lambda",
+      ["k", "m"],
+      ["cond", [["number/lessThan", "k", "m"], 1], ["else", 0]]
+    ]
+  ],
+  [
+    "define",
+    "adversarialCutoff",
+    ["lambda", ["k"], ["number/add", "k", 1]]
+  ],
+  [
+    "define",
+    "cut_chain_no_universal_k",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?k"],
+          [
+            "and",
+            ["schema/fits?", "?k", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?k", 0],
+            [
+              "or",
+              ["not", ["=", ["cutChainAgreesAt", "?k", ["adversarialCutoff", "?k"]], 1]],
+              ["not", ["=", ["cutChainAgreesAt", ["adversarialCutoff", "?k"], ["adversarialCutoff", "?k"]], 0]]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+
+  [
+    "define",
+    "coalgNextTag",
+    ["lambda", ["leaf"], ["cond", [["=", "leaf", 1], 0], ["else", 1]]]
+  ],
+  [
+    "define",
+    "coalgNextRight",
+    [
+      "lambda",
+      ["leaf", "n"],
+      ["cond", [["=", "leaf", 1], "n"], ["else", ["number/add", "n", 1]]]
+    ]
+  ],
+  [
+    "define",
+    "directNextTag",
+    ["lambda", ["leaf"], ["number/subtract", 1, "leaf"]]
+  ],
+  [
+    "define",
+    "directNextRight",
+    ["lambda", ["leaf", "n"], ["number/add", "n", ["number/subtract", 1, "leaf"]]]
+  ],
+  [
+    "define",
+    "coalgebra_morphism_single_step",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?n", "?leaf"],
+          [
+            "and",
+            ["schema/fits?", "?n", "value/integer?"],
+            ["schema/fits?", "?leaf", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?leaf", 0],
+            ["number/lessThanOrEqualTo", "?leaf", 1],
+            [
+              "or",
+              ["not", ["=", ["coalgNextTag", "?leaf"], ["directNextTag", "?leaf"]]],
+              ["not", ["=", ["coalgNextRight", "?leaf", "?n"], ["directNextRight", "?leaf", "?n"]]]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+
+  [
+    "define",
+    "mirrorStepLeft",
+    ["lambda", ["tag", "l", "r"], ["cond", [["=", "tag", 0], "l"], ["else", "r"]]]
+  ],
+  [
+    "define",
+    "mirrorStepRight",
+    ["lambda", ["tag", "l", "r"], ["cond", [["=", "tag", 0], "r"], ["else", "l"]]]
+  ],
+  [
+    "define",
+    "mirror_involution_single_step",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?tag", "?l", "?r"],
+          [
+            "and",
+            ["schema/fits?", "?tag", "value/integer?"],
+            ["schema/fits?", "?l", "value/integer?"],
+            ["schema/fits?", "?r", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?tag", 0],
+            ["number/lessThanOrEqualTo", "?tag", 2],
+            [
+              "or",
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "mirrorStepLeft",
+                    "?tag",
+                    ["mirrorStepLeft", "?tag", "?l", "?r"],
+                    ["mirrorStepRight", "?tag", "?l", "?r"]
+                  ],
+                  "?l"
+                ]
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "mirrorStepRight",
+                    "?tag",
+                    ["mirrorStepLeft", "?tag", "?l", "?r"],
+                    ["mirrorStepRight", "?tag", "?l", "?r"]
+                  ],
+                  "?r"
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+
+  [
+    "define",
+    "classifyCoindVerdict",
+    [
+      "lambda",
+      ["refuted", "coindOk", "eqUptoOk"],
+      [
+        "cond",
+        [["=", "refuted", 1], 0],
+        [["=", "coindOk", 1], 4],
+        [["=", "eqUptoOk", 1], 3],
+        ["else", 1]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "meetsStrictProvenGate",
+    ["lambda", ["code"], ["cond", [["=", "code", 4], 1], ["else", 0]]]
+  ],
+  [
+    "define",
+    "bounded_never_promoted_proven",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?refuted", "?eqUptoOk"],
+          [
+            "and",
+            ["schema/fits?", "?refuted", "value/integer?"],
+            ["schema/fits?", "?eqUptoOk", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?refuted", 0],
+            ["number/lessThanOrEqualTo", "?refuted", 1],
+            ["number/greaterThanOrEqualTo", "?eqUptoOk", 0],
+            ["number/lessThanOrEqualTo", "?eqUptoOk", 1],
+            [
+              "or",
+              ["not", ["=", ["meetsStrictProvenGate", ["classifyCoindVerdict", "?refuted", 0, "?eqUptoOk"]], 0]],
+              ["and", ["=", "?refuted", 0], ["=", "?eqUptoOk", 1], ["not", ["=", ["classifyCoindVerdict", "?refuted", 0, "?eqUptoOk"], 3]]]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+
+  [
+    "define",
+    "euf_upto_congruence_smt",
+    [
+      "proof/smt",
+      [
+        "quote",
+        [
+          "and",
+          ["=", ["unfold", "x"], ["unfold", "y"]],
+          ["=", ["unfold", "y"], ["unfold", "z"]],
+          ["not", ["=", ["mirror", ["mirror", ["unfold", "x"]]], ["mirror", ["mirror", ["unfold", "z"]]]]]
+        ]
+      ]
+    ]
+  ],
+
+  [
+    "define",
+    "bmc_catches_premature_promotion",
+    [
+      "proof/bmc",
+      {
+        "vars": { "k_checked": "value/integer?", "coind_ok": "value/integer?", "promoted": "value/integer?" },
+        "depth": 3,
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "k_checked"], 0],
+            ["=", ["object/get", "s", "coind_ok"], 0],
+            ["=", ["object/get", "s", "promoted"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s2", "k_checked"], ["number/add", ["object/get", "s", "k_checked"], 1]],
+              ["=", ["object/get", "s2", "coind_ok"], ["object/get", "s", "coind_ok"]],
+              ["=", ["object/get", "s2", "promoted"], ["object/get", "s", "promoted"]]
+            ],
+            [
+              "and",
+              ["number/greaterThanOrEqualTo", ["object/get", "s", "k_checked"], 1],
+              ["=", ["object/get", "s2", "k_checked"], ["object/get", "s", "k_checked"]],
+              ["=", ["object/get", "s2", "coind_ok"], ["object/get", "s", "coind_ok"]],
+              ["=", ["object/get", "s2", "promoted"], 1]
+            ]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          ["or", ["=", ["object/get", "s", "promoted"], 0], ["=", ["object/get", "s", "coind_ok"], 1]]
+        ]
+      }
+    ]
+  ],
+
+  ["define", "p1_valid", ["proof/valid?", ["object/get", "coinduction_depth_induction", "proof"]]],
+  ["define", "p2_valid", ["proof/valid?", "cut_chain_no_universal_k"]],
+  ["define", "p3_valid", ["proof/valid?", "coalgebra_morphism_single_step"]],
+  ["define", "p4_valid", ["proof/valid?", "mirror_involution_single_step"]],
+  ["define", "p5_valid", ["proof/valid?", "bounded_never_promoted_proven"]],
+  ["define", "p6_valid", ["proof/valid?", ["object/get", "euf_upto_congruence_smt", "proof"]]],
+  [
+    "define",
+    "valid_core_proofs_count",
+    [
+      "number/add",
+      ["cond", ["p1_valid", 1], ["else", 0]],
+      [
+        "number/add",
+        ["cond", ["p2_valid", 1], ["else", 0]],
+        [
+          "number/add",
+          ["cond", ["p3_valid", 1], ["else", 0]],
+          [
+            "number/add",
+            ["cond", ["p4_valid", 1], ["else", 0]],
+            [
+              "number/add",
+              ["cond", ["p5_valid", 1], ["else", 0]],
+              ["cond", ["p6_valid", 1], ["else", 0]]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  {
+    "datalog_bisim_n0_n1": ["query", ["bisim", "n0", "n1"]],
+    "datalog_bisim_n0_n2": ["query", ["bisim", "n0", "n2"]],
+    "datalog_bisim_n0_d0_empty": ["=", ["array/length", ["query", ["bisim", "n0", "d0"]]], 0],
+    "datalog_bisim_pairs_count": ["array/length", ["query", ["bisim", "?x", "?y"]]],
+    "datalog_dist_pairs_count": ["array/length", ["query", ["dist", "?x", "?y"]]],
+    "delay_structural_eq_false": ["=", ["delay", 1], ["delay", 1]],
+    "cofix_eq_upto_4_mul_vs_unfold": ["eqUpto", 4, ["mulChain", 1], ["coalgUnfold", "chainCoalg", { "leaf": false, "n": 1 }]],
+    "cofix_eq_upto_4_mirror_involution": ["eqUpto", 4, ["mirrorExpr", ["mirrorExpr", ["mulChain", 1]]], ["mulChain", 1]],
+    "cofix_eq_upto_4_add_mirror_involution": ["eqUpto", 4, ["mirrorExpr", ["mirrorExpr", ["addMulStream", 1]]], ["addMulStream", 1]],
+    "cofix_eq_upto_3_vs_cut_4": ["eqUpto", 3, ["mulChain", 1], ["cutChain", 1, 4]],
+    "cofix_eq_upto_4_vs_cut_4": ["eqUpto", 4, ["mulChain", 1], ["cutChain", 1, 4]],
+    "stutter_refines_live_proved": ["object/get", "stutter_refines_live", "proved"],
+    "stutter_refines_live_stuttering_steps": ["object/get", "stutter_refines_live", "stutteringSteps"],
+    "stutter_refines_live_abstract_steps": ["object/get", "stutter_refines_live", "abstractSteps"],
+    "stutter_refines_live_valid": ["proof/valid?", "stutter_refines_live"],
+    "cut_chain_agree_min": ["object/get", "cut_chain_agree_bounds", "min"],
+    "cut_chain_agree_max": ["object/get", "cut_chain_agree_bounds", "max"],
+    "cut_chain_agree_valid": "cut_chain_agree_valid",
+    "spine_unfold_cost_min": ["object/get", "spine_unfold_cost_bounds", "min"],
+    "spine_unfold_cost_max": ["object/get", "spine_unfold_cost_bounds", "max"],
+    "spine_unfold_cost_valid": "spine_unfold_cost_valid",
+    "quotient_compression_min": ["object/get", "quotient_compression_bounds", "min"],
+    "quotient_compression_max": ["object/get", "quotient_compression_bounds", "max"],
+    "quotient_compression_valid": "quotient_compression_valid",
+    "coinduction_depth_induction_valid": "p1_valid",
+    "bmc_non_bisim_breaks_approx_proved": ["object/get", "bmc_non_bisim_breaks_approx", "proved"],
+    "bmc_non_bisim_breaks_approx_depth": ["object/get", "bmc_non_bisim_breaks_approx", "depth"],
+    "cut_chain_no_universal_k_valid": "p2_valid",
+    "coalgebra_morphism_single_step_valid": "p3_valid",
+    "mirror_involution_single_step_valid": "p4_valid",
+    "bounded_never_promoted_proven_valid": "p5_valid",
+    "euf_upto_congruence_smt_sat": ["object/get", "euf_upto_congruence_smt", "satisfiable"],
+    "euf_upto_congruence_smt_valid": "p6_valid",
+    "valid_core_proofs_count": "valid_core_proofs_count",
+    "bmc_catches_premature_promotion_proved": ["object/get", "bmc_catches_premature_promotion", "proved"],
+    "bmc_catches_premature_promotion_depth": ["object/get", "bmc_catches_premature_promotion", "depth"]
+  }
+]
+== gives
+{
+  "datalog_bisim_n0_n1": [
+    {}
+  ],
+  "datalog_bisim_n0_n2": [
+    {}
+  ],
+  "datalog_bisim_n0_d0_empty": true,
+  "datalog_bisim_pairs_count": 15,
+  "datalog_dist_pairs_count": 34,
+  "delay_structural_eq_false": false,
+  "cofix_eq_upto_4_mul_vs_unfold": true,
+  "cofix_eq_upto_4_mirror_involution": true,
+  "cofix_eq_upto_4_add_mirror_involution": true,
+  "cofix_eq_upto_3_vs_cut_4": true,
+  "cofix_eq_upto_4_vs_cut_4": false,
+  "stutter_refines_live_proved": true,
+  "stutter_refines_live_stuttering_steps": 1,
+  "stutter_refines_live_abstract_steps": 0,
+  "stutter_refines_live_valid": true,
+  "cut_chain_agree_min": 0,
+  "cut_chain_agree_max": 9,
+  "cut_chain_agree_valid": true,
+  "spine_unfold_cost_min": 3,
+  "spine_unfold_cost_max": 101,
+  "spine_unfold_cost_valid": true,
+  "quotient_compression_min": 4,
+  "quotient_compression_max": 10,
+  "quotient_compression_valid": true,
+  "coinduction_depth_induction_valid": true,
+  "bmc_non_bisim_breaks_approx_proved": false,
+  "bmc_non_bisim_breaks_approx_depth": 1,
+  "cut_chain_no_universal_k_valid": true,
+  "coalgebra_morphism_single_step_valid": true,
+  "mirror_involution_single_step_valid": true,
+  "bounded_never_promoted_proven_valid": true,
+  "euf_upto_congruence_smt_sat": false,
+  "euf_upto_congruence_smt_valid": true,
+  "valid_core_proofs_count": 6,
+  "bmc_catches_premature_promotion_proved": false,
+  "bmc_catches_premature_promotion_depth": 2
+}
+
+== program huox-comprehensiveness-proof.json
+[
+  "begin",
+  [
+    "define",
+    "coverageGap",
+    [
+      "lambda",
+      ["u", "c"],
+      [
+        "cond",
+        [["number/lessThanOrEqualTo", "u", "c"], 0],
+        ["else", ["number/subtract", "u", "c"]]
+      ]
+    ]
+  ],
+
+  ["relation", "huox_mechanism", ["mech"], { "key": ["mech"] }],
+  ["relation", "lion_host_module", ["mod"], { "key": ["mod"] }],
+  ["relation", "external_publisher", ["pub"], { "key": ["pub"] }],
+  ["relation", "formal_obligation", ["ob"], { "key": ["ob"] }],
+  ["relation", "run_candidate", ["id", "verdict"], { "key": ["id"] }],
+
+  ["relation", "mech_audit", ["mech", "status", "ref"]],
+  ["relation", "host_audit", ["mod", "status", "ref"], { "key": ["mod"] }],
+  ["relation", "pub_audit", ["pub", "source_id"], { "key": ["pub"] }],
+  ["relation", "ob_audit", ["ob", "status"], { "key": ["ob"] }],
+
+  ["relation", "unaccounted_mech", ["mech"]],
+  ["rule", ["unaccounted_mech", "?m"], ["huox_mechanism", "?m"], ["not", ["mech_audit", "?m", "?_", "?_"]]],
+
+  ["relation", "double_counted_mech", ["mech"]],
+  [
+    "rule",
+    ["double_counted_mech", "?m"],
+    ["mech_audit", "?m", "?s1", "?r1"],
+    ["mech_audit", "?m", "?s2", "?r2"],
+    ["or", ["not", ["=", "?s1", "?s2"]], ["not", ["=", "?r1", "?r2"]]]
+  ],
+
+  ["relation", "unmapped_mech_candidate", ["mech"]],
+  [
+    "rule",
+    ["unmapped_mech_candidate", "?m"],
+    ["mech_audit", "?m", "?_", "?ref"],
+    ["not", ["run_candidate", "?ref", "?_"]]
+  ],
+
+  ["relation", "orphan_candidate", ["id"]],
+  [
+    "rule",
+    ["orphan_candidate", "?id"],
+    ["run_candidate", "?id", "?_"],
+    ["not", ["mech_audit", "?_", "?_", "?id"]]
+  ],
+
+  ["relation", "unchecked_host_module", ["mod"]],
+  ["rule", ["unchecked_host_module", "?m"], ["lion_host_module", "?m"], ["not", ["host_audit", "?m", "?_", "?_"]]],
+
+  ["relation", "unchecked_publisher", ["pub"]],
+  ["rule", ["unchecked_publisher", "?p"], ["external_publisher", "?p"], ["not", ["pub_audit", "?p", "?_"]]],
+
+  ["relation", "unclosed_obligation", ["ob"]],
+  ["rule", ["unclosed_obligation", "?o"], ["formal_obligation", "?o"], ["not", ["ob_audit", "?o", "closed"]]],
+
+  [
+    "fact",
+    ["run_candidate", "existing-refines-bmc-delay-and-euf-spine", "already_covered"],
+    ["run_candidate", "datalog-duality-finite-bisimulation-library", "adopt_stage1"],
+    ["run_candidate", "symbolic-and-finite-proof-bisim", "adopt_stage1"],
+    ["run_candidate", "bounded-eq-upto-refuter-paired-with-coinduction", "adopt_stage1"],
+    ["run_candidate", "bisimulation-upto-congruence-and-transport", "adopt_stage2"],
+    ["run_candidate", "coinductive-eta-and-closure-equality", "defer_composability"],
+    ["run_candidate", "positive-cofix-type-system-in-core", "defer_complexity"],
+    ["run_candidate", "impure-unfold-thunks-in-proofs", "reject_core_guarantee"],
+
+    ["huox_mechanism", "existing-refines-bmc-delay-euf"],
+    ["huox_mechanism", "datalog-duality-nu-bisim-and-cofix-helpers"],
+    ["huox_mechanism", "relational-bisim-and-coalgebra-morphism-proof"],
+    ["huox_mechanism", "bounded-eq-upto-graduated-refuter"],
+    ["huox_mechanism", "upto-congruence-and-bisim-transport"],
+    ["huox_mechanism", "coinductive-eta-and-closure-eq"],
+    ["huox_mechanism", "positive-cofix-core-type-system"],
+    ["huox_mechanism", "impure-unfold-thunks-in-proof"],
+
+    ["mech_audit", "existing-refines-bmc-delay-euf", "already_covered", "existing-refines-bmc-delay-and-euf-spine"],
+    ["mech_audit", "datalog-duality-nu-bisim-and-cofix-helpers", "adopt_stage1", "datalog-duality-finite-bisimulation-library"],
+    ["mech_audit", "relational-bisim-and-coalgebra-morphism-proof", "adopt_stage1", "symbolic-and-finite-proof-bisim"],
+    ["mech_audit", "bounded-eq-upto-graduated-refuter", "adopt_stage1", "bounded-eq-upto-refuter-paired-with-coinduction"],
+    ["mech_audit", "upto-congruence-and-bisim-transport", "adopt_stage2", "bisimulation-upto-congruence-and-transport"],
+    ["mech_audit", "coinductive-eta-and-closure-eq", "defer_composability", "coinductive-eta-and-closure-equality"],
+    ["mech_audit", "positive-cofix-core-type-system", "defer_complexity", "positive-cofix-type-system-in-core"],
+    ["mech_audit", "impure-unfold-thunks-in-proof", "reject_core_guarantee", "impure-unfold-thunks-in-proofs"],
+
+    ["lion_host_module", "packages/core/src/modules/proof.ts"],
+    ["lion_host_module", "packages/core/src/logic/proof.ts"],
+    ["lion_host_module", "packages/core/src/logic/proof-kernel.ts"],
+    ["lion_host_module", "packages/core/src/logic/temporal.ts"],
+    ["lion_host_module", "packages/core/src/logic/symbolic-temporal.ts"],
+    ["lion_host_module", "packages/core/src/logic/bmc.ts"],
+    ["lion_host_module", "packages/core/src/logic/transport.ts"],
+    ["lion_host_module", "packages/core/src/logic/euf.ts"],
+    ["lion_host_module", "packages/core/src/logic/simp.ts"],
+    ["lion_host_module", "packages/core/src/evaluation/special-forms/delay.ts"],
+    ["lion_host_module", "packages/core/src/logic/induction.ts"],
+    ["lion_host_module", "packages/core/src/logic/verify.ts"],
+    ["lion_host_module", "packages/core/src/logic/verify-kernel.ts"],
+    ["lion_host_module", "packages/core/src/logic/terms.ts"],
+    ["lion_host_module", "packages/core/src/logic/symbols.ts"],
+
+    ["host_audit", "packages/core/src/modules/proof.ts", "gap_candidate", "symbolic-and-finite-proof-bisim"],
+    ["host_audit", "packages/core/src/logic/proof.ts", "gap_candidate", "symbolic-and-finite-proof-bisim"],
+    ["host_audit", "packages/core/src/logic/proof-kernel.ts", "gap_candidate", "symbolic-and-finite-proof-bisim"],
+    ["host_audit", "packages/core/src/logic/temporal.ts", "gap_candidate", "symbolic-and-finite-proof-bisim"],
+    ["host_audit", "packages/core/src/logic/symbolic-temporal.ts", "gap_candidate", "symbolic-and-finite-proof-bisim"],
+    ["host_audit", "packages/core/src/logic/bmc.ts", "already_covered", "existing-refines-bmc-delay-and-euf-spine"],
+    ["host_audit", "packages/core/src/logic/transport.ts", "gap_candidate", "bisimulation-upto-congruence-and-transport"],
+    ["host_audit", "packages/core/src/logic/euf.ts", "gap_candidate", "bisimulation-upto-congruence-and-transport"],
+    ["host_audit", "packages/core/src/logic/simp.ts", "already_covered", "existing-refines-bmc-delay-and-euf-spine"],
+    ["host_audit", "packages/core/src/evaluation/special-forms/delay.ts", "gap_candidate", "datalog-duality-finite-bisimulation-library"],
+    ["host_audit", "packages/core/src/logic/induction.ts", "gap_candidate", "symbolic-and-finite-proof-bisim"],
+    ["host_audit", "packages/core/src/logic/verify.ts", "gap_candidate", "bounded-eq-upto-refuter-paired-with-coinduction"],
+    ["host_audit", "packages/core/src/logic/verify-kernel.ts", "already_covered", "existing-refines-bmc-delay-and-euf-spine"],
+    ["host_audit", "packages/core/src/logic/terms.ts", "already_covered", "coinductive-eta-and-closure-equality"],
+    ["host_audit", "packages/core/src/logic/symbols.ts", "already_covered", "coinductive-eta-and-closure-equality"],
+
+    ["external_publisher", "Haniel Ulises (X Articles)"],
+    ["external_publisher", "Inria & CNRS (The Rocq Prover Team)"],
+    ["external_publisher", "The Agda Team (Chalmers)"],
+    ["external_publisher", "Cornell University (Kozen & Ruozzi)"],
+    ["external_publisher", "Laboratoire PPS, Universite Paris 7 (Staton)"],
+    ["external_publisher", "ENS Lyon & Universitat Duisburg-Essen (Bonchi, Konig & Kupper)"],
+    ["external_publisher", "nLab"],
+
+    ["pub_audit", "Haniel Ulises (X Articles)", "huox-primary-source"],
+    ["pub_audit", "Inria & CNRS (The Rocq Prover Team)", "huox-rocq-coinductive"],
+    ["pub_audit", "The Agda Team (Chalmers)", "huox-agda-coinduction"],
+    ["pub_audit", "Cornell University (Kozen & Ruozzi)", "huox-kozen-metric-coinduction"],
+    ["pub_audit", "Laboratoire PPS, Universite Paris 7 (Staton)", "huox-staton-coalgebra-bisim"],
+    ["pub_audit", "ENS Lyon & Universitat Duisburg-Essen (Bonchi, Konig & Kupper)", "huox-bonchi-upto-congruence"],
+    ["pub_audit", "nLab", "huox-nlab-bisimulation"],
+
+    ["formal_obligation", "huox-ob-host-audit-and-gaps"],
+    ["formal_obligation", "huox-ob-datalog-duality-and-cofix-bounds"],
+    ["formal_obligation", "huox-ob-soundness-counterexample-and-safety-proofs"],
+    ["formal_obligation", "huox-ob-composability-complexity-and-purity-guardrails"],
+
+    ["ob_audit", "huox-ob-host-audit-and-gaps", "closed"],
+    ["ob_audit", "huox-ob-datalog-duality-and-cofix-bounds", "closed"],
+    ["ob_audit", "huox-ob-soundness-counterexample-and-safety-proofs", "closed"],
+    ["ob_audit", "huox-ob-composability-complexity-and-purity-guardrails", "closed"]
+  ],
+
+  ["define", "p_mechs", ["proof/prove", ["=", ["array/length", ["find", "?m", ["unaccounted_mech", "?m"]]], 0]]],
+  ["define", "p_disjoint", ["proof/prove", ["=", ["array/length", ["find", "?m", ["double_counted_mech", "?m"]]], 0]]],
+  ["define", "p_mapped", ["proof/prove", ["=", ["array/length", ["find", "?m", ["unmapped_mech_candidate", "?m"]]], 0]]],
+  ["define", "p_no_orphans", ["proof/prove", ["=", ["array/length", ["find", "?id", ["orphan_candidate", "?id"]]], 0]]],
+  ["define", "p_hosts", ["proof/prove", ["=", ["array/length", ["find", "?m", ["unchecked_host_module", "?m"]]], 0]]],
+  ["define", "p_pubs", ["proof/prove", ["=", ["array/length", ["find", "?p", ["unchecked_publisher", "?p"]]], 0]]],
+  ["define", "p_obs", ["proof/prove", ["=", ["array/length", ["find", "?o", ["unclosed_obligation", "?o"]]], 0]]],
+  [
+    "define",
+    "p_omission_sensitivity",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?u", "?c"],
+          [
+            "and",
+            ["schema/fits?", "?u", "value/integer?"],
+            ["schema/fits?", "?c", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?c", 0],
+            ["number/lessThan", "?c", "?u"],
+            ["number/lessThan", ["coverageGap", "?u", "?c"], 1]
+          ]
+        ]
+      ]
+    ]
+  ],
+
+  [
+    "define",
+    "injected_mech_omission_caught",
+    [
+      "assuming",
+      ["retract", ["mech_audit", "relational-bisim-and-coalgebra-morphism-proof", "adopt_stage1", "symbolic-and-finite-proof-bisim"]],
+      ["array/length", ["find", "?m", ["unaccounted_mech", "?m"]]]
+    ]
+  ],
+  [
+    "define",
+    "injected_host_omission_caught",
+    [
+      "assuming",
+      ["retract", ["host_audit", "packages/core/src/logic/temporal.ts", "gap_candidate", "symbolic-and-finite-proof-bisim"]],
+      ["array/length", ["find", "?m", ["unchecked_host_module", "?m"]]]
+    ]
+  ],
+
+  ["define", "n_mechs", ["array/length", ["find", "?m", ["huox_mechanism", "?m"]]]],
+  ["define", "n_hosts", ["array/length", ["find", "?m", ["lion_host_module", "?m"]]]],
+  ["define", "n_pubs", ["array/length", ["find", "?p", ["external_publisher", "?p"]]]],
+  ["define", "n_obs", ["array/length", ["find", "?o", ["formal_obligation", "?o"]]]],
+  ["define", "universe_total", ["number/add", "n_mechs", ["number/add", "n_hosts", ["number/add", "n_pubs", "n_obs"]]]],
+  [
+    "define",
+    "all_8_proofs_valid",
+    [
+      "and",
+      ["proof/valid?", "p_mechs"],
+      ["proof/valid?", "p_disjoint"],
+      ["proof/valid?", "p_mapped"],
+      ["proof/valid?", "p_no_orphans"],
+      ["proof/valid?", "p_hosts"],
+      ["proof/valid?", "p_pubs"],
+      ["proof/valid?", "p_obs"],
+      ["proof/valid?", "p_omission_sensitivity"]
+    ]
+  ],
+  {
+    "all_8_proofs_valid": "all_8_proofs_valid",
+    "comprehensive": [
+      "and",
+      "all_8_proofs_valid",
+      ["=", "injected_mech_omission_caught", 1],
+      ["=", "injected_host_omission_caught", 1],
+      ["=", ["coverageGap", "universe_total", 34], 0]
+    ],
+    "injected_host_omission_caught": "injected_host_omission_caught",
+    "injected_mech_omission_caught": "injected_mech_omission_caught",
+    "n_hosts": "n_hosts",
+    "n_mechs": "n_mechs",
+    "n_obs": "n_obs",
+    "n_pubs": "n_pubs",
+    "universe_total": "universe_total"
+  }
+]
+== gives
+{
+  "all_8_proofs_valid": true,
+  "comprehensive": true,
+  "injected_host_omission_caught": 1,
+  "injected_mech_omission_caught": 1,
+  "n_hosts": 15,
+  "n_mechs": 8,
+  "n_obs": 4,
+  "n_pubs": 7,
+  "universe_total": 34
+}
