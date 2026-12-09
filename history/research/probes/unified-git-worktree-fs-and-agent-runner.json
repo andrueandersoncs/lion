@@ -5,6 +5,7 @@
     "program": [
       "begin",
       ["define", "geFiles", ["repo/files", "packages/metrics/src/git-env.ts"]],
+      ["define", "secFiles", ["repo/files", "packages/rex/src/host-security.ts"]],
       ["define", "archFiles", ["repo/files", "packages/cli/src/arch-ops.ts"]],
       ["define", "subWtFiles", ["repo/files", "packages/agent/src/subagent-worktree.ts"]],
       [
@@ -13,6 +14,7 @@
           [
             "or",
             ["=", ["array/length", "geFiles"], 0],
+            ["=", ["array/length", "secFiles"], 0],
             ["=", ["array/length", "archFiles"], 0],
             ["=", ["array/length", "subWtFiles"], 0]
           ],
@@ -24,6 +26,8 @@
             "begin",
             ["define", "ge", ["repo/read", "packages/metrics/src/git-env.ts"]],
             ["define", "geExports", ["repo/exports", "packages/metrics/src/git-env.ts"]],
+            ["define", "sec", ["repo/read", "packages/rex/src/host-security.ts"]],
+            ["define", "secExports", ["repo/exports", "packages/rex/src/host-security.ts"]],
             ["define", "arch", ["repo/read", "packages/cli/src/arch-ops.ts"]],
             ["define", "subWt", ["repo/read", "packages/agent/src/subagent-worktree.ts"]],
             [
@@ -35,8 +39,26 @@
                   ["array/includes?", "geExports", "gitExec"],
                   ["array/includes?", "geExports", "resolveGitCommonDir"],
                   ["array/includes?", "geExports", "writeFileAtomic"],
-                  ["string/includes", "arch", "GIT_IMPLICIT_WORK_TREE"],
-                  ["string/includes", "subWt", "GIT_IMPLICIT_WORK_TREE"]
+                  ["string/includes", "sec", "GIT_IMPLICIT_WORK_TREE"],
+                  ["array/includes?", "secExports", "cleanGitEnv"],
+                  [
+                    "or",
+                    ["string/includes", "arch", "GIT_IMPLICIT_WORK_TREE"],
+                    [
+                      "and",
+                      ["string/includes", "arch", "@lionlang/rex/host-security"],
+                      ["string/includes", "arch", "cleanGitEnv"]
+                    ]
+                  ],
+                  [
+                    "or",
+                    ["string/includes", "subWt", "GIT_IMPLICIT_WORK_TREE"],
+                    [
+                      "and",
+                      ["string/includes", "subWt", "@lionlang/rex/host-security"],
+                      ["string/includes", "subWt", "cleanGitEnv"]
+                    ]
+                  ]
                 ],
                 ["quote", "supported"]
               ],
