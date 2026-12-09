@@ -4720,40 +4720,48 @@
                       "seedMemoryForms"
                     ],
                     "timeoutMs": [
-                      "if",
+                      "cond",
                       [
-                        "and",
                         [
-                          "!=",
+                          "and",
                           [
-                            ".",
-                            "req",
-                            "timeoutSeconds"
+                            "not",
+                            [
+                              "=",
+                              [
+                                ".",
+                                "req",
+                                "timeoutSeconds"
+                              ],
+                              [
+                                "undefined"
+                              ]
+                            ]
                           ],
                           [
-                            "undefined"
+                            "number/greaterThan",
+                            [
+                              ".",
+                              "req",
+                              "timeoutSeconds"
+                            ],
+                            0
                           ]
                         ],
                         [
-                          "number/greaterThan",
+                          "number/multiply",
                           [
                             ".",
                             "req",
                             "timeoutSeconds"
                           ],
-                          0
+                          1000
                         ]
                       ],
                       [
-                        "number/multiply",
-                        [
-                          ".",
-                          "req",
-                          "timeoutSeconds"
-                        ],
-                        1000
-                      ],
-                      0
+                        "else",
+                        0
+                      ]
                     ]
                   }
                 ]
@@ -4886,10 +4894,7 @@
                       "req",
                       "model"
                     ],
-                    [
-                      "quote",
-                      "gemini-4-neon-medium"
-                    ]
+                    "DEFAULT_AGENT_MODEL"
                   ],
                   [
                     "quote",
@@ -4897,14 +4902,19 @@
                   ]
                 ],
                 "exitCode": [
-                  "if",
+                  "cond",
                   [
-                    ".",
-                    "lionRes",
-                    "ok"
+                    [
+                      ".",
+                      "lionRes",
+                      "ok"
+                    ],
+                    0
                   ],
-                  0,
-                  1
+                  [
+                    "else",
+                    1
+                  ]
                 ],
                 "parsed": {
                   "cacheReadTokens": [
@@ -4965,19 +4975,24 @@
                     "retries"
                   ],
                   "status": [
-                    "if",
+                    "cond",
                     [
-                      ".",
-                      "lionRes",
-                      "ok"
+                      [
+                        ".",
+                        "lionRes",
+                        "ok"
+                      ],
+                      [
+                        "quote",
+                        "ok"
+                      ]
                     ],
                     [
-                      "quote",
-                      "ok"
-                    ],
-                    [
-                      "quote",
-                      "error"
+                      "else",
+                      [
+                        "quote",
+                        "error"
+                      ]
                     ]
                   ],
                   "thinkingTokens": [
@@ -5097,7 +5112,11 @@
                   "define",
                   "stdoutChunks",
                   [
-                    "array/make"
+                    "as",
+                    [
+                      "array/make"
+                    ],
+                    "string[]"
                   ],
                   "string[]"
                 ],
@@ -5105,7 +5124,11 @@
                   "define",
                   "stderrChunks",
                   [
-                    "array/make"
+                    "as",
+                    [
+                      "array/make"
+                    ],
+                    "string[]"
                   ],
                   "string[]"
                 ],
@@ -5145,7 +5168,10 @@
                           ]
                         ],
                         [
-                          "return"
+                          "block",
+                          [
+                            "return"
+                          ]
                         ]
                       ],
                       [
@@ -5172,7 +5198,10 @@
                           ]
                         ],
                         [
-                          "return"
+                          "block",
+                          [
+                            "return"
+                          ]
                         ]
                       ],
                       [
@@ -5481,38 +5510,43 @@
                                     "define",
                                     "hintClean",
                                     [
-                                      "if",
+                                      "cond",
                                       [
-                                        "=",
                                         [
-                                          "typeof",
-                                          "rawHint"
-                                        ],
-                                        [
-                                          "quote",
-                                          "string"
-                                        ]
-                                      ],
-                                      [
-                                        ".call",
-                                        [
-                                          ".call",
-                                          "rawHint",
-                                          "replaceAll",
+                                          "=",
                                           [
-                                            "quote",
-                                            "\n"
+                                            "typeof",
+                                            "rawHint"
                                           ],
                                           [
                                             "quote",
-                                            " "
+                                            "string"
                                           ]
                                         ],
-                                        "trim"
+                                        [
+                                          ".call",
+                                          [
+                                            ".call",
+                                            "rawHint",
+                                            "replaceAll",
+                                            [
+                                              "quote",
+                                              "\n"
+                                            ],
+                                            [
+                                              "quote",
+                                              " "
+                                            ]
+                                          ],
+                                          "trim"
+                                        ]
                                       ],
                                       [
-                                        "quote",
-                                        ""
+                                        "else",
+                                        [
+                                          "quote",
+                                          ""
+                                        ]
                                       ]
                                     ]
                                   ],
@@ -5520,102 +5554,109 @@
                                     "define",
                                     "hintStr",
                                     [
-                                      "if",
+                                      "cond",
                                       [
-                                        "and",
                                         [
-                                          ".call",
-                                          "hintClean",
-                                          "startsWith",
+                                          "and",
                                           [
-                                            "quote",
-                                            "/"
+                                            ".call",
+                                            "hintClean",
+                                            "startsWith",
+                                            [
+                                              "quote",
+                                              "/"
+                                            ]
+                                          ],
+                                          [
+                                            "number/greaterThan",
+                                            [
+                                              ".",
+                                              "hintClean",
+                                              "length"
+                                            ],
+                                            68
                                           ]
                                         ],
                                         [
-                                          "number/greaterThan",
+                                          "template",
                                           [
-                                            ".",
-                                            "hintClean",
-                                            "length"
+                                            "quote",
+                                            "…"
                                           ],
-                                          68
+                                          [
+                                            ".call",
+                                            "hintClean",
+                                            "slice",
+                                            -67
+                                          ]
                                         ]
                                       ],
                                       [
-                                        "template",
-                                        [
-                                          "quote",
-                                          "…"
-                                        ],
+                                        "else",
                                         [
                                           ".call",
                                           "hintClean",
                                           "slice",
-                                          -67
+                                          0,
+                                          72
                                         ]
-                                      ],
-                                      [
-                                        ".call",
-                                        "hintClean",
-                                        "slice",
-                                        0,
-                                        72
                                       ]
                                     ]
                                   ],
                                   [
-                                    "ts/call",
+                                    ".call",
+                                    "req",
+                                    "onProgress",
                                     [
-                                      ".",
-                                      "req",
-                                      "onProgress"
-                                    ],
-                                    [
-                                      "if",
+                                      "cond",
                                       [
-                                        "number/greaterThan",
                                         [
-                                          ".",
+                                          "number/greaterThan",
+                                          [
+                                            ".",
+                                            "hintStr",
+                                            "length"
+                                          ],
+                                          0
+                                        ],
+                                        [
+                                          "template",
+                                          [
+                                            "quote",
+                                            "[step "
+                                          ],
+                                          "idx",
+                                          [
+                                            "quote",
+                                            "] tool: "
+                                          ],
+                                          "tn",
+                                          [
+                                            "quote",
+                                            " ("
+                                          ],
                                           "hintStr",
-                                          "length"
-                                        ],
-                                        0
-                                      ],
-                                      [
-                                        "template",
-                                        [
-                                          "quote",
-                                          "[step "
-                                        ],
-                                        "idx",
-                                        [
-                                          "quote",
-                                          "] tool: "
-                                        ],
-                                        "tn",
-                                        [
-                                          "quote",
-                                          " ("
-                                        ],
-                                        "hintStr",
-                                        [
-                                          "quote",
-                                          ")"
+                                          [
+                                            "quote",
+                                            ")"
+                                          ]
                                         ]
                                       ],
                                       [
-                                        "template",
+                                        "else",
                                         [
-                                          "quote",
-                                          "[step "
-                                        ],
-                                        "idx",
-                                        [
-                                          "quote",
-                                          "] tool: "
-                                        ],
-                                        "tn"
+                                          "template",
+                                          [
+                                            "quote",
+                                            "[step "
+                                          ],
+                                          "idx",
+                                          [
+                                            "quote",
+                                            "] tool: "
+                                          ],
+                                          "tn"
+                                        ]
                                       ]
                                     ]
                                   ]
@@ -5643,22 +5684,22 @@
                                   ]
                                 ],
                                 [
-                                  "ts/call",
+                                  "block",
                                   [
-                                    ".",
+                                    ".call",
                                     "req",
-                                    "onProgress"
-                                  ],
-                                  [
-                                    "template",
+                                    "onProgress",
                                     [
-                                      "quote",
-                                      "[step "
-                                    ],
-                                    "idx",
-                                    [
-                                      "quote",
-                                      "] agent turn completed"
+                                      "template",
+                                      [
+                                        "quote",
+                                        "[step "
+                                      ],
+                                      "idx",
+                                      [
+                                        "quote",
+                                        "] agent turn completed"
+                                      ]
                                     ]
                                   ]
                                 ]
@@ -5668,7 +5709,10 @@
                         ],
                         "progErr",
                         [
-                          "undefined"
+                          "block",
+                          [
+                            "undefined"
+                          ]
                         ]
                       ]
                     ]
@@ -5722,20 +5766,29 @@
                     ]
                   ],
                   [
-                    "try",
+                    "block",
                     [
-                      "mkdirSync",
+                      "try",
                       [
-                        "dirname",
-                        "livePath"
+                        "block",
+                        [
+                          "mkdirSync",
+                          [
+                            "dirname",
+                            "livePath"
+                          ],
+                          {
+                            "recursive": true
+                          }
+                        ]
                       ],
-                      {
-                        "recursive": true
-                      }
-                    ],
-                    "mkErr",
-                    [
-                      "undefined"
+                      "mkErr",
+                      [
+                        "block",
+                        [
+                          "undefined"
+                        ]
+                      ]
                     ]
                   ]
                 ],
@@ -5789,75 +5842,95 @@
                           ]
                         ],
                         [
-                          "try",
+                          "block",
                           [
-                            "appendFileSync",
-                            "livePath",
-                            "txt",
+                            "try",
                             [
-                              "quote",
-                              "utf8"
+                              "block",
+                              [
+                                "appendFileSync",
+                                "livePath",
+                                "txt",
+                                [
+                                  "quote",
+                                  "utf8"
+                                ]
+                              ]
+                            ],
+                            "logErr",
+                            [
+                              "block",
+                              [
+                                "undefined"
+                              ]
                             ]
-                          ],
-                          "logErr",
-                          [
-                            "undefined"
                           ]
                         ]
                       ],
                       [
                         "if",
                         [
-                          "!=",
+                          "not",
                           [
-                            ".",
-                            "req",
-                            "onLogChunk"
-                          ],
-                          [
-                            "undefined"
-                          ]
-                        ],
-                        [
-                          "try",
-                          [
-                            "ts/call",
+                            "=",
                             [
                               ".",
                               "req",
                               "onLogChunk"
                             ],
                             [
-                              "quote",
-                              "stdout"
-                            ],
-                            "txt"
-                          ],
-                          "cbErr",
+                              "undefined"
+                            ]
+                          ]
+                        ],
+                        [
+                          "block",
                           [
-                            "undefined"
+                            "try",
+                            [
+                              "block",
+                              [
+                                ".call",
+                                "req",
+                                "onLogChunk",
+                                [
+                                  "quote",
+                                  "stdout"
+                                ],
+                                "txt"
+                              ]
+                            ],
+                            "cbErr",
+                            [
+                              "block",
+                              [
+                                "undefined"
+                              ]
+                            ]
                           ]
                         ]
                       ],
                       [
                         "if",
                         [
-                          "!=",
+                          "not",
                           [
-                            ".",
-                            "req",
-                            "onProgress"
-                          ],
-                          [
-                            "undefined"
+                            "=",
+                            [
+                              ".",
+                              "req",
+                              "onProgress"
+                            ],
+                            [
+                              "undefined"
+                            ]
                           ]
                         ],
                         [
                           "block",
                           [
-                            "assign",
+                            "set!",
                             "lineBuf",
-                            "=",
                             [
                               "template",
                               "lineBuf",
@@ -5878,9 +5951,8 @@
                             ]
                           ],
                           [
-                            "assign",
+                            "set!",
                             "lineBuf",
-                            "=",
                             [
                               "??",
                               [
@@ -5899,9 +5971,11 @@
                             "pl",
                             "parts",
                             [
-                              "ts/call",
-                              "emitProgressLine",
-                              "pl"
+                              "block",
+                              [
+                                "emitProgressLine",
+                                "pl"
+                              ]
                             ]
                           ]
                         ]
@@ -5949,34 +6023,43 @@
                       [
                         "if",
                         [
-                          "!=",
+                          "not",
                           [
-                            ".",
-                            "req",
-                            "onLogChunk"
-                          ],
-                          [
-                            "undefined"
-                          ]
-                        ],
-                        [
-                          "try",
-                          [
-                            "ts/call",
+                            "=",
                             [
                               ".",
                               "req",
                               "onLogChunk"
                             ],
                             [
-                              "quote",
-                              "stderr"
-                            ],
-                            "text"
-                          ],
-                          "cbErr",
+                              "undefined"
+                            ]
+                          ]
+                        ],
+                        [
+                          "block",
                           [
-                            "undefined"
+                            "try",
+                            [
+                              "block",
+                              [
+                                ".call",
+                                "req",
+                                "onLogChunk",
+                                [
+                                  "quote",
+                                  "stderr"
+                                ],
+                                "text"
+                              ]
+                            ],
+                            "cbErr",
+                            [
+                              "block",
+                              [
+                                "undefined"
+                              ]
+                            ]
                           ]
                         ]
                       ]
@@ -6004,13 +6087,15 @@
                         "if",
                         "settled",
                         [
-                          "return"
+                          "block",
+                          [
+                            "return"
+                          ]
                         ]
                       ],
                       [
-                        "assign",
+                        "set!",
                         "settled",
-                        "=",
                         true
                       ],
                       [
@@ -6101,44 +6186,46 @@
                         ]
                       ],
                       [
-                        "ts/call",
-                        "resolvePromise",
-                        {
-                          "commandLine": [
-                            "template",
-                            [
-                              ".",
-                              "inv",
-                              "bin"
-                            ],
-                            [
-                              "quote",
-                              " "
-                            ],
-                            [
-                              ".call",
+                        "return",
+                        [
+                          "resolvePromise",
+                          {
+                            "commandLine": [
+                              "template",
                               [
                                 ".",
                                 "inv",
-                                "argv"
+                                "bin"
                               ],
-                              "join",
                               [
                                 "quote",
                                 " "
+                              ],
+                              [
+                                ".call",
+                                [
+                                  ".",
+                                  "inv",
+                                  "argv"
+                                ],
+                                "join",
+                                [
+                                  "quote",
+                                  " "
+                                ]
                               ]
+                            ],
+                            "exitCode": "code",
+                            "parsed": "parsed",
+                            "rawStderr": "rawStderr",
+                            "rawStdout": "rawStdout",
+                            "runner": [
+                              ".",
+                              "inv",
+                              "runner"
                             ]
-                          ],
-                          "exitCode": "code",
-                          "parsed": "parsed",
-                          "rawStderr": "rawStderr",
-                          "rawStdout": "rawStdout",
-                          "runner": [
-                            ".",
-                            "inv",
-                            "runner"
-                          ]
-                        }
+                          }
+                        ]
                       ]
                     ]
                   ],
@@ -6153,14 +6240,17 @@
                       [
                         "and",
                         [
-                          "!=",
+                          "not",
                           [
-                            ".",
-                            "req",
-                            "timeoutSeconds"
-                          ],
-                          [
-                            "undefined"
+                            "=",
+                            [
+                              ".",
+                              "req",
+                              "timeoutSeconds"
+                            ],
+                            [
+                              "undefined"
+                            ]
                           ]
                         ],
                         [
@@ -6229,14 +6319,17 @@
                       [
                         "if",
                         [
-                          "!=",
-                          "killTimer",
+                          "not",
                           [
-                            "undefined"
+                            "=",
+                            "killTimer",
+                            [
+                              "undefined"
+                            ]
                           ]
                         ],
                         [
-                          "stmt",
+                          "block",
                           [
                             "ts/call",
                             [
@@ -6250,7 +6343,6 @@
                       [
                         "return",
                         [
-                          "ts/call",
                           "finish",
                           1,
                           [
@@ -6267,53 +6359,58 @@
                   ]
                 ],
                 [
-                  ".call",
-                  "child",
-                  "on",
+                  "return",
                   [
-                    "quote",
-                    "close"
-                  ],
-                  [
-                    "lambda",
+                    ".call",
+                    "child",
+                    "on",
                     [
-                      "code"
+                      "quote",
+                      "close"
                     ],
                     [
-                      "begin",
+                      "lambda",
                       [
-                        "if",
+                        "code"
+                      ],
+                      [
+                        "begin",
                         [
-                          "!=",
-                          "killTimer",
+                          "if",
                           [
-                            "undefined"
+                            "not",
+                            [
+                              "=",
+                              "killTimer",
+                              [
+                                "undefined"
+                              ]
+                            ]
+                          ],
+                          [
+                            "block",
+                            [
+                              "ts/call",
+                              [
+                                "global",
+                                "clearTimeout"
+                              ],
+                              "killTimer"
+                            ]
                           ]
                         ],
                         [
-                          "stmt",
+                          "return",
                           [
-                            "ts/call",
+                            "finish",
                             [
-                              "global",
-                              "clearTimeout"
+                              "??",
+                              "code",
+                              1
                             ],
-                            "killTimer"
-                          ]
-                        ]
-                      ],
-                      [
-                        "return",
-                        [
-                          "ts/call",
-                          "finish",
-                          [
-                            "??",
-                            "code",
-                            1
-                          ],
-                          [
-                            "undefined"
+                            [
+                              "undefined"
+                            ]
                           ]
                         ]
                       ]

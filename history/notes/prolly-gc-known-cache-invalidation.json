@@ -1,0 +1,13 @@
+{
+  "title": "Invalidate Prolly block existence cache on ObjectStore GC",
+  "date": "2026-12-09",
+  "category": "fix",
+  "commits": [
+    "192892b97"
+  ],
+  "summary": "Clear ObjectStoreBlockStore.known after ObjectStoreJournalStore.gc() deletes unreferenced Prolly blocks, remove the redundant known short-circuit in ObjectStoreBlockStore.put(), and delegate CachedBlockStore.has() directly to backing so resurrected content-addressed blocks are always persisted across cold reopens.",
+  "claims": [
+    "ObjectStoreJournalStore.gc() calls this.blockStore.clearKnown() whenever non-dry-run block GC deletes one or more unreferenced blocks, preventing stale existence-cache hits from skipping persistence of resurrected content-addressed Prolly blocks.",
+    "CachedBlockStore.has() delegates directly to this.backing.has() rather than short-circuiting on its RAM read cache, and ObjectStoreBlockStore.put() persists unconditionally to objectStore."
+  ]
+}

@@ -1,0 +1,68 @@
+{
+  "alternatives": [
+    {
+      "option": "Keep the 3-step fast targeted merge validation (extract, typecheck, lint) and rely on the 15-minute async verification sweep to auto-enqueue fix-main-policy tasks after regressions land",
+      "rejected": "Stale worker branches merged cleanly but reintroduced a .husky directory and 12 unscaled test timeouts and sleeps, leaving main at 13 policy violations that blocked live research runs (fatedb repair) until a sweep and a remediation worker caught up; detection after landing is strictly worse than rejection before landing for a ~7s check."
+    },
+    {
+      "option": "Run the full 7-check suite (including tests, docs, history) on every merge batch",
+      "rejected": "Reintroduces the slow synchronous choke point that the asynchronous verification decision removed; tests alone take minutes per batch."
+    },
+    {
+      "option": "Gate merge batches on absolute bun run policy success",
+      "rejected": "Policy is whole-repo, so any pre-existing violation on main (from a bypass path or an environment artifact) would fail every batch, including unrelated research and partial fix branches, deadlocking the merge queue; the ratchet rejects only violations a batch introduces."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Gate every merge-queue batch on a Lion-native policy ratchet (bun run policy --new-only, built on diffRepoPolicy)",
+      "says": {
+        "area": "metrics",
+        "because": "Policy invariants (banned artifacts, test determinism, command surface, file ceilings) are cheap (~7s) relative to 70-414s merge batches and are exactly the class stale branches silently regress, so rejecting them before landing keeps main policy-green without reviving full synchronous verification.",
+        "chose": "policy-gated-merge-validation",
+        "decision": "merge-queue-policy-gate",
+        "over": [
+          "fast-targeted-merge-validation-without-policy"
+        ]
+      }
+    },
+    {
+      "quote": "Gate every merge-queue batch on a Lion-native policy ratchet (bun run policy --new-only, built on diffRepoPolicy)",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "merge-queue-policy-gate-ready",
+            "is": "supported"
+          }
+        ],
+        "rule": "merge-queue-policy-gate-invariant",
+        "statement": "DEFAULT_MERGE_VALIDATE_CMD ends with bun run policy --new-only, which uses diffRepoPolicy to fail only on violations absent from the base checkout, and policy-async-verification enforces the policy-gated-merge-validate-default marker in merge-queue-cli.ts."
+      }
+    },
+    {
+      "quote": "Gate every merge-queue batch on a Lion-native policy ratchet (bun run policy --new-only, built on diffRepoPolicy)",
+      "says": {
+        "area": "metrics",
+        "behavior": "merge-queue-policy-gate-ready",
+        "is": "supported"
+      }
+    },
+    {
+      "commits": [
+        "b07c53b21"
+      ],
+      "quote": "Gate every merge-queue batch on a Lion-native policy ratchet (bun run policy --new-only, built on diffRepoPolicy)",
+      "says": {
+        "area": "metrics",
+        "behavior": "merge-queue-policy-gate-ready",
+        "is": "supported"
+      }
+    }
+  ],
+  "consequences": "Stale or conflict-resolved branches can no longer land banned artifacts or test-determinism regressions on main; merge batches cost ~7s more (policy) against 70-414s batches; asynchronous Mission Control sweeps remain the backstop for tests, docs, and history.",
+  "context": "Live Mission Control QA found main at 13 policy violations after the merge queue landed stale qa-capture branches that passed the 3-step fast targeted merge gate (extract, typecheck, lint) but reintroduced a .husky directory and 12 unscaled test timeouts and sleeps; live research runs then failed their policy gate on main. The 3-step gate was a recorded part of the remove-git-hooks asynchronous-verification decision (b3ad782a), and the user approved overturning it.",
+  "decision": "Gate every merge-queue batch on a Lion-native policy ratchet (bun run policy --new-only, built on diffRepoPolicy) appended as a 4th step of DEFAULT_MERGE_VALIDATE_CMD, keeping Mission Control asynchronous verification sweeps as the full-suite backstop.",
+  "title": "Gate merge-queue landings on repo policy"
+}

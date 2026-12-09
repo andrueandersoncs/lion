@@ -25,7 +25,7 @@ export interface ChangelogRelease {
 }
 
 /** Classifies a single CHANGELOG.md line into release, section, item, prose, or ignore. */
-export const classifyChangelogLine = (line: string): "ignore" | "item" | "prose" | "release" | "section" => {
+const classifyChangelogLine = (line: string): "ignore" | "item" | "prose" | "release" | "section" => {
   if ((line).startsWith("## ")) {
     return "release";
   }

@@ -289,3 +289,234 @@ describe("the lint of a list written as a call", () => {
     { arbitrary: { runs: 60 } }
   );
 });
+
+describe("static lexical capability-escape, delay-capture, transition purity, and assume_safe linting", () => {
+  it.effect.prop(
+    "escaped-capability detects direct and transitive returned closures, lazy iterators, and delay thunks capturing scoped capabilities while honoring materialize, shadow, quote, and assume_safe waivers",
+    {
+      capKind: Schema.Literals([
+        "open-file",
+        "acquire-lock",
+        "writer/make",
+        "state/make",
+        "mut-set",
+      ]),
+      escapeMode: Schema.Literals([
+        "direct-lambda",
+        "transitive-delay",
+        "lazy-iterator",
+        "record-return",
+        "materialized",
+        "local-only",
+        "shadowed-param",
+      ]),
+      waiver: Schema.Literals(["none", "fact", "record", "option"]),
+      quoted: Schema.Boolean,
+    },
+    ({ capKind, escapeMode, waiver, quoted }) =>
+      Effect.gen(function* () {
+        const capDecl =
+          capKind === "mut-set"
+            ? ["define", "cap", 0]
+            : ["define", "cap", [capKind, "audit"]];
+        const capUse =
+          capKind === "mut-set"
+            ? ["set!", "cap", ["number/add", "cap", 1]]
+            : ["write", "cap", "x"];
+
+        let bodyForms: unknown[];
+        if (escapeMode === "direct-lambda") {
+          bodyForms = [capDecl, ["lambda", ["x"], capUse]];
+        } else if (escapeMode === "transitive-delay") {
+          bodyForms = [
+            capDecl,
+            ["define", "inner", ["lambda", ["x"], capUse]],
+            ["define", "exportThunk", ["delay", ["inner", 1]]],
+            "exportThunk",
+          ];
+        } else if (escapeMode === "lazy-iterator") {
+          bodyForms = [
+            capDecl,
+            ["lazy/map", ["lambda", ["x"], capUse], "orders"],
+          ];
+        } else if (escapeMode === "record-return") {
+          bodyForms = [
+            capDecl,
+            ["define", "fn", ["lambda", ["x"], capUse]],
+            { handler: "fn" },
+          ];
+        } else if (escapeMode === "materialized") {
+          bodyForms = [
+            capDecl,
+            ["array/from", ["lazy/map", ["lambda", ["x"], capUse], "orders"]],
+          ];
+        } else if (escapeMode === "local-only") {
+          bodyForms = [
+            capDecl,
+            ["array/map", ["lambda", ["x"], capUse], "orders"],
+            "cap",
+          ];
+        } else {
+          // shadowed-param: lambda binds its own `cap` parameter (for non-set! caps)
+          bodyForms = [capDecl, ["lambda", ["cap"], ["write", "cap", 1]]];
+        }
+
+        const waiverForms: unknown[] = [];
+        if (waiver === "fact") {
+          waiverForms.push([
+            "fact",
+            ["assume_safe", ["quote", "cap"], ["quote", "audited"]],
+          ]);
+        } else if (waiver === "record") {
+          waiverForms.push({ assume_safe: true, target: "cap" });
+        }
+
+        const rawProgram = ["begin", ...waiverForms, ...bodyForms];
+        const program = quoted ? ["quote", rawProgram] : rawProgram;
+        const linted = yield* lint(
+          program,
+          [],
+          undefined,
+          waiver === "option" ? { assumeSafe: ["cap"] } : undefined
+        );
+        const hasEscape = linted.some((item) =>
+          item.warning.includes("escaped-capability")
+        );
+        const escapes =
+          escapeMode === "direct-lambda" ||
+          escapeMode === "transitive-delay" ||
+          escapeMode === "lazy-iterator" ||
+          escapeMode === "record-return";
+        expect(hasEscape).toBe(!quoted && escapes && waiver === "none");
+      }),
+    { arbitrary: { runs: 48 } }
+  );
+
+  it.effect.prop(
+    "delay-capture-escape fires iff an unquoted delay thunk directly or transitively captures a scoped effect op without an assume_safe waiver",
+    {
+      op: Schema.Literals([
+        "set!",
+        "func/shift",
+        "writer/write",
+        "state/set",
+        "shared/write",
+        "abort/fail",
+        "number/add",
+      ]),
+      transitive: Schema.Boolean,
+      waiver: Schema.Literals([
+        "none",
+        "fact-name",
+        "enclosing-record",
+        "option",
+      ]),
+      quoted: Schema.Boolean,
+    },
+    ({ op, transitive, waiver, quoted }) =>
+      Effect.gen(function* () {
+        let effectExpr: unknown[];
+        if (op === "set!") {
+          effectExpr = ["set!", "acc", 1];
+        } else if (op === "func/shift") {
+          effectExpr = ["func/shift", ["lambda", ["k"], ["k", 1]]];
+        } else if (op === "number/add") {
+          effectExpr = ["number/add", 1, 2];
+        } else {
+          effectExpr = [op, "cell", 1];
+        }
+
+        const delayNode = transitive
+          ? ["delay", ["helper", 1]]
+          : ["delay", effectExpr];
+        const wrappedDelay =
+          waiver === "enclosing-record"
+            ? { assume_safe: true, thunk: delayNode }
+            : delayNode;
+
+        const forms: unknown[] = ["begin"];
+        if (waiver === "fact-name") {
+          forms.push(["fact", ["assume_safe", ["quote", "deferredTask"]]]);
+        }
+        if (transitive) {
+          forms.push(["define", "helper", ["lambda", ["x"], effectExpr]]);
+        }
+        forms.push(["define", "deferredTask", wrappedDelay]);
+        forms.push(1);
+
+        const program = quoted ? ["quote", forms] : forms;
+        const linted = yield* lint(
+          program,
+          [],
+          undefined,
+          waiver === "option" ? { assumeSafe: ["deferredTask"] } : undefined
+        );
+        const hasDelayEscape = linted.some((item) =>
+          item.warning.includes("delay-capture-escape")
+        );
+        const isScopedEffect = op !== "number/add";
+        expect(hasDelayEscape).toBe(
+          !quoted && isScopedEffect && waiver === "none"
+        );
+      }),
+    { arbitrary: { runs: 48 } }
+  );
+
+  it.effect.prop(
+    "impure-transition-capture fires iff an explicit Transition lambda uses a non-deterministic Markov op or captures an outer scoped capability without assume_safe",
+    {
+      violationKind: Schema.Literals(["clean", "markov-clock", "captured-cap"]),
+      formStyle: Schema.Literals([
+        "define-suffix",
+        "define-prefix",
+        "record-field",
+      ]),
+      waived: Schema.Boolean,
+    },
+    ({ violationKind, formStyle, waived }) =>
+      Effect.gen(function* () {
+        let lamBody: unknown;
+        if (violationKind === "clean") {
+          lamBody = ["number/add", "state", "ev"];
+        } else if (violationKind === "markov-clock") {
+          lamBody = ["number/add", "state", ["time/now"]];
+        } else {
+          lamBody = ["write", "auditCap", "ev"];
+        }
+        const lam = ["lambda", ["state", "ev"], lamBody];
+
+        const forms: unknown[] = [
+          "begin",
+          ["define", "auditCap", ["writer/make", "audit"]],
+        ];
+        if (formStyle === "define-suffix") {
+          if (waived) {
+            forms.push(["fact", ["assume_safe", ["quote", "applyTransition"]]]);
+          }
+          forms.push(["define", "applyTransition", lam]);
+        } else if (formStyle === "define-prefix") {
+          if (waived) {
+            forms.push([
+              "fact",
+              ["assume_safe", ["quote", "transition/deposit"]],
+            ]);
+          }
+          forms.push(["define", "transition/deposit", lam]);
+        } else {
+          forms.push(
+            waived
+              ? { assume_safe: true, transition: lam }
+              : { transition: lam }
+          );
+        }
+        forms.push(0);
+
+        const linted = yield* lint(forms);
+        const hasImpure = linted.some((item) =>
+          item.warning.includes("impure-transition-capture")
+        );
+        expect(hasImpure).toBe(violationKind !== "clean" && !waived);
+      }),
+    { arbitrary: { runs: 36 } }
+  );
+});

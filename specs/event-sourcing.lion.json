@@ -1,0 +1,2849 @@
+{
+  "module": "event-sourcing",
+  "target": "packages/core/src/logic/event-sourcing.ts",
+  "tier": "compiled-module",
+  "description": "Capability-mediated EventSourcing aggregate capsule hiding direct State mutation behind StateReader + writeEvent through pure cartesian Transitions with O(1) copy-on-snapshot event logs, atomic rollback, silent replayEvents, periodic snapshots, and coupled recoverKeepLog / dual-checkpoint recoverSome semantics.",
+  "imports": [
+    {
+      "from": "effect",
+      "names": [
+        "Effect"
+      ]
+    },
+    {
+      "from": "@/errors/evaluation",
+      "names": [
+        "isCatchable",
+        "LogicError"
+      ]
+    },
+    {
+      "from": "@/logic/calm-kernel",
+      "fromSpec": "specs/calm-kernel.lion.json",
+      "names": [
+        "joinEffectTiers"
+      ],
+      "typeNames": [
+        "EffectTier"
+      ]
+    },
+    {
+      "from": "@/logic/event-sourcing-kernel",
+      "fromSpec": "specs/event-sourcing-kernel.lion.json",
+      "names": [
+        "classifyTransitionOpTier",
+        "isCartesianTransitionTier",
+        "isEventSchemaVersionSupported",
+        "isEventSourcingOpPermitted",
+        "isValidSnapshotInterval",
+        "shouldEmitEventSnapshot",
+        "shouldRestoreEventStateOnRollback"
+      ]
+    },
+    {
+      "from": "@/logic/solver",
+      "names": [
+        "proofSpecLogicError"
+      ]
+    }
+  ],
+  "interfaces": {
+    "StateReader<S>": "{\n  readonly get: () => S;\n  readonly read: <A>(selector: (state: S) => A) => A;\n}",
+    "StateCell<S>": "{\n  readonly get: () => S;\n  readonly set: (next: S) => void;\n  readonly update: (fn: (current: S) => S) => void;\n}",
+    "ReaderCapability<R>": "{\n  readonly read: <A>(selector: (env: R) => A) => A;\n  readonly value: () => R;\n}",
+    "AbortCapability<Err>": "{\n  readonly ensure: (condition: boolean, error: () => Err) => void;\n  readonly fail: (error: Err) => never;\n}",
+    "EventSchemaVersionRange": "{\n  readonly max: number;\n  readonly min: number;\n}",
+    "TransitionEffectViolation": "{\n  readonly op: string;\n  readonly tier: EffectTier;\n}",
+    "TransitionValidationResult": "{\n  readonly ok: boolean;\n  readonly tier: EffectTier;\n  readonly violations: readonly TransitionEffectViolation[];\n}",
+    "EventTransition<Ev, S, Err>": "{\n  readonly lionProgram?: unknown;\n  readonly run: (event: Ev, state: StateCell<S>, abort: AbortCapability<Err>) => void;\n  readonly schemaVersion?: EventSchemaVersionRange;\n}",
+    "EventSnapshot<S>": "{\n  readonly appliedCount: number;\n  readonly state: S;\n}",
+    "ReplayEventsOptions<S>": "{\n  readonly atomicBatch?: boolean;\n  readonly fromSnapshot?: EventSnapshot<S>;\n}",
+    "ExternalRollbackParticipant": "{\n  readonly checkpoint: () => (keepLog: boolean) => void;\n}",
+    "EventSourcingCheckpoint": "{\n  readonly restore: (keepLog: boolean) => void;\n}",
+    "EventSourcingRunOptions<Ev, S, Err>": "{\n  readonly initialSnapshot?: EventSnapshot<S>;\n  readonly snapshotEvery?: number;\n  readonly transition: EventTransition<Ev, S, Err>;\n  readonly verifyCartesian?: boolean;\n}",
+    "EventSourcingCapsule<Ev, S, Err>": "{\n  readonly abort: AbortCapability<Err>;\n  readonly checkpoint: (external?: ExternalRollbackParticipant) => EventSourcingCheckpoint;\n  readonly events: () => readonly Ev[];\n  readonly latestSnapshot: () => EventSnapshot<S> | undefined;\n  readonly recover: <A>(body: () => A, onAbort: (error: Err) => A, external?: ExternalRollbackParticipant) => A;\n  readonly recoverKeepLog: <A>(body: () => A, onAbort: (error: Err) => A, external?: ExternalRollbackParticipant) => A;\n  readonly recoverSome: <A>(body: () => A, onAbort: (error: Err) => RecoverSomeMatch<A>, keepLog?: boolean, external?: ExternalRollbackParticipant) => A;\n  readonly replayEvents: (events: Iterable<Ev>, options?: ReplayEventsOptions<S>) => void;\n  readonly snapshots: () => readonly EventSnapshot<S>[];\n  readonly stateReader: StateReader<S>;\n  readonly writeEvent: (event: Ev, overrideTransition?: EventTransition<Ev, S, Err>) => void;\n}",
+    "EventSourcingContext<R, Ev, S, Err>": "{\n  readonly abort: AbortCapability<Err>;\n  readonly capsule: EventSourcingCapsule<Ev, S, Err>;\n  readonly reader: ReaderCapability<R>;\n  readonly recover: <A>(body: () => A, onAbort: (error: Err) => A, external?: ExternalRollbackParticipant) => A;\n  readonly recoverKeepLog: <A>(body: () => A, onAbort: (error: Err) => A, external?: ExternalRollbackParticipant) => A;\n  readonly recoverSome: <A>(body: () => A, onAbort: (error: Err) => RecoverSomeMatch<A>, keepLog?: boolean, external?: ExternalRollbackParticipant) => A;\n  readonly replayEvents: (events: Iterable<Ev>, options?: ReplayEventsOptions<S>) => void;\n  readonly stateReader: StateReader<S>;\n  readonly writeEvent: (event: Ev, overrideTransition?: EventTransition<Ev, S, Err>) => void;\n}",
+    "EventSourcingSuccess<Ev, S, A>": "{\n  readonly events: readonly Ev[];\n  readonly ok: true;\n  readonly snapshots: readonly EventSnapshot<S>[];\n  readonly state: S;\n  readonly value: A;\n}",
+    "EventSourcingFailure<Err>": "{\n  readonly error: Err;\n  readonly ok: false;\n}"
+  },
+  "types": {
+    "RecoverSomeMatch<A>": "{ readonly handled: true; readonly value: A } | { readonly handled: false }",
+    "EventSourcingLogic<R, Ev, S, Err, A>": "(ctx: EventSourcingContext<R, Ev, S, Err>) => A",
+    "EventSourcingResult<Ev, S, Err, A>": "EventSourcingSuccess<Ev, S, A> | EventSourcingFailure<Err>"
+  },
+  "classes": [
+    {
+      "name": "AbortSignalToken",
+      "export": false,
+      "doc": "Internal per-capsule abort control signal token preventing cross-capsule abort leakage.",
+      "fields": [
+        {
+          "name": "token",
+          "modifiers": "readonly",
+          "type": "symbol"
+        },
+        {
+          "name": "error",
+          "modifiers": "readonly",
+          "type": "unknown"
+        }
+      ],
+      "methods": [
+        {
+          "name": "constructor",
+          "kind": "constructor",
+          "params": [
+            [
+              "token",
+              "symbol"
+            ],
+            [
+              "error",
+              "unknown"
+            ]
+          ],
+          "body": [
+            "begin",
+            [
+              "set-prop!",
+              "this",
+              "token",
+              "token"
+            ],
+            [
+              "set-prop!",
+              "this",
+              "error",
+              "error"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "EventSourcingAbortError",
+      "typeParams": "Err = unknown",
+      "extends": "Error",
+      "export": true,
+      "doc": "Typed Effect error wrapping an unhandled EventSourcing Abort payload.",
+      "fields": [
+        {
+          "name": "_tag",
+          "modifiers": "readonly",
+          "type": "\"EventSourcingAbortError\"",
+          "init": [
+            "quote",
+            "EventSourcingAbortError"
+          ]
+        },
+        {
+          "name": "abortValue",
+          "modifiers": "readonly",
+          "type": "Err"
+        }
+      ],
+      "methods": [
+        {
+          "name": "constructor",
+          "kind": "constructor",
+          "params": [
+            [
+              "abortValue",
+              "Err"
+            ]
+          ],
+          "body": [
+            "begin",
+            [
+              "super",
+              [
+                "template",
+                "EventSourcing aborted: ",
+                [
+                  "ts/call",
+                  [
+                    "global",
+                    "String"
+                  ],
+                  "abortValue"
+                ]
+              ]
+            ],
+            [
+              "set-prop!",
+              "this",
+              "name",
+              [
+                "quote",
+                "EventSourcingAbortError"
+              ]
+            ],
+            [
+              "set-prop!",
+              "this",
+              "abortValue",
+              "abortValue"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "CopyOnSnapshotEventLog",
+      "typeParams": "Ev",
+      "export": true,
+      "doc": "Copy-on-snapshot event log using a shared immutable frozen prefix plus a mutable pending buffer for O(1) rollback across nested checkpoints.",
+      "fields": [
+        {
+          "name": "frozen",
+          "modifiers": "private",
+          "type": "readonly Ev[]",
+          "init": [
+            "array/make"
+          ]
+        },
+        {
+          "name": "pending",
+          "modifiers": "private",
+          "type": "Ev[]",
+          "init": [
+            "array/make"
+          ]
+        }
+      ],
+      "methods": [
+        {
+          "name": "write",
+          "doc": "Appends a single event in O(1) to the mutable pending buffer.",
+          "params": [
+            [
+              "event",
+              "Ev"
+            ]
+          ],
+          "returns": "void",
+          "body": [
+            ".call",
+            [
+              ".",
+              "this",
+              "pending"
+            ],
+            "push",
+            "event"
+          ]
+        },
+        {
+          "name": "snapshot",
+          "doc": "Freezes pending events into the shared immutable prefix in O(|pending|) and returns an O(1) rollback handle.",
+          "params": [],
+          "returns": "readonly Ev[]",
+          "body": [
+            "begin",
+            [
+              "if",
+              [
+                "number/greaterThan",
+                [
+                  ".",
+                  [
+                    ".",
+                    "this",
+                    "pending"
+                  ],
+                  "length"
+                ],
+                0
+              ],
+              [
+                "begin",
+                [
+                  "set-prop!",
+                  "this",
+                  "frozen",
+                  [
+                    "array/make",
+                    [
+                      "spread",
+                      [
+                        ".",
+                        "this",
+                        "frozen"
+                      ]
+                    ],
+                    [
+                      "spread",
+                      [
+                        ".",
+                        "this",
+                        "pending"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "set-prop!",
+                  "this",
+                  "pending",
+                  [
+                    "array/make"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "return",
+              [
+                ".",
+                "this",
+                "frozen"
+              ]
+            ]
+          ]
+        },
+        {
+          "name": "rollback",
+          "doc": "Restores the log to a previously captured snapshot handle in O(1).",
+          "params": [
+            [
+              "to",
+              "readonly Ev[]"
+            ]
+          ],
+          "returns": "void",
+          "body": [
+            "begin",
+            [
+              "set-prop!",
+              "this",
+              "frozen",
+              "to"
+            ],
+            [
+              "set-prop!",
+              "this",
+              "pending",
+              [
+                "array/make"
+              ]
+            ]
+          ]
+        },
+        {
+          "name": "events",
+          "doc": "Materializes all currently recorded events in write order.",
+          "params": [],
+          "returns": "readonly Ev[]",
+          "body": [
+            "cond",
+            [
+              [
+                "=",
+                [
+                  ".",
+                  [
+                    ".",
+                    "this",
+                    "pending"
+                  ],
+                  "length"
+                ],
+                0
+              ],
+              [
+                ".",
+                "this",
+                "frozen"
+              ]
+            ],
+            [
+              "else",
+              [
+                "array/make",
+                [
+                  "spread",
+                  [
+                    ".",
+                    "this",
+                    "frozen"
+                  ]
+                ],
+                [
+                  "spread",
+                  [
+                    ".",
+                    "this",
+                    "pending"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "name": "size",
+          "kind": "get",
+          "doc": "Total number of recorded events.",
+          "params": [],
+          "returns": "number",
+          "body": [
+            "number/add",
+            [
+              ".",
+              [
+                ".",
+                "this",
+                "frozen"
+              ],
+              "length"
+            ],
+            [
+              ".",
+              [
+                ".",
+                "this",
+                "pending"
+              ],
+              "length"
+            ]
+          ]
+        }
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "name": "eventSourcingError",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "kind",
+          "string"
+        ],
+        [
+          "detail",
+          "string"
+        ]
+      ],
+      "returns": "LogicError",
+      "body": [
+        "proofSpecLogicError",
+        [
+          "quote",
+          "event-sourcing"
+        ],
+        "kind",
+        "detail"
+      ]
+    },
+    {
+      "name": "isAbortSignalFor",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "thrown",
+          "unknown"
+        ],
+        [
+          "token",
+          "symbol"
+        ]
+      ],
+      "returns": "thrown is AbortSignalToken",
+      "body": [
+        "and",
+        [
+          "instanceof",
+          "thrown",
+          "AbortSignalToken"
+        ],
+        [
+          "=",
+          [
+            ".",
+            "thrown",
+            "token"
+          ],
+          "token"
+        ]
+      ]
+    },
+    {
+      "name": "scanTransitionAst",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "node",
+          "unknown"
+        ],
+        [
+          "violations",
+          "TransitionEffectViolation[]"
+        ],
+        [
+          "seen",
+          "Set<string>"
+        ]
+      ],
+      "returns": "EffectTier",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "value/array?",
+            "node"
+          ],
+          [
+            "begin",
+            [
+              "if",
+              [
+                "=",
+                [
+                  ".",
+                  "node",
+                  "length"
+                ],
+                0
+              ],
+              [
+                "return",
+                [
+                  "quote",
+                  "cartesian"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "head",
+              [
+                "index",
+                "node",
+                0
+              ]
+            ],
+            [
+              "if",
+              [
+                "=",
+                "head",
+                [
+                  "quote",
+                  "quote"
+                ]
+              ],
+              [
+                "return",
+                [
+                  "quote",
+                  "cartesian"
+                ]
+              ]
+            ],
+            [
+              "let",
+              "tier",
+              [
+                "quote",
+                "cartesian"
+              ],
+              "EffectTier"
+            ],
+            [
+              "if",
+              [
+                "=",
+                [
+                  "typeof",
+                  "head"
+                ],
+                [
+                  "quote",
+                  "string"
+                ]
+              ],
+              [
+                "begin",
+                [
+                  "if",
+                  [
+                    "not",
+                    [
+                      "isEventSourcingOpPermitted",
+                      "head"
+                    ]
+                  ],
+                  [
+                    "begin",
+                    [
+                      "define",
+                      "opTier",
+                      [
+                        "classifyTransitionOpTier",
+                        "head"
+                      ]
+                    ],
+                    [
+                      "set!",
+                      "tier",
+                      [
+                        "joinEffectTiers",
+                        "tier",
+                        "opTier"
+                      ]
+                    ],
+                    [
+                      "define",
+                      "dedupKey",
+                      [
+                        "template",
+                        "head",
+                        ":",
+                        "opTier"
+                      ]
+                    ],
+                    [
+                      "if",
+                      [
+                        "not",
+                        [
+                          ".call",
+                          "seen",
+                          "has",
+                          "dedupKey"
+                        ]
+                      ],
+                      [
+                        "begin",
+                        [
+                          ".call",
+                          "seen",
+                          "add",
+                          "dedupKey"
+                        ],
+                        [
+                          ".call",
+                          "violations",
+                          "push",
+                          {
+                            "op": "head",
+                            "tier": "opTier"
+                          }
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "set!",
+                "tier",
+                [
+                  "joinEffectTiers",
+                  "tier",
+                  [
+                    "scanTransitionAst",
+                    "head",
+                    "violations",
+                    "seen"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "for-range",
+              "i",
+              1,
+              [
+                ".",
+                "node",
+                "length"
+              ],
+              [
+                "set!",
+                "tier",
+                [
+                  "joinEffectTiers",
+                  "tier",
+                  [
+                    "scanTransitionAst",
+                    [
+                      "index",
+                      "node",
+                      "i"
+                    ],
+                    "violations",
+                    "seen"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "return",
+              "tier"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              "=",
+              [
+                "typeof",
+                "node"
+              ],
+              [
+                "quote",
+                "object"
+              ]
+            ],
+            [
+              "!=",
+              "node",
+              [
+                "null"
+              ]
+            ]
+          ],
+          [
+            "begin",
+            [
+              "let",
+              "tier",
+              [
+                "quote",
+                "cartesian"
+              ],
+              "EffectTier"
+            ],
+            [
+              "for-of",
+              "val",
+              [
+                ".call",
+                [
+                  "global",
+                  "Object"
+                ],
+                "values",
+                [
+                  "as",
+                  "node",
+                  "Record<string, unknown>"
+                ]
+              ],
+              [
+                "set!",
+                "tier",
+                [
+                  "joinEffectTiers",
+                  "tier",
+                  [
+                    "scanTransitionAst",
+                    "val",
+                    "violations",
+                    "seen"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "return",
+              "tier"
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "quote",
+            "cartesian"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "verifyTransitionCartesian",
+      "doc": "Statically verifies that a Lion Transition AST uses only pure deterministic (`cartesian`) operators, rejecting `markov` (`time/now`, `math/random`, `ask`, `opaque-host`) and `linear` (`set!`, `fact`, `retract`, `console/log`) ops via `calm-kernel`.",
+      "runtimeOnly": true,
+      "params": [
+        [
+          "expression",
+          "unknown"
+        ]
+      ],
+      "returns": "TransitionValidationResult",
+      "body": [
+        "begin",
+        [
+          "define",
+          "violations",
+          [
+            "array/make"
+          ],
+          "TransitionEffectViolation[]"
+        ],
+        [
+          "define",
+          "seen",
+          [
+            "new",
+            "Set<string>"
+          ]
+        ],
+        [
+          "define",
+          "tier",
+          [
+            "scanTransitionAst",
+            "expression",
+            "violations",
+            "seen"
+          ]
+        ],
+        [
+          "return",
+          {
+            "ok": [
+              "isCartesianTransitionTier",
+              "tier"
+            ],
+            "tier": "tier",
+            "violations": "violations"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "assertTransitionCartesian",
+      "export": false,
+      "runtimeOnly": true,
+      "typeParams": "Ev, S, Err",
+      "params": [
+        [
+          "transition",
+          "EventTransition<Ev, S, Err>"
+        ],
+        [
+          "verifyCartesian",
+          "boolean"
+        ]
+      ],
+      "returns": "void",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "or",
+            [
+              "not",
+              "verifyCartesian"
+            ],
+            [
+              "=",
+              [
+                ".",
+                "transition",
+                "lionProgram"
+              ],
+              [
+                "undefined"
+              ]
+            ]
+          ],
+          [
+            "return"
+          ]
+        ],
+        [
+          "define",
+          "check",
+          [
+            "verifyTransitionCartesian",
+            [
+              ".",
+              "transition",
+              "lionProgram"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              ".",
+              "check",
+              "ok"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "define",
+              "detail",
+              [
+                ".call",
+                [
+                  ".call",
+                  [
+                    ".",
+                    "check",
+                    "violations"
+                  ],
+                  "map",
+                  [
+                    "lambda",
+                    [
+                      "v"
+                    ],
+                    [
+                      "template",
+                      [
+                        ".",
+                        "v",
+                        "op"
+                      ],
+                      " (",
+                      [
+                        ".",
+                        "v",
+                        "tier"
+                      ],
+                      ")"
+                    ]
+                  ]
+                ],
+                "join",
+                [
+                  "quote",
+                  ", "
+                ]
+              ]
+            ],
+            [
+              "begin",
+              [
+                "define",
+                "msg",
+                [
+                  "template",
+                  "non-cartesian: ",
+                  "detail"
+                ]
+              ],
+              [
+                "throw",
+                [
+                  "eventSourcingError",
+                  [
+                    "quote",
+                    "transition"
+                  ],
+                  "msg"
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "assertEventSchemaVersion",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "event",
+          "unknown"
+        ],
+        [
+          "range",
+          "EventSchemaVersionRange | undefined"
+        ]
+      ],
+      "returns": "void",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "=",
+            "range",
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "return"
+          ]
+        ],
+        [
+          "define",
+          "record",
+          [
+            "cond",
+            [
+              [
+                "and",
+                [
+                  "=",
+                  [
+                    "typeof",
+                    "event"
+                  ],
+                  [
+                    "quote",
+                    "object"
+                  ]
+                ],
+                [
+                  "!=",
+                  "event",
+                  [
+                    "null"
+                  ]
+                ]
+              ],
+              [
+                "as",
+                "event",
+                "Readonly<Record<string, unknown>>"
+              ]
+            ],
+            [
+              "else",
+              [
+                "undefined"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "rawVersion",
+          [
+            "??",
+            [
+              "ts/opt-index",
+              "record",
+              [
+                "quote",
+                "schemaVersion"
+              ]
+            ],
+            [
+              "ts/opt-index",
+              "record",
+              [
+                "quote",
+                "version"
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "or",
+            [
+              "!=",
+              [
+                "typeof",
+                "rawVersion"
+              ],
+              [
+                "quote",
+                "number"
+              ]
+            ],
+            [
+              "not",
+              [
+                ".call",
+                [
+                  "global",
+                  "Number"
+                ],
+                "isInteger",
+                "rawVersion"
+              ]
+            ],
+            [
+              "not",
+              [
+                "isEventSchemaVersionSupported",
+                "rawVersion",
+                [
+                  ".",
+                  "range",
+                  "min"
+                ],
+                [
+                  ".",
+                  "range",
+                  "max"
+                ]
+              ]
+            ]
+          ],
+          [
+            "begin",
+            [
+              "define",
+              "msg",
+              [
+                "template",
+                "version=",
+                [
+                  "ts/call",
+                  [
+                    "global",
+                    "String"
+                  ],
+                  "rawVersion"
+                ],
+                " range=[",
+                [
+                  ".",
+                  "range",
+                  "min"
+                ],
+                "..",
+                [
+                  ".",
+                  "range",
+                  "max"
+                ],
+                "]"
+              ]
+            ],
+            [
+              "throw",
+              [
+                "eventSourcingError",
+                [
+                  "quote",
+                  "schema-version"
+                ],
+                "msg"
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "createEventSourcingCapsule",
+      "doc": "Creates a capability-mediated EventSourcing capsule hiding direct State mutation behind StateReader + writeEvent through pure cartesian Transitions with atomic rollback, silent replayEvents, periodic snapshots, and coupled recoverKeepLog / dual-checkpoint recoverSome semantics.",
+      "runtimeOnly": true,
+      "typeParams": "Ev, S, Err",
+      "params": [
+        [
+          "initialState",
+          "S"
+        ],
+        [
+          "options",
+          "EventSourcingRunOptions<Ev, S, Err>"
+        ]
+      ],
+      "returns": "EventSourcingCapsule<Ev, S, Err>",
+      "body": [
+        "begin",
+        [
+          "define",
+          "verifyCartesian",
+          [
+            "!=",
+            [
+              ".",
+              "options",
+              "verifyCartesian"
+            ],
+            false
+          ]
+        ],
+        [
+          "assertTransitionCartesian",
+          [
+            ".",
+            "options",
+            "transition"
+          ],
+          "verifyCartesian"
+        ],
+        [
+          "define",
+          "snapshotEvery",
+          [
+            "??",
+            [
+              ".",
+              "options",
+              "snapshotEvery"
+            ],
+            0
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              "!=",
+              [
+                ".",
+                "options",
+                "snapshotEvery"
+              ],
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "not",
+              [
+                "isValidSnapshotInterval",
+                "snapshotEvery"
+              ]
+            ]
+          ],
+          [
+            "begin",
+            [
+              "define",
+              "msg",
+              [
+                "template",
+                "snapshotEvery=",
+                "snapshotEvery"
+              ]
+            ],
+            [
+              "throw",
+              [
+                "eventSourcingError",
+                [
+                  "quote",
+                  "snapshot-interval"
+                ],
+                "msg"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "abortToken",
+          [
+            "ts/call",
+            [
+              "global",
+              "Symbol"
+            ],
+            [
+              "quote",
+              "EventSourcingAbort"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "log",
+          [
+            "new",
+            "CopyOnSnapshotEventLog<Ev>"
+          ]
+        ],
+        [
+          "let",
+          "currentState",
+          [
+            "cond",
+            [
+              [
+                "!=",
+                [
+                  ".",
+                  "options",
+                  "initialSnapshot"
+                ],
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                ".",
+                [
+                  ".",
+                  "options",
+                  "initialSnapshot"
+                ],
+                "state"
+              ]
+            ],
+            [
+              "else",
+              "initialState"
+            ]
+          ],
+          "S"
+        ],
+        [
+          "let",
+          "appliedCount",
+          [
+            "cond",
+            [
+              [
+                "!=",
+                [
+                  ".",
+                  "options",
+                  "initialSnapshot"
+                ],
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                ".",
+                [
+                  ".",
+                  "options",
+                  "initialSnapshot"
+                ],
+                "appliedCount"
+              ]
+            ],
+            [
+              "else",
+              0
+            ]
+          ],
+          "number"
+        ],
+        [
+          "define",
+          "recordedSnapshots",
+          [
+            "cond",
+            [
+              [
+                "!=",
+                [
+                  ".",
+                  "options",
+                  "initialSnapshot"
+                ],
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "array/make",
+                [
+                  ".",
+                  "options",
+                  "initialSnapshot"
+                ]
+              ]
+            ],
+            [
+              "else",
+              [
+                "array/make"
+              ]
+            ]
+          ],
+          "EventSnapshot<S>[]"
+        ],
+        [
+          "define",
+          "stateReader",
+          {
+            "get": [
+              "lambda",
+              [],
+              "currentState"
+            ],
+            "read": [
+              "lambda",
+              [
+                [
+                  "selector",
+                  "(state: S) => A"
+                ]
+              ],
+              [
+                "ts/call",
+                "selector",
+                "currentState"
+              ],
+              "A",
+              [],
+              "A"
+            ]
+          },
+          "StateReader<S>"
+        ],
+        [
+          "define",
+          "transitionCell",
+          {
+            "get": [
+              "lambda",
+              [],
+              "currentState"
+            ],
+            "set": [
+              "lambda",
+              [
+                [
+                  "next",
+                  "S"
+                ]
+              ],
+              [
+                "set!",
+                "currentState",
+                "next"
+              ]
+            ],
+            "update": [
+              "lambda",
+              [
+                [
+                  "fn",
+                  "(current: S) => S"
+                ]
+              ],
+              [
+                "set!",
+                "currentState",
+                [
+                  "ts/call",
+                  "fn",
+                  "currentState"
+                ]
+              ]
+            ]
+          },
+          "StateCell<S>"
+        ],
+        [
+          "define",
+          "abort",
+          {
+            "ensure": [
+              "lambda",
+              [
+                [
+                  "condition",
+                  "boolean"
+                ],
+                [
+                  "error",
+                  "() => Err"
+                ]
+              ],
+              [
+                "if",
+                [
+                  "not",
+                  "condition"
+                ],
+                [
+                  "throw",
+                  [
+                    "new",
+                    "AbortSignalToken",
+                    "abortToken",
+                    [
+                      "ts/call",
+                      "error"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            "fail": [
+              "lambda",
+              [
+                [
+                  "error",
+                  "Err"
+                ]
+              ],
+              [
+                "throw",
+                [
+                  "new",
+                  "AbortSignalToken",
+                  "abortToken",
+                  "error"
+                ]
+              ]
+            ]
+          },
+          "AbortCapability<Err>"
+        ],
+        [
+          "define",
+          "maybeRecordSnapshot",
+          [
+            "lambda",
+            [],
+            [
+              "if",
+              [
+                "shouldEmitEventSnapshot",
+                "appliedCount",
+                "snapshotEvery"
+              ],
+              [
+                ".call",
+                "recordedSnapshots",
+                "push",
+                {
+                  "appliedCount": "appliedCount",
+                  "state": "currentState"
+                }
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "applyTransition",
+          [
+            "lambda",
+            [
+              [
+                "event",
+                "Ev"
+              ],
+              [
+                "transition",
+                "EventTransition<Ev, S, Err>"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "assertEventSchemaVersion",
+                "event",
+                [
+                  ".",
+                  "transition",
+                  "schemaVersion"
+                ]
+              ],
+              [
+                "define",
+                "before",
+                "currentState"
+              ],
+              [
+                "let",
+                "completed",
+                false
+              ],
+              [
+                "try-finally",
+                [
+                  "begin",
+                  [
+                    ".call",
+                    "transition",
+                    "run",
+                    "event",
+                    "transitionCell",
+                    "abort"
+                  ],
+                  [
+                    "set!",
+                    "completed",
+                    true
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "not",
+                    "completed"
+                  ],
+                  [
+                    "set!",
+                    "currentState",
+                    "before"
+                  ]
+                ]
+              ],
+              [
+                "set!",
+                "appliedCount",
+                [
+                  "number/add",
+                  "appliedCount",
+                  1
+                ]
+              ],
+              [
+                "maybeRecordSnapshot"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "writeEventFn",
+          [
+            "lambda",
+            [
+              [
+                "event",
+                "Ev"
+              ],
+              [
+                "overrideTransition?",
+                "EventTransition<Ev, S, Err>"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "define",
+                "activeTransition",
+                [
+                  "??",
+                  "overrideTransition",
+                  [
+                    ".",
+                    "options",
+                    "transition"
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "!=",
+                  "overrideTransition",
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  "assertTransitionCartesian",
+                  "overrideTransition",
+                  "verifyCartesian"
+                ]
+              ],
+              [
+                "applyTransition",
+                "event",
+                "activeTransition"
+              ],
+              [
+                ".call",
+                "log",
+                "write",
+                "event"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "checkpoint",
+          [
+            "lambda",
+            [
+              [
+                "external?",
+                "ExternalRollbackParticipant"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "define",
+                "savedState",
+                "currentState"
+              ],
+              [
+                "define",
+                "savedLog",
+                [
+                  ".call",
+                  "log",
+                  "snapshot"
+                ]
+              ],
+              [
+                "define",
+                "savedApplied",
+                "appliedCount"
+              ],
+              [
+                "define",
+                "savedSnapshotsLen",
+                [
+                  ".",
+                  "recordedSnapshots",
+                  "length"
+                ]
+              ],
+              [
+                "define",
+                "restoreExternal",
+                [
+                  "ts/opt-mcall",
+                  "external",
+                  "checkpoint"
+                ]
+              ],
+              [
+                "return",
+                {
+                  "restore": [
+                    "lambda",
+                    [
+                      [
+                        "keepLog",
+                        "boolean"
+                      ]
+                    ],
+                    [
+                      "begin",
+                      [
+                        "define",
+                        "producedState",
+                        "currentState"
+                      ],
+                      [
+                        "if",
+                        [
+                          "!=",
+                          "restoreExternal",
+                          [
+                            "undefined"
+                          ]
+                        ],
+                        [
+                          "ts/call",
+                          "restoreExternal",
+                          "keepLog"
+                        ]
+                      ],
+                      [
+                        "if",
+                        [
+                          "shouldRestoreEventStateOnRollback",
+                          "keepLog"
+                        ],
+                        [
+                          "begin",
+                          [
+                            "set!",
+                            "currentState",
+                            "savedState"
+                          ],
+                          [
+                            ".call",
+                            "log",
+                            "rollback",
+                            "savedLog"
+                          ],
+                          [
+                            "set!",
+                            "appliedCount",
+                            "savedApplied"
+                          ],
+                          [
+                            "set-prop!",
+                            "recordedSnapshots",
+                            "length",
+                            "savedSnapshotsLen"
+                          ]
+                        ],
+                        [
+                          "set!",
+                          "currentState",
+                          "producedState"
+                        ]
+                      ]
+                    ]
+                  ]
+                }
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "replayEventsFn",
+          [
+            "lambda",
+            [
+              [
+                "events",
+                "Iterable<Ev>"
+              ],
+              [
+                "replayOptions?",
+                "ReplayEventsOptions<S>"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "define",
+                "batchCp",
+                [
+                  "cond",
+                  [
+                    [
+                      "=",
+                      [
+                        "?.",
+                        "replayOptions",
+                        "atomicBatch"
+                      ],
+                      true
+                    ],
+                    [
+                      "checkpoint"
+                    ]
+                  ],
+                  [
+                    "else",
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "let",
+                "batchCompleted",
+                false
+              ],
+              [
+                "try-finally",
+                [
+                  "begin",
+                  [
+                    "define",
+                    "snap",
+                    [
+                      "?.",
+                      "replayOptions",
+                      "fromSnapshot"
+                    ]
+                  ],
+                  [
+                    "if",
+                    [
+                      "!=",
+                      "snap",
+                      [
+                        "undefined"
+                      ]
+                    ],
+                    [
+                      "begin",
+                      [
+                        "set!",
+                        "currentState",
+                        [
+                          ".",
+                          "snap",
+                          "state"
+                        ]
+                      ],
+                      [
+                        "set!",
+                        "appliedCount",
+                        [
+                          ".",
+                          "snap",
+                          "appliedCount"
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "for-of",
+                    "ev",
+                    "events",
+                    [
+                      "applyTransition",
+                      "ev",
+                      [
+                        ".",
+                        "options",
+                        "transition"
+                      ]
+                    ]
+                  ],
+                  [
+                    "set!",
+                    "batchCompleted",
+                    true
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "and",
+                    [
+                      "not",
+                      "batchCompleted"
+                    ],
+                    [
+                      "!=",
+                      "batchCp",
+                      [
+                        "undefined"
+                      ]
+                    ]
+                  ],
+                  [
+                    ".call",
+                    "batchCp",
+                    "restore",
+                    false
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "runRecover",
+          [
+            "lambda",
+            [
+              [
+                "body",
+                "() => A"
+              ],
+              [
+                "onAbort",
+                "(error: Err) => A"
+              ],
+              [
+                "keepLog",
+                "boolean"
+              ],
+              [
+                "external?",
+                "ExternalRollbackParticipant"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "define",
+                "cp",
+                [
+                  "checkpoint",
+                  "external"
+                ]
+              ],
+              [
+                "let",
+                "settled",
+                false
+              ],
+              [
+                "try",
+                [
+                  "begin",
+                  [
+                    "define",
+                    "value",
+                    [
+                      "ts/call",
+                      "body"
+                    ]
+                  ],
+                  [
+                    "set!",
+                    "settled",
+                    true
+                  ],
+                  [
+                    "return",
+                    "value"
+                  ]
+                ],
+                "thrown",
+                [
+                  "begin",
+                  [
+                    "if",
+                    [
+                      "isAbortSignalFor",
+                      "thrown",
+                      "abortToken"
+                    ],
+                    [
+                      "begin",
+                      [
+                        ".call",
+                        "cp",
+                        "restore",
+                        "keepLog"
+                      ],
+                      [
+                        "set!",
+                        "settled",
+                        true
+                      ],
+                      [
+                        "return",
+                        [
+                          "ts/call",
+                          "onAbort",
+                          [
+                            "as",
+                            [
+                              ".",
+                              "thrown",
+                              "error"
+                            ],
+                            "Err"
+                          ]
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "throw",
+                    "thrown"
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "not",
+                    "settled"
+                  ],
+                  [
+                    ".call",
+                    "cp",
+                    "restore",
+                    false
+                  ]
+                ]
+              ]
+            ],
+            "A",
+            [],
+            "A"
+          ]
+        ],
+        [
+          "define",
+          "recoverSome",
+          [
+            "lambda",
+            [
+              [
+                "body",
+                "() => A"
+              ],
+              [
+                "onAbort",
+                "(error: Err) => RecoverSomeMatch<A>"
+              ],
+              [
+                "keepLog",
+                "boolean",
+                false
+              ],
+              [
+                "external?",
+                "ExternalRollbackParticipant"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "define",
+                "cpBefore",
+                [
+                  "checkpoint",
+                  "external"
+                ]
+              ],
+              [
+                "let",
+                "settled",
+                false
+              ],
+              [
+                "try",
+                [
+                  "begin",
+                  [
+                    "define",
+                    "value",
+                    [
+                      "ts/call",
+                      "body"
+                    ]
+                  ],
+                  [
+                    "set!",
+                    "settled",
+                    true
+                  ],
+                  [
+                    "return",
+                    "value"
+                  ]
+                ],
+                "thrown",
+                [
+                  "begin",
+                  [
+                    "if",
+                    [
+                      "isAbortSignalFor",
+                      "thrown",
+                      "abortToken"
+                    ],
+                    [
+                      "begin",
+                      [
+                        "define",
+                        "cpFailed",
+                        [
+                          "checkpoint",
+                          "external"
+                        ]
+                      ],
+                      [
+                        ".call",
+                        "cpBefore",
+                        "restore",
+                        "keepLog"
+                      ],
+                      [
+                        "define",
+                        "matched",
+                        [
+                          "ts/call",
+                          "onAbort",
+                          [
+                            "as",
+                            [
+                              ".",
+                              "thrown",
+                              "error"
+                            ],
+                            "Err"
+                          ]
+                        ]
+                      ],
+                      [
+                        "if",
+                        [
+                          ".",
+                          "matched",
+                          "handled"
+                        ],
+                        [
+                          "begin",
+                          [
+                            "set!",
+                            "settled",
+                            true
+                          ],
+                          [
+                            "return",
+                            [
+                              ".",
+                              "matched",
+                              "value"
+                            ]
+                          ]
+                        ]
+                      ],
+                      [
+                        ".call",
+                        "cpFailed",
+                        "restore",
+                        false
+                      ],
+                      [
+                        "set!",
+                        "settled",
+                        true
+                      ],
+                      [
+                        "throw",
+                        "thrown"
+                      ]
+                    ]
+                  ],
+                  [
+                    "throw",
+                    "thrown"
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "not",
+                    "settled"
+                  ],
+                  [
+                    ".call",
+                    "cpBefore",
+                    "restore",
+                    false
+                  ]
+                ]
+              ]
+            ],
+            "A",
+            [],
+            "A"
+          ]
+        ],
+        [
+          "return",
+          {
+            "abort": "abort",
+            "checkpoint": "checkpoint",
+            "events": [
+              "lambda",
+              [],
+              [
+                ".call",
+                "log",
+                "events"
+              ]
+            ],
+            "latestSnapshot": [
+              "lambda",
+              [],
+              [
+                "cond",
+                [
+                  [
+                    "=",
+                    [
+                      ".",
+                      "recordedSnapshots",
+                      "length"
+                    ],
+                    0
+                  ],
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "index",
+                    "recordedSnapshots",
+                    [
+                      "number/subtract",
+                      [
+                        ".",
+                        "recordedSnapshots",
+                        "length"
+                      ],
+                      1
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            "recover": [
+              "lambda",
+              [
+                [
+                  "body",
+                  "() => A"
+                ],
+                [
+                  "onAbort",
+                  "(error: Err) => A"
+                ],
+                [
+                  "external?",
+                  "ExternalRollbackParticipant"
+                ]
+              ],
+              [
+                "runRecover",
+                "body",
+                "onAbort",
+                false,
+                "external"
+              ],
+              "A",
+              [],
+              "A"
+            ],
+            "recoverKeepLog": [
+              "lambda",
+              [
+                [
+                  "body",
+                  "() => A"
+                ],
+                [
+                  "onAbort",
+                  "(error: Err) => A"
+                ],
+                [
+                  "external?",
+                  "ExternalRollbackParticipant"
+                ]
+              ],
+              [
+                "runRecover",
+                "body",
+                "onAbort",
+                true,
+                "external"
+              ],
+              "A",
+              [],
+              "A"
+            ],
+            "recoverSome": "recoverSome",
+            "replayEvents": "replayEventsFn",
+            "snapshots": [
+              "lambda",
+              [],
+              [
+                "array/make",
+                [
+                  "spread",
+                  "recordedSnapshots"
+                ]
+              ]
+            ],
+            "stateReader": "stateReader",
+            "writeEvent": "writeEventFn"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "writeEvent",
+      "doc": "Applies the transition for `event` atomically on `capsule` and appends `event` to the emitted event log iff the transition completes.",
+      "runtimeOnly": true,
+      "typeParams": "Ev, S, Err",
+      "params": [
+        [
+          "capsule",
+          "EventSourcingCapsule<Ev, S, Err>"
+        ],
+        [
+          "event",
+          "Ev"
+        ],
+        [
+          "overrideTransition?",
+          "EventTransition<Ev, S, Err>"
+        ]
+      ],
+      "returns": "void",
+      "body": [
+        ".call",
+        "capsule",
+        "writeEvent",
+        "event",
+        "overrideTransition"
+      ]
+    },
+    {
+      "name": "replayEvents",
+      "doc": "Silently replays persisted events through `capsule`'s transition to rehydrate state without recording them in the emitted event log.",
+      "runtimeOnly": true,
+      "typeParams": "Ev, S, Err",
+      "params": [
+        [
+          "capsule",
+          "EventSourcingCapsule<Ev, S, Err>"
+        ],
+        [
+          "events",
+          "Iterable<Ev>"
+        ],
+        [
+          "options?",
+          "ReplayEventsOptions<S>"
+        ]
+      ],
+      "returns": "void",
+      "body": [
+        ".call",
+        "capsule",
+        "replayEvents",
+        "events",
+        "options"
+      ]
+    },
+    {
+      "name": "runEventSourcing",
+      "doc": "Runs a capability-mediated `EventSourcingLogic` program exposing only `Reader`, `StateReader`, `Abort`, and `writeEvent`/`replayEvents`/`recover*` — withholding direct `State` mutation.",
+      "runtimeOnly": true,
+      "typeParams": "R, Ev, S, Err, A",
+      "params": [
+        [
+          "initialState",
+          "S"
+        ],
+        [
+          "env",
+          "R"
+        ],
+        [
+          "options",
+          "EventSourcingRunOptions<Ev, S, Err>"
+        ],
+        [
+          "program",
+          "EventSourcingLogic<R, Ev, S, Err, A>"
+        ]
+      ],
+      "returns": "EventSourcingResult<Ev, S, Err, A>",
+      "body": [
+        "begin",
+        [
+          "define",
+          "capsule",
+          [
+            "createEventSourcingCapsule",
+            "initialState",
+            "options"
+          ]
+        ],
+        [
+          "define",
+          "reader",
+          {
+            "read": [
+              "lambda",
+              [
+                [
+                  "selector",
+                  "(value: R) => B"
+                ]
+              ],
+              [
+                "ts/call",
+                "selector",
+                "env"
+              ],
+              "B",
+              [],
+              "B"
+            ],
+            "value": [
+              "lambda",
+              [],
+              "env"
+            ]
+          },
+          "ReaderCapability<R>"
+        ],
+        [
+          "define",
+          "ctx",
+          {
+            "abort": [
+              ".",
+              "capsule",
+              "abort"
+            ],
+            "capsule": "capsule",
+            "reader": "reader",
+            "recover": [
+              ".",
+              "capsule",
+              "recover"
+            ],
+            "recoverKeepLog": [
+              ".",
+              "capsule",
+              "recoverKeepLog"
+            ],
+            "recoverSome": [
+              ".",
+              "capsule",
+              "recoverSome"
+            ],
+            "replayEvents": [
+              ".",
+              "capsule",
+              "replayEvents"
+            ],
+            "stateReader": [
+              ".",
+              "capsule",
+              "stateReader"
+            ],
+            "writeEvent": [
+              ".",
+              "capsule",
+              "writeEvent"
+            ]
+          },
+          "EventSourcingContext<R, Ev, S, Err>"
+        ],
+        [
+          "return",
+          [
+            ".call",
+            "capsule",
+            "recover",
+            [
+              "lambda",
+              [],
+              [
+                "begin",
+                [
+                  "define",
+                  "value",
+                  [
+                    "ts/call",
+                    "program",
+                    "ctx"
+                  ]
+                ],
+                [
+                  "return",
+                  [
+                    "as",
+                    {
+                      "events": [
+                        ".call",
+                        "capsule",
+                        "events"
+                      ],
+                      "ok": true,
+                      "snapshots": [
+                        ".call",
+                        "capsule",
+                        "snapshots"
+                      ],
+                      "state": [
+                        ".call",
+                        [
+                          ".",
+                          "capsule",
+                          "stateReader"
+                        ],
+                        "get"
+                      ],
+                      "value": "value"
+                    },
+                    "EventSourcingResult<Ev, S, Err, A>"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "lambda",
+              [
+                "error"
+              ],
+              [
+                "as",
+                {
+                  "error": "error",
+                  "ok": false
+                },
+                "EventSourcingResult<Ev, S, Err, A>"
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "runEventSourcingInfallible",
+      "doc": "Runs an infallible (`Err = never`) capability-mediated `EventSourcingLogic` program and directly returns `{ events, state, value, snapshots }`.",
+      "runtimeOnly": true,
+      "typeParams": "R, Ev, S, A",
+      "params": [
+        [
+          "initialState",
+          "S"
+        ],
+        [
+          "env",
+          "R"
+        ],
+        [
+          "options",
+          "EventSourcingRunOptions<Ev, S, never>"
+        ],
+        [
+          "program",
+          "EventSourcingLogic<R, Ev, S, never, A>"
+        ]
+      ],
+      "returns": "Omit<EventSourcingSuccess<Ev, S, A>, \"ok\">",
+      "body": [
+        "begin",
+        [
+          "define",
+          "result",
+          [
+            "runEventSourcing",
+            "initialState",
+            "env",
+            "options",
+            "program"
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              ".",
+              "result",
+              "ok"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "define",
+              "msg",
+              [
+                "quote",
+                "unexpected-abort"
+              ]
+            ],
+            [
+              "throw",
+              [
+                "eventSourcingError",
+                [
+                  "quote",
+                  "infallible"
+                ],
+                "msg"
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "events": [
+              ".",
+              "result",
+              "events"
+            ],
+            "snapshots": [
+              ".",
+              "result",
+              "snapshots"
+            ],
+            "state": [
+              ".",
+              "result",
+              "state"
+            ],
+            "value": [
+              ".",
+              "result",
+              "value"
+            ]
+          }
+        ]
+      ]
+    },
+    {
+      "name": "runEventSourcingEffect",
+      "doc": "Runs a capability-mediated `EventSourcingLogic` program inside Effect, surfacing typed aborts as `EventSourcingAbortError` and contract violations as `LogicError` while preserving non-catchable Lion steering / sandbox signals (`!isCatchable`).",
+      "runtimeOnly": true,
+      "typeParams": "R, Ev, S, Err, A",
+      "params": [
+        [
+          "initialState",
+          "S"
+        ],
+        [
+          "env",
+          "R"
+        ],
+        [
+          "options",
+          "EventSourcingRunOptions<Ev, S, Err>"
+        ],
+        [
+          "program",
+          "EventSourcingLogic<R, Ev, S, Err, A>"
+        ]
+      ],
+      "returns": "Effect.Effect<Omit<EventSourcingSuccess<Ev, S, A>, \"ok\">, LogicError | EventSourcingAbortError<Err>>",
+      "body": [
+        ".call",
+        "Effect",
+        "suspend",
+        [
+          "lambda",
+          [],
+          [
+            "try",
+            [
+              "begin",
+              [
+                "define",
+                "res",
+                [
+                  "runEventSourcing",
+                  "initialState",
+                  "env",
+                  "options",
+                  "program"
+                ]
+              ],
+              [
+                "if",
+                [
+                  "not",
+                  [
+                    ".",
+                    "res",
+                    "ok"
+                  ]
+                ],
+                [
+                  "return",
+                  [
+                    ".call",
+                    "Effect",
+                    "fail",
+                    [
+                      "new",
+                      "EventSourcingAbortError<Err>",
+                      [
+                        ".",
+                        "res",
+                        "error"
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "return",
+                [
+                  ".call",
+                  "Effect",
+                  "succeed",
+                  {
+                    "events": [
+                      ".",
+                      "res",
+                      "events"
+                    ],
+                    "snapshots": [
+                      ".",
+                      "res",
+                      "snapshots"
+                    ],
+                    "state": [
+                      ".",
+                      "res",
+                      "state"
+                    ],
+                    "value": [
+                      ".",
+                      "res",
+                      "value"
+                    ]
+                  }
+                ]
+              ]
+            ],
+            "thrown",
+            [
+              "begin",
+              [
+                "if",
+                [
+                  "not",
+                  [
+                    "isCatchable",
+                    "thrown"
+                  ]
+                ],
+                [
+                  "return",
+                  [
+                    ".call",
+                    "Effect",
+                    "fail",
+                    [
+                      "as",
+                      "thrown",
+                      "LogicError"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "instanceof",
+                  "thrown",
+                  "LogicError"
+                ],
+                [
+                  "return",
+                  [
+                    ".call",
+                    "Effect",
+                    "fail",
+                    "thrown"
+                  ]
+                ]
+              ],
+              [
+                "return",
+                [
+                  ".call",
+                  "Effect",
+                  "die",
+                  "thrown"
+                ]
+              ]
+            ]
+          ],
+          "Effect.Effect<Omit<EventSourcingSuccess<Ev, S, A>, \"ok\">, LogicError | EventSourcingAbortError<Err>>"
+        ]
+      ]
+    }
+  ],
+  "theorems": []
+}

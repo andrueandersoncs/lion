@@ -84,13 +84,17 @@ describe("Autonomous fleet hardening (typecheck gate, shared worktree runs dir, 
       slug: slugArb,
     },
     ({ epA, epB, slug }) => {
+      // Worker slots run the fast code-and-tests gate; the merge train adds lint + repo policy before landing.
       expect(DEFAULT_WORKER_VALIDATE_CMD).toContain("bun run extract --check");
       expect(DEFAULT_WORKER_VALIDATE_CMD).toContain("bun run typecheck");
-      expect(DEFAULT_MERGE_VALIDATE_CMD).toContain(
-        "bun run extract --changed --check"
-      );
-      expect(DEFAULT_MERGE_VALIDATE_CMD).toContain("bun run typecheck");
-      expect(DEFAULT_MERGE_VALIDATE_CMD).toContain("bun run check");
+      for (const stage of [
+        "bun run extract --changed --check",
+        "bun run typecheck",
+        "bun run check",
+        "bun run policy --new-only",
+      ]) {
+        expect(DEFAULT_MERGE_VALIDATE_CMD).toContain(stage);
+      }
 
       expect(isAllowedOpsAction("requeue-merge-item")).toBe(true);
       expect(isAllowedOpsAction("dismiss-merge-item")).toBe(true);

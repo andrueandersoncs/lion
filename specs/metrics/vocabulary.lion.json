@@ -43,6 +43,7 @@
         "fitsLexiconBudget",
         "LEXICON_CHARS_PER_TOKEN",
         "LEXICON_MAX_TOKENS",
+        "lexiconRenderTierRank",
         "nextDegradedLexiconTier",
         "shouldSilenceToolDefault"
       ],
@@ -599,8 +600,9 @@
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["if", ["=", "tier", ["quote", "dropped"]], ["return", ["quote", ""]]],
-        ["if", ["=", "tier", ["quote", "name"]], ["return", ["template", "- ", [".", "term", "name"], ""]]],
+        ["define", "rank", ["lexiconRenderTierRank", "tier"]],
+        ["if", ["number/lessThanOrEqualTo", "rank", 0], ["return", ["quote", ""]]],
+        ["if", ["=", "rank", 1], ["return", ["template", "- ", [".", "term", "name"], ""]]],
         ["define", "rejectedList", ["??", [".", "term", "rejected"], ["array/make"]]],
         ["define", "avoidSuffix", ["cond", [["number/greaterThan", [".", "rejectedList", "length"], 0], ["template", " (avoid: ", [".call", "rejectedList", "join", ["quote", ", "]], ")"]], ["else", ["quote", ""]]]],
         ["return", ["template", "- ", [".", "term", "name"], ": ", [".call", [".", "term", "definition"], "trim"], "avoidSuffix", ""]]

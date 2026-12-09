@@ -1,0 +1,1275 @@
+{
+  "module": "cli-storage",
+  "target": "packages/cli/src/storage.ts",
+  "tier": "compiled-module",
+  "description": "Concrete I/O ObjectStore adapters (FsObjectStore, DiskCachedObjectStore, S3ObjectStore, SqlObjectStore, SqliteObjectStore) and verified store-spec openers (openObjectStoreFromSpec, openStoreFromSpec) for @lionlang/cli.",
+  "imports": [
+    {
+      "from": "node:fs/promises",
+      "names": [
+        "mkdir"
+      ]
+    },
+    {
+      "from": "node:module",
+      "names": [
+        "createRequire"
+      ]
+    },
+    {
+      "from": "node:path",
+      "names": [
+        "dirname",
+        "resolve"
+      ]
+    },
+    {
+      "from": "node:url",
+      "names": [
+        "fileURLToPath"
+      ]
+    },
+    {
+      "from": "@lionlang/core/errors/evaluation",
+      "names": [
+        "LogicError"
+      ]
+    },
+    {
+      "from": "@lionlang/core/logic/object-store",
+      "names": [
+        "ObjectStoreJournalStore",
+        "openObjectStoreJournal",
+        "probeObjectStoreConditionalWrites"
+      ],
+      "typeNames": [
+        "ObjectStore"
+      ]
+    },
+    {
+      "from": "effect",
+      "names": [
+        "Effect"
+      ]
+    },
+    {
+      "from": "./disk-cached-object-store.ts",
+      "fromSpec": "specs/cli/disk-cached-object-store.lion.json",
+      "names": [
+        "DiskCachedObjectStore"
+      ],
+      "typeNames": [
+        "DiskCachedObjectStoreOptions"
+      ]
+    },
+    {
+      "from": "./fs-object-store.ts",
+      "fromSpec": "specs/cli/fs-object-store.lion.json",
+      "names": [
+        "FsObjectStore"
+      ]
+    },
+    {
+      "from": "./s3-object-store.ts",
+      "fromSpec": "specs/cli/s3-object-store.lion.json",
+      "names": [
+        "S3ObjectStore",
+        "toLogicError"
+      ],
+      "typeNames": [
+        "S3ObjectStoreOptions"
+      ]
+    },
+    {
+      "from": "./sql-object-store.ts",
+      "fromSpec": "specs/cli/sql-object-store.lion.json",
+      "names": [
+        "SqlObjectStore"
+      ],
+      "typeNames": [
+        "SqlStorageDriver"
+      ]
+    },
+    {
+      "from": "./storage-kernel.ts",
+      "fromSpec": "specs/cli/storage-kernel.lion.json",
+      "names": [
+        "isS3CasProbeAccepted",
+        "shouldProbeS3Cas"
+      ]
+    }
+  ],
+  "reExports": [
+    {
+      "from": "./disk-cached-object-store.ts",
+      "names": [
+        "DiskCachedObjectStore"
+      ],
+      "typeNames": [
+        "DiskCachedObjectStoreOptions"
+      ]
+    },
+    {
+      "from": "./fs-object-store.ts",
+      "names": [
+        "FsObjectStore"
+      ]
+    },
+    {
+      "from": "./s3-object-store.ts",
+      "names": [
+        "S3ObjectStore"
+      ],
+      "typeNames": [
+        "S3ObjectStoreOptions"
+      ]
+    },
+    {
+      "from": "./sql-object-store.ts",
+      "names": [
+        "SqlObjectStore"
+      ],
+      "typeNames": [
+        "SqlStorageDriver"
+      ]
+    }
+  ],
+  "interfaces": {
+    "RawSqliteStatement": "{\n  readonly all: (...params: unknown[]) => unknown[];\n  readonly run: (...params: unknown[]) => {\n    readonly changes?: number | bigint;\n  };\n}",
+    "RawSqliteDb": "{\n  readonly close: () => void;\n  readonly exec: (sql: string) => void;\n  readonly prepare: (sql: string) => RawSqliteStatement;\n}",
+    "OpenedObjectStore": "{\n  readonly close?: () => void;\n  readonly objectStore: ObjectStore;\n  readonly prefix: string;\n}",
+    "OpenObjectStoreOptions": "{\n  readonly cacheDir?: string;\n  readonly cacheMaxBytes?: number;\n  readonly s3?: Partial<S3ObjectStoreOptions>;\n}",
+    "OpenedStore": "extends OpenedObjectStore {\n  readonly casMode?: \"multi_writer\" | \"single_writer\";\n  readonly journalStore: ObjectStoreJournalStore;\n}",
+    "OpenStoreOptions": "{\n  readonly allowSingleWriterFallback?: boolean;\n  readonly cacheDir?: string;\n  readonly cacheMaxBytes?: number;\n  readonly replica?: boolean;\n  readonly s3?: Partial<S3ObjectStoreOptions>;\n  readonly skipCasProbe?: boolean;\n}"
+  },
+  "constants": [
+    {
+      "name": "SQLITE_PRAGMAS",
+      "export": false,
+      "type": "string",
+      "value": [
+        "quote",
+        "PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 5000;"
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "name": "openNativeSqlite",
+      "export": false,
+      "async": true,
+      "params": [
+        [
+          "dbPath",
+          "string"
+        ]
+      ],
+      "returns": "Promise<RawSqliteDb>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "not",
+            [
+              "=",
+              "dbPath",
+              [
+                "quote",
+                ":memory:"
+              ]
+            ]
+          ],
+          [
+            "ts/await",
+            [
+              "mkdir",
+              [
+                "dirname",
+                [
+                  "resolve",
+                  "dbPath"
+                ]
+              ],
+              {
+                "recursive": true
+              }
+            ]
+          ]
+        ],
+        [
+          "define",
+          "isBun",
+          [
+            "not",
+            [
+              "=",
+              [
+                "typeof",
+                [
+                  ".",
+                  [
+                    "as",
+                    [
+                      "global",
+                      "globalThis"
+                    ],
+                    "{ readonly Bun?: unknown }"
+                  ],
+                  "Bun"
+                ]
+              ],
+              [
+                "quote",
+                "undefined"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "modName",
+          [
+            "cond",
+            [
+              "isBun",
+              [
+                "quote",
+                "bun:sqlite"
+              ]
+            ],
+            [
+              "else",
+              [
+                "quote",
+                "node:sqlite"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "req",
+          [
+            "createRequire",
+            [
+              ".",
+              [
+                "global",
+                "import.meta"
+              ],
+              "url"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "mod",
+          [
+            "as",
+            [
+              "ts/call",
+              "req",
+              "modName"
+            ],
+            "{ readonly Database?: new (path: string) => RawSqliteDb; readonly DatabaseSync?: new (path: string) => RawSqliteDb }"
+          ]
+        ],
+        [
+          "define",
+          "Ctor",
+          [
+            "as",
+            [
+              "cond",
+              [
+                "isBun",
+                [
+                  ".",
+                  "mod",
+                  "Database"
+                ]
+              ],
+              [
+                "else",
+                [
+                  ".",
+                  "mod",
+                  "DatabaseSync"
+                ]
+              ]
+            ],
+            "new (path: string) => RawSqliteDb"
+          ]
+        ],
+        [
+          "define",
+          "db",
+          [
+            "new",
+            "Ctor",
+            "dbPath"
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              "=",
+              "dbPath",
+              [
+                "quote",
+                ":memory:"
+              ]
+            ]
+          ],
+          [
+            ".call",
+            "db",
+            "exec",
+            "SQLITE_PRAGMAS"
+          ]
+        ],
+        [
+          "return",
+          "db"
+        ]
+      ]
+    },
+    {
+      "name": "openObjectStoreFromSpec",
+      "export": true,
+      "doc": "Parses a `--store` specification into a concrete `ObjectStore` + prefix (`sqlite://`, `s3://`, `file://`, or local path).",
+      "params": [
+        [
+          "spec",
+          "string"
+        ],
+        [
+          "options",
+          "OpenObjectStoreOptions",
+          {}
+        ]
+      ],
+      "returns": "Effect.Effect<OpenedObjectStore, LogicError>",
+      "runtimeOnly": true,
+      "body": [
+        "effect/gen",
+        [
+          "define",
+          "wrapCache",
+          [
+            "lambda",
+            [
+              [
+                "store",
+                "ObjectStore"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "if",
+                [
+                  "=",
+                  [
+                    ".",
+                    "options",
+                    "cacheDir"
+                  ],
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  "return",
+                  "store"
+                ]
+              ],
+              [
+                "define",
+                "cacheOptions",
+                [
+                  "as",
+                  [
+                    "cond",
+                    [
+                      [
+                        "=",
+                        [
+                          ".",
+                          "options",
+                          "cacheMaxBytes"
+                        ],
+                        [
+                          "undefined"
+                        ]
+                      ],
+                      {
+                        "backing": "store",
+                        "cacheDir": [
+                          ".",
+                          "options",
+                          "cacheDir"
+                        ]
+                      }
+                    ],
+                    [
+                      "else",
+                      {
+                        "backing": "store",
+                        "cacheDir": [
+                          ".",
+                          "options",
+                          "cacheDir"
+                        ],
+                        "maxBytes": [
+                          ".",
+                          "options",
+                          "cacheMaxBytes"
+                        ]
+                      }
+                    ]
+                  ],
+                  "DiskCachedObjectStoreOptions"
+                ]
+              ],
+              [
+                "return",
+                [
+                  "new",
+                  "DiskCachedObjectStore",
+                  "cacheOptions"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            ".call",
+            "spec",
+            "startsWith",
+            [
+              "quote",
+              "sqlite://"
+            ]
+          ],
+          [
+            "block",
+            [
+              "define",
+              "dbPath",
+              [
+                ".call",
+                "spec",
+                "slice",
+                9
+              ]
+            ],
+            [
+              "if",
+              [
+                "=",
+                "dbPath",
+                [
+                  "quote",
+                  ""
+                ]
+              ],
+              [
+                "return",
+                [
+                  "yield*",
+                  [
+                    ".call",
+                    "Effect",
+                    "fail",
+                    [
+                      "new",
+                      "LogicError",
+                      {
+                        "message": [
+                          "template",
+                          [
+                            "quote",
+                            "Invalid SQLite store URL \""
+                          ],
+                          "spec",
+                          [
+                            "quote",
+                            "\": expected sqlite://<path> or sqlite://:memory:."
+                          ]
+                        ]
+                      }
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "sqlite",
+              [
+                "yield*",
+                [
+                  ".call",
+                  "SqliteObjectStore",
+                  "open",
+                  "dbPath"
+                ]
+              ]
+            ],
+            [
+              "return",
+              {
+                "close": [
+                  "lambda",
+                  [],
+                  [
+                    ".call",
+                    "sqlite",
+                    "close"
+                  ]
+                ],
+                "objectStore": [
+                  "ts/call",
+                  "wrapCache",
+                  "sqlite"
+                ],
+                "prefix": [
+                  "quote",
+                  ""
+                ]
+              }
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            ".call",
+            "spec",
+            "startsWith",
+            [
+              "quote",
+              "s3://"
+            ]
+          ],
+          [
+            "block",
+            [
+              "define",
+              "rest",
+              [
+                ".call",
+                "spec",
+                "slice",
+                5
+              ]
+            ],
+            [
+              "define",
+              "slash",
+              [
+                ".call",
+                "rest",
+                "indexOf",
+                [
+                  "quote",
+                  "/"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "bucket",
+              [
+                "cond",
+                [
+                  [
+                    "number/lessThan",
+                    "slash",
+                    0
+                  ],
+                  "rest"
+                ],
+                [
+                  "else",
+                  [
+                    ".call",
+                    "rest",
+                    "slice",
+                    0,
+                    "slash"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "prefix",
+              [
+                "cond",
+                [
+                  [
+                    "number/lessThan",
+                    "slash",
+                    0
+                  ],
+                  [
+                    "quote",
+                    ""
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    ".call",
+                    "rest",
+                    "slice",
+                    [
+                      "number/add",
+                      "slash",
+                      1
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "=",
+                "bucket",
+                [
+                  "quote",
+                  ""
+                ]
+              ],
+              [
+                "return",
+                [
+                  "yield*",
+                  [
+                    ".call",
+                    "Effect",
+                    "fail",
+                    [
+                      "new",
+                      "LogicError",
+                      {
+                        "message": [
+                          "template",
+                          [
+                            "quote",
+                            "Invalid S3 store URL \""
+                          ],
+                          "spec",
+                          [
+                            "quote",
+                            "\": expected s3://<bucket>[/<prefix>]."
+                          ]
+                        ]
+                      }
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "return",
+              {
+                "objectStore": [
+                  "ts/call",
+                  "wrapCache",
+                  [
+                    "new",
+                    "S3ObjectStore",
+                    [
+                      "object/spread",
+                      [
+                        "??",
+                        [
+                          ".",
+                          "options",
+                          "s3"
+                        ],
+                        {}
+                      ],
+                      {
+                        "bucket": "bucket"
+                      }
+                    ]
+                  ]
+                ],
+                "prefix": "prefix"
+              }
+            ]
+          ]
+        ],
+        [
+          "define",
+          "dir",
+          [
+            "cond",
+            [
+              [
+                ".call",
+                "spec",
+                "startsWith",
+                [
+                  "quote",
+                  "file://"
+                ]
+              ],
+              [
+                "fileURLToPath",
+                "spec"
+              ]
+            ],
+            [
+              "else",
+              "spec"
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "objectStore": [
+              "ts/call",
+              "wrapCache",
+              [
+                "new",
+                "FsObjectStore",
+                "dir"
+              ]
+            ],
+            "prefix": [
+              "quote",
+              ""
+            ]
+          }
+        ]
+      ]
+    },
+    {
+      "name": "openStoreFromSpec",
+      "export": true,
+      "doc": "Parses a `--store` specification into a concrete `ObjectStoreJournalStore`, probing S3 `If-None-Match: *` enforcement for writers unless skipped or replica mode is set.",
+      "params": [
+        [
+          "spec",
+          "string"
+        ],
+        [
+          "options",
+          "OpenStoreOptions",
+          {}
+        ]
+      ],
+      "returns": "Effect.Effect<OpenedStore, LogicError>",
+      "runtimeOnly": true,
+      "body": [
+        "effect/gen",
+        [
+          "define",
+          "opened",
+          [
+            "yield*",
+            [
+              "openObjectStoreFromSpec",
+              "spec",
+              "options"
+            ]
+          ]
+        ],
+        [
+          "let",
+          "casMode",
+          [
+            "as",
+            [
+              "undefined"
+            ],
+            "\"multi_writer\" | \"single_writer\" | undefined"
+          ]
+        ],
+        [
+          "if",
+          [
+            "shouldProbeS3Cas",
+            [
+              ".call",
+              "spec",
+              "startsWith",
+              [
+                "quote",
+                "s3://"
+              ]
+            ],
+            [
+              "=",
+              [
+                ".",
+                "options",
+                "replica"
+              ],
+              true
+            ],
+            [
+              "=",
+              [
+                ".",
+                "options",
+                "skipCasProbe"
+              ],
+              true
+            ]
+          ],
+          [
+            "block",
+            [
+              "define",
+              "probe",
+              [
+                "yield*",
+                [
+                  "probeObjectStoreConditionalWrites",
+                  [
+                    ".",
+                    "opened",
+                    "objectStore"
+                  ],
+                  [
+                    ".",
+                    "opened",
+                    "prefix"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "not",
+                [
+                  "isS3CasProbeAccepted",
+                  [
+                    ".",
+                    "probe",
+                    "supported"
+                  ],
+                  [
+                    "=",
+                    [
+                      ".",
+                      "options",
+                      "allowSingleWriterFallback"
+                    ],
+                    true
+                  ]
+                ]
+              ],
+              [
+                "return",
+                [
+                  "yield*",
+                  [
+                    ".call",
+                    "Effect",
+                    "fail",
+                    [
+                      "new",
+                      "LogicError",
+                      {
+                        "message": [
+                          "template",
+                          [
+                            "quote",
+                            "S3 endpoint for \""
+                          ],
+                          "spec",
+                          [
+                            "quote",
+                            "\" did not enforce If-None-Match: * conditional writes; pass allowSingleWriterFallback: true to open in single_writer mode."
+                          ]
+                        ]
+                      }
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "set!",
+              "casMode",
+              [
+                ".",
+                "probe",
+                "mode"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "journalStore",
+          [
+            "cond",
+            [
+              [
+                ".",
+                "options",
+                "replica"
+              ],
+              [
+                "new",
+                "ObjectStoreJournalStore",
+                [
+                  ".",
+                  "opened",
+                  "objectStore"
+                ],
+                [
+                  ".",
+                  "opened",
+                  "prefix"
+                ]
+              ]
+            ],
+            [
+              "else",
+              [
+                "yield*",
+                [
+                  "openObjectStoreJournal",
+                  [
+                    ".",
+                    "opened",
+                    "objectStore"
+                  ],
+                  [
+                    ".",
+                    "opened",
+                    "prefix"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "casMode",
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "return",
+            [
+              "object/spread",
+              "opened",
+              {
+                "journalStore": "journalStore"
+              }
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "object/spread",
+            "opened",
+            {
+              "casMode": "casMode",
+              "journalStore": "journalStore"
+            }
+          ]
+        ]
+      ]
+    }
+  ],
+  "classes": [
+    {
+      "name": "SqliteObjectStore",
+      "doc": "Zero-dependency SQLite-backed `ObjectStore` using `bun:sqlite` under Bun or built-in `node:sqlite` under Node 22+, with WAL mode and ACID primary-key CAS.",
+      "extends": "SqlObjectStore",
+      "fields": [
+        {
+          "name": "rawDb",
+          "modifiers": "private readonly",
+          "type": "RawSqliteDb"
+        }
+      ],
+      "methods": [
+        {
+          "kind": "constructor",
+          "name": "constructor",
+          "modifiers": "private",
+          "params": [
+            [
+              "rawDb",
+              "RawSqliteDb"
+            ],
+            [
+              "driver",
+              "SqlStorageDriver"
+            ]
+          ],
+          "runtimeOnly": true,
+          "body": [
+            "begin",
+            [
+              "super",
+              "driver"
+            ],
+            [
+              "set-prop!",
+              "this",
+              "rawDb",
+              "rawDb"
+            ]
+          ]
+        },
+        {
+          "name": "open",
+          "modifiers": "static",
+          "params": [
+            [
+              "dbPath",
+              "string"
+            ]
+          ],
+          "returns": "Effect.Effect<SqliteObjectStore, LogicError>",
+          "runtimeOnly": true,
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                ".call",
+                "Effect",
+                "tryPromise",
+                {
+                  "catch": [
+                    "lambda",
+                    [
+                      [
+                        "error",
+                        "unknown"
+                      ]
+                    ],
+                    [
+                      "toLogicError",
+                      [
+                        "template",
+                        [
+                          "quote",
+                          "SqliteObjectStore.open(\""
+                        ],
+                        "dbPath",
+                        [
+                          "quote",
+                          "\")"
+                        ]
+                      ],
+                      "error"
+                    ]
+                  ],
+                  "try": [
+                    "ts/async-lambda",
+                    [],
+                    [
+                      "begin",
+                      [
+                        "define",
+                        "rawDb",
+                        [
+                          "ts/await",
+                          [
+                            "openNativeSqlite",
+                            "dbPath"
+                          ]
+                        ]
+                      ],
+                      [
+                        "define",
+                        "driver",
+                        [
+                          "as",
+                          {
+                            "execute": [
+                              "lambda",
+                              [
+                                [
+                                  "sql",
+                                  "string"
+                                ],
+                                [
+                                  "params",
+                                  "readonly unknown[]",
+                                  [
+                                    "array/make"
+                                  ]
+                                ]
+                              ],
+                              [
+                                "begin",
+                                [
+                                  "define",
+                                  "stmt",
+                                  [
+                                    ".call",
+                                    "rawDb",
+                                    "prepare",
+                                    "sql"
+                                  ]
+                                ],
+                                [
+                                  "define",
+                                  "info",
+                                  [
+                                    ".call",
+                                    "stmt",
+                                    "run",
+                                    [
+                                      "spread",
+                                      "params"
+                                    ]
+                                  ]
+                                ],
+                                [
+                                  "return",
+                                  {
+                                    "changes": [
+                                      "ts/call",
+                                      [
+                                        "global",
+                                        "Number"
+                                      ],
+                                      [
+                                        "??",
+                                        [
+                                          "?.",
+                                          "info",
+                                          "changes"
+                                        ],
+                                        0
+                                      ]
+                                    ]
+                                  }
+                                ]
+                              ]
+                            ],
+                            "query": [
+                              "as",
+                              [
+                                "lambda",
+                                [
+                                  [
+                                    "sql",
+                                    "string"
+                                  ],
+                                  [
+                                    "params",
+                                    "readonly unknown[]",
+                                    [
+                                      "array/make"
+                                    ]
+                                  ]
+                                ],
+                                [
+                                  "begin",
+                                  [
+                                    "define",
+                                    "stmt",
+                                    [
+                                      ".call",
+                                      "rawDb",
+                                      "prepare",
+                                      "sql"
+                                    ]
+                                  ],
+                                  [
+                                    "return",
+                                    [
+                                      ".call",
+                                      "stmt",
+                                      "all",
+                                      [
+                                        "spread",
+                                        "params"
+                                      ]
+                                    ]
+                                  ]
+                                ]
+                              ],
+                              "SqlStorageDriver[\"query\"]"
+                            ]
+                          },
+                          "SqlStorageDriver"
+                        ]
+                      ],
+                      [
+                        "return",
+                        [
+                          "new",
+                          "SqliteObjectStore",
+                          "rawDb",
+                          "driver"
+                        ]
+                      ]
+                    ]
+                  ]
+                }
+              ]
+            ]
+          ]
+        },
+        {
+          "name": "vacuum",
+          "params": [],
+          "returns": "void",
+          "runtimeOnly": true,
+          "body": [
+            ".call",
+            [
+              ".",
+              "this",
+              "rawDb"
+            ],
+            "exec",
+            [
+              "quote",
+              "PRAGMA wal_checkpoint(TRUNCATE); VACUUM;"
+            ]
+          ]
+        },
+        {
+          "name": "close",
+          "params": [],
+          "returns": "void",
+          "runtimeOnly": true,
+          "body": [
+            ".call",
+            [
+              ".",
+              "this",
+              "rawDb"
+            ],
+            "close"
+          ]
+        }
+      ]
+    }
+  ],
+  "theorems": []
+}

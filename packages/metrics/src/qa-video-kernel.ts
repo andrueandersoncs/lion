@@ -6,6 +6,10 @@
  * - [prove] isSafeQaMediaCharCode strictly rejects slash (47), backslash (92), and NUL (0) (proved: true, proof/valid?: true)
  * - [prove] isQaMediaFilenameAllowed rejects traversal, slashes, hidden files, and executable scripts (proved: true, proof/valid?: true)
  * - [prove] clampHttpByteRangeStart and clampHttpByteRangeEnd always form a valid in-bounds inclusive byte range for non-empty files (proved: true, proof/valid?: true)
+ * - [prove] isQaPathWithinRoot allows root and descendants while rejecting sibling-prefix escapes (proved: true, proof/valid?: true)
+ * - [prove] resolveQaStaticContentType serves ES modules, HTML, CSS, and unknown fallbacks safely (proved: true, proof/valid?: true)
+ * - [prove] isSafeQaStaticRelPath rejects traversal/absolute paths and mimeTypeForQaStaticPath serves HTML, JS modules, and CSS with exact MIME types (proved: true, proof/valid?: true)
+ * - [prove] isSafeQaStaticRelPath rejects traversal, absolute, hidden, backslash, and NUL paths while allowing docs asset subpaths (proved: true, proof/valid?: true)
  */
 
 export const QA_VIDEO_WIDTH: number = 1280;
@@ -55,4 +59,82 @@ export const clampHttpByteRangeEnd = (start: number, end: number, totalBytes: nu
     return last;
   }
   return end;
+};
+
+/** Fail-closed confinement check: returns true iff candidatePath equals rootDir or starts with rootDir + pathSep. */
+export const isQaPathWithinRoot = (rootDir: string, candidatePath: string, pathSep: string): boolean =>
+  ((rootDir).length > 0) && ((pathSep).length > 0) && ((candidatePath === rootDir) || (candidatePath).startsWith(`${rootDir}${pathSep}`));
+
+/** Maps a lowercased static file path to its HTTP Content-Type header for ephemeral loopback QA static serving. */
+export const resolveQaStaticContentType = (pathname: string): string => {
+  if ((pathname).endsWith(".html") || (pathname).endsWith(".htm")) {
+    return "text/html; charset=utf-8";
+  }
+  if ((pathname).endsWith(".js") || (pathname).endsWith(".mjs")) {
+    return "text/javascript; charset=utf-8";
+  }
+  if ((pathname).endsWith(".css")) {
+    return "text/css; charset=utf-8";
+  }
+  if ((pathname).endsWith(".json")) {
+    return "application/json; charset=utf-8";
+  }
+  if ((pathname).endsWith(".svg")) {
+    return "image/svg+xml";
+  }
+  if ((pathname).endsWith(".png")) {
+    return "image/png";
+  }
+  if ((pathname).endsWith(".webp")) {
+    return "image/webp";
+  }
+  if ((pathname).endsWith(".jpg") || (pathname).endsWith(".jpeg")) {
+    return "image/jpeg";
+  }
+  if ((pathname).endsWith(".woff2")) {
+    return "font/woff2";
+  }
+  if ((pathname).endsWith(".wasm")) {
+    return "application/wasm";
+  }
+  if ((pathname).endsWith(".txt") || (pathname).endsWith(".md")) {
+    return "text/plain; charset=utf-8";
+  }
+  return "application/octet-stream";
+};
+
+/** Fail-closed guard for ephemeral loopback QA static file requests: rejects empty paths, traversal segments, backslashes, NUL bytes, leading slashes, double slashes, hidden segments, or overlong paths (>260). */
+export const isSafeQaStaticRelPath = (relPath: string): boolean =>
+  ((relPath).length > 0) && ((relPath).length <= 260) && !((relPath).startsWith("/")) && !((relPath).startsWith(".")) && !((relPath).includes("..")) && !((relPath).includes("\\")) && !((relPath).includes("//")) && !((relPath).includes("/.")) && !((relPath).includes("\u0000"));
+
+/** Maps static QA asset file extensions to safe HTTP Content-Type headers so ES modules, styles, and media load cleanly over loopback HTTP. */
+export const mimeTypeForQaStaticPath = (filePath: string): string => {
+  if ((filePath).endsWith(".html")) {
+    return "text/html; charset=utf-8";
+  }
+  if ((filePath).endsWith(".js") || (filePath).endsWith(".mjs")) {
+    return "application/javascript; charset=utf-8";
+  }
+  if ((filePath).endsWith(".css")) {
+    return "text/css; charset=utf-8";
+  }
+  if ((filePath).endsWith(".json")) {
+    return "application/json; charset=utf-8";
+  }
+  if ((filePath).endsWith(".svg")) {
+    return "image/svg+xml";
+  }
+  if ((filePath).endsWith(".png")) {
+    return "image/png";
+  }
+  if ((filePath).endsWith(".webp")) {
+    return "image/webp";
+  }
+  if ((filePath).endsWith(".woff2")) {
+    return "font/woff2";
+  }
+  if ((filePath).endsWith(".txt")) {
+    return "text/plain; charset=utf-8";
+  }
+  return "application/octet-stream";
 };

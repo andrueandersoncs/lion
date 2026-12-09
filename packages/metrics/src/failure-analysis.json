@@ -121,7 +121,7 @@
     [
       "string/matches?",
       "?txt",
-      "pytest\\.mark\\.(?:skip|xfail)|pytest\\.skip\\(|\\.skip\\(|it\\.skip\\(|describe\\.skip\\(",
+      "pytest\\.mark\\.(?:skip|xfail)|pytest\\.skip\\(|\\b(?:it|test|describe|suite|context|bench|spec|step)(?:\\.[a-zA-Z0-9_$]+)?(?:\\.[a-zA-Z0-9_$]+)?\\.skip\\s*\\(",
       "i"
     ]
   ],

@@ -17,16 +17,6 @@
         ["value/equals?", "siteProven", true],
         ["value/equals?", "elisionEnabled", true]
       ]
-    },
-    {
-      "name": "remainingRuntimeChecks",
-      "doc": "Number of runtime checks remaining after eliding proven site checks from total sites.",
-      "params": [
-        ["totalSites", "number"],
-        ["elidedSites", "number"]
-      ],
-      "returns": "number",
-      "body": ["number/subtract", "totalSites", "elidedSites"]
     }
   ],
   "theorems": [
@@ -41,24 +31,6 @@
             "and",
             ["schema/fits?", "?e", "value/boolean?"],
             ["=", ["shouldElideSite", false, "?e"], true]
-          ]
-        ]
-      ]
-    },
-    {
-      "name": "remainingRuntimeChecks is non-negative whenever elidedSites <= totalSites",
-      "goal": [
-        "not",
-        [
-          "exists",
-          ["?t", "?e"],
-          [
-            "and",
-            ["schema/fits?", "?t", "value/integer?"],
-            ["schema/fits?", "?e", "value/integer?"],
-            ["number/greaterThanOrEqualTo", "?e", 0],
-            ["number/lessThanOrEqualTo", "?e", "?t"],
-            ["number/lessThan", ["remainingRuntimeChecks", "?t", "?e"], 0]
           ]
         ]
       ]

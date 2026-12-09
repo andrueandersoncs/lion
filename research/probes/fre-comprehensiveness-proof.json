@@ -1,0 +1,256 @@
+[
+  "begin",
+  [
+    "define",
+    "coverageGap",
+    [
+      "lambda",
+      ["u", "c"],
+      [
+        "cond",
+        [["number/lessThanOrEqualTo", "u", "c"], 0],
+        ["else", ["number/subtract", "u", "c"]]
+      ]
+    ]
+  ],
+
+  ["relation", "scope_item", ["id", "category"], { "key": ["id"] }],
+  ["relation", "run_candidate", ["id", "kind"], { "key": ["id"] }],
+  ["relation", "scope_audit", ["item", "status", "ref"]],
+
+  ["relation", "unaccounted_item", ["id"]],
+  [
+    "rule",
+    ["unaccounted_item", "?id"],
+    ["scope_item", "?id", "?_"],
+    ["not", ["scope_audit", "?id", "?_", "?_"]]
+  ],
+
+  ["relation", "double_counted_item", ["id"]],
+  [
+    "rule",
+    ["double_counted_item", "?id"],
+    ["scope_audit", "?id", "?s1", "?r1"],
+    ["scope_audit", "?id", "?s2", "?r2"],
+    ["or", ["not", ["=", "?s1", "?s2"]], ["not", ["=", "?r1", "?r2"]]]
+  ],
+
+  ["relation", "unmapped_gap_item", ["id"]],
+  [
+    "rule",
+    ["unmapped_gap_item", "?id"],
+    ["scope_audit", "?id", "gap_candidate", "?ref"],
+    ["not", ["run_candidate", "?ref", "adopt"]]
+  ],
+  [
+    "rule",
+    ["unmapped_gap_item", "?id"],
+    ["scope_audit", "?id", "guardrail_excluded", "?ref"],
+    ["not", ["run_candidate", "?ref", "guardrail"]]
+  ],
+  [
+    "rule",
+    ["unmapped_gap_item", "?id"],
+    ["scope_audit", "?id", "already_covered_in_lion", "?ref"],
+    ["not", ["run_candidate", "?ref", "baseline"]]
+  ],
+
+  ["relation", "orphan_candidate", ["id"]],
+  [
+    "rule",
+    ["orphan_candidate", "?id"],
+    ["run_candidate", "?id", "adopt"],
+    ["not", ["scope_audit", "?_", "gap_candidate", "?id"]]
+  ],
+  [
+    "rule",
+    ["orphan_candidate", "?id"],
+    ["run_candidate", "?id", "guardrail"],
+    ["not", ["scope_audit", "?_", "guardrail_excluded", "?id"]]
+  ],
+  [
+    "rule",
+    ["orphan_candidate", "?id"],
+    ["run_candidate", "?id", "baseline"],
+    ["not", ["scope_audit", "?_", "already_covered_in_lion", "?id"]]
+  ],
+
+  [
+    "fact",
+    ["run_candidate", "fre-stage1-declarative-freehand-baseline", "baseline"],
+    ["run_candidate", "fre-ultra-minimal-shell-tier-and-tool-budget", "adopt"],
+    ["run_candidate", "fre-unified-provider-token-and-cost-accounting", "adopt"],
+    ["run_candidate", "fre-declarative-multimodal-image-context-view", "adopt"],
+    ["run_candidate", "fre-normalized-runtime-and-lockstep-eval-harness", "adopt"],
+    ["run_candidate", "fre-adaptive-guardrail-and-tier-auto-calibration", "adopt"],
+    ["run_candidate", "fre-provider-specific-mutable-transcript-override", "guardrail"],
+    ["run_candidate", "fre-in-core-multimodal-and-shell-primitives", "guardrail"],
+
+    ["scope_item", "paper:a1-descriptive-prompt", "paper_mechanism"],
+    ["scope_item", "paper:a2-single-bash-and-timeout", "paper_mechanism"],
+    ["scope_item", "paper:a3-mutable-transcript-json", "paper_mechanism"],
+    ["scope_item", "paper:a3-per-turn-resource-meter", "paper_mechanism"],
+    ["scope_item", "paper:a4-runtime-control-and-truncation", "paper_mechanism"],
+    ["scope_item", "paper:a5-multi-agent-orchestration", "paper_mechanism"],
+    ["scope_item", "paper:osworld-multimodal-screenshots", "paper_mechanism"],
+    ["scope_item", "paper:ablations-and-crutch-to-cage-did", "paper_mechanism"],
+    ["scope_item", "paper:appendix-g-statistical-tests", "paper_mechanism"],
+    ["scope_item", "paper:appendix-h-normalized-runtime-lockstep", "paper_mechanism"],
+
+    ["scope_item", "lion:agent-models-tier-and-schemas", "lion_subsystem"],
+    ["scope_item", "lion:agent-readme-tool-catalog-doc", "lion_subsystem"],
+    ["scope_item", "lion:agent-protocol-meter-accounting", "lion_subsystem"],
+    ["scope_item", "lion:agent-governance-budget-pool", "lion_subsystem"],
+    ["scope_item", "lion:agent-claude-code-cache-write", "lion_subsystem"],
+    ["scope_item", "lion:agent-model-helpers-to-model-prompt", "lion_subsystem"],
+    ["scope_item", "lion:agent-harness-datalog-curation", "lion_subsystem"],
+    ["scope_item", "lion:agent-runtime-tools-and-os-sandbox", "lion_subsystem"],
+    ["scope_item", "lion:agent-os-sandbox-read-confinement", "lion_subsystem"],
+    ["scope_item", "lion:agent-runtime-kernel-guards", "lion_subsystem"],
+    ["scope_item", "lion:agent-guardrail-utility-kernel", "lion_subsystem"],
+    ["scope_item", "lion:agent-rex-shell-wiring", "lion_subsystem"],
+    ["scope_item", "lion:metrics-harness-stats", "lion_subsystem"],
+    ["scope_item", "lion:rex-canvas-and-terminal-adapter", "lion_subsystem"],
+    ["scope_item", "lion:ui-and-qa-visual-surfaces", "lion_subsystem"],
+    ["scope_item", "lion:core-in-memory-purity-boundary", "lion_subsystem"],
+
+    ["scope_audit", "paper:a1-descriptive-prompt", "already_covered_in_lion", "fre-stage1-declarative-freehand-baseline"],
+    ["scope_audit", "paper:a2-single-bash-and-timeout", "gap_candidate", "fre-ultra-minimal-shell-tier-and-tool-budget"],
+    ["scope_audit", "paper:a3-mutable-transcript-json", "guardrail_excluded", "fre-provider-specific-mutable-transcript-override"],
+    ["scope_audit", "paper:a3-per-turn-resource-meter", "gap_candidate", "fre-unified-provider-token-and-cost-accounting"],
+    ["scope_audit", "paper:a4-runtime-control-and-truncation", "already_covered_in_lion", "fre-stage1-declarative-freehand-baseline"],
+    ["scope_audit", "paper:a5-multi-agent-orchestration", "already_covered_in_lion", "fre-stage1-declarative-freehand-baseline"],
+    ["scope_audit", "paper:osworld-multimodal-screenshots", "gap_candidate", "fre-declarative-multimodal-image-context-view"],
+    ["scope_audit", "paper:ablations-and-crutch-to-cage-did", "gap_candidate", "fre-adaptive-guardrail-and-tier-auto-calibration"],
+    ["scope_audit", "paper:appendix-g-statistical-tests", "gap_candidate", "fre-normalized-runtime-and-lockstep-eval-harness"],
+    ["scope_audit", "paper:appendix-h-normalized-runtime-lockstep", "gap_candidate", "fre-normalized-runtime-and-lockstep-eval-harness"],
+
+    ["scope_audit", "lion:agent-models-tier-and-schemas", "gap_candidate", "fre-ultra-minimal-shell-tier-and-tool-budget"],
+    ["scope_audit", "lion:agent-readme-tool-catalog-doc", "gap_candidate", "fre-ultra-minimal-shell-tier-and-tool-budget"],
+    ["scope_audit", "lion:agent-protocol-meter-accounting", "gap_candidate", "fre-unified-provider-token-and-cost-accounting"],
+    ["scope_audit", "lion:agent-governance-budget-pool", "gap_candidate", "fre-unified-provider-token-and-cost-accounting"],
+    ["scope_audit", "lion:agent-claude-code-cache-write", "gap_candidate", "fre-unified-provider-token-and-cost-accounting"],
+    ["scope_audit", "lion:agent-model-helpers-to-model-prompt", "gap_candidate", "fre-declarative-multimodal-image-context-view"],
+    ["scope_audit", "lion:agent-harness-datalog-curation", "already_covered_in_lion", "fre-stage1-declarative-freehand-baseline"],
+    ["scope_audit", "lion:agent-runtime-tools-and-os-sandbox", "already_covered_in_lion", "fre-stage1-declarative-freehand-baseline"],
+    ["scope_audit", "lion:agent-os-sandbox-read-confinement", "gap_candidate", "fre-ultra-minimal-shell-tier-and-tool-budget"],
+    ["scope_audit", "lion:agent-runtime-kernel-guards", "already_covered_in_lion", "fre-stage1-declarative-freehand-baseline"],
+    ["scope_audit", "lion:agent-guardrail-utility-kernel", "gap_candidate", "fre-adaptive-guardrail-and-tier-auto-calibration"],
+    ["scope_audit", "lion:agent-rex-shell-wiring", "already_covered_in_lion", "fre-stage1-declarative-freehand-baseline"],
+    ["scope_audit", "lion:metrics-harness-stats", "gap_candidate", "fre-normalized-runtime-and-lockstep-eval-harness"],
+    ["scope_audit", "lion:rex-canvas-and-terminal-adapter", "gap_candidate", "fre-declarative-multimodal-image-context-view"],
+    ["scope_audit", "lion:ui-and-qa-visual-surfaces", "gap_candidate", "fre-declarative-multimodal-image-context-view"],
+    ["scope_audit", "lion:core-in-memory-purity-boundary", "guardrail_excluded", "fre-in-core-multimodal-and-shell-primitives"]
+  ],
+
+  ["define", "p_zero_unaccounted", ["proof/prove", ["not", ["unaccounted_item", "?id"]]]],
+  ["define", "p_strictly_disjoint", ["proof/prove", ["not", ["double_counted_item", "?id"]]]],
+  ["define", "p_all_gaps_mapped", ["proof/prove", ["not", ["unmapped_gap_item", "?id"]]]],
+  ["define", "p_no_orphan_candidates", ["proof/prove", ["not", ["orphan_candidate", "?id"]]]],
+  [
+    "define",
+    "p_partition_zero_gap",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?u", "?a", "?g", "?x"],
+          [
+            "and",
+            ["schema/fits?", "?u", "value/integer?"],
+            ["schema/fits?", "?a", "value/integer?"],
+            ["schema/fits?", "?g", "value/integer?"],
+            ["schema/fits?", "?x", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?a", 0],
+            ["number/greaterThanOrEqualTo", "?g", 0],
+            ["number/greaterThanOrEqualTo", "?x", 0],
+            ["=", "?u", ["number/add", "?a", ["number/add", "?g", "?x"]]],
+            ["not", ["=", ["coverageGap", "?u", ["number/add", "?a", ["number/add", "?g", "?x"]]], 0]]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_omission_sensitivity",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?u", "?c"],
+          [
+            "and",
+            ["schema/fits?", "?u", "value/integer?"],
+            ["schema/fits?", "?c", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?c", 0],
+            ["number/lessThan", "?c", "?u"],
+            ["number/lessThan", ["coverageGap", "?u", "?c"], 1]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "cf_injected_paper_omission_caught",
+    [
+      "assuming",
+      ["retract", ["scope_audit", "paper:osworld-multimodal-screenshots", "gap_candidate", "fre-declarative-multimodal-image-context-view"]],
+      ["array/length", ["find", "?id", ["unaccounted_item", "?id"]]]
+    ]
+  ],
+  [
+    "define",
+    "cf_injected_lion_omission_caught",
+    [
+      "assuming",
+      ["retract", ["scope_audit", "lion:agent-os-sandbox-read-confinement", "gap_candidate", "fre-ultra-minimal-shell-tier-and-tool-budget"]],
+      ["array/length", ["find", "?id", ["unaccounted_item", "?id"]]]
+    ]
+  ],
+
+  ["define", "universe_total", ["array/length", ["find", "?id", ["scope_item", "?id", "?_"]]]],
+  ["define", "paper_items", ["array/length", ["find", "?id", ["scope_item", "?id", "paper_mechanism"]]]],
+  ["define", "lion_items", ["array/length", ["find", "?id", ["scope_item", "?id", "lion_subsystem"]]]],
+  ["define", "already_covered", ["array/length", ["find", "?id", ["scope_audit", "?id", "already_covered_in_lion", "?_"]]]],
+  ["define", "gap_mapped", ["array/length", ["find", "?id", ["scope_audit", "?id", "gap_candidate", "?_"]]]],
+  ["define", "guardrail_mapped", ["array/length", ["find", "?id", ["scope_audit", "?id", "guardrail_excluded", "?_"]]]],
+  ["define", "covered_total", ["number/add", "already_covered", ["number/add", "gap_mapped", "guardrail_mapped"]]],
+
+  {
+    "universe_total": "universe_total",
+    "covered_total": "covered_total",
+    "paper_items": "paper_items",
+    "lion_items": "lion_items",
+    "already_covered_in_lion": "already_covered",
+    "gap_candidate_mapped": "gap_mapped",
+    "guardrail_excluded_mapped": "guardrail_mapped",
+    "p_zero_unaccounted_valid": ["proof/valid?", "p_zero_unaccounted"],
+    "p_strictly_disjoint_valid": ["proof/valid?", "p_strictly_disjoint"],
+    "p_all_gaps_mapped_valid": ["proof/valid?", "p_all_gaps_mapped"],
+    "p_no_orphan_candidates_valid": ["proof/valid?", "p_no_orphan_candidates"],
+    "p_partition_zero_gap_valid": ["proof/valid?", "p_partition_zero_gap"],
+    "p_omission_sensitivity_valid": ["proof/valid?", "p_omission_sensitivity"],
+    "cf_injected_paper_omission_caught": "cf_injected_paper_omission_caught",
+    "cf_injected_lion_omission_caught": "cf_injected_lion_omission_caught",
+    "comprehensive": [
+      "and",
+      ["=", "universe_total", 26],
+      ["=", "covered_total", 26],
+      ["=", ["coverageGap", "universe_total", "covered_total"], 0],
+      ["proof/valid?", "p_zero_unaccounted"],
+      ["proof/valid?", "p_strictly_disjoint"],
+      ["proof/valid?", "p_all_gaps_mapped"],
+      ["proof/valid?", "p_no_orphan_candidates"],
+      ["proof/valid?", "p_partition_zero_gap"],
+      ["proof/valid?", "p_omission_sensitivity"],
+      ["=", "cf_injected_paper_omission_caught", 1],
+      ["=", "cf_injected_lion_omission_caught", 1]
+    ]
+  }
+]

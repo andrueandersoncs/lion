@@ -130,6 +130,17 @@
       "runtimeOnly": true
     },
     {
+      "name": "distFreshnessDigest",
+      "export": true,
+      "runtimeOnly": true,
+      "doc": "Computes a deterministic content-addressed SHA-256 digest over every built package's dist/ files (paths and bytes, independent of filesystem mtimes) so sibling git worktrees share history report cache hits.",
+      "params": [
+        [
+          "repository",
+          "string"
+        ]
+      ],
+      "returns": "string",
       "body": [
         "begin",
         [
@@ -187,24 +198,69 @@
             "block",
             [
               "define",
-              "info",
+              "distDir",
               [
-                "treeFreshness",
+                "join",
+                "repository",
                 [
-                  "join",
-                  "repository",
+                  "quote",
+                  "packages"
+                ],
+                "pkg",
+                [
+                  "quote",
+                  "dist"
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "not",
+                [
+                  "existsSync",
+                  "distDir"
+                ]
+              ],
+              [
+                "block",
+                [
+                  ".call",
+                  "hash",
+                  "update",
                   [
-                    "quote",
-                    "packages"
-                  ],
-                  "pkg",
-                  [
-                    "quote",
-                    "dist"
+                    "template",
+                    "pkg",
+                    [
+                      "quote",
+                      ":missing\n"
+                    ]
                   ]
                 ],
-                false
+                [
+                  "continue"
+                ]
               ]
+            ],
+            [
+              "define",
+              "files",
+              [
+                "as",
+                [
+                  "array/make"
+                ],
+                "string[]"
+              ]
+            ],
+            [
+              "walkDistFiles",
+              "distDir",
+              [
+                "quote",
+                ""
+              ],
+              "files"
             ],
             [
               ".call",
@@ -219,29 +275,55 @@
                 ],
                 [
                   ".",
-                  "info",
-                  "count"
-                ],
-                [
-                  "quote",
-                  ":"
-                ],
-                [
-                  ".call",
-                  [
-                    "global",
-                    "Math"
-                  ],
-                  "floor",
-                  [
-                    ".",
-                    "info",
-                    "maxMtimeMs"
-                  ]
+                  "files",
+                  "length"
                 ],
                 [
                   "quote",
                   "\n"
+                ]
+              ]
+            ],
+            [
+              "for-of",
+              "rel",
+              "files",
+              [
+                "block",
+                [
+                  ".call",
+                  "hash",
+                  "update",
+                  [
+                    "template",
+                    "rel",
+                    [
+                      "quote",
+                      "\u0000"
+                    ]
+                  ]
+                ],
+                [
+                  ".call",
+                  "hash",
+                  "update",
+                  [
+                    "readFileSync",
+                    [
+                      "join",
+                      "distDir",
+                      "rel"
+                    ]
+                  ]
+                ],
+                [
+                  ".call",
+                  "hash",
+                  "update",
+                  [
+                    "quote",
+                    "\u0000"
+                  ]
                 ]
               ]
             ]
@@ -259,17 +341,7 @@
             ]
           ]
         ]
-      ],
-      "export": true,
-      "name": "distFreshnessDigest",
-      "params": [
-        [
-          "repository",
-          "string"
-        ]
-      ],
-      "returns": "string",
-      "runtimeOnly": true
+      ]
     },
     {
       "body": [
@@ -790,12 +862,33 @@
               "map",
               [
                 "lambda",
-                ["target"],
+                [
+                  "target"
+                ],
                 {
-                  "dir": ["dirname", [".", "target", "srcDir"]],
-                  "distDir": [".", "target", "distDir"],
-                  "name": [".", "target", "name"],
-                  "srcDir": [".", "target", "srcDir"]
+                  "dir": [
+                    "dirname",
+                    [
+                      ".",
+                      "target",
+                      "srcDir"
+                    ]
+                  ],
+                  "distDir": [
+                    ".",
+                    "target",
+                    "distDir"
+                  ],
+                  "name": [
+                    ".",
+                    "target",
+                    "name"
+                  ],
+                  "srcDir": [
+                    ".",
+                    "target",
+                    "srcDir"
+                  ]
                 }
               ]
             ]
@@ -810,12 +903,30 @@
             "map",
             [
               "lambda",
-              ["item"],
+              [
+                "item"
+              ],
               {
-                "distMtimeMs": [".", "item", "distMtimeMs"],
-                "name": [".", "item", "name"],
-                "newestSrcFile": [".", "item", "newestSrcFile"],
-                "srcMtimeMs": [".", "item", "srcMtimeMs"]
+                "distMtimeMs": [
+                  ".",
+                  "item",
+                  "distMtimeMs"
+                ],
+                "name": [
+                  ".",
+                  "item",
+                  "name"
+                ],
+                "newestSrcFile": [
+                  ".",
+                  "item",
+                  "newestSrcFile"
+                ],
+                "srcMtimeMs": [
+                  ".",
+                  "item",
+                  "srcMtimeMs"
+                ]
               }
             ]
           ]
@@ -842,6 +953,206 @@
       ],
       "returns": "DistFreshnessResult",
       "runtimeOnly": true
+    },
+    {
+      "name": "walkDistFiles",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "dir",
+          "string"
+        ],
+        [
+          "relPrefix",
+          "string"
+        ],
+        [
+          "out",
+          "string[]"
+        ]
+      ],
+      "returns": "void",
+      "body": [
+        "begin",
+        [
+          "define",
+          "entries",
+          [
+            ".call",
+            [
+              "readdirSync",
+              "dir",
+              {
+                "withFileTypes": true
+              }
+            ],
+            "sort",
+            [
+              "lambda",
+              [
+                "a",
+                "b"
+              ],
+              [
+                "cond",
+                [
+                  [
+                    "number/lessThan",
+                    [
+                      ".",
+                      "a",
+                      "name"
+                    ],
+                    [
+                      ".",
+                      "b",
+                      "name"
+                    ]
+                  ],
+                  -1
+                ],
+                [
+                  "else",
+                  [
+                    "ts/call",
+                    [
+                      "global",
+                      "Number"
+                    ],
+                    [
+                      "number/greaterThan",
+                      [
+                        ".",
+                        "a",
+                        "name"
+                      ],
+                      [
+                        ".",
+                        "b",
+                        "name"
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          "entry",
+          "entries",
+          [
+            "block",
+            [
+              "if",
+              [
+                ".call",
+                "DIST_SKIPPED_DIRS",
+                "has",
+                [
+                  ".",
+                  "entry",
+                  "name"
+                ]
+              ],
+              [
+                "block",
+                [
+                  "continue"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "rel",
+              [
+                "cond",
+                [
+                  [
+                    "=",
+                    [
+                      ".",
+                      "relPrefix",
+                      "length"
+                    ],
+                    0
+                  ],
+                  [
+                    ".",
+                    "entry",
+                    "name"
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "template",
+                    "relPrefix",
+                    [
+                      "quote",
+                      "/"
+                    ],
+                    [
+                      ".",
+                      "entry",
+                      "name"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "full",
+              [
+                "join",
+                "dir",
+                [
+                  ".",
+                  "entry",
+                  "name"
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                ".call",
+                "entry",
+                "isDirectory"
+              ],
+              [
+                "block",
+                [
+                  "walkDistFiles",
+                  "full",
+                  "rel",
+                  "out"
+                ]
+              ],
+              [
+                "if",
+                [
+                  ".call",
+                  "entry",
+                  "isFile"
+                ],
+                [
+                  "block",
+                  [
+                    ".call",
+                    "out",
+                    "push",
+                    "rel"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
     }
   ],
   "module": "history-dist-freshness",
@@ -859,6 +1170,7 @@
       "from": "node:fs",
       "names": [
         "existsSync",
+        "readdirSync",
         "readFileSync"
       ]
     },
@@ -929,6 +1241,35 @@
       "runtimeOnly": true,
       "type": "(repoRoot: string) => readonly string[]",
       "value": "findStaleDistBuiltPackageNames"
+    },
+    {
+      "export": false,
+      "name": "DIST_SKIPPED_DIRS",
+      "runtimeOnly": true,
+      "type": "ReadonlySet<string>",
+      "value": [
+        "new",
+        "Set",
+        [
+          "array/make",
+          [
+            "quote",
+            ".cache"
+          ],
+          [
+            "quote",
+            ".claude"
+          ],
+          [
+            "quote",
+            ".git"
+          ],
+          [
+            "quote",
+            "node_modules"
+          ]
+        ]
+      ]
     }
   ]
 }

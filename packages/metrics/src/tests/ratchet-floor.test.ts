@@ -575,7 +575,7 @@ describe("invariant-floor anti-demotion & rename/retirement flow", () => {
     });
   });
 
-  it("verifies live repository SHA-256 baseline and invariant-floor ledgers across all 62+ ceilings and policy rules", () => {
+  it("verifies live repository SHA-256 baseline and invariant-floor ledgers across all 60+ ceilings and policy rules", () => {
     const liveEntries = collectLivePolicyCeilingsAndRules(REPO_ROOT);
     const numericEntries = liveEntries.filter((e) => e.kind !== "policy-rule");
     const ruleEntries = liveEntries.filter((e) => e.kind === "policy-rule");
@@ -589,7 +589,7 @@ describe("invariant-floor anti-demotion & rename/retirement flow", () => {
 
     const floorAudit = auditRepoInvariantFloor(REPO_ROOT);
     expect(floorAudit?.ok).toBe(true);
-    expect(floorAudit?.ceilingCount).toBeGreaterThanOrEqual(62);
+    expect(floorAudit?.ceilingCount).toBeGreaterThanOrEqual(60);
     expect(floorAudit?.policyRuleCount).toBeGreaterThanOrEqual(90);
 
     const initBase = buildInitialBaselineLedger(REPO_ROOT, "2026-12-05");

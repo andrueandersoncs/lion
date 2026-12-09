@@ -25,7 +25,9 @@
         "LATTICE_AGGREGATE_KINDS",
         "clampBinIndex",
         "isFanoutSensitiveAggregateKind",
+        "isKnownAggregateKind",
         "lttbBucketOffset",
+        "lttbOutputLength",
         "medianLowerIndex",
         "medianUpperIndex",
         "prefersByKey",
@@ -4013,9 +4015,13 @@
         [
           "if",
           [
-            "number/lessThanOrEqualTo",
-            "n",
-            "threshold"
+            "=",
+            [
+              "lttbOutputLength",
+              "n",
+              "threshold"
+            ],
+            "n"
           ],
           [
             "return",
@@ -4614,9 +4620,24 @@
           "define",
           "found",
           [
-            "index",
-            "AGGREGATORS",
-            "kind"
+            "cond",
+            [
+              [
+                "isKnownAggregateKind",
+                "kind"
+              ],
+              [
+                "index",
+                "AGGREGATORS",
+                "kind"
+              ]
+            ],
+            [
+              "else",
+              [
+                "undefined"
+              ]
+            ]
           ]
         ],
         [

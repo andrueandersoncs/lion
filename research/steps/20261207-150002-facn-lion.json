@@ -1,0 +1,1085 @@
+[
+ "begin",
+ [
+  "fact",
+  [
+   "source",
+   [
+    "quote",
+    "lion-host-facn-20261207"
+   ],
+   [
+    "quote",
+    "research/probes/fatedb-a-cloudflare-native-graph-dat/run.mjs"
+   ],
+   [
+    "quote",
+    "Lion live host audit for FateDB mechanisms (commit 1eafe20d, @lionlang/core 0.27.0)"
+   ],
+   [
+    "quote",
+    "Lion probes"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261207153000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "lion-probes-facn-20261207"
+   ],
+   [
+    "quote",
+    "research/probes/facn-formal-proofs.json"
+   ],
+   [
+    "quote",
+    "Lion kernel-verified formal proofs and comprehensiveness proof for FateDB (commit 1eafe20d)"
+   ],
+   [
+    "quote",
+    "Lion probes"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261207153001
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "facn-l1"
+   ],
+   [
+    "quote",
+    "lion-host-facn-20261207"
+   ],
+   [
+    "quote",
+    "core_cloudflare_runtime_io_files=0"
+   ],
+   [
+    "quote",
+    {
+     "counted": "facn core cloudflare runtime io files",
+     "n": 0
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "facn-l1"
+   ],
+   [
+    "quote",
+    "Section 1 Baseline Core Purity"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "facn-l2"
+   ],
+   [
+    "quote",
+    "lion-host-facn-20261207"
+   ],
+   [
+    "quote",
+    "core_non_test_ts_files=187"
+   ],
+   [
+    "quote",
+    {
+     "counted": "facn core non test ts files",
+     "n": 187
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "facn-l2"
+   ],
+   [
+    "quote",
+    "Section 1 Baseline Core Purity"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "facn-l3"
+   ],
+   [
+    "quote",
+    "lion-host-facn-20261207"
+   ],
+   [
+    "quote",
+    "core_has_durable_object_store_interface=true"
+   ],
+   [
+    "quote",
+    {
+     "lion": "pure ObjectStore and DurableObjectStorageLike interface with S3/R2 SigV4, TenantHost hibernation, and SWMR ReadReplica consistency",
+     "has": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "facn-l3"
+   ],
+   [
+    "quote",
+    "Section 1 Baseline Core Purity"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "facn-l4"
+   ],
+   [
+    "quote",
+    "lion-host-facn-20261207"
+   ],
+   [
+    "quote",
+    "cli_has_durable_watermark_projections_and_dlq=false"
+   ],
+   [
+    "quote",
+    {
+     "lion": "watermark-gated durable projections with chunk-safe log cursors, exponential retries, dead-letter queue, and replay/backfill controls",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "facn-l4"
+   ],
+   [
+    "quote",
+    "Section 2 Reactive Projections"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "facn-l5"
+   ],
+   [
+    "quote",
+    "lion-host-facn-20261207"
+   ],
+   [
+    "quote",
+    "cli_has_durable_watermark_projections_and_dlq=false"
+   ],
+   [
+    "quote",
+    {
+     "lion": "materialized object-store JSON entity snapshots with empty-facts tombstones decoupled from the write hot path",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "facn-l5"
+   ],
+   [
+    "quote",
+    "Section 2 Reactive Projections"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "facn-l6"
+   ],
+   [
+    "quote",
+    "lion-host-facn-20261207"
+   ],
+   [
+    "quote",
+    "server_exports_web_fetch_handler=false"
+   ],
+   [
+    "quote",
+    {
+     "lion": "Web Fetch API Request/Response handler export for serverless edge runtimes alongside node:http",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "facn-l6"
+   ],
+   [
+    "quote",
+    "Section 2 Edge Fetch Adapter"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "facn-l7"
+   ],
+   [
+    "quote",
+    "lion-host-facn-20261207"
+   ],
+   [
+    "quote",
+    "server_has_batched_eval_many=false"
+   ],
+   [
+    "quote",
+    {
+     "lion": "single-snapshot batched queryMany endpoint and causal ReadToken join-semilattice propagation with strict SWR bypass",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "facn-l7"
+   ],
+   [
+    "quote",
+    "Section 2 Edge Fetch Adapter"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "facn-l8"
+   ],
+   [
+    "quote",
+    "lion-host-facn-20261207"
+   ],
+   [
+    "quote",
+    "admission_has_explicit_deny_over_wildcard=false"
+   ],
+   [
+    "quote",
+    {
+     "lion": "explicit per-tenant and per-graph deny overrides taking precedence over wildcard grants in ApiKeyRegistry",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "facn-l8"
+   ],
+   [
+    "quote",
+    "Section 3 Grants & MCP Auth"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "facn-l9"
+   ],
+   [
+    "quote",
+    "lion-host-facn-20261207"
+   ],
+   [
+    "quote",
+    "server_has_oauth21_metadata_or_jwks_auth=false"
+   ],
+   [
+    "quote",
+    {
+     "lion": "OAuth 2.1 RFC8414 metadata discovery, PKCE, and rotating JWKS JWT validation for HTTP MCP servers",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "facn-l9"
+   ],
+   [
+    "quote",
+    "Section 3 Grants & MCP Auth"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "facn-l10"
+   ],
+   [
+    "quote",
+    "lion-host-facn-20261207"
+   ],
+   [
+    "quote",
+    "spine_has_header_only_tag_counts=false"
+   ],
+   [
+    "quote",
+    {
+     "lion": "header-only tagsOf pigeonhole schema observation avoiding O(facts) block hydration on spilled LSM spines",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "facn-l10"
+   ],
+   [
+    "quote",
+    "Section 3 Header Schema"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "facn-l11"
+   ],
+   [
+    "quote",
+    "lion-host-facn-20261207"
+   ],
+   [
+    "quote",
+    "spine_has_utf16_truncated_string_bounds=false"
+   ],
+   [
+    "quote",
+    {
+     "lion": "monotonic UTF-16 0xFFFF-safe truncated string block bounds in LSM/Prolly run metadata",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "facn-l11"
+   ],
+   [
+    "quote",
+    "Section 3 Header Schema"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "facn-l12"
+   ],
+   [
+    "quote",
+    "lion-host-facn-20261207"
+   ],
+   [
+    "quote",
+    "specs_spine_and_prolly_total_lines=14179"
+   ],
+   [
+    "quote",
+    {
+     "counted": "facn specs spine and prolly total lines",
+     "n": 14179
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "facn-l12"
+   ],
+   [
+    "quote",
+    "Section 3 Core Spec Budget"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "facn-l13"
+   ],
+   [
+    "quote",
+    "lion-host-facn-20261207"
+   ],
+   [
+    "quote",
+    "specs_spine_and_prolly_total_lines=14179"
+   ],
+   [
+    "quote",
+    {
+     "covers": "facn-c-core-spine-spec-budget-growth",
+     "by": "segment-header pigeonhole tag-count schema observation with open fallback and monotonic UTF-16 0xFFFF-safe truncated block bounds",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "facn-l13"
+   ],
+   [
+    "quote",
+    "Section 3 Core Spec Budget"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "facn-l14"
+   ],
+   [
+    "quote",
+    "lion-host-facn-20261207"
+   ],
+   [
+    "quote",
+    "server_has_embedded_console_ui_route=false"
+   ],
+   [
+    "quote",
+    {
+     "lion": "embedded lion serve console UI with live graphs, schema explorer, projections lag/DLQ controls, and p50/p95/p99 latency observability",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "facn-l14"
+   ],
+   [
+    "quote",
+    "Section 3 Observability"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "facn-l15"
+   ],
+   [
+    "quote",
+    "lion-host-facn-20261207"
+   ],
+   [
+    "quote",
+    "policy_enforces_mandatory_bug_model_per_spec=false"
+   ],
+   [
+    "quote",
+    {
+     "lion": "policy invariant requiring every formal state-machine spec to include a failing buggy-variant counterexample model",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "facn-l15"
+   ],
+   [
+    "quote",
+    "Section 4 Formal Verification"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "facn-l16"
+   ],
+   [
+    "quote",
+    "lion-host-facn-20261207"
+   ],
+   [
+    "quote",
+    "policy_enforces_mandatory_bug_model_per_spec=false"
+   ],
+   [
+    "quote",
+    {
+     "lion": "closed-loop runtime trace conformance projecting live execution logs against formal Lion state-machine models",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "facn-l16"
+   ],
+   [
+    "quote",
+    "Section 4 Formal Verification"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "facn-l17"
+   ],
+   [
+    "quote",
+    "lion-host-facn-20261207"
+   ],
+   [
+    "quote",
+    "cli_mcp_protocol_tool_count=18"
+   ],
+   [
+    "quote",
+    {
+     "counted": "facn cli mcp protocol tool count",
+     "n": 18
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "facn-l17"
+   ],
+   [
+    "quote",
+    "Section 3 MCP Protocol"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "facn-l18"
+   ],
+   [
+    "quote",
+    "lion-host-facn-20261207"
+   ],
+   [
+    "quote",
+    "policy_invariant_files=64"
+   ],
+   [
+    "quote",
+    {
+     "counted": "facn policy invariant files",
+     "n": 64
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "facn-l18"
+   ],
+   [
+    "quote",
+    "Section 4 Policy Surface"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "facn-l19"
+   ],
+   [
+    "quote",
+    "lion-host-facn-20261207"
+   ],
+   [
+    "quote",
+    "core_cloudflare_runtime_io_files=0"
+   ],
+   [
+    "quote",
+    {
+     "lion": "non-recursive conjunctive binary-only Datalog query surface",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "facn-l19"
+   ],
+   [
+    "quote",
+    "Section 1 Core Purity"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "facn-l20"
+   ],
+   [
+    "quote",
+    "lion-host-facn-20261207"
+   ],
+   [
+    "quote",
+    "core_cloudflare_runtime_io_files=0"
+   ],
+   [
+    "quote",
+    {
+     "lion": "code-first Dynamic Worker JavaScript execution over /mcp",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "facn-l20"
+   ],
+   [
+    "quote",
+    "Section 1 Core Purity"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "facn-l21"
+   ],
+   [
+    "quote",
+    "lion-host-facn-20261207"
+   ],
+   [
+    "quote",
+    "core_cloudflare_runtime_io_files=0"
+   ],
+   [
+    "quote",
+    {
+     "lion": "five-DO elastic HLC partition sharding with Jump Consistent Hashing era-fencing and 64-bucket binary shard splitting",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "facn-l21"
+   ],
+   [
+    "quote",
+    "Section 1 Core Purity"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "facn-l22"
+   ],
+   [
+    "quote",
+    "lion-host-facn-20261207"
+   ],
+   [
+    "quote",
+    "core_cloudflare_runtime_io_files=0"
+   ],
+   [
+    "quote",
+    {
+     "lion": "in-core Cloudflare Workers, Durable Objects, and R2 runtime I/O",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "facn-l22"
+   ],
+   [
+    "quote",
+    "Section 1 Core Purity"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "facn-l23"
+   ],
+   [
+    "quote",
+    "lion-probes-facn-20261207"
+   ],
+   [
+    "quote",
+    "\"query_many_rtt_saved_min\": 1,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "facn query many rtt saved min",
+     "n": 1
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "facn-l23"
+   ],
+   [
+    "quote",
+    "facn-formal-proofs.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "facn-l24"
+   ],
+   [
+    "quote",
+    "lion-probes-facn-20261207"
+   ],
+   [
+    "quote",
+    "\"query_many_rtt_saved_max\": 31,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "facn query many rtt saved max",
+     "n": 31
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "facn-l24"
+   ],
+   [
+    "quote",
+    "facn-formal-proofs.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "facn-l25"
+   ],
+   [
+    "quote",
+    "lion-probes-facn-20261207"
+   ],
+   [
+    "quote",
+    "\"two_vs_six_saved_kentries_min\": 400,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "facn two vs six saved kentries min",
+     "n": 400
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "facn-l25"
+   ],
+   [
+    "quote",
+    "facn-formal-proofs.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "facn-l26"
+   ],
+   [
+    "quote",
+    "lion-probes-facn-20261207"
+   ],
+   [
+    "quote",
+    "\"two_vs_six_saved_kentries_max\": 40000,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "facn two vs six saved kentries max",
+     "n": 40000
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "facn-l26"
+   ],
+   [
+    "quote",
+    "facn-formal-proofs.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "facn-l27"
+   ],
+   [
+    "quote",
+    "lion-probes-facn-20261207"
+   ],
+   [
+    "quote",
+    "\"min_do_partitions_for_99052_min\": 100,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "facn min do partitions for 99052 wps",
+     "n": 100
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "facn-l27"
+   ],
+   [
+    "quote",
+    "facn-formal-proofs.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "facn-l28"
+   ],
+   [
+    "quote",
+    "lion-probes-facn-20261207"
+   ],
+   [
+    "quote",
+    "\"min_do_partitions_for_99052_max\": 512,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "facn max do partitions cap",
+     "n": 512
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "facn-l28"
+   ],
+   [
+    "quote",
+    "facn-formal-proofs.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "facn-l29"
+   ],
+   [
+    "quote",
+    "lion-probes-facn-20261207"
+   ],
+   [
+    "quote",
+    "\"valid_safety_proofs_count\": 5,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "facn valid safety and invariant proofs count",
+     "n": 5
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "facn-l29"
+   ],
+   [
+    "quote",
+    "facn-formal-proofs.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "facn-l30"
+   ],
+   [
+    "quote",
+    "lion-probes-facn-20261207"
+   ],
+   [
+    "quote",
+    "\"zombie_bug_bmc_depth\": 2,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "facn zombie bug bmc depth",
+     "n": 2
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "facn-l30"
+   ],
+   [
+    "quote",
+    "facn-formal-proofs.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "facn-l31"
+   ],
+   [
+    "quote",
+    "lion-probes-facn-20261207"
+   ],
+   [
+    "quote",
+    "\"universe_total\": 30,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "facn comprehensiveness universe total",
+     "n": 30
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "facn-l31"
+   ],
+   [
+    "quote",
+    "facn-comprehensiveness-proof.json output"
+   ]
+  ]
+ ],
+ "recorded"
+]

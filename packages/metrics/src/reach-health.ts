@@ -7,7 +7,7 @@
 
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
-import { classifyReadTraceOutcome, computeReadTraceCoveragePercent, computeUnreachedFileCount, isStrictlyAfterSnapshot, type ReadTraceOutcome } from "./reach-health-kernel.ts";
+import { classifyReadTraceOutcome, computeReadTraceCoveragePercent, computeUnreachedFileCount, isCommandTestName, isDurationStraggler, isShareStraggler, isStrictlyAfterSnapshot, type ReadTraceOutcome } from "./reach-health-kernel.ts";
 
 export interface ReachEntryLike {
   readonly package: string;
@@ -150,32 +150,29 @@ export interface ReadTraceCalibrationReport {
   readonly totalSnapshots: number;
 }
 
-const isCommandTest = (test: string): boolean =>
-  test.includes(": ");
-
 export const findTestStragglers = (map: ReachMapLike, budget?: StragglerBudget): readonly TestStraggler[] => {
   const maxSeconds = budget?.maxSeconds ?? DEFAULT_STRAGGLER_MAX_SECONDS;
   const maxShare = budget?.maxPackageShare ?? DEFAULT_STRAGGLER_MAX_SHARE;
   const minPkgSeconds = budget?.minPackageSecondsForShare ?? DEFAULT_STRAGGLER_MIN_PKG_SECONDS;
   const pkgTotals = new Map<string, number>();
   for (const entry of map.tests) {
-    if (isCommandTest(entry.test)) {
+    if (isCommandTestName(entry.test)) {
       continue;
     }
     pkgTotals.set(entry.package, ((pkgTotals.get(entry.package) ?? 0) + entry.seconds));
   }
   const out: TestStraggler[] = [];
   for (const entry of map.tests) {
-    if (isCommandTest(entry.test)) {
+    if (isCommandTestName(entry.test)) {
       continue;
     }
     const pkgTotal = pkgTotals.get(entry.package) ?? 0;
     const share = pkgTotal > 0 ? (entry.seconds / pkgTotal) : 0;
     const reasons: ("duration" | "share")[] = [];
-    if (entry.seconds >= maxSeconds) {
+    if (isDurationStraggler(entry.seconds, maxSeconds)) {
       reasons.push("duration");
     }
-    if ((pkgTotal >= minPkgSeconds) && (share >= maxShare)) {
+    if (isShareStraggler(pkgTotal, minPkgSeconds, entry.seconds, maxShare)) {
       reasons.push("share");
     }
     if (reasons.length > 0) {
@@ -191,7 +188,7 @@ export const findUnmappedDiskTests = (map: ReachMapLike, diskTests: readonly str
 };
 
 const isolationViolationsForEntry = (entry: ReachEntryLike): readonly ReachIsolationViolation[] => {
-  if (entry.repository || isCommandTest(entry.test)) {
+  if (entry.repository || isCommandTestName(entry.test)) {
     return [];
   }
   const violations: ReachIsolationViolation[] = [];

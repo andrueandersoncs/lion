@@ -6,7 +6,7 @@
  */
 
 import { expectsText } from "@/errors/evaluation";
-import { hllMaxRegister, hllPrecisionValid } from "@/logic/hyperloglog-kernel";
+import { hllMaxRank, hllMaxRegister, hllPrecisionValid } from "@/logic/hyperloglog-kernel";
 import { valueKey } from "@/logic/terms";
 
 export interface HllSketch {
@@ -174,15 +174,16 @@ export const hllEstimate = (sketch: HllSketch): number => {
   const p = sketch.p;
   const m = 1 << p;
   const q = 64 - p;
+  const maxRank = hllMaxRank(p);
   const c = [] as number[];
-  for (let i = 0; i < q + 2; i += 1) {
+  for (let i = 0; i < maxRank + 1; i += 1) {
     (c).push(0);
   }
   for (const r of sketch.registers) {
-    const clamped = r > (q + 1) ? (q + 1) : r;
+    const clamped = r > maxRank ? maxRank : r;
     c[clamped] = (c[clamped] as number) + 1;
   }
-  let z = m * ertlTau((1 - ((c[(q + 1)] as number) / m)));
+  let z = m * ertlTau((1 - ((c[maxRank] as number) / m)));
   let k = q;
   while (k >= 1) {
     z = (z + (c[k] as number)) * 0.5;

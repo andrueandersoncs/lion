@@ -12,7 +12,7 @@
  *   bun run merge-main --wait [sec]   Wait up to `sec` (default 120) if `main` or
  *                                     the shared merge-queue `.merge.lock` is busy
  *   bun run merge-main --via-merge-queue
- *                                     Delegate branch landing to `bun run merge-queue`
+ *                                     Delegate branch landing to `bun run packages/metrics/merge-queue.ts`
  *                                     with `--auto-resolve-conflicts` and sync worktree
  */
 import { spawnSync } from "node:child_process";
@@ -657,7 +657,7 @@ const runViaMergeQueue = (branch: string): boolean => {
   );
   const mqOk = runChecked(REPOSITORY, "bun", [
     "run",
-    "merge-queue",
+    "packages/metrics/merge-queue.ts",
     "--branches",
     branch,
     "--auto-resolve-conflicts",
