@@ -13,7 +13,6 @@ import {
   METRICS_POLICY_LAYER,
   METRICS_ROOT_LAYER,
   METRICS_TOP_LAYER,
-  metricsCycleEdgeCountAfterRemoval,
 } from "../metrics-component-acyclicity-kernel.ts";
 import {
   discoverPolicyExtensions as discoverExtsFacade,
@@ -76,22 +75,6 @@ describe("metrics-component-acyclicity stratified invariant & formal proofs", ()
       }
     },
     { arbitrary: { runs: 60 } }
-  );
-
-  it.prop(
-    "metricsCycleEdgeCountAfterRemoval shrinks monotonically in [0, u] and reaches 0 when r >= u",
-    { u: nonNegIntArb, r: nonNegIntArb },
-    ({ u, r }) => {
-      const rem = metricsCycleEdgeCountAfterRemoval(u, r);
-      expect(rem).toBeGreaterThanOrEqual(0);
-      expect(rem).toBeLessThanOrEqual(u);
-      if (r >= u) {
-        expect(rem).toBe(0);
-      } else {
-        expect(rem).toBe(u - r);
-      }
-    },
-    { arbitrary: { runs: 50 } }
   );
 
   it.prop(

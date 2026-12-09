@@ -66,7 +66,7 @@ export const inferTaskKind = (taskId: string, taskTitle: string): string =>
 
 /** Returns missing Lion Procedure deliverables tailored by taskKind: refactor tasks require history-note and property-tests (blog-post optional), whereas feature tasks require history-note, blog-post, and property-tests. */
 export const collectMissingProcedureDeliverablesForKind = (magnitude: string, isResearchTask: boolean, taskKind: string, hasHistoryNote: boolean, hasBlogPost: boolean, hasTestFile: boolean): readonly string[] =>
-  !(isFeatureMagnitude(magnitude)) && !(isResearchTask) ? [] : [...((hasHistoryNote ? [] : ["history-note"])), ...([...((hasBlogPost || (taskKind === "refactor") ? [] : ["blog-post"])), ...((hasTestFile ? [] : ["property-tests"]))])];
+  collectMissingProcedureDeliverables(magnitude, isResearchTask, hasHistoryNote, (hasBlogPost || (taskKind === "refactor")), hasTestFile);
 
 /** Fail-closed completion predicate: an autonomous worker may only mark a task complete when execution/verification succeeded AND at least one commit was produced (empty-diff no-ops never complete). */
 export const shouldAllowWorkerCompletion = (ok: boolean, hasCommits: boolean): boolean =>

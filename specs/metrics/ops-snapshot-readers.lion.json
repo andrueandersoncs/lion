@@ -20,6 +20,12 @@
       ]
     },
     {
+      "from": "./research-budget-kernel.ts",
+      "names": [
+        "remainingBudgetCents"
+      ]
+    },
+    {
       "from": "./research-ledger.ts",
       "names": [
         "defaultResearchLedgerPath",
@@ -75,7 +81,8 @@
         "isActiveMergeItemStatus"
       ],
       "typeNames": [
-        "OpsTaskLane"
+        "OpsTaskLane",
+        "OpsTone"
       ]
     },
     {
@@ -93,10 +100,10 @@
     "OpsInboxItem": "{\n  readonly addedAt: string;\n  readonly branchName?: string | undefined;\n  readonly domain: string;\n  readonly id: string;\n  readonly lastAttemptAt?: string | undefined;\n  readonly lastError?: string | undefined;\n  readonly level: string;\n  readonly notes: string;\n  readonly qualityScore?: string | undefined;\n  readonly relatedUrls?: readonly string[] | undefined;\n  readonly retryCount?: number | undefined;\n  readonly runId?: string | undefined;\n  readonly status?: string | undefined;\n  readonly title: string;\n  readonly url: string;\n}",
     "OpsResearchRunReport": "{\n  readonly autoPromotedCount?: number | undefined;\n  readonly branchDeleted?: boolean | undefined;\n  readonly branchName: string;\n  readonly candidatesCount: number;\n  readonly changedFiles: readonly string[];\n  readonly closedObligationsCount: number;\n  readonly commitSha: string;\n  readonly completedAt: string;\n  readonly costCents: number;\n  readonly costUsd: number;\n  readonly criticApplied?: boolean | undefined;\n  readonly domain: string;\n  readonly error: string | undefined;\n  readonly explorerAvailable?: boolean | undefined;\n  readonly externalPublishersCount: number;\n  readonly failingGates: readonly string[];\n  readonly id: string;\n  readonly landedOnMain?: boolean | undefined;\n  readonly leadId: string;\n  readonly level: string;\n  readonly liveCapProbesCount: number;\n  readonly merged?: boolean | undefined;\n  readonly mergedSha?: string | undefined;\n  readonly mtimeMs?: number | undefined;\n  readonly ok: boolean;\n  readonly passedCount: number;\n  readonly phase?: string | undefined;\n  readonly promotedTaskIds?: readonly string[] | undefined;\n  readonly relatedUrls?: readonly string[] | undefined;\n  readonly repairAttempted: boolean;\n  readonly reportMarkdown: string;\n  readonly selfReviewApproved?: boolean | undefined;\n  readonly selfReviewDepthScore?: number | undefined;\n  readonly selfReviewSummary?: string | undefined;\n  readonly selfReviewVerdict?: string | undefined;\n  readonly slug: string;\n  readonly title: string;\n  readonly tokens: number;\n  readonly totalCount: number;\n  readonly turns: number;\n  readonly url: string;\n  readonly verdictSummary: string;\n  readonly wipSaved: boolean;\n}",
     "OpsScoutLeadItem": "{\n  readonly domain: string;\n  readonly id: string;\n  readonly level: string;\n  readonly source: string;\n  readonly title: string;\n  readonly url: string;\n}",
-    "OpsResearchBudget": "{\n  readonly allowance?: string | undefined;\n  readonly dailyCapCents: number;\n  readonly dateCompact: string;\n  readonly recentPromotions?: readonly number[] | undefined;\n  readonly runsToday?: number | undefined;\n  readonly runsWeek?: number | undefined;\n  readonly spentTodayCents: number;\n  readonly spentWeekCents: number;\n  readonly tokensToday?: number | undefined;\n  readonly tokensWeek?: number | undefined;\n  readonly weeklyCapCents: number;\n  readonly yieldBreakerRetryInMs?: number | undefined;\n  readonly yieldBreakerTripped?: boolean | undefined;\n}",
+    "OpsResearchBudget": "{\n  readonly allowance?: string | undefined;\n  readonly dailyCapCents: number;\n  readonly dateCompact: string;\n  readonly recentPromotions?: readonly number[] | undefined;\n  readonly remainingTodayCents?: number | undefined;\n  readonly remainingWeekCents?: number | undefined;\n  readonly runsToday?: number | undefined;\n  readonly runsWeek?: number | undefined;\n  readonly spentTodayCents: number;\n  readonly spentWeekCents: number;\n  readonly tokensToday?: number | undefined;\n  readonly tokensWeek?: number | undefined;\n  readonly weeklyCapCents: number;\n  readonly yieldBreakerRetryInMs?: number | undefined;\n  readonly yieldBreakerTripped?: boolean | undefined;\n}",
     "OpsWorkerBranchDetail": "{\n  readonly ahead: number;\n  readonly branch: string;\n  readonly status: \"active-lease\" | \"orphan\" | \"queued-merge\";\n}",
     "OpsBranchSummary": "{\n  readonly researchBranchDetails?: readonly ResearchBranchDetail[] | undefined;\n  readonly researchBranches: readonly string[];\n  readonly workerBranchDetails?: readonly OpsWorkerBranchDetail[] | undefined;\n  readonly workerBranches: readonly string[];\n}",
-    "OpsTaskItem": "{\n  readonly blockedBy: readonly string[];\n  readonly createdAt: number;\n  readonly expedited?: boolean | undefined;\n  readonly expeditedAt?: number | undefined;\n  readonly hasExpiredLease: boolean;\n  readonly id: string;\n  readonly isBlocked: boolean;\n  readonly isClaimable: boolean;\n  readonly leaseAgent: string | undefined;\n  readonly leaseEpoch: number | undefined;\n  readonly magnitude: string;\n  readonly qaSurface?: string | undefined;\n  readonly requiresManualQa?: boolean | undefined;\n  readonly scheduleLane?: OpsTaskLane | undefined;\n  readonly scheduleOrder?: number | undefined;\n  readonly status: string;\n  readonly title: string;\n}",
+    "OpsTaskItem": "{\n  readonly blockedBy: readonly string[];\n  readonly createdAt: number;\n  readonly expedited?: boolean | undefined;\n  readonly expeditedAt?: number | undefined;\n  readonly hasExpiredLease: boolean;\n  readonly id: string;\n  readonly isBlocked: boolean;\n  readonly isClaimable: boolean;\n  readonly leaseAgent: string | undefined;\n  readonly leaseEpoch: number | undefined;\n  readonly magnitude: string;\n  readonly qaSurface?: string | undefined;\n  readonly requiresManualQa?: boolean | undefined;\n  readonly scheduleLane?: OpsTaskLane | undefined;\n  readonly scheduleLaneTone?: OpsTone | undefined;\n  readonly scheduleOrder?: number | undefined;\n  readonly status: string;\n  readonly statusTone?: OpsTone | undefined;\n  readonly title: string;\n}",
     "OpsMergeItem": "{\n  readonly baseSha: string;\n  readonly branch: string;\n  readonly branchExists?: boolean | undefined;\n  readonly commitsAhead?: number | undefined;\n  readonly conflictedFiles?: readonly string[] | undefined;\n  readonly epoch: number;\n  readonly headSha: string;\n  readonly id: string;\n  readonly reason?: string | undefined;\n  readonly rejectionReason?: string | undefined;\n  readonly status: string;\n  readonly supersededByMerged?: boolean | undefined;\n}"
   },
   "constants": [
@@ -5127,6 +5134,34 @@
             "dailyCapCents": "dailyCapCents",
             "dateCompact": "dateCompact",
             "recentPromotions": "recentPromotions",
+            "remainingTodayCents": [
+              "if",
+              [
+                "number/greaterThan",
+                "dailyCapCents",
+                0
+              ],
+              [
+                "remainingBudgetCents",
+                "spentTodayCents",
+                "dailyCapCents"
+              ],
+              -1
+            ],
+            "remainingWeekCents": [
+              "if",
+              [
+                "number/greaterThan",
+                "weeklyCapCents",
+                0
+              ],
+              [
+                "remainingBudgetCents",
+                "spentWeekCents",
+                "weeklyCapCents"
+              ],
+              -1
+            ],
             "runsToday": "runsToday",
             "runsWeek": "runsWeek",
             "spentTodayCents": "spentTodayCents",

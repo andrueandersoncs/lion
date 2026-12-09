@@ -6,7 +6,7 @@
  */
 
 import { collectSpecExprRefs, collectSpecParamListRefs, collectTypeStringIdents } from "./spec-expr-refs.ts";
-import { exportLocalBindingName, importLocalBindingName, isPrivateTypeDecl, isSideEffectBindingName, shouldFlagUnusedClass, shouldFlagUnusedConstant, shouldFlagUnusedFunction, shouldFlagUnusedImport, shouldFlagUnusedPrivateType, typeDeclHeaderTail, typeDeclLocalName } from "./spec-unused-symbols-kernel.ts";
+import { exportLocalBindingName, importLocalBindingName, isPrivateTypeDecl, isSideEffectBindingName, nextFixpointLiveCount, shouldFlagUnusedClass, shouldFlagUnusedConstant, shouldFlagUnusedFunction, shouldFlagUnusedImport, shouldFlagUnusedPrivateType, typeDeclHeaderTail, typeDeclLocalName } from "./spec-unused-symbols-kernel.ts";
 
 export interface SpecUnusedSymbolFinding {
   readonly from?: string;
@@ -213,13 +213,16 @@ const propagatePrivateLiveness = (constants: unknown, functions: unknown, classe
   collectPrivateTypeMapDeps(types, privateDeps);
   const expanded = new Set<string>();
   let changed = true;
-  while (changed) {
+  const totalPrivate = privateDeps.size;
+  let liveCount = 0;
+  while (changed && (liveCount < totalPrivate)) {
     changed = false;
     for (const entry of [...(privateDeps).entries()]) {
       const symName = entry[0];
       const deps = entry[1];
       if ((liveRefs).has(symName) && !((expanded).has(symName))) {
         (expanded).add(symName);
+        liveCount = nextFixpointLiveCount(liveCount, totalPrivate);
         for (const d of deps) {
           (liveRefs).add(d);
         }

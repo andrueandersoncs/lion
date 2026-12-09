@@ -18,6 +18,8 @@
       "names": [
         "classifyUnresolvedIdentifier",
         "extractDottedBaseName",
+        "isScreamingConstCharCode",
+        "isScreamingConstantName",
         "shouldFlagUnresolvedConstant",
         "shouldFlagUnresolvedIdentifier"
       ]
@@ -461,7 +463,23 @@
             "block",
             ["define", "raw", ["as", "node", "string"]],
             ["define", "base", ["extractDottedBaseName", "raw"]],
-            ["define", "isScreamingHit", ["shouldFlagUnresolvedConstant", [".call", "SCREAMING_CONST_RE", "test", "base"], [".call", "scope", "has", "base"], [".call", "BUILTIN_SCREAMING_CONSTANTS", "has", "base"]]],
+            ["let", "allScreamingChars", ["and", ["isScreamingConstantName", "base"], [".call", "SCREAMING_CONST_RE", "test", "base"]]],
+            [
+              "if",
+              "allScreamingChars",
+              [
+                "for-range",
+                "ci",
+                0,
+                [".", "base", "length"],
+                [
+                  "if",
+                  ["boolean/not", ["isScreamingConstCharCode", [".call", "base", "charCodeAt", "ci"]]],
+                  ["block", ["set!", "allScreamingChars", false], ["break"]]
+                ]
+              ]
+            ],
+            ["define", "isScreamingHit", ["shouldFlagUnresolvedConstant", "allScreamingChars", [".call", "scope", "has", "base"], [".call", "BUILTIN_SCREAMING_CONSTANTS", "has", "base"]]],
             ["define", "isCamel", [".call", "CAMEL_IDENT_RE", "test", "raw"]],
             ["define", "isPascal", [".call", "PASCAL_IDENT_RE", "test", "raw"]],
             ["define", "isForwardLocal", ["and", [".call", "PLAIN_IDENT_RE", "test", "raw"], [".call", "futureScope", "has", "raw"]]],

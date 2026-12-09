@@ -10,6 +10,7 @@
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { remainingBudgetCents } from "./research-budget-kernel.ts";
 import { defaultResearchLedgerPath, readResearchLedgerSnapshot } from "./research-ledger.ts";
 import { extractVerdictExcerpt } from "./research-quality-kernel.ts";
 import { loadResearchCharter, todayCompactUtc } from "./research-runner.ts";
@@ -17,7 +18,7 @@ import { computeCharterYieldCooldownMs, computeYieldBreakerRemainingMs, evaluate
 import { resolveSharedWorkerRunsDir, sanitizeBranchSegment } from "./worker-cli.ts";
 import { resolveSharedResearchRunsDir } from "./research-self-review.ts";
 import { gitExec, resolveGitCommonDir } from "./git-env.ts";
-import { classifyWorkerBranchStatus, isActiveMergeItemStatus, type OpsTaskLane } from "./ops-kernel.ts";
+import { classifyWorkerBranchStatus, isActiveMergeItemStatus, type OpsTaskLane, type OpsTone } from "./ops-kernel.ts";
 import { inspectResearchBranchDetail, type ResearchBranchDetail } from "./research-land.ts";
 
 export interface OpsWorkerRunReport {
@@ -126,6 +127,8 @@ export interface OpsResearchBudget {
   readonly dailyCapCents: number;
   readonly dateCompact: string;
   readonly recentPromotions?: readonly number[] | undefined;
+  readonly remainingTodayCents?: number | undefined;
+  readonly remainingWeekCents?: number | undefined;
   readonly runsToday?: number | undefined;
   readonly runsWeek?: number | undefined;
   readonly spentTodayCents: number;
@@ -165,8 +168,10 @@ export interface OpsTaskItem {
   readonly qaSurface?: string | undefined;
   readonly requiresManualQa?: boolean | undefined;
   readonly scheduleLane?: OpsTaskLane | undefined;
+  readonly scheduleLaneTone?: OpsTone | undefined;
   readonly scheduleOrder?: number | undefined;
   readonly status: string;
+  readonly statusTone?: OpsTone | undefined;
   readonly title: string;
 }
 
@@ -413,7 +418,7 @@ export const readResearchBudget = (repoRoot: string): OpsResearchBudget => {
   } catch (budgetErr) {
     undefined;
   }
-  return { allowance, dailyCapCents, dateCompact, recentPromotions, runsToday, runsWeek, spentTodayCents, spentWeekCents, tokensToday, tokensWeek, weeklyCapCents, yieldBreakerRetryInMs, yieldBreakerTripped };
+  return { allowance, dailyCapCents, dateCompact, recentPromotions, "remainingTodayCents": (dailyCapCents > 0 ? remainingBudgetCents(spentTodayCents, dailyCapCents) : -1), "remainingWeekCents": (weeklyCapCents > 0 ? remainingBudgetCents(spentWeekCents, weeklyCapCents) : -1), runsToday, runsWeek, spentTodayCents, spentWeekCents, tokensToday, tokensWeek, weeklyCapCents, yieldBreakerRetryInMs, yieldBreakerTripped };
 };
 
 /** Reads the last maxLines lines from shared <git-common-dir>/lion-worker-runs/<sanitized-task>-e<epoch>.log (falling back to legacy .cache/worker-runs/) so Mission Control streams live logs across every linked git worktree. */

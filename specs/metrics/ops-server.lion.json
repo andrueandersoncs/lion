@@ -138,6 +138,7 @@
         "shouldAutoLandMergeQueue",
         "shouldPauseConductorSpawnsForHotReload",
         "shouldRunConductorAutonomy",
+        "shouldRunScheduledMergeSweep",
         "shouldSpawnOpsJazEval",
         "shouldTriggerScheduledResearch",
         "shouldTripAutoDrainCircuitBreaker"
@@ -6409,6 +6410,55 @@
                 ]
               ],
               [
+                "define",
+                "sweepElapsedMs",
+                [
+                  "if",
+                  [
+                    "=",
+                    [
+                      ".",
+                      "autoCfg",
+                      "lastMergeSweepAtMs"
+                    ],
+                    0
+                  ],
+                  [
+                    "number/multiply",
+                    [
+                      ".",
+                      "autoCfg",
+                      "mergeSweepIntervalMin"
+                    ],
+                    60000
+                  ],
+                  [
+                    "number/subtract",
+                    "nowMs",
+                    [
+                      ".",
+                      "autoCfg",
+                      "lastMergeSweepAtMs"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "scheduledSweepReady",
+                [
+                  "shouldRunScheduledMergeSweep",
+                  [
+                    ".",
+                    "autoCfg",
+                    "mergeSweepIntervalMin"
+                  ],
+                  "runningMerge",
+                  "queuedCount",
+                  "sweepElapsedMs"
+                ]
+              ],
+              [
                 "if",
                 [
                   "or",
@@ -6420,16 +6470,20 @@
                   [
                     "boolean/not",
                     [
-                      "shouldAutoLandMergeQueue",
+                      "or",
                       [
-                        ".",
-                        "autoCfg",
-                        "autoLandBranches"
+                        "shouldAutoLandMergeQueue",
+                        [
+                          ".",
+                          "autoCfg",
+                          "autoLandBranches"
+                        ],
+                        "queuedCount",
+                        "runningMerge",
+                        "elapsedMs",
+                        "cooldownMs"
                       ],
-                      "queuedCount",
-                      "runningMerge",
-                      "elapsedMs",
-                      "cooldownMs"
+                      "scheduledSweepReady"
                     ]
                   ]
                 ],
@@ -6457,7 +6511,17 @@
                       "object/spread",
                       "autoCfg",
                       {
-                        "lastAutoLandAtMs": "nowMs"
+                        "lastAutoLandAtMs": "nowMs",
+                        "lastMergeSweepAtMs": [
+                          "if",
+                          "scheduledSweepReady",
+                          "nowMs",
+                          [
+                            ".",
+                            "autoCfg",
+                            "lastMergeSweepAtMs"
+                          ]
+                        ]
                       }
                     ]
                   }
