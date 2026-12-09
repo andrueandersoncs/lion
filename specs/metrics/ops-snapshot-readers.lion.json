@@ -91,7 +91,7 @@
   "interfaces": {
     "OpsWorkerRunReport": "{\n  readonly afi: number;\n  readonly agentId: string;\n  readonly agentLatency?: { readonly modelMs: number; readonly parallelReadCalls: number; readonly parallelReadWaves: number; readonly reconcileMs: number; readonly toolMs: number; readonly totalTurns: number } | undefined;\n  readonly cacheHitPct?: number | undefined;\n  readonly contrastiveDistillEligible?: boolean | undefined;\n  readonly blogUrls: readonly string[];\n  readonly branch: string;\n  readonly changedFiles: readonly string[];\n  readonly costUsd: number;\n  readonly epoch: number;\n  readonly error: string | undefined;\n  readonly finalText: string;\n  readonly finishedAt?: string | undefined;\n  readonly id: string;\n  readonly magnitude: string;\n  readonly missingDeliverables: readonly string[];\n  readonly mtimeMs?: number | undefined;\n  readonly ok: boolean;\n  readonly resumedFromBranch: string | undefined;\n  readonly selfRepairs?: number | undefined;\n  readonly taskId: string;\n  readonly taskTitle: string | undefined;\n  readonly tokens: number;\n  readonly turns: number;\n  readonly wipSaved: boolean;\n}",
     "OpsInboxItem": "{\n  readonly addedAt: string;\n  readonly branchName?: string | undefined;\n  readonly domain: string;\n  readonly id: string;\n  readonly lastAttemptAt?: string | undefined;\n  readonly lastError?: string | undefined;\n  readonly level: string;\n  readonly notes: string;\n  readonly qualityScore?: string | undefined;\n  readonly relatedUrls?: readonly string[] | undefined;\n  readonly retryCount?: number | undefined;\n  readonly runId?: string | undefined;\n  readonly status?: string | undefined;\n  readonly title: string;\n  readonly url: string;\n}",
-    "OpsResearchRunReport": "{\n  readonly autoPromotedCount?: number | undefined;\n  readonly branchDeleted?: boolean | undefined;\n  readonly branchName: string;\n  readonly candidatesCount: number;\n  readonly changedFiles: readonly string[];\n  readonly closedObligationsCount: number;\n  readonly commitSha: string;\n  readonly completedAt: string;\n  readonly costCents: number;\n  readonly costUsd: number;\n  readonly criticApplied?: boolean | undefined;\n  readonly domain: string;\n  readonly error: string | undefined;\n  readonly explorerAvailable?: boolean | undefined;\n  readonly externalPublishersCount: number;\n  readonly failingGates: readonly string[];\n  readonly id: string;\n  readonly landedOnMain?: boolean | undefined;\n  readonly leadId: string;\n  readonly level: string;\n  readonly liveCapProbesCount: number;\n  readonly merged?: boolean | undefined;\n  readonly mergedSha?: string | undefined;\n  readonly ok: boolean;\n  readonly passedCount: number;\n  readonly phase?: string | undefined;\n  readonly promotedTaskIds?: readonly string[] | undefined;\n  readonly relatedUrls?: readonly string[] | undefined;\n  readonly repairAttempted: boolean;\n  readonly reportMarkdown: string;\n  readonly selfReviewApproved?: boolean | undefined;\n  readonly selfReviewDepthScore?: number | undefined;\n  readonly selfReviewSummary?: string | undefined;\n  readonly selfReviewVerdict?: string | undefined;\n  readonly slug: string;\n  readonly title: string;\n  readonly tokens: number;\n  readonly totalCount: number;\n  readonly turns: number;\n  readonly url: string;\n  readonly verdictSummary: string;\n  readonly wipSaved: boolean;\n}",
+    "OpsResearchRunReport": "{\n  readonly autoPromotedCount?: number | undefined;\n  readonly branchDeleted?: boolean | undefined;\n  readonly branchName: string;\n  readonly candidatesCount: number;\n  readonly changedFiles: readonly string[];\n  readonly closedObligationsCount: number;\n  readonly commitSha: string;\n  readonly completedAt: string;\n  readonly costCents: number;\n  readonly costUsd: number;\n  readonly criticApplied?: boolean | undefined;\n  readonly domain: string;\n  readonly error: string | undefined;\n  readonly explorerAvailable?: boolean | undefined;\n  readonly externalPublishersCount: number;\n  readonly failingGates: readonly string[];\n  readonly id: string;\n  readonly landedOnMain?: boolean | undefined;\n  readonly leadId: string;\n  readonly level: string;\n  readonly liveCapProbesCount: number;\n  readonly merged?: boolean | undefined;\n  readonly mergedSha?: string | undefined;\n  readonly mtimeMs?: number | undefined;\n  readonly ok: boolean;\n  readonly passedCount: number;\n  readonly phase?: string | undefined;\n  readonly promotedTaskIds?: readonly string[] | undefined;\n  readonly relatedUrls?: readonly string[] | undefined;\n  readonly repairAttempted: boolean;\n  readonly reportMarkdown: string;\n  readonly selfReviewApproved?: boolean | undefined;\n  readonly selfReviewDepthScore?: number | undefined;\n  readonly selfReviewSummary?: string | undefined;\n  readonly selfReviewVerdict?: string | undefined;\n  readonly slug: string;\n  readonly title: string;\n  readonly tokens: number;\n  readonly totalCount: number;\n  readonly turns: number;\n  readonly url: string;\n  readonly verdictSummary: string;\n  readonly wipSaved: boolean;\n}",
     "OpsScoutLeadItem": "{\n  readonly domain: string;\n  readonly id: string;\n  readonly level: string;\n  readonly source: string;\n  readonly title: string;\n  readonly url: string;\n}",
     "OpsResearchBudget": "{\n  readonly allowance?: string | undefined;\n  readonly dailyCapCents: number;\n  readonly dateCompact: string;\n  readonly recentPromotions?: readonly number[] | undefined;\n  readonly runsToday?: number | undefined;\n  readonly runsWeek?: number | undefined;\n  readonly spentTodayCents: number;\n  readonly spentWeekCents: number;\n  readonly tokensToday?: number | undefined;\n  readonly tokensWeek?: number | undefined;\n  readonly weeklyCapCents: number;\n  readonly yieldBreakerRetryInMs?: number | undefined;\n  readonly yieldBreakerTripped?: boolean | undefined;\n}",
     "OpsWorkerBranchDetail": "{\n  readonly ahead: number;\n  readonly branch: string;\n  readonly status: \"active-lease\" | \"orphan\" | \"queued-merge\";\n}",
@@ -1607,22 +1607,20 @@
         ],
         [
           "define",
-          "seenIds",
-          [
-            "new",
-            "Set<string>"
-          ]
-        ],
-        [
-          "define",
-          "out",
+          "candidates",
           [
             "as",
             [
               "array/make"
             ],
-            "OpsResearchRunReport[]"
+            "{ readonly completedAtMs: number; readonly dirRank: number; readonly file: string; readonly mtimeMs: number; readonly report: OpsResearchRunReport }[]"
           ]
+        ],
+        [
+          "let",
+          "dirRank",
+          0,
+          "number"
         ],
         [
           "for-of",
@@ -1630,6 +1628,20 @@
           "dirs",
           [
             "block",
+            [
+              "define",
+              "currentDirRank",
+              "dirRank"
+            ],
+            [
+              "set!",
+              "dirRank",
+              [
+                "number/add",
+                "dirRank",
+                1
+              ]
+            ],
             [
               "if",
               [
@@ -1649,50 +1661,85 @@
               [
                 ".call",
                 [
-                  ".call",
+                  "readdirSync",
+                  "dir"
+                ],
+                "filter",
+                [
+                  "lambda",
                   [
-                    "readdirSync",
-                    "dir"
-                  ],
-                  "filter",
-                  [
-                    "lambda",
                     [
-                      [
-                        "f",
-                        "string"
-                      ]
-                    ],
-                    [
-                      ".call",
                       "f",
-                      "endsWith",
-                      [
-                        "quote",
-                        ".json"
-                      ]
+                      "string"
+                    ]
+                  ],
+                  [
+                    ".call",
+                    "f",
+                    "endsWith",
+                    [
+                      "quote",
+                      ".json"
                     ]
                   ]
-                ],
-                "sort"
+                ]
               ]
             ],
             [
               "for-of",
               "f",
-              [
-                ".call",
-                [
-                  ".call",
-                  "files",
-                  "slice"
-                ],
-                "reverse"
-              ],
+              "files",
               [
                 "try",
                 [
                   "block",
+                  [
+                    "define",
+                    "fullPath",
+                    [
+                      "join",
+                      "dir",
+                      "f"
+                    ]
+                  ],
+                  [
+                    "define",
+                    "rawMtime",
+                    [
+                      ".",
+                      [
+                        "statSync",
+                        "fullPath"
+                      ],
+                      "mtimeMs"
+                    ]
+                  ],
+                  [
+                    "define",
+                    "mtimeMs",
+                    [
+                      "if",
+                      [
+                        "and",
+                        [
+                          ".call",
+                          [
+                            "global",
+                            "Number"
+                          ],
+                          "isFinite",
+                          "rawMtime"
+                        ],
+                        [
+                          "number/greaterThan",
+                          "rawMtime",
+                          0
+                        ]
+                      ],
+                      "rawMtime",
+                      0
+                    ]
+                  ],
                   [
                     "define",
                     "raw",
@@ -1707,11 +1754,7 @@
                         "parse",
                         [
                           "readFileSync",
-                          [
-                            "join",
-                            "dir",
-                            "f"
-                          ],
+                          "fullPath",
                           [
                             "quote",
                             "utf8"
@@ -1745,22 +1788,94 @@
                     ]
                   ],
                   [
-                    "if",
+                    "define",
+                    "rawCompleted",
                     [
-                      ".call",
-                      "seenIds",
-                      "has",
-                      "runIdVal"
-                    ],
-                    [
-                      "continue"
+                      "??",
+                      [
+                        "index",
+                        "raw",
+                        [
+                          "quote",
+                          "completedAt"
+                        ]
+                      ],
+                      [
+                        "index",
+                        "raw",
+                        [
+                          "quote",
+                          "finishedAt"
+                        ]
+                      ]
                     ]
                   ],
                   [
-                    ".call",
-                    "seenIds",
-                    "add",
-                    "runIdVal"
+                    "define",
+                    "completedAtMs",
+                    [
+                      "parseWorkerRunFinishedAtMs",
+                      "rawCompleted"
+                    ]
+                  ],
+                  [
+                    "define",
+                    "completedAtVal",
+                    [
+                      "if",
+                      [
+                        "number/greaterThan",
+                        "completedAtMs",
+                        0
+                      ],
+                      [
+                        "if",
+                        [
+                          "=",
+                          [
+                            "typeof",
+                            "rawCompleted"
+                          ],
+                          [
+                            "quote",
+                            "string"
+                          ]
+                        ],
+                        [
+                          ".call",
+                          [
+                            "as",
+                            "rawCompleted",
+                            "string"
+                          ],
+                          "trim"
+                        ],
+                        [
+                          ".call",
+                          [
+                            "new",
+                            "Date",
+                            "completedAtMs"
+                          ],
+                          "toISOString"
+                        ]
+                      ],
+                      [
+                        "ts/call",
+                        [
+                          "global",
+                          "String"
+                        ],
+                        [
+                          "??",
+                          "rawCompleted",
+                          [
+                            "quote",
+                            ""
+                          ]
+                        ]
+                      ]
+                    ]
                   ],
                   [
                     "define",
@@ -2122,214 +2237,50 @@
                   ],
                   [
                     ".call",
-                    "out",
+                    "candidates",
                     "push",
                     {
-                      "autoPromotedCount": [
-                        "ts/call",
-                        [
-                          "global",
-                          "Number"
-                        ],
-                        [
-                          "??",
-                          [
-                            "index",
-                            "raw",
-                            [
-                              "quote",
-                              "autoPromotedCount"
-                            ]
-                          ],
-                          0
-                        ]
-                      ],
-                      "branchDeleted": [
-                        "=",
-                        [
-                          "index",
-                          "raw",
-                          [
-                            "quote",
-                            "branchDeleted"
-                          ]
-                        ],
-                        true
-                      ],
-                      "branchName": [
-                        "ts/call",
-                        [
-                          "global",
-                          "String"
-                        ],
-                        [
-                          "??",
-                          [
-                            "index",
-                            "raw",
-                            [
-                              "quote",
-                              "branchName"
-                            ]
-                          ],
-                          [
-                            "quote",
-                            ""
-                          ]
-                        ]
-                      ],
-                      "candidatesCount": [
-                        "ts/call",
-                        [
-                          "global",
-                          "Number"
-                        ],
-                        [
-                          "??",
-                          [
-                            "index",
-                            "audit",
-                            [
-                              "quote",
-                              "candidatesCount"
-                            ]
-                          ],
-                          [
-                            "??",
-                            [
-                              "index",
-                              "metrics",
-                              [
-                                "quote",
-                                "candidateCount"
-                              ]
-                            ],
-                            0
-                          ]
-                        ]
-                      ],
-                      "changedFiles": [
-                        "if",
-                        [
-                          ".call",
+                      "completedAtMs": "completedAtMs",
+                      "dirRank": "currentDirRank",
+                      "file": "f",
+                      "mtimeMs": "mtimeMs",
+                      "report": {
+                        "autoPromotedCount": [
+                          "ts/call",
                           [
                             "global",
-                            "Array"
-                          ],
-                          "isArray",
-                          [
-                            "index",
-                            "raw",
-                            [
-                              "quote",
-                              "changedFiles"
-                            ]
-                          ]
-                        ],
-                        [
-                          ".call",
-                          [
-                            "as",
-                            [
-                              "index",
-                              "raw",
-                              [
-                                "quote",
-                                "changedFiles"
-                              ]
-                            ],
-                            "unknown[]"
-                          ],
-                          "map",
-                          [
-                            "lambda",
-                            [
-                              [
-                                "x",
-                                "unknown"
-                              ]
-                            ],
-                            [
-                              "ts/call",
-                              [
-                                "global",
-                                "String"
-                              ],
-                              "x"
-                            ]
-                          ]
-                        ],
-                        [
-                          "array/make"
-                        ]
-                      ],
-                      "closedObligationsCount": [
-                        "ts/call",
-                        [
-                          "global",
-                          "Number"
-                        ],
-                        [
-                          "??",
-                          [
-                            "index",
-                            "audit",
-                            [
-                              "quote",
-                              "closedObligationsCount"
-                            ]
+                            "Number"
                           ],
                           [
                             "??",
                             [
                               "index",
-                              "metrics",
+                              "raw",
                               [
                                 "quote",
-                                "closedObligations"
+                                "autoPromotedCount"
                               ]
                             ],
                             0
                           ]
-                        ]
-                      ],
-                      "commitSha": [
-                        "ts/call",
-                        [
-                          "global",
-                          "String"
                         ],
-                        [
-                          "??",
+                        "branchDeleted": [
+                          "=",
                           [
                             "index",
                             "raw",
                             [
                               "quote",
-                              "commitSha"
+                              "branchDeleted"
                             ]
                           ],
-                          [
-                            "quote",
-                            ""
-                          ]
-                        ]
-                      ],
-                      "completedAt": [
-                        "ts/call",
-                        [
-                          "global",
-                          "String"
+                          true
                         ],
-                        [
-                          "??",
+                        "branchName": [
+                          "ts/call",
                           [
-                            "index",
-                            "raw",
-                            [
-                              "quote",
-                              "completedAt"
-                            ]
+                            "global",
+                            "String"
                           ],
                           [
                             "??",
@@ -2338,7 +2289,7 @@
                               "raw",
                               [
                                 "quote",
-                                "finishedAt"
+                                "branchName"
                               ]
                             ],
                             [
@@ -2346,86 +2297,239 @@
                               ""
                             ]
                           ]
-                        ]
-                      ],
-                      "costCents": [
-                        "ts/call",
-                        [
-                          "global",
-                          "Number"
                         ],
-                        [
-                          "??",
+                        "candidatesCount": [
+                          "ts/call",
                           [
-                            "index",
-                            "raw",
-                            [
-                              "quote",
-                              "costCents"
-                            ]
+                            "global",
+                            "Number"
                           ],
-                          0
-                        ]
-                      ],
-                      "costUsd": [
-                        "ts/call",
-                        [
-                          "global",
-                          "Number"
-                        ],
-                        [
-                          "??",
                           [
-                            "index",
-                            "raw",
+                            "??",
                             [
-                              "quote",
-                              "costUsd"
+                              "index",
+                              "audit",
+                              [
+                                "quote",
+                                "candidatesCount"
+                              ]
+                            ],
+                            [
+                              "??",
+                              [
+                                "index",
+                                "metrics",
+                                [
+                                  "quote",
+                                  "candidateCount"
+                                ]
+                              ],
+                              0
                             ]
-                          ],
-                          0
-                        ]
-                      ],
-                      "criticApplied": [
-                        "=",
-                        [
-                          "index",
-                          "raw",
-                          [
-                            "quote",
-                            "criticApplied"
                           ]
                         ],
-                        true
-                      ],
-                      "domain": [
-                        "ts/call",
-                        [
-                          "global",
-                          "String"
-                        ],
-                        [
-                          "??",
+                        "changedFiles": [
+                          "if",
                           [
-                            "index",
-                            "raw",
+                            ".call",
                             [
-                              "quote",
-                              "domain"
+                              "global",
+                              "Array"
+                            ],
+                            "isArray",
+                            [
+                              "index",
+                              "raw",
+                              [
+                                "quote",
+                                "changedFiles"
+                              ]
                             ]
                           ],
                           [
-                            "quote",
-                            ""
+                            ".call",
+                            [
+                              "as",
+                              [
+                                "index",
+                                "raw",
+                                [
+                                  "quote",
+                                  "changedFiles"
+                                ]
+                              ],
+                              "unknown[]"
+                            ],
+                            "map",
+                            [
+                              "lambda",
+                              [
+                                [
+                                  "x",
+                                  "unknown"
+                                ]
+                              ],
+                              [
+                                "ts/call",
+                                [
+                                  "global",
+                                  "String"
+                                ],
+                                "x"
+                              ]
+                            ]
+                          ],
+                          [
+                            "array/make"
                           ]
-                        ]
-                      ],
-                      "error": [
-                        "if",
-                        [
+                        ],
+                        "closedObligationsCount": [
+                          "ts/call",
+                          [
+                            "global",
+                            "Number"
+                          ],
+                          [
+                            "??",
+                            [
+                              "index",
+                              "audit",
+                              [
+                                "quote",
+                                "closedObligationsCount"
+                              ]
+                            ],
+                            [
+                              "??",
+                              [
+                                "index",
+                                "metrics",
+                                [
+                                  "quote",
+                                  "closedObligations"
+                                ]
+                              ],
+                              0
+                            ]
+                          ]
+                        ],
+                        "commitSha": [
+                          "ts/call",
+                          [
+                            "global",
+                            "String"
+                          ],
+                          [
+                            "??",
+                            [
+                              "index",
+                              "raw",
+                              [
+                                "quote",
+                                "commitSha"
+                              ]
+                            ],
+                            [
+                              "quote",
+                              ""
+                            ]
+                          ]
+                        ],
+                        "completedAt": "completedAtVal",
+                        "costCents": [
+                          "ts/call",
+                          [
+                            "global",
+                            "Number"
+                          ],
+                          [
+                            "??",
+                            [
+                              "index",
+                              "raw",
+                              [
+                                "quote",
+                                "costCents"
+                              ]
+                            ],
+                            0
+                          ]
+                        ],
+                        "costUsd": [
+                          "ts/call",
+                          [
+                            "global",
+                            "Number"
+                          ],
+                          [
+                            "??",
+                            [
+                              "index",
+                              "raw",
+                              [
+                                "quote",
+                                "costUsd"
+                              ]
+                            ],
+                            0
+                          ]
+                        ],
+                        "criticApplied": [
                           "=",
                           [
-                            "typeof",
+                            "index",
+                            "raw",
+                            [
+                              "quote",
+                              "criticApplied"
+                            ]
+                          ],
+                          true
+                        ],
+                        "domain": [
+                          "ts/call",
+                          [
+                            "global",
+                            "String"
+                          ],
+                          [
+                            "??",
+                            [
+                              "index",
+                              "raw",
+                              [
+                                "quote",
+                                "domain"
+                              ]
+                            ],
+                            [
+                              "quote",
+                              ""
+                            ]
+                          ]
+                        ],
+                        "error": [
+                          "if",
+                          [
+                            "=",
+                            [
+                              "typeof",
+                              [
+                                "index",
+                                "raw",
+                                [
+                                  "quote",
+                                  "error"
+                                ]
+                              ]
+                            ],
+                            [
+                              "quote",
+                              "string"
+                            ]
+                          ],
+                          [
+                            "as",
                             [
                               "index",
                               "raw",
@@ -2433,97 +2537,68 @@
                                 "quote",
                                 "error"
                               ]
-                            ]
+                            ],
+                            "string"
                           ],
                           [
-                            "quote",
-                            "string"
+                            "undefined"
                           ]
                         ],
-                        [
-                          "as",
+                        "explorerAvailable": [
+                          "or",
                           [
-                            "index",
-                            "raw",
+                            "=",
                             [
-                              "quote",
-                              "error"
-                            ]
+                              "index",
+                              "raw",
+                              [
+                                "quote",
+                                "explorerAvailable"
+                              ]
+                            ],
+                            true
                           ],
-                          "string"
+                          "expOnDisk"
                         ],
-                        [
-                          "undefined"
-                        ]
-                      ],
-                      "explorerAvailable": [
-                        "or",
-                        [
-                          "=",
+                        "externalPublishersCount": [
+                          "ts/call",
                           [
-                            "index",
-                            "raw",
-                            [
-                              "quote",
-                              "explorerAvailable"
-                            ]
-                          ],
-                          true
-                        ],
-                        "expOnDisk"
-                      ],
-                      "externalPublishersCount": [
-                        "ts/call",
-                        [
-                          "global",
-                          "Number"
-                        ],
-                        [
-                          "??",
-                          [
-                            "index",
-                            "audit",
-                            [
-                              "quote",
-                              "externalPublishersCount"
-                            ]
+                            "global",
+                            "Number"
                           ],
                           [
                             "??",
                             [
                               "index",
-                              "metrics",
+                              "audit",
                               [
                                 "quote",
-                                "distinctPublishers"
+                                "externalPublishersCount"
                               ]
                             ],
-                            0
-                          ]
-                        ]
-                      ],
-                      "failingGates": [
-                        "if",
-                        [
-                          ".call",
-                          [
-                            "global",
-                            "Array"
-                          ],
-                          "isArray",
-                          [
-                            "index",
-                            "sc",
                             [
-                              "quote",
-                              "failingGates"
+                              "??",
+                              [
+                                "index",
+                                "metrics",
+                                [
+                                  "quote",
+                                  "distinctPublishers"
+                                ]
+                              ],
+                              0
                             ]
                           ]
                         ],
-                        [
-                          ".call",
+                        "failingGates": [
+                          "if",
                           [
-                            "as",
+                            ".call",
+                            [
+                              "global",
+                              "Array"
+                            ],
+                            "isArray",
                             [
                               "index",
                               "sc",
@@ -2531,278 +2606,60 @@
                                 "quote",
                                 "failingGates"
                               ]
-                            ],
-                            "unknown[]"
+                            ]
                           ],
-                          "map",
                           [
-                            "lambda",
+                            ".call",
                             [
+                              "as",
                               [
-                                "x",
-                                "unknown"
-                              ]
-                            ],
-                            [
-                              "ts/call",
-                              [
-                                "global",
-                                "String"
+                                "index",
+                                "sc",
+                                [
+                                  "quote",
+                                  "failingGates"
+                                ]
                               ],
-                              "x"
-                            ]
-                          ]
-                        ],
-                        "gateFailingList"
-                      ],
-                      "id": "runIdVal",
-                      "landedOnMain": [
-                        "or",
-                        [
-                          "=",
-                          [
-                            "index",
-                            "raw",
-                            [
-                              "quote",
-                              "landedOnMain"
-                            ]
-                          ],
-                          true
-                        ],
-                        [
-                          "=",
-                          [
-                            "index",
-                            "raw",
-                            [
-                              "quote",
-                              "phase"
-                            ]
-                          ],
-                          [
-                            "quote",
-                            "landed"
-                          ]
-                        ]
-                      ],
-                      "leadId": [
-                        "ts/call",
-                        [
-                          "global",
-                          "String"
-                        ],
-                        [
-                          "??",
-                          [
-                            "index",
-                            "raw",
-                            [
-                              "quote",
-                              "leadId"
-                            ]
-                          ],
-                          [
-                            "quote",
-                            ""
-                          ]
-                        ]
-                      ],
-                      "level": [
-                        "ts/call",
-                        [
-                          "global",
-                          "String"
-                        ],
-                        [
-                          "??",
-                          [
-                            "index",
-                            "raw",
-                            [
-                              "quote",
-                              "level"
-                            ]
-                          ],
-                          [
-                            "quote",
-                            "system"
-                          ]
-                        ]
-                      ],
-                      "liveCapProbesCount": [
-                        "ts/call",
-                        [
-                          "global",
-                          "Number"
-                        ],
-                        [
-                          "??",
-                          [
-                            "index",
-                            "audit",
-                            [
-                              "quote",
-                              "liveCapProbesCount"
-                            ]
-                          ],
-                          [
-                            "??",
-                            [
-                              "index",
-                              "metrics",
-                              [
-                                "quote",
-                                "liveProbeCount"
-                              ]
+                              "unknown[]"
                             ],
-                            0
-                          ]
-                        ]
-                      ],
-                      "merged": [
-                        "or",
-                        [
-                          "=",
-                          [
-                            "index",
-                            "raw",
+                            "map",
                             [
-                              "quote",
-                              "merged"
+                              "lambda",
+                              [
+                                [
+                                  "x",
+                                  "unknown"
+                                ]
+                              ],
+                              [
+                                "ts/call",
+                                [
+                                  "global",
+                                  "String"
+                                ],
+                                "x"
+                              ]
                             ]
                           ],
-                          true
+                          "gateFailingList"
                         ],
-                        [
-                          "=",
+                        "id": "runIdVal",
+                        "landedOnMain": [
+                          "or",
                           [
-                            "index",
-                            "raw",
-                            [
-                              "quote",
-                              "landedOnMain"
-                            ]
-                          ],
-                          true
-                        ],
-                        [
-                          "=",
-                          [
-                            "index",
-                            "raw",
-                            [
-                              "quote",
-                              "phase"
-                            ]
-                          ],
-                          [
-                            "quote",
-                            "merged"
-                          ]
-                        ],
-                        [
-                          "=",
-                          [
-                            "index",
-                            "raw",
-                            [
-                              "quote",
-                              "phase"
-                            ]
-                          ],
-                          [
-                            "quote",
-                            "landed"
-                          ]
-                        ]
-                      ],
-                      "mergedSha": [
-                        "if",
-                        [
-                          "=",
-                          [
-                            "typeof",
+                            "=",
                             [
                               "index",
                               "raw",
                               [
                                 "quote",
-                                "mergedSha"
+                                "landedOnMain"
                               ]
-                            ]
-                          ],
-                          [
-                            "quote",
-                            "string"
-                          ]
-                        ],
-                        [
-                          "as",
-                          [
-                            "index",
-                            "raw",
-                            [
-                              "quote",
-                              "mergedSha"
-                            ]
-                          ],
-                          "string"
-                        ],
-                        [
-                          "undefined"
-                        ]
-                      ],
-                      "ok": [
-                        "=",
-                        [
-                          "index",
-                          "raw",
-                          [
-                            "quote",
-                            "ok"
-                          ]
-                        ],
-                        true
-                      ],
-                      "passedCount": [
-                        "ts/call",
-                        [
-                          "global",
-                          "Number"
-                        ],
-                        [
-                          "??",
-                          [
-                            "index",
-                            "sc",
-                            [
-                              "quote",
-                              "passedCount"
-                            ]
-                          ],
-                          [
-                            "if",
-                            [
-                              "number/greaterThan",
-                              [
-                                ".",
-                                "scGates",
-                                "length"
-                              ],
-                              0
                             ],
-                            "gatePassedCount",
-                            0
-                          ]
-                        ]
-                      ],
-                      "phase": [
-                        "if",
-                        [
-                          "=",
+                            true
+                          ],
                           [
-                            "typeof",
+                            "=",
                             [
                               "index",
                               "raw",
@@ -2810,17 +2667,270 @@
                                 "quote",
                                 "phase"
                               ]
+                            ],
+                            [
+                              "quote",
+                              "landed"
+                            ]
+                          ]
+                        ],
+                        "leadId": [
+                          "ts/call",
+                          [
+                            "global",
+                            "String"
+                          ],
+                          [
+                            "??",
+                            [
+                              "index",
+                              "raw",
+                              [
+                                "quote",
+                                "leadId"
+                              ]
+                            ],
+                            [
+                              "quote",
+                              ""
+                            ]
+                          ]
+                        ],
+                        "level": [
+                          "ts/call",
+                          [
+                            "global",
+                            "String"
+                          ],
+                          [
+                            "??",
+                            [
+                              "index",
+                              "raw",
+                              [
+                                "quote",
+                                "level"
+                              ]
+                            ],
+                            [
+                              "quote",
+                              "system"
+                            ]
+                          ]
+                        ],
+                        "liveCapProbesCount": [
+                          "ts/call",
+                          [
+                            "global",
+                            "Number"
+                          ],
+                          [
+                            "??",
+                            [
+                              "index",
+                              "audit",
+                              [
+                                "quote",
+                                "liveCapProbesCount"
+                              ]
+                            ],
+                            [
+                              "??",
+                              [
+                                "index",
+                                "metrics",
+                                [
+                                  "quote",
+                                  "liveProbeCount"
+                                ]
+                              ],
+                              0
+                            ]
+                          ]
+                        ],
+                        "merged": [
+                          "or",
+                          [
+                            "=",
+                            [
+                              "index",
+                              "raw",
+                              [
+                                "quote",
+                                "merged"
+                              ]
+                            ],
+                            true
+                          ],
+                          [
+                            "=",
+                            [
+                              "index",
+                              "raw",
+                              [
+                                "quote",
+                                "landedOnMain"
+                              ]
+                            ],
+                            true
+                          ],
+                          [
+                            "=",
+                            [
+                              "index",
+                              "raw",
+                              [
+                                "quote",
+                                "phase"
+                              ]
+                            ],
+                            [
+                              "quote",
+                              "merged"
                             ]
                           ],
                           [
-                            "quote",
-                            "string"
+                            "=",
+                            [
+                              "index",
+                              "raw",
+                              [
+                                "quote",
+                                "phase"
+                              ]
+                            ],
+                            [
+                              "quote",
+                              "landed"
+                            ]
                           ]
                         ],
-                        [
+                        "mergedSha": [
                           "if",
                           [
-                            ".call",
+                            "=",
+                            [
+                              "typeof",
+                              [
+                                "index",
+                                "raw",
+                                [
+                                  "quote",
+                                  "mergedSha"
+                                ]
+                              ]
+                            ],
+                            [
+                              "quote",
+                              "string"
+                            ]
+                          ],
+                          [
+                            "as",
+                            [
+                              "index",
+                              "raw",
+                              [
+                                "quote",
+                                "mergedSha"
+                              ]
+                            ],
+                            "string"
+                          ],
+                          [
+                            "undefined"
+                          ]
+                        ],
+                        "ok": [
+                          "=",
+                          [
+                            "index",
+                            "raw",
+                            [
+                              "quote",
+                              "ok"
+                            ]
+                          ],
+                          true
+                        ],
+                        "passedCount": [
+                          "ts/call",
+                          [
+                            "global",
+                            "Number"
+                          ],
+                          [
+                            "??",
+                            [
+                              "index",
+                              "sc",
+                              [
+                                "quote",
+                                "passedCount"
+                              ]
+                            ],
+                            [
+                              "if",
+                              [
+                                "number/greaterThan",
+                                [
+                                  ".",
+                                  "scGates",
+                                  "length"
+                                ],
+                                0
+                              ],
+                              "gatePassedCount",
+                              0
+                            ]
+                          ]
+                        ],
+                        "phase": [
+                          "if",
+                          [
+                            "=",
+                            [
+                              "typeof",
+                              [
+                                "index",
+                                "raw",
+                                [
+                                  "quote",
+                                  "phase"
+                                ]
+                              ]
+                            ],
+                            [
+                              "quote",
+                              "string"
+                            ]
+                          ],
+                          [
+                            "if",
+                            [
+                              ".call",
+                              [
+                                "as",
+                                [
+                                  "index",
+                                  "raw",
+                                  [
+                                    "quote",
+                                    "phase"
+                                  ]
+                                ],
+                                "string"
+                              ],
+                              "startsWith",
+                              [
+                                "quote",
+                                "staged"
+                              ]
+                            ],
+                            [
+                              "quote",
+                              "staged"
+                            ],
                             [
                               "as",
                               [
@@ -2832,76 +2942,41 @@
                                 ]
                               ],
                               "string"
-                            ],
-                            "startsWith",
-                            [
-                              "quote",
-                              "staged"
                             ]
                           ],
                           [
-                            "quote",
-                            "staged"
-                          ],
-                          [
-                            "as",
+                            "if",
                             [
-                              "index",
-                              "raw",
+                              "=",
                               [
-                                "quote",
-                                "phase"
-                              ]
+                                "index",
+                                "raw",
+                                [
+                                  "quote",
+                                  "ok"
+                                ]
+                              ],
+                              true
                             ],
-                            "string"
+                            [
+                              "quote",
+                              "landed"
+                            ],
+                            [
+                              "quote",
+                              "retrying"
+                            ]
                           ]
                         ],
-                        [
+                        "promotedTaskIds": [
                           "if",
                           [
-                            "=",
+                            ".call",
                             [
-                              "index",
-                              "raw",
-                              [
-                                "quote",
-                                "ok"
-                              ]
+                              "global",
+                              "Array"
                             ],
-                            true
-                          ],
-                          [
-                            "quote",
-                            "landed"
-                          ],
-                          [
-                            "quote",
-                            "retrying"
-                          ]
-                        ]
-                      ],
-                      "promotedTaskIds": [
-                        "if",
-                        [
-                          ".call",
-                          [
-                            "global",
-                            "Array"
-                          ],
-                          "isArray",
-                          [
-                            "index",
-                            "raw",
-                            [
-                              "quote",
-                              "promotedTaskIds"
-                            ]
-                          ]
-                        ],
-                        [
-                          ".call",
-                          [
-                            "as",
+                            "isArray",
                             [
                               "index",
                               "raw",
@@ -2909,54 +2984,54 @@
                                 "quote",
                                 "promotedTaskIds"
                               ]
-                            ],
-                            "unknown[]"
+                            ]
                           ],
-                          "map",
                           [
-                            "lambda",
+                            ".call",
                             [
+                              "as",
                               [
-                                "x",
-                                "unknown"
-                              ]
-                            ],
-                            [
-                              "ts/call",
-                              [
-                                "global",
-                                "String"
+                                "index",
+                                "raw",
+                                [
+                                  "quote",
+                                  "promotedTaskIds"
+                                ]
                               ],
-                              "x"
-                            ]
-                          ]
-                        ],
-                        [
-                          "array/make"
-                        ]
-                      ],
-                      "relatedUrls": [
-                        "if",
-                        [
-                          ".call",
-                          [
-                            "global",
-                            "Array"
-                          ],
-                          "isArray",
-                          [
-                            "index",
-                            "raw",
+                              "unknown[]"
+                            ],
+                            "map",
                             [
-                              "quote",
-                              "relatedUrls"
+                              "lambda",
+                              [
+                                [
+                                  "x",
+                                  "unknown"
+                                ]
+                              ],
+                              [
+                                "ts/call",
+                                [
+                                  "global",
+                                  "String"
+                                ],
+                                "x"
+                              ]
                             ]
+                          ],
+                          [
+                            "array/make"
                           ]
                         ],
-                        [
-                          ".call",
+                        "relatedUrls": [
+                          "if",
                           [
-                            "as",
+                            ".call",
+                            [
+                              "global",
+                              "Array"
+                            ],
+                            "isArray",
                             [
                               "index",
                               "raw",
@@ -2964,77 +3039,106 @@
                                 "quote",
                                 "relatedUrls"
                               ]
-                            ],
-                            "unknown[]"
-                          ],
-                          "map",
-                          [
-                            "lambda",
-                            [
-                              [
-                                "x",
-                                "unknown"
-                              ]
-                            ],
-                            [
-                              "ts/call",
-                              [
-                                "global",
-                                "String"
-                              ],
-                              "x"
-                            ]
-                          ]
-                        ],
-                        [
-                          "array/make"
-                        ]
-                      ],
-                      "repairAttempted": [
-                        "or",
-                        [
-                          "=",
-                          [
-                            "index",
-                            "raw",
-                            [
-                              "quote",
-                              "repairAttempted"
                             ]
                           ],
-                          true
-                        ],
-                        [
-                          "number/greaterThan",
                           [
-                            "ts/call",
+                            ".call",
                             [
-                              "global",
-                              "Number"
-                            ],
-                            [
-                              "??",
+                              "as",
                               [
                                 "index",
                                 "raw",
                                 [
                                   "quote",
-                                  "repairAttempts"
+                                  "relatedUrls"
                                 ]
                               ],
-                              0
+                              "unknown[]"
+                            ],
+                            "map",
+                            [
+                              "lambda",
+                              [
+                                [
+                                  "x",
+                                  "unknown"
+                                ]
+                              ],
+                              [
+                                "ts/call",
+                                [
+                                  "global",
+                                  "String"
+                                ],
+                                "x"
+                              ]
                             ]
                           ],
-                          0
-                        ]
-                      ],
-                      "reportMarkdown": "repMd",
-                      "selfReviewApproved": [
-                        "if",
-                        [
-                          "=",
                           [
-                            "typeof",
+                            "array/make"
+                          ]
+                        ],
+                        "repairAttempted": [
+                          "or",
+                          [
+                            "=",
+                            [
+                              "index",
+                              "raw",
+                              [
+                                "quote",
+                                "repairAttempted"
+                              ]
+                            ],
+                            true
+                          ],
+                          [
+                            "number/greaterThan",
+                            [
+                              "ts/call",
+                              [
+                                "global",
+                                "Number"
+                              ],
+                              [
+                                "??",
+                                [
+                                  "index",
+                                  "raw",
+                                  [
+                                    "quote",
+                                    "repairAttempts"
+                                  ]
+                                ],
+                                0
+                              ]
+                            ],
+                            0
+                          ]
+                        ],
+                        "reportMarkdown": "repMd",
+                        "selfReviewApproved": [
+                          "if",
+                          [
+                            "=",
+                            [
+                              "typeof",
+                              [
+                                "index",
+                                "raw",
+                                [
+                                  "quote",
+                                  "selfReviewApproved"
+                                ]
+                              ]
+                            ],
+                            [
+                              "quote",
+                              "boolean"
+                            ]
+                          ],
+                          [
+                            "as",
                             [
                               "index",
                               "raw",
@@ -3042,57 +3146,57 @@
                                 "quote",
                                 "selfReviewApproved"
                               ]
-                            ]
-                          ],
-                          [
-                            "quote",
+                            ],
                             "boolean"
-                          ]
-                        ],
-                        [
-                          "as",
-                          [
-                            "index",
-                            "raw",
-                            [
-                              "quote",
-                              "selfReviewApproved"
-                            ]
                           ],
-                          "boolean"
-                        ],
-                        [
-                          "if",
                           [
-                            "!=",
-                            "srObj",
+                            "if",
+                            [
+                              "!=",
+                              "srObj",
+                              [
+                                "undefined"
+                              ]
+                            ],
+                            [
+                              "=",
+                              [
+                                "index",
+                                "srObj",
+                                [
+                                  "quote",
+                                  "approved"
+                                ]
+                              ],
+                              true
+                            ],
                             [
                               "undefined"
                             ]
-                          ],
+                          ]
+                        ],
+                        "selfReviewDepthScore": [
+                          "if",
                           [
                             "=",
                             [
-                              "index",
-                              "srObj",
+                              "typeof",
                               [
-                                "quote",
-                                "approved"
+                                "index",
+                                "raw",
+                                [
+                                  "quote",
+                                  "selfReviewDepthScore"
+                                ]
                               ]
                             ],
-                            true
+                            [
+                              "quote",
+                              "number"
+                            ]
                           ],
                           [
-                            "undefined"
-                          ]
-                        ]
-                      ],
-                      "selfReviewDepthScore": [
-                        "if",
-                        [
-                          "=",
-                          [
-                            "typeof",
+                            "as",
                             [
                               "index",
                               "raw",
@@ -3100,78 +3204,78 @@
                                 "quote",
                                 "selfReviewDepthScore"
                               ]
-                            ]
-                          ],
-                          [
-                            "quote",
-                            "number"
-                          ]
-                        ],
-                        [
-                          "as",
-                          [
-                            "index",
-                            "raw",
-                            [
-                              "quote",
-                              "selfReviewDepthScore"
-                            ]
-                          ],
-                          "number"
-                        ],
-                        [
-                          "if",
-                          [
-                            "and",
-                            [
-                              "!=",
-                              "srObj",
-                              [
-                                "undefined"
-                              ]
                             ],
+                            "number"
+                          ],
+                          [
+                            "if",
                             [
-                              "=",
+                              "and",
                               [
-                                "typeof",
+                                "!=",
+                                "srObj",
                                 [
-                                  "index",
-                                  "srObj",
-                                  [
-                                    "quote",
-                                    "depthScore"
-                                  ]
+                                  "undefined"
                                 ]
                               ],
                               [
-                                "quote",
-                                "number"
+                                "=",
+                                [
+                                  "typeof",
+                                  [
+                                    "index",
+                                    "srObj",
+                                    [
+                                      "quote",
+                                      "depthScore"
+                                    ]
+                                  ]
+                                ],
+                                [
+                                  "quote",
+                                  "number"
+                                ]
                               ]
+                            ],
+                            [
+                              "as",
+                              [
+                                "index",
+                                "srObj",
+                                [
+                                  "quote",
+                                  "depthScore"
+                                ]
+                              ],
+                              "number"
+                            ],
+                            [
+                              "undefined"
+                            ]
+                          ]
+                        ],
+                        "selfReviewSummary": [
+                          "if",
+                          [
+                            "=",
+                            [
+                              "typeof",
+                              [
+                                "index",
+                                "raw",
+                                [
+                                  "quote",
+                                  "selfReviewSummary"
+                                ]
+                              ]
+                            ],
+                            [
+                              "quote",
+                              "string"
                             ]
                           ],
                           [
                             "as",
-                            [
-                              "index",
-                              "srObj",
-                              [
-                                "quote",
-                                "depthScore"
-                              ]
-                            ],
-                            "number"
-                          ],
-                          [
-                            "undefined"
-                          ]
-                        ]
-                      ],
-                      "selfReviewSummary": [
-                        "if",
-                        [
-                          "=",
-                          [
-                            "typeof",
                             [
                               "index",
                               "raw",
@@ -3179,78 +3283,78 @@
                                 "quote",
                                 "selfReviewSummary"
                               ]
-                            ]
-                          ],
-                          [
-                            "quote",
-                            "string"
-                          ]
-                        ],
-                        [
-                          "as",
-                          [
-                            "index",
-                            "raw",
-                            [
-                              "quote",
-                              "selfReviewSummary"
-                            ]
-                          ],
-                          "string"
-                        ],
-                        [
-                          "if",
-                          [
-                            "and",
-                            [
-                              "!=",
-                              "srObj",
-                              [
-                                "undefined"
-                              ]
                             ],
+                            "string"
+                          ],
+                          [
+                            "if",
                             [
-                              "=",
+                              "and",
                               [
-                                "typeof",
+                                "!=",
+                                "srObj",
                                 [
-                                  "index",
-                                  "srObj",
-                                  [
-                                    "quote",
-                                    "summary"
-                                  ]
+                                  "undefined"
                                 ]
                               ],
                               [
-                                "quote",
-                                "string"
+                                "=",
+                                [
+                                  "typeof",
+                                  [
+                                    "index",
+                                    "srObj",
+                                    [
+                                      "quote",
+                                      "summary"
+                                    ]
+                                  ]
+                                ],
+                                [
+                                  "quote",
+                                  "string"
+                                ]
                               ]
+                            ],
+                            [
+                              "as",
+                              [
+                                "index",
+                                "srObj",
+                                [
+                                  "quote",
+                                  "summary"
+                                ]
+                              ],
+                              "string"
+                            ],
+                            [
+                              "undefined"
+                            ]
+                          ]
+                        ],
+                        "selfReviewVerdict": [
+                          "if",
+                          [
+                            "=",
+                            [
+                              "typeof",
+                              [
+                                "index",
+                                "raw",
+                                [
+                                  "quote",
+                                  "selfReviewVerdict"
+                                ]
+                              ]
+                            ],
+                            [
+                              "quote",
+                              "string"
                             ]
                           ],
                           [
                             "as",
-                            [
-                              "index",
-                              "srObj",
-                              [
-                                "quote",
-                                "summary"
-                              ]
-                            ],
-                            "string"
-                          ],
-                          [
-                            "undefined"
-                          ]
-                        ]
-                      ],
-                      "selfReviewVerdict": [
-                        "if",
-                        [
-                          "=",
-                          [
-                            "typeof",
                             [
                               "index",
                               "raw",
@@ -3258,97 +3362,79 @@
                                 "quote",
                                 "selfReviewVerdict"
                               ]
-                            ]
-                          ],
-                          [
-                            "quote",
-                            "string"
-                          ]
-                        ],
-                        [
-                          "as",
-                          [
-                            "index",
-                            "raw",
-                            [
-                              "quote",
-                              "selfReviewVerdict"
-                            ]
-                          ],
-                          "string"
-                        ],
-                        [
-                          "if",
-                          [
-                            "and",
-                            [
-                              "!=",
-                              "srObj",
-                              [
-                                "undefined"
-                              ]
                             ],
+                            "string"
+                          ],
+                          [
+                            "if",
                             [
-                              "=",
+                              "and",
                               [
-                                "typeof",
+                                "!=",
+                                "srObj",
                                 [
-                                  "index",
-                                  "srObj",
-                                  [
-                                    "quote",
-                                    "verdict"
-                                  ]
+                                  "undefined"
                                 ]
                               ],
                               [
-                                "quote",
-                                "string"
-                              ]
-                            ]
-                          ],
-                          [
-                            "as",
-                            [
-                              "index",
-                              "srObj",
-                              [
-                                "quote",
-                                "verdict"
+                                "=",
+                                [
+                                  "typeof",
+                                  [
+                                    "index",
+                                    "srObj",
+                                    [
+                                      "quote",
+                                      "verdict"
+                                    ]
+                                  ]
+                                ],
+                                [
+                                  "quote",
+                                  "string"
+                                ]
                               ]
                             ],
-                            "string"
+                            [
+                              "as",
+                              [
+                                "index",
+                                "srObj",
+                                [
+                                  "quote",
+                                  "verdict"
+                                ]
+                              ],
+                              "string"
+                            ],
+                            [
+                              "undefined"
+                            ]
+                          ]
+                        ],
+                        "slug": [
+                          "ts/call",
+                          [
+                            "global",
+                            "String"
                           ],
                           [
-                            "undefined"
-                          ]
-                        ]
-                      ],
-                      "slug": [
-                        "ts/call",
-                        [
-                          "global",
-                          "String"
-                        ],
-                        [
-                          "??",
-                          [
-                            "index",
-                            "raw",
+                            "??",
+                            [
+                              "index",
+                              "raw",
+                              [
+                                "quote",
+                                "slug"
+                              ]
+                            ],
                             [
                               "quote",
-                              "slug"
+                              ""
                             ]
-                          ],
-                          [
-                            "quote",
-                            ""
                           ]
-                        ]
-                      ],
-                      "title": [
-                        ".call",
-                        [
+                        ],
+                        "title": [
                           ".call",
                           [
                             ".call",
@@ -3357,186 +3443,201 @@
                               [
                                 ".call",
                                 [
-                                  "ts/call",
+                                  ".call",
                                   [
-                                    "global",
-                                    "String"
-                                  ],
-                                  [
-                                    "??",
+                                    "ts/call",
                                     [
-                                      "index",
-                                      "raw",
-                                      [
-                                        "quote",
-                                        "title"
-                                      ]
+                                      "global",
+                                      "String"
                                     ],
                                     [
-                                      "quote",
-                                      ""
+                                      "??",
+                                      [
+                                        "index",
+                                        "raw",
+                                        [
+                                          "quote",
+                                          "title"
+                                        ]
+                                      ],
+                                      [
+                                        "quote",
+                                        ""
+                                      ]
                                     ]
+                                  ],
+                                  "replaceAll",
+                                  [
+                                    "quote",
+                                    "&quot;"
+                                  ],
+                                  [
+                                    "quote",
+                                    "\""
                                   ]
                                 ],
                                 "replaceAll",
                                 [
                                   "quote",
-                                  "&quot;"
+                                  "&#39;"
                                 ],
                                 [
                                   "quote",
-                                  "\""
+                                  "'"
                                 ]
                               ],
                               "replaceAll",
                               [
                                 "quote",
-                                "&#39;"
+                                "&lt;"
                               ],
                               [
                                 "quote",
-                                "'"
+                                "<"
                               ]
                             ],
                             "replaceAll",
                             [
                               "quote",
-                              "&lt;"
+                              "&gt;"
                             ],
                             [
                               "quote",
-                              "<"
+                              ">"
                             ]
                           ],
                           "replaceAll",
                           [
                             "quote",
-                            "&gt;"
+                            "&amp;"
                           ],
                           [
                             "quote",
-                            ">"
+                            "&"
                           ]
                         ],
-                        "replaceAll",
-                        [
-                          "quote",
-                          "&amp;"
-                        ],
-                        [
-                          "quote",
-                          "&"
-                        ]
-                      ],
-                      "tokens": [
-                        "ts/call",
-                        [
-                          "global",
-                          "Number"
-                        ],
-                        [
-                          "??",
+                        "tokens": [
+                          "ts/call",
                           [
-                            "index",
-                            "raw",
-                            [
-                              "quote",
-                              "tokens"
-                            ]
-                          ],
-                          0
-                        ]
-                      ],
-                      "totalCount": [
-                        "ts/call",
-                        [
-                          "global",
-                          "Number"
-                        ],
-                        [
-                          "??",
-                          [
-                            "index",
-                            "sc",
-                            [
-                              "quote",
-                              "totalCount"
-                            ]
+                            "global",
+                            "Number"
                           ],
                           [
-                            "if",
+                            "??",
                             [
-                              "number/greaterThan",
+                              "index",
+                              "raw",
+                              [
+                                "quote",
+                                "tokens"
+                              ]
+                            ],
+                            0
+                          ]
+                        ],
+                        "totalCount": [
+                          "ts/call",
+                          [
+                            "global",
+                            "Number"
+                          ],
+                          [
+                            "??",
+                            [
+                              "index",
+                              "sc",
+                              [
+                                "quote",
+                                "totalCount"
+                              ]
+                            ],
+                            [
+                              "if",
+                              [
+                                "number/greaterThan",
+                                [
+                                  ".",
+                                  "scGates",
+                                  "length"
+                                ],
+                                0
+                              ],
                               [
                                 ".",
                                 "scGates",
                                 "length"
                               ],
-                              0
+                              12
+                            ]
+                          ]
+                        ],
+                        "turns": [
+                          "ts/call",
+                          [
+                            "global",
+                            "Number"
+                          ],
+                          [
+                            "??",
+                            [
+                              "index",
+                              "raw",
+                              [
+                                "quote",
+                                "turns"
+                              ]
+                            ],
+                            0
+                          ]
+                        ],
+                        "url": [
+                          "ts/call",
+                          [
+                            "global",
+                            "String"
+                          ],
+                          [
+                            "??",
+                            [
+                              "index",
+                              "raw",
+                              [
+                                "quote",
+                                "url"
+                              ]
                             ],
                             [
-                              ".",
-                              "scGates",
-                              "length"
-                            ],
-                            12
+                              "quote",
+                              ""
+                            ]
                           ]
-                        ]
-                      ],
-                      "turns": [
-                        "ts/call",
-                        [
-                          "global",
-                          "Number"
                         ],
-                        [
-                          "??",
+                        "verdictSummary": "cleanVerdict",
+                        "wipSaved": [
+                          "=",
                           [
                             "index",
                             "raw",
                             [
                               "quote",
-                              "turns"
+                              "wipSaved"
                             ]
                           ],
-                          0
-                        ]
-                      ],
-                      "url": [
-                        "ts/call",
-                        [
-                          "global",
-                          "String"
+                          true
                         ],
-                        [
-                          "??",
+                        "mtimeMs": [
+                          "if",
                           [
-                            "index",
-                            "raw",
-                            [
-                              "quote",
-                              "url"
-                            ]
+                            "number/greaterThan",
+                            "mtimeMs",
+                            0
                           ],
+                          "mtimeMs",
                           [
-                            "quote",
-                            ""
+                            "undefined"
                           ]
                         ]
-                      ],
-                      "verdictSummary": "cleanVerdict",
-                      "wipSaved": [
-                        "=",
-                        [
-                          "index",
-                          "raw",
-                          [
-                            "quote",
-                            "wipSaved"
-                          ]
-                        ],
-                        true
-                      ]
+                      }
                     }
                   ]
                 ],
@@ -3549,10 +3650,147 @@
           ]
         ],
         [
+          ".call",
+          "candidates",
+          "sort",
+          [
+            "lambda",
+            [
+              [
+                "a",
+                "{ readonly completedAtMs: number; readonly dirRank: number; readonly file: string; readonly mtimeMs: number; readonly report: OpsResearchRunReport }"
+              ],
+              [
+                "b",
+                "{ readonly completedAtMs: number; readonly dirRank: number; readonly file: string; readonly mtimeMs: number; readonly report: OpsResearchRunReport }"
+              ]
+            ],
+            [
+              "compareWorkerRunRecency",
+              [
+                ".",
+                "a",
+                "completedAtMs"
+              ],
+              [
+                ".",
+                "a",
+                "mtimeMs"
+              ],
+              [
+                ".",
+                "b",
+                "completedAtMs"
+              ],
+              [
+                ".",
+                "b",
+                "mtimeMs"
+              ],
+              [
+                ".",
+                "a",
+                "dirRank"
+              ],
+              [
+                ".",
+                "b",
+                "dirRank"
+              ],
+              [
+                ".call",
+                [
+                  ".",
+                  "b",
+                  "file"
+                ],
+                "localeCompare",
+                [
+                  ".",
+                  "a",
+                  "file"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "seenIds",
+          [
+            "new",
+            "Set<string>"
+          ]
+        ],
+        [
+          "define",
+          "out",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "OpsResearchRunReport[]"
+          ]
+        ],
+        [
+          "for-of",
+          "cand",
+          "candidates",
+          [
+            "block",
+            [
+              "if",
+              [
+                ".call",
+                "seenIds",
+                "has",
+                [
+                  ".",
+                  [
+                    ".",
+                    "cand",
+                    "report"
+                  ],
+                  "id"
+                ]
+              ],
+              [
+                "continue"
+              ]
+            ],
+            [
+              ".call",
+              "seenIds",
+              "add",
+              [
+                ".",
+                [
+                  ".",
+                  "cand",
+                  "report"
+                ],
+                "id"
+              ]
+            ],
+            [
+              ".call",
+              "out",
+              "push",
+              [
+                ".",
+                "cand",
+                "report"
+              ]
+            ]
+          ]
+        ],
+        [
           "return",
           "out"
         ]
-      ]
+      ],
+      "doc": "Reads research run reports from shared and legacy directories, sorting newest-first by completedAt/finishedAt (falling back to mtimeMs), then directory rank, then descending filename, and deduplicating by id."
     },
     {
       "name": "readLatestScoutLeads",
