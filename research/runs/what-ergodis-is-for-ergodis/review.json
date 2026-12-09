@@ -1,0 +1,21 @@
+{
+  "verdict": "approved",
+  "reviewerModel": "gemini-4-neon-high",
+  "depthScore": 94,
+  "checkedAxes": {
+    "primarySourceDepth": true,
+    "hostAuditSharpness": true,
+    "formalProofNonTrivial": true,
+    "caveatsExamined": true,
+    "queueDeduplicated": true
+  },
+  "blockingFindings": [],
+  "improvementsApplied": [
+    "Inspected and archived 7 primary Ergodis Rust/Python/spec source files (crates/verify/src/lib.rs, ranked.rs, ranked_completeness.rs, binary_composition.rs, src/admission.rs, scripts/check-verifier-dependencies.py, docs/ergodis-shape-classifier.md), replacing surface README/badge citations (including bogus Z3 CI badge weif-s10 and mismatched 1 GiB memory quote weif-s11) with verbatim algorithm and failure-mode quotes (present-head subtree pruning unclosed::<BODY, PRUNE>, 64-byte align(64) AtomPlan/HeadPlan, HASHED_SOURCES + sources_are_complete, cargo metadata closure gate, compile_fail opacity doctests, checker_cell_bound, and N3 meet-in-the-middle reversion).",
+    "Sharpened research/probes/what-ergodis-is-for-ergodis/run.mjs (immutable snapshot lion-host-weif-20261208-v2.txt at cc2307ba9) to detect 33 existing logic/*-kernel.ts files (preventing a collision with existing verify-kernel.ts), spec-generated proof.ts (specs/proof.lion.json), solver imports across proof.ts (4), verify.ts (3), and envelope.ts (2), Lion's existing provedGoals WeakMap capability idiom, ExecutionMeter in sandbox.ts, Z-set weights.ts, model.ts firstOnly solver steps, and expanded core native/FFI/spawn purity checks (0 files).",
+    "Replaced all trivial/tautological theorems in research/probes/weif-formal-proofs.json (snapshot lion-probes-weif-20261208-v2.txt) with 6 non-trivial proof/bounds (multi-budget cost [21, 36], break-even K* = 10, present-head pruning saved probes [128, 768], exact GF(2) checker_cell_bound [1928, 7688], closure latency [200, 1500] ms, and >64-bit offset arithmetic [42, 142] over 10^20..10^20+100), 6 non-trivial kernel-valid safety/SMT/invariant proofs (authority_separation_safety over canRunExact across all OriginKind 0..4, rank_acyclicity_wellfounded_safety, live Datalog datalog_support_safety & datalog_closure_safety, multi-field source_and_checker_binding_smt, and 7-var 5-transition cegar_campaign_invariant), a realistic 2-step proof/bmc cached-receipt forgery exploit at depth 2, and a 3rd Datalog assuming counterfactual catching cyclic equal-rank forgery (2 unsupported tuples).",
+    "Deduplicated Stage-2 candidate prepare-once-multi-budget-and-symmetry-quotient-compiler into prepare-once-multi-budget-surface-compiler, explicitly mapping Ergodis's m-symmetry-orbit-and-quotient-compilation mechanism in weif-comprehensiveness-proof.json (29/29, comprehensive=true) as already_queued under [open] res-lpkc-symmetry-quotient-datalog-and-rewriting and documenting non-duplicative extensions of completed res-paired-bench-regression-and-bwc-matrix and res-columnar-block-compression-in-prolly-spines.",
+    "Re-recorded all weif notes, rebuilt model.json (--no-cache), explorer.html (0 report prose errors), and site-runtime artifacts, and verified check-quotes (4771/4771), page-check.json, ultracite check, and bun run policy (32879 facts, 0 violations) all pass."
+  ],
+  "summary": "Approved after adversarial principal-architect overhaul: replaced shallow/misattributed README citations with 7 directly inspected Ergodis Rust/Python primary sources, sharpened Lion's host audit across spec-generated verifier/solver boundaries and existing WeakMap/ExecutionMeter idioms, upgraded all formal proofs to non-trivial kernel-verified theorems plus a 2-step BMC forgery exploit, deduplicated finite symmetry-group quotienting against open task res-lpkc-symmetry-quotient-datalog-and-rewriting, and verified all mechanical and policy gates pass with 0 errors."
+}

@@ -146,11 +146,9 @@ export const listMemoryEntries = (files: ReadonlyMap<string, string>, prefix: st
   const entries = new Set<string>();
   for (const key of files.keys()) {
     if ((normalized === "") || key.startsWith(normalized)) {
-      {
-        const first = ((key.slice(normalized.length)).split("/"))[0];
-        if ((first !== undefined) && (first !== "")) {
-          (entries).add(first);
-        }
+      const first = ((key.slice(normalized.length)).split("/"))[0];
+      if ((first !== undefined) && (first !== "")) {
+        (entries).add(first);
       }
     }
   }
@@ -193,19 +191,17 @@ export const truncateMiddleWithSpill = (value: unknown, options: MiddleTruncateO
   return `${serialized.slice(0, headLen)}${marker}${serialized.slice((serialized.length - tailLen))}`;
 };
   if ((typeof value) === "string") {
-    {
-      let lo = 0;
-      let hi = Math.max(0, maxChars);
-      while (lo < hi) {
-        const mid = Math.ceil(((lo + hi) / 2));
-        if ((makeTextPreview(mid)).length <= maxChars) {
-          lo = mid;
-        } else {
-          hi = mid - 1;
-        }
+    let lo = 0;
+    let hi = Math.max(0, maxChars);
+    while (lo < hi) {
+      const mid = Math.ceil(((lo + hi) / 2));
+      if ((makeTextPreview(mid)).length <= maxChars) {
+        lo = mid;
+      } else {
+        hi = mid - 1;
       }
-      return makeTextPreview(lo);
     }
+    return makeTextPreview(lo);
   }
   const makeEnvelope = (keepBudget: number) => ({ maxChars, "originalChars": serialized.length, "preview": makeTextPreview(keepBudget), ...(spillId !== undefined ? { spillId } : {}), "truncated": true });
   let hi = Math.max(0, maxChars);
@@ -232,11 +228,9 @@ export const isBlankReasoningReply = (res: AgentModelResponse): boolean => {
 
 export const computeEpochMemory = (cutoff: number, decisions: readonly AgentMemoryDecision[], notes: readonly AgentMemoryNote[], existing: FrozenMemoryEpoch | undefined): { readonly epoch: FrozenMemoryEpoch; readonly frozenMemory: AgentMemorySnapshot; readonly memoryDelta: AgentMemorySnapshot } => {
   if ((existing === undefined) || (existing.cutoff !== cutoff)) {
-    {
-      const snapshot = { decisions, notes };
-      const epoch = { cutoff, "decisionKeys": new Map(decisions.map(((d) => [d.id, `${d.topic}\u0000${d.choice}`]))), "noteKeys": new Map(notes.map(((n) => [n.id, `${n.topic}\u0000${n.content}`]))), snapshot };
-      return { epoch, "frozenMemory": snapshot, "memoryDelta": { "decisions": [], "notes": [] } };
-    }
+    const snapshot = { decisions, notes };
+    const epoch = { cutoff, "decisionKeys": new Map(decisions.map(((d) => [d.id, `${d.topic}\u0000${d.choice}`]))), "noteKeys": new Map(notes.map(((n) => [n.id, `${n.topic}\u0000${n.content}`]))), snapshot };
+    return { epoch, "frozenMemory": snapshot, "memoryDelta": { "decisions": [], "notes": [] } };
   }
   const deltaDecisions = decisions.filter(((d) => (existing.decisionKeys).get(d.id) !== `${d.topic}\u0000${d.choice}`));
   const deltaNotes = notes.filter(((n) => (existing.noteKeys).get(n.id) !== `${n.topic}\u0000${n.content}`));
@@ -299,22 +293,18 @@ const enrichNonToolMessage = (msg: AgentContextMessage, prevMsg: AgentContextMes
   const prevTrace = (msg.role === "assistant") && (prevMsg !== undefined) ? (index.encryptedByTurn).get(prevMsg.seq) : undefined;
   const prevReqs = (msg.role === "assistant") && (prevMsg !== undefined) && !(emittedToolTurns.has(prevMsg.seq)) ? (index.reqsByTurn).get(prevMsg.seq) : undefined;
   if ((prevReqs !== undefined) && (prevMsg !== undefined)) {
-    {
-      (emittedToolTurns).add(prevMsg.seq);
-      (out).push({ ...(msg), ...(prevTrace !== undefined ? { "encryptedReasoning": prevTrace } : {}), "toolCalls": toAgentToolCalls(prevReqs) });
-      queueBlockedForTurn(prevMsg.seq, prevReqs, index, pendingBlocked);
-      return;
-    }
+    (emittedToolTurns).add(prevMsg.seq);
+    (out).push({ ...(msg), ...(prevTrace !== undefined ? { "encryptedReasoning": prevTrace } : {}), "toolCalls": toAgentToolCalls(prevReqs) });
+    queueBlockedForTurn(prevMsg.seq, prevReqs, index, pendingBlocked);
+    return;
   }
   (out).push({ ...(msg), ...(prevTrace !== undefined ? { "encryptedReasoning": prevTrace } : {}) });
   const turnReqs = (index.reqsByTurn).get(msg.seq);
   if ((turnReqs !== undefined) && !(emittedToolTurns.has(msg.seq)) && (nextMsg?.role !== "assistant")) {
-    {
-      (emittedToolTurns).add(msg.seq);
-      const trace = (index.encryptedByTurn).get(msg.seq);
-      (out).push({ "content": "", ...(trace !== undefined ? { "encryptedReasoning": trace } : {}), "role": "assistant", "seq": msg.seq, "tokens": 0, "toolCalls": toAgentToolCalls(turnReqs) });
-      queueBlockedForTurn(msg.seq, turnReqs, index, pendingBlocked);
-    }
+    (emittedToolTurns).add(msg.seq);
+    const trace = (index.encryptedByTurn).get(msg.seq);
+    (out).push({ "content": "", ...(trace !== undefined ? { "encryptedReasoning": trace } : {}), "role": "assistant", "seq": msg.seq, "tokens": 0, "toolCalls": toAgentToolCalls(turnReqs) });
+    queueBlockedForTurn(msg.seq, turnReqs, index, pendingBlocked);
   }
 };
 
@@ -326,22 +316,16 @@ export const enrichContextMessages = (rawMessages: readonly AgentContextMessage[
   for (let i = 0; i < rawMessages.length; i += 1) {
     const msg = rawMessages[i];
     if (msg !== undefined) {
-      {
-        const nextMsg = rawMessages[(i + 1)];
-        if (msg.role === "tool") {
-          {
-            const tr = (index.resultBySeq).get(msg.seq);
-            (out).push({ ...(msg), ...(tr !== undefined ? { "toolCallId": tr.call_id } : {}), ...(tr !== undefined ? { "toolName": tr.tool } : {}) });
-            if ((nextMsg === undefined) || (nextMsg.role !== "tool")) {
-              flushAllBlocked(pendingBlocked, out);
-            }
-          }
-        } else {
-          {
-            flushAllBlocked(pendingBlocked, out);
-            enrichNonToolMessage(msg, rawMessages[(i - 1)], nextMsg, index, emittedToolTurns, pendingBlocked, out);
-          }
+      const nextMsg = rawMessages[(i + 1)];
+      if (msg.role === "tool") {
+        const tr = (index.resultBySeq).get(msg.seq);
+        (out).push({ ...(msg), ...(tr !== undefined ? { "toolCallId": tr.call_id } : {}), ...(tr !== undefined ? { "toolName": tr.tool } : {}) });
+        if ((nextMsg === undefined) || (nextMsg.role !== "tool")) {
+          flushAllBlocked(pendingBlocked, out);
         }
+      } else {
+        flushAllBlocked(pendingBlocked, out);
+        enrichNonToolMessage(msg, rawMessages[(i - 1)], nextMsg, index, emittedToolTurns, pendingBlocked, out);
       }
     }
   }
@@ -351,16 +335,14 @@ export const enrichContextMessages = (rawMessages: readonly AgentContextMessage[
 
 const evaluateCheckpoint = (database: LogicDatabase, checkpoint: ConsolidationCheckpoint, limits: ExecutionLimits): boolean => {
   try {
-    {
-      const val = Effect.runSync(run(parseJsonIfString(checkpoint.goal), safeStdlib, { database, limits, "permissions": { "readOnly": true } }));
-      if (checkpoint.expected !== undefined) {
-        return JSON.stringify(val) === JSON.stringify(checkpoint.expected);
-      }
-      if ((typeof val) === "boolean") {
-        return val;
-      }
-      return Array.isArray(val) ? (val.length > 0) : (val !== null);
+    const val = Effect.runSync(run(parseJsonIfString(checkpoint.goal), safeStdlib, { database, limits, "permissions": { "readOnly": true } }));
+    if (checkpoint.expected !== undefined) {
+      return JSON.stringify(val) === JSON.stringify(checkpoint.expected);
     }
+    if ((typeof val) === "boolean") {
+      return val;
+    }
+    return Array.isArray(val) ? (val.length > 0) : (val !== null);
   } catch {
     return false;
   }
@@ -380,38 +362,28 @@ export const validateFinalReply = (params: { readonly database: LogicDatabase; r
   const parsed = tryParseJsonValue(params.rawText);
   if (params.returnSchema !== undefined) {
     try {
-      {
-        const schemaExpr = parseJsonIfString(params.returnSchema);
-        const fits = Effect.runSync(run(["schema/fits?", quoteData(parsed), schemaExpr], safeStdlib, { "database": params.database, "limits": params.limits, "permissions": { "readOnly": true } }));
-        if (fits !== true) {
-          {
-            let details = "";
-            try {
-              {
-                const problems = Effect.runSync(run(["schema/problems", quoteData(parsed), schemaExpr], safeStdlib, { "database": params.database, "limits": params.limits, "permissions": { "readOnly": true } }));
-                if (Array.isArray(problems) && (problems.length > 0)) {
-                  details = ` Problems: ${JSON.stringify(problems)}`;
-                }
-              }
-            } catch {
-              {
-
-              }
-            }
-            return { "error": `Reply did not satisfy returnSchema (${JSON.stringify(schemaExpr)}).${details}`, "ok": false, parsed };
+      const schemaExpr = parseJsonIfString(params.returnSchema);
+      const fits = Effect.runSync(run(["schema/fits?", quoteData(parsed), schemaExpr], safeStdlib, { "database": params.database, "limits": params.limits, "permissions": { "readOnly": true } }));
+      if (fits !== true) {
+        let details = "";
+        try {
+          const problems = Effect.runSync(run(["schema/problems", quoteData(parsed), schemaExpr], safeStdlib, { "database": params.database, "limits": params.limits, "permissions": { "readOnly": true } }));
+          if (Array.isArray(problems) && (problems.length > 0)) {
+            details = ` Problems: ${JSON.stringify(problems)}`;
           }
+        } catch {
+
         }
+        return { "error": `Reply did not satisfy returnSchema (${JSON.stringify(schemaExpr)}).${details}`, "ok": false, parsed };
       }
     } catch (err) {
       return { "error": `returnSchema evaluation failed: ${err instanceof Error ? err.message : String(err)}`, "ok": false, parsed };
     }
   }
   if (params.validateReturn !== undefined) {
-    {
-      const customErr = params.validateReturn(parsed, params.rawText);
-      if (((typeof customErr) === "string") && (customErr.length > 0)) {
-        return { "error": customErr, "ok": false, parsed };
-      }
+    const customErr = params.validateReturn(parsed, params.rawText);
+    if (((typeof customErr) === "string") && (customErr.length > 0)) {
+      return { "error": customErr, "ok": false, parsed };
     }
   }
   return { "ok": true, parsed };
@@ -433,53 +405,35 @@ export const executeLionPatchWorkspaceTool = (workspace: { readonly readFile: (p
   return Effect.flatMap(workspace.readFile(targetPath), ((rawContent: string) => {
   let doc: unknown;
   try {
-    {
-      doc = JSON.parse(rawContent);
-    }
+    doc = JSON.parse(rawContent);
   } catch (parseErr) {
-    {
-      return Effect.fail(new Error(`lion-patch invalid JSON in ${targetPath}: ${String(parseErr)}`));
-    }
+    return Effect.fail(new Error(`lion-patch invalid JSON in ${targetPath}: ${String(parseErr)}`));
   }
   if (args.outline === true) {
-    {
-      const limit = (typeof args.maxItems) === "number" ? args.maxItems : 250;
-      const out = buildCompactAstOutline(doc, limit);
-      return Effect.succeed(capAndSpillOutput("lion-patch", out.text));
-    }
+    const limit = (typeof args.maxItems) === "number" ? args.maxItems : 250;
+    const out = buildCompactAstOutline(doc, limit);
+    return Effect.succeed(capAndSpillOutput("lion-patch", out.text));
   }
   const rawPatch = args.patchJson;
   if (((typeof rawPatch) !== "string") || ((rawPatch.trim()).length === 0)) {
-    {
-      return Effect.fail(new Error("lion-patch requires either outline=true or a non-empty patchJson string."));
-    }
+    return Effect.fail(new Error("lion-patch requires either outline=true or a non-empty patchJson string."));
   }
   let req: StructuralPatchRequest;
   try {
-    {
-      req = JSON.parse(rawPatch) as StructuralPatchRequest;
-    }
+    req = JSON.parse(rawPatch) as StructuralPatchRequest;
   } catch (reqErr) {
-    {
-      return Effect.fail(new Error(`lion-patch invalid patchJson: ${String(reqErr)}`));
-    }
+    return Effect.fail(new Error(`lion-patch invalid patchJson: ${String(reqErr)}`));
   }
   const res = applyStructuralPatch(doc, req);
   if (!(res.ok)) {
-    {
-      return Effect.fail(new Error(`lion-patch rejected: ${res.errors.join("; ")}`));
-    }
+    return Effect.fail(new Error(`lion-patch rejected: ${res.errors.join("; ")}`));
   }
   const dryRun = args.dryRun === true;
   if (dryRun) {
-    {
-      return Effect.succeed(capAndSpillOutput("lion-patch", JSON.stringify({ "appliedOps": res.appliedOps, "dryRun": true, "ok": true, "path": targetPath, "summary": res.summary })));
-    }
+    return Effect.succeed(capAndSpillOutput("lion-patch", JSON.stringify({ "appliedOps": res.appliedOps, "dryRun": true, "ok": true, "path": targetPath, "summary": res.summary })));
   }
   if (workspace.writeFile === undefined) {
-    {
-      return Effect.fail(new Error("lion-patch requires workspace.writeFile support."));
-    }
+    return Effect.fail(new Error("lion-patch requires workspace.writeFile support."));
   }
   const formatted = `${JSON.stringify(res.next, null, 2)}\n`;
   return Effect.map(workspace.writeFile(targetPath, formatted), (() => capAndSpillOutput("lion-patch", JSON.stringify({ "appliedOps": res.appliedOps, "dryRun": false, "ok": true, "path": targetPath, "summary": res.summary }))));

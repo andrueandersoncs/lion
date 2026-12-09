@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -11,7 +11,10 @@ import {
   releaseCoordSessionLocks,
   upsertCoordSession,
 } from "@lionlang/cli/runtime";
+import { BROWSER_SNAPSHOT_SCRIPT } from "@lionlang/ui/oracle";
 import { Effect, Schema } from "effect";
+import { runRecordIterationCli } from "../../record-iteration.ts";
+import { startOpsServer } from "../ops-server.ts";
 import { collectOpsSnapshot } from "../ops-snapshot.ts";
 import {
   buildOpsDashboardUi,
@@ -20,6 +23,7 @@ import {
 } from "../ops-ui.ts";
 import { reconcileOpsZeroClickAutonomyTick } from "../ops-zero-click-autonomy.ts";
 import { collectSessionBottleneckAutonomyAtoms } from "../policy/session-bottleneck-autonomy.ts";
+import { captureQaVideoForTask } from "../qa-video-capture.ts";
 import { openSharedQueueSession } from "../queue-cli.ts";
 import {
   buildSessionBottleneckTaskId,
@@ -33,7 +37,11 @@ import {
   shouldPreferGranularPhase,
   shouldQueueSessionSlowestAspect,
 } from "../session-bottleneck.ts";
-import { queryRows, queryTaskProvenance } from "../work-queue.ts";
+import {
+  queryRows,
+  queryTaskProvenance,
+  queryWorkQaArtifacts,
+} from "../work-queue.ts";
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "../../../..");
 
@@ -419,4 +427,180 @@ describe("Post-session slowest-aspect auto-queueing (AGENTS.md Goal #14)", () =>
       expect(c.valid, `Proof ${c.name} should be kernel-valid`).toBe(true);
     }
   });
+
+  it("verifies live record-iteration --finalize-session CLI, Mission Control Overview bottleneck table in headless Chromium, and passing QA walkthrough video capture + HTTP 206 playback", async () => {
+    const tmp = mkdtempSync(join(tmpdir(), "lion-sb-live-qa-"));
+    const storePath = join(tmp, "lion-project.sqlite");
+    try {
+      const recordExit = await runRecordIterationCli([
+        "--store",
+        storePath,
+        "--loop",
+        "inner_loop",
+        "--phases",
+        "policy:2450,lint:650,total:3100",
+        "--branch",
+        "qa/session-bottleneck-live",
+      ]);
+      expect(recordExit).toBe(0);
+
+      const finalizeExit = await runRecordIterationCli([
+        "--store",
+        storePath,
+        "--finalize-session",
+        "--session-id",
+        "qa-live-cli-session",
+        "--session-kind",
+        "interactive_session",
+        "--branch",
+        "qa/session-bottleneck-live",
+        "--json",
+      ]);
+      expect(finalizeExit).toBe(0);
+
+      const completions = readCoordSessionCompletions(storePath, 10, false);
+      expect(completions.length).toBe(1);
+      expect(completions[0]?.sessionId).toBe("qa-live-cli-session");
+      expect(completions[0]?.slowestLoop).toBe("inner_loop");
+      expect(completions[0]?.slowestPhase).toBe("policy");
+      expect(completions[0]?.slowestDurationMs).toBe(2450);
+      expect(completions[0]?.enqueuedTaskId).toBe("speed-inner-loop-policy");
+
+      const srv = await startOpsServer({
+        authToken: "sb-live-qa-token",
+        autoDrainWorkers: false,
+        autoLandBranches: false,
+        autoPushMain: false,
+        autoUpgradeOnCodeChange: false,
+        includeInitialRoadmap: false,
+        passiveMirror: true,
+        pollIntervalMs: 0,
+        port: 0,
+        repoRoot: REPO,
+        researchIntervalMin: 0,
+        storePath,
+      });
+      try {
+        const h = await openSharedQueueSession(REPO, storePath);
+        try {
+          const qaRes = await captureQaVideoForTask(h.session, {
+            authToken: srv.authToken,
+            commitSha: "cb5339aa3cd8b1a5f697b318411a5f5337a6f4e0",
+            epoch: 1,
+            opsBaseUrl: srv.url,
+            repoRoot: REPO,
+            storePath,
+            surface: "ops",
+            taskId: "branch-session-slowest-bottleneck-queue",
+            touchedSummary:
+              "packages/metrics/ops/app.lion.json packages/metrics/record-iteration.ts",
+          });
+          expect(qaRes.passed).toBe(true);
+          expect(qaRes.oraclePassed).toBe(true);
+          expect(qaRes.oracleViolations).toBe(0);
+          expect(qaRes.consoleErrors).toEqual([]);
+          expect(qaRes.pageErrors).toEqual([]);
+          expect(qaRes.videoFile).toBeTruthy();
+          expect(qaRes.posterFile).toBeTruthy();
+          expect(
+            existsSync(join(tmp, "lion-qa-media", qaRes.videoFile ?? ""))
+          ).toBe(true);
+          expect(
+            existsSync(join(tmp, "lion-qa-media", qaRes.posterFile ?? ""))
+          ).toBe(true);
+
+          const arts = await queryWorkQaArtifacts(h.session);
+          expect(
+            arts.some(
+              (a) =>
+                a.taskId === "branch-session-slowest-bottleneck-queue" &&
+                a.kind === "video" &&
+                a.passed
+            )
+          ).toBe(true);
+          expect(
+            arts.some(
+              (a) =>
+                a.taskId === "branch-session-slowest-bottleneck-queue" &&
+                a.kind === "poster" &&
+                a.passed
+            )
+          ).toBe(true);
+
+          const mediaResp = await fetch(
+            `${srv.url}/api/ops/qa-media/${encodeURIComponent(qaRes.videoFile ?? "")}`,
+            {
+              headers: {
+                Authorization: `Bearer ${srv.authToken}`,
+                Range: "bytes=0-1023",
+              },
+            }
+          );
+          expect(mediaResp.status).toBe(206);
+          expect(mediaResp.headers.get("content-range")).toContain("bytes 0-");
+        } finally {
+          h.close();
+        }
+
+        const pw = await import("playwright");
+        const browser = await pw.chromium.launch({ headless: true });
+        try {
+          const ctx = await browser.newContext({
+            extraHTTPHeaders: { Authorization: `Bearer ${srv.authToken}` },
+            viewport: { height: 720, width: 1280 },
+          });
+          const page = await ctx.newPage();
+          const consoleErrors: string[] = [];
+          const pageErrors: string[] = [];
+          page.on("console", (msg) => {
+            if (msg.type() === "error") {
+              consoleErrors.push(msg.text());
+            }
+          });
+          page.on("pageerror", (err) => {
+            pageErrors.push(String(err));
+          });
+
+          const resp = await page.goto(`${srv.url}/?tab=overview`, {
+            timeout: 20_000,
+            waitUntil: "domcontentloaded",
+          });
+          expect(resp?.status() ?? 200).toBeLessThan(400);
+          await page.waitForTimeout(300);
+
+          const bodyText = await page.locator("body").innerText();
+          expect(bodyText).toContain("qa-live-cli-session");
+          expect(bodyText).toContain("inner_loop:policy");
+          expect(bodyText).toContain("speed-inner-loop-policy");
+
+          const uiSnap = (await page.evaluate(
+            `(${BROWSER_SNAPSHOT_SCRIPT})("qa-session-bottleneck-overview")`
+          )) as {
+            readonly horizontalOverflow?: boolean;
+            readonly nodes?: readonly {
+              readonly occluded?: boolean;
+              readonly overflowsContainer?: boolean;
+              readonly visible?: boolean;
+            }[];
+          };
+          const badNodes = (uiSnap.nodes ?? []).filter(
+            (n) =>
+              n.visible === true &&
+              (n.overflowsContainer === true || n.occluded === true)
+          );
+          expect(uiSnap.horizontalOverflow).toBe(false);
+          expect(badNodes).toEqual([]);
+          expect(consoleErrors).toEqual([]);
+          expect(pageErrors).toEqual([]);
+          await ctx.close();
+        } finally {
+          await browser.close();
+        }
+      } finally {
+        await srv.close();
+      }
+    } finally {
+      rmSync(tmp, { force: true, recursive: true });
+    }
+  }, 60_000);
 });

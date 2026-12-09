@@ -10,7 +10,7 @@
  * - [prove] collectMissingProcedureDeliverables returns empty for XS/S non-research tasks and exact missing deliverables for M/L/research tasks (proved: true, proof/valid?: true)
  * - [prove] clampMaxFollowups always returns an integer inside [0, 3] (proved: true, proof/valid?: true)
  * - [prove] canEnqueueReconcile rejects non-positive attempts, allows unbounded positive attempts when maxAttempts <= 0, and respects explicit positive caps (proved: true, proof/valid?: true)
- * - [prove] inferTaskKind classifies code-redundancy and policy-gates tasks as refactor and feature tasks as feature (proved: true, proof/valid?: true)
+ * - [prove] inferTaskKind classifies code-redundancy, policy-gates, and fix-ceiling-* tasks as refactor and feature tasks as feature (proved: true, proof/valid?: true)
  * - [prove] collectMissingProcedureDeliverablesForKind makes blog-post optional for refactor tasks while enforcing history-note and property-tests (proved: true, proof/valid?: true)
  * - [prove] shouldAllowWorkerCompletion rejects empty diffs and failed runs across all boolean combinations (proved: true, proof/valid?: true)
  * - [prove] shouldRunConflictResolve never triggers without handwritten conflicts or outside [0, maxResolves) (proved: true, proof/valid?: true)
@@ -60,9 +60,9 @@ export const clampMaxFollowups = (limit: number): number => {
 export const canEnqueueReconcile = (attempt: number, maxAttempts: number): boolean =>
   (attempt >= 1) && ((maxAttempts <= 0) || (attempt <= maxAttempts));
 
-/** Classifies a queued task as refactor (internal deduplication, hygiene, or policy-gate consolidation) versus feature (user-facing capability). */
+/** Classifies a queued task as refactor (internal deduplication, hygiene, ceiling-split, or policy-gate consolidation) versus feature (user-facing capability). */
 export const inferTaskKind = (taskId: string, taskTitle: string): string =>
-  (taskTitle).includes("[code-redundancy]") || (taskId).includes("dedup") || (taskId).includes("policy-gates") || (taskId).includes("hygiene") || (taskId).includes("refactor") ? "refactor" : "feature";
+  (taskTitle).includes("[code-redundancy]") || (taskId).includes("dedup") || (taskId).includes("policy-gates") || (taskId).includes("hygiene") || (taskId).includes("refactor") || (taskId).startsWith("fix-ceiling-") ? "refactor" : "feature";
 
 /** Returns missing Lion Procedure deliverables tailored by taskKind: refactor tasks require history-note and property-tests (blog-post optional), whereas feature tasks require history-note, blog-post, and property-tests. */
 export const collectMissingProcedureDeliverablesForKind = (magnitude: string, isResearchTask: boolean, taskKind: string, hasHistoryNote: boolean, hasBlogPost: boolean, hasTestFile: boolean): readonly string[] =>

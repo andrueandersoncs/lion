@@ -70,9 +70,7 @@ const witnessed = (findings: readonly Finding[]) =>
 
 export const reportTextsOf = (report: Report): { readonly checkText: string; readonly writeText: string } => {
   if (!(report.ok)) {
-    {
-      return { "checkText": report.text, "writeText": report.text };
-    }
+    return { "checkText": report.text, "writeText": report.text };
   }
   const hasSuffix = report.text.endsWith(UP_TO_DATE_SUFFIX);
   const writeText = hasSuffix ? report.text.slice(0, (0 - UP_TO_DATE_SUFFIX.length)) : report.text;

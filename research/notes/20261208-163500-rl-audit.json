@@ -1,0 +1,139 @@
+{
+  "sources": [
+    {
+      "id": "lion-host-rl-20261208-audit",
+      "url": "file://research/sources/lion-host-rl-20261208-audit.txt",
+      "title": "Lion live host audit (independent adversarial review) for research-lead at HEAD 067e462e5 (@lionlang/core 0.27.0)",
+      "publisher": "Lion probes",
+      "kind": "primary",
+      "published": 20261208163500,
+      "for": ["rl-lead-lion-host-and-proofs"]
+    },
+    {
+      "id": "lion-probes-rl-20261208-audit",
+      "url": "file://research/sources/lion-probes-rl-20261208-audit.txt",
+      "title": "Lion upgraded non-tautological formal proof suite (12/12 proof/valid? + 2 negative counterexamples) and 24/24 comprehensiveness proof at HEAD 067e462e5",
+      "publisher": "Lion probes",
+      "kind": "primary",
+      "published": 20261208163501,
+      "for": ["rl-lead-lion-host-and-proofs"]
+    }
+  ],
+  "claims": [
+    {
+      "id": "rl-s35",
+      "source": "rl-odersky-wadler-wehr-1995",
+      "where": "Page 5, Example 1 — Non-recursive instance declarations",
+      "quote": "recursive An extension of System O to recursive instance declaration would b e worthwhile but is omitted here for sim",
+      "says": {
+        "defines": "System O instance declarations are non-recursive in the base calculus"
+      }
+    },
+    {
+      "id": "rl-s36",
+      "source": "rl-odersky-wadler-wehr-1995",
+      "where": "Page 6, Semantics — Proposition 3 (Open-world ideal model via D_0)",
+      "quote": "mantics every typ e scheme is an ideal even if it contains",
+      "says": {
+        "defines": "System O open-world soundness relies on bottom datatype D_0 so empty constraints denote non-empty ideals"
+      }
+    },
+    {
+      "id": "rl-s37",
+      "source": "rl-odersky-wadler-wehr-1995",
+      "where": "Page 7, Translation — Lexicographic dictionary ordering",
+      "quote": "are always ordered lexicographi call y",
+      "says": {
+        "defines": "System O dictionary-passing transform requires lexicographic ordering of overloaded identifiers"
+      }
+    },
+    {
+      "id": "rl-s38",
+      "source": "rl-odersky-wadler-wehr-1995",
+      "where": "Page 10, Type Reconstruction — Non-parametric divergence counterexample",
+      "quote": "tempt to unify T and T T which leads to the call unif y T S This is equivalent to the original call",
+      "says": {
+        "defines": "System O Section 6 concrete unification divergence loop when parametricity is lifted"
+      }
+    },
+    {
+      "id": "rl-a1",
+      "source": "lion-host-rl-20261208-audit",
+      "where": "Lion Dispatch, Schema & Overloading Surface Audit",
+      "quote": "specs_lion_json_total: 738",
+      "says": { "counted": "rl specs lion json total", "n": 738 }
+    },
+    {
+      "id": "rl-a2",
+      "source": "lion-host-rl-20261208-audit",
+      "where": "Lion Dispatch, Schema & Overloading Surface Audit",
+      "quote": "specs_cond_occurrences: 6714",
+      "says": { "counted": "rl specs cond occurrences", "n": 6714 }
+    },
+    {
+      "id": "rl-a3",
+      "source": "lion-host-rl-20261208-audit",
+      "where": "Lion Dispatch, Schema & Overloading Surface Audit",
+      "quote": "mark_proven_site_production_callers: 0",
+      "says": { "counted": "rl mark proven site production callers", "n": 0 }
+    },
+    {
+      "id": "rl-a4",
+      "source": "lion-host-rl-20261208-audit",
+      "where": "Live Lion CLI Verification",
+      "quote": "\"fitsAllOfOpenXY\": true,\n  \"natElimTwo\": 2,\n  \"opaqueIncludesFailsClosed\": true,\n  \"openPointAllOfCPointInEmpty\": true,\n  \"openPointSubCPoint\": false,\n  \"openRecordDictSumTwice\": 42,\n  \"openXSubOpenY\": false,\n  \"openXYAllOfInEmpty\": true,\n  \"openXYExtendOrderDisagree\": true,\n  \"openYSubOpenX\": false",
+      "says": {
+        "defines": "Live Lion HEAD schema/includes? allOf+open soundness edge case: schema/allOf(OpenX, OpenY) <= Empty and schema/allOf(OpenPoint, CPoint) <= Empty falsely return true despite concrete witnesses fitting both"
+      }
+    },
+    {
+      "id": "rl-a5",
+      "source": "lion-host-rl-20261208-audit",
+      "where": "Live Lion CLI Verification",
+      "quote": "\"openRecordDictSumTwice\": 42",
+      "says": { "counted": "rl open record dict sum twice", "n": 42 }
+    },
+    {
+      "id": "rl-a6",
+      "source": "lion-probes-rl-20261208-audit",
+      "where": "program rl-formal-proofs.json output",
+      "quote": "\"kernel_valid_proofs_count\": 12",
+      "says": { "counted": "rl kernel valid formal proofs", "n": 12 }
+    },
+    {
+      "id": "rl-a7",
+      "source": "lion-probes-rl-20261208-audit",
+      "where": "program rl-formal-proofs.json output",
+      "quote": "\"total_formal_proofs_checked\": 12",
+      "says": { "counted": "rl total formal proofs checked", "n": 12 }
+    },
+    {
+      "id": "rl-a8",
+      "source": "lion-probes-rl-20261208-audit",
+      "where": "program rl-formal-proofs.json output",
+      "quote": "\"disjoint_extend_order_discrepancies\": 0",
+      "says": { "counted": "rl disjoint extend order discrepancies", "n": 0 }
+    },
+    {
+      "id": "rl-a9",
+      "source": "lion-probes-rl-20261208-audit",
+      "where": "program rl-formal-proofs.json output",
+      "quote": "\"overlapping_schema_order_discrepancies\": 2",
+      "says": { "counted": "rl overlapping schema order discrepancies", "n": 2 }
+    },
+    {
+      "id": "rl-a10",
+      "source": "lion-probes-rl-20261208-audit",
+      "where": "program rl-formal-proofs.json output",
+      "quote": "\"bundle_saved_args_per_10_sites_min\": 20",
+      "says": { "counted": "rl bundle saved args per 10 sites min", "n": 20 }
+    },
+    {
+      "id": "rl-a11",
+      "source": "lion-probes-rl-20261208-audit",
+      "where": "program rl-formal-proofs.json output",
+      "quote": "\"bundle_saved_args_per_10_sites_max\": 70",
+      "says": { "counted": "rl bundle saved args per 10 sites max", "n": 70 }
+    }
+  ]
+}

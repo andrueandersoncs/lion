@@ -74,7 +74,7 @@
     "program": [
       "begin",
       ["define", "invariants", ["repo/read", "policy/repo-invariants.json"]],
-      ["define", "policyTs", ["repo/read", "packages/metrics/src/policy.ts"]],
+      ["define", "policyTs", ["repo/read-closure", "packages/metrics/src/policy.ts"]],
       [
         "and",
         ["string/includes", "invariants", "missing-vitest-project-config"],

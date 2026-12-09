@@ -23,396 +23,46 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
-import {
-  canonical,
-  cloneDatabase,
-  evaluate,
-  load,
-  preloadDatabase,
-} from "../lion.ts";
-import { CORE, REPOSITORY } from "../sources.ts";
+import { canonical } from "../lion.ts";
 import { loadScaledTimeout } from "../timeout.ts";
 import { between, element, oneOf, text } from "./generators.ts";
-
-const SKILL = join(REPOSITORY, "skills/lion-research");
-// Scale explicit per-test timeouts only when V8 coverage tracing (`affected --map`) is active.
-const TRACE_SCALE = Math.max(
-  1,
-  Number(process.env.LION_TRACE_TIMEOUT_SCALE ?? 1) || 1
-);
-// Each property runs a whole skill model 200 times, which takes seconds
-// alone, and longer beside the grid when every package's tests run at once.
-const OPTIONS = {
-  timeout: loadScaledTimeout(120_000 * TRACE_SCALE),
-  arbitrary: { runs: 200 },
-};
-
-const asset = (name: string): unknown =>
-  JSON.parse(readFileSync(join(SKILL, "assets", name), "utf8"));
-const core = asset("core.json");
-const lion = Effect.runPromise(load(join(REPOSITORY, CORE)));
-const baseCore = lion.then((evaluator) =>
-  Effect.runPromise(preloadDatabase(evaluator, core))
-);
-
-const answerOf = (program: unknown) =>
-  Effect.gen(function* () {
-    const evaluator = yield* Effect.promise(() => lion);
-    if (
-      Array.isArray(program) &&
-      program[0] === "begin" &&
-      program[1] === core
-    ) {
-      const base = yield* Effect.promise(() => baseCore);
-      return yield* evaluate(evaluator, ["begin", ...program.slice(2)], {
-        database: cloneDatabase(evaluator, base),
-      });
-    }
-    return yield* evaluate(evaluator, program);
-  });
-
-interface Claim {
-  readonly id: string;
-  /** How the source put it. Claims that differ only here answer alike. */
-  readonly note: number;
-  readonly source: string;
-  readonly topic: string;
-  readonly value: number;
-}
-
-interface World {
-  /** A claim's id, and a source its own source says it took the claim from. */
-  readonly attributed: readonly (readonly [string, string])[];
-  readonly claims: readonly Claim[];
-  /** When each source was published, if it says. */
-  readonly published: Readonly<Record<string, number | null>>;
-  /** Who stands behind each source. Sources that share one are one voice. */
-  readonly publishers: Readonly<Record<string, string>>;
-  readonly sources: readonly string[];
-}
-
-/**
- * A few sources and claims, with few enough publishers, topics, values, and
- * dates that sources often share a publisher, claims often say the same
- * thing, a publisher often says something else later, and a claim is often
- * credited to a source that says something else.
- */
-const world: Arbitrary.Arbitrary<World> = Arbitrary.map(
-  Arbitrary.all({
-    attributed: Arbitrary.array(Arbitrary.all([between(0, 5), between(0, 3)]), {
-      maxLength: 6,
-    }),
-    claims: Arbitrary.array(
-      Arbitrary.all({
-        note: between(0, 1),
-        source: between(0, 3),
-        topic: between(0, 1),
-        value: between(0, 1),
-      }),
-      { maxLength: 8 }
-    ),
-    publishers: Arbitrary.all([
-      between(0, 2),
-      between(0, 2),
-      between(0, 2),
-      between(0, 2),
-    ]),
-    published: Arbitrary.array(between(0, 3), { minLength: 4, maxLength: 4 }),
-    sourceCount: between(1, 4),
-  }),
-  ({ attributed, claims, published, publishers, sourceCount }) => {
-    const named = claims.map((claim, at) => ({
-      id: `c${at}`,
-      note: claim.note,
-      source: `s${claim.source % sourceCount}`,
-      topic: `t${claim.topic}`,
-      value: claim.value,
-    }));
-    const pairs = attributed.flatMap(([claim, source]) => {
-      const from = named[claim];
-      const to = `s${source % sourceCount}`;
-      // A claim cannot be taken from the source that makes it.
-      return from === undefined || from.source === to
-        ? []
-        : [[from.id, to] as const];
-    });
-    return {
-      attributed: [
-        ...new Map(pairs.map((pair) => [pair.join(), pair])).values(),
-      ],
-      claims: named,
-      // Day 0 stands for a source that gives no date.
-      published: Object.fromEntries(
-        published.map((day, at) => [`s${at}`, day === 0 ? null : day])
-      ),
-      publishers: Object.fromEntries(
-        publishers.map((publisher, at) => [`s${at}`, `p${publisher}`])
-      ),
-      sources: Array.from({ length: sourceCount }, (_, at) => `s${at}`),
-    };
-  }
-);
-
-const says = ({ note, topic, value }: Claim) => ({ note, topic, value });
-
-const rows = (columns: readonly string[], goal: readonly unknown[]) => [
-  "find",
-  ["array/make", ...columns],
-  goal,
-];
-
-const program = ({
-  attributed,
-  claims,
-  published,
-  publishers,
-  sources,
-}: World) => [
-  "begin",
+import {
+  answerOf,
+  asSets,
+  asset,
+  awkward,
+  builder,
+  CASE,
+  CORPUS,
+  caseFile,
+  checker,
   core,
-  [
-    "fact",
-    ...sources.map((source) => [
-      "source",
-      source,
-      `https://example.com/${source}`,
-      ["quote", `Source ${source}`],
-      publishers[source],
-      "primary",
-      published[source] ?? null,
-    ]),
-    ...claims.map((claim) => [
-      "claim",
-      claim.id,
-      claim.source,
-      ["quote", "said so"],
-      ["quote", says(claim)],
-    ]),
-    ...attributed.map(([claim, to]) => ["attributed", claim, to]),
-    ["assumption", "low", ["quote", "No claim gives the value 1"]],
-  ],
-  [
-    "rule",
-    ["answer", { topic: "?topic" }, "?value", "?claim"],
-    [
-      "claim",
-      "?claim",
-      "?_",
-      "?_",
-      ["schema/open", { topic: "?topic", value: "?value" }],
-    ],
-  ],
-  [
-    "rule",
-    ["violated", "low", "?claim"],
-    ["claim", "?claim", "?_", "?_", ["schema/open", { value: 1 }]],
-  ],
-  {
-    backing: rows(
-      ["?question", "?value", "?publishers"],
-      ["backing", "?question", "?value", "?publishers"]
-    ),
-    corroborated: rows(
-      ["?question", "?value"],
-      ["corroborated", "?question", "?value"]
-    ),
-    disputed: rows(
-      ["?question", "?values"],
-      ["disputed", "?question", "?values"]
-    ),
-    holds: ["find", "?assumption", ["holds", "?assumption"]],
-    misquoted: rows(
-      ["?claim", "?to", "?question", "?relayed", "?said"],
-      ["misquoted", "?claim", "?to", "?question", "?relayed", "?said"]
-    ),
-    reliance: rows(
-      ["?publisher", "?answers"],
-      ["reliance", "?publisher", "?answers"]
-    ),
-    restated: rows(
-      ["?question", "?publisher", "?before", "?after"],
-      ["restated", "?question", "?publisher", "?before", "?after"]
-    ),
-    secondhand: rows(
-      ["?question", "?value", "?credited"],
-      ["secondhand", "?question", "?value", "?credited"]
-    ),
-    single: rows(
-      ["?question", "?value", "?publisher"],
-      ["single_origin", "?question", "?value", "?publisher"]
-    ),
-    unread: ["find", "?source", ["unread", "?source"]],
-  },
-];
-
-const unique = <A>(items: readonly A[]) => [
-  ...new Map(items.map((item) => [canonical(item), item])).values(),
-];
-
-/**
- * What the skill says its core derives, computed the plain way. A claim is
- * first-hand when its source credits nobody for it. A publisher restates an
- * answer when its latest dated word on the question gives other values and
- * not that one. An answer is backed by the publishers who give it first-hand
- * and have not restated it, is withdrawn when it was restated and nobody
- * backs it, is second-hand when nobody gives it first-hand, and is misquoted
- * when the source it is credited to answers the question, and never with
- * that value.
- */
-const expected = ({ attributed, claims, published, publishers }: World) => {
-  const creditsOf = (claim: Claim) =>
-    attributed.filter(([id]) => id === claim.id).map(([, to]) => to);
-  const said = claims
-    .filter((claim) => creditsOf(claim).length === 0)
-    .map((claim) => ({
-      day: published[claim.source] ?? null,
-      publisher: publishers[claim.source] as string,
-      topic: claim.topic,
-      value: claim.value,
-    }));
-  const restated = unique(
-    said.flatMap((earlier) => {
-      const days = said
-        .filter(
-          (other) =>
-            other.topic === earlier.topic &&
-            other.publisher === earlier.publisher &&
-            other.day !== null
-        )
-        .map((other) => other.day as number);
-      const last = Math.max(...days);
-      const latest = said.filter(
-        (other) =>
-          other.topic === earlier.topic &&
-          other.publisher === earlier.publisher &&
-          other.day === last
-      );
-      return earlier.day !== null &&
-        earlier.day < last &&
-        !latest.some((other) => other.value === earlier.value)
-        ? latest.map((other) => [
-            { topic: earlier.topic },
-            earlier.publisher,
-            earlier.value,
-            other.value,
-          ])
-        : [];
-    })
-  );
-  const isRestated = (topic: string, publisher: string, value: number) =>
-    restated.some(
-      ([question, by, before]) =>
-        canonical(question) === canonical({ topic }) &&
-        by === publisher &&
-        before === value
-    );
-  const answers = unique(claims.map(({ topic, value }) => ({ topic, value })));
-  const backersOf = ({ topic, value }: { topic: string; value: number }) =>
-    unique(
-      said
-        .filter(
-          (s) =>
-            s.topic === topic &&
-            s.value === value &&
-            !isRestated(topic, s.publisher, value)
-        )
-        .map((s) => s.publisher)
-    ).sort();
-  const withdrawn = (answer: { topic: string; value: number }) =>
-    backersOf(answer).length === 0 &&
-    restated.some(
-      ([question, , before]) =>
-        canonical(question) === canonical({ topic: answer.topic }) &&
-        before === answer.value
-    );
-  const giving = ({ topic, value }: { topic: string; value: number }) =>
-    claims.filter((claim) => claim.topic === topic && claim.value === value);
-  const backing = answers.flatMap((answer) => {
-    const backers = backersOf(answer);
-    return backers.length === 0 ? [] : [{ ...answer, backers }];
-  });
-  const single = backing.filter(({ backers }) => backers.length === 1);
-  return {
-    backing: backing.map(({ backers, topic, value }) => [
-      { topic },
-      value,
-      backers,
-    ]),
-    corroborated: backing
-      .filter(({ backers }) => backers.length > 1)
-      .map(({ topic, value }) => [{ topic }, value]),
-    disputed: unique(claims.map((claim) => claim.topic)).flatMap((topic) => {
-      const values = unique(
-        claims
-          .filter((claim) => claim.topic === topic)
-          .map((c) => c.value)
-          .filter((value) => !withdrawn({ topic, value }))
-      ).sort();
-      return values.length > 1 ? [[{ topic }, values]] : [];
-    }),
-    holds: claims.some((claim) => claim.value === 1) ? [] : ["low"],
-    misquoted: claims.flatMap((claim) =>
-      creditsOf(claim).flatMap((to) => {
-        const theirs = claims.filter(
-          (other) => other.source === to && other.topic === claim.topic
-        );
-        return theirs.some((other) => other.value === claim.value)
-          ? []
-          : unique(theirs.map((other) => other.value)).map((said) => [
-              claim.id,
-              to,
-              { topic: claim.topic },
-              claim.value,
-              said,
-            ]);
-      })
-    ),
-    reliance: unique(single.map(({ backers }) => backers[0])).map(
-      (publisher) => [
-        publisher,
-        single.filter(({ backers }) => backers[0] === publisher).length,
-      ]
-    ),
-    restated,
-    secondhand: answers.flatMap((answer) => {
-      const given = giving(answer);
-      const credited = unique(given.flatMap(creditsOf)).sort();
-      return backersOf(answer).length > 0 ||
-        withdrawn(answer) ||
-        credited.length === 0
-        ? []
-        : [[{ topic: answer.topic }, answer.value, credited]];
-    }),
-    single: single.map(({ backers, topic, value }) => [
-      { topic },
-      value,
-      backers[0],
-    ]),
-    unread: unique(attributed.map(([, to]) => to)).filter(
-      (to) => !claims.some((claim) => claim.source === to)
-    ),
-  };
-};
-
-/** Each answer as a set: the rules say which rows there are, not their order. */
-const asSets = (answers: Record<string, readonly unknown[]>) =>
-  Object.fromEntries(
-    Object.entries(answers).map(([name, rows]) => [
-      name,
-      rows.map(canonical).sort(),
-    ])
-  );
-
-/** Text in order, with null, a sense nobody stated, first, as Lion sorts it. */
-const nullFirst = (a: string | null, b: string | null) => {
-  if (a === b) {
-    return 0;
-  }
-  if (a === null) {
-    return -1;
-  }
-  return b === null ? 1 : a.localeCompare(b);
-};
+  DATA,
+  engineIn,
+  expected,
+  grader,
+  inquiry,
+  inquiryExpected,
+  inquiryProgram,
+  listedPlainly,
+  locator,
+  type Notes,
+  nullFirst,
+  OPTIONS,
+  program,
+  reader,
+  recorder,
+  replayer,
+  rows,
+  SKILL,
+  scripts,
+  TITLE,
+  TRACE_SCALE,
+  unescaped,
+  unique,
+  withWords,
+  world,
+} from "./research-skill-helpers.ts";
 
 describe("the research skill's core rules", () => {
   it.effect.prop(
@@ -711,172 +361,6 @@ describe("the research skill's core rules", () => {
 
 // ------------------------------------------------------------------ leads
 
-interface Lead {
-  readonly id: string;
-  readonly patience: number;
-  /** The questions it pursues, as patterns: a topic, or any question. */
-  readonly pursues: readonly Record<string, string>[];
-}
-
-interface Inquiry {
-  readonly leads: readonly Lead[];
-  /** A source, a lead it was read for, and the order it was read in. */
-  readonly reads: readonly (readonly [string, string, number])[];
-  readonly world: World;
-}
-
-/**
- * The provenance world above, with leads pursuing one topic, the other, or
- * any question, and sources read for them in an order with ties, so leads
- * often pay off, miss, run out of patience, and finish.
- */
-const inquiry: Arbitrary.Arbitrary<Inquiry> = Arbitrary.map(
-  Arbitrary.all({
-    leads: Arbitrary.array(
-      Arbitrary.all({
-        patience: between(1, 2),
-        pursues: Arbitrary.array(between(0, 2), { minLength: 1, maxLength: 2 }),
-      }),
-      { minLength: 1, maxLength: 3 }
-    ),
-    reads: Arbitrary.array(
-      Arbitrary.all([between(0, 3), between(0, 2), between(1, 4)]),
-      { maxLength: 8 }
-    ),
-    world,
-  }),
-  ({ leads, reads, world: given }) => {
-    const named = leads.map((lead, at) => ({
-      id: `l${at}`,
-      patience: lead.patience,
-      pursues: unique(
-        lead.pursues.map((which) => (which === 2 ? {} : { topic: `t${which}` }))
-      ),
-    }));
-    const pairs = reads.flatMap(([source, lead, order]) => {
-      const to = named[lead % named.length]?.id as string;
-      return [[`s${source % given.sources.length}`, to, order] as const];
-    });
-    return {
-      leads: named,
-      // A source is read for a lead once.
-      reads: [
-        ...new Map(
-          pairs.map((read) => [`${read[0]} ${read[1]}`, read])
-        ).values(),
-      ],
-      world: given,
-    };
-  }
-);
-
-const inquiryProgram = ({ leads, reads, world: given }: Inquiry) => {
-  const base = program(given) as unknown[];
-  return [
-    ...base.slice(0, -1),
-    [
-      "fact",
-      ...leads.flatMap((lead) => [
-        ["lead", lead.id, ["quote", "look"], lead.patience],
-        ...lead.pursues.map((pattern) => [
-          "pursues",
-          lead.id,
-          ["quote", pattern],
-        ]),
-      ]),
-      ...reads.map(([source, lead, order]) => [
-        "read_for",
-        source,
-        lead,
-        order,
-      ]),
-    ],
-    {
-      done: ["find", "?l", ["done", "?l"]],
-      exhausted: ["find", "?l", ["exhausted", "?l"]],
-      live: ["find", "?l", ["live", "?l"]],
-      miss: rows(["?l", "?s"], ["miss", "?l", "?s"]),
-      paid: rows(["?l", "?s"], ["paid_off", "?l", "?s"]),
-      progress: rows(
-        ["?l", "?r", "?p", "?m"],
-        ["progress", "?l", "?r", "?p", "?m"]
-      ),
-    },
-  ];
-};
-
-/**
- * What the skill says leads derive, the plain way. A lead covers each answer
- * whose question fits a pattern it pursues, and is done when every pattern
- * covers an answer two publishers give first-hand. A source read for it pays
- * off when it says something first-hand that the lead covers; the sources
- * that do not, read after its last payoff, are its misses, and a lead with
- * as many misses as its patience is set aside.
- */
-const inquiryExpected = ({ leads, reads, world: given }: Inquiry) => {
-  const corroborated = expected(given).corroborated.map(
-    ([question]) => (question as { topic: string }).topic
-  );
-  const fits = (pattern: Record<string, string>, topic: string) =>
-    pattern.topic === undefined || pattern.topic === topic;
-  const firstHand = (source: string) =>
-    given.claims
-      .filter(
-        (claim) =>
-          claim.source === source &&
-          !given.attributed.some(([id]) => id === claim.id)
-      )
-      .map((claim) => claim.topic);
-  const paidOf = (lead: Lead) =>
-    reads.filter(
-      ([source, id]) =>
-        id === lead.id &&
-        firstHand(source).some((topic) =>
-          lead.pursues.some((pattern) => fits(pattern, topic))
-        )
-    );
-  const missesOf = (lead: Lead) => {
-    const paid = paidOf(lead);
-    const last =
-      paid.length === 0 ? undefined : Math.max(...paid.map(([, , n]) => n));
-    return reads.filter(
-      (read) =>
-        read[1] === lead.id &&
-        !paid.includes(read) &&
-        (last === undefined || read[2] >= last)
-    );
-  };
-  const done = leads
-    .filter((lead) =>
-      lead.pursues.every((pattern) =>
-        corroborated.some((topic) => fits(pattern, topic))
-      )
-    )
-    .map((lead) => lead.id);
-  const exhausted = leads
-    .filter((lead) => missesOf(lead).length >= lead.patience)
-    .map((lead) => lead.id);
-  return {
-    done,
-    exhausted,
-    live: leads
-      .map((lead) => lead.id)
-      .filter((id) => !(done.includes(id) || exhausted.includes(id))),
-    miss: leads.flatMap((lead) =>
-      missesOf(lead).map(([source]) => [lead.id, source])
-    ),
-    paid: leads.flatMap((lead) =>
-      paidOf(lead).map(([source]) => [lead.id, source])
-    ),
-    progress: leads.map((lead) => [
-      lead.id,
-      reads.filter(([, id]) => id === lead.id).length,
-      paidOf(lead).length,
-      missesOf(lead).length,
-    ]),
-  };
-};
-
 describe("the research skill's leads", () => {
   it.effect.prop(
     "derive what a plain model of payoffs, misses, and patience derives",
@@ -1039,58 +523,6 @@ describe("the research skill's clock, as text", () => {
   );
 });
 
-interface Passages {
-  readonly marks: Record<string, readonly [number, number]>;
-  readonly texts: Record<string, string>;
-}
-type Build = (page: {
-  readonly database: unknown;
-  readonly engine: string;
-  readonly generated: string;
-  readonly page: unknown;
-  readonly passages?: Passages;
-}) => string;
-type Queries = (page: unknown) => Record<string, unknown>;
-
-const builder = import(join(SKILL, "scripts/build-explorer.mjs")) as Promise<{
-  readonly buildExplorer: Build;
-  readonly namedReadingsOf: Queries;
-  readonly passagesOf: (
-    database: unknown,
-    textOf: (source: string) => string | undefined
-  ) => Passages;
-  readonly queriesOf: Queries;
-}>;
-
-/** Text with the characters that end an element, or a replace pattern. */
-const awkward = oneOf(
-  text(/^[a-z <>/!&$'"-]{0,12}$/),
-  element([
-    "</script>",
-    "</title>",
-    "<!--",
-    "<script>",
-    "&amp;",
-    "&lt;b>",
-    "$&",
-    "$1",
-    "\u2028",
-  ])
-);
-
-const DATA =
-  /<script type="application\/json" id="lion-data">([\s\S]*?)<\/script/;
-const ENGINE =
-  /<script type="text\/plain" id="lion-engine">([\s\S]*?)<\/script/;
-const TITLE = /<title>([\s\S]*?)<\/title/;
-
-/** The bytes of the engine a page runs, as its worker is made from them. */
-const engineIn = (html: string) =>
-  Buffer.from(ENGINE.exec(html)?.[1]?.trim() ?? "", "base64");
-
-const unescaped = (html: string) =>
-  html.replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&");
-
 describe("the research skill's explorer page", () => {
   it.effect.prop(
     "carries the model, questions, title, and engine it was given, whatever text they hold",
@@ -1152,13 +584,6 @@ describe("the research skill's explorer page", () => {
   );
 });
 
-const scripts = <A>(name: string) =>
-  import(join(SKILL, "scripts", name)) as Promise<A>;
-
-const reader = scripts<{ readonly htmlToText: (html: string) => string }>(
-  "page-text.mjs"
-);
-
 /** Words a page shows, with the characters that markup gives a meaning. */
 const shown = text(/^[a-z0-9&<>"' ]{1,10}$/);
 const hidden = element(["script", "style", "noscript"]);
@@ -1208,20 +633,6 @@ describe("the research skill's page reader", () => {
     OPTIONS
   );
 });
-
-interface Checked {
-  readonly found: readonly unknown[];
-  readonly missing: readonly unknown[];
-  readonly unsaved: readonly unknown[];
-}
-
-const checker = scripts<{
-  readonly checkQuotes: (
-    claims: readonly unknown[],
-    textOf: (source: string) => string | undefined
-  ) => Checked;
-  readonly claimsOf: (model: unknown) => readonly unknown[];
-}>("check-quotes.mjs");
 
 const word = text(/^[a-z]{1,6}$/);
 const gap = element([" ", "  ", "\n", " \n ", "\u00a0"]);
@@ -1378,14 +789,6 @@ describe("the research skill's quote check", () => {
     { arbitrary: { runs: 25 } }
   );
 });
-
-const locator = scripts<{
-  readonly normalize: (text: string) => string;
-  readonly whereIn: (
-    text: string,
-    quote: string
-  ) => readonly [number, number] | undefined;
-}>("check-quotes.mjs");
 
 /** The skill is installed as a link, so its scripts are started through one. */
 const linked = mkdtempSync(join(tmpdir(), "lion-research-"));
@@ -1758,19 +1161,6 @@ describe("the research skill's page check", () => {
   );
 });
 
-const words = asset("words.json") as Record<string, unknown>;
-const withWords = (expression: unknown) => [
-  "begin",
-  ...Object.entries(words).map(([name, value]) => ["define", name, value]),
-  expression,
-];
-
-/** Names as a sentence lists them, the plain way. */
-const listedPlainly = (names: readonly string[]) =>
-  names.length < 2
-    ? names.join("")
-    : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
-
 describe("the research skill's wording", () => {
   it.effect.prop(
     "lists names as a sentence does, writes whole numbers with separators, and takes a first item that may not be there",
@@ -1807,38 +1197,6 @@ describe("the research skill's wording", () => {
     OPTIONS
   );
 });
-
-interface Notes {
-  readonly claims: readonly {
-    readonly credits: readonly string[];
-    readonly id: string;
-    readonly quote: string;
-    readonly says: unknown;
-    readonly source: string;
-    readonly where?: string;
-  }[];
-  readonly decisions?: readonly {
-    readonly key: string;
-    readonly value: unknown;
-    readonly words: string;
-  }[];
-  readonly leads?: readonly {
-    readonly id: string;
-    readonly patience?: number;
-    readonly pursues: readonly unknown[];
-    readonly statement: string;
-  }[];
-  readonly sources: readonly Record<string, unknown>[];
-}
-
-const recorder = scripts<{
-  readonly problemsOf: (
-    notes: Notes,
-    textOf: (source: string) => string | undefined
-  ) => readonly string[];
-  readonly readBefore: (name: string, folder?: string) => number;
-  readonly stepOf: (notes: Notes, first?: number) => unknown;
-}>("record.mjs");
 
 /** Text a note can hold that Lion would read as something else if left bare. */
 const risky = oneOf(
@@ -2102,38 +1460,6 @@ describe("the research skill's recorder", () => {
   );
 });
 
-const replayer = scripts<{
-  readonly LEGACY_UTC_SHIMS: {
-    readonly "utc-minutes": unknown;
-    readonly "utc-text": unknown;
-  };
-  readonly expanded: (
-    program: unknown,
-    helpers: Record<string, unknown>
-  ) => unknown;
-  readonly replaySteps: (
-    steps: readonly string[],
-    building: string,
-    run?: (args: readonly string[]) => {
-      readonly status: number | null;
-      readonly stdout?: string;
-      readonly stderr?: string;
-    }
-  ) =>
-    | {
-        readonly ok: true;
-        readonly mode: "batch" | "sequential";
-        readonly invocations: number;
-      }
-    | {
-        readonly ok: false;
-        readonly mode: "batch" | "sequential";
-        readonly invocations: number;
-        readonly step: string;
-        readonly output: string;
-      };
-}>("replay.mjs");
-
 describe("the research skill's replay", () => {
   it.effect.prop(
     "gives a frame the time functions it names, and leaves quoted text alone",
@@ -2223,31 +1549,6 @@ describe("the research skill's replay", () => {
     OPTIONS
   );
 });
-
-const CASE = join(SKILL, "evals/verifies-company-figures");
-
-interface Check {
-  readonly check: string;
-  readonly rests_on: readonly string[];
-}
-
-const grader = import(join(CASE, "grade.mjs")) as Promise<{
-  readonly answers: () => readonly Check[];
-  readonly queriesOf: (checks: readonly Check[]) => Record<string, unknown>;
-  readonly verdicts: (
-    checks: readonly Check[],
-    found: Record<string, unknown>
-  ) => readonly (Check & { readonly pass: boolean })[];
-}>;
-
-const caseFile = (...path: string[]) =>
-  readFileSync(join(CASE, ...path), "utf8");
-
-/** The corpus's sources, by the id each is recorded under. */
-const TEXT_FILE = /\.txt$/;
-const CORPUS = readdirSync(join(CASE, "corpus")).map((name) =>
-  name.replace(TEXT_FILE, "")
-);
 
 describe("the research skill's frozen eval", () => {
   it.effect.prop(
@@ -2415,5 +1716,43 @@ describe("the research skill's published date precision normalization", () => {
         expect(outcome).toEqual({ ok: true, value: [[1, 2]] });
       }),
     { arbitrary: { runs: 40 } }
+  );
+});
+
+describe("the research skill's helper module invariants", () => {
+  it.prop(
+    "keeps nullFirst antisymmetric with null strictly first, unique idempotent, asSets order-invariant, and listedPlainly exact",
+    {
+      a: oneOf(element([null]), word),
+      b: oneOf(element([null]), word),
+      items: Arbitrary.array(Arbitrary.all({ k: word, n: between(0, 3) }), {
+        maxLength: 8,
+      }),
+      names: Arbitrary.array(word, { maxLength: 5 }),
+    },
+    ({ a, b, items, names }) => {
+      expect(nullFirst(a, a)).toBe(0);
+      expect(Math.sign(nullFirst(a, b)) + Math.sign(nullFirst(b, a))).toBe(0);
+      if (a === null && b !== null) {
+        expect(nullFirst(a, b)).toBe(-1);
+      }
+      const deduped = unique(items);
+      expect(unique(deduped)).toEqual(deduped);
+      expect(deduped.length).toBeLessThanOrEqual(items.length);
+      expect(asSets({ rows: items })).toEqual(
+        asSets({ rows: [...items].reverse() })
+      );
+      if (names.length === 0) {
+        expect(listedPlainly(names)).toBe("");
+      } else if (names.length === 1) {
+        expect(listedPlainly(names)).toBe(names[0]);
+      } else {
+        expect(listedPlainly(names)).toContain(" and ");
+        expect(listedPlainly(names).endsWith(names.at(-1) as string)).toBe(
+          true
+        );
+      }
+    },
+    { arbitrary: { runs: 60 } }
   );
 });

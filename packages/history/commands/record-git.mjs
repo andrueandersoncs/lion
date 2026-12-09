@@ -14,14 +14,10 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { readHistory } from "../src/git.ts";
+import { ownEnvironment, readHistory } from "../src/git.ts";
 
 // A git hook hands its own repository on through GIT_DIR and the like.
-for (const name of Object.keys(process.env)) {
-  if (name.startsWith("GIT_")) {
-    delete process.env[name];
-  }
-}
+const cleanEnv = ownEnvironment();
 const repository = mkdtempSync(join(tmpdir(), "lion-probe-"));
 const git = (...args) =>
   execFileSync(
@@ -37,7 +33,7 @@ const git = (...args) =>
       "core.hooksPath=/dev/null",
       ...args,
     ],
-    { cwd: repository, encoding: "utf8" }
+    { cwd: repository, encoding: "utf8", env: cleanEnv }
   );
 const notes = (name) => join(repository, "history/notes", name);
 try {

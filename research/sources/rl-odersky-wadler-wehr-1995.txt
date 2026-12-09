@@ -1,0 +1,1061 @@
+
+--- PAGE 1 ---
+A Second Lo ok at Overloading
+In Proc FPCA Conf on Functional Programming Languages and Computer Architecture
+Martin Odersky Philip Wadlery Martin Wehr
+Abstract
+the most celebrated prop erties of the HindleyMil ne r typ e
+system are not satised in the presence of typ e classes there
+We study a minimal extension of the HindleyMiln er system that supp orts overloading and p olymorphic records We
+is no semantic soundness result and the principal typ es re
+sult holds only in a weak form
+show that the typ e system is sound with resp ect to a stan
+The semantic soundness result shows a corresp ondence
+dard untyp ed comp ositional semantics We also show that
+between the typ ed static semantics of program and its un
+every typable term in this system has a principal typ e and
+typ ed dynamic semantics It is summarised by Milners
+give an algorithm to reconstruct that typ e
+catchphrase well typ ed programs cannot go wrong One
+cannot even formulate such a result for typ e classes as no
+Intro duction
+untyp ed dynamic semantics exists
+The principal typ e result shows that every typable pro
+Arithmetic equality showing a value as a string three op
+gram has a single most general typ e This is also true for
+erations guaranteed to give a language designer nightmares
+typ e classes However much of the utility of this result
+Usually they are dealt with by some form of overloading
+arises from another prop erty of the HindleyMil ner system
+but which form is b est
+every typ eable program remains typ eable if all typ e decla
+Even if we limit our attention to languages based on thehighly successful HindleyMil ner typ e system we nd many
+rations are removed from it so typ e declarations are never
+required This fails for typ e classes some programs are
+diering treatments of overloading The same language may
+inherently ambiguous and require typ e declarations for dis
+treat dierent op erators dierently dierent languages may
+ambiguation Put another way under HindleyMil ner a
+treat the same op erator dierently and the same language
+program is untyp eable only if it may have no meaning un
+may treat the same op erator dierently over time For instance in Miranda arithmetic is dened only on a singlenumeric typ e equality is a p olymorphic function dened at
+der typ e classes a program may be untyp eable b ecause it
+has to o many meaningsThe absence of these prop erties is not merely the lack
+all typ es includin g abstract typ es where it breaks the ab
+straction barrier and the show function may b e dened by
+of a technical nicety they arise b ecause the meaning ofa program cannot b e understo o d separately from its typ e
+the user for new typ es In the rst version of SML equality
+This reduces the range of ways of understanding programs
+was simply overloaded at all monomorphic typ es while the
+available to a programmer and reduces the range of ways
+second version intro duced sp ecial equality typ e variables
+of implementing programs available to a compiler
+Typ e classes were intro duced into Haskell in order to pro
+vide a uniform framework for overloading WB It must
+Restricting typ e classes By a simple restriction to typ e
+have b een an idea whose time had come as it was indep en
+dently describ ed by Kaes Kae Since then typ e class
+classes we may ensure that a program p ossesses a meaningthat can b e determined indep endently of its typ e
+es have attracted considerable attention with many rene
+Recall that a typ e class limits a typ e variable say a to
+ments and variants b eing describ ed NS NP HHPW Aug PJ Jonb CHO Jon They have also at
+range over only those typ es on which an overloaded op era
+tor is dened the overloaded op erator may have any typ e
+tracted some criticism AppIn our view one of the most serious criticisms of typ eclasses is that a program cannot b e assigned a meaning indep endent of its typ es A consequence of this is that two of
+involving a Here are some examples representing in sim
+plied form parts of the Haskell standard prelude
+class Num a where a a a
+Institut f ur Programmstrukturen Universitat Karlsruhe
+Karlsruhe Germany emailo derskywehrirau kade
+y Department of Computing Science University of Glasgow Glas
+a a aneg a a
+gow G QQ Scotland email wadlerdcsglaacuk
+fromInteger Integer a
+class Eq a where Eq a a a Bool
+class Text a where
+show a StringshowList a String
+read String a
+
+--- PAGE 2 ---
+For instance the rst of these states that typ e a b elongs to
+data Point MkPoint Float Float
+class Num only when there are op erators neg and
+data CPoint MkCPoint Float Float Colour
+fromInteger of the sp ecied typ es dened for a
+The restriction is as follows for a typ e class over a typ e
+instance Pointed Point where
+variable a each overloaded op erator must have a typ e of
+the form a t where t may itself involve a In the ab ove
+xcoord MkPoint x y xycoord MkPoint x y y
+neg and show satisfy this restriction while
+fromInteger showList and read do not
+instance Pointed CPoint where
+Remarkably this simple restriction enables one to con
+struct an untyp ed dynamic semantics and ensures that no
+xcoord MkCPoint x y c xycoord MkCPoint x y c y
+ambiguity can arise hence typ e soundness and the strong
+form of principal typ es do hold The resulting system is still
+distance Pointed a a Float
+powerful enough to handle the overloading of arithmetic
+distance p sqrt sqr xcoord p sqr ycoord p
+equality and showing a value as a string but not p owerful
+enough to handle the overloading of numerical constants or
+Function distance computes the distance of a p oint from
+reading a string as a value The latter are p erhaps less es
+the origin The typ e signature is optional as it may be
+sential than the former neither Miranda nor SML supp ort
+inferred given only the class declaration and the function
+overloading of the latter sort and Kaes considered only thisrestricted form of overloading in his original pap er KaeAs an example of the value of this restriction consider
+bodyNote alas that this mimicry dep ends on each eld of the
+the phrase In Haskell this phrase as it stands is
+record having a monomorphic typ e that can app ear in theclass declaration The p olymorphi c equivalent of the ab ove
+ambiguous and hence meaningless one must disambiguate
+would b e to have op erations first and second that return
+by sp ecifying the typ e of the list elements This is b e
+the corresp onding comp onents of either a pair or a triple
+cause the meaning of the program is given by the translation
+where these may have any typ e rather than b eing restricted
+eqList eqElt where eqList is equality on lists and
+eqElt is equality over on the list elements
+to Float But there is no way to do this in HaskellThe source of this problem is class declarations For
+In our restricted system we are guaranteed that the
+xcoord the instances
+phrase has a meaning indep endent of typ es and
+that all valid translations yield this meaning The imple
+xcoord Point Floatxcoord CPoint Float
+mentor has a choice overloading may b e implemented by
+runtime branching corresp onding to the untyp ed dynam
+can arise as instantiatio ns of the class declaration
+ic semantics of Section or by compiletime translation
+corresp onding to the typ ed static semantics of Section
+xcoord a Float
+In the latter case a valid translation of the program is
+eqList undef where undef is the function that is
+But for first the instances
+everywhere undened this is b ecause coherence guaranteesthat if the program do esnt force a translation then any
+first ab afirst abc a
+translation will do For unrestricted Haskell the compiler
+writer must cho ose a translation b ecause there is no dy
+namic semantics and must cho ose eqElt rather that undef
+b ecause there is no suitable coherence resultThus our restriction of typ e classes ensures additionaluseful prop erties that hold These additional prop erties inturn make it p ossible for us to consider a generalisatio n of
+have no corresp onding class declarationWe solve this problem by getting rid of class declarationsInstead of declaring that a group of op erators b elong to aclass and sp ecifying a typ e declaration we only sp ecify that
+an op erator is overloaded and give no typ e declarationHere is the previous example in our new notation
+typ e classes
+over xcoordover ycoord
+Generalising typ e classes Typ e classes constrain typ e vari
+ables to range over typ es at which certain overloaded op
+erators are dened This app ears to b e closely relatedto b ounded p olymorphism which constrains typ e variables
+to range over typ es that are subtyp es of a given typ e
+CW BTCGS Indeed one can use typ e classes tomimic b ounded p olymorphism for the usual subtyping re
+lation on records Pet But annoyingly this mimicry
+works only for monomorphic records typ e classes are not
+quite p owerful enough to handle p olymorphic records
+For instance one would exp ect the op erations xcoord
+and ycoord to apply to any record typ e that contains thoseelds for instance it should apply b oth to a typ e Point
+containing just those two elds and to a typ e CPoint that
+contains b oth those elds plus a colour Here is how one can
+mimic such records in Haskell
+class Pointed a where
+xcoord a Floatycoord a Float
+data Point MkPoint Float Float
+data CPoint MkCPoint Float Float Colour
+inst xcoord Point Floatxcoord MkPoint x y x
+inst ycoord Point Float
+ycoord MkPoint x y y
+inst xcoord CPoint Floatxcoord MkCPoint x y c x
+inst ycoord CPoint Float
+ycoord MkCPoint x y c y
+distance xcoordycoordaFloat a Floatdistance p sqrt sqr xcoord p sqr ycoord p
+
+--- PAGE 3 ---
+Again the typ e declaration for distance may b e inferred
+We b elieve that this makes System O an interesting alter
+from its b o dy ignoring for simplicity the overloading of
+native to typ e classes
+sqrt sqr and
+Furthermore it is now p ossible to overload first and
+second on p olymorphic pairs and triples
+over firstover second
+Related work Overloading in p olymorphic programminglanguages has rst b een studied by Kaes Kae and Wadlerand Blott WB Similar concepts can b e found in earlierwork in symb olic algebra JT This pap er is very much
+over third
+in the tradition of Kaes in that overloading is restricted tofunctions It can b e seen as a simplicatio n of his systemthat gets rid of all syntactic declarations of predicates or
+inst first ab afirst xy x
+typ e classes We extend the scop e of his work by a pro of of
+typ e soundness and the relationship to record typing
+inst second ab b
+Much of the later work on overloading is driven by the de
+second xy x
+sign and implementation of Haskells typ e classes eg Nip
+kow et al NS NP on typ e reconstruction Augustsson
+inst first abc afirst xyz x
+Aug and Peterson and Jones PJ on implementation s
+and Hall Hammond Peyton Jones and Wadler HHPW
+on the formal denition of typ e classes in Haskell We have
+inst second abc b
+already compared our system to that of Haskell
+second xyz y
+Other generalisations of Haskell typ e classes have been
+prop osed Wadler and Blott and Jones consider typ e class
+inst third abc cthird xyz c
+es with multiple typ e variables WB Jonb Chen Hudak and Oderskys parametric typ e classes CHO also
+have multiple typ e variables but a functional dep endence is
+demo firstabsecondac a cb
+imp osed b etween a primary class variable and dep endent pa
+demo r second r first r
+rameters Parametric typ e classes can mo del container classes and records Constructor classes generalize typ e classes
+Function demo takes a pair or triple and returns its secondand rst comp onents in that order Again its typ e can b e
+to typ e constructors Jon Constructor classes are very
+go o d at mo deling containers with op erations that mediate
+inferredIn short eliminating class declarations makes typ e class
+between similar containers with dierent element typ es We
+consider it an imp ortant problem to determine whether our
+es p owerful enough to mo del b ounded p olymorphismEliminatin g class declarations means one need no longerdecide in advance which op erations b elong together in a
+typ e system can b e generalized to typ e constructorsAll systems discussed so far implement an op en world
+approach where even empty classes which do not have any
+class In many situations this will b e a p ositive advan
+instances at all are considered legal This approach works
+tage For instance if were dealing with pairs we only want
+well in a system with separate compilation where the typ e
+first and second group ed together but if were dealing
+checker do es not have complete knowledge of instance dec
+with triples well want third as well As a further exampleconsider the diculties that the Haskell designers had decid
+larations By contrast the closed world approach of eg
+Rou Smi Kae rules out empty typ e schemes Dug
+ing how to group numeric op erators into classes This design
+gan and Ophel DO supp ort b oth approaches by distin
+is still argued should and b e in a ring class The problem is exacerbated b ecause there is no mechanism in Haskell
+guishing b etween op en and closed kinds Volpano Vol
+has argued that many previously known op en world sys
+whereby a user may break a given class into smaller classesOn the other hand eliminatin g class declarations meansthat inferred typ es b ecome more verb ose the typ e of every
+tems are unsound Volpanos negative results arise b ecause
+he works with an untyp ed dynamic semantics for programs
+with typ e classes We have argued here that this is not p er
+overloaded op erator must b e mentioned Records provide
+missible for Haskelllike programs Also by proving typ e
+some relief here since they allow us to group related operations together using a common overloaded identier forthem all This is explained in more detail in Section
+soundness with resp ect to the untyp ed dynamic semantics
+of System O we show that Volpanos critique do es not apply
+to op en world systems in generalAn alternative treatment of overloading regards it as a
+Contributions of this work We combine the ab ove restric
+sp ecial case of dynamic typing using a typ ecase construct to
+tions and generalisati ons of typ e classes to dene System O
+discriminate b etween overloaded variants DRW HM
+a typ e system for overloading with the following prop erties
+A semantics along these lines was studied by Thatte Tha
+System O p ossesses an untyp ed dynamic semantics
+Thattes semantics maps programs to an explicitly typ ed
+and satises a corresp onding typ e soundness theorem
+p olymorphic language similar to XML MH Typ e classes
+denote sets of recursive typ es in this language By contrast
+System O has a strong principal typ es prop erty It
+our semantics maps to an untyp ed language where typ es and
+is never necessary to add typ e declarations to disam
+typ e schemes denote ideals
+biguate a program
+As with typ e classes there is a standard dictionarytransform which takes welltyp ed programs in System
+Outline The rest of this pap er is organized as follows Sec
+tion presents syntax and typing rules of System O Sec
+O into equivalent welltyp ed programs in the Hind
+leyMilner system
+System O is p owerful enough to mo del a limited formof Fb ounded p olymorphism over records including
+tion develops a comp ositional semantics and proves a typ esoundness theorem Section discusses the dictionary passing transform Section presents an enco ding of a p olymorphic record calculus Section discusses typ e reconstruction
+p olymorphic records
+and the principal typ e prop erty Section concludes
+
+--- PAGE 4 ---
+Unique variables u U
+Overloaded variables o O
+Constructors k K SfKD j D Dg
+Variables x u j o j k
+Terms e x j ue j e e j let u e in e
+Programs p e j inst o T e in p
+Typ e variables A
+Datatyp e constructors D D
+Typ e constructors T T D fg
+Typ es j j D n where n arity D
+Typ e schemes j
+Constraints on o on n n with o on distinct
+Typ otheses x xn n n
+Figure Abstract syntax of System O
+TAUT x x x xn n
+x xn n SET
+I e tv
+e
+e
+e E
+I u e
+ue
+e e
+e e E
+LET e u e
+let u e in e
+o T T T
+e T o T p
+inst o T e in p
+INST
+Figure Typing rules for System O
+Typ e System
+We assume that there exists a b ottom datatyp e D with
+K Note that this typ e is present in Miranda where
+We base our discussion on a simple functional language with
+it is written but is absent in Haskell where has a value
+overloaded identiers Figure gives the syntax of terms
+constructor also written We let T range over datatyp e
+and typ es We split the variable alphab et into subalphab ets
+constructors as well as the function typ e constructor
+U for unique variables ranged over by u O for overloaded
+writing as a synonym for
+variables ranged over by o and K for data constructors
+A typ e scheme consists of a typ e and quantiers
+ranged over by k The letter x ranges over b oth unique and
+for some of the typ e variables in Unlike with Hind
+overloaded variables as well as constructors We assume that
+leyMilner p olymorphism a quantied variable comes
+every nonoverloaded variable u is b ound at most once in a
+with a constraint which is a p ossibly empty set of
+programThe syntax of terms is identical to the language E xp
+bindings o An overloaded variable o can app ear at
+most once in a constraint Constraints restrict the instance
+in Mil A program consists of a sequence of instancedeclarations and a term An instance declaration inst o
+typ es of a typ e scheme by requiring that overloaded identi
+ers are dened at given typ es The HindleyMiln er typ e
+T e in p overloads the meaning of the identier o with
+scheme is regarded as syntactic sugar for
+the function given by e on all arguments that are constructed
+Figure denes the typing rules of System O The typ e
+from the typ e constructor T
+system is identical to the original HindleyMil ner system
+A typ e is a typ e variable a function typ e or a
+as presented in in DM except for two mo dications
+datatyp e Datatyp es are constructed from datatyp e con
+structors D For simplicity we assume that all value con
+In rule I the constraint on the intro duced
+structors and selectors of a datatyp e D n are pre
+bound variable is traded b etween typ othesis and
+dened with bindings in some xed initial typ othesis
+With userdened typ e declarations we would simply col
+typ e scheme Rule E has as a premise an instantiation of the eliminated constraint Constraints are
+lect in all selectors and constructors actually declared in
+a given program Let KD b e the set of all value constructors
+derived using rule SET Note that this makes rules
+that yield a value in D n for some typ es n
+I and E symmetric to rules I and E
+There is an additional rule INST for instance dec
+
+--- PAGE 5 ---
+larations The rule is similar to LET except thatthe overloaded variable o has an explicit typ e scheme
+type Set a sa
+union inters diff sa sa
+T and it is required that the typ e constructor T is
+member a Bool
+dierent in each instantiation of a variable o
+inst set aaBool a Set a a
+We let T range over closed typ e schemes that have T as
+set xs
+outermost argument typ e constructor
+union ys xs ys
+inters ys y y ys y elem xs
+T T n tv f n g
+diff ys xs ys
+j T tv tv T
+member y y elem xs
+inst set aaBool
+The explicit declaration of T in rule INST is necessary
+Tree a Set a Tree a
+to ensure that principal typ es always exist Without it one
+set
+might declare an instance declaration such as
+m Here are some functions that work with sets
+inst o xx in p
+union set sa Set a sa sa sa sa
+where the typ e constructor on which o is overloaded cannot
+union xs ys union set xs ys
+b e determined uniquelyThe syntactic restrictions on typ e schemes T enforce
+diff set sa Set a sa sa sa sa
+diff xs ys diff set xs ys
+three prop erties First overloaded instances must work uni
+formly for all arguments of a given typ e constructor Second
+simdiff set sa Set a sa sa sa sa
+the argument typ e must determine the result typ e uniquely
+Finally all constraints must apply to comp onent typ es of
+the argument The restrictions are necessary to ensure termination of the typ e reconstruction algorithm An example
+simdiff xs ys union diff xs ys diff ys xs
+Semantics
+is given in Section The syntactic restrictions on typ e schemes T also ex
+We now give a comp ositional semantics of System O and
+show that typings are sound with resp ect it The semantics
+plain why the overloaded variables of a constraint must
+sp ecies lazy evaluation of functions except for overloaded
+b e pairwise dierent A monomorphic argument to an over
+functions which are strict in their rst argument Alter
+loaded function completely determines the instance typ e of
+natively we could have assumed strict evaluation uniformly
+that function Hence for any argument typ e and over
+for all functions with little change in our denitions and no
+loaded variable o there can b e only one instance typ e of
+o on arguments of typ e By emb o dying this rule in the
+change in our resultsThe meaning of a term is a value in the CPO V where
+form of typ e variable constraints we enforce it at the earliest
+V is the least solution of the equation
+p ossible time
+Example The following program fragment gives in
+V W V V X
+stance declarations for the equality function We
+k K
+k V Varityk
+adapt our notation to Haskells conventions writing in
+stead of in a typing writing oat t instead of
+Here and P denote coalesced sums and V V
+o a and writing inst o s o e
+is the continuous function space The value W denotes a
+instead of inst o e
+typ e error it is often pronounced wrong We will show
+that the meaning of a welltyp ed program is always dierent
+inst Int Int Bool
+primEqInt
+from wrongThe meaning function on terms is given in Figure It
+takes as arguments a term and an environment and yields
+listEq aaBool aaBool
+an element of V The environment maps unique variables
+listEq True
+to arbitrary elements of V and it maps overloaded variables
+listEq xxs yys x y listEq xs ys
+inst aaBool aaBool
+listEq
+to strict functions
+U V O V V
+Note that using directly in the second instance dec
+The notation x v stands for extension of the environ
+laration would not work since instance declarations are not
+ment by the binding of x to v
+recursive An extension of System O to recursive instance
+declaration would b e worthwhile but is omitted here for sim
+Note that our semantics is more lazy in detectingwrong terms than Milners semantics Mil Milners se
+plicity
+mantics always maps a function application f W to W
+whereas in our semantics f W W only if f is strict Our
+Example The following example demonstrates an
+semantics corresp ond b etter to the dynamic typ e checking
+ob jectoriented style of programming and shows where we
+which would in practice b e p erformed when an argument is
+are more expressive than Haskells typ e classes We write
+evaluated We anticipate no change in our results if Milners
+instances of a p olymorphic class Set with a member test
+stricter error checking is adopted
+and op erations to compute the union intersection and dif
+We now give a meaning to typ es We start with typ es
+ference of two sets In Haskell only sets of a xed element
+that do not contain typ e variables also called monotyp es
+typ e could b e expressed The example uses the record extension of Section lo ok there for an explanation of recordsyntax
+We use to range over monotyp es Following Mil and
+Injection and pro jection functions for sums will generally b e leftimplicit to avoid clutter
+
+--- PAGE 6 ---
+Denition j e en n i ei i for
+x x
+ue v e u v
+k M Mn k M Mn
+where n arity k
+e e if e V V then e e
+else W
+let u e in e e u e
+inst o T e in p
+if e V V then
+p o extend T e o
+else W
+i n
+The meaning of typ e schemes is compatible with the
+meaning of typ es
+Prop osition Let b e a monotyp e and let be an
+environment Then
+Pro of Direct from the denitions of and
+We now show that typ e schemes denote ideals The pro of
+needs two facts ab out the b ottom typ e
+Lemma Let be an environment
+a j o for any variable o monotyp e
+b Let n n be a typ e scheme
+Then j n
+where
+extend f g
+v if v V V then f v else g v
+extend D f g v if k KD v k V V
+zarity k
+Pro of a Assume v Since do es not have any
+constructors fg hence v Since o is a
+strict function o v which is an element of every
+monotyp e
+then f v else g v
+b Follows from the denition of and a
+Prop osition Let be a typ e scheme and let be an
+environment Then is an ideal
+Figure Semantics of terms
+Pro of The closure prop erties are shown by straightforward
+inductions on the structure of It remains to b e shown
+that W By Lemma b there is a monotyp e
+such that j Hence But is an
+MPS we let monotyp es denote ideals For our purp oses
+ideal and therefore do es not contain W
+an ideal I is a set of values in V which does not contain
+W is downwardclosed and is limitclosed That is y I
+Prop osition expresses an imp ortant prop erty of our se
+whenever y x and x I and F X I whenever x I for
+mantics every typ e scheme is an ideal even if it contains
+all elements x of the directed set X
+a typ e variable constraint o where o do es not
+The meaning function takes a monotyp e to an ideal
+have any explicitly declared instances at all Consequently
+It is dened as follows
+there is no need to rule out such a typ e scheme statical
+ly This corresp onds to Haskells op en world approach to
+D m
+fg S fk n
+typ echecking as opp osed to the closed world approach of
+eg Smi Interestingly the only thing that distingui shes
+j k n D m g
+those two approaches in the semantics of typ e schemes is
+the absence or presence of the b ottom typ e
+ff V V j v f v g
+We now show that System O is sound ie that syntac
+tic typ e judgements p are reected by semantic typ e
+Prop osition Let be a monotyp e Then is an
+judgements j p
+ideal
+Denition Let e b e a term let b e a closed typ othesis
+Pro of A straightforward induction on the structure of
+and let be a closed typ e scheme Then j e i for
+When trying to extend the meaning function to typ e
+all environments j implies j e
+schemes we encounter the diculty that instances of a con
+strained typ e scheme dep end on the overloaded
+As a rst step we prove a soundness theorem for terms Thisneeds an auxiliary lemma whose pro of is straightforward
+instances in the environment This is accounted for by in
+dexing the meaning function for typ e schemes with an envi
+Lemma If j e and j then j e
+ronment
+Theorem Typ e Soundness for Terms Let e be
+Denition A monotyp e is a semantic instance of a typ e
+a valid typing judgement and let S b e a substitution such
+scheme in an environment written j i this
+that S and S are closed Then S j e S
+can b e derived from the two rules b elow
+Pro of Assume e and j S We do an induction
+a j
+b j
+if there is a monotyp e such that j
+and o for all o
+on the derivation of e We only show cases IE whose corresp onding inference rules dier from theHindleyMil ner system The pro ofs of the other rules aresimilar to the treatment in Mil
+Denition The meaning of a closed typ e scheme is
+given by
+Case I Then the last step in the derivation is
+e tv
+f j j g
+e
+
+--- PAGE 7 ---
+TAUT u u u k u k o uo o
+I o on n e e tv
+e o on n
+uo uon n e
+e o on n e
+oi i ei i n
+e e e en
+E
+I u e e
+ueue
+e e e e
+e e
+e e
+E
+LET e e u e e
+o T T T
+let u e in e
+let u e in e
+e T e o T p p
+INST
+inst o T e in p
+let uoT e in p
+Figure The dictionary passing transform
+for some with We have to show
+that e for all such that j S S
+Pick an arbitrary such By denition of there exists
+a such that j S and j S
+Let S S Then j S and j S
+Since tv j S and therefore j S Then
+by the induction hyp othesis j e S It follows with
+Lemma that j e
+Case E Then the last step in the derivation is
+e
+e
+for some with We have to show
+that e for all such that j S S Pick
+an arbitrary such By the induction hyp othesis j e
+S S and j S S It follows with the
+denition of that j S S Then by
+Lemma j e
+We now extend the typ e soundness theorem to whole pro
+grams that can contain instance declarations
+Theorem Typ e Soundness for Programs
+Let p be a valid closed typing judgement Then
+for some typ e scheme T We have to show that j inst o
+such that j T Then T n
+for some monotyp es n Now assume that v
+T n If v then f v Otherwise by
+the denition of extend f v e v and e v In
+b oth cases f v Since v T n was arbitrary
+we have f Since was arbitrary this implies f
+TIt follows that o f j o T Furthermore since
+j and contains by the premise of rule INST no
+binding o T we have that o f j Taken together
+o f j o T By the induction hyp othesis o
+f j p which implies the prop osition
+A corollary of this theorem supp orts the slogan that well
+typ ed programs do not go wrong
+Corollary Let p be a valid closed typing judge
+ment and let b e an environment If j then p W
+Pro of Immediate from Theorem and Prop osition
+Translation
+This section studies the dictionary passing transform fromSystem O to the HindleyMil ner system Its central idea is
+to convert a term of typ e to a function that takes
+as arguments implementations of the overloaded variables in
+j p
+These arguments are also called dictionaries The target language of the translation is the HindleyMilner system which is obtained from System O by
+Pro of By induction on the structure of p If p is a term the
+eliminatin g overloaded variables o instance declarations
+result follows from Theorem Otherwise p is an instance
+and constraints in typ e schemes The translation of terms
+declaration at toplevel Then the last step in the derivation
+is given in Figure It is formulated as a function of typ e
+of p is
+derivations where we augment typ e judgements with an ad
+ditional comp onent e that denes the translation of a term
+o T T T
+or program p eg p p To ensure the coherence of
+e T o T p
+the translation we assume that the overloaded identiers oi
+in a typ e variable constraint fo on n g
+inst o T e in p
+are always ordered lexicographi call y
+T e in p By Theorem j e T which implies
+that e is a function Therefore p p o f
+where f extend T e o
+Typ es and typ e schemes are translated as follows
+o
+Our next step is to show that f T Let be
+The last clause violates our typ e syntax in that a typ e
+scheme can b e generated as the result part of an arrow
+
+--- PAGE 8 ---
+This is comp ensated by dening
+This says that l can b e applied to records that have a eld
+l in which case it will yield a value of typ e The
+def
+typ e scheme uses a subtyp e constraint Subtyp e con
+straints are validated using the subtyping rules in Figure
+Bindings and typ otheses are translated as follows
+In all other resp ects they b ehave just like overloading con
+straints o
+u u
+o uo
+Example The following program is typable in System
+o on n o on n
+O where the typing of max is added for convenience
+This translates an overloaded variable o to a new unique
+variable uo whose identity dep ends on b oth the name o
+let max bool
+and its typ e scheme
+fkey g
+xy if key x key y then y else x
+Each derivation rule p in System O corresp onds
+in
+to a derivation of translated typ otheses terms and typ e
+max fkey data ag fkey data bg
+schemes in the HindleyMil ner system One therefore has
+In Standard ML the same program would not b e typable
+Prop osition If p p is valid then p
+since neither the argument typ e of the selector key nor the
+is valid in the HindleyMiln er system
+argument typ e of the overloaded function are statically
+known
+We b elieve that the translation preserves semantics in
+the following sense
+Note that the b ound variable in a subtyp e constraint can
+Conjecture Let p b e a program be a monotyp e and let
+b e an environment Let b e a typ othesis which do es not
+also app ear in the constraining record typ e as in
+fl boolg
+contain overloaded variables If p p and j
+then p p
+Hence we have a limited form of Fb ounded p olymorphism
+Although the ab ove claim seems clearly correct its formalpro of is not trivial Note that coherence of the translationwould follow immediately from the ab ove conjecture Co
+CCH limited since our calculus lacks the subsump
+tion and contravariance rules often asso ciated with b oundedp olymorphism CW It remains to b e seen how suitable
+herence again is a prop erty that app ears obvious but is
+our system is for mo deling ob jectoriented programming
+notoriously tricky to demonstrate Blo Jona so it isp erhaps not surprising that the ab ove conjecture shares this
+Some recent developments in ob jectoriented programminglanguages seem to go in the same direction by restricting
+prop erty
+subtyping to abstract classes SOM We now show that the record extension adds nothing
+Relationship with Record Typing
+essentially new to our language We do this by presentingan enco ding from System O with records to plain System OThe source of the enco ding is a program with records wherewe assume that the lab els l ln of all record expressions
+In this section we study an extension of our typ e systemwith a simple p olymorphic record calculus similar to OhorisOho Figure details the extended calculus We add to
+fl e ln en g in the source program are sorted lexicographical ly if they are not just rearrange elds Thedetails of the enco ding are as follows
+System O
+record typ es fl ln n g
+Every recordeld lab el l in a program is represented by
+record expressions fl e ln en g and
+an overloaded variable which is also called l
+For every record expression fl e ln en g in
+selector functions l
+a program we add a fresh nary datatyp e Rl ln with a
+It would b e easy to add record up dates as in the workof Ohori but more dicult to handle record extension asin the work of Wand Wan or Remy Rem Jones
+constructor of the same name and selectors as given by the
+declaration
+Jona has shown how to embed Remys system of exten
+data Rl ln n Rl ln n
+sible records by extending unication to an AC theory for
+records and using multiparameter typ e classes for statingthe absence of elds in a record Both up dates and extensions are however omitted here for simplicity
+For every datatyp e Rl ln created in Step and every
+lab el li i n we add an instance declaration
+Leaving op en for the moment the typ e of selector func
+tions the system presented so far corresp onds roughly to
+inst li n Rl ln n i
+Rl ln x xn xi
+the way records are dened in Standard ML Selectors aretreated in Standard ML as overloaded functions As with
+all overloaded functions the typ e of the argument of a se
+where the pattern notation in the formal parameter is usedfor convenience
+lector has to b e known statically if it isnt an overloading
+resolution error resultsOur record extension also treats selectors as overloaded
+A record expression fl e ln en g now translates
+to Rl ln e en
+functions but uses the overloading concept of System O The
+most general typ e scheme of a selector l is
+A selector function l translates to l
+A record typ e fl ln n g is translated to
+fl g
+Rl ln n
+
+--- PAGE 9 ---
+Additional Syntax
+Field lab els l L
+Terms e j l j fl e ln en g n
+Record typ es fl ln n g n with l ln distinct
+Typ es j
+Constraints on j
+Typ otheses j
+Subtyping Rules
+Taut fl ln n ln n ln k n k g Rec
+fl ln n g
+Additional Typing Rules
+f gI e en n
+fl e ln en g fl ln n g l fl g f gE
+Figure Extension with record typ es
+A subtyp e constraint fl ln n g b ecomes an
+x y plus num x x y
+overloading constraint l ln n
+x y minus num x x yneg x neg num x x
+Let ey y or y b e the result of applying this translation
+to a term e a typ e scheme or a typ othesis Then one
+Note the similarity to dictionary passing One shortcoming
+has
+of this scheme with resp ect to Haskells class declarations
+concerns sub classing For instance we could not pass a
+Prop osition e i y ey y
+variable of typ e num a Num a a to a function
+of typ e
+Prop osition enables us to extend the typ e soundness and
+principal typ e prop erties of System O to its record extensionwithout having to validate them again It also p oints to an
+num a plus a a Boolminus a a Bool a b
+implementation scheme for records given an implementa
+Even without intro ducing full subtyping on records it may
+tion scheme for overloaded identiers
+b e helpful to supplement our system with some way for deal
+ing with this common case Further exp erience will b e re
+Example The program of Example translates to
+inst data Rdata key
+Rdata key x y x in
+quired to determine this
+Typ e Reconstruction
+inst key Rdata key
+Rdata key x y y in
+Figures and present typ e reconstruction and unicationalgorithm for System O Compared to Milners algorithm W
+let max bool
+key
+xy if key x key y then y else x
+in
+Mil there are two extensions
+The case of binding a typ e variable in the unication
+algorithm is extended To bind a typ e variable to
+max Rdata key a Rdata key b
+a typ e the constraints of have to b e satised
+The function mkinst ensures that typ e statises the
+Records can help to contain the number of overloaded iden
+constraints
+tiers in typ e signatures The idea is to put related op erations in a record which is constructed with a single over
+The function tp is extended with a branch for instance
+loaded identier The next example expresses shows how to
+declarations inst o T e in p In this case it must b e
+mo del a simplied Num class in this way In the Haskelllike
+checked that the inferred typ e T for the overloading
+syntax we use parentheses instead of braces for
+term e is less general then the given typ e T
+records
+type Num a plus a a a
+minus a a aneg a a
+over numinst num Int Num Int
+num
+We now state soundness and completeness results for thealgorithms unif y and tp The pro ofs of these results arealong the lines of Che they are omitted hereWe use the following abbreviations
+A A
+fo j o g
+where A is a set of typ e variables
+num a Num a a a aneg num a Num a a a
+Denition A conguration is a pair of a typ othesis and
+a substitution S such that for all dom S
+
+--- PAGE 10 ---
+unif y S S
+unif y S case S S of
+S where tv
+f ol dr mk inst n S
+T Tf oldr unif y S z ip
+mk inst o S S
+mk inst o S case S of
+if othen unif y S
+else fo g S
+T case fnew inst T S j o T g of
+f S g unif y S
+Figure Algorithm for constrained unication
+Denition The following denes a preorder on substitu
+The termination of unif y and mk inst critically dep ends on
+tions and congurations and a preorder on typ e schemes
+If X Y we say that Y is more general than X
+the form of overloaded typ e schemes T
+T T n tv f n g
+S S i there is a substitution R such that S R S
+j T tv tv T
+S S i S S S S dom S and
+n dom S
+We show with an example why T needs to b e parametric
+in the arguments of T Consider the following program
+i for all u dom u implies
+where k KT
+u
+p let x y y in
+Denition A constrained unication problem is a pair of
+inst o o T T
+tuples S where are typ es and S is a
+k k x o x
+congurationA conguration S is called a unifying conguration
+in xy f o x o y f k y f x
+for S i S S and S S
+Then computation of tp p id leads to a call tp f x S
+The unifying conguration S is most general i
+with x y f T This leads in turn to a call
+S S for every other unifying conguration
+S
+unif y T S where the following assumptions hold
+T o T T
+Denition A typing problem is a triple p S where
+S is a conguration and p is a term or program with
+fv p dom
+fo o o T g
+S is a substitution with dom S
+A typing solution of a typing problem p S is a triple
+S where S S and S p S
+Unfolding unify gives mk inst o n S where
+The typing solution S is most general i for every
+S T S which leads in turn to the following two
+other typing solution S it holds S S
+and S S S
+calls
+new inst T n S T T S
+Theorem Let S b e a constrained unica
+where fo o o T g and is a
+tion problema If unif y S S then S is a most
+fresh typ e variable and
+unif y T T S
+general unifying conguration for S
+b If unif y S fails then there exists no unifying
+Since S T unfolding of results in an at
+conguration for S
+tempt to unify T and T T which leads to the call
+unif y T S This is equivalent to the original call
+Theorem Let p S be a typing problem
+a If tp p S S then S is a most gen
+unif y T S mo dulo renaming of to Hence
+eral solution of p S
+b If tp p S fails then p S has no solution
+As a corollary of Theorem we get that every typable
+unif y would lo op in this situationThe need for the other restrictions on T are shown bysimilar constructions It remains to b e seen whether a moregeneral system is feasible that lifts these restrictions eg by
+program has a principal typ e which is found by tp
+Corollary Principal Typ es Let p id be a typing
+extending unication to regular trees Kae
+Conclusion
+problem such that tv
+a Assume gen tp p id S and let
+S Then
+p and
+We have shown that a rather mo dest extension to the HindleyMilner system is enough to supp ort b oth overloadingand p olymorphic records with a limited form of Fb oundedp olymorphism The resulting system stays rmly in the tra
+p for all typ e schemes
+b If tp p id fails then there is no typ e scheme such
+that p
+dition of ML typing with typ e soundness and principal typ eprop erties completely analogous to the HindleyMi ln er system
+
+--- PAGE 11 ---
+new inst S S
+new inst S
+let a new typ e variable
+in new inst S
+new inst S S
+sk ol emiz e S S
+sk ol emiz e S
+let T a new ary typ e constructor
+in sk ol emiz eT T S
+sk ol emiz e S S
+gen S S
+gen S if tvS n tvS n
+then gen n S
+else S
+tp p S S
+tp u S if uthen new inst S
+tp o S new inst o S
+Figure Typ e reconstruction algorithm for System O
+tp ue Slet a new typ e variable
+S tp e fu g S
+in S
+tp e e Slet S tp e S
+S tp e S
+a new typ e variable
+S unif y S
+in S
+tp let u e in e S
+let S gen tp e S
+in tp e fu g S
+tp inst o T e in p S
+let T S gen tp e S
+S sk ol emiz e T S
+S new inst T S
+in if o T T T
+unif y S dened then
+tp p fo T g S
+The enco ding of a p olymorphic record calculus in System O indicates that there might b e some deep er relation
+ships b etween Fb ounded p olymorphism and overloading
+This is also suggested by the similarities b etween the dic
+tionary transform for typ e classes and the Penn translationfor b ounded p olymorphi sm BTCGS A study of theserelationship s remains a topic for future work
+Acknowledgments We are grateful to Kung Chen and John
+Maraist for valuable comments on previous drafts of this
+pap er The section on records was motivated in part by
+a discussion led by Simon Peyton Jones Mark Jones and
+others on the Haskell mailing list Many other discussions
+with numerous participants have also contributed to this
+work
+References
+App Andrew W App el A critique of standard
+ML Journal of Functional Programming
+Aug Lennart Augustsson Implementing Haskell
+overloading In Pro c ACM Conf on FunctionalProgramming Languages and Computer Archi
+tecture pages June
+Blo Stephen Blott An Approach to Overloading
+with Polymorphism PhD thesis Department
+of Computer Science University of Glasgow
+Sept
+BTCGS Val BreazuTannen Thierry Co quand Carl A
+Gunter and Andre Scedrov Inheritance as im
+plicit co ercion Information and Computation
+CCH Peter Canning William Co ok Walter Hill
+Walter Oltho and John C Mitchell F
+b ounded p olymorphism for ob jectoriented pro
+gramming In Functional Programming Languages and Computer Architecture pages
+Septemb er
+Che Kung Chen A Parametric Extension of
+Haskells Typ e Classes PhD thesis Yale Uni
+versity New Haven Connecticut December
+YALEUDCSRR
+CHO Kung Chen Paul Hudak and Martin Odersky
+Parametric typ e classes In Pro c ACM Conf
+on Lisp and Functional Programming pages
+June
+CW Luca Cardelli and Peter Wegner On under
+standing typ es data abstraction and p olymor
+phism Computing Surveys De
+cemb er
+DM Luis Damas and Robin Milner Principal typ e
+schemes for functional programs In Pro c th
+ACM Symp osium on Principles of Programming Languages January
+DO Dominic Duggan and John Ophel Kinded
+parametric overloading Technical Rep ort CS
+University of Waterlo o Septemb er
+
+--- PAGE 12 ---
+DRW Catherine Dub ois Francois Rouaix and Pierre
+Weis Extensional p olymorphis m In Pro c
+nd ACM Symp osium on Principles of Programming Languages pages January
+HHPW Cordelia Hall Kevin Hammond Simon Pey
+ton Jones and Philip Wadler Typ e classes in
+Haskell In Pro c th Europ ean Symp osium onProgramming pages Springer
+LNCS
+HM Rob ert Harp er and Greg Morrisett Compil
+ing p olymorphism using intensional typ e anal
+ysis In Pro c nd ACM Symp osium on Principles of Programming Languages pages
+January
+Jona Mark P Jones Qualied Typ es Theory and
+Practice Dphil thesis Oxford University
+Septemb er
+Jonb Mark P Jones A theory of qualied typ es InPro c th Europ ean Symp osium on Programming pages February Springer
+LNCS
+Jon Mark P Jones A system of constructor class
+es Overloading and implicit higherorder p olymorphism In Pro c ACM Conf on FunctionalProgramming Languages and Computer Archi
+tecture pages June
+JT RD Jenks and BM Trager A language forcomputational algebra In Pro c ACM Symp o
+sium on Symb olic and Algebraic Manipulationpages
+Kae Stefan Kaes Parametric overloading In Pro cnd Europ ean Symp osium on ProgrammingSpringerVerlag Springer LNCS
+Kae Stefan Kaes Typ e inference in the presence
+of overloading subtyping and recursive typ es
+In Pro c ACM Conf on Lisp and Functional
+Programming pages June
+MH John C Mitchell and Rob ert Harp er The
+essence of ML In Conference Record of the
+Fifteenth Annual ACM Symp osium on Principles of Programming Languages pages
+ACM ACM Press January
+Mil Robin Milner A theory of typ e p olymorphism
+in programming Journal of Computer and Sys
+tem Sciences Dec
+MPS D MacQueen G Plotkin and R Sethi Anideal mo del for recursive p olymorphic typ es In
+formation and Control
+NP Tobias Nipkow and Christian Prehofer Typ e
+checking typ e classes In Pro c th ACMSymp osium on Principles of Programming Languages pages
+NS Tobias Nipkow and Gregor Snelting Typ e
+classes and overloading resolution via ordersorted unication In Pro c ACM Conf on
+Functional Programming Languages and Computer Architecture pages August Springer LNCS
+Oho Atsushi Ohori A compilation metho d for MLstyle p olymorphic record calculi In Pro c th
+ACM Symp osium on Principles of Programming Languages pages January
+Pet John Peterson Structures in Yale Haskell draft
+pap er
+PJ John Peterson and Mark Jones Implement
+ing typ e classes In Pro c ACM Conf on Programming Language Design and Implementa
+tion pages June SIGPLAN Notices
+Rem D Remy Typ echecking records and variants in
+a natural extension of ML In Pro c th ACMSymp osium on Principles of Programming Languages pages ACM January
+Rou Francois Rouaix Safe runtime overloading In
+Pro c th ACM Symp osium on Principles ofProgramming Languages pages Jan
+uary
+Smi Georey S Smith Polymorphic typ e infer
+ence for languages with overloading and sub
+typing PhD thesis Cornell University Ithaca
+NY August
+SOM Clemens Szyp erski Stephen Omohundro and
+Stephan Murer Engineering a programming
+language The typ e and class system of Sather
+In Programming Languages and System Archi
+tectures pages Springer Verlag Lecture Notes in Computer Science November
+Tha Satish R Thatte Semantics of typ e classes re
+visited In Pro c Conference on Lisp and Func
+tional Programming pages
+Vol Dennis Volpano A critique of typ e systems for
+global overloading Computer Science Techni
+cal Rep ort NPSCS Naval Postgraduate
+Scho ol Octob er
+Wan Mitchell Wand Complete typ e inference for
+simple ob jects In Pro cIEEE Symp osium onLogic in Computer Science pages June
+WB Philip Wadler and Stephen Blott How to make
+adho c p olymorphism less adho c In Pro c th
+ACM Symp osium on Principles of Programming Languages pages January

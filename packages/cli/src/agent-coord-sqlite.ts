@@ -247,32 +247,30 @@ const readGitBranchFromDir = (gitDir: string): string => {
 const findGitMetadataFast = (startDir: string): { readonly branch: string; readonly commonDir: string; readonly repoRoot: string } | undefined => {
   let cur = resolve(startDir);
   for (let depth = 0; depth < 24; depth += 1) {
-    {
-      const dotGit = join(cur, ".git");
-      if (existsSync(dotGit)) {
-        try {
-          const st = statSync(dotGit);
-          if (st.isDirectory()) {
-            return { "branch": readGitBranchFromDir(dotGit), "commonDir": dotGit, "repoRoot": cur };
-          }
-          const gitFileText = (readFileSync(dotGit, "utf8")).trim();
-          if (gitFileText.startsWith("gitdir:")) {
-            const gitDirRel = (gitFileText.slice(7)).trim();
-            const gitDir = resolve(cur, gitDirRel);
-            const commonDirFile = join(gitDir, "commondir");
-            const commonDir = existsSync(commonDirFile) ? resolve(gitDir, (readFileSync(commonDirFile, "utf8")).trim()) : gitDir;
-            return { "branch": readGitBranchFromDir(gitDir), commonDir, "repoRoot": cur };
-          }
-        } catch (err) {
-          return undefined;
+    const dotGit = join(cur, ".git");
+    if (existsSync(dotGit)) {
+      try {
+        const st = statSync(dotGit);
+        if (st.isDirectory()) {
+          return { "branch": readGitBranchFromDir(dotGit), "commonDir": dotGit, "repoRoot": cur };
         }
+        const gitFileText = (readFileSync(dotGit, "utf8")).trim();
+        if (gitFileText.startsWith("gitdir:")) {
+          const gitDirRel = (gitFileText.slice(7)).trim();
+          const gitDir = resolve(cur, gitDirRel);
+          const commonDirFile = join(gitDir, "commondir");
+          const commonDir = existsSync(commonDirFile) ? resolve(gitDir, (readFileSync(commonDirFile, "utf8")).trim()) : gitDir;
+          return { "branch": readGitBranchFromDir(gitDir), commonDir, "repoRoot": cur };
+        }
+      } catch (err) {
+        return undefined;
       }
-      const parent = dirname(cur);
-      if (parent === cur) {
-        break;
-      }
-      cur = parent;
     }
+    const parent = dirname(cur);
+    if (parent === cur) {
+      break;
+    }
+    cur = parent;
   }
   return undefined;
 };
@@ -405,15 +403,13 @@ export const listUnreadCoordFeedMessages = (storePath: string, agentId: string, 
     const rawMsgs = (db.prepare("SELECT f.* FROM lion_board_feed f LEFT JOIN lion_board_feed_acks a ON a.msg_id = f.msg_id AND a.agent_id = ? WHERE a.msg_id IS NULL AND f.author != ? ORDER BY f.created_at_ms DESC LIMIT 40")).all(agentId, agentId) as readonly Record<string, unknown>[];
     const out = [] as CoordBoardFeedMessage[];
     for (const raw of rawMsgs) {
-      {
-        const m = mapFeedRow(raw);
-        const direct = m.mentions.includes(agentId) || m.mentions.includes("all");
-        const urgent = !(m.resolved) && ((m.kind === "blocker") || (m.kind === "handoff") || (m.kind === "alert"));
-        if (direct || urgent) {
-          out.push(m);
-          if (out.length >= limit) {
-            break;
-          }
+      const m = mapFeedRow(raw);
+      const direct = m.mentions.includes(agentId) || m.mentions.includes("all");
+      const urgent = !(m.resolved) && ((m.kind === "blocker") || (m.kind === "handoff") || (m.kind === "alert"));
+      if (direct || urgent) {
+        out.push(m);
+        if (out.length >= limit) {
+          break;
         }
       }
     }
@@ -437,13 +433,11 @@ export const checkAndAcquireCoordLock = (storePath: string, input: CoordLockAtte
       const rawLocks = (db.prepare("SELECT * FROM lion_agent_locks WHERE expires_at_ms > ?")).all(nowMs) as readonly Record<string, unknown>[];
       const conflicts = [] as CoordConflictDetail[];
       for (const raw of rawLocks) {
-        {
-          const lock = mapLockRow(raw);
-          if (coordLocksConflict(input.agentId, input.path, mode, lock.agentId, lock.path, lock.mode, lock.expiresAtMs, nowMs)) {
-            const sRows = (db.prepare("SELECT * FROM lion_agent_sessions WHERE agent_id = ?")).all(lock.agentId) as readonly Record<string, unknown>[];
-            const sess = !(((sRows[0]) === undefined)) ? mapSessionRow(sRows[0]) : undefined;
-            conflicts.push({ lock, "session": sess });
-          }
+        const lock = mapLockRow(raw);
+        if (coordLocksConflict(input.agentId, input.path, mode, lock.agentId, lock.path, lock.mode, lock.expiresAtMs, nowMs)) {
+          const sRows = (db.prepare("SELECT * FROM lion_agent_sessions WHERE agent_id = ?")).all(lock.agentId) as readonly Record<string, unknown>[];
+          const sess = !(((sRows[0]) === undefined)) ? mapSessionRow(sRows[0]) : undefined;
+          conflicts.push({ lock, "session": sess });
         }
       }
       if (conflicts.length > 0) {
@@ -459,9 +453,7 @@ export const checkAndAcquireCoordLock = (storePath: string, input: CoordLockAtte
       try {
         db.exec("ROLLBACK");
       } catch (rbErr) {
-        {
 
-        }
       }
       throw txErr;
     }
@@ -545,12 +537,10 @@ export const formatCoordPeerBriefing = (selfAgentId: string, peers: readonly Coo
   if (otherPeers.length > 0) {
     lines.push(`Active peers (${otherPeers.length}):`);
     for (const p of otherPeers.slice(0, 10)) {
-      {
-        const pLocks = (locks.filter(((l) => l.agentId === p.agentId))).map(((l) => l.path));
-        const lockSuffix = pLocks.length > 0 ? ` | locks: ${(pLocks.slice(0, 5)).join(", ")}` : "";
-        const intentSuffix = p.intent.length > 0 ? ` — ${p.intent}` : "";
-        lines.push(`- ${p.agentId} [${p.host}, ${p.status}, branch=${p.branch}]${intentSuffix}${lockSuffix}`);
-      }
+      const pLocks = (locks.filter(((l) => l.agentId === p.agentId))).map(((l) => l.path));
+      const lockSuffix = pLocks.length > 0 ? ` | locks: ${(pLocks.slice(0, 5)).join(", ")}` : "";
+      const intentSuffix = p.intent.length > 0 ? ` — ${p.intent}` : "";
+      lines.push(`- ${p.agentId} [${p.host}, ${p.status}, branch=${p.branch}]${intentSuffix}${lockSuffix}`);
     }
   }
   if (unreadMessages.length > 0) {
@@ -572,11 +562,9 @@ export const mergeCoordSessionsIntoPresence = (basePresence: readonly CoordPrese
     byAgent.set(p.agentId, p);
   }
   for (const s of sessions) {
-    {
-      const existing = byAgent.get(s.agentId);
-      if ((existing === undefined) || (s.heartbeatAtMs >= existing.updatedAtMs)) {
-        byAgent.set(s.agentId, { "agentId": s.agentId, "channel": (s.branch.length > 0 ? s.branch : "general"), "role": s.host, "status": s.status, "taskId": (s.taskId.length > 0 ? s.taskId : s.intent), "updatedAtMs": s.heartbeatAtMs });
-      }
+    const existing = byAgent.get(s.agentId);
+    if ((existing === undefined) || (s.heartbeatAtMs >= existing.updatedAtMs)) {
+      byAgent.set(s.agentId, { "agentId": s.agentId, "channel": (s.branch.length > 0 ? s.branch : "general"), "role": s.host, "status": s.status, "taskId": (s.taskId.length > 0 ? s.taskId : s.intent), "updatedAtMs": s.heartbeatAtMs });
     }
   }
   const presence = (Array.from(byAgent.values())).sort(((a, b) => b.updatedAtMs - a.updatedAtMs));
@@ -624,14 +612,12 @@ export const appendCoordIterationTimingsBatch = (storePath: string, inputs: read
       const stmt = db.prepare("INSERT OR REPLACE INTO lion_iteration_timings (timing_id, loop_kind, phase, duration_ms, ok, branch, source, detail, recorded_at_ms) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
       let idx: number = 0;
       for (const item of inputs) {
-        {
-          const now = item.recordedAtMs ?? Date.now();
-          const rawMs = Math.round(item.durationMs);
-          const safeMs = Number.isFinite(rawMs) && (rawMs >= 0) ? rawMs : 0;
-          const tid = item.timingId ?? `it-${now}-${idx}-${((Math.random()).toString(36)).slice(2, 8)}`;
-          idx += 1;
-          stmt.run(tid, item.loopKind.slice(0, 60), item.phase.slice(0, 80), safeMs, (item.ok === false ? 0 : 1), ((item.branch ?? "")).slice(0, 120), ((item.source ?? "")).slice(0, 80), ((item.detail ?? "")).slice(0, 320), now);
-        }
+        const now = item.recordedAtMs ?? Date.now();
+        const rawMs = Math.round(item.durationMs);
+        const safeMs = Number.isFinite(rawMs) && (rawMs >= 0) ? rawMs : 0;
+        const tid = item.timingId ?? `it-${now}-${idx}-${((Math.random()).toString(36)).slice(2, 8)}`;
+        idx += 1;
+        stmt.run(tid, item.loopKind.slice(0, 60), item.phase.slice(0, 80), safeMs, (item.ok === false ? 0 : 1), ((item.branch ?? "")).slice(0, 120), ((item.source ?? "")).slice(0, 80), ((item.detail ?? "")).slice(0, 320), now);
       }
       (db.prepare("DELETE FROM lion_iteration_timings WHERE timing_id NOT IN (SELECT timing_id FROM lion_iteration_timings ORDER BY recorded_at_ms DESC LIMIT 2000)")).run();
       db.exec("COMMIT");
@@ -709,34 +695,30 @@ const recordCoordSessionCompletionOnDb = (db: RawCoordDb, input: CoordSessionCom
     const tRows = (db.prepare("SELECT loop_kind, phase, duration_ms, branch, source, recorded_at_ms FROM lion_iteration_timings WHERE recorded_at_ms >= ? AND recorded_at_ms <= ? ORDER BY recorded_at_ms DESC LIMIT 200")).all(winStart, (completedAtMs + 1000)) as readonly Record<string, unknown>[];
     const strippedSrc = input.sessionId.startsWith("worker:") ? input.sessionId.slice(7) : input.sessionId;
     for (const tr of tRows) {
-      {
-        const tRec = Number((tr.recorded_at_ms ?? 0));
-        if ((lastDone > 0) && (tRec <= lastDone)) {
-          continue;
-        }
-        const tBr = String((tr.branch ?? ""));
-        const tSrc = String((tr.source ?? ""));
-        const matches = (tSrc === input.sessionId) || (tSrc === strippedSrc) || ((effBranch.length > 0) && (tBr === effBranch)) || (effBranch.length === 0);
-        if (matches) {
-          samples.push({ "durationMs": Number((tr.duration_ms ?? 0)), "loopKind": String((tr.loop_kind ?? "inner_loop")), "phase": String((tr.phase ?? "total")) });
-        }
+      const tRec = Number((tr.recorded_at_ms ?? 0));
+      if ((lastDone > 0) && (tRec <= lastDone)) {
+        continue;
+      }
+      const tBr = String((tr.branch ?? ""));
+      const tSrc = String((tr.source ?? ""));
+      const matches = (tSrc === input.sessionId) || (tSrc === strippedSrc) || ((effBranch.length > 0) && (tBr === effBranch)) || (effBranch.length === 0);
+      if (matches) {
+        samples.push({ "durationMs": Number((tr.duration_ms ?? 0)), "loopKind": String((tr.loop_kind ?? "inner_loop")), "phase": String((tr.phase ?? "total")) });
       }
     }
     if (samples.length === 0) {
       const eRows = (db.prepare("SELECT event_kind, path_or_tool, recorded_at_ms FROM lion_agent_events WHERE agent_id = ? AND recorded_at_ms >= ? AND recorded_at_ms <= ? ORDER BY recorded_at_ms ASC LIMIT 200")).all(input.sessionId, winStart, (completedAtMs + 1000)) as readonly Record<string, unknown>[];
       let prevTs: number = effStart;
       for (const er of eRows) {
-        {
-          const eTs = Number((er.recorded_at_ms ?? 0));
-          if ((prevTs > 0) && (eTs > prevTs)) {
-            const pTool = (String((er.path_or_tool ?? ""))).trim();
-            const eKind = (String((er.event_kind ?? "turn"))).trim();
-            const toolHead = (pTool.split(":"))[0] ?? "";
-            const phaseName = toolHead.length > 0 ? toolHead : (eKind.length > 0 ? eKind : "turn");
-            samples.push({ "durationMs": (eTs - prevTs), "loopKind": "interactive_session", "phase": phaseName });
-          }
-          prevTs = eTs;
+        const eTs = Number((er.recorded_at_ms ?? 0));
+        if ((prevTs > 0) && (eTs > prevTs)) {
+          const pTool = (String((er.path_or_tool ?? ""))).trim();
+          const eKind = (String((er.event_kind ?? "turn"))).trim();
+          const toolHead = (pTool.split(":"))[0] ?? "";
+          const phaseName = toolHead.length > 0 ? toolHead : (eKind.length > 0 ? eKind : "turn");
+          samples.push({ "durationMs": (eTs - prevTs), "loopKind": "interactive_session", "phase": phaseName });
         }
+        prevTs = eTs;
       }
     }
   }

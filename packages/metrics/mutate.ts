@@ -52,36 +52,24 @@ const formatManualReanchorLines = (manual: MutationReanchorPlan["manual"], sugge
       readonly spec?: string;
     }>();
   for (const item of manual) {
-    {
-      const existing = byFile.get(item.file);
-      if (existing === undefined) {
-        {
-          byFile.set(item.file, { "items": [item], ...((item.spec === undefined ? {  } : { "spec": item.spec })) });
-        }
-      } else {
-        {
-          existing.items.push(item);
-        }
-      }
+    const existing = byFile.get(item.file);
+    if (existing === undefined) {
+      byFile.set(item.file, { "items": [item], ...((item.spec === undefined ? {  } : { "spec": item.spec })) });
+    } else {
+      existing.items.push(item);
     }
   }
   const lines: string[] = ["\nStructurally refactored (manual re-anchor needed):"];
   for (const __item0 of ([...(byFile.entries())]).sort(((a, b) => b[1].items.length - a[1].items.length))) {
-    {
-      const file = __item0[0];
-      const group = __item0[1];
-      const specNote = group.spec === undefined ? "" : ` (from ${group.spec})`;
-      lines.push(`  ${file}${specNote} [${group.items.length} stale]:`);
-      for (const item of group.items) {
-        {
-          const preview = ((item.find.replace(/\s+/g, " ")).trim()).slice(0, 72);
-          lines.push(`    - ${item.name} :: ${JSON.stringify(preview)}`);
-          for (const cand of suggestions?.get(item.name) ?? []) {
-            {
-              lines.push(`        L${cand.line} (${Math.round((cand.score * 100))}%): ${cand.text.slice(0, 96)}`);
-            }
-          }
-        }
+    const file = __item0[0];
+    const group = __item0[1];
+    const specNote = group.spec === undefined ? "" : ` (from ${group.spec})`;
+    lines.push(`  ${file}${specNote} [${group.items.length} stale]:`);
+    for (const item of group.items) {
+      const preview = ((item.find.replace(/\s+/g, " ")).trim()).slice(0, 72);
+      lines.push(`    - ${item.name} :: ${JSON.stringify(preview)}`);
+      for (const cand of suggestions?.get(item.name) ?? []) {
+        lines.push(`        L${cand.line} (${Math.round((cand.score * 100))}%): ${cand.text.slice(0, 96)}`);
       }
     }
   }
@@ -91,19 +79,13 @@ const formatManualReanchorLines = (manual: MutationReanchorPlan["manual"], sugge
 export const formatReanchorReport = (plan: MutationReanchorPlan, suggestions?: ReadonlyMap<string, readonly MutationCandidateSuggestion[]>): string[] => {
   const lines: string[] = [`Stale mutation re-anchor audit: ${plan.recoverable.length} auto-recoverable, ${plan.manual.length} manual.`];
   if (plan.recoverable.length > 0) {
-    {
-      lines.push("\nAuto-recoverable (re-run with --reanchor --write to apply):");
-      for (const item of plan.recoverable) {
-        {
-          lines.push(`  [AUTO] ${item.file}: ${item.name}`);
-        }
-      }
+    lines.push("\nAuto-recoverable (re-run with --reanchor --write to apply):");
+    for (const item of plan.recoverable) {
+      lines.push(`  [AUTO] ${item.file}: ${item.name}`);
     }
   }
   if (plan.manual.length > 0) {
-    {
-      lines.push(...(formatManualReanchorLines(plan.manual, suggestions)));
-    }
+    lines.push(...(formatManualReanchorLines(plan.manual, suggestions)));
   }
   return lines;
 };
@@ -114,9 +96,7 @@ const ownMutation = (options: MutateCliOptions): Mutation | undefined => {
   const find = __d1.find;
   const replace = __d1.replace;
   if (((file === undefined) || (find === undefined)) || (replace === undefined)) {
-    {
-      return undefined;
-    }
+    return undefined;
   }
   const tests = options.tests?.split(",") ?? DEFAULT_TESTS;
   return { file, find, "name": `${find} becomes ${replace}`, replace, tests };
@@ -124,15 +104,11 @@ const ownMutation = (options: MutateCliOptions): Mutation | undefined => {
 
 const affected = async (options: MutateCliOptions): Promise<Set<string> | undefined> => {
   if (!(options.affected)) {
-    {
-      return;
-    }
+    return;
   }
   const map = readMap();
   if (map === undefined) {
-    {
-      throw new Error("There is no reach map. Make one with: bun run affected --map");
-    }
+    throw new Error("There is no reach map. Make one with: bun run affected --map");
   }
   const ref = options.against ?? "HEAD";
   const files = [...(new Set([...(git("diff", "--name-only", ref)), ...(git("ls-files", "--others", "--exclude-standard"))]))];
@@ -155,76 +131,54 @@ const run = async (chosen: readonly Mutation[], options: MutateCliOptions) => {
   const copies: string[] = [] as string[];
   const clear = () => {
   for (const copy of copies.splice(0)) {
-    {
-      removeCheckout(copy);
-    }
+    removeCheckout(copy);
   }
 };
   for (const signal of ["SIGINT", "SIGTERM"] as const) {
-    {
-      process.on(signal, (() => {
+    process.on(signal, (() => {
   clear();
   return process.exit(1);
 }));
-    }
   }
   try {
-    {
-      for (let job = 0; job < jobs; job += 1) {
-        {
-          copies.push(copyWorkingTree(`mutate-${process.pid}-${job}`, build));
-        }
+    for (let job = 0; job < jobs; job += 1) {
+      copies.push(copyWorkingTree(`mutate-${process.pid}-${job}`, build));
+    }
+    const verdicts = await checkAll(chosen, copies, report);
+    const summary = summarizeMutationVerdicts(verdicts, options.ignoreStale);
+    console.log(`\n${summary.caught} of ${summary.total} mutations caught (${summary.missed} missed, ${summary.stale} stale).`);
+    for (const __item2 of verdicts.entries()) {
+      const at = __item2[0];
+      const verdict = __item2[1];
+      if (verdict !== "caught") {
+        console.log(`  ${verdict}: ${chosen[at]?.name}`);
       }
-      const verdicts = await checkAll(chosen, copies, report);
-      const summary = summarizeMutationVerdicts(verdicts, options.ignoreStale);
-      console.log(`\n${summary.caught} of ${summary.total} mutations caught (${summary.missed} missed, ${summary.stale} stale).`);
-      for (const __item2 of verdicts.entries()) {
-        {
-          const at = __item2[0];
-          const verdict = __item2[1];
-          if (verdict !== "caught") {
-            {
-              console.log(`  ${verdict}: ${chosen[at]?.name}`);
-            }
-          }
-        }
-      }
-      if (!(summary.passed)) {
-        {
-          process.exitCode = 1;
-        }
-      }
+    }
+    if (!(summary.passed)) {
+      process.exitCode = 1;
     }
   } finally {
-    {
-      clear();
-    }
+    clear();
   }
 };
 
 const writeRecoverableReanchors = (recoverable: ReturnType<typeof planMutationReanchors>["recoverable"]) => {
   const specPath = join(REPOSITORY, "specs/metrics/mutations.lion.json");
   if (existsSync(specPath)) {
-    {
-      const specText = readFileSync(specPath, "utf8");
-      const __d3 = applyReanchorsToMutationsSpec(specText, recoverable);
-      const applied = __d3.applied;
-      const updated = __d3.updated;
-      if (applied === 0) {
-        {
-          return;
-        }
-      }
-      writeFileSync(specPath, updated);
-      const extracted = spawnSync("bun", ["run", "extract", "--spec", "specs/metrics/mutations.lion.json"], { "cwd": REPOSITORY, "stdio": "inherit" });
-      if (extracted.status !== 0) {
-        {
-          process.exitCode = extracted.status ?? 1;
-        }
-      }
-      console.log(`\nApplied ${applied} re-anchored mutation(s) to specs/metrics/mutations.lion.json.`);
+    const specText = readFileSync(specPath, "utf8");
+    const __d3 = applyReanchorsToMutationsSpec(specText, recoverable);
+    const applied = __d3.applied;
+    const updated = __d3.updated;
+    if (applied === 0) {
       return;
     }
+    writeFileSync(specPath, updated);
+    const extracted = spawnSync("bun", ["run", "extract", "--spec", "specs/metrics/mutations.lion.json"], { "cwd": REPOSITORY, "stdio": "inherit" });
+    if (extracted.status !== 0) {
+      process.exitCode = extracted.status ?? 1;
+    }
+    console.log(`\nApplied ${applied} re-anchored mutation(s) to specs/metrics/mutations.lion.json.`);
+    return;
   }
   const mutsPath = join(REPOSITORY, "packages/metrics/src/mutations.ts");
   const source = readFileSync(mutsPath, "utf8");
@@ -232,10 +186,8 @@ const writeRecoverableReanchors = (recoverable: ReturnType<typeof planMutationRe
   const applied = __d4.applied;
   const updated = __d4.updated;
   if (applied > 0) {
-    {
-      writeFileSync(mutsPath, updated);
-      console.log(`\nApplied ${applied} re-anchored mutation(s) to packages/metrics/src/mutations.ts.`);
-    }
+    writeFileSync(mutsPath, updated);
+    console.log(`\nApplied ${applied} re-anchored mutation(s) to packages/metrics/src/mutations.ts.`);
   }
 };
 
@@ -244,42 +196,30 @@ const runReanchor = (chosen: readonly Mutation[], options: MutateCliOptions) => 
   let suggestions: | Map<string, readonly MutationCandidateSuggestion[]>
     | undefined;
   if (options.suggest && (plan.manual.length > 0)) {
-    {
-      suggestions = new Map();
-      const cache = new Map<string, string>();
-      for (const item of plan.manual) {
-        {
-          let text = cache.get(item.file);
-          if (text === undefined) {
-            {
-              text = readFileSync(join(REPOSITORY, item.file), "utf8");
-              cache.set(item.file, text);
-            }
-          }
-          suggestions.set(item.name, suggestMutationCandidates(text, item, 2));
-        }
+    suggestions = new Map();
+    const cache = new Map<string, string>();
+    for (const item of plan.manual) {
+      let text = cache.get(item.file);
+      if (text === undefined) {
+        text = readFileSync(join(REPOSITORY, item.file), "utf8");
+        cache.set(item.file, text);
       }
+      suggestions.set(item.name, suggestMutationCandidates(text, item, 2));
     }
   }
   for (const line of formatReanchorReport(plan, suggestions)) {
-    {
-      console.log(line);
-    }
+    console.log(line);
   }
   if (options.write && (plan.recoverable.length > 0)) {
-    {
-      writeRecoverableReanchors(plan.recoverable);
-    }
+    writeRecoverableReanchors(plan.recoverable);
   }
 };
 
 const main = async (options: MutateCliOptions) => {
   if ((options.unknownFlags?.length ?? 0) > 0) {
-    {
-      console.error(`Unknown flag(s) for mutate: ${(((options.unknownFlags ?? [])).map(((f) => `--${f}`))).join(", ")}`);
-      process.exitCode = 1;
-      return;
-    }
+    console.error(`Unknown flag(s) for mutate: ${(((options.unknownFlags ?? [])).map(((f) => `--${f}`))).join(", ")}`);
+    process.exitCode = 1;
+    return;
   }
   const own = ownMutation(options);
   const reached = await affected(options);
@@ -289,26 +229,16 @@ const main = async (options: MutateCliOptions) => {
   return (((reached === undefined) || reached.has(name)) && ((options.rest.length === 0) || options.rest.some(((word) => name.includes(word))))) && ((options.inFiles?.split(",") ?? [""])).some(((word) => file.includes(word)));
 })) : [own];
   if (options.reanchor) {
-    {
-      runReanchor(chosen, options);
-    }
+    runReanchor(chosen, options);
   } else if (options.list) {
-    {
-      for (const mutation of chosen) {
-        {
-          console.log(`${applies(mutation) ? "applies" : "STALE  "}  ${mutation.name}`);
-        }
-      }
+    for (const mutation of chosen) {
+      console.log(`${applies(mutation) ? "applies" : "STALE  "}  ${mutation.name}`);
     }
   } else {
-    {
-      await run(chosen, options);
-    }
+    await run(chosen, options);
   }
 };
 
 if (import.meta.main) {
-  {
-    await main(parseMutateArgs(process.argv.slice(2)));
-  }
+  await main(parseMutateArgs(process.argv.slice(2)));
 }

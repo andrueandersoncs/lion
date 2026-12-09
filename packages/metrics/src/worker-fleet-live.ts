@@ -74,15 +74,13 @@ export const resolveLiveFleetStatePath = (repoRoot: string, storePath: string | 
 export const summariesFromWorkerOutcomes = (outcomes: readonly LiveWorkerOutcomeLike[]): readonly FleetWorkerSummary[] => {
   const byAgent = new Map<string, { branch: string; confirmedGainBps: number; recentTrueEvals: number; roundsWithoutConfirmedGain: number; spentUsd: number; targetPath: string; workerId: string }>();
   for (const o of outcomes) {
-    {
-      const prev = byAgent.get(o.agentId);
-      const gain = o.ok ? 100 : 0;
-      const prevGain = prev !== undefined ? prev.confirmedGainBps : 0;
-      const prevEvals = prev !== undefined ? prev.recentTrueEvals : 0;
-      const prevStall = prev !== undefined ? prev.roundsWithoutConfirmedGain : 0;
-      const prevSpend = prev !== undefined ? prev.spentUsd : 0;
-      byAgent.set(o.agentId, { "branch": o.branch, "confirmedGainBps": (prevGain + gain), "recentTrueEvals": (prevEvals + (o.ok ? 1 : 0)), "roundsWithoutConfirmedGain": (o.ok ? 0 : (prevStall + 1)), "spentUsd": (prevSpend + (o.costUsd ?? 0)), "targetPath": o.taskId, "workerId": o.agentId });
-    }
+    const prev = byAgent.get(o.agentId);
+    const gain = o.ok ? 100 : 0;
+    const prevGain = prev !== undefined ? prev.confirmedGainBps : 0;
+    const prevEvals = prev !== undefined ? prev.recentTrueEvals : 0;
+    const prevStall = prev !== undefined ? prev.roundsWithoutConfirmedGain : 0;
+    const prevSpend = prev !== undefined ? prev.spentUsd : 0;
+    byAgent.set(o.agentId, { "branch": o.branch, "confirmedGainBps": (prevGain + gain), "recentTrueEvals": (prevEvals + (o.ok ? 1 : 0)), "roundsWithoutConfirmedGain": (o.ok ? 0 : (prevStall + 1)), "spentUsd": (prevSpend + (o.costUsd ?? 0)), "targetPath": o.taskId, "workerId": o.agentId });
   }
   return Array.from(byAgent.values());
 };
@@ -95,19 +93,15 @@ export const pruneCompletedTasksFromFleetWorkers = (workers: readonly FleetWorke
   const prunedTasks = new Set<string>();
   const prunedWorkers = new Set<string>();
   for (const w of workers) {
-    {
-      const isDone = completedSet.has(w.targetPath);
-      const isExited = exitedSet.has(w.workerId);
-      if (shouldRetainFleetWorkerOnExit(isDone, isExited)) {
-        activeWorkers.push(w);
-      } else {
-        {
-          if (isDone) {
-            prunedTasks.add(w.targetPath);
-          }
-          prunedWorkers.add(w.workerId);
-        }
+    const isDone = completedSet.has(w.targetPath);
+    const isExited = exitedSet.has(w.workerId);
+    if (shouldRetainFleetWorkerOnExit(isDone, isExited)) {
+      activeWorkers.push(w);
+    } else {
+      if (isDone) {
+        prunedTasks.add(w.targetPath);
       }
+      prunedWorkers.add(w.workerId);
     }
   }
   return { activeWorkers, "prunedTaskIds": (Array.from(prunedTasks)).sort(), "prunedWorkerIds": (Array.from(prunedWorkers)).sort() };
@@ -139,11 +133,9 @@ export const recordLiveFleetWaveSnapshot = (repoRoot: string, wave: number, tota
   const snapshot = { "activeCount": plan.activeWorkerIds.length, "combineReadyCount": plan.combineCandidates.length, "deduplicatedCount": plan.deduplicatedWorkerIds.length, "exited": false, plan, "terminatedCount": plan.terminatedWorkerIds.length, "totalComputeSlots": Math.max(0, Math.floor(totalComputeSlots)), "transferCount": plan.transfers.length, "updatedAt": (new Date()).toISOString(), wave, workers };
   assertSafeProjectDbWritePath(resolveSharedProjectDbPath(repoRoot, storePath), false, repoRoot);
   try {
-    {
-      const outPath = resolveLiveFleetStatePath(repoRoot, storePath);
-      mkdirSync(dirname(outPath), { "recursive": true });
-      writeFileSync(outPath, `${JSON.stringify(snapshot, null, 2)}\n`, "utf8");
-    }
+    const outPath = resolveLiveFleetStatePath(repoRoot, storePath);
+    mkdirSync(dirname(outPath), { "recursive": true });
+    writeFileSync(outPath, `${JSON.stringify(snapshot, null, 2)}\n`, "utf8");
   } catch (persistErr) {
     undefined;
   }
@@ -159,11 +151,9 @@ export const pruneLiveFleetStateOnExit = (repoRoot: string, completedTaskIds: re
   const pruned = pruneLiveFleetSnapshot(existing, completedTaskIds, exitedWorkerIds, {  });
   assertSafeProjectDbWritePath(resolveSharedProjectDbPath(repoRoot, storePath), false, repoRoot);
   try {
-    {
-      const outPath = resolveLiveFleetStatePath(repoRoot, storePath);
-      mkdirSync(dirname(outPath), { "recursive": true });
-      writeFileSync(outPath, `${JSON.stringify(pruned, null, 2)}\n`, "utf8");
-    }
+    const outPath = resolveLiveFleetStatePath(repoRoot, storePath);
+    mkdirSync(dirname(outPath), { "recursive": true });
+    writeFileSync(outPath, `${JSON.stringify(pruned, null, 2)}\n`, "utf8");
   } catch (persistErr) {
     undefined;
   }
@@ -179,13 +169,11 @@ export const readLiveFleetSnapshot = (repoRoot: string, storePath: string | unde
     return undefined;
   }
   try {
-    {
-      const parsed = JSON.parse(readFileSync(p, "utf8")) as LiveFleetStateSnapshot;
-      if ((completedTaskIds !== undefined) && (completedTaskIds.length > 0)) {
-        return pruneLiveFleetSnapshot(parsed, completedTaskIds, [], {  });
-      }
-      return parsed;
+    const parsed = JSON.parse(readFileSync(p, "utf8")) as LiveFleetStateSnapshot;
+    if ((completedTaskIds !== undefined) && (completedTaskIds.length > 0)) {
+      return pruneLiveFleetSnapshot(parsed, completedTaskIds, [], {  });
     }
+    return parsed;
   } catch (readErr) {
     return undefined;
   }

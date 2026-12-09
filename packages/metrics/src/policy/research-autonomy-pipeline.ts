@@ -18,28 +18,24 @@ export const collectResearchAutonomyPipelineAtoms = (repoRoot: string): readonly
   const root = resolve(repoRoot);
   const atoms = [] as unknown[];
   for (const chk of REQUIRED_RESEARCH_AUTONOMY_MARKERS) {
-    {
-      const full = join(root, chk.file);
-      if (!(existsSync(full))) {
-        atoms.push(["research_autonomy_pipeline_problem", ["quote", chk.file], ["quote", chk.label], ["quote", "required file is missing"]]);
-        continue;
-      }
-      const src = readFileSync(full, "utf8");
-      if (!(src.includes(chk.needle))) {
-        atoms.push(["research_autonomy_pipeline_problem", ["quote", chk.file], ["quote", chk.label], ["quote", `missing required marker "${chk.needle}"`]]);
-      }
+    const full = join(root, chk.file);
+    if (!(existsSync(full))) {
+      atoms.push(["research_autonomy_pipeline_problem", ["quote", chk.file], ["quote", chk.label], ["quote", "required file is missing"]]);
+      continue;
+    }
+    const src = readFileSync(full, "utf8");
+    if (!(src.includes(chk.needle))) {
+      atoms.push(["research_autonomy_pipeline_problem", ["quote", chk.file], ["quote", chk.label], ["quote", `missing required marker "${chk.needle}"`]]);
     }
   }
   for (const fchk of FORBIDDEN_RESEARCH_CAP_MARKERS) {
-    {
-      const full = join(root, fchk.file);
-      if (!(existsSync(full))) {
-        continue;
-      }
-      const src = readFileSync(full, "utf8");
-      if (src.includes(fchk.needle)) {
-        atoms.push(["research_autonomy_pipeline_problem", ["quote", fchk.file], ["quote", fchk.label], ["quote", `forbidden research cap marker "${fchk.needle}" present`]]);
-      }
+    const full = join(root, fchk.file);
+    if (!(existsSync(full))) {
+      continue;
+    }
+    const src = readFileSync(full, "utf8");
+    if (src.includes(fchk.needle)) {
+      atoms.push(["research_autonomy_pipeline_problem", ["quote", fchk.file], ["quote", fchk.label], ["quote", `forbidden research cap marker "${fchk.needle}" present`]]);
     }
   }
   return atoms;

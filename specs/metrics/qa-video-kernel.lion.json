@@ -634,6 +634,229 @@
           ]
         ]
       ]
+    },
+    {
+      "name": "isSafeQaStaticRelPath",
+      "export": true,
+      "doc": "Fail-closed guard for loopback static QA file server paths: rejects empty paths, traversal (..), backslashes, and leading slashes.",
+      "params": [
+        [
+          "relPath",
+          "string"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        [
+          "number/greaterThan",
+          [
+            "string/length",
+            "relPath"
+          ],
+          0
+        ],
+        [
+          "number/lessThanOrEqualTo",
+          [
+            "string/length",
+            "relPath"
+          ],
+          512
+        ],
+        [
+          "not",
+          [
+            "string/includes",
+            "relPath",
+            [
+              "quote",
+              ".."
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "string/includes",
+            "relPath",
+            [
+              "quote",
+              "\\"
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "string/startsWith",
+            "relPath",
+            [
+              "quote",
+              "/"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "mimeTypeForQaStaticPath",
+      "export": true,
+      "doc": "Maps static QA asset file extensions to safe HTTP Content-Type headers so ES modules, styles, and media load cleanly over loopback HTTP.",
+      "params": [
+        [
+          "filePath",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "cond",
+        [
+          [
+            "string/endsWith",
+            "filePath",
+            [
+              "quote",
+              ".html"
+            ]
+          ],
+          [
+            "quote",
+            "text/html; charset=utf-8"
+          ]
+        ],
+        [
+          [
+            "or",
+            [
+              "string/endsWith",
+              "filePath",
+              [
+                "quote",
+                ".js"
+              ]
+            ],
+            [
+              "string/endsWith",
+              "filePath",
+              [
+                "quote",
+                ".mjs"
+              ]
+            ]
+          ],
+          [
+            "quote",
+            "application/javascript; charset=utf-8"
+          ]
+        ],
+        [
+          [
+            "string/endsWith",
+            "filePath",
+            [
+              "quote",
+              ".css"
+            ]
+          ],
+          [
+            "quote",
+            "text/css; charset=utf-8"
+          ]
+        ],
+        [
+          [
+            "string/endsWith",
+            "filePath",
+            [
+              "quote",
+              ".json"
+            ]
+          ],
+          [
+            "quote",
+            "application/json; charset=utf-8"
+          ]
+        ],
+        [
+          [
+            "string/endsWith",
+            "filePath",
+            [
+              "quote",
+              ".svg"
+            ]
+          ],
+          [
+            "quote",
+            "image/svg+xml"
+          ]
+        ],
+        [
+          [
+            "string/endsWith",
+            "filePath",
+            [
+              "quote",
+              ".png"
+            ]
+          ],
+          [
+            "quote",
+            "image/png"
+          ]
+        ],
+        [
+          [
+            "string/endsWith",
+            "filePath",
+            [
+              "quote",
+              ".webp"
+            ]
+          ],
+          [
+            "quote",
+            "image/webp"
+          ]
+        ],
+        [
+          [
+            "string/endsWith",
+            "filePath",
+            [
+              "quote",
+              ".woff2"
+            ]
+          ],
+          [
+            "quote",
+            "font/woff2"
+          ]
+        ],
+        [
+          [
+            "string/endsWith",
+            "filePath",
+            [
+              "quote",
+              ".txt"
+            ]
+          ],
+          [
+            "quote",
+            "text/plain; charset=utf-8"
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            "application/octet-stream"
+          ]
+        ]
+      ]
     }
   ],
   "theorems": [
@@ -930,6 +1153,125 @@
           [
             "quote",
             "application/octet-stream"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isSafeQaStaticRelPath rejects traversal/absolute paths and mimeTypeForQaStaticPath serves HTML, JS modules, and CSS with exact MIME types",
+      "goal": [
+        "and",
+        [
+          "not",
+          [
+            "isSafeQaStaticRelPath",
+            [
+              "quote",
+              ""
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "isSafeQaStaticRelPath",
+            [
+              "quote",
+              "../secret.html"
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "isSafeQaStaticRelPath",
+            [
+              "quote",
+              "blog/../secret.html"
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "isSafeQaStaticRelPath",
+            [
+              "quote",
+              "blog\\post.html"
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "isSafeQaStaticRelPath",
+            [
+              "quote",
+              "/etc/passwd"
+            ]
+          ]
+        ],
+        [
+          "isSafeQaStaticRelPath",
+          [
+            "quote",
+            "index.html"
+          ]
+        ],
+        [
+          "isSafeQaStaticRelPath",
+          [
+            "quote",
+            "script.js"
+          ]
+        ],
+        [
+          "isSafeQaStaticRelPath",
+          [
+            "quote",
+            "blog/post.html"
+          ]
+        ],
+        [
+          "=",
+          [
+            "mimeTypeForQaStaticPath",
+            [
+              "quote",
+              "index.html"
+            ]
+          ],
+          [
+            "quote",
+            "text/html; charset=utf-8"
+          ]
+        ],
+        [
+          "=",
+          [
+            "mimeTypeForQaStaticPath",
+            [
+              "quote",
+              "script.js"
+            ]
+          ],
+          [
+            "quote",
+            "application/javascript; charset=utf-8"
+          ]
+        ],
+        [
+          "=",
+          [
+            "mimeTypeForQaStaticPath",
+            [
+              "quote",
+              "styles.css"
+            ]
+          ],
+          [
+            "quote",
+            "text/css; charset=utf-8"
           ]
         ]
       ]

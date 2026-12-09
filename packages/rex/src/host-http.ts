@@ -58,15 +58,11 @@ export const readBodyBounded = (req: IncomingMessage, maxBytes: number = LOOPBAC
   const buildErr = (received: number) => makeExceededError !== undefined ? makeExceededError(received, maxBytes) : new Error(`Request body (${received} bytes) exceeded ${maxBytes} byte ceiling`);
   const clHeader = req.headers["content-length"];
   if ((typeof clHeader) === "string") {
-    {
-      const declared = Number(clHeader);
-      if (Number.isFinite(declared) && !(isBodyLengthWithinLimit(declared, maxBytes))) {
-        {
-          req.resume();
-          reject(buildErr(declared));
-          return;
-        }
-      }
+    const declared = Number(clHeader);
+    if (Number.isFinite(declared) && !(isBodyLengthWithinLimit(declared, maxBytes))) {
+      req.resume();
+      reject(buildErr(declared));
+      return;
     }
   }
   const chunks = [] as Buffer[];
@@ -79,29 +75,23 @@ export const readBodyBounded = (req: IncomingMessage, maxBytes: number = LOOPBAC
   const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
   total += buf.byteLength;
   if (!(isBodyLengthWithinLimit(total, maxBytes))) {
-    {
-      settled = true;
-      req.resume();
-      reject(buildErr(total));
-      return;
-    }
+    settled = true;
+    req.resume();
+    reject(buildErr(total));
+    return;
   }
   return chunks.push(buf);
 }));
   req.on("end", (() => {
   if (!(settled)) {
-    {
-      settled = true;
-      resolve((Buffer.concat(chunks)).toString("utf8"));
-    }
+    settled = true;
+    resolve((Buffer.concat(chunks)).toString("utf8"));
   }
 }));
   return req.on("error", ((err: Error) => {
   if (!(settled)) {
-    {
-      settled = true;
-      reject(err);
-    }
+    settled = true;
+    reject(err);
   }
 }));
 }));
@@ -118,26 +108,20 @@ export const createSseHub = <TMeta = undefined>(): SseHub<TMeta> => {
   const frame = `${idPrefix}event: ${event}\ndata: ${payload}\n\n`;
   let sent = 0;
   for (const entry of clients.entries()) {
-    {
-      const res = entry[0];
-      const meta = entry[1];
-      if (!(isSseClientWritable(res.writableEnded, res.destroyed))) {
-        {
-          clients.delete(res);
-          continue;
-        }
-      }
-      if ((options !== undefined) && (options.filter !== undefined) && !(options.filter(meta))) {
-        continue;
-      }
-      try {
-        {
-          res.write(frame);
-          sent += 1;
-        }
-      } catch (_err) {
-        clients.delete(res);
-      }
+    const res = entry[0];
+    const meta = entry[1];
+    if (!(isSseClientWritable(res.writableEnded, res.destroyed))) {
+      clients.delete(res);
+      continue;
+    }
+    if ((options !== undefined) && (options.filter !== undefined) && !(options.filter(meta))) {
+      continue;
+    }
+    try {
+      res.write(frame);
+      sent += 1;
+    } catch (_err) {
+      clients.delete(res);
     }
   }
   return sent;
