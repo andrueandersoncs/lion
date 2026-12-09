@@ -137,6 +137,57 @@
       ]
     },
     {
+      "from": "./context-helpers.ts",
+      "names": [
+        "getToolDirectionSchema"
+      ]
+    },
+    {
+      "from": "./declarative-workflow.ts",
+      "names": [
+        "agentStep",
+        "canonicalizeParamRecord",
+        "checkWorkflowReturnSchema",
+        "composeReparametrizations",
+        "composeWorkflowOptics",
+        "identityReparametrization",
+        "makeWorkflowBindings",
+        "mergeParamRecords",
+        "parallel",
+        "parallelWorkflowOptics",
+        "phase",
+        "pipeline",
+        "recordOpticResidualRef",
+        "reparametrization2Cell",
+        "reparametrizeWorkflowOptic",
+        "resolveOpticResidualPayload",
+        "runDeclarativeWorkflow",
+        "runWorkflowOptic",
+        "runWorkflowOpticFeedbackLoop",
+        "workflowOptic"
+      ],
+      "typeNames": [
+        "DeclarativeWorkflowResult",
+        "WorkflowCoplayContext",
+        "WorkflowCoplayHandler",
+        "WorkflowCoplayOutput",
+        "WorkflowCoplaySignal",
+        "WorkflowOpticCoplayTraceEntry",
+        "WorkflowOpticFeedbackLoopOptions",
+        "WorkflowOpticFeedbackLoopResult",
+        "WorkflowOpticLeafSpec",
+        "WorkflowOpticNode",
+        "WorkflowOpticParSpec",
+        "WorkflowOpticResidualRef",
+        "WorkflowOpticResult",
+        "WorkflowOpticRunOptions",
+        "WorkflowOpticSeqSpec",
+        "WorkflowParamRecord",
+        "WorkflowReparametrization2Cell",
+        "WorkflowStepSpec"
+      ]
+    },
+    {
       "from": "./polynomial-tool-interface-kernel.ts",
       "names": [
         "canCommitEpochReshape",
@@ -181,9 +232,12 @@
       ]
     },
     {
-      "from": "./context-helpers.ts",
+      "from": "./workflow-optics-kernel.ts",
       "names": [
-        "getToolDirectionSchema"
+        "clampOpticFeedbackIterations",
+        "isOpticCoplayCheaperThanFullReplay",
+        "shouldRouteOpticCoplay",
+        "shouldUseSpillResidualRef"
       ]
     }
   ],

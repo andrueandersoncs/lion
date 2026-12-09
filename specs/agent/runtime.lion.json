@@ -15003,19 +15003,51 @@
       "from": "./declarative-workflow.ts",
       "names": [
         "agentStep",
+        "canonicalizeParamRecord",
         "checkWorkflowReturnSchema",
+        "composeReparametrizations",
+        "composeWorkflowOptics",
+        "DEFAULT_OPTIC_INLINE_RESIDUAL_MAX_CHARS",
+        "DEFAULT_OPTIC_MAX_COPLAY_DEPTH",
+        "DEFAULT_OPTIC_STAGE_COST_ESTIMATE",
+        "identityReparametrization",
         "makeWorkflowBindings",
+        "mergeParamRecords",
         "parallel",
+        "parallelWorkflowOptics",
         "phase",
         "pipeline",
-        "runDeclarativeWorkflow"
+        "recordOpticResidualRef",
+        "reparametrization2Cell",
+        "reparametrizeWorkflowOptic",
+        "resolveOpticResidualPayload",
+        "runDeclarativeWorkflow",
+        "runWorkflowOptic",
+        "runWorkflowOpticFeedbackLoop",
+        "workflowOptic"
       ],
       "typeNames": [
         "DeclarativeWorkflowResult",
         "WorkflowAgentStepSpec",
+        "WorkflowCoplayContext",
+        "WorkflowCoplayHandler",
+        "WorkflowCoplayOutput",
+        "WorkflowCoplaySignal",
+        "WorkflowOpticCoplayTraceEntry",
+        "WorkflowOpticFeedbackLoopOptions",
+        "WorkflowOpticFeedbackLoopResult",
+        "WorkflowOpticLeafSpec",
+        "WorkflowOpticNode",
+        "WorkflowOpticParSpec",
+        "WorkflowOpticResidualRef",
+        "WorkflowOpticResult",
+        "WorkflowOpticRunOptions",
+        "WorkflowOpticSeqSpec",
         "WorkflowParallelStepSpec",
+        "WorkflowParamRecord",
         "WorkflowPhaseStepSpec",
         "WorkflowPipelineStepSpec",
+        "WorkflowReparametrization2Cell",
         "WorkflowStepSpec"
       ]
     },
@@ -15208,6 +15240,30 @@
         [
           "quote",
           "workflow/run"
+        ],
+        [
+          "quote",
+          "workflow/optic"
+        ],
+        [
+          "quote",
+          "workflow/composeOptics"
+        ],
+        [
+          "quote",
+          "workflow/parallelOptics"
+        ],
+        [
+          "quote",
+          "workflow/reparametrize"
+        ],
+        [
+          "quote",
+          "workflow/runOptic"
+        ],
+        [
+          "quote",
+          "workflow/runOpticLoop"
         ]
       ]
     },

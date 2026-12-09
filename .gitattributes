@@ -117,6 +117,7 @@ packages/agent/src/trace-memory-normalize.ts merge=lion-generated
 packages/agent/src/trace-memory.ts merge=lion-generated
 packages/agent/src/workflow-compiler-kernel.ts merge=lion-generated
 packages/agent/src/workflow-compiler.ts merge=lion-generated
+packages/agent/src/workflow-optics-kernel.ts merge=lion-generated
 packages/cli/src/admission-kernel.ts merge=lion-generated
 packages/cli/src/agent-coord-kernel.ts merge=lion-generated
 packages/cli/src/agent-coord-sqlite.ts merge=lion-generated
