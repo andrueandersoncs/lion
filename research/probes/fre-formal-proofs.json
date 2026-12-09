@@ -494,6 +494,97 @@
   ],
   [
     "define",
+    "token_convention_contradiction_prove",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?u", "?c", "?o", "?prompt", "?billed_uncached", "?dogfood_total"],
+          [
+            "and",
+            ["schema/fits?", "?u", "value/integer?"],
+            ["schema/fits?", "?c", "value/integer?"],
+            ["schema/fits?", "?o", "value/integer?"],
+            ["schema/fits?", "?prompt", "value/integer?"],
+            ["schema/fits?", "?billed_uncached", "value/integer?"],
+            ["schema/fits?", "?dogfood_total", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?u", 1],
+            ["number/greaterThanOrEqualTo", "?c", 1],
+            ["number/greaterThanOrEqualTo", "?o", 0],
+            [
+              "or",
+              ["=", "?prompt", ["number/add", "?u", "?c"]],
+              ["=", "?prompt", "?u"]
+            ],
+            [
+              "or",
+              [
+                "and",
+                ["number/greaterThanOrEqualTo", "?prompt", "?c"],
+                ["=", "?billed_uncached", ["number/subtract", "?prompt", "?c"]]
+              ],
+              [
+                "and",
+                ["number/lessThan", "?prompt", "?c"],
+                ["=", "?billed_uncached", 0]
+              ]
+            ],
+            [
+              "=",
+              "?dogfood_total",
+              ["number/add", "?prompt", ["number/add", "?o", "?c"]]
+            ],
+            ["=", "?billed_uncached", "?u"],
+            [
+              "=",
+              "?dogfood_total",
+              ["number/add", "?u", ["number/add", "?c", "?o"]]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "persistent_curate_noop_bypass_prove",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?sent", "?omitted_pairs", "?next_count"],
+          [
+            "and",
+            ["schema/fits?", "?sent", "value/integer?"],
+            ["schema/fits?", "?omitted_pairs", "value/integer?"],
+            ["schema/fits?", "?next_count", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?sent", 2],
+            [
+              "or",
+              ["=", "?omitted_pairs", 0],
+              ["=", "?omitted_pairs", 1]
+            ],
+            [
+              "=",
+              "?next_count",
+              [
+                "number/add",
+                ["number/subtract", "?sent", ["number/multiply", 2, "?omitted_pairs"]],
+                2
+              ]
+            ],
+            ["number/lessThan", "?next_count", "?sent"]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
     "corroboration_sensitivity",
     ["proof/sensitivity", ["thesis_corroborated", "minimal_frontier_harness"]]
   ],
@@ -526,6 +617,10 @@
     "guardrail_demotion_consistency_valid": ["proof/valid?", "guardrail_utility_demotion_consistency_prove"],
     "fre_harness_refines_holds": ["object/get", "fre_harness_refines", "refines"],
     "fre_harness_refines_valid": ["proof/valid?", "fre_harness_refines"],
+    "token_convention_contradiction_proved": ["object/get", "token_convention_contradiction_prove", "proved"],
+    "token_convention_contradiction_valid": ["proof/valid?", "token_convention_contradiction_prove"],
+    "persistent_curate_noop_bypass_proved": ["object/get", "persistent_curate_noop_bypass_prove", "proved"],
+    "persistent_curate_noop_bypass_valid": ["proof/valid?", "persistent_curate_noop_bypass_prove"],
     "corroboration_resilient": ["object/get", "corroboration_sensitivity", "resilient"],
     "corroboration_min_cut_size": ["object/get", "corroboration_sensitivity", "minCutSize"],
     "corroboration_critical_count": ["array/length", ["object/get", "corroboration_sensitivity", "critical"]],
@@ -546,12 +641,14 @@
           ["proof/valid?", ["object/get", "multimodal_cap_invariant", "proof"]],
           ["proof/valid?", "concurrent_interval_union_prove"],
           ["proof/valid?", "guardrail_utility_demotion_consistency_prove"],
-          ["proof/valid?", "fre_harness_refines"]
+          ["proof/valid?", "fre_harness_refines"],
+          ["proof/valid?", "token_convention_contradiction_prove"],
+          ["proof/valid?", "persistent_curate_noop_bypass_prove"]
         ],
         ["lambda", ["v"], ["=", "v", true]]
       ]
     ],
-    "all_12_proofs_valid": [
+    "all_14_proofs_valid": [
       "and",
       "prefix_savings_guided_valid",
       "prefix_savings_frontier_valid",
@@ -564,7 +661,9 @@
       ["proof/valid?", ["object/get", "multimodal_cap_invariant", "proof"]],
       ["proof/valid?", "concurrent_interval_union_prove"],
       ["proof/valid?", "guardrail_utility_demotion_consistency_prove"],
-      ["proof/valid?", "fre_harness_refines"]
+      ["proof/valid?", "fre_harness_refines"],
+      ["proof/valid?", "token_convention_contradiction_prove"],
+      ["proof/valid?", "persistent_curate_noop_bypass_prove"]
     ]
   }
 ]
