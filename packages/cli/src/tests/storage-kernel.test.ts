@@ -15,10 +15,10 @@ import {
   canPrewarmEntry,
   clampBlockSliceEnd,
   clampBlockSliceStart,
-  clampDiskCacheMaxBytes,
+  clampByteRangeEnd,
+  clampByteRangeStart,
   clampRangeBlockBytes,
-  clampRangeEnd,
-  clampRangeStart,
+  clampStorageDiskCacheMaxBytes,
   isS3CasProbeAccepted,
   MIN_DISK_CACHE_MAX_BYTES,
   MIN_RANGE_BLOCK_BYTES,
@@ -36,7 +36,7 @@ const boolArb = Arbitrary.schema(Schema.Boolean);
 
 describe("cli storage-kernel and decomposed storage adapters", () => {
   it.prop(
-    "clampRangeStart and clampRangeEnd always keep byte slices inside [0, size]",
+    "clampByteRangeStart and clampByteRangeEnd always keep byte slices inside [0, size]",
     {
       end: intArb,
       hasEnd: boolArb,
@@ -44,11 +44,11 @@ describe("cli storage-kernel and decomposed storage adapters", () => {
       start: intArb,
     },
     ({ end, hasEnd, size, start }) => {
-      const lo = clampRangeStart(size, start);
+      const lo = clampByteRangeStart(size, start);
       expect(lo).toBeGreaterThanOrEqual(0);
       expect(lo).toBeLessThanOrEqual(size);
 
-      const hi = clampRangeEnd(size, lo, hasEnd, end);
+      const hi = clampByteRangeEnd(size, lo, hasEnd, end);
       expect(hi).toBeGreaterThanOrEqual(lo);
       expect(hi).toBeLessThanOrEqual(size);
       if (!hasEnd) {
@@ -84,9 +84,9 @@ describe("cli storage-kernel and decomposed storage adapters", () => {
       maxBytes,
       rangeBlockBytes,
     }) => {
-      const clampedMax = clampDiskCacheMaxBytes(maxBytes);
+      const clampedMax = clampStorageDiskCacheMaxBytes(maxBytes);
       expect(clampedMax).toBeGreaterThanOrEqual(MIN_DISK_CACHE_MAX_BYTES);
-      expect(clampDiskCacheMaxBytes(clampedMax)).toBe(clampedMax);
+      expect(clampStorageDiskCacheMaxBytes(clampedMax)).toBe(clampedMax);
 
       const clampedBlock = clampRangeBlockBytes(rangeBlockBytes);
       expect(clampedBlock).toBeGreaterThanOrEqual(MIN_RANGE_BLOCK_BYTES);

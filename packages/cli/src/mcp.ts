@@ -44,11 +44,7 @@ import {
 } from "@lionlang/core/logic/quorum";
 import type { ActPreview } from "@lionlang/core/logic/reconcile";
 import { safeStdlib } from "@lionlang/core/modules";
-import {
-  executeRexMcpTool,
-  isRexMcpToolName,
-  REX_MCP_TOOLS,
-} from "@lionlang/rex";
+import { executeRexMcpTool, isRexMcpToolName } from "@lionlang/rex";
 import { type Cause, Effect } from "effect";
 import cliPackageJson from "../package.json" with { type: "json" };
 import {
@@ -67,9 +63,9 @@ import {
   type JsonRpcResponse,
   type LionMcpOptions,
   optionalString,
-  TOOL_DEFINITIONS as PROTOCOL_TOOL_DEFINITIONS,
   PROTOCOL_VERSION,
   type QuorumPeerConfig,
+  TOOL_DEFINITIONS,
 } from "./mcp-protocol.ts";
 import {
   calmSession,
@@ -140,6 +136,7 @@ export type {
   JsonRpcRequest,
   JsonRpcResponse,
   LionMcpOptions,
+  McpToolDefinition,
   QuorumPeerConfig,
 } from "./mcp-protocol.ts";
 export const DATA_NOT_INSTRUCTIONS_NOTE: string =
@@ -149,25 +146,6 @@ export const extractErrorInfo = (
   cause: Cause.Cause<unknown>
 ): { readonly message: string; readonly tag: string } =>
   extractSessionErrorInfo(cause);
-
-interface McpToolDefinition {
-  readonly description: string;
-  readonly inputSchema: Readonly<Record<string, unknown>>;
-  readonly name: string;
-}
-
-const TOOL_DEFINITIONS: readonly McpToolDefinition[] = [
-  ...PROTOCOL_TOOL_DEFINITIONS,
-  ...REX_MCP_TOOLS,
-].map((tool) => ({
-  ...tool,
-  description: String(tool.description ?? ""),
-  inputSchema: {
-    ...(tool.inputSchema as Readonly<Record<string, unknown>>),
-    additionalProperties: false,
-  },
-  name: String(tool.name),
-}));
 
 /** Stateful sandboxed Lion session shared by both MCP and HTTP servers. */
 export class LionRuntimeSession implements McpSessionContext {

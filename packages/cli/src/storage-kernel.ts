@@ -3,9 +3,9 @@
  * Formally verified pure byte-range clamping, disk-cache budget/eviction/prewarm gating, aligned block slice bounds, and fail-closed S3 CAS probe kernel for @lionlang/cli storage adapters.
  *
  * Formally verified in Lion (`proof/valid?` = true):
- * - [prove] clampRangeStart always stays within [0, size] for every non-negative size (proved: true, proof/valid?: true)
- * - [prove] clampRangeEnd always stays within [lo, size] whenever 0 <= lo <= size (proved: true, proof/valid?: true)
- * - [prove] clampDiskCacheMaxBytes is always at least 1024 and idempotent (proved: true, proof/valid?: true)
+ * - [prove] clampByteRangeStart always stays within [0, size] for every non-negative size (proved: true, proof/valid?: true)
+ * - [prove] clampByteRangeEnd always stays within [lo, size] whenever 0 <= lo <= size (proved: true, proof/valid?: true)
+ * - [prove] clampStorageDiskCacheMaxBytes is always at least 1024 and idempotent (proved: true, proof/valid?: true)
  * - [prove] clampRangeBlockBytes is always at least 64 and idempotent (proved: true, proof/valid?: true)
  * - [prove] canPrewarmEntry never allows bytesLoaded + dataLen to exceed budgetBytes (proved: true, proof/valid?: true)
  * - [prove] clampBlockSliceStart is non-negative and clampBlockSliceEnd never exceeds blockLen (proved: true, proof/valid?: true)
@@ -18,7 +18,7 @@ export const MIN_DISK_CACHE_MAX_BYTES: number = 1024;
 export const MIN_RANGE_BLOCK_BYTES: number = 64;
 
 /** Clamps an integer byte-range start offset (supporting negative suffix offsets) into [0, size]. */
-export const clampRangeStart = (size: number, start: number): number => {
+export const clampByteRangeStart = (size: number, start: number): number => {
   if (start < 0) {
     if ((size + start) < 0) {
       return 0;
@@ -32,7 +32,7 @@ export const clampRangeStart = (size: number, start: number): number => {
 };
 
 /** Clamps an optional integer byte-range end offset into [lo, size]. */
-export const clampRangeEnd = (size: number, lo: number, hasEnd: boolean, end: number): number => {
+export const clampByteRangeEnd = (size: number, lo: number, hasEnd: boolean, end: number): number => {
   if (!(hasEnd)) {
     return size;
   }
@@ -46,7 +46,7 @@ export const clampRangeEnd = (size: number, lo: number, hasEnd: boolean, end: nu
 };
 
 /** Clamps local disk cache capacity to at least MIN_DISK_CACHE_MAX_BYTES (1024 bytes). */
-export const clampDiskCacheMaxBytes = (maxBytes: number): number =>
+export const clampStorageDiskCacheMaxBytes = (maxBytes: number): number =>
   maxBytes < MIN_DISK_CACHE_MAX_BYTES ? MIN_DISK_CACHE_MAX_BYTES : maxBytes;
 
 /** Clamps aligned range block size to at least MIN_RANGE_BLOCK_BYTES (64 bytes). */

@@ -80,8 +80,8 @@
         "canPrewarmEntry",
         "clampBlockSliceEnd",
         "clampBlockSliceStart",
-        "clampDiskCacheMaxBytes",
         "clampRangeBlockBytes",
+        "clampStorageDiskCacheMaxBytes",
         "needsCacheEviction"
       ]
     }
@@ -225,7 +225,7 @@
               "this",
               "maxBytes",
               [
-                "clampDiskCacheMaxBytes",
+                "clampStorageDiskCacheMaxBytes",
                 [
                   ".call",
                   [

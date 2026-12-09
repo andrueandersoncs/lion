@@ -38,13 +38,11 @@ describe("Unified MCP registry, TypeSafe proxy, wired kernels, and @lionlang/cli
         expect(
           existsSync(resolve(import.meta.dirname, "../mcp-tools.json"))
         ).toBe(false);
-        const names = TOOL_DEFINITIONS.map((t) => t.name as string);
+        const names = TOOL_DEFINITIONS.map((t) => t.name);
         expect(new Set(names).size).toBe(names.length);
         for (const tool of TOOL_DEFINITIONS) {
-          const schema = tool.inputSchema as Readonly<Record<string, unknown>>;
-          if (tool.name !== "lion_facts_since_written") {
-            expect(schema.additionalProperties).toBe(false);
-          }
+          const schema = tool.inputSchema;
+          expect(schema.additionalProperties).toBe(false);
         }
         const session = yield* LionRuntimeSession.create();
         const listRes = yield* handleMcpRequest(session, {
@@ -57,8 +55,15 @@ describe("Unified MCP registry, TypeSafe proxy, wired kernels, and @lionlang/cli
             readonly tools: readonly { readonly name: string }[];
           }
         ).tools;
+        expect(listedTools.map((t) => t.name)).toEqual(names);
         expect(listedTools.some((t) => t.name === "lion_compact")).toBe(true);
         expect(listedTools.some((t) => t.name === "lion_memory_approve")).toBe(
+          true
+        );
+        expect(
+          listedTools.some((t) => t.name === "lion_facts_since_written")
+        ).toBe(true);
+        expect(listedTools.some((t) => t.name === "lion_rex_status")).toBe(
           true
         );
 
