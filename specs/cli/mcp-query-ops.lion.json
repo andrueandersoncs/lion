@@ -4258,7 +4258,7 @@
           "string"
         ]
       ],
-      "returns": "",
+      "returns": "Effect.Effect<CalmAnalysis & { readonly revision: number }, Error>",
       "runtimeOnly": true
     },
     {
@@ -4425,6 +4425,9 @@
       "from": "@lionlang/core/logic/calm",
       "names": [
         "analyzeCalm"
+      ],
+      "typeNames": [
+        "CalmAnalysis"
       ]
     },
     {

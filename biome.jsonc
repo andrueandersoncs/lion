@@ -204,6 +204,8 @@
       "!packages/core/src/logic/envelope.ts",
       "!packages/core/src/logic/euf-kernel.ts",
       "!packages/core/src/logic/euf.ts",
+      "!packages/core/src/logic/event-sourcing-kernel.ts",
+      "!packages/core/src/logic/event-sourcing.ts",
       "!packages/core/src/logic/explain.ts",
       "!packages/core/src/logic/fit.ts",
       "!packages/core/src/logic/fts-kernel.ts",
