@@ -10,7 +10,11 @@
         [
           [
             "and",
-            ["string/includes", "m", "additionalProperties: false"],
+            [
+              "or",
+              ["string/includes", "m", "additionalProperties: false"],
+              ["string/includes", "m", "\"additionalProperties\":false"]
+            ],
             ["string/includes", "m", "Unknown argument"],
             ["string/includes", "m", "data_not_instructions"],
             ["boolean/not", ["string/includes", "m", "JSON.stringify(encoded, null, 2)"]]
