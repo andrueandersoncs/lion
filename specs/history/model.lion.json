@@ -173,6 +173,36 @@
       "runtimeOnly": true
     },
     {
+      "name": "writeNoteSteps",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "entries",
+          "readonly Entry[]"
+        ],
+        [
+          "root",
+          "string"
+        ],
+        [
+          "scripts",
+          "Scripts"
+        ],
+        [
+          "textOf",
+          "(source: string) => string | undefined"
+        ],
+        [
+          "unsaid",
+          "ReadonlySet<string>"
+        ],
+        [
+          "writtenSteps",
+          "Set<string>"
+        ]
+      ],
+      "returns": "",
       "body": [
         "begin",
         [
@@ -341,14 +371,7 @@
         [
           "for-of",
           "entry",
-          [
-            "readEntries",
-            "repository",
-            [
-              "quote",
-              "history"
-            ]
-          ],
+          "entries",
           [
             "block",
             [
@@ -460,37 +483,7 @@
           "return",
           "problems"
         ]
-      ],
-      "export": false,
-      "name": "writeNoteSteps",
-      "params": [
-        [
-          "repository",
-          "string"
-        ],
-        [
-          "root",
-          "string"
-        ],
-        [
-          "scripts",
-          "Scripts"
-        ],
-        [
-          "textOf",
-          "(source: string) => string | undefined"
-        ],
-        [
-          "unsaid",
-          "ReadonlySet<string>"
-        ],
-        [
-          "writtenSteps",
-          "Set<string>"
-        ]
-      ],
-      "returns": "",
-      "runtimeOnly": true
+      ]
     },
     {
       "body": [
@@ -1499,6 +1492,22 @@
       "runtimeOnly": true
     },
     {
+      "name": "buildModel",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "repository",
+          "string",
+          "REPOSITORY"
+        ],
+        [
+          "folder",
+          "string",
+          "RESEARCH"
+        ]
+      ],
+      "returns": "",
       "body": [
         "effect/gen",
         [
@@ -1551,21 +1560,43 @@
         ],
         [
           "define",
+          "entries",
+          [
+            "readEntries",
+            "repository",
+            [
+              "quote",
+              "history"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "docs",
+          [
+            "docTexts",
+            "repository"
+          ]
+        ],
+        [
+          "define",
+          "history",
+          [
+            "readHistory",
+            "repository",
+            [
+              "quote",
+              "history"
+            ]
+          ]
+        ],
+        [
+          "define",
           "unsaid",
           [
             "unsaidClaims",
-            [
-              "readEntries",
-              "repository",
-              [
-                "quote",
-                "history"
-              ]
-            ],
-            [
-              "docTexts",
-              "repository"
-            ],
+            "entries",
+            "docs",
             [
               ".",
               "scripts",
@@ -1595,30 +1626,23 @@
                 ]
               ]
             ]
-          ]
-        ],
-        [
-          "define",
-          "__d3",
-          [
-            ".",
-            [
-              "readHistory",
-              "repository",
-              [
-                "quote",
-                "history"
-              ]
-            ],
-            "commits"
-          ]
+          ],
+          {
+            "entries": "entries",
+            "history": "history",
+            "skipNoteSourceFiles": true
+          }
         ],
         [
           "define",
           "head",
           [
             "index",
-            "__d3",
+            [
+              ".",
+              "history",
+              "commits"
+            ],
             0
           ]
         ],
@@ -1687,6 +1711,115 @@
         ],
         [
           "define",
+          "inMemorySources",
+          [
+            "new",
+            "Map<string, string>",
+            "docs"
+          ]
+        ],
+        [
+          "for-of",
+          "entry",
+          "entries",
+          [
+            "block",
+            [
+              "if",
+              [
+                ".call",
+                [
+                  ".",
+                  "entry",
+                  "path"
+                ],
+                "startsWith",
+                [
+                  "quote",
+                  "history/notes/"
+                ]
+              ],
+              [
+                "block",
+                [
+                  "define",
+                  "text",
+                  [
+                    "notesText",
+                    [
+                      "as",
+                      [
+                        ".",
+                        "entry",
+                        "data"
+                      ],
+                      "Notes"
+                    ]
+                  ]
+                ],
+                [
+                  "for-of",
+                  "claim",
+                  [
+                    "claimsOf",
+                    [
+                      ".",
+                      "entry",
+                      "path"
+                    ],
+                    [
+                      "as",
+                      [
+                        ".",
+                        "entry",
+                        "data"
+                      ],
+                      "Notes"
+                    ]
+                  ],
+                  [
+                    "block",
+                    [
+                      "if",
+                      [
+                        "=",
+                        [
+                          ".",
+                          "claim",
+                          "source"
+                        ],
+                        [
+                          "claimSource",
+                          [
+                            ".",
+                            "claim",
+                            "id"
+                          ]
+                        ]
+                      ],
+                      [
+                        "block",
+                        [
+                          ".call",
+                          "inMemorySources",
+                          "set",
+                          [
+                            ".",
+                            "claim",
+                            "source"
+                          ],
+                          "text"
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
           "textOf",
           [
             "lambda",
@@ -1698,6 +1831,36 @@
             ],
             [
               "begin",
+              [
+                "define",
+                "mem",
+                [
+                  ".call",
+                  "inMemorySources",
+                  "get",
+                  "source"
+                ]
+              ],
+              [
+                "if",
+                [
+                  "not",
+                  [
+                    "=",
+                    "mem",
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
+                [
+                  "block",
+                  [
+                    "return",
+                    "mem"
+                  ]
+                ]
+              ],
               [
                 "define",
                 "file",
@@ -1787,7 +1950,7 @@
               "spread",
               [
                 "writeNoteSteps",
-                "repository",
+                "entries",
                 "root",
                 "scripts",
                 "textOf",
@@ -1897,23 +2060,7 @@
             "Built"
           ]
         ]
-      ],
-      "export": true,
-      "name": "buildModel",
-      "params": [
-        [
-          "repository",
-          "string",
-          "REPOSITORY"
-        ],
-        [
-          "folder",
-          "string",
-          "RESEARCH"
-        ]
-      ],
-      "returns": "",
-      "runtimeOnly": true
+      ]
     },
     {
       "body": [
@@ -2110,8 +2257,10 @@
     {
       "from": "./record.ts",
       "names": [
+        "claimSource",
         "claimsOf",
         "DOCS",
+        "notesText",
         "REPOSITORY",
         "readEntries"
       ],
