@@ -28,8 +28,8 @@
       "branchName": "research/auto/20261207-alysson-on-x",
       "qualityScore": "0/12",
       "runId": "alysson-on-x",
-      "retryCount": 22,
-      "lastAttemptAt": "2026-12-09T06:04:48.491Z",
+      "retryCount": 58,
+      "lastAttemptAt": "2026-12-09T13:04:47.700Z",
       "lastError": "self-review-blocked (rejected, depth=0): Missing mandatory self-review artifact research/runs/<slug>/review.json"
     },
     {
@@ -44,8 +44,8 @@
       "branchName": "research/auto/20261208-freehand",
       "qualityScore": "11/12",
       "runId": "freehand",
-      "retryCount": 22,
-      "lastAttemptAt": "2026-12-09T06:04:46.226Z",
+      "retryCount": 58,
+      "lastAttemptAt": "2026-12-09T13:04:44.616Z",
       "lastError": "quality-gates-failed (11/12): policy-and-artifacts-sync"
     },
     {
