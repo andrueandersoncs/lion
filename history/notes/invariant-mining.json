@@ -1,0 +1,59 @@
+{
+  "title": "Mine candidate invariants from facts as a Lion library in @lionlang/metrics",
+  "context": "HIGH-GENIUS-REVIEW.md #6 asked for a Lion that writes its own invariants: find rules that hold over every fact and have never been broken, then ask a person whether each is a law or an accident. The repository's policy has 76 hand-written invariant files over about 34,500 facts in 120 relations from `collectRepoFacts`, with `key` and `references` declared on relations by hand. Nothing proposed candidates from the facts, so nobody could see which laws the facts already obey but no rule states, or which declared keys say nothing.",
+  "decision": "Write the miner as a Lion program, `packages/metrics/src/invariant-mining.lion.json`, loaded beside the facts it reads, not as a standard-library function in `@lionlang/core`. It proposes keys, functional dependencies, and inclusions between text columns, ranked by support. Each candidate carries the rules that derive `mined_broken` when the candidate is broken, so `assuming` those rules decides whether it holds, `why` over `mined_broken` gives its evidence, and assuming its counterexample fact shows the check can fail.",
+  "consequences": "`packages/metrics/src/invariant-mining.lion.json` mines candidate invariants from a database's facts: keys, functional dependencies, and inclusions between text columns, ranked by how many rows could have broken them. Each candidate carries the rules that derive `mined_broken` when it is broken, so `mine-holds?` checks it under `assuming`, `mine-why` gives its evidence with `why`, and `mine-falsifiable?` assumes its counterexample fact and checks that the candidate then fails. @lionlang/core does not change: the miner needs only `db/describe`, `query`, `eval`, `assuming`, and `why`, which Lion already has. On the repository's policy facts it proposes 292 candidates in about 5 seconds: 91 keys, 40 functional dependencies, and 161 inclusions, a basis from which every holding inclusion between text columns follows (380 before reduction). All 292 hold; 238 are broken by their counterexample, and the other 54 are minimal keys that a declared `key` already enforces, since a fact with the same key replaces the old row. Of the hand-declared constraints, 57 are mined directly, 12 more hold but are implied, 21 have too few rows to say, none is broken, and 113 declared keys name every column of their relation, which set semantics already guarantees. Of the 235 candidates no declaration states, the policy's rules already reject the counterexample of 131; the other 104 are a ranked queue for a person to call law or accident. A candidate the policy guards may be caught by a rule for some other reason, so that count is an upper bound.",
+  "alternatives": [
+    {
+      "option": "A `db/mine` function in the @lionlang/core standard library",
+      "rejected": "It would grow the core's specs and complexity for a feature that the existing forms already express; Lion should stay small, and a library that only composes `query`, `assuming`, and `why` shows that it can."
+    },
+    {
+      "option": "A TypeScript miner in @lionlang/metrics",
+      "rejected": "Lion should compute it: written in Lion, each candidate is a Lion rule that `why`, `assuming`, and the policy's own rules can read, which TypeScript output could not be."
+    },
+    {
+      "option": "List every inclusion that holds",
+      "rejected": "Columns with the same values give an inclusion each way and implied chains multiply them; the 380 inclusions on the policy facts reduce to 161 with nothing lost, a shorter list for a person to judge."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "`packages/metrics/src/invariant-mining.lion.json` mines candidate invariants from a database's facts: keys, functional dependencies, and inclusions between text columns, ranked by how many rows could have broken them. Each candidate carries the rules that derive `mined_broken` when it is broken, so `mine-holds?` checks it under `assuming`, `mine-why` gives its evidence with `why`, and `mine-falsifiable?` assumes its counterexample fact and checks that the candidate then fails.",
+      "says": {
+        "feature": "invariant-mining",
+        "kind": "capability",
+        "present": true
+      }
+    },
+    {
+      "quote": "Write the miner as a Lion program, `packages/metrics/src/invariant-mining.lion.json`, loaded beside the facts it reads, not as a standard-library function in `@lionlang/core`.",
+      "says": {
+        "decision": "invariant-mining-placement",
+        "chose": "lion-library-in-metrics",
+        "over": [
+          "core-stdlib-function",
+          "typescript-miner"
+        ],
+        "area": "metrics",
+        "because": "the miner only composes db/describe, query, assuming, and why, so the core need not grow"
+      }
+    },
+    {
+      "quote": "`packages/metrics/src/invariant-mining.lion.json` mines candidate invariants from a database's facts: keys, functional dependencies, and inclusions between text columns, ranked by how many rows could have broken them.",
+      "says": {
+        "area": "metrics",
+        "behavior": "invariant-mining-proposes-held-falsifiable-candidates",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "the other 54 are minimal keys that a declared `key` already enforces, since a fact with the same key replaces the old row",
+      "says": {
+        "area": "metrics",
+        "behavior": "invariant-mining-declared-key-is-an-upsert",
+        "is": "upsert"
+      }
+    }
+  ]
+}

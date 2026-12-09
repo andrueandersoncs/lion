@@ -464,6 +464,31 @@ Say what each change is for. A check that fails is a problem, such as `{"id": "n
 
 A run prints the models that ran it, since a skill tuned under one model is not thereby tuned under another. When you pass `--model`, or the default model changes, put the model in the questions, as in `{"checks passed": "lion-research verifies-company-figures", "models": "claude-opus-5-5"}`, and declare them as scores of their own. `carried` then lists every direction whose record comes only from the other model, and running the eval under the new model on the version before a change and on the version with it says whether that change still helps.
 
+## Invariants the facts already obey: `invariant-mining.lion.json`
+
+`src/invariant-mining.lion.json` is a Lion library, not a command. Load it into a database before the relations it should read, then call it:
+
+```json
+["begin",
+  ["eval", ["repo/json", "packages/metrics/src/invariant-mining.lion.json"]],
+  ["relation", "emp", ["id", "dept", "boss"]],
+  ["relation", "dept", ["name"]],
+  ["fact", ["emp", "e1", "a", "x"], ["emp", "e2", "a", "x"], ["emp", "e3", "b", "y"], ["dept", "a"], ["dept", "b"]],
+  ["mine-invariants", ["quote", ["emp", "dept"]], 1]]
+```
+
+It proposes three kinds of candidate, ranked by support, the number of rows that could have broken each one:
+
+- `key:emp:id`: no two rows share these columns. Only minimal keys are listed, never one that names every column, since set semantics already makes that hold.
+- `fd:emp:dept->boss`: rows that agree on the determinant agree on the dependent. The determinant has one or two columns, is not a key, and the dependent is not constant.
+- `ind:emp.dept<=dept.name`: every value of a text column appears in another column. Only a basis is listed: columns with equal values form a cycle, and an inclusion that follows through another column is left out.
+
+Each candidate carries `rules` that derive `["mined_broken", id]` when it is broken, and a `counterexample` fact. `["mine-holds?", c, changes]` asks whether it holds under `assuming` the rules plus `changes`, such as `[["retract", fact]]`. `["mine-why", c, changes]` gives `why` over `mined_broken`: when the candidate holds, an absent tree that lists every pair of rows that could have broken it. `["mine-falsifiable?", c]` assumes the counterexample and asks whether the candidate then fails. That is false for a minimal key the relation declares, because a fact with the same key replaces the old row.
+
+`["mine-declared", relationForms]` turns the `key` and `references` options of `relation` forms into the same candidates. `["mine-compare", mined, declared]` labels each declared one `mined`, `implied` (holds but not listed), `trivial`, `unsupported` (no rows to say), or `broken`, and returns the mined candidates nobody declared as `novel`. `["mine-catches", c, goal]` gives the answers `goal` gains when the candidate's counterexample is assumed, such as the `policy_violation` rows a hand-written policy rule would report.
+
+Retracting a fact never breaks a key or a dependency, and never breaks an inclusion when the fact is on its included side. Retracting a fact from the including side can break an inclusion.
+
 ## Tests
 
 ```bash

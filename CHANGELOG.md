@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### Added
+
+- `packages/metrics/src/invariant-mining.lion.json` mines candidate invariants from a database's facts: keys, functional dependencies, and inclusions between text columns, ranked by how many rows could have broken them. Each candidate carries the rules that derive `mined_broken` when it is broken, so `mine-holds?` checks it under `assuming`, `mine-why` gives its evidence with `why`, and `mine-falsifiable?` assumes its counterexample fact and checks that the candidate then fails. (`invariant-mining` added)
+
 ### Removed
 
 - All Husky git hooks (.husky/, husky package, git-hook-check, git-hook-changeset) are deleted outright (`husky-pre-commit` removed)
@@ -385,6 +389,8 @@
 - every landed task goes straight to done, automated QA capture stays the only QA gate (`manual-qa-gate-removed` is `supported`)
 - every writer open retracts policy rule and invariant forms the schema files dropped and asserts the ones they added (`policy-schema-edits-reach-stored-db` is `supported`)
 - ranks merge candidates by fewest prior attempts before commits behind, and drains batches until a ten-minute budget elapses (`merge-queue-fair-bounded-drain` is `supported`)
+- the other 54 are minimal keys that a declared `key` already enforces, since a fact with the same key replaces the old row (`invariant-mining-declared-key-is-an-upsert` is `upsert`)
+- `packages/metrics/src/invariant-mining.lion.json` mines candidate invariants from a database's facts: keys, functional dependencies, and inclusions between text columns, ranked by how many rows could have broken them. (`invariant-mining-proposes-held-falsifiable-candidates` is `supported`)
 
 ### Documentation
 
@@ -601,6 +607,7 @@
 - every landed task goes straight to done, automated QA capture stays the only QA gate (`remove-manual-qa-gate-design`: `automated-qa-gate-with-optional-operator-flags` over `blocking-manual-qa-gate`, `manual-qa-only-for-ambiguous-intent`)
 - every writer open retracts policy rule and invariant forms the schema files dropped and asserts the ones they added (`policy-schema-form-reconcile-design`: `manifest-diff-reconcile-on-writer-open` over `manual-retraction-per-policy-edit`, `schema-rebuild-on-open`)
 - ranks merge candidates by fewest prior attempts before commits behind, and drains batches until a ten-minute budget elapses (`merge-queue-fair-bounded-drain-design`: `attempts-first-ordering-with-bounded-drain` over `unbounded-drain-all`, `persisted-rejection-counter`)
+- Write the miner as a Lion program, `packages/metrics/src/invariant-mining.lion.json`, loaded beside the facts it reads, not as a standard-library function in `@lionlang/core`. (`invariant-mining-placement`: `lion-library-in-metrics` over `core-stdlib-function`, `typescript-miner`)
 
 ### Rules
 

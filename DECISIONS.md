@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 741 questions have been decided, 472 records explain them, and of what the records assert, 2345 hold when Lion is run, 6 are broken, 932 are stated but not checked by running Lion, and 65 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 742 questions have been decided, 473 records explain them, and of what the records assert, 2348 hold when Lion is run, 6 are broken, 933 are stated but not checked by running Lion, and 65 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -747,6 +747,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-09 | [`remove-manual-qa-gate-design`](#remove-manual-qa-gate-design) | `automated-qa-gate-with-optional-operator-flags` | [Remove the blocking manual QA gate; automated QA gates, humans flag](#remove-manual-qa-gate) |
 | 2026-12-09 | [`policy-schema-form-reconcile-design`](#policy-schema-form-reconcile-design) | `manifest-diff-reconcile-on-writer-open` | [Policy rule and invariant edits reach the stored Project DB](#policy-schema-form-reconcile) |
 | 2026-12-09 | [`merge-queue-fair-bounded-drain-design`](#merge-queue-fair-bounded-drain-design) | `attempts-first-ordering-with-bounded-drain` | [Merge queue drains fairly within a time budget](#merge-queue-fair-bounded-drain) |
+| 2026-12-09 | [`invariant-mining-placement`](#invariant-mining-placement) | `lion-library-in-metrics` | [Mine candidate invariants from facts as a Lion library in @lionlang/metrics](#invariant-mining) |
 
 <a id="program-representation"></a>
 
@@ -19327,3 +19328,36 @@ Recorded 2026-12-09 in `history/notes/merge-queue-fair-bounded-drain.json`.
 - Stated, not checked by running Lion: decided `merge-queue-fair-bounded-drain-design`: `attempts-first-ordering-with-bounded-drain`. "ranks merge candidates by fewest prior attempts before commits behind, and drains batches until a ten-minute budget elapses"
 - Holds when Lion is run: rule `merge-queue-fair-bounded-drain-invariant` holds. "ranks merge candidates by fewest prior attempts before commits behind, and drains batches until a ten-minute budget elapses"
 - Holds when Lion is run: `merge-queue-fair-bounded-drain` is `supported`. "ranks merge candidates by fewest prior attempts before commits behind, and drains batches until a ten-minute budget elapses"
+
+<a id="invariant-mining-placement"></a>
+
+## invariant-mining-placement
+
+Now: `lion-library-in-metrics`.
+
+- 2026-12-09 `invariant-mining-placement`: `lion-library-in-metrics` over `core-stdlib-function`, `typescript-miner`: "Write the miner as a Lion program, `packages/metrics/src/invariant-mining.lion.json`, loaded beside the facts it reads, not as a standard-library function in `@lionlang/core`." (`invariant-mining.json`)
+
+<a id="invariant-mining"></a>
+
+### Mine candidate invariants from facts as a Lion library in @lionlang/metrics
+
+Recorded 2026-12-09 in `history/notes/invariant-mining.json`.
+
+**Context.** HIGH-GENIUS-REVIEW.md #6 asked for a Lion that writes its own invariants: find rules that hold over every fact and have never been broken, then ask a person whether each is a law or an accident. The repository's policy has 76 hand-written invariant files over about 34,500 facts in 120 relations from `collectRepoFacts`, with `key` and `references` declared on relations by hand. Nothing proposed candidates from the facts, so nobody could see which laws the facts already obey but no rule states, or which declared keys say nothing.
+
+**Decision.** Write the miner as a Lion program, `packages/metrics/src/invariant-mining.lion.json`, loaded beside the facts it reads, not as a standard-library function in `@lionlang/core`. It proposes keys, functional dependencies, and inclusions between text columns, ranked by support. Each candidate carries the rules that derive `mined_broken` when the candidate is broken, so `assuming` those rules decides whether it holds, `why` over `mined_broken` gives its evidence, and assuming its counterexample fact shows the check can fail.
+
+**Consequences.** `packages/metrics/src/invariant-mining.lion.json` mines candidate invariants from a database's facts: keys, functional dependencies, and inclusions between text columns, ranked by how many rows could have broken them. Each candidate carries the rules that derive `mined_broken` when it is broken, so `mine-holds?` checks it under `assuming`, `mine-why` gives its evidence with `why`, and `mine-falsifiable?` assumes its counterexample fact and checks that the candidate then fails. @lionlang/core does not change: the miner needs only `db/describe`, `query`, `eval`, `assuming`, and `why`, which Lion already has. On the repository's policy facts it proposes 292 candidates in about 5 seconds: 91 keys, 40 functional dependencies, and 161 inclusions, a basis from which every holding inclusion between text columns follows (380 before reduction). All 292 hold; 238 are broken by their counterexample, and the other 54 are minimal keys that a declared `key` already enforces, since a fact with the same key replaces the old row. Of the hand-declared constraints, 57 are mined directly, 12 more hold but are implied, 21 have too few rows to say, none is broken, and 113 declared keys name every column of their relation, which set semantics already guarantees. Of the 235 candidates no declaration states, the policy's rules already reject the counterexample of 131; the other 104 are a ranked queue for a person to call law or accident. A candidate the policy guards may be caught by a rule for some other reason, so that count is an upper bound.
+
+**Alternatives considered.**
+
+- A `db/mine` function in the @lionlang/core standard library. It would grow the core's specs and complexity for a feature that the existing forms already express; Lion should stay small, and a library that only composes `query`, `assuming`, and `why` shows that it can.
+- A TypeScript miner in @lionlang/metrics. Lion should compute it: written in Lion, each candidate is a Lion rule that `why`, `assuming`, and the policy's own rules can read, which TypeScript output could not be.
+- List every inclusion that holds. Columns with the same values give an inclusion each way and implied chains multiply them; the 380 inclusions on the policy facts reduce to 161 with nothing lost, a shorter list for a person to judge.
+
+**What it asserts, checked.**
+
+- Holds when Lion is run: `invariant-mining` exists. "`packages/metrics/src/invariant-mining.lion.json` mines candidate invariants from a database's facts: keys, functional dependencies, and inclusions between text columns, ranked by how many rows could have broken them. Each candidate carries the rules that derive `mined_broken` when it is broken, so `mine-holds?` checks it under `assuming`, `mine-why` gives its evidence with `why`, and `mine-falsifiable?` assumes its counterexample fact and checks that the candidate then fails."
+- Stated, not checked by running Lion: decided `invariant-mining-placement`: `lion-library-in-metrics`. "Write the miner as a Lion program, `packages/metrics/src/invariant-mining.lion.json`, loaded beside the facts it reads, not as a standard-library function in `@lionlang/core`."
+- Holds when Lion is run: `invariant-mining-proposes-held-falsifiable-candidates` is `supported`. "`packages/metrics/src/invariant-mining.lion.json` mines candidate invariants from a database's facts: keys, functional dependencies, and inclusions between text columns, ranked by how many rows could have broken them."
+- Holds when Lion is run: `invariant-mining-declared-key-is-an-upsert` is `upsert`. "the other 54 are minimal keys that a declared `key` already enforces, since a fact with the same key replaces the old row"

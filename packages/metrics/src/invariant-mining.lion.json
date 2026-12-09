@@ -1,0 +1,1400 @@
+[
+  "begin",
+  [
+    "relation",
+    "mined_broken",
+    ["candidate"],
+    {
+      "description": "A mined candidate invariant broken by the facts: derived only under assuming, by the candidate's own rules"
+    }
+  ],
+  [
+    "define",
+    "mine-fresh",
+    [
+      "lambda",
+      ["p", "row", "k"],
+      [
+        "begin",
+        ["define", "v", ["array/at", "row", "k"]],
+        [
+          "cond",
+          [
+            ["value/number?", "v"],
+            [
+              "number/add",
+              1,
+              [
+                "array/reduce",
+                ["object/get", "p", ["quote", "rows"]],
+                "v",
+                [
+                  "lambda",
+                  ["m", "r"],
+                  [
+                    "cond",
+                    [
+                      ["value/number?", ["array/at", "r", "k"]],
+                      ["number/max", "m", ["array/at", "r", "k"]]
+                    ],
+                    ["else", "m"]
+                  ]
+                ]
+              ]
+            ]
+          ],
+          [["value/boolean?", "v"], ["boolean/not", "v"]],
+          [
+            "else",
+            [
+              "string/concat",
+              "mined:fresh:",
+              ["object/get", "p", ["quote", "relation"]],
+              ".",
+              ["array/at", ["object/get", "p", ["quote", "columns"]], "k"]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "mine-var",
+    ["lambda", ["prefix", "k"], ["string/concat", "?", "prefix", ["object/json-stringify", "k"]]]
+  ],
+  ["define", "mine-quote", ["lambda", ["v"], ["array/make", ["quote", "quote"], "v"]]],
+  [
+    "define",
+    "mine-pick",
+    ["lambda", ["row", "ks"], ["array/map", "ks", ["lambda", ["k"], ["array/at", "row", "k"]]]]
+  ],
+  [
+    "define",
+    "mine-group",
+    [
+      "lambda",
+      ["rows", "ks"],
+      [
+        "array/group-by",
+        "rows",
+        ["lambda", ["row"], ["object/json-stringify", ["mine-pick", "row", "ks"]]]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "mine-rows",
+    [
+      "lambda",
+      ["rel", "n"],
+      [
+        "begin",
+        ["define", "idx", ["array/range", 0, "n"]],
+        [
+          "define",
+          "goal",
+          [
+            "array/concat",
+            ["array/make", "rel"],
+            ["array/map", "idx", ["lambda", ["k"], ["mine-var", ["quote", "c"], "k"]]]
+          ]
+        ],
+        [
+          "array/map",
+          ["eval", ["array/make", ["quote", "query"], "goal"]],
+          [
+            "lambda",
+            ["o"],
+            [
+              "array/map",
+              "idx",
+              [
+                "lambda",
+                ["k"],
+                [
+                  "object/get",
+                  "o",
+                  ["string/concat", ["quote", "c"], ["object/json-stringify", "k"]]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "mine-determinants",
+    [
+      "lambda",
+      ["n"],
+      [
+        "array/concat",
+        ["array/map", ["array/range", 0, "n"], ["lambda", ["i"], ["array/make", "i"]]],
+        [
+          "cond",
+          [["number/lessThan", "n", 3], ["quote", []]],
+          [
+            "else",
+            [
+              "array/flat-map",
+              ["array/range", 0, "n"],
+              [
+                "lambda",
+                ["i"],
+                [
+                  "array/map",
+                  ["array/range", ["number/add", "i", 1], "n"],
+                  ["lambda", ["j"], ["array/make", "i", "j"]]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "mine-profile",
+    [
+      "lambda",
+      ["rel"],
+      [
+        "begin",
+        ["define", "cols", ["object/get", ["db/describe", "rel"], ["quote", "columns"]]],
+        ["define", "n", ["array/length", "cols"]],
+        ["define", "rows", ["mine-rows", "rel", "n"]],
+        ["define", "count", ["array/length", "rows"]],
+        [
+          "define",
+          "dets",
+          [
+            "array/map",
+            ["mine-determinants", "n"],
+            [
+              "lambda",
+              ["ks"],
+              [
+                "begin",
+                ["define", "groups", ["mine-group", "rows", "ks"]],
+                ["define", "distinct", ["array/length", ["object/keys", "groups"]]],
+                {
+                  "columns": "ks",
+                  "distinct": "distinct",
+                  "groups": "groups",
+                  "determines": [
+                                  "array/filter",
+                                  ["array/range", 0, "n"],
+                                  [
+                                    "lambda",
+                                    ["c"],
+                                    [
+                                      "and",
+                                      ["boolean/not", ["array/includes?", "ks", "c"]],
+                                      [
+                                        "array/every?",
+                                        ["object/values", "groups"],
+                                        [
+                                          "lambda",
+                                          ["g"],
+                                          [
+                                            "array/every?",
+                                            "g",
+                                            [
+                                              "lambda",
+                                              ["row"],
+                                              [
+                                                "value/equals?",
+                                                ["array/at", "row", "c"],
+                                                ["array/at", ["array/at", "g", 0], "c"]
+                                              ]
+                                            ]
+                                          ]
+                                        ]
+                                      ]
+                                    ]
+                                  ]
+                                ]
+                }
+              ]
+            ]
+          ]
+        ],
+        {
+          "columns": "cols",
+          "count": "count",
+          "determinants": "dets",
+          "relation": "rel",
+          "rows": "rows",
+          "singles": ["array/slice", "dets", 0, "n"]
+        }
+      ]
+    ]
+  ],
+  [
+    "define",
+    "mine-column-names",
+    ["lambda", ["cols", "ks"], ["array/map", "ks", ["lambda", ["k"], ["array/at", "cols", "k"]]]]
+  ],
+  [
+    "define",
+    "mine-fd-rule",
+    [
+      "lambda",
+      ["id", "rel", "n", "ks", "c"],
+      [
+        "begin",
+        [
+          "define",
+          "side",
+          [
+            "lambda",
+            ["prefix"],
+            [
+              "array/concat",
+              ["array/make", "rel"],
+              [
+                "array/map",
+                ["array/range", 0, "n"],
+                [
+                  "lambda",
+                  ["k"],
+                  [
+                    "cond",
+                    [["array/includes?", "ks", "k"], ["mine-var", ["quote", "x"], "k"]],
+                    ["else", ["mine-var", "prefix", "k"]]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "array/make",
+          ["quote", "rule"],
+          ["array/make", ["quote", "mined_broken"], ["mine-quote", "id"]],
+          ["side", ["quote", "a"]],
+          ["side", ["quote", "b"]],
+          [
+            "array/make",
+            ["quote", "not"],
+            [
+              "array/make",
+              ["quote", "="],
+              ["mine-var", ["quote", "a"], "c"],
+              ["mine-var", ["quote", "b"], "c"]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "mine-fact",
+    [
+      "lambda",
+      ["rel", "values"],
+      [
+        "array/make",
+        ["quote", "fact"],
+        ["array/concat", ["array/make", "rel"], ["array/map", "values", "mine-quote"]]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "mine-keep-columns",
+    [
+      "lambda",
+      ["p", "row", "ks"],
+      [
+        "array/map",
+        ["array/range", 0, ["array/length", ["object/get", "p", ["quote", "columns"]]]],
+        [
+          "lambda",
+          ["k"],
+          [
+            "cond",
+            [["array/includes?", "ks", "k"], ["array/at", "row", "k"]],
+            ["else", ["mine-fresh", "p", "row", "k"]]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "mine-candidate",
+    [
+      "lambda",
+      ["kind", "id", "support", "detail", "rules", "counterexample"],
+      [
+        "object/merge",
+        "detail",
+        {
+          "counterexample": "counterexample",
+          "id": "id",
+          "kind": "kind",
+          "rules": "rules",
+          "support": "support"
+        }
+      ]
+    ]
+  ],
+  [
+    "define",
+    "mine-subsumed?",
+    [
+      "lambda",
+      ["p", "d", "c"],
+      [
+        "array/some?",
+        ["object/get", "p", ["quote", "singles"]],
+        [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            [
+              "number/lessThan",
+              ["array/length", ["object/get", "s", ["quote", "columns"]]],
+              ["array/length", ["object/get", "d", ["quote", "columns"]]]
+            ],
+            [
+              "array/includes?",
+              ["object/get", "d", ["quote", "columns"]],
+              ["array/at", ["object/get", "s", ["quote", "columns"]], 0]
+            ],
+            [
+              "cond",
+              [
+                ["value/null?", "c"],
+                [
+                  "number/equals?",
+                  ["object/get", "s", ["quote", "distinct"]],
+                  ["object/get", "p", ["quote", "count"]]
+                ]
+              ],
+              ["else", ["array/includes?", ["object/get", "s", ["quote", "determines"]], "c"]]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "mine-constant?",
+    [
+      "lambda",
+      ["p", "c"],
+      [
+        "number/equals?",
+        [
+          "object/get",
+          ["array/at", ["object/get", "p", ["quote", "singles"]], "c"],
+          ["quote", "distinct"]
+        ],
+        1
+      ]
+    ]
+  ],
+  [
+    "define",
+    "mine-column",
+    [
+      "lambda",
+      ["p", "c"],
+      {
+        "column": "c",
+        "groups": [
+                    "object/get",
+                    ["array/at", ["object/get", "p", ["quote", "singles"]], "c"],
+                    ["quote", "groups"]
+                  ],
+        "name": ["array/at", ["object/get", "p", ["quote", "columns"]], "c"],
+        "profile": "p",
+        "size": [
+                  "object/get",
+                  ["array/at", ["object/get", "p", ["quote", "singles"]], "c"],
+                  ["quote", "distinct"]
+                ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "mine-key-candidate",
+    [
+      "lambda",
+      ["p", "ks"],
+      [
+        "begin",
+        ["define", "rel", ["object/get", "p", ["quote", "relation"]]],
+        ["define", "cols", ["object/get", "p", ["quote", "columns"]]],
+        ["define", "n", ["array/length", "cols"]],
+        ["define", "names", ["mine-column-names", "cols", "ks"]],
+        ["define", "id", ["string/concat", "key:", "rel", ":", ["string/join", "names", ","]]],
+        [
+          "mine-candidate",
+          "key",
+          "id",
+          ["object/get", "p", ["quote", "count"]],
+          {"columns": "names", "relation": "rel"},
+          [
+            "array/map",
+            [
+              "array/filter",
+              ["array/range", 0, "n"],
+              ["lambda", ["c"], ["boolean/not", ["array/includes?", "ks", "c"]]]
+            ],
+            ["lambda", ["c"], ["mine-fd-rule", "id", "rel", "n", "ks", "c"]]
+          ],
+          [
+            "cond",
+            [["number/equals?", ["object/get", "p", ["quote", "count"]], 0], null],
+            [
+              "else",
+              [
+                "mine-fact",
+                "rel",
+                [
+                  "mine-keep-columns",
+                  "p",
+                  ["array/at", ["object/get", "p", ["quote", "rows"]], 0],
+                  "ks"
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "mine-dependencies",
+    [
+      "lambda",
+      ["p"],
+      [
+        "begin",
+        ["define", "rel", ["object/get", "p", ["quote", "relation"]]],
+        ["define", "cols", ["object/get", "p", ["quote", "columns"]]],
+        ["define", "n", ["array/length", "cols"]],
+        ["define", "count", ["object/get", "p", ["quote", "count"]]],
+        [
+          "array/flat-map",
+          ["object/get", "p", ["quote", "determinants"]],
+          [
+            "lambda",
+            ["d"],
+            [
+              "begin",
+              ["define", "ks", ["object/get", "d", ["quote", "columns"]]],
+              ["define", "names", ["mine-column-names", "cols", "ks"]],
+              [
+                "cond",
+                [
+                  [
+                    "or",
+                    ["number/lessThan", "count", 2],
+                    ["number/equals?", ["array/length", "ks"], "n"]
+                  ],
+                  ["quote", []]
+                ],
+                [
+                  ["number/equals?", ["object/get", "d", ["quote", "distinct"]], "count"],
+                  [
+                    "cond",
+                    [["mine-subsumed?", "p", "d", null], ["quote", []]],
+                    ["else", ["array/make", ["mine-key-candidate", "p", "ks"]]]
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "array/map",
+                    [
+                      "array/filter",
+                      ["object/get", "d", ["quote", "determines"]],
+                      [
+                        "lambda",
+                        ["c"],
+                        [
+                          "boolean/not",
+                          ["or", ["mine-constant?", "p", "c"], ["mine-subsumed?", "p", "d", "c"]]
+                        ]
+                      ]
+                    ],
+                    [
+                      "lambda",
+                      ["c"],
+                      [
+                        "begin",
+                        [
+                          "define",
+                          "id",
+                          [
+                            "string/concat",
+                            "fd:",
+                            "rel",
+                            ":",
+                            ["string/join", "names", ","],
+                            "->",
+                            ["array/at", "cols", "c"]
+                          ]
+                        ],
+                        [
+                          "define",
+                          "witness",
+                          [
+                            "array/at",
+                            [
+                              "array/find",
+                              ["object/values", ["object/get", "d", ["quote", "groups"]]],
+                              ["lambda", ["g"], ["number/greaterThan", ["array/length", "g"], 1]]
+                            ],
+                            0
+                          ]
+                        ],
+                        [
+                          "mine-candidate",
+                          "fd",
+                          "id",
+                          ["number/subtract", "count", ["object/get", "d", ["quote", "distinct"]]],
+                          {
+                            "columns": "names",
+                            "dependent": ["array/at", "cols", "c"],
+                            "relation": "rel"
+                          },
+                          ["array/make", ["mine-fd-rule", "id", "rel", "n", "ks", "c"]],
+                          ["mine-fact", "rel", ["mine-keep-columns", "p", "witness", "ks"]]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "mine-string-columns",
+    [
+      "lambda",
+      ["p"],
+      [
+        "array/map",
+        [
+          "array/filter",
+          ["array/range", 0, ["array/length", ["object/get", "p", ["quote", "columns"]]]],
+          [
+            "lambda",
+            ["c"],
+            [
+              "and",
+              ["number/greaterThan", ["object/get", "p", ["quote", "count"]], 0],
+              [
+                "array/every?",
+                ["object/get", "p", ["quote", "rows"]],
+                ["lambda", ["row"], ["value/string?", ["array/at", "row", "c"]]]
+              ]
+            ]
+          ]
+        ],
+        ["lambda", ["c"], ["mine-column", "p", "c"]]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "mine-ind-side",
+    [
+      "lambda",
+      ["prefix", "col"],
+      [
+        "begin",
+        ["define", "p", ["object/get", "col", ["quote", "profile"]]],
+        [
+          "array/concat",
+          ["array/make", ["object/get", "p", ["quote", "relation"]]],
+          [
+            "array/map",
+            ["array/range", 0, ["array/length", ["object/get", "p", ["quote", "columns"]]]],
+            [
+              "lambda",
+              ["k"],
+              [
+                "cond",
+                [
+                  ["number/equals?", "k", ["object/get", "col", ["quote", "column"]]],
+                  ["quote", "?v"]
+                ],
+                ["else", ["mine-var", "prefix", "k"]]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "mine-ind-candidate",
+    [
+      "lambda",
+      ["l", "r"],
+      [
+        "begin",
+        ["define", "lp", ["object/get", "l", ["quote", "profile"]]],
+        ["define", "rp", ["object/get", "r", ["quote", "profile"]]],
+        [
+          "define",
+          "id",
+          [
+            "string/concat",
+            "ind:",
+            ["object/get", "lp", ["quote", "relation"]],
+            ".",
+            ["object/get", "l", ["quote", "name"]],
+            "<=",
+            ["object/get", "rp", ["quote", "relation"]],
+            ".",
+            ["object/get", "r", ["quote", "name"]]
+          ]
+        ],
+        [
+          "mine-candidate",
+          "ind",
+          "id",
+          ["object/get", "l", ["quote", "size"]],
+          {
+            "column": ["object/get", "l", ["quote", "name"]],
+            "relation": ["object/get", "lp", ["quote", "relation"]],
+            "target": {
+                        "column": ["object/get", "r", ["quote", "name"]],
+                        "relation": ["object/get", "rp", ["quote", "relation"]]
+                      }
+          },
+          [
+            "array/make",
+            [
+              "array/make",
+              ["quote", "rule"],
+              ["array/make", ["quote", "mined_broken"], ["mine-quote", "id"]],
+              ["mine-ind-side", ["quote", "p"], "l"],
+              ["array/make", ["quote", "not"], ["mine-ind-side", ["quote", "q"], "r"]]
+            ]
+          ],
+          [
+            "cond",
+            [["number/equals?", ["object/get", "lp", ["quote", "count"]], 0], null],
+            [
+              "else",
+              [
+                "mine-fact",
+                ["object/get", "lp", ["quote", "relation"]],
+                [
+                  "mine-keep-columns",
+                  "lp",
+                  ["array/at", ["object/get", "lp", ["quote", "rows"]], 0],
+                  ["quote", []]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "mine-inclusions",
+    [
+      "lambda",
+      ["cols"],
+      [
+        "begin",
+        [
+          "define",
+          "named",
+          [
+            "array/map",
+            ["array/range", 0, ["array/length", "cols"]],
+            [
+              "lambda",
+              ["i"],
+              [
+                "object/merge",
+                ["array/at", "cols", "i"],
+                {
+                  "index": "i",
+                  "keys": [
+                            "object/keys",
+                            ["object/get", ["array/at", "cols", "i"], ["quote", "groups"]]
+                          ]
+                }
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "holders",
+          [
+            "array/group-by",
+            [
+              "array/flat-map",
+              "named",
+              [
+                "lambda",
+                ["c"],
+                [
+                  "array/map",
+                  ["object/get", "c", ["quote", "keys"]],
+                  ["lambda", ["v"], {"i": ["object/get", "c", ["quote", "index"]], "v": "v"}]
+                ]
+              ]
+            ],
+            ["lambda", ["h"], ["object/get", "h", ["quote", "v"]]]
+          ]
+        ],
+        [
+          "define",
+          "holding",
+          [
+            "lambda",
+            ["v"],
+            [
+              "array/map",
+              ["object/get", "holders", "v"],
+              ["lambda", ["h"], ["object/get", "h", ["quote", "i"]]]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "supersets",
+          [
+            "array/map",
+            "named",
+            [
+              "lambda",
+              ["c"],
+              [
+                "begin",
+                ["define", "ks", ["object/get", "c", ["quote", "keys"]]],
+                [
+                  "array/filter",
+                  [
+                    "array/reduce",
+                    ["array/slice", "ks", 1],
+                    ["holding", ["array/at", "ks", 0]],
+                    [
+                      "lambda",
+                      ["acc", "v"],
+                      [
+                        "cond",
+                        [["number/equals?", ["array/length", "acc"], 0], "acc"],
+                        [
+                          "else",
+                          [
+                            "begin",
+                            ["define", "hs", ["holding", "v"]],
+                            [
+                              "array/filter",
+                              "acc",
+                              ["lambda", ["i"], ["array/includes?", "hs", "i"]]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "lambda",
+                    ["i"],
+                    [
+                      "boolean/not",
+                      ["number/equals?", "i", ["object/get", "c", ["quote", "index"]]]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "size",
+          ["lambda", ["i"], ["object/get", ["array/at", "named", "i"], ["quote", "size"]]]
+        ],
+        [
+          "define",
+          "equals",
+          [
+            "lambda",
+            ["i"],
+            [
+              "array/filter",
+              ["array/at", "supersets", "i"],
+              ["lambda", ["r"], ["number/equals?", ["size", "r"], ["size", "i"]]]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "strict",
+          [
+            "array/map",
+            ["array/range", 0, ["array/length", "named"]],
+            [
+              "lambda",
+              ["i"],
+              [
+                "array/filter",
+                ["array/at", "supersets", "i"],
+                ["lambda", ["r"], ["number/greaterThan", ["size", "r"], ["size", "i"]]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "representative?",
+          [
+            "lambda",
+            ["i"],
+            ["array/every?", ["equals", "i"], ["lambda", ["r"], ["number/greaterThan", "r", "i"]]]
+          ]
+        ],
+        [
+          "define",
+          "edge",
+          [
+            "lambda",
+            ["i", "j"],
+            ["mine-ind-candidate", ["array/at", "named", "i"], ["array/at", "named", "j"]]
+          ]
+        ],
+        [
+          "array/flat-map",
+          ["array/filter", ["array/range", 0, ["array/length", "named"]], "representative?"],
+          [
+            "lambda",
+            ["i"],
+            [
+              "begin",
+              ["define", "ups", ["array/filter", ["array/at", "strict", "i"], "representative?"]],
+              ["define", "members", ["array/concat", ["array/make", "i"], ["equals", "i"]]],
+              ["define", "k", ["array/length", "members"]],
+              [
+                "array/concat",
+                [
+                  "array/map",
+                  [
+                    "array/filter",
+                    "ups",
+                    [
+                      "lambda",
+                      ["r"],
+                      [
+                        "boolean/not",
+                        [
+                          "array/some?",
+                          "ups",
+                          ["lambda", ["m"], ["array/includes?", ["array/at", "strict", "m"], "r"]]
+                        ]
+                      ]
+                    ]
+                  ],
+                  ["lambda", ["r"], ["edge", "i", "r"]]
+                ],
+                [
+                  "cond",
+                  [["number/lessThan", "k", 2], ["quote", []]],
+                  [
+                    "else",
+                    [
+                      "array/map",
+                      ["array/range", 0, "k"],
+                      [
+                        "lambda",
+                        ["x"],
+                        [
+                          "edge",
+                          ["array/at", "members", "x"],
+                          ["array/at", "members", ["number/remainder", ["number/add", "x", 1], "k"]]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "mine-invariants",
+    [
+      "lambda",
+      ["relations", "min-support"],
+      [
+        "begin",
+        ["define", "profiles", ["array/map", "relations", "mine-profile"]],
+        [
+          "define",
+          "all",
+          [
+            "array/concat",
+            ["array/flat-map", "profiles", "mine-dependencies"],
+            ["mine-inclusions", ["array/flat-map", "profiles", "mine-string-columns"]]
+          ]
+        ],
+        [
+          "array/sort",
+          [
+            "array/filter",
+            "all",
+            [
+              "lambda",
+              ["c"],
+              [
+                "number/greaterThanOrEqualTo",
+                ["object/get", "c", ["quote", "support"]],
+                "min-support"
+              ]
+            ]
+          ],
+          [
+            "lambda",
+            ["a", "b"],
+            [
+              "cond",
+              [
+                [
+                  "number/equals?",
+                  ["object/get", "a", ["quote", "support"]],
+                  ["object/get", "b", ["quote", "support"]]
+                ],
+                [
+                  "number/lessThan",
+                  [
+                    "value/compare",
+                    ["object/get", "a", ["quote", "id"]],
+                    ["object/get", "b", ["quote", "id"]]
+                  ],
+                  0
+                ]
+              ],
+              [
+                "else",
+                [
+                  "number/greaterThan",
+                  ["object/get", "a", ["quote", "support"]],
+                  ["object/get", "b", ["quote", "support"]]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "mine-declared",
+    [
+      "lambda",
+      ["forms"],
+      [
+        "array/flat-map",
+        [
+          "array/filter",
+          "forms",
+          [
+            "lambda",
+            ["f"],
+            [
+              "and",
+              ["value/array?", "f"],
+              ["value/equals?", ["array/at", "f", 0], ["quote", "relation"]]
+            ]
+          ]
+        ],
+        [
+          "lambda",
+          ["f"],
+          [
+            "begin",
+            ["define", "rel", ["array/at", "f", 1]],
+            ["define", "cols", ["array/at", "f", 2]],
+            [
+              "define",
+              "options",
+              [
+                "cond",
+                [["number/greaterThan", ["array/length", "f"], 3], ["array/at", "f", 3]],
+                ["else", {}]
+              ]
+            ],
+            [
+              "define",
+              "index",
+              [
+                "lambda",
+                ["name"],
+                [
+                  "array/find",
+                  ["array/range", 0, ["array/length", "cols"]],
+                  ["lambda", ["k"], ["value/equals?", ["array/at", "cols", "k"], "name"]]
+                ]
+              ]
+            ],
+            ["define", "p", ["mine-profile", "rel"]],
+            [
+              "define",
+              "key",
+              [
+                "cond",
+                [
+                  ["object/has?", "options", ["quote", "key"]],
+                  ["object/get", "options", ["quote", "key"]]
+                ],
+                ["else", null]
+              ]
+            ],
+            [
+              "define",
+              "ks",
+              [
+                "cond",
+                [["value/null?", "key"], null],
+                [["value/string?", "key"], ["array/make", ["index", "key"]]],
+                [
+                  "else",
+                  [
+                    "array/sort",
+                    ["array/map", "key", "index"],
+                    ["lambda", ["a", "b"], ["number/lessThan", "a", "b"]]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "refs",
+              [
+                "cond",
+                [
+                  ["object/has?", "options", ["quote", "references"]],
+                  ["object/get", "options", ["quote", "references"]]
+                ],
+                ["else", {}]
+              ]
+            ],
+            [
+              "array/concat",
+              [
+                "cond",
+                [["value/null?", "ks"], ["quote", []]],
+                [
+                  "else",
+                  [
+                    "array/make",
+                    [
+                      "object/merge",
+                      ["mine-key-candidate", "p", "ks"],
+                      {
+                        "trivial": [
+                                     "number/equals?",
+                                     ["array/length", "ks"],
+                                     ["array/length", "cols"]
+                                   ]
+                      }
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "array/map",
+                ["object/entries", "refs"],
+                [
+                  "lambda",
+                  ["e"],
+                  [
+                    "begin",
+                    ["define", "target", ["array/at", "e", 1]],
+                    ["define", "tp", ["mine-profile", ["array/at", "target", 0]]],
+                    ["define", "tcols", ["object/get", "tp", ["quote", "columns"]]],
+                    [
+                      "object/merge",
+                      [
+                        "mine-ind-candidate",
+                        ["mine-column", "p", ["index", ["array/at", "e", 0]]],
+                        [
+                          "mine-column",
+                          "tp",
+                          [
+                            "array/find",
+                            ["array/range", 0, ["array/length", "tcols"]],
+                            [
+                              "lambda",
+                              ["k"],
+                              [
+                                "value/equals?",
+                                ["array/at", "tcols", "k"],
+                                ["array/at", "target", 1]
+                              ]
+                            ]
+                          ]
+                        ]
+                      ],
+                      {"trivial": false}
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "mine-under",
+    [
+      "lambda",
+      ["candidate", "changes", "expression"],
+      [
+        "begin",
+        [
+          "define",
+          "all",
+          ["array/concat", ["object/get", "candidate", ["quote", "rules"]], "changes"]
+        ],
+        [
+          "eval",
+          [
+            "cond",
+            [["number/equals?", ["array/length", "all"], 0], "expression"],
+            [
+              "else",
+              [
+                "array/concat",
+                ["array/make", ["quote", "assuming"]],
+                "all",
+                ["array/make", "expression"]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "mine-broken-goal",
+    [
+      "lambda",
+      ["candidate"],
+      [
+        "array/make",
+        ["quote", "mined_broken"],
+        ["mine-quote", ["object/get", "candidate", ["quote", "id"]]]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "mine-holds?",
+    [
+      "lambda",
+      ["candidate", "changes"],
+      [
+        "number/equals?",
+        [
+          "array/length",
+          [
+            "mine-under",
+            "candidate",
+            "changes",
+            ["array/make", ["quote", "query"], ["mine-broken-goal", "candidate"]]
+          ]
+        ],
+        0
+      ]
+    ]
+  ],
+  [
+    "define",
+    "mine-why",
+    [
+      "lambda",
+      ["candidate", "changes"],
+      [
+        "mine-under",
+        "candidate",
+        "changes",
+        ["array/make", ["quote", "why"], ["mine-broken-goal", "candidate"]]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "mine-falsifiable?",
+    [
+      "lambda",
+      ["candidate"],
+      [
+        "and",
+        ["boolean/not", ["value/null?", ["object/get", "candidate", ["quote", "counterexample"]]]],
+        [
+          "boolean/not",
+          [
+            "mine-holds?",
+            "candidate",
+            ["array/make", ["object/get", "candidate", ["quote", "counterexample"]]]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "mine-compare",
+    [
+      "lambda",
+      ["mined", "declared"],
+      [
+        "begin",
+        [
+          "define",
+          "ids",
+          [
+            "lambda",
+            ["cs"],
+            ["array/map", "cs", ["lambda", ["c"], ["object/get", "c", ["quote", "id"]]]]
+          ]
+        ],
+        ["define", "mined-ids", ["ids", "mined"]],
+        ["define", "declared-ids", ["ids", "declared"]],
+        {
+          "declared": [
+                        "array/map",
+                        "declared",
+                        [
+                          "lambda",
+                          ["c"],
+                          {
+                            "id": ["object/get", "c", ["quote", "id"]],
+                            "status": [
+                                        "cond",
+                                        [
+                                          ["object/get", "c", ["quote", "trivial"]],
+                                          ["quote", "trivial"]
+                                        ],
+                                        [
+                                          [
+                                            "array/includes?",
+                                            "mined-ids",
+                                            ["object/get", "c", ["quote", "id"]]
+                                          ],
+                                          ["quote", "mined"]
+                                        ],
+                                        [
+                                          ["mine-holds?", "c", ["quote", []]],
+                                          [
+                                            "cond",
+                                            [
+                                              [
+                                                "number/lessThan",
+                                                ["object/get", "c", ["quote", "support"]],
+                                                1
+                                              ],
+                                              ["quote", "unsupported"]
+                                            ],
+                                            ["else", ["quote", "implied"]]
+                                          ]
+                                        ],
+                                        ["else", ["quote", "broken"]]
+                                      ]
+                          }
+                        ]
+                      ],
+          "novel": [
+                     "array/filter",
+                     "mined",
+                     [
+                       "lambda",
+                       ["c"],
+                       [
+                         "boolean/not",
+                         ["array/includes?", "declared-ids", ["object/get", "c", ["quote", "id"]]]
+                       ]
+                     ]
+                   ]
+        }
+      ]
+    ]
+  ],
+  [
+    "define",
+    "mine-catches",
+    [
+      "lambda",
+      ["candidate", "goal"],
+      [
+        "begin",
+        ["define", "ask", ["array/make", ["quote", "query"], "goal"]],
+        ["define", "before", ["array/map", ["eval", "ask"], "object/json-stringify"]],
+        [
+          "cond",
+          [["value/null?", ["object/get", "candidate", ["quote", "counterexample"]]], ["quote", []]],
+          [
+            "else",
+            [
+              "array/filter",
+              [
+                "func/catch",
+                [
+                  "lambda",
+                  [],
+                  [
+                    "eval",
+                    [
+                      "array/make",
+                      ["quote", "assuming"],
+                      ["object/get", "candidate", ["quote", "counterexample"]],
+                      "ask"
+                    ]
+                  ]
+                ],
+                ["lambda", ["failure"], ["array/make", "failure"]]
+              ],
+              [
+                "lambda",
+                ["row"],
+                ["boolean/not", ["array/includes?", "before", ["object/json-stringify", "row"]]]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ]
+]
