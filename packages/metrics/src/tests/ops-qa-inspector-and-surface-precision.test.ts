@@ -648,12 +648,12 @@ describe("Live QA Change Inspector, fail-closed diff/doc endpoints, and ops surf
           const multiUiTaskId = `multi-ui-${slug}`;
           const multiUiBranch = `worker/${multiUiTaskId}-e1`;
           gitIn(repoDir, ["checkout", "-b", multiUiBranch, baseM0]);
-          const visualPath =
-            visualSurface === "ui"
-              ? `packages/ui/src/${slug}.ts`
-              : visualSurface === "ops-ui"
-                ? "packages/metrics/ops/app.lion.json"
-                : `packages/cli/src/${slug}-command.ts`;
+          const visualPaths: Record<"cli" | "ops-ui" | "ui", string> = {
+            cli: `packages/cli/src/${slug}-command.ts`,
+            "ops-ui": "packages/metrics/ops/app.lion.json",
+            ui: `packages/ui/src/${slug}.ts`,
+          };
+          const visualPath = visualPaths[visualSurface];
           mkdirSync(join(repoDir, visualPath, ".."), { recursive: true });
           writeFileSync(
             join(repoDir, visualPath),
