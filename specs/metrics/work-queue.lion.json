@@ -7010,7 +7010,8 @@
         "recordWorkMetricSample",
         "recordWorkQaArtifact",
         "upsertWorkGoal",
-        "validateTaskProvenance"
+        "validateTaskProvenance",
+        "backfillMissingTaskProvenance"
       ],
       "typeNames": [
         "WorkFeatureWiringInput",
@@ -7029,7 +7030,8 @@
         "WorkQaArtifactRow",
         "WorkTaskOriginKind",
         "WorkTaskProvenanceInput",
-        "WorkTaskProvenanceRow"
+        "WorkTaskProvenanceRow",
+        "WorkProvenanceBackfillReport"
       ]
     },
     {

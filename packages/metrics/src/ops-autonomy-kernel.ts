@@ -16,6 +16,9 @@
  * - [prove] shouldBackfillTaskProvenance triggers iff task has valid id and lacks complete provenance (proved: true, proof/valid?: true)
  * - [prove] isActiveAgentFrictionEvent excludes non-agent, done tasks, and retired quarantine rows while keeping active agent friction (proved: true, proof/valid?: true)
  * - [prove] parseFrictionEventTaskId and frictionEventDedupKey parse nested -e task IDs and collapse duplicate failure pairs (proved: true, proof/valid?: true)
+ * - [prove] computeZeroPromptClosurePct handles empty, negative, zero-attributed, and fully-attributed queues exactly across canonical queue sizes (proved: true, proof/valid?: true)
+ * - [prove] computeZeroPromptClosurePct is strictly bounded in [0, 100], honest (reaches 100 iff attributedTasks >= totalTasks), and monotonic across canonical queue sizes (proved: true, proof/valid?: true)
+ * - [prove] shouldBackfillQueueTaskProvenance triggers iff totalTasks > 0 and attributedTasks < totalTasks (proved: true, proof/valid?: true)
  */
 
 export const DEFAULT_OPS_PAGE_SIZE: number = 20;
@@ -187,3 +190,21 @@ export const frictionEventDedupKey = (eventId: string, category: string): string
   }
   return eventId;
 };
+
+/** Computes Lion's honest Zero-Prompt Closure percentage in [0, 100] from totalTasks and distinct attributedTasks: returns 100 when totalTasks <= 0 or attributedTasks >= totalTasks, 0 when attributedTasks <= 0, and floor((attributedTasks * 100) / totalTasks) otherwise so it never rounds up to 100% while any task remains unattributed. */
+export const computeZeroPromptClosurePct = (totalTasks: number, attributedTasks: number): number => {
+  if (totalTasks <= 0) {
+    return 100;
+  }
+  if (attributedTasks <= 0) {
+    return 0;
+  }
+  if (attributedTasks >= totalTasks) {
+    return 100;
+  }
+  return Math.floor(((attributedTasks * 100) / totalTasks));
+};
+
+/** Returns true iff at least one work/task lacks a work/task_provenance record (totalTasks > 0 and attributedTasks < totalTasks). */
+export const shouldBackfillQueueTaskProvenance = (totalTasks: number, attributedTasks: number): boolean =>
+  (totalTasks > 0) && (attributedTasks < totalTasks);

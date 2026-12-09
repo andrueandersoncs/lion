@@ -25,31 +25,106 @@
       "type": "readonly string[]",
       "value": [
         "array/make",
-        ["quote", "archive-run"],
-        ["quote", "auto-resolve-branch"],
-        ["quote", "capture-qa-video"],
-        ["quote", "compact-db"],
-        ["quote", "discard-research-branch"],
-        ["quote", "dismiss-merge-item"],
-        ["quote", "enqueue-research-merge"],
-        ["quote", "hill-climb-goal"],
-        ["quote", "optimize-iteration-bottleneck"],
-        ["quote", "promote-candidate"],
-        ["quote", "prune-branch"],
-        ["quote", "prune-closed-merge-items"],
-        ["quote", "queue-branch"],
-        ["quote", "queue-scout-lead"],
-        ["quote", "requeue-merge-item"],
-        ["quote", "reset-auto-drain-breaker"],
-        ["quote", "retry-run"],
-        ["quote", "run-inbox-research"],
-        ["quote", "run-jaz-eval"],
-        ["quote", "run-merge-queue"],
-        ["quote", "run-research-cycle"],
-        ["quote", "run-research-digest"],
-        ["quote", "run-scout-harvest"],
-        ["quote", "run-self-eval"],
-        ["quote", "start-worker"]
+        [
+          "quote",
+          "archive-run"
+        ],
+        [
+          "quote",
+          "auto-resolve-branch"
+        ],
+        [
+          "quote",
+          "capture-qa-video"
+        ],
+        [
+          "quote",
+          "compact-db"
+        ],
+        [
+          "quote",
+          "discard-research-branch"
+        ],
+        [
+          "quote",
+          "dismiss-merge-item"
+        ],
+        [
+          "quote",
+          "enqueue-research-merge"
+        ],
+        [
+          "quote",
+          "hill-climb-goal"
+        ],
+        [
+          "quote",
+          "optimize-iteration-bottleneck"
+        ],
+        [
+          "quote",
+          "promote-candidate"
+        ],
+        [
+          "quote",
+          "prune-branch"
+        ],
+        [
+          "quote",
+          "prune-closed-merge-items"
+        ],
+        [
+          "quote",
+          "queue-branch"
+        ],
+        [
+          "quote",
+          "queue-scout-lead"
+        ],
+        [
+          "quote",
+          "requeue-merge-item"
+        ],
+        [
+          "quote",
+          "reset-auto-drain-breaker"
+        ],
+        [
+          "quote",
+          "retry-run"
+        ],
+        [
+          "quote",
+          "run-inbox-research"
+        ],
+        [
+          "quote",
+          "run-jaz-eval"
+        ],
+        [
+          "quote",
+          "run-merge-queue"
+        ],
+        [
+          "quote",
+          "run-research-cycle"
+        ],
+        [
+          "quote",
+          "run-research-digest"
+        ],
+        [
+          "quote",
+          "run-scout-harvest"
+        ],
+        [
+          "quote",
+          "run-self-eval"
+        ],
+        [
+          "quote",
+          "start-worker"
+        ]
       ]
     },
     {
@@ -59,34 +134,118 @@
       "type": "readonly string[]",
       "value": [
         "array/make",
-        ["quote", "add-inbox-lead"],
-        ["quote", "add-user-principle"],
-        ["quote", "adopt-user-principle"],
-        ["quote", "approve-brief"],
-        ["quote", "approve-child"],
-        ["quote", "approve-proposal"],
-        ["quote", "approve-qa"],
-        ["quote", "autofill-inbox-url"],
-        ["quote", "board-ack"],
-        ["quote", "board-post"],
-        ["quote", "board-resolve"],
-        ["quote", "demote-guardrail"],
-        ["quote", "deny-child"],
-        ["quote", "dismiss-user-principle"],
-        ["quote", "enqueue-task"],
-        ["quote", "expedite-task"],
-        ["quote", "fail-qa"],
-        ["quote", "goal-feedback"],
-        ["quote", "post-board"],
-        ["quote", "record-intent-signal"],
-        ["quote", "reject-proposal"],
-        ["quote", "release-task"],
-        ["quote", "remove-inbox-lead"],
-        ["quote", "stop-process"],
-        ["quote", "take-conductor"],
-        ["quote", "toggle-user-principle"],
-        ["quote", "unexpedite-task"],
-        ["quote", "upsert-goal"]
+        [
+          "quote",
+          "add-inbox-lead"
+        ],
+        [
+          "quote",
+          "add-user-principle"
+        ],
+        [
+          "quote",
+          "adopt-user-principle"
+        ],
+        [
+          "quote",
+          "approve-brief"
+        ],
+        [
+          "quote",
+          "approve-child"
+        ],
+        [
+          "quote",
+          "approve-proposal"
+        ],
+        [
+          "quote",
+          "approve-qa"
+        ],
+        [
+          "quote",
+          "autofill-inbox-url"
+        ],
+        [
+          "quote",
+          "board-ack"
+        ],
+        [
+          "quote",
+          "board-post"
+        ],
+        [
+          "quote",
+          "board-resolve"
+        ],
+        [
+          "quote",
+          "demote-guardrail"
+        ],
+        [
+          "quote",
+          "deny-child"
+        ],
+        [
+          "quote",
+          "dismiss-user-principle"
+        ],
+        [
+          "quote",
+          "enqueue-task"
+        ],
+        [
+          "quote",
+          "expedite-task"
+        ],
+        [
+          "quote",
+          "fail-qa"
+        ],
+        [
+          "quote",
+          "goal-feedback"
+        ],
+        [
+          "quote",
+          "post-board"
+        ],
+        [
+          "quote",
+          "record-intent-signal"
+        ],
+        [
+          "quote",
+          "reject-proposal"
+        ],
+        [
+          "quote",
+          "release-task"
+        ],
+        [
+          "quote",
+          "remove-inbox-lead"
+        ],
+        [
+          "quote",
+          "stop-process"
+        ],
+        [
+          "quote",
+          "take-conductor"
+        ],
+        [
+          "quote",
+          "toggle-user-principle"
+        ],
+        [
+          "quote",
+          "unexpedite-task"
+        ],
+        [
+          "quote",
+          "upsert-goal"
+        ]
       ]
     },
     {
@@ -96,30 +255,69 @@
       "type": "readonly string[]",
       "value": [
         "array/make",
-        ["quote", "board-eval"],
-        ["quote", "board-eval-preset"],
-        ["quote", "clear-toast"],
-        ["quote", "select-live-worker"],
-        ["quote", "select-process"],
-        ["quote", "select-qa-item"],
-        ["quote", "select-research-run"],
-        ["quote", "select-run"],
-        ["quote", "set-page"],
-        ["quote", "set-page-size"],
-        ["quote", "set-tab"]
+        [
+          "quote",
+          "board-eval"
+        ],
+        [
+          "quote",
+          "board-eval-preset"
+        ],
+        [
+          "quote",
+          "clear-toast"
+        ],
+        [
+          "quote",
+          "select-live-worker"
+        ],
+        [
+          "quote",
+          "select-process"
+        ],
+        [
+          "quote",
+          "select-qa-item"
+        ],
+        [
+          "quote",
+          "select-research-run"
+        ],
+        [
+          "quote",
+          "select-run"
+        ],
+        [
+          "quote",
+          "set-page"
+        ],
+        [
+          "quote",
+          "set-page-size"
+        ],
+        [
+          "quote",
+          "set-tab"
+        ]
       ]
     },
     {
       "export": false,
       "name": "ZERO_CLICK_LAST_TICK_BY_STORE",
       "runtimeOnly": true,
-      "value": ["new", "Map<string, number>"]
+      "value": [
+        "new",
+        "Map<string, number>"
+      ]
     },
     {
       "export": false,
       "name": "ZERO_CLICK_QA_ATTEMPTED_KEYS",
       "runtimeOnly": true,
-      "value": ["new", "Set<string>"]
+      "value": [
+        "new",
+        "Set<string>"
+      ]
     }
   ],
   "description": "Zero-click autonomous Mission Control conductor loops: post-completion velocity re-triggering, lagging active goal hill-climbing, automatic QA video capture, circuit-breaker self-recovery, orphan branch/closed merge-item hygiene, and immediate reactive inbox research dispatch.",
@@ -128,23 +326,69 @@
       "body": [
         "and",
         "goalActive",
-        ["not", "hasActiveGoalTask"],
-        ["number/greaterThanOrEqualTo", "currentValue", 0],
+        [
+          "not",
+          "hasActiveGoalTask"
+        ],
+        [
+          "number/greaterThanOrEqualTo",
+          "currentValue",
+          0
+        ],
         [
           "or",
-          ["and", ["=", "directionCode", 1], ["number/lessThan", "currentValue", "targetValue"]],
-          ["and", ["=", "directionCode", -1], ["number/greaterThan", "currentValue", "targetValue"]]
+          [
+            "and",
+            [
+              "=",
+              "directionCode",
+              1
+            ],
+            [
+              "number/lessThan",
+              "currentValue",
+              "targetValue"
+            ]
+          ],
+          [
+            "and",
+            [
+              "=",
+              "directionCode",
+              -1
+            ],
+            [
+              "number/greaterThan",
+              "currentValue",
+              "targetValue"
+            ]
+          ]
         ]
       ],
       "doc": "Returns true iff an active measured goal currently lags its target and has zero active tasks working toward it.",
       "export": true,
       "name": "shouldAutoHillClimbGoal",
       "params": [
-        ["goalActive", "boolean"],
-        ["directionCode", "number"],
-        ["currentValue", "number"],
-        ["targetValue", "number"],
-        ["hasActiveGoalTask", "boolean"]
+        [
+          "goalActive",
+          "boolean"
+        ],
+        [
+          "directionCode",
+          "number"
+        ],
+        [
+          "currentValue",
+          "number"
+        ],
+        [
+          "targetValue",
+          "number"
+        ],
+        [
+          "hasActiveGoalTask",
+          "boolean"
+        ]
       ],
       "returns": "boolean"
     },
@@ -152,56 +396,149 @@
       "body": [
         "and",
         "isAwaitingQa",
-        ["not", "hasExistingVideo"],
-        ["not", "alreadyAttempted"]
+        [
+          "not",
+          "hasExistingVideo"
+        ],
+        [
+          "not",
+          "alreadyAttempted"
+        ]
       ],
       "doc": "Returns true iff an awaiting_qa task is missing its QA walkthrough video and has not yet been attempted in this conductor lifecycle.",
       "export": true,
       "name": "shouldAutoCaptureQaVideo",
       "params": [
-        ["isAwaitingQa", "boolean"],
-        ["hasExistingVideo", "boolean"],
-        ["alreadyAttempted", "boolean"]
+        [
+          "isAwaitingQa",
+          "boolean"
+        ],
+        [
+          "hasExistingVideo",
+          "boolean"
+        ],
+        [
+          "alreadyAttempted",
+          "boolean"
+        ]
       ],
       "returns": "boolean"
     },
     {
       "body": [
         "and",
-        ["number/greaterThan", "maxFailures", 0],
-        ["number/greaterThanOrEqualTo", "fastFailures", "maxFailures"],
-        ["number/greaterThanOrEqualTo", "recoveryCooldownMs", 0],
-        ["number/greaterThanOrEqualTo", "elapsedSinceTripMs", "recoveryCooldownMs"]
+        [
+          "number/greaterThan",
+          "maxFailures",
+          0
+        ],
+        [
+          "number/greaterThanOrEqualTo",
+          "fastFailures",
+          "maxFailures"
+        ],
+        [
+          "number/greaterThanOrEqualTo",
+          "recoveryCooldownMs",
+          0
+        ],
+        [
+          "number/greaterThanOrEqualTo",
+          "elapsedSinceTripMs",
+          "recoveryCooldownMs"
+        ]
       ],
       "doc": "Returns true iff a tripped auto-drain circuit breaker has waited past its self-recovery cooldown and should automatically reset and resume without human clicks.",
       "export": true,
       "name": "shouldAutoResetAutoDrainBreaker",
       "params": [
-        ["fastFailures", "number"],
-        ["maxFailures", "number"],
-        ["elapsedSinceTripMs", "number"],
-        ["recoveryCooldownMs", "number"]
+        [
+          "fastFailures",
+          "number"
+        ],
+        [
+          "maxFailures",
+          "number"
+        ],
+        [
+          "elapsedSinceTripMs",
+          "number"
+        ],
+        [
+          "recoveryCooldownMs",
+          "number"
+        ]
       ],
       "returns": "boolean"
     },
     {
       "body": [
         "and",
-        ["number/greaterThan", "queuedInboxCount", 0],
-        ["number/lessThanOrEqualTo", "runningResearchCount", 0],
-        ["or", ["number/lessThanOrEqualTo", "dailyCapCents", 0], ["number/lessThan", "spentTodayCents", "dailyCapCents"]],
-        ["or", ["number/lessThanOrEqualTo", "weeklyCapCents", 0], ["number/lessThan", "spentWeekCents", "weeklyCapCents"]]
+        [
+          "number/greaterThan",
+          "queuedInboxCount",
+          0
+        ],
+        [
+          "number/lessThanOrEqualTo",
+          "runningResearchCount",
+          0
+        ],
+        [
+          "or",
+          [
+            "number/lessThanOrEqualTo",
+            "dailyCapCents",
+            0
+          ],
+          [
+            "number/lessThan",
+            "spentTodayCents",
+            "dailyCapCents"
+          ]
+        ],
+        [
+          "or",
+          [
+            "number/lessThanOrEqualTo",
+            "weeklyCapCents",
+            0
+          ],
+          [
+            "number/lessThan",
+            "spentWeekCents",
+            "weeklyCapCents"
+          ]
+        ]
       ],
       "doc": "Returns true iff queued human inbox research leads should dispatch immediately without clicking Research Now (non-positive daily/weekly caps mean uncapped subscription mode).",
       "export": true,
       "name": "shouldAutoDispatchInboxResearch",
       "params": [
-        ["queuedInboxCount", "number"],
-        ["runningResearchCount", "number"],
-        ["spentTodayCents", "number"],
-        ["dailyCapCents", "number"],
-        ["spentWeekCents", "number"],
-        ["weeklyCapCents", "number"]
+        [
+          "queuedInboxCount",
+          "number"
+        ],
+        [
+          "runningResearchCount",
+          "number"
+        ],
+        [
+          "spentTodayCents",
+          "number"
+        ],
+        [
+          "dailyCapCents",
+          "number"
+        ],
+        [
+          "spentWeekCents",
+          "number"
+        ],
+        [
+          "weeklyCapCents",
+          "number"
+        ]
       ],
       "returns": "boolean"
     },
@@ -213,40 +550,170 @@
             "shouldAutoResetAutoDrainBreaker",
             "fastFailures",
             "maxFailures",
-            ["number/subtract", "nowMs", "lastAutoDrainAtMs"],
+            [
+              "number/subtract",
+              "nowMs",
+              "lastAutoDrainAtMs"
+            ],
             "DEFAULT_AUTO_DRAIN_RECOVERY_COOLDOWN_MS"
           ],
           0
         ],
-        ["else", "fastFailures"]
+        [
+          "else",
+          "fastFailures"
+        ]
       ],
       "doc": "Resolves effective auto-drain fast-failure counter with automatic self-recovery after DEFAULT_AUTO_DRAIN_RECOVERY_COOLDOWN_MS.",
       "export": true,
       "name": "resolveEffectiveAutoDrainFailures",
       "params": [
-        ["fastFailures", "number"],
-        ["maxFailures", "number"],
-        ["lastAutoDrainAtMs", "number"],
-        ["nowMs", "number"]
+        [
+          "fastFailures",
+          "number"
+        ],
+        [
+          "maxFailures",
+          "number"
+        ],
+        [
+          "lastAutoDrainAtMs",
+          "number"
+        ],
+        [
+          "nowMs",
+          "number"
+        ]
       ],
       "returns": "number"
     },
     {
       "body": [
         "begin",
-        ["define", "lastCrashMs", ["??", [".", "autoCfg", "lastResearchCrashAtMs"], 0]],
-        ["define", "effFails", ["resolveEffectiveAutoDrainFailures", ["??", [".", "autoCfg", "researchFastFailures"], 0], "DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES", "lastCrashMs", "nowMs"]],
-        ["define", "retryCooldownMs", ["cond", [["number/greaterThan", "effFails", 0], ["computeAutoDrainRetryCooldownMs", 30000, "effFails", "DEFAULT_AUTO_DRAIN_RECOVERY_COOLDOWN_MS"]], ["else", 0]]],
-        ["define", "elapsedMs", ["cond", [["number/greaterThan", "lastCrashMs", 0], [".call", ["global", "Math"], "max", 0, ["number/subtract", "nowMs", "lastCrashMs"]]], ["else", "retryCooldownMs"]]],
-        ["return", ["canDispatchManagedResearchLoop", "allowance", "effFails", "DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES", "elapsedMs", "retryCooldownMs"]]
+        [
+          "define",
+          "lastCrashMs",
+          [
+            "??",
+            [
+              ".",
+              "autoCfg",
+              "lastResearchCrashAtMs"
+            ],
+            0
+          ]
+        ],
+        [
+          "define",
+          "effFails",
+          [
+            "resolveEffectiveAutoDrainFailures",
+            [
+              "??",
+              [
+                ".",
+                "autoCfg",
+                "researchFastFailures"
+              ],
+              0
+            ],
+            "DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES",
+            "lastCrashMs",
+            "nowMs"
+          ]
+        ],
+        [
+          "define",
+          "retryCooldownMs",
+          [
+            "cond",
+            [
+              [
+                "number/greaterThan",
+                "effFails",
+                0
+              ],
+              [
+                "computeAutoDrainRetryCooldownMs",
+                30000,
+                "effFails",
+                "DEFAULT_AUTO_DRAIN_RECOVERY_COOLDOWN_MS"
+              ]
+            ],
+            [
+              "else",
+              0
+            ]
+          ]
+        ],
+        [
+          "define",
+          "elapsedMs",
+          [
+            "cond",
+            [
+              [
+                "number/greaterThan",
+                "lastCrashMs",
+                0
+              ],
+              [
+                ".call",
+                [
+                  "global",
+                  "Math"
+                ],
+                "max",
+                0,
+                [
+                  "number/subtract",
+                  "nowMs",
+                  "lastCrashMs"
+                ]
+              ]
+            ],
+            [
+              "else",
+              "retryCooldownMs"
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "canDispatchManagedResearchLoop",
+            "allowance",
+            "effFails",
+            "DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES",
+            "elapsedMs",
+            "retryCooldownMs"
+          ]
+        ]
       ],
       "doc": "Evaluates the unified Mission Control research dispatch gate combining effective charter/yield-breaker allowance parity with self-recovering fast-crash exponential backoff.",
       "export": true,
       "name": "evaluateOpsResearchDispatchGate",
       "params": [
-        ["autoCfg", "OpsAutonomyState"],
-        ["allowance", "string"],
-        ["nowMs", "number", [".call", ["global", "Date"], "now"]]
+        [
+          "autoCfg",
+          "OpsAutonomyState"
+        ],
+        [
+          "allowance",
+          "string"
+        ],
+        [
+          "nowMs",
+          "number",
+          [
+            ".call",
+            [
+              "global",
+              "Date"
+            ],
+            "now"
+          ]
+        ]
       ],
       "returns": "boolean",
       "runtimeOnly": true
@@ -254,17 +721,80 @@
     {
       "body": [
         "begin",
-        ["define", "lastCrashMs", ["??", [".", "autoCfg", "lastMergeCrashAtMs"], 0]],
-        ["define", "effFails", ["resolveEffectiveAutoDrainFailures", ["??", [".", "autoCfg", "mergeFastFailures"], 0], "DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES", "lastCrashMs", "nowMs"]],
-        ["if", ["shouldTripAutoDrainCircuitBreaker", "effFails", "DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES"], ["return", -1]],
-        ["return", ["computeAutoDrainRetryCooldownMs", 30000, "effFails", "DEFAULT_AUTO_DRAIN_RECOVERY_COOLDOWN_MS"]]
+        [
+          "define",
+          "lastCrashMs",
+          [
+            "??",
+            [
+              ".",
+              "autoCfg",
+              "lastMergeCrashAtMs"
+            ],
+            0
+          ]
+        ],
+        [
+          "define",
+          "effFails",
+          [
+            "resolveEffectiveAutoDrainFailures",
+            [
+              "??",
+              [
+                ".",
+                "autoCfg",
+                "mergeFastFailures"
+              ],
+              0
+            ],
+            "DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES",
+            "lastCrashMs",
+            "nowMs"
+          ]
+        ],
+        [
+          "if",
+          [
+            "shouldTripAutoDrainCircuitBreaker",
+            "effFails",
+            "DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES"
+          ],
+          [
+            "return",
+            -1
+          ]
+        ],
+        [
+          "return",
+          [
+            "computeAutoDrainRetryCooldownMs",
+            30000,
+            "effFails",
+            "DEFAULT_AUTO_DRAIN_RECOVERY_COOLDOWN_MS"
+          ]
+        ]
       ],
       "doc": "Computes the effective merge-queue auto-land retry cooldown (30s -> 60s -> 120s), returning -1 while the self-recovering merge fast-crash breaker is tripped.",
       "export": true,
       "name": "computeOpsMergeLandCooldownMs",
       "params": [
-        ["autoCfg", "OpsAutonomyState"],
-        ["nowMs", "number", [".call", ["global", "Date"], "now"]]
+        [
+          "autoCfg",
+          "OpsAutonomyState"
+        ],
+        [
+          "nowMs",
+          "number",
+          [
+            ".call",
+            [
+              "global",
+              "Date"
+            ],
+            "now"
+          ]
+        ]
       ],
       "returns": "number",
       "runtimeOnly": true
@@ -272,15 +802,59 @@
     {
       "body": [
         "cond",
-        [[".call", "AUTONOMOUS_CHORE_BUTTON_ACTIONS", "includes", "actionType"], ["quote", "autonomous_chore"]],
-        [[".call", "HUMAN_INTENT_BUTTON_ACTIONS", "includes", "actionType"], ["quote", "human_intent"]],
-        [[".call", "READONLY_NAV_BUTTON_ACTIONS", "includes", "actionType"], ["quote", "readonly_nav"]],
-        ["else", ["quote", "unknown"]]
+        [
+          [
+            ".call",
+            "AUTONOMOUS_CHORE_BUTTON_ACTIONS",
+            "includes",
+            "actionType"
+          ],
+          [
+            "quote",
+            "autonomous_chore"
+          ]
+        ],
+        [
+          [
+            ".call",
+            "HUMAN_INTENT_BUTTON_ACTIONS",
+            "includes",
+            "actionType"
+          ],
+          [
+            "quote",
+            "human_intent"
+          ]
+        ],
+        [
+          [
+            ".call",
+            "READONLY_NAV_BUTTON_ACTIONS",
+            "includes",
+            "actionType"
+          ],
+          [
+            "quote",
+            "readonly_nav"
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            "unknown"
+          ]
+        ]
       ],
       "doc": "Partitions every Mission Control button action type into autonomous_chore, human_intent, readonly_nav, or unknown.",
       "export": true,
       "name": "classifyOpsButtonActionType",
-      "params": [["actionType", "string"]],
+      "params": [
+        [
+          "actionType",
+          "string"
+        ]
+      ],
       "returns": "\"autonomous_chore\" | \"human_intent\" | \"readonly_nav\" | \"unknown\"",
       "runtimeOnly": true
     },
@@ -288,41 +862,195 @@
       "async": true,
       "body": [
         "begin",
-        ["define", "effectiveStorePath", ["??", "storePath", ["resolveSharedProjectDbPath", "repoRoot"]]],
-        ["define", "lastTick", ["??", [".call", "ZERO_CLICK_LAST_TICK_BY_STORE", "get", "effectiveStorePath"], 0]],
+        [
+          "define",
+          "effectiveStorePath",
+          [
+            "??",
+            "storePath",
+            [
+              "resolveSharedProjectDbPath",
+              "repoRoot"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "lastTick",
+          [
+            "??",
+            [
+              ".call",
+              "ZERO_CLICK_LAST_TICK_BY_STORE",
+              "get",
+              "effectiveStorePath"
+            ],
+            0
+          ]
+        ],
         [
           "if",
-          ["and", ["not", "force"], ["number/lessThan", ["number/subtract", "nowMs", "lastTick"], "DEFAULT_ZERO_CLICK_TICK_COOLDOWN_MS"]],
+          [
+            "and",
+            [
+              "not",
+              "force"
+            ],
+            [
+              "number/lessThan",
+              [
+                "number/subtract",
+                "nowMs",
+                "lastTick"
+              ],
+              "DEFAULT_ZERO_CLICK_TICK_COOLDOWN_MS"
+            ]
+          ],
           [
             "return",
             {
-              "backfilledProvenanceTasks": ["array/make"],
-              "capturedQaVideos": ["array/make"],
-              "enqueuedConsolidationTasks": ["array/make"],
-              "enqueuedGoalTasks": ["array/make"],
-              "enqueuedOrphanBranches": ["array/make"],
-              "enqueuedSessionBottlenecks": ["array/make"],
-              "enqueuedVelocityTasks": ["array/make"],
-              "prunedBranches": ["array/make"],
+              "backfilledProvenanceTasks": [
+                "array/make"
+              ],
+              "capturedQaVideos": [
+                "array/make"
+              ],
+              "enqueuedConsolidationTasks": [
+                "array/make"
+              ],
+              "enqueuedGoalTasks": [
+                "array/make"
+              ],
+              "enqueuedOrphanBranches": [
+                "array/make"
+              ],
+              "enqueuedSessionBottlenecks": [
+                "array/make"
+              ],
+              "enqueuedVelocityTasks": [
+                "array/make"
+              ],
+              "prunedBranches": [
+                "array/make"
+              ],
               "prunedMergeItems": 0
             }
           ]
         ],
-        [".call", "ZERO_CLICK_LAST_TICK_BY_STORE", "set", "effectiveStorePath", "nowMs"],
-        ["define", "backfilledProvenanceTasks", ["as", ["array/make"], "string[]"]],
-        ["define", "enqueuedVelocityTasks", ["as", ["array/make"], "string[]"]],
-        ["define", "enqueuedSessionBottlenecks", ["as", ["array/make"], "string[]"]],
-        ["define", "enqueuedConsolidationTasks", ["as", ["array/make"], "string[]"]],
-        ["define", "enqueuedGoalTasks", ["as", ["array/make"], "string[]"]],
-        ["define", "enqueuedOrphanBranches", ["as", ["array/make"], "string[]"]],
-        ["define", "prunedBranches", ["as", ["array/make"], "string[]"]],
-        ["define", "capturedQaVideos", ["as", ["array/make"], "string[]"]],
-        ["let", "prunedMergeItems", 0, "number"],
+        [
+          ".call",
+          "ZERO_CLICK_LAST_TICK_BY_STORE",
+          "set",
+          "effectiveStorePath",
+          "nowMs"
+        ],
+        [
+          "define",
+          "backfilledProvenanceTasks",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "string[]"
+          ]
+        ],
+        [
+          "define",
+          "enqueuedVelocityTasks",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "string[]"
+          ]
+        ],
+        [
+          "define",
+          "enqueuedSessionBottlenecks",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "string[]"
+          ]
+        ],
+        [
+          "define",
+          "enqueuedConsolidationTasks",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "string[]"
+          ]
+        ],
+        [
+          "define",
+          "enqueuedGoalTasks",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "string[]"
+          ]
+        ],
+        [
+          "define",
+          "enqueuedOrphanBranches",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "string[]"
+          ]
+        ],
+        [
+          "define",
+          "prunedBranches",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "string[]"
+          ]
+        ],
+        [
+          "define",
+          "capturedQaVideos",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "string[]"
+          ]
+        ],
+        [
+          "let",
+          "prunedMergeItems",
+          0,
+          "number"
+        ],
         [
           "try",
           [
             "block",
-            ["define", "iterSummary", ["readIterationSpeedSummary", "effectiveStorePath", 500]],
+            [
+              "define",
+              "iterSummary",
+              [
+                "readIterationSpeedSummary",
+                "effectiveStorePath",
+                500
+              ]
+            ],
             [
               "define",
               "velIds",
@@ -334,16 +1062,44 @@
                   "effectiveStorePath",
                   [
                     "ts/async-lambda",
-                    [["h", "SharedQueueSessionHandle"]],
-                    ["ts/await", ["enqueueVelocityBottleneckTasksOnSession", [".", "h", "session"], "iterSummary"]]
+                    [
+                      [
+                        "h",
+                        "SharedQueueSessionHandle"
+                      ]
+                    ],
+                    [
+                      "ts/await",
+                      [
+                        "enqueueVelocityBottleneckTasksOnSession",
+                        [
+                          ".",
+                          "h",
+                          "session"
+                        ],
+                        "iterSummary"
+                      ]
+                    ]
                   ]
                 ]
               ]
             ],
-            ["for-of", "vid", "velIds", [".call", "enqueuedVelocityTasks", "push", "vid"]]
+            [
+              "for-of",
+              "vid",
+              "velIds",
+              [
+                ".call",
+                "enqueuedVelocityTasks",
+                "push",
+                "vid"
+              ]
+            ]
           ],
           "_velErr",
-          ["undefined"]
+          [
+            "undefined"
+          ]
         ],
         [
           "try",
@@ -360,16 +1116,48 @@
                   "effectiveStorePath",
                   [
                     "ts/async-lambda",
-                    [["h", "SharedQueueSessionHandle"]],
-                    ["ts/await", ["drainPendingSessionBottlenecksOnSession", [".", "h", "session"], "effectiveStorePath"]]
+                    [
+                      [
+                        "h",
+                        "SharedQueueSessionHandle"
+                      ]
+                    ],
+                    [
+                      "ts/await",
+                      [
+                        "drainPendingSessionBottlenecksOnSession",
+                        [
+                          ".",
+                          "h",
+                          "session"
+                        ],
+                        "effectiveStorePath"
+                      ]
+                    ]
                   ]
                 ]
               ]
             ],
-            ["for-of", "sid", [".", "sbDrain", "enqueuedTaskIds"], [".call", "enqueuedSessionBottlenecks", "push", "sid"]]
+            [
+              "for-of",
+              "sid",
+              [
+                ".",
+                "sbDrain",
+                "enqueuedTaskIds"
+              ],
+              [
+                ".call",
+                "enqueuedSessionBottlenecks",
+                "push",
+                "sid"
+              ]
+            ]
           ],
           "_sbErr",
-          ["undefined"]
+          [
+            "undefined"
+          ]
         ],
         [
           "try",
@@ -386,25 +1174,108 @@
                   "effectiveStorePath",
                   [
                     "ts/async-lambda",
-                    [["h", "SharedQueueSessionHandle"]],
-                    ["ts/await", ["drainConsolidationOpportunitiesOnSession", [".", "h", "session"], "repoRoot", 1, "nowMs", "force"]]
+                    [
+                      [
+                        "h",
+                        "SharedQueueSessionHandle"
+                      ]
+                    ],
+                    [
+                      "ts/await",
+                      [
+                        "drainConsolidationOpportunitiesOnSession",
+                        [
+                          ".",
+                          "h",
+                          "session"
+                        ],
+                        "repoRoot",
+                        1,
+                        "nowMs",
+                        "force"
+                      ]
+                    ]
                   ]
                 ]
               ]
             ],
-            ["for-of", "cid", [".", "ccDrain", "enqueuedTaskIds"], [".call", "enqueuedConsolidationTasks", "push", "cid"]]
+            [
+              "for-of",
+              "cid",
+              [
+                ".",
+                "ccDrain",
+                "enqueuedTaskIds"
+              ],
+              [
+                ".call",
+                "enqueuedConsolidationTasks",
+                "push",
+                "cid"
+              ]
+            ]
           ],
           "_ccErr",
-          ["undefined"]
+          [
+            "undefined"
+          ]
         ],
         [
           "try",
           [
             "block",
-            ["define", "provCount", ["??", ["?.", ["?.", [".", "snap", "autonomyData"], "provenanceRows"], "length"], 0]],
+            [
+              "define",
+              "provCount",
+              [
+                "??",
+                [
+                  "?.",
+                  [
+                    "?.",
+                    [
+                      ".",
+                      "snap",
+                      "autonomyData"
+                    ],
+                    "provenanceRows"
+                  ],
+                  "length"
+                ],
+                0
+              ]
+            ],
             [
               "if",
-              ["and", ["number/greaterThan", [".", [".", "snap", "tasks"], "length"], 0], ["number/lessThan", "provCount", [".", [".", "snap", "tasks"], "length"]]],
+              [
+                "and",
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "snap",
+                      "tasks"
+                    ],
+                    "length"
+                  ],
+                  0
+                ],
+                [
+                  "number/lessThan",
+                  "provCount",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "snap",
+                      "tasks"
+                    ],
+                    "length"
+                  ]
+                ]
+              ],
               [
                 "block",
                 [
@@ -418,27 +1289,90 @@
                       "effectiveStorePath",
                       [
                         "ts/async-lambda",
-                        [["h", "SharedQueueSessionHandle"]],
-                        ["ts/await", ["backfillMissingTaskProvenanceOnSession", [".", "h", "session"], [".", "snap", "tasks"], "effectiveStorePath"]]
+                        [
+                          [
+                            "h",
+                            "SharedQueueSessionHandle"
+                          ]
+                        ],
+                        [
+                          "ts/await",
+                          [
+                            "backfillMissingTaskProvenanceOnSession",
+                            [
+                              ".",
+                              "h",
+                              "session"
+                            ],
+                            [
+                              ".",
+                              "snap",
+                              "tasks"
+                            ],
+                            "effectiveStorePath"
+                          ]
+                        ]
                       ]
                     ]
                   ]
                 ],
-                ["for-of", "bfId", "bfIds", [".call", "backfilledProvenanceTasks", "push", "bfId"]]
+                [
+                  "for-of",
+                  "bfId",
+                  "bfIds",
+                  [
+                    ".call",
+                    "backfilledProvenanceTasks",
+                    "push",
+                    "bfId"
+                  ]
+                ]
               ]
             ]
           ],
           "_bfErr",
-          ["undefined"]
+          [
+            "undefined"
+          ]
         ],
         [
           "try",
           [
             "block",
-            ["define", "goals", ["??", ["?.", [".", "snap", "autonomyData"], "goals"], ["as", ["array/make"], "readonly { readonly currentValue: number | null; readonly direction: string; readonly goalId: string; readonly metricName: string; readonly status: string; readonly targetValue: number; readonly title: string }[]"]]],
+            [
+              "define",
+              "goals",
+              [
+                "??",
+                [
+                  "?.",
+                  [
+                    ".",
+                    "snap",
+                    "autonomyData"
+                  ],
+                  "goals"
+                ],
+                [
+                  "as",
+                  [
+                    "array/make"
+                  ],
+                  "readonly { readonly currentValue: number | null; readonly direction: string; readonly goalId: string; readonly metricName: string; readonly status: string; readonly targetValue: number; readonly title: string }[]"
+                ]
+              ]
+            ],
             [
               "if",
-              ["number/greaterThan", [".", "goals", "length"], 0],
+              [
+                "number/greaterThan",
+                [
+                  ".",
+                  "goals",
+                  "length"
+                ],
+                0
+              ],
               [
                 "ts/await",
                 [
@@ -447,7 +1381,12 @@
                   "effectiveStorePath",
                   [
                     "ts/async-lambda",
-                    [["h", "SharedQueueSessionHandle"]],
+                    [
+                      [
+                        "h",
+                        "SharedQueueSessionHandle"
+                      ]
+                    ],
                     [
                       "block",
                       [
@@ -457,28 +1396,193 @@
                           "ts/await",
                           [
                             "queryRows",
-                            [".", "h", "session"],
-                            ["array/make", ["quote", "query"], ["array/make", ["quote", "work/task"], ["quote", "?id"], ["quote", "?_t"], ["quote", "?_m"], ["quote", "?status"], ["quote", "?at"]]]
+                            [
+                              ".",
+                              "h",
+                              "session"
+                            ],
+                            [
+                              "array/make",
+                              [
+                                "quote",
+                                "query"
+                              ],
+                              [
+                                "array/make",
+                                [
+                                  "quote",
+                                  "work/task"
+                                ],
+                                [
+                                  "quote",
+                                  "?id"
+                                ],
+                                [
+                                  "quote",
+                                  "?_t"
+                                ],
+                                [
+                                  "quote",
+                                  "?_m"
+                                ],
+                                [
+                                  "quote",
+                                  "?status"
+                                ],
+                                [
+                                  "quote",
+                                  "?at"
+                                ]
+                              ]
+                            ]
                           ]
                         ]
                       ],
-                      ["define", "provs", ["ts/await", ["queryTaskProvenance", [".", "h", "session"]]]],
-                      ["define", "statusById", ["new", "Map<string, string>"]],
+                      [
+                        "define",
+                        "provs",
+                        [
+                          "ts/await",
+                          [
+                            "queryTaskProvenance",
+                            [
+                              ".",
+                              "h",
+                              "session"
+                            ]
+                          ]
+                        ]
+                      ],
+                      [
+                        "define",
+                        "statusById",
+                        [
+                          "new",
+                          "Map<string, string>"
+                        ]
+                      ],
                       [
                         "for-of",
                         "tr",
                         "allTasks",
-                        [".call", "statusById", "set", ["ts/call", ["global", "String"], ["??", ["index", "tr", ["quote", "id"]], ["quote", ""]]], ["ts/call", ["global", "String"], ["??", ["index", "tr", ["quote", "status"]], ["quote", ""]]]]
+                        [
+                          ".call",
+                          "statusById",
+                          "set",
+                          [
+                            "ts/call",
+                            [
+                              "global",
+                              "String"
+                            ],
+                            [
+                              "??",
+                              [
+                                "index",
+                                "tr",
+                                [
+                                  "quote",
+                                  "id"
+                                ]
+                              ],
+                              [
+                                "quote",
+                                ""
+                              ]
+                            ]
+                          ],
+                          [
+                            "ts/call",
+                            [
+                              "global",
+                              "String"
+                            ],
+                            [
+                              "??",
+                              [
+                                "index",
+                                "tr",
+                                [
+                                  "quote",
+                                  "status"
+                                ]
+                              ],
+                              [
+                                "quote",
+                                ""
+                              ]
+                            ]
+                          ]
+                        ]
                       ],
-                      ["define", "activeGoals", ["new", "Set<string>"]],
+                      [
+                        "define",
+                        "activeGoals",
+                        [
+                          "new",
+                          "Set<string>"
+                        ]
+                      ],
                       [
                         "for-of",
                         "pr",
                         "provs",
                         [
                           "block",
-                          ["define", "st", ["??", [".call", "statusById", "get", [".", "pr", "taskId"]], ["quote", ""]]],
-                          ["if", ["and", ["number/greaterThan", [".", "st", "length"], 0], ["!=", "st", ["quote", "done"]]], [".call", "activeGoals", "add", [".", "pr", "goalId"]]]
+                          [
+                            "define",
+                            "st",
+                            [
+                              "??",
+                              [
+                                ".call",
+                                "statusById",
+                                "get",
+                                [
+                                  ".",
+                                  "pr",
+                                  "taskId"
+                                ]
+                              ],
+                              [
+                                "quote",
+                                ""
+                              ]
+                            ]
+                          ],
+                          [
+                            "if",
+                            [
+                              "and",
+                              [
+                                "number/greaterThan",
+                                [
+                                  ".",
+                                  "st",
+                                  "length"
+                                ],
+                                0
+                              ],
+                              [
+                                "!=",
+                                "st",
+                                [
+                                  "quote",
+                                  "done"
+                                ]
+                              ]
+                            ],
+                            [
+                              ".call",
+                              "activeGoals",
+                              "add",
+                              [
+                                ".",
+                                "pr",
+                                "goalId"
+                              ]
+                            ]
+                          ]
                         ]
                       ],
                       [
@@ -487,54 +1591,565 @@
                         "goals",
                         [
                           "block",
-                          ["if", ["number/greaterThanOrEqualTo", [".", "enqueuedGoalTasks", "length"], "MAX_AUTO_GOAL_TASKS_PER_TICK"], ["break"]],
-                          ["if", ["or", ["=", [".", "g", "goalId"], ["quote", "iteration-speed-fast"]], ["=", [".", "g", "goalId"], ["quote", "iteration-landing-latency-sla"]], ["=", [".", "g", "goalId"], ["quote", "power-density-100"]], ["=", [".", "g", "goalId"], ["quote", "zero-dead-surface"]], ["=", [".", "g", "goalId"], ["quote", "command-surface-parsimony-100"]], ["=", [".", "g", "goalId"], ["quote", "zero-unjustified-scripts"]]], ["continue"]],
-                          ["define", "cur", ["cond", [["=", [".", "g", "currentValue"], null], -1], ["else", [".", "g", "currentValue"]]]],
-                          ["define", "dirCode", ["cond", [["=", [".", "g", "direction"], ["quote", "down"]], -1], ["else", 1]]],
-                          ["define", "slug", [".call", ["normalizeBranchSlug", [".", "g", "goalId"]], "slice", 0, 28]],
-                          ["define", "hillPrefix", ["template", ["quote", "hill-"], "slug"]],
-                          ["let", "hasActive", [".call", "activeGoals", "has", [".", "g", "goalId"]], "boolean"],
-                          ["let", "doneCount", 0, "number"],
+                          [
+                            "if",
+                            [
+                              "number/greaterThanOrEqualTo",
+                              [
+                                ".",
+                                "enqueuedGoalTasks",
+                                "length"
+                              ],
+                              "MAX_AUTO_GOAL_TASKS_PER_TICK"
+                            ],
+                            [
+                              "break"
+                            ]
+                          ],
+                          [
+                            "if",
+                            [
+                              "or",
+                              [
+                                "=",
+                                [
+                                  ".",
+                                  "g",
+                                  "goalId"
+                                ],
+                                [
+                                  "quote",
+                                  "iteration-speed-fast"
+                                ]
+                              ],
+                              [
+                                "=",
+                                [
+                                  ".",
+                                  "g",
+                                  "goalId"
+                                ],
+                                [
+                                  "quote",
+                                  "iteration-landing-latency-sla"
+                                ]
+                              ],
+                              [
+                                "=",
+                                [
+                                  ".",
+                                  "g",
+                                  "goalId"
+                                ],
+                                [
+                                  "quote",
+                                  "power-density-100"
+                                ]
+                              ],
+                              [
+                                "=",
+                                [
+                                  ".",
+                                  "g",
+                                  "goalId"
+                                ],
+                                [
+                                  "quote",
+                                  "zero-dead-surface"
+                                ]
+                              ],
+                              [
+                                "=",
+                                [
+                                  ".",
+                                  "g",
+                                  "goalId"
+                                ],
+                                [
+                                  "quote",
+                                  "command-surface-parsimony-100"
+                                ]
+                              ],
+                              [
+                                "=",
+                                [
+                                  ".",
+                                  "g",
+                                  "goalId"
+                                ],
+                                [
+                                  "quote",
+                                  "zero-unjustified-scripts"
+                                ]
+                              ]
+                            ],
+                            [
+                              "continue"
+                            ]
+                          ],
+                          [
+                            "define",
+                            "cur",
+                            [
+                              "cond",
+                              [
+                                [
+                                  "and",
+                                  [
+                                    "=",
+                                    [
+                                      ".",
+                                      "g",
+                                      "metricName"
+                                    ],
+                                    [
+                                      "quote",
+                                      "zero_prompt_closure_pct"
+                                    ]
+                                  ],
+                                  [
+                                    "number/greaterThan",
+                                    [
+                                      ".",
+                                      "backfilledProvenanceTasks",
+                                      "length"
+                                    ],
+                                    0
+                                  ]
+                                ],
+                                [
+                                  "computeZeroPromptClosurePct",
+                                  [
+                                    ".",
+                                    "allTasks",
+                                    "length"
+                                  ],
+                                  [
+                                    ".",
+                                    "provs",
+                                    "length"
+                                  ]
+                                ]
+                              ],
+                              [
+                                [
+                                  "=",
+                                  [
+                                    ".",
+                                    "g",
+                                    "currentValue"
+                                  ],
+                                  null
+                                ],
+                                -1
+                              ],
+                              [
+                                "else",
+                                [
+                                  ".",
+                                  "g",
+                                  "currentValue"
+                                ]
+                              ]
+                            ]
+                          ],
+                          [
+                            "define",
+                            "dirCode",
+                            [
+                              "cond",
+                              [
+                                [
+                                  "=",
+                                  [
+                                    ".",
+                                    "g",
+                                    "direction"
+                                  ],
+                                  [
+                                    "quote",
+                                    "down"
+                                  ]
+                                ],
+                                -1
+                              ],
+                              [
+                                "else",
+                                1
+                              ]
+                            ]
+                          ],
+                          [
+                            "define",
+                            "slug",
+                            [
+                              ".call",
+                              [
+                                "normalizeBranchSlug",
+                                [
+                                  ".",
+                                  "g",
+                                  "goalId"
+                                ]
+                              ],
+                              "slice",
+                              0,
+                              28
+                            ]
+                          ],
+                          [
+                            "define",
+                            "hillPrefix",
+                            [
+                              "template",
+                              [
+                                "quote",
+                                "hill-"
+                              ],
+                              "slug"
+                            ]
+                          ],
+                          [
+                            "let",
+                            "hasActive",
+                            [
+                              ".call",
+                              "activeGoals",
+                              "has",
+                              [
+                                ".",
+                                "g",
+                                "goalId"
+                              ]
+                            ],
+                            "boolean"
+                          ],
+                          [
+                            "let",
+                            "doneCount",
+                            0,
+                            "number"
+                          ],
                           [
                             "for-of",
                             "tr",
                             "allTasks",
                             [
                               "block",
-                              ["define", "rid", ["ts/call", ["global", "String"], ["??", ["index", "tr", ["quote", "id"]], ["quote", ""]]]],
-                              ["if", ["and", ["!=", "rid", "hillPrefix"], ["not", [".call", "rid", "startsWith", ["template", "hillPrefix", ["quote", "-r"]]]]], ["continue"]],
-                              ["define", "st", ["ts/call", ["global", "String"], ["??", ["index", "tr", ["quote", "status"]], ["quote", ""]]]],
-                              ["if", ["=", "st", ["quote", "done"]], ["set!", "doneCount", ["number/add", "doneCount", 1]], ["set!", "hasActive", true]]
+                              [
+                                "define",
+                                "rid",
+                                [
+                                  "ts/call",
+                                  [
+                                    "global",
+                                    "String"
+                                  ],
+                                  [
+                                    "??",
+                                    [
+                                      "index",
+                                      "tr",
+                                      [
+                                        "quote",
+                                        "id"
+                                      ]
+                                    ],
+                                    [
+                                      "quote",
+                                      ""
+                                    ]
+                                  ]
+                                ]
+                              ],
+                              [
+                                "if",
+                                [
+                                  "and",
+                                  [
+                                    "!=",
+                                    "rid",
+                                    "hillPrefix"
+                                  ],
+                                  [
+                                    "not",
+                                    [
+                                      ".call",
+                                      "rid",
+                                      "startsWith",
+                                      [
+                                        "template",
+                                        "hillPrefix",
+                                        [
+                                          "quote",
+                                          "-r"
+                                        ]
+                                      ]
+                                    ]
+                                  ]
+                                ],
+                                [
+                                  "continue"
+                                ]
+                              ],
+                              [
+                                "define",
+                                "st",
+                                [
+                                  "ts/call",
+                                  [
+                                    "global",
+                                    "String"
+                                  ],
+                                  [
+                                    "??",
+                                    [
+                                      "index",
+                                      "tr",
+                                      [
+                                        "quote",
+                                        "status"
+                                      ]
+                                    ],
+                                    [
+                                      "quote",
+                                      ""
+                                    ]
+                                  ]
+                                ]
+                              ],
+                              [
+                                "if",
+                                [
+                                  "=",
+                                  "st",
+                                  [
+                                    "quote",
+                                    "done"
+                                  ]
+                                ],
+                                [
+                                  "set!",
+                                  "doneCount",
+                                  [
+                                    "number/add",
+                                    "doneCount",
+                                    1
+                                  ]
+                                ],
+                                [
+                                  "set!",
+                                  "hasActive",
+                                  true
+                                ]
+                              ]
                             ]
                           ],
                           [
                             "if",
-                            ["not", ["shouldAutoHillClimbGoal", ["=", [".", "g", "status"], ["quote", "active"]], "dirCode", "cur", [".", "g", "targetValue"], "hasActive"]],
-                            ["continue"]
+                            [
+                              "not",
+                              [
+                                "shouldAutoHillClimbGoal",
+                                [
+                                  "=",
+                                  [
+                                    ".",
+                                    "g",
+                                    "status"
+                                  ],
+                                  [
+                                    "quote",
+                                    "active"
+                                  ]
+                                ],
+                                "dirCode",
+                                "cur",
+                                [
+                                  ".",
+                                  "g",
+                                  "targetValue"
+                                ],
+                                "hasActive"
+                              ]
+                            ],
+                            [
+                              "continue"
+                            ]
                           ],
-                          ["define", "nextId", ["cond", [["=", "doneCount", 0], "hillPrefix"], ["else", ["template", "hillPrefix", ["quote", "-r"], ["number/add", "doneCount", 1]]]]],
+                          [
+                            "define",
+                            "nextId",
+                            [
+                              "cond",
+                              [
+                                [
+                                  "=",
+                                  "doneCount",
+                                  0
+                                ],
+                                "hillPrefix"
+                              ],
+                              [
+                                "else",
+                                [
+                                  "template",
+                                  "hillPrefix",
+                                  [
+                                    "quote",
+                                    "-r"
+                                  ],
+                                  [
+                                    "number/add",
+                                    "doneCount",
+                                    1
+                                  ]
+                                ]
+                              ]
+                            ]
+                          ],
                           [
                             "ts/await",
                             [
                               "enqueueWorkTask",
-                              [".", "h", "session"],
+                              [
+                                ".",
+                                "h",
+                                "session"
+                              ],
                               {
                                 "createdAtMs": "nowMs",
                                 "id": "nextId",
-                                "magnitude": ["quote", "M"],
+                                "magnitude": [
+                                  "quote",
+                                  "M"
+                                ],
                                 "provenance": {
-                                  "enqueuedBy": ["quote", "ops-zero-click-conductor"],
-                                  "goalId": [".", "g", "goalId"],
-                                  "originKind": ["quote", "goal_optimization"],
-                                  "originRef": [".", "g", "goalId"],
-                                  "rationale": ["template", ["quote", "Zero-click conductor detected lagging goal "], [".", "g", "goalId"], ["quote", " ("], [".", "g", "metricName"], ["quote", "="], "cur", ["quote", " vs target "], [".", "g", "targetValue"], ["quote", ")"]]
+                                  "enqueuedBy": [
+                                    "quote",
+                                    "ops-zero-click-conductor"
+                                  ],
+                                  "goalId": [
+                                    ".",
+                                    "g",
+                                    "goalId"
+                                  ],
+                                  "originKind": [
+                                    "quote",
+                                    "goal_optimization"
+                                  ],
+                                  "originRef": [
+                                    ".",
+                                    "g",
+                                    "goalId"
+                                  ],
+                                  "rationale": [
+                                    "template",
+                                    [
+                                      "quote",
+                                      "Zero-click conductor detected lagging goal "
+                                    ],
+                                    [
+                                      ".",
+                                      "g",
+                                      "goalId"
+                                    ],
+                                    [
+                                      "quote",
+                                      " ("
+                                    ],
+                                    [
+                                      ".",
+                                      "g",
+                                      "metricName"
+                                    ],
+                                    [
+                                      "quote",
+                                      "="
+                                    ],
+                                    "cur",
+                                    [
+                                      "quote",
+                                      " vs target "
+                                    ],
+                                    [
+                                      ".",
+                                      "g",
+                                      "targetValue"
+                                    ],
+                                    [
+                                      "quote",
+                                      ")"
+                                    ]
+                                  ]
                                 },
-                                "title": ["template", ["quote", "Hill-climb goal "], [".", "g", "goalId"], ["quote", " ("], [".", "g", "metricName"], ["quote", " "], "cur", ["quote", " -> "], [".", "g", "targetValue"], ["quote", "): "], [".", "g", "title"], ["quote", " [qa:auto]"]]
+                                "title": [
+                                  "template",
+                                  [
+                                    "quote",
+                                    "Hill-climb goal "
+                                  ],
+                                  [
+                                    ".",
+                                    "g",
+                                    "goalId"
+                                  ],
+                                  [
+                                    "quote",
+                                    " ("
+                                  ],
+                                  [
+                                    ".",
+                                    "g",
+                                    "metricName"
+                                  ],
+                                  [
+                                    "quote",
+                                    " "
+                                  ],
+                                  "cur",
+                                  [
+                                    "quote",
+                                    " -> "
+                                  ],
+                                  [
+                                    ".",
+                                    "g",
+                                    "targetValue"
+                                  ],
+                                  [
+                                    "quote",
+                                    "): "
+                                  ],
+                                  [
+                                    ".",
+                                    "g",
+                                    "title"
+                                  ],
+                                  [
+                                    "quote",
+                                    " [qa:auto]"
+                                  ]
+                                ]
                               }
                             ]
                           ],
-                          [".call", "enqueuedGoalTasks", "push", "nextId"],
-                          [".call", "activeGoals", "add", [".", "g", "goalId"]]
+                          [
+                            ".call",
+                            "enqueuedGoalTasks",
+                            "push",
+                            "nextId"
+                          ],
+                          [
+                            ".call",
+                            "activeGoals",
+                            "add",
+                            [
+                              ".",
+                              "g",
+                              "goalId"
+                            ]
+                          ]
                         ]
                       ]
                     ]
@@ -544,79 +2159,614 @@
             ]
           ],
           "_goalErr",
-          ["undefined"]
+          [
+            "undefined"
+          ]
         ],
         [
           "try",
           [
             "block",
-            ["define", "details", ["??", ["?.", [".", "snap", "branches"], "workerBranchDetails"], ["as", ["array/make"], "readonly OpsWorkerBranchDetail[]"]]],
-            ["define", "doneTaskSlugs", ["new", "Set<string>"]],
+            [
+              "define",
+              "details",
+              [
+                "??",
+                [
+                  "?.",
+                  [
+                    ".",
+                    "snap",
+                    "branches"
+                  ],
+                  "workerBranchDetails"
+                ],
+                [
+                  "as",
+                  [
+                    "array/make"
+                  ],
+                  "readonly OpsWorkerBranchDetail[]"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "doneTaskSlugs",
+              [
+                "new",
+                "Set<string>"
+              ]
+            ],
             [
               "for-of",
               "tk",
-              ["??", [".", "snap", "tasks"], ["array/make"]],
-              ["if", ["=", [".", "tk", "status"], ["quote", "done"]], [".call", "doneTaskSlugs", "add", ["normalizeBranchSlug", [".", "tk", "id"]]]]
+              [
+                "??",
+                [
+                  ".",
+                  "snap",
+                  "tasks"
+                ],
+                [
+                  "array/make"
+                ]
+              ],
+              [
+                "if",
+                [
+                  "=",
+                  [
+                    ".",
+                    "tk",
+                    "status"
+                  ],
+                  [
+                    "quote",
+                    "done"
+                  ]
+                ],
+                [
+                  ".call",
+                  "doneTaskSlugs",
+                  "add",
+                  [
+                    "normalizeBranchSlug",
+                    [
+                      ".",
+                      "tk",
+                      "id"
+                    ]
+                  ]
+                ]
+              ]
             ],
-            ["define", "activeMergeSlugs", ["new", "Set<string>"]],
+            [
+              "define",
+              "activeMergeSlugs",
+              [
+                "new",
+                "Set<string>"
+              ]
+            ],
             [
               "for-of",
               "mi",
-              ["??", [".", "snap", "mergeItems"], ["array/make"]],
-              ["if", ["or", ["=", [".", "mi", "status"], ["quote", "queued"]], ["=", [".", "mi", "status"], ["quote", "testing"]], ["=", [".", "mi", "status"], ["quote", "bisected"]]], [".call", "activeMergeSlugs", "add", ["normalizeBranchSlug", [".", "mi", "branch"]]]]
+              [
+                "??",
+                [
+                  ".",
+                  "snap",
+                  "mergeItems"
+                ],
+                [
+                  "array/make"
+                ]
+              ],
+              [
+                "if",
+                [
+                  "or",
+                  [
+                    "=",
+                    [
+                      ".",
+                      "mi",
+                      "status"
+                    ],
+                    [
+                      "quote",
+                      "queued"
+                    ]
+                  ],
+                  [
+                    "=",
+                    [
+                      ".",
+                      "mi",
+                      "status"
+                    ],
+                    [
+                      "quote",
+                      "testing"
+                    ]
+                  ],
+                  [
+                    "=",
+                    [
+                      ".",
+                      "mi",
+                      "status"
+                    ],
+                    [
+                      "quote",
+                      "bisected"
+                    ]
+                  ]
+                ],
+                [
+                  ".call",
+                  "activeMergeSlugs",
+                  "add",
+                  [
+                    "normalizeBranchSlug",
+                    [
+                      ".",
+                      "mi",
+                      "branch"
+                    ]
+                  ]
+                ]
+              ]
             ],
-            ["define", "maxEpochBySlug", ["new", "Map<string, number>"]],
+            [
+              "define",
+              "maxEpochBySlug",
+              [
+                "new",
+                "Map<string, number>"
+              ]
+            ],
             [
               "for-of",
               "bdAll",
               "details",
               [
                 "block",
-                ["if", ["not", [".call", [".", "bdAll", "branch"], "startsWith", ["quote", "worker/"]]], ["continue"]],
-                ["define", "slAll", ["normalizeBranchSlug", [".", "bdAll", "branch"]]],
-                ["define", "epAll", ["extractBranchEpoch", [".", "bdAll", "branch"]]],
-                ["define", "prevEp", ["??", [".call", "maxEpochBySlug", "get", "slAll"], 0]],
-                ["if", ["number/greaterThan", "epAll", "prevEp"], [".call", "maxEpochBySlug", "set", "slAll", "epAll"]]
+                [
+                  "if",
+                  [
+                    "not",
+                    [
+                      ".call",
+                      [
+                        ".",
+                        "bdAll",
+                        "branch"
+                      ],
+                      "startsWith",
+                      [
+                        "quote",
+                        "worker/"
+                      ]
+                    ]
+                  ],
+                  [
+                    "continue"
+                  ]
+                ],
+                [
+                  "define",
+                  "slAll",
+                  [
+                    "normalizeBranchSlug",
+                    [
+                      ".",
+                      "bdAll",
+                      "branch"
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "epAll",
+                  [
+                    "extractBranchEpoch",
+                    [
+                      ".",
+                      "bdAll",
+                      "branch"
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "prevEp",
+                  [
+                    "??",
+                    [
+                      ".call",
+                      "maxEpochBySlug",
+                      "get",
+                      "slAll"
+                    ],
+                    0
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "number/greaterThan",
+                    "epAll",
+                    "prevEp"
+                  ],
+                  [
+                    ".call",
+                    "maxEpochBySlug",
+                    "set",
+                    "slAll",
+                    "epAll"
+                  ]
+                ]
               ]
             ],
-            ["define", "toQueue", ["as", ["array/make"], "{ readonly baseSha: string; readonly branch: string; readonly headSha: string; readonly id: string }[]"]],
-            ["define", "queuedSlugs", ["new", "Set<string>"]],
+            [
+              "define",
+              "toQueue",
+              [
+                "as",
+                [
+                  "array/make"
+                ],
+                "{ readonly baseSha: string; readonly branch: string; readonly headSha: string; readonly id: string }[]"
+              ]
+            ],
+            [
+              "define",
+              "queuedSlugs",
+              [
+                "new",
+                "Set<string>"
+              ]
+            ],
             [
               "for-of",
               "bd",
               "details",
               [
                 "block",
-                ["if", ["or", ["not", [".call", [".", "bd", "branch"], "startsWith", ["quote", "worker/"]]], ["!=", [".", "bd", "status"], ["quote", "orphan"]]], ["continue"]],
-                ["define", "slug", ["normalizeBranchSlug", [".", "bd", "branch"]]],
-                ["define", "ep", ["extractBranchEpoch", [".", "bd", "branch"]]],
-                ["define", "maxEp", ["??", [".call", "maxEpochBySlug", "get", "slug"], "ep"]],
-                ["define", "isSuperseded", ["and", ["number/greaterThan", "ep", 0], ["number/greaterThan", "maxEp", "ep"]]],
-                ["define", "isDone", [".call", "doneTaskSlugs", "has", "slug"]],
                 [
                   "if",
-                  ["or", ["=", [".", "bd", "ahead"], 0], "isSuperseded", "isDone"],
+                  [
+                    "or",
+                    [
+                      "not",
+                      [
+                        ".call",
+                        [
+                          ".",
+                          "bd",
+                          "branch"
+                        ],
+                        "startsWith",
+                        [
+                          "quote",
+                          "worker/"
+                        ]
+                      ]
+                    ],
+                    [
+                      "!=",
+                      [
+                        ".",
+                        "bd",
+                        "status"
+                      ],
+                      [
+                        "quote",
+                        "orphan"
+                      ]
+                    ]
+                  ],
+                  [
+                    "continue"
+                  ]
+                ],
+                [
+                  "define",
+                  "slug",
+                  [
+                    "normalizeBranchSlug",
+                    [
+                      ".",
+                      "bd",
+                      "branch"
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "ep",
+                  [
+                    "extractBranchEpoch",
+                    [
+                      ".",
+                      "bd",
+                      "branch"
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "maxEp",
+                  [
+                    "??",
+                    [
+                      ".call",
+                      "maxEpochBySlug",
+                      "get",
+                      "slug"
+                    ],
+                    "ep"
+                  ]
+                ],
+                [
+                  "define",
+                  "isSuperseded",
+                  [
+                    "and",
+                    [
+                      "number/greaterThan",
+                      "ep",
+                      0
+                    ],
+                    [
+                      "number/greaterThan",
+                      "maxEp",
+                      "ep"
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "isDone",
+                  [
+                    ".call",
+                    "doneTaskSlugs",
+                    "has",
+                    "slug"
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "or",
+                    [
+                      "=",
+                      [
+                        ".",
+                        "bd",
+                        "ahead"
+                      ],
+                      0
+                    ],
+                    "isSuperseded",
+                    "isDone"
+                  ],
                   [
                     "block",
-                    ["define", "delRes", ["gitExec", "repoRoot", ["array/make", ["quote", "branch"], ["quote", "-D"], [".", "bd", "branch"]]]],
-                    ["if", [".", "delRes", "ok"], [".call", "prunedBranches", "push", [".", "bd", "branch"]]]
+                    [
+                      "define",
+                      "delRes",
+                      [
+                        "gitExec",
+                        "repoRoot",
+                        [
+                          "array/make",
+                          [
+                            "quote",
+                            "branch"
+                          ],
+                          [
+                            "quote",
+                            "-D"
+                          ],
+                          [
+                            ".",
+                            "bd",
+                            "branch"
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "if",
+                      [
+                        ".",
+                        "delRes",
+                        "ok"
+                      ],
+                      [
+                        ".call",
+                        "prunedBranches",
+                        "push",
+                        [
+                          ".",
+                          "bd",
+                          "branch"
+                        ]
+                      ]
+                    ]
                   ],
                   [
                     "if",
-                    ["and", ["not", [".call", "activeMergeSlugs", "has", "slug"]], ["not", [".call", "queuedSlugs", "has", "slug"]]],
+                    [
+                      "and",
+                      [
+                        "not",
+                        [
+                          ".call",
+                          "activeMergeSlugs",
+                          "has",
+                          "slug"
+                        ]
+                      ],
+                      [
+                        "not",
+                        [
+                          ".call",
+                          "queuedSlugs",
+                          "has",
+                          "slug"
+                        ]
+                      ]
+                    ],
                     [
                       "block",
-                      ["define", "baseSha", ["resolveGitSha", "repoRoot", ["quote", "main"]]],
-                      ["define", "headSha", ["resolveGitSha", "repoRoot", [".", "bd", "branch"]]],
-                      ["define", "subjRes", ["gitExec", "repoRoot", ["array/make", ["quote", "log"], ["quote", "-1"], ["quote", "--format=%s"], [".", "bd", "branch"]]]],
-                      ["define", "isPartialWip", ["and", [".", "subjRes", "ok"], [".call", [".call", [".", "subjRes", "stdout"], "trim"], "startsWith", ["quote", "wip(worker):"]]]],
+                      [
+                        "define",
+                        "baseSha",
+                        [
+                          "resolveGitSha",
+                          "repoRoot",
+                          [
+                            "quote",
+                            "main"
+                          ]
+                        ]
+                      ],
+                      [
+                        "define",
+                        "headSha",
+                        [
+                          "resolveGitSha",
+                          "repoRoot",
+                          [
+                            ".",
+                            "bd",
+                            "branch"
+                          ]
+                        ]
+                      ],
+                      [
+                        "define",
+                        "subjRes",
+                        [
+                          "gitExec",
+                          "repoRoot",
+                          [
+                            "array/make",
+                            [
+                              "quote",
+                              "log"
+                            ],
+                            [
+                              "quote",
+                              "-1"
+                            ],
+                            [
+                              "quote",
+                              "--format=%s"
+                            ],
+                            [
+                              ".",
+                              "bd",
+                              "branch"
+                            ]
+                          ]
+                        ]
+                      ],
+                      [
+                        "define",
+                        "isPartialWip",
+                        [
+                          "and",
+                          [
+                            ".",
+                            "subjRes",
+                            "ok"
+                          ],
+                          [
+                            ".call",
+                            [
+                              ".call",
+                              [
+                                ".",
+                                "subjRes",
+                                "stdout"
+                              ],
+                              "trim"
+                            ],
+                            "startsWith",
+                            [
+                              "quote",
+                              "wip(worker):"
+                            ]
+                          ]
+                        ]
+                      ],
                       [
                         "if",
-                        ["and", ["not", "isPartialWip"], ["number/greaterThan", [".", "headSha", "length"], 0], ["!=", "headSha", "baseSha"]],
+                        [
+                          "and",
+                          [
+                            "not",
+                            "isPartialWip"
+                          ],
+                          [
+                            "number/greaterThan",
+                            [
+                              ".",
+                              "headSha",
+                              "length"
+                            ],
+                            0
+                          ],
+                          [
+                            "!=",
+                            "headSha",
+                            "baseSha"
+                          ]
+                        ],
                         [
                           "block",
-                          [".call", "queuedSlugs", "add", "slug"],
-                          [".call", "toQueue", "push", { "baseSha": "baseSha", "branch": [".", "bd", "branch"], "headSha": "headSha", "id": ["template", ["quote", "mq-auto-"], [".call", [".", "bd", "branch"], "slice", 7]] }]
+                          [
+                            ".call",
+                            "queuedSlugs",
+                            "add",
+                            "slug"
+                          ],
+                          [
+                            ".call",
+                            "toQueue",
+                            "push",
+                            {
+                              "baseSha": "baseSha",
+                              "branch": [
+                                ".",
+                                "bd",
+                                "branch"
+                              ],
+                              "headSha": "headSha",
+                              "id": [
+                                "template",
+                                [
+                                  "quote",
+                                  "mq-auto-"
+                                ],
+                                [
+                                  ".call",
+                                  [
+                                    ".",
+                                    "bd",
+                                    "branch"
+                                  ],
+                                  "slice",
+                                  7
+                                ]
+                              ]
+                            }
+                          ]
                         ]
                       ]
                     ]
@@ -626,7 +2776,15 @@
             ],
             [
               "if",
-              ["number/greaterThan", [".", "toQueue", "length"], 0],
+              [
+                "number/greaterThan",
+                [
+                  ".",
+                  "toQueue",
+                  "length"
+                ],
+                0
+              ],
               [
                 "ts/await",
                 [
@@ -635,15 +2793,66 @@
                   "effectiveStorePath",
                   [
                     "ts/async-lambda",
-                    [["h", "SharedQueueSessionHandle"]],
+                    [
+                      [
+                        "h",
+                        "SharedQueueSessionHandle"
+                      ]
+                    ],
                     [
                       "for-of",
                       "q",
                       "toQueue",
                       [
                         "block",
-                        ["ts/await", ["enqueueMergeItem", [".", "h", "session"], { "baseSha": [".", "q", "baseSha"], "branch": [".", "q", "branch"], "epoch": 1, "headSha": [".", "q", "headSha"], "id": [".", "q", "id"], "status": ["quote", "queued"] }]],
-                        [".call", "enqueuedOrphanBranches", "push", [".", "q", "branch"]]
+                        [
+                          "ts/await",
+                          [
+                            "enqueueMergeItem",
+                            [
+                              ".",
+                              "h",
+                              "session"
+                            ],
+                            {
+                              "baseSha": [
+                                ".",
+                                "q",
+                                "baseSha"
+                              ],
+                              "branch": [
+                                ".",
+                                "q",
+                                "branch"
+                              ],
+                              "epoch": 1,
+                              "headSha": [
+                                ".",
+                                "q",
+                                "headSha"
+                              ],
+                              "id": [
+                                ".",
+                                "q",
+                                "id"
+                              ],
+                              "status": [
+                                "quote",
+                                "queued"
+                              ]
+                            }
+                          ]
+                        ],
+                        [
+                          ".call",
+                          "enqueuedOrphanBranches",
+                          "push",
+                          [
+                            ".",
+                            "q",
+                            "branch"
+                          ]
+                        ]
                       ]
                     ]
                   ]
@@ -652,12 +2861,36 @@
             ],
             [
               "if",
-              ["or", ["number/greaterThan", [".", "prunedBranches", "length"], 0], ["number/greaterThan", [".", "enqueuedOrphanBranches", "length"], 0]],
-              ["clearOpsBranchCache"]
+              [
+                "or",
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    "prunedBranches",
+                    "length"
+                  ],
+                  0
+                ],
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    "enqueuedOrphanBranches",
+                    "length"
+                  ],
+                  0
+                ]
+              ],
+              [
+                "clearOpsBranchCache"
+              ]
             ]
           ],
           "_brErr",
-          ["undefined"]
+          [
+            "undefined"
+          ]
         ],
         [
           "try",
@@ -674,61 +2907,594 @@
                   "effectiveStorePath",
                   [
                     "ts/async-lambda",
-                    [["h", "SharedQueueSessionHandle"]],
+                    [
+                      [
+                        "h",
+                        "SharedQueueSessionHandle"
+                      ]
+                    ],
                     [
                       "block",
-                      ["define", "baseRev", [".", [".", "h", "session"], "revision"]],
-                      ["define", "rows", ["ts/await", ["queryRows", [".", "h", "session"], ["array/make", ["quote", "query"], ["array/make", ["quote", "work/merge_item"], ["quote", "?id"], ["quote", "?branch"], ["quote", "?base_sha"], ["quote", "?head_sha"], ["quote", "?epoch"], ["quote", "?status"]]]]]],
-                      ["define", "mergedSet", ["new", "Set<string>"]],
+                      [
+                        "define",
+                        "baseRev",
+                        [
+                          ".",
+                          [
+                            ".",
+                            "h",
+                            "session"
+                          ],
+                          "revision"
+                        ]
+                      ],
+                      [
+                        "define",
+                        "rows",
+                        [
+                          "ts/await",
+                          [
+                            "queryRows",
+                            [
+                              ".",
+                              "h",
+                              "session"
+                            ],
+                            [
+                              "array/make",
+                              [
+                                "quote",
+                                "query"
+                              ],
+                              [
+                                "array/make",
+                                [
+                                  "quote",
+                                  "work/merge_item"
+                                ],
+                                [
+                                  "quote",
+                                  "?id"
+                                ],
+                                [
+                                  "quote",
+                                  "?branch"
+                                ],
+                                [
+                                  "quote",
+                                  "?base_sha"
+                                ],
+                                [
+                                  "quote",
+                                  "?head_sha"
+                                ],
+                                [
+                                  "quote",
+                                  "?epoch"
+                                ],
+                                [
+                                  "quote",
+                                  "?status"
+                                ]
+                              ]
+                            ]
+                          ]
+                        ]
+                      ],
+                      [
+                        "define",
+                        "mergedSet",
+                        [
+                          "new",
+                          "Set<string>"
+                        ]
+                      ],
                       [
                         "for-of",
                         "r",
                         "rows",
-                        ["if", ["=", ["ts/call", ["global", "String"], ["??", ["index", "r", ["quote", "status"]], ["quote", ""]]], ["quote", "merged"]], [".call", "mergedSet", "add", ["ts/call", ["global", "String"], ["??", ["index", "r", ["quote", "branch"]], ["quote", ""]]]]]
+                        [
+                          "if",
+                          [
+                            "=",
+                            [
+                              "ts/call",
+                              [
+                                "global",
+                                "String"
+                              ],
+                              [
+                                "??",
+                                [
+                                  "index",
+                                  "r",
+                                  [
+                                    "quote",
+                                    "status"
+                                  ]
+                                ],
+                                [
+                                  "quote",
+                                  ""
+                                ]
+                              ]
+                            ],
+                            [
+                              "quote",
+                              "merged"
+                            ]
+                          ],
+                          [
+                            ".call",
+                            "mergedSet",
+                            "add",
+                            [
+                              "ts/call",
+                              [
+                                "global",
+                                "String"
+                              ],
+                              [
+                                "??",
+                                [
+                                  "index",
+                                  "r",
+                                  [
+                                    "quote",
+                                    "branch"
+                                  ]
+                                ],
+                                [
+                                  "quote",
+                                  ""
+                                ]
+                              ]
+                            ]
+                          ]
+                        ]
                       ],
-                      ["define", "retracts", ["as", ["array/make"], "unknown[]"]],
+                      [
+                        "define",
+                        "retracts",
+                        [
+                          "as",
+                          [
+                            "array/make"
+                          ],
+                          "unknown[]"
+                        ]
+                      ],
                       [
                         "for-of",
                         "r",
                         "rows",
                         [
                           "block",
-                          ["if", ["!=", ["ts/call", ["global", "String"], ["??", ["index", "r", ["quote", "status"]], ["quote", ""]]], ["quote", "rejected"]], ["continue"]],
-                          ["define", "br", ["ts/call", ["global", "String"], ["??", ["index", "r", ["quote", "branch"]], ["quote", ""]]]],
-                          ["define", "isManaged", ["or", [".call", "br", "startsWith", ["quote", "worker/"]], [".call", "br", "startsWith", ["quote", "research/auto/"]]]],
-                          ["define", "refCheck", ["gitExec", "repoRoot", ["array/make", ["quote", "rev-parse"], ["quote", "--verify"], ["template", ["quote", "refs/heads/"], "br"]]]],
-                          ["define", "brExists", ["and", ["number/greaterThan", [".", "br", "length"], 0], [".", "refCheck", "ok"]]],
-                          ["let", "cAhead", 0, "number"],
+                          [
+                            "if",
+                            [
+                              "!=",
+                              [
+                                "ts/call",
+                                [
+                                  "global",
+                                  "String"
+                                ],
+                                [
+                                  "??",
+                                  [
+                                    "index",
+                                    "r",
+                                    [
+                                      "quote",
+                                      "status"
+                                    ]
+                                  ],
+                                  [
+                                    "quote",
+                                    ""
+                                  ]
+                                ]
+                              ],
+                              [
+                                "quote",
+                                "rejected"
+                              ]
+                            ],
+                            [
+                              "continue"
+                            ]
+                          ],
+                          [
+                            "define",
+                            "br",
+                            [
+                              "ts/call",
+                              [
+                                "global",
+                                "String"
+                              ],
+                              [
+                                "??",
+                                [
+                                  "index",
+                                  "r",
+                                  [
+                                    "quote",
+                                    "branch"
+                                  ]
+                                ],
+                                [
+                                  "quote",
+                                  ""
+                                ]
+                              ]
+                            ]
+                          ],
+                          [
+                            "define",
+                            "isManaged",
+                            [
+                              "or",
+                              [
+                                ".call",
+                                "br",
+                                "startsWith",
+                                [
+                                  "quote",
+                                  "worker/"
+                                ]
+                              ],
+                              [
+                                ".call",
+                                "br",
+                                "startsWith",
+                                [
+                                  "quote",
+                                  "research/auto/"
+                                ]
+                              ]
+                            ]
+                          ],
+                          [
+                            "define",
+                            "refCheck",
+                            [
+                              "gitExec",
+                              "repoRoot",
+                              [
+                                "array/make",
+                                [
+                                  "quote",
+                                  "rev-parse"
+                                ],
+                                [
+                                  "quote",
+                                  "--verify"
+                                ],
+                                [
+                                  "template",
+                                  [
+                                    "quote",
+                                    "refs/heads/"
+                                  ],
+                                  "br"
+                                ]
+                              ]
+                            ]
+                          ],
+                          [
+                            "define",
+                            "brExists",
+                            [
+                              "and",
+                              [
+                                "number/greaterThan",
+                                [
+                                  ".",
+                                  "br",
+                                  "length"
+                                ],
+                                0
+                              ],
+                              [
+                                ".",
+                                "refCheck",
+                                "ok"
+                              ]
+                            ]
+                          ],
+                          [
+                            "let",
+                            "cAhead",
+                            0,
+                            "number"
+                          ],
                           [
                             "if",
                             "brExists",
                             [
                               "block",
-                              ["define", "cnt", ["gitExec", "repoRoot", ["array/make", ["quote", "rev-list"], ["quote", "--count"], ["template", ["quote", "main.."], "br"]]]],
-                              ["define", "parsed", ["cond", [[".", "cnt", "ok"], [".call", ["global", "Number"], "parseInt", [".call", [".", "cnt", "stdout"], "trim"], 10]], ["else", 0]]],
-                              ["if", ["and", [".call", ["global", "Number"], "isFinite", "parsed"], ["number/greaterThan", "parsed", 0]], ["set!", "cAhead", "parsed"]]
+                              [
+                                "define",
+                                "cnt",
+                                [
+                                  "gitExec",
+                                  "repoRoot",
+                                  [
+                                    "array/make",
+                                    [
+                                      "quote",
+                                      "rev-list"
+                                    ],
+                                    [
+                                      "quote",
+                                      "--count"
+                                    ],
+                                    [
+                                      "template",
+                                      [
+                                        "quote",
+                                        "main.."
+                                      ],
+                                      "br"
+                                    ]
+                                  ]
+                                ]
+                              ],
+                              [
+                                "define",
+                                "parsed",
+                                [
+                                  "cond",
+                                  [
+                                    [
+                                      ".",
+                                      "cnt",
+                                      "ok"
+                                    ],
+                                    [
+                                      ".call",
+                                      [
+                                        "global",
+                                        "Number"
+                                      ],
+                                      "parseInt",
+                                      [
+                                        ".call",
+                                        [
+                                          ".",
+                                          "cnt",
+                                          "stdout"
+                                        ],
+                                        "trim"
+                                      ],
+                                      10
+                                    ]
+                                  ],
+                                  [
+                                    "else",
+                                    0
+                                  ]
+                                ]
+                              ],
+                              [
+                                "if",
+                                [
+                                  "and",
+                                  [
+                                    ".call",
+                                    [
+                                      "global",
+                                      "Number"
+                                    ],
+                                    "isFinite",
+                                    "parsed"
+                                  ],
+                                  [
+                                    "number/greaterThan",
+                                    "parsed",
+                                    0
+                                  ]
+                                ],
+                                [
+                                  "set!",
+                                  "cAhead",
+                                  "parsed"
+                                ]
+                              ]
                             ]
                           ],
-                          ["define", "cls", ["classifyRejectedMergeItem", ["quote", "rejected"], "isManaged", "brExists", "cAhead", [".call", "mergedSet", "has", "br"]]],
+                          [
+                            "define",
+                            "cls",
+                            [
+                              "classifyRejectedMergeItem",
+                              [
+                                "quote",
+                                "rejected"
+                              ],
+                              "isManaged",
+                              "brExists",
+                              "cAhead",
+                              [
+                                ".call",
+                                "mergedSet",
+                                "has",
+                                "br"
+                              ]
+                            ]
+                          ],
                           [
                             "if",
-                            ["or", ["=", "cls", ["quote", "closed_gone"]], ["=", "cls", ["quote", "already_landed"]], ["=", "cls", ["quote", "superseded_merged"]]],
+                            [
+                              "or",
+                              [
+                                "=",
+                                "cls",
+                                [
+                                  "quote",
+                                  "closed_gone"
+                                ]
+                              ],
+                              [
+                                "=",
+                                "cls",
+                                [
+                                  "quote",
+                                  "already_landed"
+                                ]
+                              ],
+                              [
+                                "=",
+                                "cls",
+                                [
+                                  "quote",
+                                  "superseded_merged"
+                                ]
+                              ]
+                            ],
                             [
                               ".call",
                               "retracts",
                               "push",
                               [
                                 "array/make",
-                                ["quote", "retract"],
+                                [
+                                  "quote",
+                                  "retract"
+                                ],
                                 [
                                   "array/make",
-                                  ["quote", "work/merge_item"],
-                                  ["array/make", ["quote", "quote"], ["ts/call", ["global", "String"], ["??", ["index", "r", ["quote", "id"]], ["quote", ""]]]],
-                                  ["array/make", ["quote", "quote"], "br"],
-                                  ["array/make", ["quote", "quote"], ["ts/call", ["global", "String"], ["??", ["index", "r", ["quote", "base_sha"]], ["quote", ""]]]],
-                                  ["array/make", ["quote", "quote"], ["ts/call", ["global", "String"], ["??", ["index", "r", ["quote", "head_sha"]], ["quote", ""]]]],
-                                  ["ts/call", ["global", "Number"], ["??", ["index", "r", ["quote", "epoch"]], 1]],
-                                  ["array/make", ["quote", "quote"], ["quote", "rejected"]]
+                                  [
+                                    "quote",
+                                    "work/merge_item"
+                                  ],
+                                  [
+                                    "array/make",
+                                    [
+                                      "quote",
+                                      "quote"
+                                    ],
+                                    [
+                                      "ts/call",
+                                      [
+                                        "global",
+                                        "String"
+                                      ],
+                                      [
+                                        "??",
+                                        [
+                                          "index",
+                                          "r",
+                                          [
+                                            "quote",
+                                            "id"
+                                          ]
+                                        ],
+                                        [
+                                          "quote",
+                                          ""
+                                        ]
+                                      ]
+                                    ]
+                                  ],
+                                  [
+                                    "array/make",
+                                    [
+                                      "quote",
+                                      "quote"
+                                    ],
+                                    "br"
+                                  ],
+                                  [
+                                    "array/make",
+                                    [
+                                      "quote",
+                                      "quote"
+                                    ],
+                                    [
+                                      "ts/call",
+                                      [
+                                        "global",
+                                        "String"
+                                      ],
+                                      [
+                                        "??",
+                                        [
+                                          "index",
+                                          "r",
+                                          [
+                                            "quote",
+                                            "base_sha"
+                                          ]
+                                        ],
+                                        [
+                                          "quote",
+                                          ""
+                                        ]
+                                      ]
+                                    ]
+                                  ],
+                                  [
+                                    "array/make",
+                                    [
+                                      "quote",
+                                      "quote"
+                                    ],
+                                    [
+                                      "ts/call",
+                                      [
+                                        "global",
+                                        "String"
+                                      ],
+                                      [
+                                        "??",
+                                        [
+                                          "index",
+                                          "r",
+                                          [
+                                            "quote",
+                                            "head_sha"
+                                          ]
+                                        ],
+                                        [
+                                          "quote",
+                                          ""
+                                        ]
+                                      ]
+                                    ]
+                                  ],
+                                  [
+                                    "ts/call",
+                                    [
+                                      "global",
+                                      "Number"
+                                    ],
+                                    [
+                                      "??",
+                                      [
+                                        "index",
+                                        "r",
+                                        [
+                                          "quote",
+                                          "epoch"
+                                        ]
+                                      ],
+                                      1
+                                    ]
+                                  ],
+                                  [
+                                    "array/make",
+                                    [
+                                      "quote",
+                                      "quote"
+                                    ],
+                                    [
+                                      "quote",
+                                      "rejected"
+                                    ]
+                                  ]
                                 ]
                               ]
                             ]
@@ -737,7 +3503,15 @@
                       ],
                       [
                         "if",
-                        ["number/greaterThan", [".", "retracts", "length"], 0],
+                        [
+                          "number/greaterThan",
+                          [
+                            ".",
+                            "retracts",
+                            "length"
+                          ],
+                          0
+                        ],
                         [
                           "ts/await",
                           [
@@ -746,43 +3520,203 @@
                             "runPromise",
                             [
                               ".call",
-                              [".", "h", "session"],
+                              [
+                                ".",
+                                "h",
+                                "session"
+                              ],
                               "commit",
-                              ["array/make", ["quote", "begin"], ["spread", "retracts"]],
-                              { "expectedRevision": "baseRev" }
+                              [
+                                "array/make",
+                                [
+                                  "quote",
+                                  "begin"
+                                ],
+                                [
+                                  "spread",
+                                  "retracts"
+                                ]
+                              ],
+                              {
+                                "expectedRevision": "baseRev"
+                              }
                             ]
                           ]
                         ]
                       ],
-                      ["return", [".", "retracts", "length"]]
+                      [
+                        "return",
+                        [
+                          ".",
+                          "retracts",
+                          "length"
+                        ]
+                      ]
                     ]
                   ]
                 ]
               ]
             ],
-            ["set!", "prunedMergeItems", "closedIds"]
+            [
+              "set!",
+              "prunedMergeItems",
+              "closedIds"
+            ]
           ],
           "_pruneErr",
-          ["undefined"]
+          [
+            "undefined"
+          ]
         ],
         [
           "try",
           [
             "block",
-            ["define", "qaPending", ["??", ["?.", [".", "snap", "alignment"], "pendingQaItems"], ["as", ["array/make"], "readonly OpsPendingQaItem[]"]]],
-            ["define", "qaMap", ["??", ["?.", [".", "snap", "autonomyData"], "qaMediaByTask"], ["as", {}, "Readonly<Record<string, OpsQaMediaSummary>>"]]],
+            [
+              "define",
+              "qaPending",
+              [
+                "??",
+                [
+                  "?.",
+                  [
+                    ".",
+                    "snap",
+                    "alignment"
+                  ],
+                  "pendingQaItems"
+                ],
+                [
+                  "as",
+                  [
+                    "array/make"
+                  ],
+                  "readonly OpsPendingQaItem[]"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "qaMap",
+              [
+                "??",
+                [
+                  "?.",
+                  [
+                    ".",
+                    "snap",
+                    "autonomyData"
+                  ],
+                  "qaMediaByTask"
+                ],
+                [
+                  "as",
+                  {},
+                  "Readonly<Record<string, OpsQaMediaSummary>>"
+                ]
+              ]
+            ],
             [
               "for-of",
               "qi",
               "qaPending",
               [
                 "block",
-                ["define", "tid", [".", "qi", "taskId"]],
-                ["define", "key", ["template", "effectiveStorePath", ["quote", ":"], "tid"]],
-                ["define", "media", ["index", "qaMap", "tid"]],
-                ["define", "hasVid", ["and", ["!=", "media", ["undefined"]], ["!=", [".", "media", "videoUrl"], ["undefined"]], ["number/greaterThan", [".", [".", "media", "videoUrl"], "length"], 0]]],
-                ["if", ["not", ["shouldAutoCaptureQaVideo", true, "hasVid", [".call", "ZERO_CLICK_QA_ATTEMPTED_KEYS", "has", "key"]]], ["continue"]],
-                [".call", "ZERO_CLICK_QA_ATTEMPTED_KEYS", "add", "key"],
+                [
+                  "define",
+                  "tid",
+                  [
+                    ".",
+                    "qi",
+                    "taskId"
+                  ]
+                ],
+                [
+                  "define",
+                  "key",
+                  [
+                    "template",
+                    "effectiveStorePath",
+                    [
+                      "quote",
+                      ":"
+                    ],
+                    "tid"
+                  ]
+                ],
+                [
+                  "define",
+                  "media",
+                  [
+                    "index",
+                    "qaMap",
+                    "tid"
+                  ]
+                ],
+                [
+                  "define",
+                  "hasVid",
+                  [
+                    "and",
+                    [
+                      "!=",
+                      "media",
+                      [
+                        "undefined"
+                      ]
+                    ],
+                    [
+                      "!=",
+                      [
+                        ".",
+                        "media",
+                        "videoUrl"
+                      ],
+                      [
+                        "undefined"
+                      ]
+                    ],
+                    [
+                      "number/greaterThan",
+                      [
+                        ".",
+                        [
+                          ".",
+                          "media",
+                          "videoUrl"
+                        ],
+                        "length"
+                      ],
+                      0
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "not",
+                    [
+                      "shouldAutoCaptureQaVideo",
+                      true,
+                      "hasVid",
+                      [
+                        ".call",
+                        "ZERO_CLICK_QA_ATTEMPTED_KEYS",
+                        "has",
+                        "key"
+                      ]
+                    ]
+                  ],
+                  [
+                    "continue"
+                  ]
+                ],
+                [
+                  ".call",
+                  "ZERO_CLICK_QA_ATTEMPTED_KEYS",
+                  "add",
+                  "key"
+                ],
                 [
                   "ts/await",
                   [
@@ -791,18 +3725,57 @@
                     "effectiveStorePath",
                     [
                       "ts/async-lambda",
-                      [["h", "SharedQueueSessionHandle"]],
+                      [
+                        [
+                          "h",
+                          "SharedQueueSessionHandle"
+                        ]
+                      ],
                       [
                         "ts/await",
                         [
                           "captureQaVideoForTask",
-                          [".", "h", "session"],
+                          [
+                            ".",
+                            "h",
+                            "session"
+                          ],
                           {
-                            "commitSha": ["??", [".", "qi", "commitSha"], ["quote", "HEAD"]],
-                            "epoch": ["??", [".", "qi", "epoch"], 1],
+                            "commitSha": [
+                              "??",
+                              [
+                                ".",
+                                "qi",
+                                "commitSha"
+                              ],
+                              [
+                                "quote",
+                                "HEAD"
+                              ]
+                            ],
+                            "epoch": [
+                              "??",
+                              [
+                                ".",
+                                "qi",
+                                "epoch"
+                              ],
+                              1
+                            ],
                             "repoRoot": "repoRoot",
                             "storePath": "effectiveStorePath",
-                            "surface": ["??", [".", "qi", "surface"], ["quote", "ui"]],
+                            "surface": [
+                              "??",
+                              [
+                                ".",
+                                "qi",
+                                "surface"
+                              ],
+                              [
+                                "quote",
+                                "ui"
+                              ]
+                            ],
                             "taskId": "tid"
                           }
                         ]
@@ -810,13 +3783,22 @@
                     ]
                   ]
                 ],
-                [".call", "capturedQaVideos", "push", "tid"],
-                ["break"]
+                [
+                  ".call",
+                  "capturedQaVideos",
+                  "push",
+                  "tid"
+                ],
+                [
+                  "break"
+                ]
               ]
             ]
           ],
           "_qaErr",
-          ["undefined"]
+          [
+            "undefined"
+          ]
         ],
         [
           "return",
@@ -837,11 +3819,35 @@
       "export": true,
       "name": "reconcileOpsZeroClickAutonomyTick",
       "params": [
-        ["repoRoot", "string"],
-        ["storePath", "string | undefined"],
-        ["snap", "OpsSnapshot"],
-        ["nowMs", "number", [".call", ["global", "Date"], "now"]],
-        ["force", "boolean", false]
+        [
+          "repoRoot",
+          "string"
+        ],
+        [
+          "storePath",
+          "string | undefined"
+        ],
+        [
+          "snap",
+          "OpsSnapshot"
+        ],
+        [
+          "nowMs",
+          "number",
+          [
+            ".call",
+            [
+              "global",
+              "Date"
+            ],
+            "now"
+          ]
+        ],
+        [
+          "force",
+          "boolean",
+          false
+        ]
       ],
       "returns": "Promise<OpsZeroClickTickReport>",
       "runtimeOnly": true
@@ -850,98 +3856,155 @@
   "imports": [
     {
       "from": "effect",
-      "names": ["Effect"]
+      "names": [
+        "Effect"
+      ]
     },
     {
       "from": "./hot-reload.ts",
       "fromSpec": "specs/metrics/hot-reload.lion.json",
-      "names": ["gitExec"]
+      "names": [
+        "gitExec"
+      ]
     },
     {
       "from": "./iteration-speed-telemetry.ts",
       "fromSpec": "specs/metrics/iteration-speed-telemetry.lion.json",
-      "names": ["readIterationSpeedSummary"]
+      "names": [
+        "readIterationSpeedSummary"
+      ]
     },
     {
       "from": "./merge-queue-cli-helpers.ts",
       "fromSpec": "specs/metrics/merge-queue-cli-helpers.lion.json",
-      "names": ["resolveGitSha"]
+      "names": [
+        "resolveGitSha"
+      ]
     },
     {
       "from": "./merge-queue-recovery.ts",
       "fromSpec": "specs/metrics/merge-queue-recovery.lion.json",
-      "names": ["extractBranchEpoch", "normalizeBranchSlug"]
+      "names": [
+        "extractBranchEpoch",
+        "normalizeBranchSlug"
+      ]
     },
     {
       "from": "./ops-alignment.ts",
       "fromSpec": "specs/metrics/ops-alignment.lion.json",
-      "typeNames": ["OpsPendingQaItem"]
+      "typeNames": [
+        "OpsPendingQaItem"
+      ]
     },
     {
       "from": "./ops-autonomy-data.ts",
       "fromSpec": "specs/metrics/ops-autonomy-data.lion.json",
-      "typeNames": ["OpsQaMediaSummary"]
+      "typeNames": [
+        "OpsQaMediaSummary"
+      ]
     },
     {
       "from": "./ops-kernel.ts",
       "fromSpec": "specs/metrics/ops-kernel.lion.json",
-      "names": ["classifyRejectedMergeItem", "computeAutoDrainRetryCooldownMs", "DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES", "shouldTripAutoDrainCircuitBreaker"]
+      "names": [
+        "classifyRejectedMergeItem",
+        "computeAutoDrainRetryCooldownMs",
+        "DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES",
+        "shouldTripAutoDrainCircuitBreaker"
+      ]
     },
     {
       "from": "./ops-ui.ts",
-      "typeNames": ["OpsAutonomyState"]
+      "typeNames": [
+        "OpsAutonomyState"
+      ]
     },
     {
       "from": "./research-autonomy-kernel.ts",
       "fromSpec": "specs/metrics/research-autonomy-kernel.lion.json",
-      "names": ["canDispatchManagedResearchLoop"]
+      "names": [
+        "canDispatchManagedResearchLoop"
+      ]
     },
     {
       "from": "./ops-snapshot.ts",
       "fromSpec": "specs/metrics/ops-snapshot.lion.json",
-      "names": ["clearOpsBranchCache"],
-      "typeNames": ["OpsSnapshot", "OpsWorkerBranchDetail"]
+      "names": [
+        "clearOpsBranchCache"
+      ],
+      "typeNames": [
+        "OpsSnapshot",
+        "OpsWorkerBranchDetail"
+      ]
     },
     {
       "from": "./post-landing-closure.ts",
       "fromSpec": "specs/metrics/post-landing-closure.lion.json",
-      "names": ["enqueueVelocityBottleneckTasksOnSession"]
+      "names": [
+        "enqueueVelocityBottleneckTasksOnSession"
+      ]
     },
     {
       "from": "./project-db-collectors.ts",
       "fromSpec": "specs/metrics/project-db-collectors.lion.json",
-      "names": ["resolveSharedProjectDbPath"]
+      "names": [
+        "resolveSharedProjectDbPath"
+      ]
     },
     {
       "from": "./qa-video-capture.ts",
       "fromSpec": "specs/metrics/qa-video-capture.lion.json",
-      "names": ["captureQaVideoForTask"]
+      "names": [
+        "captureQaVideoForTask"
+      ]
     },
     {
       "from": "./queue-cli.ts",
       "fromSpec": "specs/metrics/queue-cli.lion.json",
-      "names": ["withSharedQueueRetry"],
-      "typeNames": ["SharedQueueSessionHandle"]
+      "names": [
+        "withSharedQueueRetry"
+      ],
+      "typeNames": [
+        "SharedQueueSessionHandle"
+      ]
     },
     {
       "from": "./session-bottleneck.ts",
       "fromSpec": "specs/metrics/session-bottleneck.lion.json",
-      "names": ["drainPendingSessionBottlenecksOnSession"]
+      "names": [
+        "drainPendingSessionBottlenecksOnSession"
+      ]
     },
     {
       "from": "./consolidator.ts",
       "fromSpec": "specs/metrics/consolidator.lion.json",
-      "names": ["drainConsolidationOpportunitiesOnSession"]
+      "names": [
+        "drainConsolidationOpportunitiesOnSession"
+      ]
     },
     {
       "from": "./work-provenance.ts",
       "fromSpec": "specs/metrics/work-provenance.lion.json",
-      "names": ["backfillMissingTaskProvenanceOnSession", "queryTaskProvenance"]
+      "names": [
+        "backfillMissingTaskProvenanceOnSession",
+        "queryTaskProvenance"
+      ]
     },
     {
       "from": "./work-queue.ts",
       "fromSpec": "specs/metrics/work-queue.lion.json",
-      "names": ["enqueueMergeItem", "enqueueWorkTask", "queryRows"]
+      "names": [
+        "enqueueMergeItem",
+        "enqueueWorkTask",
+        "queryRows"
+      ]
+    },
+    {
+      "from": "./ops-autonomy-kernel.ts",
+      "fromSpec": "specs/metrics/ops-autonomy-kernel.lion.json",
+      "names": [
+        "computeZeroPromptClosurePct"
+      ]
     }
   ],
   "interfaces": {
@@ -955,11 +4018,51 @@
         "not",
         [
           "exists",
-          [["?active", "value/boolean?"], ["?dir", "value/integer?"], ["?cur", "value/integer?"], ["?tgt", "value/integer?"], ["?hasTask", "value/boolean?"]],
+          [
+            [
+              "?active",
+              "value/boolean?"
+            ],
+            [
+              "?dir",
+              "value/integer?"
+            ],
+            [
+              "?cur",
+              "value/integer?"
+            ],
+            [
+              "?tgt",
+              "value/integer?"
+            ],
+            [
+              "?hasTask",
+              "value/boolean?"
+            ]
+          ],
           [
             "and",
-            ["or", ["not", "?active"], "?hasTask", ["number/lessThan", "?cur", 0]],
-            ["shouldAutoHillClimbGoal", "?active", "?dir", "?cur", "?tgt", "?hasTask"]
+            [
+              "or",
+              [
+                "not",
+                "?active"
+              ],
+              "?hasTask",
+              [
+                "number/lessThan",
+                "?cur",
+                0
+              ]
+            ],
+            [
+              "shouldAutoHillClimbGoal",
+              "?active",
+              "?dir",
+              "?cur",
+              "?tgt",
+              "?hasTask"
+            ]
           ]
         ]
       ],
@@ -971,11 +4074,66 @@
         "not",
         [
           "exists",
-          [["?cur", "value/integer?"], ["?tgt", "value/integer?"]],
+          [
+            [
+              "?cur",
+              "value/integer?"
+            ],
+            [
+              "?tgt",
+              "value/integer?"
+            ]
+          ],
           [
             "or",
-            ["and", ["number/greaterThanOrEqualTo", "?cur", 0], ["number/lessThan", "?cur", "?tgt"], ["not", ["shouldAutoHillClimbGoal", true, 1, "?cur", "?tgt", false]]],
-            ["and", ["number/greaterThanOrEqualTo", "?cur", 0], ["number/greaterThan", "?cur", "?tgt"], ["not", ["shouldAutoHillClimbGoal", true, -1, "?cur", "?tgt", false]]]
+            [
+              "and",
+              [
+                "number/greaterThanOrEqualTo",
+                "?cur",
+                0
+              ],
+              [
+                "number/lessThan",
+                "?cur",
+                "?tgt"
+              ],
+              [
+                "not",
+                [
+                  "shouldAutoHillClimbGoal",
+                  true,
+                  1,
+                  "?cur",
+                  "?tgt",
+                  false
+                ]
+              ]
+            ],
+            [
+              "and",
+              [
+                "number/greaterThanOrEqualTo",
+                "?cur",
+                0
+              ],
+              [
+                "number/greaterThan",
+                "?cur",
+                "?tgt"
+              ],
+              [
+                "not",
+                [
+                  "shouldAutoHillClimbGoal",
+                  true,
+                  -1,
+                  "?cur",
+                  "?tgt",
+                  false
+                ]
+              ]
+            ]
           ]
         ]
       ],
@@ -987,13 +4145,42 @@
         "not",
         [
           "exists",
-          [["?await", "value/boolean?"], ["?hasVid", "value/boolean?"], ["?tried", "value/boolean?"]],
+          [
+            [
+              "?await",
+              "value/boolean?"
+            ],
+            [
+              "?hasVid",
+              "value/boolean?"
+            ],
+            [
+              "?tried",
+              "value/boolean?"
+            ]
+          ],
           [
             "not",
             [
               "=",
-              ["shouldAutoCaptureQaVideo", "?await", "?hasVid", "?tried"],
-              ["and", "?await", ["not", "?hasVid"], ["not", "?tried"]]
+              [
+                "shouldAutoCaptureQaVideo",
+                "?await",
+                "?hasVid",
+                "?tried"
+              ],
+              [
+                "and",
+                "?await",
+                [
+                  "not",
+                  "?hasVid"
+                ],
+                [
+                  "not",
+                  "?tried"
+                ]
+              ]
             ]
           ]
         ]
@@ -1006,11 +4193,56 @@
         "not",
         [
           "exists",
-          [["?ff", "value/integer?"], ["?max", "value/integer?"], ["?el", "value/integer?"], ["?cd", "value/integer?"]],
+          [
+            [
+              "?ff",
+              "value/integer?"
+            ],
+            [
+              "?max",
+              "value/integer?"
+            ],
+            [
+              "?el",
+              "value/integer?"
+            ],
+            [
+              "?cd",
+              "value/integer?"
+            ]
+          ],
           [
             "and",
-            ["or", ["number/lessThanOrEqualTo", "?max", 0], ["number/lessThan", "?ff", "?max"], ["number/lessThan", "?el", "?cd"], ["number/lessThan", "?cd", 0]],
-            ["shouldAutoResetAutoDrainBreaker", "?ff", "?max", "?el", "?cd"]
+            [
+              "or",
+              [
+                "number/lessThanOrEqualTo",
+                "?max",
+                0
+              ],
+              [
+                "number/lessThan",
+                "?ff",
+                "?max"
+              ],
+              [
+                "number/lessThan",
+                "?el",
+                "?cd"
+              ],
+              [
+                "number/lessThan",
+                "?cd",
+                0
+              ]
+            ],
+            [
+              "shouldAutoResetAutoDrainBreaker",
+              "?ff",
+              "?max",
+              "?el",
+              "?cd"
+            ]
           ]
         ]
       ],
@@ -1022,11 +4254,82 @@
         "not",
         [
           "exists",
-          [["?q", "value/integer?"], ["?run", "value/integer?"], ["?d", "value/integer?"], ["?dcap", "value/integer?"], ["?w", "value/integer?"], ["?wcap", "value/integer?"]],
+          [
+            [
+              "?q",
+              "value/integer?"
+            ],
+            [
+              "?run",
+              "value/integer?"
+            ],
+            [
+              "?d",
+              "value/integer?"
+            ],
+            [
+              "?dcap",
+              "value/integer?"
+            ],
+            [
+              "?w",
+              "value/integer?"
+            ],
+            [
+              "?wcap",
+              "value/integer?"
+            ]
+          ],
           [
             "and",
-            ["or", ["number/lessThanOrEqualTo", "?q", 0], ["number/greaterThan", "?run", 0], ["and", ["number/greaterThan", "?dcap", 0], ["number/greaterThanOrEqualTo", "?d", "?dcap"]], ["and", ["number/greaterThan", "?wcap", 0], ["number/greaterThanOrEqualTo", "?w", "?wcap"]]],
-            ["shouldAutoDispatchInboxResearch", "?q", "?run", "?d", "?dcap", "?w", "?wcap"]
+            [
+              "or",
+              [
+                "number/lessThanOrEqualTo",
+                "?q",
+                0
+              ],
+              [
+                "number/greaterThan",
+                "?run",
+                0
+              ],
+              [
+                "and",
+                [
+                  "number/greaterThan",
+                  "?dcap",
+                  0
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  "?d",
+                  "?dcap"
+                ]
+              ],
+              [
+                "and",
+                [
+                  "number/greaterThan",
+                  "?wcap",
+                  0
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  "?w",
+                  "?wcap"
+                ]
+              ]
+            ],
+            [
+              "shouldAutoDispatchInboxResearch",
+              "?q",
+              "?run",
+              "?d",
+              "?dcap",
+              "?w",
+              "?wcap"
+            ]
           ]
         ]
       ],

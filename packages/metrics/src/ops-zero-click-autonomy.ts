@@ -29,6 +29,7 @@ import { drainPendingSessionBottlenecksOnSession } from "./session-bottleneck.ts
 import { drainConsolidationOpportunitiesOnSession } from "./consolidator.ts";
 import { backfillMissingTaskProvenanceOnSession, queryTaskProvenance } from "./work-provenance.ts";
 import { enqueueMergeItem, enqueueWorkTask, queryRows } from "./work-queue.ts";
+import { computeZeroPromptClosurePct } from "./ops-autonomy-kernel.ts";
 
 export interface OpsZeroClickTickReport {
   readonly backfilledProvenanceTasks?: readonly string[] | undefined;
@@ -188,7 +189,7 @@ export const reconcileOpsZeroClickAutonomyTick = async (repoRoot: string, storeP
     if ((g.goalId === "iteration-speed-fast") || (g.goalId === "iteration-landing-latency-sla") || (g.goalId === "power-density-100") || (g.goalId === "zero-dead-surface") || (g.goalId === "command-surface-parsimony-100") || (g.goalId === "zero-unjustified-scripts")) {
       continue;
     }
-    const cur = g.currentValue === null ? -1 : g.currentValue;
+    const cur = (g.metricName === "zero_prompt_closure_pct") && (backfilledProvenanceTasks.length > 0) ? computeZeroPromptClosurePct(allTasks.length, provs.length) : (g.currentValue === null ? -1 : g.currentValue);
     const dirCode = g.direction === "down" ? -1 : 1;
     const slug = (normalizeBranchSlug(g.goalId)).slice(0, 28);
     const hillPrefix = `hill-${slug}`;

@@ -263,54 +263,541 @@
         ],
         [
           "if",
-          ["=", "metricName", ["quote", "iteration_speed_index_pct"]],
-          ["return", ["cond", [["number/greaterThanOrEqualTo", [".", "iterationSpeed", "speedIndexPct"], 0], [".", "iterationSpeed", "speedIndexPct"]], ["else", ["null"]]]]
-        ],
-        [
-          "if",
-          ["=", "metricName", ["quote", "iteration_trend_delta_pct"]],
-          ["return", ["cond", [["!=", [".", "iterationSpeed", "overallTrend"], ["quote", "baseline"]], [".", "iterationSpeed", "overallTrendDeltaPct"]], ["else", ["null"]]]]
-        ],
-        [
-          "if",
-          ["or", ["=", "metricName", ["quote", "iteration_merge_queue_p50_sec"]], ["=", "metricName", ["quote", "iteration_pre_commit_p50_sec"]], ["=", "metricName", ["quote", "iteration_worker_task_p50_sec"]]],
           [
-            "begin",
-            ["define", "wantLoop", ["cond", [["=", "metricName", ["quote", "iteration_merge_queue_p50_sec"]], ["quote", "merge_queue"]], [["=", "metricName", ["quote", "iteration_pre_commit_p50_sec"]], ["quote", "pre_commit"]], ["else", ["quote", "worker_task"]]]],
-            ["define", "found", [".call", [".", "iterationSpeed", "loops"], "find", ["lambda", ["lp"], ["=", [".", "lp", "loopKind"], "wantLoop"]]]],
-            ["if", ["and", ["!=", "found", ["undefined"]], ["number/greaterThanOrEqualTo", [".", "found", "p50Ms"], 0]], ["return", ["number/divide", [".call", ["global", "Math"], "round", ["number/divide", [".", "found", "p50Ms"], 100]], 10]]],
-            ["return", ["null"]]
+            "=",
+            "metricName",
+            [
+              "quote",
+              "iteration_speed_index_pct"
+            ]
+          ],
+          [
+            "return",
+            [
+              "cond",
+              [
+                [
+                  "number/greaterThanOrEqualTo",
+                  [
+                    ".",
+                    "iterationSpeed",
+                    "speedIndexPct"
+                  ],
+                  0
+                ],
+                [
+                  ".",
+                  "iterationSpeed",
+                  "speedIndexPct"
+                ]
+              ],
+              [
+                "else",
+                [
+                  "null"
+                ]
+              ]
+            ]
           ]
         ],
         [
           "if",
-          ["=", "metricName", ["quote", "power_density_score"]],
-          ["return", ["cond", [["!=", "consolidation", ["undefined"]], [".", "consolidation", "powerDensityScore"]], ["else", ["null"]]]]
+          [
+            "=",
+            "metricName",
+            [
+              "quote",
+              "iteration_trend_delta_pct"
+            ]
+          ],
+          [
+            "return",
+            [
+              "cond",
+              [
+                [
+                  "!=",
+                  [
+                    ".",
+                    "iterationSpeed",
+                    "overallTrend"
+                  ],
+                  [
+                    "quote",
+                    "baseline"
+                  ]
+                ],
+                [
+                  ".",
+                  "iterationSpeed",
+                  "overallTrendDeltaPct"
+                ]
+              ],
+              [
+                "else",
+                [
+                  "null"
+                ]
+              ]
+            ]
+          ]
         ],
         [
           "if",
-          ["=", "metricName", ["quote", "dead_surface_count"]],
-          ["return", ["cond", [["!=", "consolidation", ["undefined"]], ["number/add", [".", [".", "consolidation", "complexityVector"], "deadSurfaceCount"], [".", [".", "consolidation", "complexityVector"], "uiDuplicationCount"]]], ["else", ["null"]]]]
+          [
+            "or",
+            [
+              "=",
+              "metricName",
+              [
+                "quote",
+                "iteration_merge_queue_p50_sec"
+              ]
+            ],
+            [
+              "=",
+              "metricName",
+              [
+                "quote",
+                "iteration_pre_commit_p50_sec"
+              ]
+            ],
+            [
+              "=",
+              "metricName",
+              [
+                "quote",
+                "iteration_worker_task_p50_sec"
+              ]
+            ]
+          ],
+          [
+            "begin",
+            [
+              "define",
+              "wantLoop",
+              [
+                "cond",
+                [
+                  [
+                    "=",
+                    "metricName",
+                    [
+                      "quote",
+                      "iteration_merge_queue_p50_sec"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    "merge_queue"
+                  ]
+                ],
+                [
+                  [
+                    "=",
+                    "metricName",
+                    [
+                      "quote",
+                      "iteration_pre_commit_p50_sec"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    "pre_commit"
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "quote",
+                    "worker_task"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "found",
+              [
+                ".call",
+                [
+                  ".",
+                  "iterationSpeed",
+                  "loops"
+                ],
+                "find",
+                [
+                  "lambda",
+                  [
+                    "lp"
+                  ],
+                  [
+                    "=",
+                    [
+                      ".",
+                      "lp",
+                      "loopKind"
+                    ],
+                    "wantLoop"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "and",
+                [
+                  "!=",
+                  "found",
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  [
+                    ".",
+                    "found",
+                    "p50Ms"
+                  ],
+                  0
+                ]
+              ],
+              [
+                "return",
+                [
+                  "number/divide",
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Math"
+                    ],
+                    "round",
+                    [
+                      "number/divide",
+                      [
+                        ".",
+                        "found",
+                        "p50Ms"
+                      ],
+                      100
+                    ]
+                  ],
+                  10
+                ]
+              ]
+            ],
+            [
+              "return",
+              [
+                "null"
+              ]
+            ]
+          ]
         ],
         [
           "if",
-          ["=", "metricName", ["quote", "ui_duplication_count"]],
-          ["return", ["cond", [["!=", "consolidation", ["undefined"]], [".", [".", "consolidation", "complexityVector"], "uiDuplicationCount"]], ["else", ["null"]]]]
+          [
+            "=",
+            "metricName",
+            [
+              "quote",
+              "power_density_score"
+            ]
+          ],
+          [
+            "return",
+            [
+              "cond",
+              [
+                [
+                  "!=",
+                  "consolidation",
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  ".",
+                  "consolidation",
+                  "powerDensityScore"
+                ]
+              ],
+              [
+                "else",
+                [
+                  "null"
+                ]
+              ]
+            ]
+          ]
         ],
         [
           "if",
-          ["=", "metricName", ["quote", "command_surface_parsimony_pct"]],
-          ["return", ["cond", [["and", ["!=", "consolidation", ["undefined"]], ["!=", [".", "consolidation", "surfaceParsimony"], ["undefined"]]], [".", [".", "consolidation", "surfaceParsimony"], "parsimonyPct"]], ["else", ["null"]]]]
+          [
+            "=",
+            "metricName",
+            [
+              "quote",
+              "dead_surface_count"
+            ]
+          ],
+          [
+            "return",
+            [
+              "cond",
+              [
+                [
+                  "!=",
+                  "consolidation",
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  "number/add",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "consolidation",
+                      "complexityVector"
+                    ],
+                    "deadSurfaceCount"
+                  ],
+                  [
+                    ".",
+                    [
+                      ".",
+                      "consolidation",
+                      "complexityVector"
+                    ],
+                    "uiDuplicationCount"
+                  ]
+                ]
+              ],
+              [
+                "else",
+                [
+                  "null"
+                ]
+              ]
+            ]
+          ]
         ],
         [
           "if",
-          ["=", "metricName", ["quote", "unjustified_package_scripts"]],
-          ["return", ["cond", [["and", ["!=", "consolidation", ["undefined"]], ["!=", [".", "consolidation", "surfaceParsimony"], ["undefined"]]], ["number/add", [".", [".", "consolidation", "surfaceParsimony"], "unjustifiedTotalCount"], [".", [".", "consolidation", "surfaceParsimony"], "defectCount"]]], ["else", ["null"]]]]
+          [
+            "=",
+            "metricName",
+            [
+              "quote",
+              "ui_duplication_count"
+            ]
+          ],
+          [
+            "return",
+            [
+              "cond",
+              [
+                [
+                  "!=",
+                  "consolidation",
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  ".",
+                  [
+                    ".",
+                    "consolidation",
+                    "complexityVector"
+                  ],
+                  "uiDuplicationCount"
+                ]
+              ],
+              [
+                "else",
+                [
+                  "null"
+                ]
+              ]
+            ]
+          ]
         ],
         [
           "if",
-          ["=", "metricName", ["quote", "main_async_verify_health_pct"]],
-          ["return", ["cond", [["and", ["!=", "asyncVerify", ["undefined"]], ["number/greaterThanOrEqualTo", [".", "asyncVerify", "healthPct"], 0]], [".", "asyncVerify", "healthPct"]], ["else", ["null"]]]]
+          [
+            "=",
+            "metricName",
+            [
+              "quote",
+              "command_surface_parsimony_pct"
+            ]
+          ],
+          [
+            "return",
+            [
+              "cond",
+              [
+                [
+                  "and",
+                  [
+                    "!=",
+                    "consolidation",
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    "!=",
+                    [
+                      ".",
+                      "consolidation",
+                      "surfaceParsimony"
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
+                [
+                  ".",
+                  [
+                    ".",
+                    "consolidation",
+                    "surfaceParsimony"
+                  ],
+                  "parsimonyPct"
+                ]
+              ],
+              [
+                "else",
+                [
+                  "null"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "metricName",
+            [
+              "quote",
+              "unjustified_package_scripts"
+            ]
+          ],
+          [
+            "return",
+            [
+              "cond",
+              [
+                [
+                  "and",
+                  [
+                    "!=",
+                    "consolidation",
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    "!=",
+                    [
+                      ".",
+                      "consolidation",
+                      "surfaceParsimony"
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
+                [
+                  "number/add",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "consolidation",
+                      "surfaceParsimony"
+                    ],
+                    "unjustifiedTotalCount"
+                  ],
+                  [
+                    ".",
+                    [
+                      ".",
+                      "consolidation",
+                      "surfaceParsimony"
+                    ],
+                    "defectCount"
+                  ]
+                ]
+              ],
+              [
+                "else",
+                [
+                  "null"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "metricName",
+            [
+              "quote",
+              "main_async_verify_health_pct"
+            ]
+          ],
+          [
+            "return",
+            [
+              "cond",
+              [
+                [
+                  "and",
+                  [
+                    "!=",
+                    "asyncVerify",
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    "number/greaterThanOrEqualTo",
+                    [
+                      ".",
+                      "asyncVerify",
+                      "healthPct"
+                    ],
+                    0
+                  ]
+                ],
+                [
+                  ".",
+                  "asyncVerify",
+                  "healthPct"
+                ]
+              ],
+              [
+                "else",
+                [
+                  "null"
+                ]
+              ]
+            ]
+          ]
         ],
         [
           "define",
@@ -378,12 +865,16 @@
         [
           "consolidation",
           "OpsConsolidationSummary | undefined",
-          ["undefined"]
+          [
+            "undefined"
+          ]
         ],
         [
           "asyncVerify",
           "OpsAsyncVerifySummary | undefined",
-          ["undefined"]
+          [
+            "undefined"
+          ]
         ]
       ],
       "returns": "number | null",
@@ -467,26 +958,73 @@
         [
           "let",
           "iterationSpeed",
-          ["summarizeIterationSpeed", ["array/make"]],
+          [
+            "summarizeIterationSpeed",
+            [
+              "array/make"
+            ]
+          ],
           "OpsIterationSpeedSummary"
         ],
         [
           "try",
-          ["set!", "iterationSpeed", ["readIterationSpeedSummary", "storePath", 1000]],
+          [
+            "set!",
+            "iterationSpeed",
+            [
+              "readIterationSpeedSummary",
+              "storePath",
+              1000
+            ]
+          ],
           "_iterErr",
-          ["set!", "iterationSpeed", ["summarizeIterationSpeed", ["array/make"]]]
+          [
+            "set!",
+            "iterationSpeed",
+            [
+              "summarizeIterationSpeed",
+              [
+                "array/make"
+              ]
+            ]
+          ]
         ],
         [
           "let",
           "sessionCompletions",
-          ["as", ["array/make"], "readonly CoordSessionCompletionRecord[]"],
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "readonly CoordSessionCompletionRecord[]"
+          ],
           "readonly CoordSessionCompletionRecord[]"
         ],
         [
           "try",
-          ["set!", "sessionCompletions", ["readCoordSessionCompletions", "storePath", 25, false]],
+          [
+            "set!",
+            "sessionCompletions",
+            [
+              "readCoordSessionCompletions",
+              "storePath",
+              25,
+              false
+            ]
+          ],
           "_scReadErr",
-          ["set!", "sessionCompletions", ["as", ["array/make"], "readonly CoordSessionCompletionRecord[]"]]
+          [
+            "set!",
+            "sessionCompletions",
+            [
+              "as",
+              [
+                "array/make"
+              ],
+              "readonly CoordSessionCompletionRecord[]"
+            ]
+          ]
         ],
         [
           "try",
@@ -1199,69 +1737,13 @@
           "define",
           "zeroPromptClosurePct",
           [
-            "cond",
+            "computeZeroPromptClosurePct",
             [
-              [
-                "number/greaterThan",
-                [
-                  ".",
-                  "stats",
-                  "totalTasks"
-                ],
-                0
-              ],
-              [
-                ".call",
-                [
-                  "global",
-                  "Math"
-                ],
-                "min",
-                100,
-                [
-                  ".call",
-                  [
-                    "global",
-                    "Math"
-                  ],
-                  "round",
-                  [
-                    "number/divide",
-                    [
-                      "number/multiply",
-                      [
-                        ".call",
-                        [
-                          "global",
-                          "Math"
-                        ],
-                        "min",
-                        [
-                          ".",
-                          "stats",
-                          "totalTasks"
-                        ],
-                        [
-                          "number/add",
-                          "attributedCount",
-                          "derivedClosureTasks"
-                        ]
-                      ],
-                      100
-                    ],
-                    [
-                      ".",
-                      "stats",
-                      "totalTasks"
-                    ]
-                  ]
-                ]
-              ]
+              ".",
+              "stats",
+              "totalTasks"
             ],
-            [
-              "else",
-              100
-            ]
+            "attributedCount"
           ]
         ],
         [
@@ -1602,26 +2084,58 @@
         [
           "let",
           "consolidation",
-          ["undefined"],
+          [
+            "undefined"
+          ],
           "OpsConsolidationSummary | undefined"
         ],
         [
           "try",
-          ["set!", "consolidation", ["summarizeConsolidationStateCached", "repoRoot", 30000]],
+          [
+            "set!",
+            "consolidation",
+            [
+              "summarizeConsolidationStateCached",
+              "repoRoot",
+              30000
+            ]
+          ],
           "_consErr",
-          ["set!", "consolidation", ["undefined"]]
+          [
+            "set!",
+            "consolidation",
+            [
+              "undefined"
+            ]
+          ]
         ],
         [
           "let",
           "asyncVerify",
-          ["undefined"],
+          [
+            "undefined"
+          ],
           "OpsAsyncVerifySummary | undefined"
         ],
         [
           "try",
-          ["set!", "asyncVerify", ["loadOpsAsyncVerifySummary", "repoRoot", "storePath"]],
+          [
+            "set!",
+            "asyncVerify",
+            [
+              "loadOpsAsyncVerifySummary",
+              "repoRoot",
+              "storePath"
+            ]
+          ],
           "_avErr",
-          ["set!", "asyncVerify", ["undefined"]]
+          [
+            "set!",
+            "asyncVerify",
+            [
+              "undefined"
+            ]
+          ]
         ],
         [
           "define",
@@ -4171,49 +4685,343 @@
         ],
         [
           "if",
-          ["=", "type", ["quote", "optimize-iteration-bottleneck"]],
+          [
+            "=",
+            "type",
+            [
+              "quote",
+              "optimize-iteration-bottleneck"
+            ]
+          ],
           [
             "begin",
-            ["define", "loopKind", [".call", ["ts/call", ["global", "String"], ["??", [".", "action", "loopKind"], ["quote", "merge_queue"]]], "trim"]],
-            ["define", "phase", [".call", ["ts/call", ["global", "String"], ["??", [".", "action", "phase"], ["quote", "total"]]], "trim"]],
-            ["define", "p50Ms", ["ts/call", ["global", "Number"], ["??", [".", "action", "p50Ms"], 0]]],
-            ["define", "sharePct", ["ts/call", ["global", "Number"], ["??", [".", "action", "loopSharePct"], 0]]],
-            ["define", "targetKey", ["template", "loopKind", ["quote", ":"], "phase"]],
-            ["define", "taskId", ["template", ["quote", "speed-"], [".call", ["sanitizeBranchSegment", "targetKey"], "slice", 0, 28], ["quote", "-"], [".call", ["ts/call", ["global", "String"], [".call", ["global", "Date"], "now"]], "slice", -5]]],
-            ["define", "secLabel", ["cond", [["number/greaterThan", "p50Ms", 0], ["template", ["number/divide", [".call", ["global", "Math"], "round", ["number/divide", "p50Ms", 100]], 10], ["quote", "s"]]], ["else", ["quote", "measured"]]]],
+            [
+              "define",
+              "loopKind",
+              [
+                ".call",
+                [
+                  "ts/call",
+                  [
+                    "global",
+                    "String"
+                  ],
+                  [
+                    "??",
+                    [
+                      ".",
+                      "action",
+                      "loopKind"
+                    ],
+                    [
+                      "quote",
+                      "merge_queue"
+                    ]
+                  ]
+                ],
+                "trim"
+              ]
+            ],
+            [
+              "define",
+              "phase",
+              [
+                ".call",
+                [
+                  "ts/call",
+                  [
+                    "global",
+                    "String"
+                  ],
+                  [
+                    "??",
+                    [
+                      ".",
+                      "action",
+                      "phase"
+                    ],
+                    [
+                      "quote",
+                      "total"
+                    ]
+                  ]
+                ],
+                "trim"
+              ]
+            ],
+            [
+              "define",
+              "p50Ms",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "Number"
+                ],
+                [
+                  "??",
+                  [
+                    ".",
+                    "action",
+                    "p50Ms"
+                  ],
+                  0
+                ]
+              ]
+            ],
+            [
+              "define",
+              "sharePct",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "Number"
+                ],
+                [
+                  "??",
+                  [
+                    ".",
+                    "action",
+                    "loopSharePct"
+                  ],
+                  0
+                ]
+              ]
+            ],
+            [
+              "define",
+              "targetKey",
+              [
+                "template",
+                "loopKind",
+                [
+                  "quote",
+                  ":"
+                ],
+                "phase"
+              ]
+            ],
+            [
+              "define",
+              "taskId",
+              [
+                "template",
+                [
+                  "quote",
+                  "speed-"
+                ],
+                [
+                  ".call",
+                  [
+                    "sanitizeBranchSegment",
+                    "targetKey"
+                  ],
+                  "slice",
+                  0,
+                  28
+                ],
+                [
+                  "quote",
+                  "-"
+                ],
+                [
+                  ".call",
+                  [
+                    "ts/call",
+                    [
+                      "global",
+                      "String"
+                    ],
+                    [
+                      ".call",
+                      [
+                        "global",
+                        "Date"
+                      ],
+                      "now"
+                    ]
+                  ],
+                  "slice",
+                  -5
+                ]
+              ]
+            ],
+            [
+              "define",
+              "secLabel",
+              [
+                "cond",
+                [
+                  [
+                    "number/greaterThan",
+                    "p50Ms",
+                    0
+                  ],
+                  [
+                    "template",
+                    [
+                      "number/divide",
+                      [
+                        ".call",
+                        [
+                          "global",
+                          "Math"
+                        ],
+                        "round",
+                        [
+                          "number/divide",
+                          "p50Ms",
+                          100
+                        ]
+                      ],
+                      10
+                    ],
+                    [
+                      "quote",
+                      "s"
+                    ]
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "quote",
+                    "measured"
+                  ]
+                ]
+              ]
+            ],
             [
               "ts/await",
               [
                 "withSharedQueueRetry",
-                [".", "ctx", "repoRoot"],
-                [".", "ctx", "storePath"],
+                [
+                  ".",
+                  "ctx",
+                  "repoRoot"
+                ],
+                [
+                  ".",
+                  "ctx",
+                  "storePath"
+                ],
                 [
                   "ts/async-lambda",
-                  ["h"],
+                  [
+                    "h"
+                  ],
                   [
                     "ts/await",
                     [
                       "enqueueWorkTask",
-                      [".", "h", "session"],
+                      [
+                        ".",
+                        "h",
+                        "session"
+                      ],
                       {
-                        "createdAtMs": [".call", ["global", "Date"], "now"],
+                        "createdAtMs": [
+                          ".call",
+                          [
+                            "global",
+                            "Date"
+                          ],
+                          "now"
+                        ],
                         "id": "taskId",
-                        "magnitude": ["quote", "M"],
+                        "magnitude": [
+                          "quote",
+                          "M"
+                        ],
                         "provenance": {
-                          "enqueuedBy": ["quote", "mission-control-velocity"],
-                          "goalId": ["quote", "iteration-speed-fast"],
-                          "originKind": ["quote", "metric_hill_climb"],
+                          "enqueuedBy": [
+                            "quote",
+                            "mission-control-velocity"
+                          ],
+                          "goalId": [
+                            "quote",
+                            "iteration-speed-fast"
+                          ],
+                          "originKind": [
+                            "quote",
+                            "metric_hill_climb"
+                          ],
                           "originRef": "targetKey",
-                          "rationale": ["template", ["quote", "Optimize iteration bottleneck "], "targetKey", ["quote", " (median "], "secLabel", ["quote", ", "], "sharePct", ["quote", "% of loop) to improve iteration speeds over time"]]
+                          "rationale": [
+                            "template",
+                            [
+                              "quote",
+                              "Optimize iteration bottleneck "
+                            ],
+                            "targetKey",
+                            [
+                              "quote",
+                              " (median "
+                            ],
+                            "secLabel",
+                            [
+                              "quote",
+                              ", "
+                            ],
+                            "sharePct",
+                            [
+                              "quote",
+                              "% of loop) to improve iteration speeds over time"
+                            ]
+                          ]
                         },
-                        "title": ["template", ["quote", "Accelerate iteration bottleneck "], "targetKey", ["quote", " (median "], "secLabel", ["quote", ", "], "sharePct", ["quote", "% share)"]]
+                        "title": [
+                          "template",
+                          [
+                            "quote",
+                            "Accelerate iteration bottleneck "
+                          ],
+                          "targetKey",
+                          [
+                            "quote",
+                            " (median "
+                          ],
+                          "secLabel",
+                          [
+                            "quote",
+                            ", "
+                          ],
+                          "sharePct",
+                          [
+                            "quote",
+                            "% share)"
+                          ]
+                        ]
                       }
                     ]
                   ]
                 ]
               ]
             ],
-            ["return", { "handled": true, "message": ["template", ["quote", "Enqueued velocity task "], "taskId", ["quote", " targeting bottleneck "], "targetKey"], "tone": ["quote", "ok"] }]
+            [
+              "return",
+              {
+                "handled": true,
+                "message": [
+                  "template",
+                  [
+                    "quote",
+                    "Enqueued velocity task "
+                  ],
+                  "taskId",
+                  [
+                    "quote",
+                    " targeting bottleneck "
+                  ],
+                  "targetKey"
+                ],
+                "tone": [
+                  "quote",
+                  "ok"
+                ]
+              }
+            ]
           ]
         ],
         [
@@ -4301,7 +5109,8 @@
         "computeAlignedAutonomyIndexPct",
         "computeOpsPageEnd",
         "computeOpsPageStart",
-        "computeOpsTotalPages"
+        "computeOpsTotalPages",
+        "computeZeroPromptClosurePct"
       ]
     },
     {
@@ -4370,18 +5179,28 @@
     {
       "from": "./consolidator.ts",
       "fromSpec": "specs/metrics/consolidator.lion.json",
-      "names": ["summarizeConsolidationStateCached"],
-      "typeNames": ["OpsConsolidationSummary"]
+      "names": [
+        "summarizeConsolidationStateCached"
+      ],
+      "typeNames": [
+        "OpsConsolidationSummary"
+      ]
     },
     {
       "from": "./ops-async-verify.ts",
       "fromSpec": "specs/metrics/ops-async-verify.lion.json",
-      "names": ["loadOpsAsyncVerifySummary"],
-      "typeNames": ["OpsAsyncVerifySummary"]
+      "names": [
+        "loadOpsAsyncVerifySummary"
+      ],
+      "typeNames": [
+        "OpsAsyncVerifySummary"
+      ]
     },
     {
       "from": "./sources.ts",
-      "names": ["REPOSITORY"]
+      "names": [
+        "REPOSITORY"
+      ]
     }
   ],
   "interfaces": {
