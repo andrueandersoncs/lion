@@ -1,0 +1,556 @@
+{
+  "sources": [
+    {
+      "id": "facn-primary-source",
+      "url": "https://fatedb.leostera.dev/",
+      "title": "fatedb — a cloudflare-native graph database for agentic scale",
+      "publisher": "Leandro Ostera (FateDB)",
+      "kind": "primary",
+      "published": 20261207
+    },
+    {
+      "id": "facn-fatedb-llms",
+      "url": "https://fatedb.leostera.dev/llms.txt",
+      "title": "FateDB llms.txt Reference & Production Benchmark Tables",
+      "publisher": "Leandro Ostera (FateDB)",
+      "kind": "primary",
+      "published": 20261207
+    },
+    {
+      "id": "facn-fatedb-paper",
+      "url": "https://fatedb.leostera.dev/paper.pdf",
+      "title": "FateDB: A Serverless Edge Graph Database for Agentic Scale (Technical Report v0.11)",
+      "publisher": "Leandro Ostera (FateDB)",
+      "kind": "primary",
+      "published": 20261207
+    },
+    {
+      "id": "facn-fatedb-github-readme",
+      "url": "https://raw.githubusercontent.com/leostera/fatedb/main/README.md",
+      "title": "FateDB GitHub README (v0.12.0)",
+      "publisher": "Leandro Ostera (FateDB)",
+      "kind": "primary",
+      "published": 20261207
+    },
+    {
+      "id": "facn-fatedb-setup",
+      "url": "https://fatedb.leostera.dev/setup.md",
+      "title": "FateDB Interactive Setup Guide",
+      "publisher": "Leandro Ostera (FateDB)",
+      "kind": "primary",
+      "published": 20261207
+    },
+    {
+      "id": "facn-fatedb-rfd16-projections",
+      "url": "https://raw.githubusercontent.com/leostera/fatedb/main/docs/rfds/RFD0016-projections.md",
+      "title": "FateDB RFD0016: Projections",
+      "publisher": "Leandro Ostera (FateDB)",
+      "kind": "primary",
+      "published": 20261201
+    },
+    {
+      "id": "facn-cf-do-limits",
+      "url": "https://developers.cloudflare.com/durable-objects/platform/limits/",
+      "title": "Cloudflare Durable Objects Platform Limits",
+      "publisher": "Cloudflare",
+      "kind": "primary",
+      "published": 20261113
+    },
+    {
+      "id": "facn-mcp-auth-spec",
+      "url": "https://modelcontextprotocol.io/specification/2025-03-26/basic/authorization",
+      "title": "Model Context Protocol Specification (2025-03-26): Authorization",
+      "publisher": "Model Context Protocol",
+      "kind": "primary",
+      "published": 20250326
+    },
+    {
+      "id": "facn-w3c-prov",
+      "url": "https://www.w3.org/TR/prov-overview/",
+      "title": "PROV-Overview: An Overview of the PROV Family of Documents",
+      "publisher": "W3C",
+      "kind": "primary",
+      "published": 20130430
+    },
+    {
+      "id": "facn-jump-consistent-hash",
+      "url": "https://arxiv.org/abs/1406.2294",
+      "title": "A Fast, Minimal Memory, Consistent Hash Algorithm (arXiv:1406.2294)",
+      "publisher": "Google (Lamping & Veach)",
+      "kind": "primary",
+      "published": 20140609
+    }
+  ],
+  "claims": [
+    {
+      "id": "facn-s1",
+      "source": "facn-fatedb-rfd16-projections",
+      "where": "Summary",
+      "quote": "Each `(graph, projection)` runs in its own `ProjectionDO` with durable cursors, exponential-backoff retries, optional dead-lettering, start/stop, replay, and online backfill — all inspectable and controllable from the Console and RPC/HTTP admin API.",
+      "says": {
+        "covers": "watermark-gated durable projections with chunk-safe log cursors, exponential retries, dead-letter queue, and replay/backfill controls",
+        "by": "watermark-gated durable log projections with chunk-safe cursors, DLQ, generation-fenced replay, and R2 entity tombstones",
+        "is": true
+      }
+    },
+    {
+      "id": "facn-s2",
+      "source": "facn-fatedb-rfd16-projections",
+      "where": "Owner's decisions",
+      "quote": "Entities always keep an R2 object with their URI/ID even when all facts are retracted (empty facts serve as the tombstone; no R2 deletion).",
+      "says": {
+        "covers": "materialized object-store JSON entity snapshots with empty-facts tombstones decoupled from the write hot path",
+        "by": "watermark-gated durable log projections with chunk-safe cursors, DLQ, generation-fenced replay, and R2 entity tombstones",
+        "is": true
+      }
+    },
+    {
+      "id": "facn-s3",
+      "source": "facn-fatedb-rfd16-projections",
+      "where": "Triggering at watermark",
+      "quote": "**Zero write-path overhead:** `transact` latency and throughput stay decoupled from slow or broken sinks.",
+      "says": {
+        "adopted": "watermark-gated durable log projections with chunk-safe cursors, DLQ, generation-fenced replay, and R2 entity tombstones",
+        "in": "FateDB"
+      }
+    },
+    {
+      "id": "facn-s4",
+      "source": "facn-w3c-prov",
+      "where": "Section 1 Introduction",
+      "quote": "the core concepts of identifying an object, attributing the object to person or entity, and representing processing steps;",
+      "says": {
+        "covers": "materialized object-store JSON entity snapshots with empty-facts tombstones decoupled from the write hot path",
+        "by": "watermark-gated durable log projections with chunk-safe cursors, DLQ, generation-fenced replay, and R2 entity tombstones",
+        "is": true
+      }
+    },
+    {
+      "id": "facn-s5",
+      "source": "facn-cf-do-limits",
+      "where": "Wall time limits by invocation type",
+      "quote": "Each consumer invocation has a maximum wall time of 15 minutes.",
+      "says": {
+        "covers": "watermark-gated durable projections with chunk-safe log cursors, exponential retries, dead-letter queue, and replay/backfill controls",
+        "by": "watermark-gated durable log projections with chunk-safe cursors, DLQ, generation-fenced replay, and R2 entity tombstones",
+        "is": true
+      }
+    },
+    {
+      "id": "facn-s6",
+      "source": "facn-fatedb-paper",
+      "where": "Section 8 Scope, Limitations, and Future Work",
+      "quote": "3. Projection Delivery Semantics: Projections guarantee at-least-once delivery (requiring idempotent sinks keyed by deliveryId or monotonic watermark comparison, as implemented in the built-in R2 sink).",
+      "says": {
+        "covers": "facn-c-at-least-once-sink-idempotency",
+        "by": "watermark-gated durable log projections with chunk-safe cursors, DLQ, generation-fenced replay, and R2 entity tombstones",
+        "is": false
+      }
+    },
+    {
+      "id": "facn-s7",
+      "source": "facn-fatedb-rfd16-projections",
+      "where": "Alternatives",
+      "quote": "**Reading incremental changes from R2 index segments:** misses retracted facts whenever full compaction (`run.start === 0`) drops them before a paused or lagging projection catches up.",
+      "says": {
+        "covers": "facn-c-projection-lag-and-storage-amp",
+        "by": "watermark-gated durable log projections with chunk-safe cursors, DLQ, generation-fenced replay, and R2 entity tombstones",
+        "is": false
+      }
+    },
+    {
+      "id": "facn-s8",
+      "source": "facn-fatedb-github-readme",
+      "where": "Why FateDB",
+      "quote": "every graph operation returns a plain `Result` (`{ ok: true, value } | { ok: false, error }`) that crosses Workers RPC and Durable Objects unchanged—no error-class loss, no runtime dependencies.",
+      "says": {
+        "covers": "Web Fetch API Request/Response handler export for serverless edge runtimes alongside node:http",
+        "by": "Web Fetch API edge server adapter with single-snapshot queryMany batching, causal ReadToken join-semilattice, and plain Result RPC",
+        "is": true
+      }
+    },
+    {
+      "id": "facn-s9",
+      "source": "facn-fatedb-paper",
+      "where": "Section 4 Consistency and Causal Semantics",
+      "quote": "queryMany evaluates up to 32 Datalog queries against one shared (watermark, tail, SegmentFlight) view, guar- anteeing cross-query snapshot consistency and deduplicating concurrent R2 header and block fetches.",
+      "says": {
+        "covers": "single-snapshot batched queryMany endpoint and causal ReadToken join-semilattice propagation with strict SWR bypass",
+        "by": "Web Fetch API edge server adapter with single-snapshot queryMany batching, causal ReadToken join-semilattice, and plain Result RPC",
+        "is": true
+      }
+    },
+    {
+      "id": "facn-s10",
+      "source": "facn-fatedb-paper",
+      "where": "Section 4 Consistency and Causal Semantics",
+      "quote": "maxStalenessMs: Allows serving a cached manifest up to maxStalenessMs old while refreshing in waitUntil, strictly bypassing cache whenever the cached watermark falls below token.w.",
+      "says": {
+        "adopted": "Web Fetch API edge server adapter with single-snapshot queryMany batching, causal ReadToken join-semilattice, and plain Result RPC",
+        "in": "FateDB"
+      }
+    },
+    {
+      "id": "facn-s11",
+      "source": "facn-cf-do-limits",
+      "where": "Frequently Asked Questions",
+      "quote": "An individual Object has a soft limit of 1,000 requests per second. You can have an unlimited number of individual objects per namespace.",
+      "says": {
+        "covers": "facn-c-do-single-thread-and-10gb-ceiling",
+        "by": "Web Fetch API edge server adapter with single-snapshot queryMany batching, causal ReadToken join-semilattice, and plain Result RPC",
+        "is": false
+      }
+    },
+    {
+      "id": "facn-s12",
+      "source": "facn-cf-do-limits",
+      "where": "What happens when a Durable Object exceeds its storage limit?",
+      "quote": "When a SQLite-backed Durable Object reaches its maximum storage limit (10 GB on Workers Paid, or 1 GB on the Free plan), write operations (such as INSERT , UPDATE , or calls to the put() and sql.exec() storage APIs) will fail with the following error:",
+      "says": {
+        "covers": "facn-c-do-single-thread-and-10gb-ceiling",
+        "by": "five-Durable-Object elastic HLC partition sharding with Jump Consistent Hashing era-fencing and binary shard splitting",
+        "is": false
+      }
+    },
+    {
+      "id": "facn-s13",
+      "source": "facn-fatedb-paper",
+      "where": "Section 7 Methodology and Threats to Validity",
+      "quote": "Read latencies reflect warm steady-state traffic hit- ting isolate LRUs and the data-center Workers Cache API; cold-cache R2 misses incur additional object- store round-trip latency",
+      "says": {
+        "covers": "facn-c-batch-query-fanout-and-swr-staleness",
+        "by": "Web Fetch API edge server adapter with single-snapshot queryMany batching, causal ReadToken join-semilattice, and plain Result RPC",
+        "is": false
+      }
+    },
+    {
+      "id": "facn-s14",
+      "source": "facn-fatedb-paper",
+      "where": "Table 3 Auth, Telemetry & MCP",
+      "quote": "Explicit per-graph denial precedence over wildcard \"*\" grants in both data paths and telemetry queries; same-origin CSRF enforce- ment on Console mutations; monotonic Access JWKS cache under concurrent key rotation;",
+      "says": {
+        "covers": "explicit per-tenant and per-graph deny overrides taking precedence over wildcard grants in ApiKeyRegistry",
+        "by": "explicit per-graph deny-over-wildcard grant precedence paired with OAuth 2.1 RFC8414/PKCE and rotating JWKS MCP authorization",
+        "is": true
+      }
+    },
+    {
+      "id": "facn-s15",
+      "source": "facn-mcp-auth-spec",
+      "where": "Authorization Flow Overview",
+      "quote": "MCP auth implementations MUST implement OAuth 2.1 with appropriate security measures for both confidential and public clients.",
+      "says": {
+        "covers": "OAuth 2.1 RFC8414 metadata discovery, PKCE, and rotating JWKS JWT validation for HTTP MCP servers",
+        "by": "explicit per-graph deny-over-wildcard grant precedence paired with OAuth 2.1 RFC8414/PKCE and rotating JWKS MCP authorization",
+        "is": true
+      }
+    },
+    {
+      "id": "facn-s16",
+      "source": "facn-mcp-auth-spec",
+      "where": "Server Metadata Discovery",
+      "quote": "MCP clients MUST follow the OAuth 2.0 Authorization Server Metadata protocol defined in RFC8414 .",
+      "says": {
+        "adopted": "explicit per-graph deny-over-wildcard grant precedence paired with OAuth 2.1 RFC8414/PKCE and rotating JWKS MCP authorization",
+        "in": "Model Context Protocol 2025-03-26"
+      }
+    },
+    {
+      "id": "facn-s17",
+      "source": "facn-mcp-auth-spec",
+      "where": "Third-Party Authorization Flow Security Considerations",
+      "quote": "Consider security implications of token chaining",
+      "says": {
+        "covers": "facn-c-oauth-third-party-token-chaining",
+        "by": "explicit per-graph deny-over-wildcard grant precedence paired with OAuth 2.1 RFC8414/PKCE and rotating JWKS MCP authorization",
+        "is": false
+      }
+    },
+    {
+      "id": "facn-s18",
+      "source": "facn-fatedb-paper",
+      "where": "Section 5 Header-Only Schema Observation",
+      "quote": "Instead, each segment header records per-(field, tag) counts (ai, ri) of tuples whose last write in layer i asserts or retracts them.",
+      "says": {
+        "covers": "header-only tagsOf pigeonhole schema observation avoiding O(facts) block hydration on spilled LSM spines",
+        "by": "segment-header pigeonhole tag-count schema observation with open fallback and monotonic UTF-16 0xFFFF-safe truncated block bounds",
+        "is": true
+      }
+    },
+    {
+      "id": "facn-s19",
+      "source": "facn-fatedb-paper",
+      "where": "Section 6.3 Catalog of Proven Behaviors",
+      "quote": "replacing it with charCodeAt(120) === 0xffff restores both the upper-bound and strict monotonicity theorems for all UTF-16 inputs.",
+      "says": {
+        "covers": "monotonic UTF-16 0xFFFF-safe truncated string block bounds in LSM/Prolly run metadata",
+        "by": "segment-header pigeonhole tag-count schema observation with open fallback and monotonic UTF-16 0xFFFF-safe truncated block bounds",
+        "is": true
+      }
+    },
+    {
+      "id": "facn-s20",
+      "source": "facn-fatedb-paper",
+      "where": "Section 6.2 Layer 3 Lean 4 Proofs",
+      "quote": "Proves by pigeonhole over deduplicated per-layer assertion lists that tagsOf has zero false positives (tagsOf_active_sound), zero false negatives (tagsOf_inactive_sound), and exact equivalence to ground-truth active tags when open falls back to activeFacts() (tagsOf_with_fallback_exact).",
+      "says": {
+        "adopted": "segment-header pigeonhole tag-count schema observation with open fallback and monotonic UTF-16 0xFFFF-safe truncated block bounds",
+        "in": "FateDB"
+      }
+    },
+    {
+      "id": "facn-s21",
+      "source": "facn-fatedb-paper",
+      "where": "Section 5 Header-Only Schema Observation",
+      "quote": "Only open tags trigger an exact activeFacts() scan.",
+      "says": {
+        "covers": "facn-c-open-tag-fallback-scan-cost",
+        "by": "segment-header pigeonhole tag-count schema observation with open fallback and monotonic UTF-16 0xFFFF-safe truncated block bounds",
+        "is": false
+      }
+    },
+    {
+      "id": "facn-s22",
+      "source": "facn-fatedb-paper",
+      "where": "Section 6.1 Spock Inductive Proofs and Closed-Loop Trace Conformance",
+      "quote": "A SEMGUARD rule (spock-has-bug-model.dl) and repository invariant test enforce that every specification contains both: (a) at least one model fixed* proved inductively across all reachable states by Z3 (bun run specs:prove), and (b) at least one buggy variant annotated with expect = invariant(...) or expect = property(...) that SPOCK confirms fails on a concrete counterexample trace.",
+      "says": {
+        "covers": "policy invariant requiring every formal state-machine spec to include a failing buggy-variant counterexample model",
+        "by": "policy-enforced mandatory negative bug-model counterexamples paired with closed-loop runtime trace conformance against formal state machines",
+        "is": true
+      }
+    },
+    {
+      "id": "facn-s23",
+      "source": "facn-fatedb-paper",
+      "where": "Section 6.1 Spock Inductive Proofs and Closed-Loop Trace Conformance",
+      "quote": "Closed-loop vitest-spock tests assert toConformTo(...) against all 73 specifications in both Node and Cloudflare Workers (@cloudflare/vitest-pool-workers) runtimes.",
+      "says": {
+        "covers": "closed-loop runtime trace conformance projecting live execution logs against formal Lion state-machine models",
+        "by": "policy-enforced mandatory negative bug-model counterexamples paired with closed-loop runtime trace conformance against formal state machines",
+        "is": true
+      }
+    },
+    {
+      "id": "facn-s24",
+      "source": "facn-fatedb-paper",
+      "where": "Table 2",
+      "quote": "73 specs, 181 models, 78 Z3 proofs",
+      "says": {
+        "adopted": "policy-enforced mandatory negative bug-model counterexamples paired with closed-loop runtime trace conformance against formal state machines",
+        "in": "FateDB"
+      }
+    },
+    {
+      "id": "facn-s25",
+      "source": "facn-fatedb-paper",
+      "where": "Section 8 Scope, Limitations, and Future Work",
+      "quote": "4. Specification-to-Code Gap: Unlike fully extracted verified systems [8, 25, 3], TypeScript execution is not mechanically extracted from Lean or SPOCK.",
+      "says": {
+        "covers": "facn-c-spec-to-code-projection-maintenance",
+        "by": "policy-enforced mandatory negative bug-model counterexamples paired with closed-loop runtime trace conformance against formal state machines",
+        "is": false
+      }
+    },
+    {
+      "id": "facn-s26",
+      "source": "facn-primary-source",
+      "where": "Ready right after deploy",
+      "quote": "Watch requests per second, p50 and p99 latency, and writes per second per graph or client.",
+      "says": {
+        "covers": "embedded lion serve console UI with live graphs, schema explorer, projections lag/DLQ controls, and p50/p95/p99 latency observability",
+        "by": "embedded self-hosted server console SPA with interactive Datalog playground, projections dashboard, and p50/p95/p99 latency observability",
+        "is": true
+      }
+    },
+    {
+      "id": "facn-s27",
+      "source": "facn-fatedb-llms",
+      "where": "Section 01 Built-in Control Plane",
+      "quote": "Every instance ships with a private web console and `/mcp` server behind Cloudflare Access — zero extra services to wire up.",
+      "says": {
+        "adopted": "embedded self-hosted server console SPA with interactive Datalog playground, projections dashboard, and p50/p95/p99 latency observability",
+        "in": "FateDB"
+      }
+    },
+    {
+      "id": "facn-s28",
+      "source": "facn-fatedb-paper",
+      "where": "Section 3 Projections, Telemetry, Console, and MCP",
+      "quote": "An optional Cloudflare Access- protected hostname serves the built-in Console SPA (enforcing same-origin CSRF checks on state- changing routes)",
+      "says": {
+        "covers": "facn-c-console-csrf-and-telemetry-overhead",
+        "by": "embedded self-hosted server console SPA with interactive Datalog playground, projections dashboard, and p50/p95/p99 latency observability",
+        "is": false
+      }
+    },
+    {
+      "id": "facn-s29",
+      "source": "facn-fatedb-paper",
+      "where": "Section 5 Query Execution",
+      "quote": "FATEDB evaluates conjunctive Datalog queries consisting of binary fact atoms field(Entity, Value) and builtin comparisons",
+      "says": {
+        "covers": "non-recursive conjunctive binary-only Datalog query surface",
+        "by": "non-recursive conjunctive binary field(E, V) Datalog subset without recursion, negation, aggregates, or WCOJ",
+        "is": true
+      }
+    },
+    {
+      "id": "facn-s30",
+      "source": "facn-fatedb-paper",
+      "where": "Section 8 Scope, Limitations, and Future Work",
+      "quote": "1. Datalog Subset: FATEDB currently executes conjunctive binary queries with comparisons and string predicates; recursive rules, negation, disjunction (OR), aggregates, ORDER BY, worst-case-optimal cyclic joins [6, 19], and prepared $params are deferred to a forthcoming query-language RFD.",
+      "says": {
+        "covers": "facn-c-binary-conjunctive-subset-disables-recursion-and-aggregates",
+        "by": "non-recursive conjunctive binary field(E, V) Datalog subset without recursion, negation, aggregates, or WCOJ",
+        "is": false
+      }
+    },
+    {
+      "id": "facn-s31",
+      "source": "facn-fatedb-paper",
+      "where": "Section 8 Scope, Limitations, and Future Work",
+      "quote": "recursive rules, negation, disjunction (OR), aggregates, ORDER BY, worst-case-optimal cyclic joins [6, 19], and prepared $params are deferred to a forthcoming query-language RFD.",
+      "says": {
+        "disables": "recursive Datalog, stratified negation, aggregates, and WCOJ",
+        "by": "non-recursive conjunctive binary field(E, V) Datalog subset without recursion, negation, aggregates, or WCOJ",
+        "scope": "always_on"
+      }
+    },
+    {
+      "id": "facn-s32",
+      "source": "facn-fatedb-github-readme",
+      "where": "Built-in console and MCP for agents",
+      "quote": "agents write short JavaScript queries against a typed read-only API inside a sandbox with no outbound network, scoped to the grants you configure.",
+      "says": {
+        "covers": "code-first Dynamic Worker JavaScript execution over /mcp",
+        "by": "code-first MCP endpoint executing agent-authored JavaScript inside a Dynamic Worker isolate",
+        "is": true
+      }
+    },
+    {
+      "id": "facn-s33",
+      "source": "facn-fatedb-paper",
+      "where": "Table 3 Auth, Telemetry & MCP",
+      "quote": "MCP sandbox timeout rejec- tion isolation, non-JSON output safety, and bounded result/log size enforcement.",
+      "says": {
+        "covers": "facn-c-js-code-mcp-bypasses-json-static-analysis",
+        "by": "code-first MCP endpoint executing agent-authored JavaScript inside a Dynamic Worker isolate",
+        "is": false
+      }
+    },
+    {
+      "id": "facn-s34",
+      "source": "facn-fatedb-paper",
+      "where": "Section 3 Projections, Telemetry, Console, and MCP",
+      "quote": "a stateless code-first MCP endpoint (/mcp) executing agent-supplied JavaScript in- side a network-isolated Dynamic Worker",
+      "says": {
+        "disables": "JSON grammar-constrained decoding, lion_check autofix, and proof/valid? certificates",
+        "by": "code-first MCP endpoint executing agent-authored JavaScript inside a Dynamic Worker isolate",
+        "scope": "always_on"
+      }
+    },
+    {
+      "id": "facn-s35",
+      "source": "facn-fatedb-paper",
+      "where": "Section 3 System Architecture",
+      "quote": "A FATEDB deployment is a single Cloudflare Worker exporting five Durable Object classes and sharing one R2 bucket (INDEX) plus the Workers Cache API (Figure 1).",
+      "says": {
+        "covers": "five-DO elastic HLC partition sharding with Jump Consistent Hashing era-fencing and 64-bucket binary shard splitting",
+        "by": "five-Durable-Object elastic HLC partition sharding with Jump Consistent Hashing era-fencing and binary shard splitting",
+        "is": true
+      }
+    },
+    {
+      "id": "facn-s36",
+      "source": "facn-fatedb-paper",
+      "where": "Section 8 Scope, Limitations, and Future Work",
+      "quote": "2. Single-Graph Control Plane: One FateGraphControlDO coordinates each graph’s layout and manifest publication (bounded at ≤ 512 partitions and ≤ 64 index shards per graph), keeping per-graph metadata strongly serialized without cross-region consensus overhead.",
+      "says": {
+        "covers": "facn-c-five-do-topology-dual-path-and-512-partition-cap",
+        "by": "five-Durable-Object elastic HLC partition sharding with Jump Consistent Hashing era-fencing and binary shard splitting",
+        "is": false
+      }
+    },
+    {
+      "id": "facn-s37",
+      "source": "facn-jump-consistent-hash",
+      "where": "Abstract",
+      "quote": "Its main limitation is that the buckets must be numbered sequentially, which makes it more suitable for data storage applications than for distributed web caching.",
+      "says": {
+        "covers": "facn-c-five-do-topology-dual-path-and-512-partition-cap",
+        "by": "five-Durable-Object elastic HLC partition sharding with Jump Consistent Hashing era-fencing and binary shard splitting",
+        "is": false
+      }
+    },
+    {
+      "id": "facn-s38",
+      "source": "facn-fatedb-setup",
+      "where": "Step 7 Create the R2 bucket & deploy",
+      "quote": "Create the index R2 bucket (defaults to `<db-name>-index` unless `bucket` was customized):",
+      "says": {
+        "covers": "in-core Cloudflare Workers, Durable Objects, and R2 runtime I/O",
+        "by": "direct Cloudflare Workers, Durable Objects, R2, and Workers Cache API runtime coupling inside @lionlang/core",
+        "is": true
+      }
+    },
+    {
+      "id": "facn-s39",
+      "source": "facn-fatedb-paper",
+      "where": "Section 1 Introduction",
+      "quote": "a self-hosted, single-command- deployable graph database built natively on Cloudflare Workers, Durable Objects (DOs), R2 object stor- age, and the Workers Cache API (caches.default).",
+      "says": {
+        "covers": "evaluates entirely in memory",
+        "by": "direct Cloudflare Workers, Durable Objects, R2, and Workers Cache API runtime coupling inside @lionlang/core",
+        "is": false
+      }
+    },
+    {
+      "id": "facn-s40",
+      "source": "facn-fatedb-llms",
+      "where": "Section 04 Headline metrics",
+      "quote": "**Peak graph writes:** `99,052 writes/s` — `30–34 ms` median write latency across parallel partitions (`91 ms` p99 at 8,000 writes/s).",
+      "says": {
+        "result": "five-Durable-Object elastic HLC partition sharding with Jump Consistent Hashing era-fencing and binary shard splitting",
+        "measure": "peak graph writes per second across 200 partitions",
+        "bound": "exact",
+        "count": 99052
+      }
+    },
+    {
+      "id": "facn-s41",
+      "source": "facn-fatedb-llms",
+      "where": "Section 04 Query latency vs throughput",
+      "quote": "**Median Datalog query:** `6–7 ms` — flat from `250` to `8,000 queries/s` on a 1.56M-fact graph with 0 errors.",
+      "says": {
+        "result": "Web Fetch API edge server adapter with single-snapshot queryMany batching, causal ReadToken join-semilattice, and plain Result RPC",
+        "measure": "flat median query throughput ceiling (queries/s) on 1.56M facts",
+        "bound": "up to",
+        "count": 8000
+      }
+    },
+    {
+      "id": "facn-s42",
+      "source": "facn-fatedb-paper",
+      "where": "Section 3 Index Plane",
+      "quote": "FATEDB deliberately maintains only two orders (EAV and AVE): every query clause in FATEDB binds its field, so two orders suffice for entity lookups, value lookups, and whole-field scans while cutting R2 write amplification and storage cost by 3×.",
+      "says": {
+        "result": "segment-header pigeonhole tag-count schema observation with open fallback and monotonic UTF-16 0xFFFF-safe truncated block bounds",
+        "measure": "R2 write amplification and storage reduction vs 6-order triple indexes",
+        "bound": "exact",
+        "times": 3
+      }
+    },
+    {
+      "id": "facn-s43",
+      "source": "facn-w3c-prov",
+      "where": "Section 1 Introduction",
+      "quote": "Provenance is information about entities, activities, and people involved in producing a piece of data or thing, which can be used to form assessments about its quality, reliability or trustworthiness.",
+      "says": {
+        "covers": "pure ObjectStore and DurableObjectStorageLike interface with S3/R2 SigV4, TenantHost hibernation, and SWMR ReadReplica consistency",
+        "by": "pure ObjectStore and DurableObjectStorageLike edge persistence with S3/R2 SigV4, TenantHost hibernation, SWMR ReadReplica consistency, and full recursive Datalog",
+        "is": true
+      }
+    }
+  ]
+}
