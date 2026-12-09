@@ -2190,7 +2190,6 @@
       "from": "./types.ts",
       "typeNames": [
         "PolicyExtensionSpec",
-        "PolicyViolationHintInput",
         "WorkspacePackageLike"
       ]
     },
@@ -2581,63 +2580,6 @@
             [
               "return",
               "atoms"
-            ]
-          ]
-        ],
-        "formatHint": [
-          "lambda",
-          [
-            [
-              "violation",
-              "PolicyViolationHintInput"
-            ]
-          ],
-          [
-            "cond",
-            [
-              [
-                "=",
-                [
-                  ".",
-                  "violation",
-                  "kind"
-                ],
-                [
-                  "quote",
-                  "unisolated-process-global-test"
-                ]
-              ],
-              [
-                "template",
-                [
-                  "quote",
-                  "isolate tests using process-global state with { concurrent: false } on the enclosing describe/it in "
-                ],
-                [
-                  ".",
-                  "violation",
-                  "subject"
-                ],
-                [
-                  "quote",
-                  " ("
-                ],
-                [
-                  ".",
-                  "violation",
-                  "detail"
-                ],
-                [
-                  "quote",
-                  ")"
-                ]
-              ]
-            ],
-            [
-              "else",
-              [
-                "undefined"
-              ]
             ]
           ]
         ],

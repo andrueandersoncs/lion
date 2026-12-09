@@ -9,7 +9,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { classifyHostRoleFromSignals, isHostBoundaryRole } from "../outer-boundary-kernel.ts";
 import { SPEC_TARGETS_MANIFEST_FILE, syncSpecTargetManifest } from "../spec-manifest.ts";
-import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
+import type { PolicyExtensionSpec } from "./types.ts";
 import { createSourceFile, isExportDeclaration, isImportDeclaration, isStringLiteral, ScriptKind, ScriptTarget } from "typescript";
 
 export interface PackageBoundaryCounts {
@@ -293,33 +293,4 @@ export const collectOuterHostBoundaryAtoms = (repoRoot: string): readonly unknow
   return atoms;
 };
 
-export const outerHostBoundaryExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot: string) => collectOuterHostBoundaryAtoms(repoRoot)), "formatHint": ((violation: PolicyViolationHintInput) => {
-  if (violation.kind === "outer-pure-ceiling-exceeded") {
-    return `extract pure zero-I/O modules in packages/${violation.subject} into specs/${violation.subject}/*.lion.json (${violation.detail})`;
-  }
-  if (violation.kind === "outer-host-ceiling-exceeded") {
-    return `keep the host boundary thin in packages/${violation.subject} instead of adding handwritten host/UI modules (${violation.detail})`;
-  }
-  if (violation.kind === "outer-generated-floor-violation") {
-    return `keep spec-extracted modules in packages/${violation.subject} at or above its ratcheted floor (${violation.detail})`;
-  }
-  if (violation.kind === "outer-host-loc-ceiling-exceeded") {
-    return `split pure functional-core logic out of handwritten host files in packages/${violation.subject} into specs/${violation.subject}/*.lion.json (${violation.detail})`;
-  }
-  if (violation.kind === "bootstrap-cycle-violation") {
-    return `break the circular runtime dependency across bootstrap layer "${violation.subject}" so Stage-0 -> lion-compiler -> extract-ts -> outer specs stays acyclic`;
-  }
-  if (violation.kind === "extractor-policy-coupling") {
-    return `decouple extractor bootstrap layer "${violation.subject}" from policy.ts/policy/extensions.ts (${violation.detail}) so \`bun run extract\` can always regenerate missing spec targets`;
-  }
-  if (violation.kind === "stage0-seed-self-dependency") {
-    return `keep Stage-0 seed ${violation.subject} handwritten and free of spec-generated runtime imports (${violation.detail})`;
-  }
-  if (violation.kind === "spec-manifest-drift") {
-    return `run \`bun run extract\` to resynchronize ${violation.subject} from specs/**/*.lion.json (${violation.detail})`;
-  }
-  if (violation.kind === "missing-package-boundary-config") {
-    return `declare package_pure_ceiling, package_host_ceiling, package_generated_floor, and package_host_loc_ceiling facts for packages/${violation.subject} in policy/invariants/outer-host-boundary.json (${violation.detail})`;
-  }
-  return undefined;
-}), "name": "outer-host-boundary" };
+export const outerHostBoundaryExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot: string) => collectOuterHostBoundaryAtoms(repoRoot)), "name": "outer-host-boundary" };

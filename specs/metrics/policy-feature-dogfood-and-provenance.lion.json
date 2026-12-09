@@ -829,8 +829,7 @@
     {
       "from": "./types.ts",
       "typeNames": [
-        "PolicyExtensionSpec",
-        "PolicyViolationHintInput"
+        "PolicyExtensionSpec"
       ]
     },
     {
@@ -1140,73 +1139,6 @@
             [
               "return",
               "facts"
-            ]
-          ]
-        ],
-        "formatHint": [
-          "lambda",
-          [
-            [
-              "input",
-              "PolicyViolationHintInput"
-            ]
-          ],
-          [
-            "begin",
-            [
-              "if",
-              [
-                "not",
-                [
-                  "=",
-                  [
-                    ".",
-                    "input",
-                    "kind"
-                  ],
-                  [
-                    "quote",
-                    "feature-dogfood-and-provenance"
-                  ]
-                ]
-              ],
-              [
-                "block",
-                [
-                  "return",
-                  [
-                    "undefined"
-                  ]
-                ]
-              ]
-            ],
-            [
-              "return",
-              [
-                "template",
-                [
-                  "quote",
-                  "Fix "
-                ],
-                [
-                  ".",
-                  "input",
-                  "subject"
-                ],
-                [
-                  "quote",
-                  ": "
-                ],
-                [
-                  ".",
-                  "input",
-                  "detail"
-                ],
-                [
-                  "quote",
-                  ". Ensure every enqueueWorkTask passes provenance, every Mission Control table uses paginate_table, and new features are wired into Mission Control + AGENTS.md."
-                ]
-              ]
             ]
           ]
         ],

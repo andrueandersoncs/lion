@@ -5,12 +5,6 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-export interface PolicyViolationHintInput {
-  readonly detail: string;
-  readonly kind: string;
-  readonly subject: string;
-}
-
 export interface WorkspacePackageLike {
   readonly dir: string;
   readonly isPublic: boolean;
@@ -23,8 +17,5 @@ export interface PolicyExtensionSpec {
     repoRoot: string,
     workspacePkgs: readonly WorkspacePackageLike[]
   ) => readonly unknown[];
-  readonly formatHint?: (
-    violation: PolicyViolationHintInput
-  ) => string | undefined;
   readonly name: string;
 }

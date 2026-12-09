@@ -15,7 +15,6 @@ import {
   collectSpecUnusedPrivateTypesAtoms,
   collectUnusedPrivateSpecTypes,
   findUnusedPrivateSpecTypes,
-  formatSpecUnusedPrivateTypesHint,
   formatUnusedPrivateTypeDiagnostic,
   specUnusedPrivateTypesExtension,
 } from "../policy/spec-unused-private-types.ts";
@@ -256,7 +255,7 @@ describe("modular policy extension: spec-unused-private-types", () => {
             const hint = formatPolicyHint(firstMatch);
             expect(hint).toContain(specRef);
             expect(hint).toContain(rawKey);
-            expect(formatSpecUnusedPrivateTypesHint(firstMatch)).toBe(hint);
+            expect(formatPolicyHint(firstMatch)).toBe(hint);
           }
         } else {
           expect(matching).toEqual([]);
@@ -504,17 +503,13 @@ describe("modular policy extension: spec-unused-private-types", () => {
           expect(firstIfaceV).toBeDefined();
           expect(firstTypeV).toBeDefined();
           if (firstIfaceV !== undefined) {
-            expect(formatSpecUnusedPrivateTypesHint(firstIfaceV)).toContain(
-              deadIfaceName
-            );
+            expect(formatPolicyHint(firstIfaceV)).toContain(deadIfaceName);
           }
           if (firstTypeV !== undefined) {
-            expect(formatSpecUnusedPrivateTypesHint(firstTypeV)).toContain(
-              deadTypeName
-            );
+            expect(formatPolicyHint(firstTypeV)).toContain(deadTypeName);
           }
           expect(
-            formatSpecUnusedPrivateTypesHint({
+            formatPolicyHint({
               detail: "d",
               kind: "unrelated-kind",
               subject: "s",

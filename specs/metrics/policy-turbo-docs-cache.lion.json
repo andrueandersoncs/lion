@@ -14,7 +14,7 @@
     },
     {
       "from": "./types.ts",
-      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+      "typeNames": ["PolicyExtensionSpec"]
     }
   ],
   "interfaces": {
@@ -35,7 +35,6 @@
           ["repoRoot"],
           ["collectTurboDocsCacheAtoms", "repoRoot"]
         ],
-        "formatHint": "formatTurboDocsCacheHint",
         "name": ["quote", "turbo-docs-cache"]
       }
     }
@@ -357,44 +356,6 @@
           ]
         ],
         ["return", "atoms"]
-      ]
-    },
-    {
-      "name": "formatTurboDocsCacheHint",
-      "export": true,
-      "params": [["violation", "PolicyViolationHintInput"]],
-      "returns": "string | undefined",
-      "runtimeOnly": true,
-      "body": [
-        "cond",
-        [
-          ["value/equals?", [".", "violation", "kind"], ["quote", "turbo-docs-cache-missing-input"]],
-          [
-            "template",
-            ["quote", "add `../../docs-model/**` and `../../history/releases/**` to `"],
-            [".", "violation", "subject"],
-            ["quote", "` inputs in `turbo.json` (or set `\"cache\": false`) so cached builds never restore stale docs"]
-          ]
-        ],
-        [
-          ["value/equals?", [".", "violation", "kind"], ["quote", "turbo-artifact-cache-missing-input"]],
-          [
-            "template",
-            ["quote", "add `../../packages/examples/**`, `../../policy/invariants/**`, `../../policy/spec-targets.json`, `../../research/**`, and `../../specs/**` to `"],
-            [".", "violation", "subject"],
-            ["quote", "` inputs in `turbo.json` (or set `\"cache\": false`) so shared worktree caches never replay stale docs/artifacts/"]
-          ]
-        ],
-        [
-          ["value/equals?", [".", "violation", "kind"], ["quote", "turbo-artifact-cache-missing-output"]],
-          [
-            "template",
-            ["quote", "add `../../docs/playground.html`, `../../docs/research.html`, `../../docs/view.html`, and `../../packages/examples/capability-atlas.json` to `"],
-            [".", "violation", "subject"],
-            ["quote", "` outputs in `turbo.json` (or set `\"cache\": false`) so Turbo cache hits restore every generated artifact file"]
-          ]
-        ],
-        ["else", ["undefined"]]
       ]
     }
   ],

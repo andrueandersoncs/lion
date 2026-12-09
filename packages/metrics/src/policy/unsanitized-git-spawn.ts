@@ -9,7 +9,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { createSourceFile, forEachChild, isArrayLiteralExpression, isCallExpression, isIdentifier, isObjectLiteralExpression, isPropertyAccessExpression, isPropertyAssignment, isShorthandPropertyAssignment, isSpreadAssignment, isStringLiteral, type Node, ScriptKind, ScriptTarget } from "typescript";
 import { gitSpawnEnvSafe } from "../git-spawn-env-kernel.ts";
-import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
+import type { PolicyExtensionSpec } from "./types.ts";
 
 export interface GitSpawnAudit {
   readonly file: string;
@@ -147,7 +147,4 @@ export const collectUnsanitizedGitSpawnAtoms = (repoRoot: string): readonly unkn
   return atoms;
 };
 
-const formatUnsanitizedGitSpawnHint = (violation: PolicyViolationHintInput): string | undefined =>
-  violation.kind === "unsanitized-git-spawn" ? `pass \`env: cleanGitEnv()\` / \`gitEnvForCwd(cwd)\` / \`ownEnvironment()\` on git spawn in ${violation.subject} (${violation.detail})` : undefined;
-
-export const unsanitizedGitSpawnExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectUnsanitizedGitSpawnAtoms(repoRoot)), "formatHint": formatUnsanitizedGitSpawnHint, "name": "unsanitized-git-spawn" };
+export const unsanitizedGitSpawnExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectUnsanitizedGitSpawnAtoms(repoRoot)), "name": "unsanitized-git-spawn" };

@@ -22,7 +22,7 @@
     },
     {
       "from": "./types.ts",
-      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+      "typeNames": ["PolicyExtensionSpec"]
     }
   ],
   "constants": [
@@ -44,23 +44,6 @@
       "type": "PolicyExtensionSpec",
       "value": {
         "collectAtoms": ["lambda", [["repoRoot", "string"]], ["collectPolicyExtensionExportAtoms", "repoRoot"]],
-        "formatHint": [
-          "lambda",
-          [["violation", "PolicyViolationHintInput"]],
-          [
-            "cond",
-            [
-              ["=", [".", "violation", "kind"], ["quote", "policy-extension-missing-export"]],
-              [
-                "template",
-                ["quote", "export a `PolicyExtensionSpec` object (`{ collectAtoms, name }`) from "],
-                [".", "violation", "subject"],
-                ["quote", " so `discoverPolicyExtensions()` auto-loads it (or remove the unused module)"]
-              ]
-            ],
-            ["else", ["undefined"]]
-          ]
-        ],
         "name": ["quote", "policy-extension-exports"]
       }
     }

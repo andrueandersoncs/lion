@@ -14,7 +14,7 @@
     },
     {
       "from": "./types.ts",
-      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+      "typeNames": ["PolicyExtensionSpec"]
     }
   ],
   "constants": [
@@ -43,7 +43,6 @@
           ["repoRoot"],
           ["collectPolicyTestFixturesAtoms", "repoRoot"]
         ],
-        "formatHint": "formatPolicyTestFixturesHint",
         "name": ["quote", "policy-test-fixtures"]
       }
     }
@@ -158,30 +157,6 @@
           ]
         ],
         ["return", "atoms"]
-      ]
-    },
-    {
-      "name": "formatPolicyTestFixturesHint",
-      "export": true,
-      "params": [["violation", "PolicyViolationHintInput"]],
-      "returns": "string | undefined",
-      "runtimeOnly": true,
-      "body": [
-        "cond",
-        [
-          [
-            "value/equals?",
-            [".", "violation", "kind"],
-            ["quote", "policy-test-duplicate-repo-facts"]
-          ],
-          [
-            "template",
-            ["quote", "replace the inline RepoFacts literal in `"],
-            [".", "violation", "subject"],
-            ["quote", "` with `emptyFacts(...)` imported from `./policy-test-helpers.ts`"]
-          ]
-        ],
-        ["else", ["undefined"]]
       ]
     }
   ],

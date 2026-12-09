@@ -4,11 +4,10 @@ import { Arbitrary, Effect, Schema } from "effect";
 import { load } from "../lion.ts";
 import {
   auditCliDocsParity,
-  cliDocsParityExtension,
   collectCliDocsParityAtoms,
   extractRegisteredCliSubcommands,
 } from "../policy/cli-docs-parity.ts";
-import { evaluateRepoPolicy } from "../policy.ts";
+import { evaluateRepoPolicy, formatPolicyHint } from "../policy.ts";
 import { CORE, REPOSITORY } from "../sources.ts";
 import { emptyFacts, policyProgram } from "./policy-test-helpers.ts";
 
@@ -63,9 +62,7 @@ export const CLI_SUBCOMMAND_REGISTRY = [
         );
         expect(hit).toBeDefined();
         if (hit !== undefined) {
-          expect(cliDocsParityExtension.formatHint?.(hit)).toContain(
-            `lion ${cmd}`
-          );
+          expect(formatPolicyHint(hit)).toContain(`lion ${cmd}`);
         }
 
         const liveAtoms = collectCliDocsParityAtoms(REPOSITORY);

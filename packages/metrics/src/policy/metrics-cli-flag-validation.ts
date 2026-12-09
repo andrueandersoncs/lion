@@ -8,7 +8,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createSourceFile, forEachChild, isCallExpression, isIdentifier, isImportDeclaration, isPropertyAccessExpression, isStringLiteral, type Node, ScriptKind, ScriptTarget } from "typescript";
-import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
+import type { PolicyExtensionSpec } from "./types.ts";
 
 export interface CliFlagValidationAudit {
   readonly file: string;
@@ -106,14 +106,4 @@ export const collectMetricsCliFlagValidationAtoms = (repoRoot: string): readonly
   return atoms;
 };
 
-const formatMetricsCliFlagValidationHint = (violation: PolicyViolationHintInput): string | undefined => {
-  if (violation.kind === "metrics-cli-unvalidated-flags") {
-    return `call \`assertKnownFlags("<cli>", args, KNOWN_FLAGS)\` or \`args.unknownFlags(...)\` in ${violation.subject}`;
-  }
-  if (violation.kind === "metrics-cli-bypasses-read-arguments") {
-    return `parse process.argv via \`readArguments(...)\` + \`assertKnownFlags(...)\` in ${violation.subject}`;
-  }
-  return undefined;
-};
-
-export const metricsCliFlagValidationExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectMetricsCliFlagValidationAtoms(repoRoot)), "formatHint": formatMetricsCliFlagValidationHint, "name": "metrics-cli-flag-validation" };
+export const metricsCliFlagValidationExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectMetricsCliFlagValidationAtoms(repoRoot)), "name": "metrics-cli-flag-validation" };

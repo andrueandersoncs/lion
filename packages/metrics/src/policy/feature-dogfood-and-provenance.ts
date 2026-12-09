@@ -7,7 +7,7 @@
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
+import type { PolicyExtensionSpec } from "./types.ts";
 import { loadOpsAppProgram } from "../ops-app-loader.ts";
 
 const ENQUEUE_CALL_RE = /\benqueueWorkTask\s*\(/g;
@@ -107,9 +107,4 @@ export const FEATURE_DOGFOOD_AND_PROVENANCE_EXTENSION: PolicyExtensionSpec = { "
     facts.push(["feature_dogfood_provenance_problem", ["quote", "packages/core/src/evaluation/incomplete.ts"], ["quote", "core-typed-holes"], ["quote", "typed-hole live incomplete evaluation must live in @lionlang/core/evaluation/incomplete"]]);
   }
   return facts;
-}), "formatHint": ((input: PolicyViolationHintInput) => {
-  if (input.kind !== "feature-dogfood-and-provenance") {
-    return undefined;
-  }
-  return `Fix ${input.subject}: ${input.detail}. Ensure every enqueueWorkTask passes provenance, every Mission Control table uses paginate_table, and new features are wired into Mission Control + AGENTS.md.`;
 }), "name": "feature-dogfood-and-provenance" };

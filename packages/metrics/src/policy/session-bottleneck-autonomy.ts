@@ -7,7 +7,7 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
+import type { PolicyExtensionSpec } from "./types.ts";
 
 export const REQUIRED_SESSION_BOTTLENECK_MARKERS: readonly { readonly file: string; readonly label: string; readonly needle: string }[] = [{ "file": "packages/cli/src/agent-coord-sqlite.ts", "label": "sqlite-completions-table", "needle": "lion_session_completions" }, { "file": "packages/cli/src/agent-coord-sqlite.ts", "label": "stop-and-worker-auto-record", "needle": "recordCoordSessionCompletionOnDb" }, { "file": "packages/cli/src/hook-runner.ts", "label": "interactive-stop-hook", "needle": "releaseCoordSessionLocks" }, { "file": "packages/metrics/src/worker-cli.ts", "label": "worker-session-completion", "needle": "releaseCoordSessionLocks" }, { "file": "packages/metrics/src/session-bottleneck.ts", "label": "verified-kernel-and-drainer", "needle": "drainPendingSessionBottlenecksOnSession" }, { "file": "packages/metrics/src/ops-zero-click-autonomy.ts", "label": "conductor-auto-drain", "needle": "drainPendingSessionBottlenecksOnSession" }, { "file": "packages/metrics/src/merge-queue-cli.ts", "label": "merge-queue-session-boundary", "needle": "finalizeAndQueueSessionSlowestAspect" }, { "file": "packages/metrics/src/research-execute.ts", "label": "research-session-boundary", "needle": "finalizeAndQueueSessionSlowestAspect" }, { "file": "packages/metrics/ops/tabs/overview.lion.json", "label": "ops-session-bottlenecks-ui", "needle": "ops-session-bottlenecks-table" }, { "file": "packages/metrics/ops/proofs/session-bottleneck.formal.lion.json", "label": "formal-define-then-enumerate-proof", "needle": "session_bottleneck:define_then_enumerate_boundaries" }, { "file": "packages/metrics/ops/proofs/session-bottleneck.tla.lion.json", "label": "tla-refinement-proof", "needle": "tla:session_bottleneck_refines" }];
 
@@ -29,4 +29,4 @@ export const collectSessionBottleneckAutonomyAtoms = (repoRoot: string): readonl
   return atoms;
 };
 
-export const SESSION_BOTTLENECK_AUTONOMY_EXTENSION: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectSessionBottleneckAutonomyAtoms(repoRoot)), "formatHint": ((violation: PolicyViolationHintInput) => violation.kind === "session-bottleneck-autonomy" ? `Restore post-session slowest-aspect auto-queueing in ${violation.subject} (${violation.detail}).` : undefined), "name": "session-bottleneck-autonomy" };
+export const SESSION_BOTTLENECK_AUTONOMY_EXTENSION: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectSessionBottleneckAutonomyAtoms(repoRoot)), "name": "session-bottleneck-autonomy" };

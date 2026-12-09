@@ -26,7 +26,7 @@
     },
     {
       "from": "./types.ts",
-      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+      "typeNames": ["PolicyExtensionSpec"]
     }
   ],
   "constants": [
@@ -60,7 +60,6 @@
       "afterFunctions": true,
       "value": {
         "collectAtoms": ["lambda", ["repoRoot"], ["collectLionCliGatesAtoms", "repoRoot"]],
-        "formatHint": "formatLionCliGatesHint",
         "name": ["quote", "lion-cli-gates"]
       }
     }
@@ -255,34 +254,6 @@
           ]
         ],
         ["return", "atoms"]
-      ]
-    },
-    {
-      "doc": "Formats actionable remediation hints for lion-cli-gates policy violations.",
-      "export": false,
-      "name": "formatLionCliGatesHint",
-      "params": [["violation", "PolicyViolationHintInput"]],
-      "returns": "string | undefined",
-      "runtimeOnly": true,
-      "body": [
-        "cond",
-        [
-          ["=", [".", "violation", "kind"], ["quote", "lion-cli-fmt-drift"]],
-          ["template", ["quote", "run `bun packages/cli/dist/bin.mjs fmt "], [".", "violation", "subject"], ["quote", "` ("], [".", "violation", "detail"], ["quote", ")"]]
-        ],
-        [
-          ["=", [".", "violation", "kind"], ["quote", "lion-cli-check-warning"]],
-          ["template", ["quote", "fix `lion check` lint warning in "], [".", "violation", "subject"], ["quote", " ("], [".", "violation", "detail"], ["quote", ")"]]
-        ],
-        [
-          ["=", [".", "violation", "kind"], ["quote", "lion-cli-script-missing"]],
-          ["template", ["quote", "wire `"], [".", "violation", "subject"], ["quote", "` into root package.json scripts ("], [".", "violation", "detail"], ["quote", ")"]]
-        ],
-        [
-          ["=", [".", "violation", "kind"], ["quote", "legacy-utc-macro-present"]],
-          ["template", ["quote", "delete legacy "], [".", "violation", "subject"], ["quote", " and use native time/* ("], [".", "violation", "detail"], ["quote", ")"]]
-        ],
-        ["else", ["undefined"]]
       ]
     }
   ]

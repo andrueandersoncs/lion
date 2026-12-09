@@ -27,8 +27,7 @@
     {
       "from": "./types.ts",
       "typeNames": [
-        "PolicyExtensionSpec",
-        "PolicyViolationHintInput"
+        "PolicyExtensionSpec"
       ]
     }
   ],
@@ -58,25 +57,6 @@
                 ["array/make", ["quote", "quote"], [".", "rec", "detail"]]
               ]
             ]
-          ]
-        ],
-        "formatHint": [
-          "lambda",
-          [["violation", "PolicyViolationHintInput"]],
-          [
-            "cond",
-            [
-              ["=", [".", "violation", "kind"], ["quote", "spec-unresolved-constant"]],
-              [
-                "template",
-                ["quote", "declare/import/fix or [\"quote\", ...] the unresolved identifier in "],
-                [".", "violation", "subject"],
-                ["quote", " ("],
-                [".", "violation", "detail"],
-                ["quote", ") and re-run `bun run extract --changed`"]
-              ]
-            ],
-            ["else", ["undefined"]]
           ]
         ],
         "name": ["quote", "spec-unresolved-constants"]

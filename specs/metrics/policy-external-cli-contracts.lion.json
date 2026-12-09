@@ -35,7 +35,7 @@
     },
     {
       "from": "./types.ts",
-      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+      "typeNames": ["PolicyExtensionSpec"]
     }
   ],
   "interfaces": {
@@ -60,7 +60,6 @@
           ["repoRoot"],
           ["collectExternalCliContractAtoms", "repoRoot"]
         ],
-        "formatHint": "formatExternalCliContractHint",
         "name": ["quote", "external-cli-contracts"]
       }
     }
@@ -763,28 +762,6 @@
           ]
         ],
         ["return", "atoms"]
-      ]
-    },
-    {
-      "name": "formatExternalCliContractHint",
-      "export": true,
-      "doc": "Formats actionable remediation hints for external CLI/RPC contract policy violations.",
-      "params": [["v", "PolicyViolationHintInput"]],
-      "returns": "string | undefined",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        [
-          "if",
-          ["value/equals?", [".", "v", "kind"], ["quote", "undeclared-external-api-call"]],
-          ["return", ["template", ["quote", "Register and live-verify the RPC method/params in specs/<pkg>/cli-contract-kernel.lion.json before calling it in "], [".", "v", "subject"], ["quote", " ("], [".", "v", "detail"], ["quote", ")"]]]
-        ],
-        [
-          "if",
-          ["value/equals?", [".", "v", "kind"], ["quote", "undeclared-external-cli-call"]],
-          ["return", ["template", ["quote", "Register and live-verify the CLI subcommand/flags in specs/<pkg>/cli-contract-kernel.lion.json before invoking it in "], [".", "v", "subject"], ["quote", " ("], [".", "v", "detail"], ["quote", ")"]]]
-        ],
-        ["return", ["undefined"]]
       ]
     }
   ],

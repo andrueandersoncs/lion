@@ -7,7 +7,7 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { PolicyExtensionSpec, PolicyViolationHintInput, WorkspacePackageLike } from "./types.ts";
+import type { PolicyExtensionSpec, WorkspacePackageLike } from "./types.ts";
 import { createSourceFile, type Expression, forEachChild, isCallExpression, isIdentifier, isImportDeclaration, isNamedImports, isPropertyAssignment, isSpreadAssignment, isStringLiteral, type NamedImportBindings, type Node, type PropertyName, ScriptKind, ScriptTarget, type SourceFile } from "typescript";
 
 const FORBIDDEN_OVERRIDES = new Set(["fsModuleCachePath", "testTimeout"]);
@@ -102,4 +102,4 @@ export const vitestSharedConfigExtension: PolicyExtensionSpec = { "collectAtoms"
     }
   }
   return atoms;
-}), "formatHint": ((violation: PolicyViolationHintInput) => violation.kind === "vitest-config-missing-shared" ? `spread ...sharedVitestTestConfig() from ../../vitest.shared.ts inside test: { ... } and remove hardcoded testTimeout/fsModuleCachePath overrides in ${violation.subject} (${violation.detail})` : undefined), "name": "vitest-shared-config" };
+}), "name": "vitest-shared-config" };

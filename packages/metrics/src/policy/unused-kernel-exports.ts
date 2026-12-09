@@ -10,7 +10,7 @@ import { join, relative } from "node:path";
 import { createSourceFile, forEachChild, isFunctionDeclaration, isIdentifier, isVariableStatement, type Node, ScriptKind, ScriptTarget } from "typescript";
 import { listSpecFilesRecursive } from "../spec-manifest.ts";
 import { isBarrelReexportPath, isExportUnreachableViolation, isProductionTsPath } from "../unused-kernel-exports-kernel.ts";
-import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
+import type { PolicyExtensionSpec } from "./types.ts";
 
 export interface KernelSpecEntry {
   readonly exportedConstants: readonly string[];
@@ -229,7 +229,4 @@ export const collectUnusedKernelExportAtoms = (repoRoot: string): readonly unkno
   return atoms;
 };
 
-const formatUnusedKernelExportHint = (violation: PolicyViolationHintInput): string | undefined =>
-  violation.kind === "unused-kernel-export" ? `wire production callers to verified-kernel export \`${violation.subject}\` or remove the dead export instead of duplicating its logic inline (never widen grandfathered_unused_kernel_export)` : undefined;
-
-export const unusedKernelExportsExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot: string) => collectUnusedKernelExportAtoms(repoRoot)), "formatHint": formatUnusedKernelExportHint, "name": "unused-kernel-exports" };
+export const unusedKernelExportsExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot: string) => collectUnusedKernelExportAtoms(repoRoot)), "name": "unused-kernel-exports" };

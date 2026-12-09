@@ -7,7 +7,7 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
+import type { PolicyExtensionSpec } from "./types.ts";
 
 const REQUIRED_CLOSURE_CHECKS: readonly { readonly file: string; readonly forbidden?: boolean; readonly label: string; readonly needle: string }[] = [{ "file": "packages/metrics/src/post-landing-closure.ts", "label": "universal-trigger-kernel", "needle": "shouldRunPostLandingClosureForLanding" }, { "file": "packages/metrics/src/post-landing-closure.ts", "label": "velocity-kernel", "needle": "shouldAutoEnqueueVelocityBottleneck" }, { "file": "packages/metrics/src/post-landing-closure.ts", "label": "interactive-branch-id", "needle": "resolvePostLandingParentTaskId" }, { "file": "packages/metrics/src/post-landing-closure.ts", "label": "qa-capture-candidate", "needle": "qa_capture" }, { "file": "packages/metrics/src/post-landing-closure.ts", "label": "velocity-enqueue", "needle": "enqueueVelocityBottleneckTasksOnSession" }, { "file": "packages/metrics/src/merge-queue-cli.ts", "label": "merge-queue-universal-gate", "needle": "shouldRunPostLandingClosureForLanding" }, { "file": "packages/metrics/src/merge-queue-cli.ts", "label": "merge-queue-qa-surface", "needle": "classifyQaSurfaceFromPath" }, { "file": "packages/metrics/src/merge-queue-cli.ts", "label": "merge-queue-velocity-guard", "needle": "enqueueVelocityBottleneckTasksOnSession" }, { "file": "packages/metrics/src/merge-queue-cli.ts", "forbidden": true, "label": "no-hardcoded-qa-false", "needle": "\"requiresLiveQa\": false" }, { "file": "packages/metrics/ops/proofs/universal-post-landing-closure.formal.lion.json", "label": "formal-proof", "needle": "closure:combinatorial_landing_matrix_exhaustive" }, { "file": "packages/metrics/ops/proofs/universal-post-landing-closure.tla.lion.json", "label": "tla-proof", "needle": "tla:universal_closure_refines" }];
 
@@ -34,4 +34,4 @@ export const collectUniversalPostLandingClosureAtoms = (repoRoot: string): reado
   return atoms;
 };
 
-export const UNIVERSAL_POST_LANDING_CLOSURE_EXTENSION: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectUniversalPostLandingClosureAtoms(repoRoot)), "formatHint": ((violation: PolicyViolationHintInput) => violation.kind === "universal-post-landing-closure" ? `Restore universal post-landing closure wiring in ${violation.subject} (${violation.detail}).` : undefined), "name": "universal-post-landing-closure" };
+export const UNIVERSAL_POST_LANDING_CLOSURE_EXTENSION: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectUniversalPostLandingClosureAtoms(repoRoot)), "name": "universal-post-landing-closure" };

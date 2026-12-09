@@ -7,7 +7,7 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
+import type { PolicyExtensionSpec } from "./types.ts";
 import { loadOpsAppProgram } from "../ops-app-loader.ts";
 
 export const FORBIDDEN_CHORE_BUTTON_ACTIONS: readonly string[] = ["archive-run", "auto-resolve-branch", "capture-qa-video", "compact-db", "discard-research-branch", "dismiss-merge-item", "enqueue-research-merge", "hill-climb-goal", "optimize-iteration-bottleneck", "promote-candidate", "prune-branch", "prune-closed-merge-items", "queue-branch", "queue-scout-lead", "requeue-merge-item", "reset-auto-drain-breaker", "retry-run", "run-inbox-research", "run-jaz-eval", "run-merge-queue", "run-research-cycle", "run-research-digest", "run-scout-harvest", "run-self-eval", "start-worker"];
@@ -116,4 +116,4 @@ export const collectZeroClickAutonomyAtoms = (repoRoot: string): readonly unknow
   return atoms;
 };
 
-export const ZERO_CLICK_AUTONOMY_EXTENSION: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectZeroClickAutonomyAtoms(repoRoot)), "formatHint": ((violation: PolicyViolationHintInput) => violation.kind === "zero-click-autonomy" ? `Eliminate manual operational-chore buttons and keep zero-click autonomy wired in ${violation.subject} (${violation.detail}).` : undefined), "name": "zero-click-autonomy" };
+export const ZERO_CLICK_AUTONOMY_EXTENSION: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectZeroClickAutonomyAtoms(repoRoot)), "name": "zero-click-autonomy" };

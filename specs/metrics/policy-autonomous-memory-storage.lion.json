@@ -20,8 +20,7 @@
     {
       "from": "./types.ts",
       "typeNames": [
-        "PolicyExtensionSpec",
-        "PolicyViolationHintInput"
+        "PolicyExtensionSpec"
       ]
     },
     {
@@ -91,63 +90,6 @@
                     "detail"
                   ]
                 ]
-              ]
-            ]
-          ]
-        ],
-        "formatHint": [
-          "lambda",
-          [
-            [
-              "violation",
-              "PolicyViolationHintInput"
-            ]
-          ],
-          [
-            "cond",
-            [
-              [
-                "=",
-                [
-                  ".",
-                  "violation",
-                  "kind"
-                ],
-                [
-                  "quote",
-                  "autonomous-memory-storage-violation"
-                ]
-              ],
-              [
-                "template",
-                [
-                  "quote",
-                  "restore automatic host memory storage and background reconciliation in "
-                ],
-                [
-                  ".",
-                  "violation",
-                  "subject"
-                ],
-                [
-                  "quote",
-                  " ("
-                ],
-                [
-                  ".",
-                  "violation",
-                  "detail"
-                ],
-                [
-                  "quote",
-                  "); see policy/friction/autonomous-memory-storage.json"
-                ]
-              ]
-            ],
-            [
-              "else",
-              [
-                "undefined"
               ]
             ]
           ]

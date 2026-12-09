@@ -37,7 +37,7 @@
     },
     {
       "from": "./types.ts",
-      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+      "typeNames": ["PolicyExtensionSpec"]
     }
   ],
   "interfaces": {
@@ -87,7 +87,6 @@
           ["repoRoot"],
           ["collectUnsanitizedGitSpawnAtoms", "repoRoot"]
         ],
-        "formatHint": "formatUnsanitizedGitSpawnHint",
         "name": ["quote", "unsanitized-git-spawn"]
       }
     }
@@ -414,28 +413,6 @@
           ]
         ],
         ["return", "atoms"]
-      ]
-    },
-    {
-      "name": "formatUnsanitizedGitSpawnHint",
-      "export": false,
-      "params": [["violation", "PolicyViolationHintInput"]],
-      "returns": "string | undefined",
-      "runtimeOnly": true,
-      "body": [
-        "cond",
-        [
-          ["value/equals?", [".", "violation", "kind"], ["quote", "unsanitized-git-spawn"]],
-          [
-            "template",
-            ["quote", "pass `env: cleanGitEnv()` / `gitEnvForCwd(cwd)` / `ownEnvironment()` on git spawn in "],
-            [".", "violation", "subject"],
-            ["quote", " ("],
-            [".", "violation", "detail"],
-            ["quote", ")"]
-          ]
-        ],
-        ["else", ["undefined"]]
       ]
     }
   ],

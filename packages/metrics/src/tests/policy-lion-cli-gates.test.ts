@@ -10,7 +10,7 @@ import {
   POLICY_CANONICAL_FMT_FILES,
   RETIRED_UTC_MACRO_FILES,
 } from "../policy/lion-cli-gates.ts";
-import { evaluateRepoPolicy } from "../policy.ts";
+import { evaluateRepoPolicy, formatPolicyHint } from "../policy.ts";
 import { CORE, REPOSITORY } from "../sources.ts";
 import { between, word } from "./generators.ts";
 import { emptyFacts, policyProgram } from "./policy-test-helpers.ts";
@@ -110,7 +110,7 @@ describe("lion-cli-gates modular policy invariant", () => {
           expect(hit, `expected violation kind ${kind}`).toBeDefined();
           if (hit !== undefined) {
             expect(hit.proofValid).toBe(true);
-            expect(lionCliGatesExtension.formatHint?.(hit)).toBeTruthy();
+            expect(formatPolicyHint(hit)).toBeTruthy();
           }
         }
       })

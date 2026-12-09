@@ -9,7 +9,7 @@ import { readFileSync } from "node:fs";
 import { relative } from "node:path";
 import type { LionModuleSpec } from "../extract-ts-core.ts";
 import { listSpecFilesRecursive } from "../spec-manifest.ts";
-import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
+import type { PolicyExtensionSpec } from "./types.ts";
 
 const PKG_PREFIX_RE = /^packages\/([^/]+)\//;
 
@@ -90,21 +90,4 @@ export const collectSpecNativePolicyAtoms = (repoRoot: string): readonly unknown
   return atoms;
 };
 
-export const specNativePolicyExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot: string) => collectSpecNativePolicyAtoms(repoRoot)), "formatHint": ((violation: PolicyViolationHintInput) => {
-  if (violation.kind === "spec-duplicate-tooling-export") {
-    return `consolidate duplicate exported function "${violation.subject}" (${violation.detail}) into one shared spec imported via fromSpec`;
-  }
-  if (violation.kind === "spec-duplicate-target") {
-    return `resolve duplicate spec target "${violation.subject}" (${violation.detail})`;
-  }
-  if (violation.kind === "spec-dangling-register-in") {
-    return `fix registerIn entry in "${violation.subject}" (${violation.detail}) to reference an existing barrel spec and registry`;
-  }
-  if (violation.kind === "spec-core-forbidden-io") {
-    return `remove forbidden host I/O import "${violation.detail}" from @lionlang/core spec "${violation.subject}"`;
-  }
-  if (violation.kind === "spec-invalid-enum-value") {
-    return `replace invalid enum value (${violation.detail}) in spec "${violation.subject}" with an allowed LionModuleSpec enum value`;
-  }
-  return undefined;
-}), "name": "spec-native-policy" };
+export const specNativePolicyExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot: string) => collectSpecNativePolicyAtoms(repoRoot)), "name": "spec-native-policy" };

@@ -8,7 +8,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { mergeDocsModelRepoJson } from "../docs-model-merge.ts";
-import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
+import type { PolicyExtensionSpec } from "./types.ts";
 
 export interface GuidelineLineRecord {
   readonly chars: number;
@@ -76,14 +76,4 @@ export const collectDocsModelMergeSafetyAtoms = (repoRoot: string): readonly unk
   return atoms;
 };
 
-export const formatDocsModelMergeSafetyHint = (violation: PolicyViolationHintInput): string | undefined => {
-  if (violation.kind === "docs-model-merge-unparseable") {
-    return `ensure ${violation.subject} follows the canonical docs-model/repo/*.json Lion fact schema so mergeDocsModelRepoJson round-trips cleanly`;
-  }
-  if (violation.kind === "guideline-line-too-long") {
-    return `split oversized bullet ${violation.subject} (${violation.detail}) into concise single-topic bullets in docs-model/repo/guidelines.json`;
-  }
-  return undefined;
-};
-
-export const docsModelMergeSafetyExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectDocsModelMergeSafetyAtoms(repoRoot)), "formatHint": formatDocsModelMergeSafetyHint, "name": "docs-model-merge-safety" };
+export const docsModelMergeSafetyExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectDocsModelMergeSafetyAtoms(repoRoot)), "name": "docs-model-merge-safety" };

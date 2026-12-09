@@ -45,8 +45,7 @@
     {
       "from": "./types.ts",
       "typeNames": [
-        "PolicyExtensionSpec",
-        "PolicyViolationHintInput"
+        "PolicyExtensionSpec"
       ]
     }
   ],
@@ -77,7 +76,6 @@
             "repoRoot"
           ]
         ],
-        "formatHint": "formatSpecUnusedPrivateTypesHint",
         "name": [
           "quote",
           "spec-unused-private-types"
@@ -2138,106 +2136,6 @@
                 "detail"
               ]
             ]
-          ]
-        ]
-      ]
-    },
-    {
-      "name": "formatSpecUnusedPrivateTypesHint",
-      "export": true,
-      "doc": "Formats actionable remediation hints for `spec-unused-private-type` and `spec-unused-private-interface` policy violations.",
-      "params": [
-        [
-          "violation",
-          "PolicyViolationHintInput"
-        ]
-      ],
-      "returns": "string | undefined",
-      "runtimeOnly": true,
-      "body": [
-        "cond",
-        [
-          [
-            "value/equals?",
-            [
-              ".",
-              "violation",
-              "kind"
-            ],
-            [
-              "quote",
-              "spec-unused-private-type"
-            ]
-          ],
-          [
-            "template",
-            [
-              "quote",
-              "remove unused private: type alias from "
-            ],
-            [
-              ".",
-              "violation",
-              "subject"
-            ],
-            [
-              "quote",
-              " ("
-            ],
-            [
-              ".",
-              "violation",
-              "detail"
-            ],
-            [
-              "quote",
-              ") and regenerate with `bun run extract --changed`"
-            ]
-          ]
-        ],
-        [
-          [
-            "value/equals?",
-            [
-              ".",
-              "violation",
-              "kind"
-            ],
-            [
-              "quote",
-              "spec-unused-private-interface"
-            ]
-          ],
-          [
-            "template",
-            [
-              "quote",
-              "remove unused private: interface from "
-            ],
-            [
-              ".",
-              "violation",
-              "subject"
-            ],
-            [
-              "quote",
-              " ("
-            ],
-            [
-              ".",
-              "violation",
-              "detail"
-            ],
-            [
-              "quote",
-              ") and regenerate with `bun run extract --changed`"
-            ]
-          ]
-        ],
-        [
-          "else",
-          [
-            "undefined"
           ]
         ]
       ]

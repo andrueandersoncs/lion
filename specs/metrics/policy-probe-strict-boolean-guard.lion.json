@@ -875,8 +875,7 @@
     {
       "from": "./types.ts",
       "typeNames": [
-        "PolicyExtensionSpec",
-        "PolicyViolationHintInput"
+        "PolicyExtensionSpec"
       ]
     }
   ],
@@ -1018,63 +1017,6 @@
                     "detail"
                   ]
                 ]
-              ]
-            ]
-          ]
-        ],
-        "formatHint": [
-          "lambda",
-          [
-            [
-              "violation",
-              "PolicyViolationHintInput"
-            ]
-          ],
-          [
-            "cond",
-            [
-              [
-                "=",
-                [
-                  ".",
-                  "violation",
-                  "kind"
-                ],
-                [
-                  "quote",
-                  "probe-strict-boolean-guard"
-                ]
-              ],
-              [
-                "template",
-                [
-                  "quote",
-                  "replace eager boolean/and or boolean/or with short-circuiting \"and\"/\"or\" in "
-                ],
-                [
-                  ".",
-                  "violation",
-                  "subject"
-                ],
-                [
-                  "quote",
-                  " ("
-                ],
-                [
-                  ".",
-                  "violation",
-                  "detail"
-                ],
-                [
-                  "quote",
-                  ") so file/collection guards protect repo/read, repo/json, and repo/exports"
-                ]
-              ]
-            ],
-            [
-              "else",
-              [
-                "undefined"
               ]
             ]
           ]

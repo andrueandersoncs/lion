@@ -42,7 +42,7 @@
     },
     {
       "from": "./types.ts",
-      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+      "typeNames": ["PolicyExtensionSpec"]
     }
   ],
   "interfaces": {
@@ -69,7 +69,6 @@
       "runtimeOnly": true,
       "value": {
         "collectAtoms": ["lambda", ["repoRoot"], ["collectLivingArchAndHookHygieneAtoms", "repoRoot"]],
-        "formatHint": "formatLivingArchAndHookHint",
         "name": ["quote", "living-arch-and-hook-hygiene"]
       }
     }
@@ -284,19 +283,6 @@
           ]
         ],
         ["return", "atoms"]
-      ]
-    },
-    {
-      "name": "formatLivingArchAndHookHint",
-      "export": false,
-      "params": [["violation", "PolicyViolationHintInput"]],
-      "returns": "string | undefined",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        ["if", ["=", [".", "violation", "kind"], ["quote", "living-arch-reflexion-problem"]], ["return", ["template", ["quote", "update .lion/model.json and .lion/evidence.json to resolve "], [".", "violation", "subject"], ["quote", " ("], [".", "violation", "detail"], ["quote", ")"]]]],
-        ["if", ["=", [".", "violation", "kind"], ["quote", "gitignore-blanket-ignores-dot-lion"]], ["return", ["template", ["quote", "replace blanket .lion/ ignore in .gitignore ("], [".", "violation", "detail"], ["quote", ") with .lion/* plus explicit !.lion/model.json, !.lion/evidence.json, !.lion/conventions.md"]]]],
-        ["return", ["undefined"]]
       ]
     }
   ],

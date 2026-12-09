@@ -6,14 +6,11 @@
  */
 
 import { auditGeneratedArtifactsManifest } from "../generated-artifacts-manifest.ts";
-import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
+import type { PolicyExtensionSpec } from "./types.ts";
 
 /** Collects generated_artifact_drift Datalog facts auditing policy/generated-artifacts.json against .gitattributes, biome.jsonc, and docs/. */
 export const collectGeneratedArtifactsSyncAtoms = (repoRoot: string): readonly unknown[] => {
   return (auditGeneratedArtifactsManifest(repoRoot)).map(((finding) => ["generated_artifact_drift", ["quote", finding.subject], ["quote", finding.detail]]));
 };
 
-export const formatGeneratedArtifactsSyncHint = (violation: PolicyViolationHintInput): string | undefined =>
-  violation.kind === "generated-artifact-manifest-drift" ? `update policy/generated-artifacts.json and run \`bun run regen\` to synchronize ${violation.subject} (${violation.detail})` : undefined;
-
-export const generatedArtifactsSyncExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectGeneratedArtifactsSyncAtoms(repoRoot)), "formatHint": formatGeneratedArtifactsSyncHint, "name": "generated-artifacts-sync" };
+export const generatedArtifactsSyncExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectGeneratedArtifactsSyncAtoms(repoRoot)), "name": "generated-artifacts-sync" };

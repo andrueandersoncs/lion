@@ -10,7 +10,7 @@ import { relative } from "node:path";
 import { collectSpecExprRefs, collectSpecParamListRefs, collectTypeStringIdents } from "../spec-expr-refs.ts";
 import { listSpecFilesRecursive } from "../spec-manifest.ts";
 import { advancePrivateTypeFixpoint, extractExportNameLocalBinding, extractPrivateDeclHeaderSuffix, extractPrivateDeclName, isPrivateTypeDeclKey, shouldFlagUnusedPrivateTypeDecl } from "../spec-unused-private-types-kernel.ts";
-import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
+import type { PolicyExtensionSpec } from "./types.ts";
 
 export interface SpecUnusedPrivateTypeFinding {
   readonly detail: string;
@@ -318,15 +318,4 @@ export const collectUnusedPrivateSpecTypes = (repoRoot: string): readonly SpecUn
 export const collectSpecUnusedPrivateTypesAtoms = (repoRoot: string): readonly unknown[] =>
   (collectUnusedPrivateSpecTypes(repoRoot)).map(((rec) => [(rec.kind === "private-interface" ? "spec_unused_private_interface" : "spec_unused_private_type"), ["quote", rec.specRef], ["quote", rec.detail]]));
 
-/** Formats actionable remediation hints for `spec-unused-private-type` and `spec-unused-private-interface` policy violations. */
-export const formatSpecUnusedPrivateTypesHint = (violation: PolicyViolationHintInput): string | undefined => {
-  if (violation.kind === "spec-unused-private-type") {
-    return `remove unused private: type alias from ${violation.subject} (${violation.detail}) and regenerate with \`bun run extract --changed\``;
-  }
-  if (violation.kind === "spec-unused-private-interface") {
-    return `remove unused private: interface from ${violation.subject} (${violation.detail}) and regenerate with \`bun run extract --changed\``;
-  }
-  return undefined;
-};
-
-export const specUnusedPrivateTypesExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot: string) => collectSpecUnusedPrivateTypesAtoms(repoRoot)), "formatHint": formatSpecUnusedPrivateTypesHint, "name": "spec-unused-private-types" };
+export const specUnusedPrivateTypesExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot: string) => collectSpecUnusedPrivateTypesAtoms(repoRoot)), "name": "spec-unused-private-types" };

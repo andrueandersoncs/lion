@@ -7,7 +7,7 @@
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
+import type { PolicyExtensionSpec } from "./types.ts";
 
 export interface LiveProbeIssue {
   readonly detail: string;
@@ -284,17 +284,4 @@ export const collectResearchLiveProbesAtoms = (repoRoot: string): readonly unkno
   return atoms;
 };
 
-export const formatResearchLiveProbesHint = (violation: PolicyViolationHintInput): string | undefined => {
-  if (violation.kind === "research-live-probe-frame-drift") {
-    return `re-run \`(cd research && bun ../skills/lion-research/scripts/replay.mjs)\` so \`${violation.subject}\` declares \`live_lion_has\` (arity 3) and \`probe_contradiction\` (arity 1) (${violation.detail})`;
-  }
-  if (violation.kind === "research-live-probe-invalid") {
-    return `fix capability probe \`${violation.subject}\`: ${violation.detail}`;
-  }
-  if (violation.kind === "research-probe-contradiction") {
-    return `resolve same-timestamp \`Lion probes\` contradiction on "${violation.subject}" by adding a live capability probe in \`research/probes/capabilities/<run>.json\` (${violation.detail})`;
-  }
-  return undefined;
-};
-
-export const researchLiveProbesExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectResearchLiveProbesAtoms(repoRoot)), "formatHint": formatResearchLiveProbesHint, "name": "research-live-probes" };
+export const researchLiveProbesExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectResearchLiveProbesAtoms(repoRoot)), "name": "research-live-probes" };

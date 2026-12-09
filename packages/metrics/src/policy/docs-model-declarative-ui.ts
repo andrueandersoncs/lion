@@ -7,7 +7,7 @@
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
-import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
+import type { PolicyExtensionSpec } from "./types.ts";
 
 export interface InvalidBlogBlockFinding {
   readonly index: number;
@@ -162,17 +162,4 @@ export const collectDocsModelDeclarativeUiAtoms = (repoRoot: string): readonly u
   return atoms;
 };
 
-const formatDocsModelDeclarativeUiHint = (violation: PolicyViolationHintInput): string | undefined => {
-  if (violation.kind === "docs-page-raw-html-block") {
-    return `replace raw html doc_block in ${violation.subject} (${violation.detail}) with declarative @lionlang/ui ui/prose, ui/heading, ui/table, or ui/kv blocks and run \`bun run docs\``;
-  }
-  if (violation.kind === "docs-blog-raw-html-block") {
-    return `replace retired raw html blog block in ${violation.subject} (${violation.detail}) with a structured BlogBlock kind (heading, prose, metrics, table, code, callout, or list) and run \`bun run docs\``;
-  }
-  if (violation.kind === "docs-blog-unknown-block-kind") {
-    return `replace unknown blog block kind in ${violation.subject} (${violation.detail}) with a declared BlogBlockKind (heading, prose, metrics, table, code, callout, or list) or add it to docs-model/schema.json and render-blog.lion.json, then run \`bun run docs\``;
-  }
-  return undefined;
-};
-
-export const docsModelDeclarativeUiExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectDocsModelDeclarativeUiAtoms(repoRoot)), "formatHint": formatDocsModelDeclarativeUiHint, "name": "docs-model-declarative-ui" };
+export const docsModelDeclarativeUiExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectDocsModelDeclarativeUiAtoms(repoRoot)), "name": "docs-model-declarative-ui" };

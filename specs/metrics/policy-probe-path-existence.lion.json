@@ -537,8 +537,7 @@
     {
       "from": "./types.ts",
       "typeNames": [
-        "PolicyExtensionSpec",
-        "PolicyViolationHintInput"
+        "PolicyExtensionSpec"
       ]
     }
   ],
@@ -635,59 +634,6 @@
                   "fact",
                   "exists"
                 ]
-              ]
-            ]
-          ]
-        ],
-        "formatHint": [
-          "lambda",
-          [
-            [
-              "violation",
-              "PolicyViolationHintInput"
-            ]
-          ],
-          [
-            "cond",
-            [
-              [
-                "=",
-                [
-                  ".",
-                  "violation",
-                  "kind"
-                ],
-                [
-                  "quote",
-                  "dead-probe-file-ref"
-                ]
-              ],
-              [
-                "template",
-                [
-                  "quote",
-                  "update or remove stale static repo/read, repo/json, or repo/exports path "
-                ],
-                [
-                  ".",
-                  "violation",
-                  "detail"
-                ],
-                [
-                  "quote",
-                  " in probe "
-                ],
-                [
-                  ".",
-                  "violation",
-                  "subject"
-                ]
-              ]
-            ],
-            [
-              "else",
-              [
-                "undefined"
               ]
             ]
           ]

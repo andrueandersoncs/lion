@@ -18,7 +18,7 @@
     },
     {
       "from": "./types.ts",
-      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+      "typeNames": ["PolicyExtensionSpec"]
     }
   ],
   "interfaces": {
@@ -54,7 +54,6 @@
       "runtimeOnly": true,
       "value": {
         "collectAtoms": ["lambda", ["repoRoot"], ["collectNoInlineJsStringAtoms", "repoRoot"]],
-        "formatHint": "formatNoInlineJsHint",
         "name": ["quote", "no-inline-js-strings"]
       }
     }
@@ -158,24 +157,6 @@
           ]
         ],
         ["return", "atoms"]
-      ]
-    },
-    {
-      "name": "formatNoInlineJsHint",
-      "export": false,
-      "params": [["violation", "PolicyViolationHintInput"]],
-      "returns": "string | undefined",
-      "runtimeOnly": true,
-      "body": [
-        "return",
-        [
-          "cond",
-          [
-            ["=", [".", "violation", "kind"], ["quote", "inline-js-script-blob"]],
-            ["template", ["quote", "extract raw inline JS blob from "], [".", "violation", "subject"], ["quote", " into a typed Lion spec bundled at build time ("], [".", "violation", "detail"], ["quote", ")"]]
-          ],
-          ["else", ["undefined"]]
-        ]
       ]
     }
   ]

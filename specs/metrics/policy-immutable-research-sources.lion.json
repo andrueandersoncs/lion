@@ -14,7 +14,7 @@
     },
     {
       "from": "./types.ts",
-      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+      "typeNames": ["PolicyExtensionSpec"]
     },
     {
       "from": "../../../../research/probes/safe-runner.mjs",
@@ -54,7 +54,6 @@
       "runtimeOnly": true,
       "value": {
         "collectAtoms": ["lambda", ["repoRoot"], ["collectImmutableResearchSourcesAtoms", "repoRoot"]],
-        "formatHint": "formatImmutableResearchHint",
         "name": ["quote", "immutable-research-sources"]
       }
     }
@@ -140,19 +139,6 @@
           ["array/push!", "atoms", ["array/make", ["quote", "cited_research_source_exists"], ["array/make", ["quote", "quote"], "srcRel"], ["existsSync", ["join", "repoRoot", "srcRel"]]]]
         ],
         ["return", "atoms"]
-      ]
-    },
-    {
-      "name": "formatImmutableResearchHint",
-      "export": false,
-      "params": [["violation", "PolicyViolationHintInput"]],
-      "returns": "string | undefined",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        ["if", ["=", [".", "violation", "kind"], ["quote", "mutable-research-probe-write"]], ["return", ["template", ["quote", "route research/sources/ output in "], [".", "violation", "subject"], ["quote", " through emitOrSnapshot from research/probes/safe-runner.mjs (read-only by default, fail-closed on cited sources) ("], [".", "violation", "detail"], ["quote", ")"]]]],
-        ["if", ["=", [".", "violation", "kind"], ["quote", "missing-cited-research-source"]], ["return", ["template", ["quote", "restore missing research source "], [".", "violation", "subject"], ["quote", " cited by research/steps/*.json ("], [".", "violation", "detail"], ["quote", ")"]]]],
-        ["return", ["undefined"]]
       ]
     }
   ],

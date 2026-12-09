@@ -8,7 +8,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { isCanonicalTypographicSource, isStandaloneSkillScript } from "../research-core-parity-kernel.ts";
-import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
+import type { PolicyExtensionSpec } from "./types.ts";
 
 export interface DeclaredRelation {
   readonly arity: number;
@@ -140,17 +140,4 @@ export const collectResearchCoreParityAtoms = (repoRoot: string): readonly unkno
   return atoms;
 };
 
-export const formatResearchCoreParityHint = (violation: PolicyViolationHintInput): string | undefined => {
-  if (violation.kind === "research-core-relation-drift") {
-    return `sync relation \`${violation.subject}\` in \`${REPO_CORE_REL}\` with \`${SKILL_CORE_REL}\` (${violation.detail})`;
-  }
-  if (violation.kind === "typographic-normalizer-drift") {
-    return `sync typographic quote/dash/ellipsis normalizer in \`${violation.subject}\` with \`@lionlang/core/modules/string\` (${violation.detail})`;
-  }
-  if (violation.kind === "skill-standalone-import") {
-    return `remove workspace (\`@lionlang/*\`) or sibling skill import from \`${violation.subject}\` (${violation.detail})`;
-  }
-  return undefined;
-};
-
-export const researchCoreParityExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectResearchCoreParityAtoms(repoRoot)), "formatHint": formatResearchCoreParityHint, "name": "research-core-parity" };
+export const researchCoreParityExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectResearchCoreParityAtoms(repoRoot)), "name": "research-core-parity" };

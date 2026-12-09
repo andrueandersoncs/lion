@@ -245,9 +245,6 @@ export interface PolicyExtension {
     repoRoot: string,
     workspacePkgs: readonly WorkspacePackageFact[]
   ) => readonly unknown[];
-  readonly formatHint?: (
-    violation: Pick<PolicyViolation, "detail" | "kind" | "subject">
-  ) => string | undefined;
   readonly name: string;
 }
 
@@ -742,12 +739,6 @@ export const formatPolicyHint = (violation: Pick<PolicyViolation, "detail" | "ki
   const template = hints.get(violation.kind);
   if (template !== undefined) {
     return ((template.replaceAll("{subject_json}", JSON.stringify(violation.subject))).replaceAll("{subject}", violation.subject)).replaceAll("{detail}", violation.detail);
-  }
-  for (const ext of POLICY_EXTENSIONS) {
-    const extHint = ext.formatHint === undefined ? undefined : ext.formatHint(violation);
-    if (extHint !== undefined) {
-      return extHint;
-    }
   }
   return undefined;
 };

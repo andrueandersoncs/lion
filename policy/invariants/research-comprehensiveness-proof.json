@@ -30,7 +30,7 @@
     [
       "policy_hint",
       "research-comprehensiveness-proof-missing",
-      "add a kernel-verified Lion proof of comprehensiveness (`proof/prove`, `proof/valid?`, counterfactual `assuming` omission check) in `research/probes/` and register `[\"comprehensiveness_proof\", \"{subject}\", u, c, probePath]` ({detail})"
+      "add a kernel-verified Lion proof of comprehensiveness (`proof/prove`, `proof/valid?`, counterfactual `assuming` omission check) in `research/probes/` and register `[\"comprehensiveness_proof\", \"{subject}\", u, c, probePath]`; the proof must also cover, through `accounted(kind, id)`, every item of `research/universes/{subject}.json`, a universe built without the proof ({detail})"
     ]
   ],
   [
