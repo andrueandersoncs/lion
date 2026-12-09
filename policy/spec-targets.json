@@ -249,6 +249,10 @@
       "target": "packages/cli/src/execution-limits-kernel.ts"
     },
     {
+      "spec": "specs/cli/fs-object-store.lion.json",
+      "target": "packages/cli/src/fs-object-store.ts"
+    },
+    {
       "spec": "specs/cli/hook-bin.lion.json",
       "target": "packages/cli/src/hook-bin.ts"
     },
@@ -351,6 +355,14 @@
     {
       "spec": "specs/cli/sql-object-store.lion.json",
       "target": "packages/cli/src/sql-object-store.ts"
+    },
+    {
+      "spec": "specs/cli/storage-kernel.lion.json",
+      "target": "packages/cli/src/storage-kernel.ts"
+    },
+    {
+      "spec": "specs/cli/storage.lion.json",
+      "target": "packages/cli/src/storage.ts"
     },
     {
       "spec": "specs/cli/summarize.lion.json",
@@ -1405,6 +1417,10 @@
       "target": "packages/metrics/src/docs-model-merge.ts"
     },
     {
+      "spec": "specs/metrics/efficacy-kernel.lion.json",
+      "target": "packages/metrics/src/efficacy-kernel.ts"
+    },
+    {
       "spec": "specs/metrics/efficacy-tasks-a.lion.json",
       "target": "packages/metrics/src/efficacy-tasks-a.ts"
     },
@@ -1415,6 +1431,10 @@
     {
       "spec": "specs/metrics/efficacy-tasks.lion.json",
       "target": "packages/metrics/src/efficacy-tasks.ts"
+    },
+    {
+      "spec": "specs/metrics/efficacy.lion.json",
+      "target": "packages/metrics/src/efficacy.ts"
     },
     {
       "spec": "specs/metrics/eval-gates.lion.json",
@@ -3088,6 +3108,7 @@
     "packages/cli/src/disk-cached-object-store.ts",
     "packages/cli/src/duckbox.ts",
     "packages/cli/src/execution-limits-kernel.ts",
+    "packages/cli/src/fs-object-store.ts",
     "packages/cli/src/hook-bin.ts",
     "packages/cli/src/hook-commands.ts",
     "packages/cli/src/hook-install.ts",
@@ -3114,6 +3135,8 @@
     "packages/cli/src/server.ts",
     "packages/cli/src/span-caret.ts",
     "packages/cli/src/sql-object-store.ts",
+    "packages/cli/src/storage-kernel.ts",
+    "packages/cli/src/storage.ts",
     "packages/cli/src/summarize.ts",
     "packages/cli/src/tenants-kernel.ts",
     "packages/cli/src/trace-ingest.ts",
@@ -3377,9 +3400,11 @@
     "packages/metrics/src/dist-hash.ts",
     "packages/metrics/src/doc-programs.ts",
     "packages/metrics/src/docs-model-merge.ts",
+    "packages/metrics/src/efficacy-kernel.ts",
     "packages/metrics/src/efficacy-tasks-a.ts",
     "packages/metrics/src/efficacy-tasks-b.ts",
     "packages/metrics/src/efficacy-tasks.ts",
+    "packages/metrics/src/efficacy.ts",
     "packages/metrics/src/eval-gates.ts",
     "packages/metrics/src/evolution-search.ts",
     "packages/metrics/src/extract-batch.ts",
