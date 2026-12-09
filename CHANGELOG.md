@@ -385,6 +385,7 @@
 - every landed task goes straight to done, automated QA capture stays the only QA gate (`manual-qa-gate-removed` is `supported`)
 - every writer open retracts policy rule and invariant forms the schema files dropped and asserts the ones they added (`policy-schema-edits-reach-stored-db` is `supported`)
 - ranks merge candidates by fewest prior attempts before commits behind, and drains batches until a ten-minute budget elapses (`merge-queue-fair-bounded-drain` is `supported`)
+- derives the LM Studio output budget and compaction threshold from the context window and confines workspace paths by their real paths (`lmstudio-harness-budgets-and-confinement` is `supported`)
 
 ### Documentation
 
@@ -601,6 +602,7 @@
 - every landed task goes straight to done, automated QA capture stays the only QA gate (`remove-manual-qa-gate-design`: `automated-qa-gate-with-optional-operator-flags` over `blocking-manual-qa-gate`, `manual-qa-only-for-ambiguous-intent`)
 - every writer open retracts policy rule and invariant forms the schema files dropped and asserts the ones they added (`policy-schema-form-reconcile-design`: `manifest-diff-reconcile-on-writer-open` over `manual-retraction-per-policy-edit`, `schema-rebuild-on-open`)
 - ranks merge candidates by fewest prior attempts before commits behind, and drains batches until a ten-minute budget elapses (`merge-queue-fair-bounded-drain-design`: `attempts-first-ordering-with-bounded-drain` over `unbounded-drain-all`, `persisted-rejection-counter`)
+- derives the LM Studio output budget and compaction threshold from the context window and confines workspace paths by their real paths (`lmstudio-harness-budgets-and-confinement-design`: `window-derived-budgets-and-realpath-confinement` over `disable-reasoning`, `lexical-private-prefix-special-case`)
 
 ### Rules
 
@@ -839,6 +841,7 @@
 - every landed task goes straight to done, automated QA capture stays the only QA gate (rule `remove-manual-qa-gate-invariant`)
 - every writer open retracts policy rule and invariant forms the schema files dropped and asserts the ones they added (rule `policy-schema-form-reconcile-invariant`)
 - ranks merge candidates by fewest prior attempts before commits behind, and drains batches until a ten-minute budget elapses (rule `merge-queue-fair-bounded-drain-invariant`)
+- derives the LM Studio output budget and compaction threshold from the context window and confines workspace paths by their real paths (rule `lmstudio-harness-budgets-and-confinement-invariant`)
 
 ## 2026-12-04 — @lionlang/core 0.27.0, @lionlang/cli 0.27.0, @lionlang/typesafe-ai 0.2.0
 

@@ -1,0 +1,57 @@
+{
+  "alternatives": [
+    {
+      "option": "Disable Qwen reasoning",
+      "rejected": "Reasoning quality is why the model was chosen; the budget should fit it instead."
+    },
+    {
+      "option": "Keep lexical confinement and normalize only /private",
+      "rejected": "Special-cases one OS layout and still lets symlinks escape."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "derives the LM Studio output budget and compaction threshold from the context window and confines workspace paths by their real paths",
+      "says": {
+        "area": "ai",
+        "because": "The window, not a constant, bounds what fits; and confinement must compare the paths the filesystem will actually use.",
+        "chose": "window-derived-budgets-and-realpath-confinement",
+        "decision": "lmstudio-harness-budgets-and-confinement-design",
+        "over": [
+          "disable-reasoning",
+          "lexical-private-prefix-special-case"
+        ]
+      }
+    },
+    {
+      "quote": "derives the LM Studio output budget and compaction threshold from the context window and confines workspace paths by their real paths",
+      "says": {
+        "area": "ai",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "lmstudio-harness-budgets-and-confinement",
+            "is": "supported"
+          }
+        ],
+        "rule": "lmstudio-harness-budgets-and-confinement-invariant",
+        "statement": "The lmstudio-harness-budgets-and-confinement change satisfies lmstudio-harness-budgets-and-confinement"
+      }
+    },
+    {
+      "quote": "derives the LM Studio output budget and compaction threshold from the context window and confines workspace paths by their real paths",
+      "says": {
+        "area": "ai",
+        "behavior": "lmstudio-harness-budgets-and-confinement",
+        "is": "supported"
+      },
+      "commits": [
+        "46c9636d5"
+      ]
+    }
+  ],
+  "consequences": "Workers can write files they address by real path, symlink escapes are refused, and reasoning turns keep room for an answer within the window.",
+  "context": "Worker traces from the local Qwen fleet showed 0 of 28 runs succeeding: writes addressed by /private/var paths were refused as escaping a /var root, and 2048-token turns and 512-token summaries were consumed by reasoning before any answer.",
+  "decision": "The agent harness derives the LM Studio output budget and compaction threshold from the context window and confines workspace paths by their real paths.",
+  "title": "LM Studio budgets fit reasoning, and confinement compares real paths"
+}
