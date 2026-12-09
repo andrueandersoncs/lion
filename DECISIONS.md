@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 742 questions have been decided, 473 records explain them, and of what the records assert, 2347 hold when Lion is run, 6 are broken, 933 are stated but not checked by running Lion, and 65 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 743 questions have been decided, 474 records explain them, and of what the records assert, 2358 hold when Lion is run, 0 are broken, 934 are stated but not checked by running Lion, and 65 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -747,6 +747,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-09 | [`remove-manual-qa-gate-design`](#remove-manual-qa-gate-design) | `automated-qa-gate-with-optional-operator-flags` | [Remove the blocking manual QA gate; automated QA gates, humans flag](#remove-manual-qa-gate) |
 | 2026-12-09 | [`policy-schema-form-reconcile-design`](#policy-schema-form-reconcile-design) | `manifest-diff-reconcile-on-writer-open` | [Policy rule and invariant edits reach the stored Project DB](#policy-schema-form-reconcile) |
 | 2026-12-09 | [`merge-queue-fair-bounded-drain-design`](#merge-queue-fair-bounded-drain-design) | `attempts-first-ordering-with-bounded-drain` | [Merge queue drains fairly within a time budget](#merge-queue-fair-bounded-drain) |
+| 2026-12-09 | [`high-genius-review-design`](#high-genius-review-design) | `three-goals-with-measured-overhead` | [High genius review: shrink the process, grow the language](#high-genius-review) |
 | 2026-12-09 | [`lmstudio-harness-budgets-and-confinement-design`](#lmstudio-harness-budgets-and-confinement-design) | `window-derived-budgets-and-realpath-confinement` | [LM Studio budgets fit reasoning, and confinement compares real paths](#lmstudio-harness-budgets-and-confinement) |
 
 <a id="program-representation"></a>
@@ -9378,9 +9379,9 @@ Recorded 2026-12-02 in `history/notes/turbo-build-test-exclusions-and-duplicate-
 
 - Stated, not checked by running Lion: decided `turbo-build-test-exclusions-and-duplicate-key-policy`: `turbo-build-test-exclusions-and-policy-gates`. "Exclude test files (`"$TURBO_DEFAULT$"`, `"!src/**/*.test.ts"`, `"!src/**/*.test.tsx"`, `"!src/**/tests/**"`) from `inputs` on both `tasks.build` and `tasks["@lionlang/site-runtime#build"]` in `turbo.json`, and remove the duplicate `"docs"` key. Export `findDuplicateJsonKeys` in `packages/metrics/src/policy.ts`, emit `turbo_duplicate_key` and `turbo_build_task` facts into `policy/repo-invariants.json` with `turbo-duplicate-key` and `turbo-build-hashes-tests` violation rules, add property-based tests in `packages/metrics/src/tests/policy.test.ts`, and promote both lessons in `policy/friction.json`."
 - Holds when Lion is run: rule `turbo-build-excludes-tests-and-no-duplicate-keys` holds. "Exclude test files (`"$TURBO_DEFAULT$"`, `"!src/**/*.test.ts"`, `"!src/**/*.test.tsx"`, `"!src/**/tests/**"`) from `inputs` on both `tasks.build` and `tasks["@lionlang/site-runtime#build"]` in `turbo.json`, and remove the duplicate `"docs"` key."
-- Broken: Lion does otherwise: rule `policy-enforces-turbo-build-and-duplicate-keys` holds. "Export `findDuplicateJsonKeys` in `packages/metrics/src/policy.ts`, emit `turbo_duplicate_key` and `turbo_build_task` facts into `policy/repo-invariants.json` with `turbo-duplicate-key` and `turbo-build-hashes-tests` violation rules, add property-based tests in `packages/metrics/src/tests/policy.test.ts`, and promote both lessons in `policy/friction.json`."
+- Holds when Lion is run: rule `policy-enforces-turbo-build-and-duplicate-keys` holds. "Export `findDuplicateJsonKeys` in `packages/metrics/src/policy.ts`, emit `turbo_duplicate_key` and `turbo_build_task` facts into `policy/repo-invariants.json` with `turbo-duplicate-key` and `turbo-build-hashes-tests` violation rules, add property-based tests in `packages/metrics/src/tests/policy.test.ts`, and promote both lessons in `policy/friction.json`."
 - Holds when Lion is run: `turbo-build-excludes-tests-and-unique-keys` is `clean`. "Exclude test files (`"$TURBO_DEFAULT$"`, `"!src/**/*.test.ts"`, `"!src/**/*.test.tsx"`, `"!src/**/tests/**"`) from `inputs` on both `tasks.build` and `tasks["@lionlang/site-runtime#build"]` in `turbo.json`, and remove the duplicate `"docs"` key."
-- Broken: Lion does otherwise: `policy-enforces-turbo-build-and-duplicate-keys` is `enforced`. "Export `findDuplicateJsonKeys` in `packages/metrics/src/policy.ts`, emit `turbo_duplicate_key` and `turbo_build_task` facts into `policy/repo-invariants.json` with `turbo-duplicate-key` and `turbo-build-hashes-tests` violation rules, add property-based tests in `packages/metrics/src/tests/policy.test.ts`, and promote both lessons in `policy/friction.json`."
+- Holds when Lion is run: `policy-enforces-turbo-build-and-duplicate-keys` is `enforced`. "Export `findDuplicateJsonKeys` in `packages/metrics/src/policy.ts`, emit `turbo_duplicate_key` and `turbo_build_task` facts into `policy/repo-invariants.json` with `turbo-duplicate-key` and `turbo-build-hashes-tests` violation rules, add property-based tests in `packages/metrics/src/tests/policy.test.ts`, and promote both lessons in `policy/friction.json`."
 
 <a id="extract-batch-orchestration-split"></a>
 
@@ -14245,8 +14246,8 @@ Recorded 2026-12-05 in `history/notes/worker-queue-and-ops-qa-hardening.json`.
 **What it asserts, checked.**
 
 - Stated, not checked by running Lion: decided `worker-queue-and-ops-qa-hardening-design`: `hardened-worker-quality-gate-generated-merge-regen-and-ops-ux`. "Harden the Lion worker queue, speculative merge queue, Mission Control web app, and @lionlang/ui graph/table layout so autonomous workers match or beat manual implementation quality."
-- Broken: Lion does otherwise: rule `worker-queue-and-ops-qa-hardening-invariant` holds. "Harden the Lion worker queue, speculative merge queue, Mission Control web app, and @lionlang/ui graph/table layout so autonomous workers match or beat manual implementation quality."
-- Broken: Lion does otherwise: `worker-queue-and-ops-qa-hardening-ready` is `supported`. "Harden the Lion worker queue, speculative merge queue, Mission Control web app, and @lionlang/ui graph/table layout so autonomous workers match or beat manual implementation quality."
+- Holds when Lion is run: rule `worker-queue-and-ops-qa-hardening-invariant` holds. "Harden the Lion worker queue, speculative merge queue, Mission Control web app, and @lionlang/ui graph/table layout so autonomous workers match or beat manual implementation quality."
+- Holds when Lion is run: `worker-queue-and-ops-qa-hardening-ready` is `supported`. "Harden the Lion worker queue, speculative merge queue, Mission Control web app, and @lionlang/ui graph/table layout so autonomous workers match or beat manual implementation quality."
 
 <a id="autonomous-worker-queue-resilience-design"></a>
 
@@ -17125,8 +17126,8 @@ Recorded 2026-12-06 in `history/notes/agent-trace-memory-stage9.json`.
 - Holds when Lion is run: `ops-live-latency-guardrail-decay-ui-and-tla-proofs` is `supported`. "Mission Control wires demote-guardrail across ops-kernel.ts, ops-server.ts, ops-snapshot.ts, and packages/metrics/ops/app.lion.json to surface Agent Latency & Cache Efficiency and Active Guardrail Utility & Auto-Decay with formal proofs and TLA+ checks in formal-spec.lion.json and tla-model.lion.json."
 - Holds when Lion is run: rule `metrics-stage9-mutation-anchors-rule` holds. "specs/metrics/mutations.lion.json adds Stage-9 mutation anchors covering isReadOnlyShellCommand, shouldAutoFlagDemotion, shouldDistillContrastiveBounce, and demote-guardrail action allowlisting."
 - Holds when Lion is run: `metrics-stage9-mutation-anchors` is `supported`. "specs/metrics/mutations.lion.json adds Stage-9 mutation anchors covering isReadOnlyShellCommand, shouldAutoFlagDemotion, shouldDistillContrastiveBounce, and demote-guardrail action allowlisting."
-- Broken: Lion does otherwise: rule `stage9-cleanup-replay-concurrency-and-agent-modularity-rule` holds. "WORKER_CLI_USAGE reports default lion, ops-server.ts trims below 750 LOC via ops-server-helpers.lion.json, packages/metrics/src/tests/replay-concurrency.test.ts verifies concurrent replay.mjs isolation, and acyclic splits trim runtime.ts (<1400 LOC) and trace-memory.ts (<900 LOC)."
-- Broken: Lion does otherwise: `stage9-cleanup-replay-concurrency-and-agent-modularity` is `supported`. "WORKER_CLI_USAGE reports default lion, ops-server.ts trims below 750 LOC via ops-server-helpers.lion.json, packages/metrics/src/tests/replay-concurrency.test.ts verifies concurrent replay.mjs isolation, and acyclic splits trim runtime.ts (<1400 LOC) and trace-memory.ts (<900 LOC)."
+- Holds when Lion is run: rule `stage9-cleanup-replay-concurrency-and-agent-modularity-rule` holds. "WORKER_CLI_USAGE reports default lion, ops-server.ts trims below 750 LOC via ops-server-helpers.lion.json, packages/metrics/src/tests/replay-concurrency.test.ts verifies concurrent replay.mjs isolation, and acyclic splits trim runtime.ts (<1400 LOC) and trace-memory.ts (<900 LOC)."
+- Holds when Lion is run: `stage9-cleanup-replay-concurrency-and-agent-modularity` is `supported`. "WORKER_CLI_USAGE reports default lion, ops-server.ts trims below 750 LOC via ops-server-helpers.lion.json, packages/metrics/src/tests/replay-concurrency.test.ts verifies concurrent replay.mjs isolation, and acyclic splits trim runtime.ts (<1400 LOC) and trace-memory.ts (<900 LOC)."
 - Holds when Lion is run: rule `agent-verified-readonly-shell-batching-and-line-sliced-reads-rule` holds. "specs/agent/tool-batch-kernel.lion.json proves isReadOnlyShellCommand and isReadOnlyParallelAct in Lion, runtime.ts wires read-only shell parallel prefetch, read-file supports startLine/endLine slicing and grep-files supports contextLines/maxBytes bounds, and models.ts advertises line-sliced reads in toolProtocol."
 - Holds when Lion is run: `agent-verified-readonly-shell-batching-and-line-sliced-reads` is `supported`. "specs/agent/tool-batch-kernel.lion.json proves isReadOnlyShellCommand and isReadOnlyParallelAct in Lion, runtime.ts wires read-only shell parallel prefetch, read-file supports startLine/endLine slicing and grep-files supports contextLines/maxBytes bounds, and models.ts advertises line-sliced reads in toolProtocol."
 - Holds when Lion is run: rule `agent-per-phase-latency-telemetry-and-jaz-eval-rule` holds. "packages/agent/src/runtime.ts, packages/agent/src/dogfood-runner.ts, and packages/metrics/src/jaz-eval.ts record and report per-phase modelMs, toolMs, reconcileMs, parallelReadWaves, parallelReadCalls, and cacheHitPct latency telemetry."
@@ -19316,7 +19317,7 @@ Recorded 2026-12-09 in `history/notes/merge-queue-fair-bounded-drain.json`.
 
 **Decision.** The merge queue ranks merge candidates by fewest prior attempts before commits behind, and drains batches until a ten-minute budget elapses, releasing the shared lock between runs.
 
-**Consequences.** Fresh work lands ahead of repeat failures and each run keeps landing batches for up to ten minutes. Mission Control's orphan-branch sweep no longer re-queues a branch at a head the merge queue already rejected, so repeat failures stop recycling into every run.
+**Consequences.** Fresh work lands ahead of repeat failures and each run keeps landing batches for up to ten minutes. Mission Control's orphan-branch sweep no longer re-queues a branch at a head the merge queue already rejected, so repeat failures stop recycling into every run. A merge-main waiting for the merge lock is served after the batch in flight: the queue yields between batches and a new run does not take the lock while one waits.
 
 **Alternatives considered.**
 
@@ -19328,6 +19329,41 @@ Recorded 2026-12-09 in `history/notes/merge-queue-fair-bounded-drain.json`.
 - Stated, not checked by running Lion: decided `merge-queue-fair-bounded-drain-design`: `attempts-first-ordering-with-bounded-drain`. "ranks merge candidates by fewest prior attempts before commits behind, and drains batches until a ten-minute budget elapses"
 - Holds when Lion is run: rule `merge-queue-fair-bounded-drain-invariant` holds. "ranks merge candidates by fewest prior attempts before commits behind, and drains batches until a ten-minute budget elapses"
 - Holds when Lion is run: `merge-queue-fair-bounded-drain` is `supported`. "ranks merge candidates by fewest prior attempts before commits behind, and drains batches until a ten-minute budget elapses"
+
+<a id="high-genius-review-design"></a>
+
+## high-genius-review-design
+
+Now: `three-goals-with-measured-overhead`.
+
+- 2026-12-09 `high-genius-review-design`: `three-goals-with-measured-overhead` over `seventeen-goals`, `delete-enforcement-with-goals`, `standalone-overhead-invariant`: "AGENTS.md now has three goals — keep Lion a small, correct, in-memory JSON Lisp with logic; prove what matters and test the rest with properties; delete more than you add — and `bun run policy` holds process tooling to a shrink-only ratio of the language and records which invariants ever fire (`bun run policy --budget`)" (`high-genius-review.json`)
+
+<a id="high-genius-review"></a>
+
+### High genius review: shrink the process, grow the language
+
+Recorded 2026-12-09 in `history/notes/high-genius-review.json`.
+
+**Context.** HIGH-GENIUS-REVIEW.md: packages/metrics was bigger than packages/core, AGENTS.md carried 17 goals each enforced by wording checks, 76 invariants had no record of ever catching anything, and nothing measured churn.
+
+**Decision.** AGENTS.md now has three goals — keep Lion a small, correct, in-memory JSON Lisp with logic; prove what matters and test the rest with properties; delete more than you add — and `bun run policy` holds process tooling to a shrink-only ratio of the language and records which invariants ever fire (`bun run policy --budget`).
+
+**Consequences.** Process tooling may only grow when the language grows or other tooling shrinks (ceiling 1566 permille, target 500); this change deleted dead tooling to stay under it. Invariants that never fire are listed by `bun run policy --budget` and become deletion candidates once the ledger has weeks of runs. Probes that checked AGENTS.md for the old goals' wording now check the rule where it lives. Measured on 2026-12-09: 798 non-merge commits in 7 days; the repo went from 1.56M to 4.0M lines; 62.5% of today's lines were written this week, yet 93.9% of lines rewritten this week were this week's, so fresh code is rewritten about 9x as often as older code. Open items, not built here: adversarial proof universes (#5), `why` as the UI, time-travel `assuming` over git history, invariant mining (#6), and one real external user (#3).
+
+**Alternatives considered.**
+
+- Keep the seventeen goals. Each goal added a mandatory artifact to every change; process tooling outgrew the language (85k vs 54k non-test lines) and the repo grew 2.6x in a week.
+- Cut the goals and delete the invariants that enforced goals 4-17. Deleting checks without evidence trades one guess for another; the fire ledger lets each invariant earn its place with data first.
+- A new standalone invariant for the overhead budget. Adds a 77th invariant to fight invariant sprawl; the ratio belongs with the existing tooling-file-size-ceiling ratchet.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `high-genius-review-design`: `three-goals-with-measured-overhead`. "AGENTS.md now has three goals — keep Lion a small, correct, in-memory JSON Lisp with logic; prove what matters and test the rest with properties; delete more than you add — and `bun run policy` holds process tooling to a shrink-only ratio of the language and records which invariants ever fire (`bun run policy --budget`)"
+- Holds when Lion is run: rule `high-genius-review-invariant` holds. "AGENTS.md now has three goals — keep Lion a small, correct, in-memory JSON Lisp with logic; prove what matters and test the rest with properties; delete more than you add — and `bun run policy` holds process tooling to a shrink-only ratio of the language and records which invariants ever fire (`bun run policy --budget`)"
+- Holds when Lion is run: `agents-three-goals` is `supported`. "AGENTS.md now has three goals — keep Lion a small, correct, in-memory JSON Lisp with logic; prove what matters and test the rest with properties; delete more than you add — and `bun run policy` holds process tooling to a shrink-only ratio of the language and records which invariants ever fire (`bun run policy --budget`)"
+- Holds when Lion is run: `high-genius-review-linked` is `supported`. "AGENTS.md now has three goals — keep Lion a small, correct, in-memory JSON Lisp with logic; prove what matters and test the rest with properties; delete more than you add — and `bun run policy` holds process tooling to a shrink-only ratio of the language and records which invariants ever fire (`bun run policy --budget`)"
+- Holds when Lion is run: `tooling-overhead-budget` is `supported`. "AGENTS.md now has three goals — keep Lion a small, correct, in-memory JSON Lisp with logic; prove what matters and test the rest with properties; delete more than you add — and `bun run policy` holds process tooling to a shrink-only ratio of the language and records which invariants ever fire (`bun run policy --budget`)"
+- Holds when Lion is run: `policy-fire-ledger` is `supported`. "AGENTS.md now has three goals — keep Lion a small, correct, in-memory JSON Lisp with logic; prove what matters and test the rest with properties; delete more than you add — and `bun run policy` holds process tooling to a shrink-only ratio of the language and records which invariants ever fire (`bun run policy --budget`)"
 
 <a id="lmstudio-harness-budgets-and-confinement-design"></a>
 
