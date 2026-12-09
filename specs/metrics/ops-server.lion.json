@@ -156,8 +156,7 @@
     {
       "from": "./ops-ui.ts",
       "names": [
-        "archiveWorkerRunReportFiles",
-        "broadcastOpsSseClients",
+        "archiveWorkerRunReportFiles", "broadcastOpsSseClients",
         "buildOpsAutoDrainCmdArgs",
         "buildOpsDashboardUi",
         "buildOpsMergeQueueArgs",
@@ -169,7 +168,6 @@
         "evaluateOpsRequestAdmission",
         "handleOpsMergeItemAction",
         "handleOpsTeamworkAction",
-        "normalizeOpsTabValue",
         "persistOpsTokenFile",
         "runOpsFormalVerificationAsync",
         "sendOpsAdmissionRejection",
@@ -315,55 +313,6 @@
   },
   "constants": [],
   "functions": [
-    {
-      "name": "normalizeOpsTab",
-      "export": true,
-      "doc": "Normalizes an untrusted tab string into one of Mission Control's 6 valid tab IDs, returning undefined otherwise.",
-      "params": [
-        [
-          "raw",
-          "unknown"
-        ]
-      ],
-      "returns": "OpsUiState[\"activeTab\"] | undefined",
-      "runtimeOnly": true,
-      "body": [
-        "normalizeOpsTabValue",
-        "raw"
-      ]
-    },
-    {
-      "name": "archiveWorkerRunReport",
-      "export": true,
-      "doc": "Non-destructively archives a persisted worker run report (.json and optional .log) from shared <git-common-dir>/lion-worker-runs/ and legacy .cache/worker-runs/ into archived/.",
-      "params": [
-        [
-          "repoRoot",
-          "string"
-        ],
-        [
-          "taskId",
-          "string"
-        ],
-        [
-          "epoch",
-          "number"
-        ],
-        [
-          "storePath",
-          "string | undefined = undefined"
-        ]
-      ],
-      "returns": "boolean",
-      "runtimeOnly": true,
-      "body": [
-        "archiveWorkerRunReportFiles",
-        "repoRoot",
-        "taskId",
-        "epoch",
-        "storePath"
-      ]
-    },
     {
       "name": "startOpsServer",
       "export": true,
@@ -3139,7 +3088,7 @@
                     "define",
                     "archived",
                     [
-                      "archiveWorkerRunReport",
+                      "archiveWorkerRunReportFiles",
                       "repoRoot",
                       "tid",
                       "ep",

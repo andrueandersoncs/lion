@@ -15,10 +15,10 @@ import {
   taskStatusTone,
   validateInboxUrl,
 } from "../ops-kernel.ts";
-import { normalizeOpsTab } from "../ops-server.ts";
 import {
   buildOpsDashboardUi,
   createDefaultOpsUiState,
+  normalizeOpsTabValue,
   runOpsFormalVerification,
 } from "../ops-ui.ts";
 import { collectToolingFileSizeMeasurements } from "../policy/tooling-file-size-ceiling.ts";
@@ -136,8 +136,8 @@ describe("Lion Mission Control (ops-kernel, ops-ui, formal proofs)", () => {
       expect(
         shouldTriggerScheduledResearch(30, 0, 100, 1200, 100, 10_000, 1_800_000)
       ).toBe(true);
-      expect(normalizeOpsTab("workers")).toBe("workers");
-      expect(normalizeOpsTab(`bogus-${slug}`)).toBeUndefined();
+      expect(normalizeOpsTabValue("workers")).toBe("workers");
+      expect(normalizeOpsTabValue(`bogus-${slug}`)).toBeUndefined();
 
       expect(shouldAutoLandMergeQueue(false, 2, 0, 60_000, 30_000)).toBe(false);
       expect(shouldAutoLandMergeQueue(true, 0, 0, 60_000, 30_000)).toBe(false);
