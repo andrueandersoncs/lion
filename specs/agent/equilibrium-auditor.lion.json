@@ -36,11 +36,11 @@
     },
     {
       "from": "./board.ts",
-      "typeNames": [
-        "AgentBoardAdapter"
-      ],
       "names": [
         "checkProofCertificateValid"
+      ],
+      "typeNames": [
+        "AgentBoardAdapter"
       ]
     },
     {

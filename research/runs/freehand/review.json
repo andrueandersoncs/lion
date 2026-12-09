@@ -1,0 +1,21 @@
+{
+  "verdict": "approved",
+  "reviewerModel": "Gemini 4 Neon (High)",
+  "depthScore": 93,
+  "checkedAxes": {
+    "primarySourceDepth": true,
+    "hostAuditSharpness": true,
+    "formalProofNonTrivial": true,
+    "caveatsExamined": true,
+    "queueDeduplicated": true
+  },
+  "blockingFindings": [],
+  "improvementsApplied": [
+    "Recompiled stale research/steps/20261208-150001-fre-sources.json (31 claims including fre-s28..fre-s31 counter-evidence) and research/steps/20261208-150002-fre-lion.json (39 claims referencing lion-host-fre-20261209 and lion-probes-fre-20261209) from updated notes via record.mjs.",
+    "Recorded four additional live host security and telemetry blind-spot claims (fre-l36..fre-l39: forkedShellOmitsOsSandbox, dogfoodRunnerOmitsOsSandbox, extractUsageDropsCacheWrite, linuxSandboxMountsRootReadOnly) in research/notes/20261208-150002-fre-lion.json.",
+    "Fixed stale 24/24 scope universe count to 26/26 in fre-ob-comprehensiveness-and-corroboration inside research/steps/20261208-150000-fre-frame.json.",
+    "Rewrote research/runs/freehand/report.md and updated the freehand entry in research/README.md with live 2026-12-09 HEAD 7544428df figures (33 guided / 25 frontier-minimal tools, 16-tool README drift, 3,486/2,913/926 prefix tokens, [38,400, 281,600] certified savings, 12/12 formal proofs, 26/26 comprehensiveness items, derived Global Ranks 9/14/40/62), primary-source counter-evidence (TOST score equivalence, 9/42 Holm-Bonferroni survival, TB-Science +23.5 min runtime reversal, incomplete baseline telemetry, destructive transcript.json revert hazards), OS-sandbox and tier-bypass audit findings, and explicit work/task queue deduplication.",
+    "Rebuilt model.json via replay.mjs --no-cache, explorer.html, and packages/site-runtime artifacts, and verified check-quotes.mjs (5410/5410), check-report.mjs --facts (0 problems), ultracite check research/probes/freehand, and bun run policy (34198 facts, 0 violations)."
+  ],
+  "summary": "Approved after recompiling stale freehand steps from updated notes, synchronizing report.md and README.md to the 2026-12-09 live audit (HEAD 7544428df) and 12/12 formal + 26/26 comprehensiveness proofs, deepening primary-source counter-evidence and OS-sandbox/tier-bypass findings, verifying zero work/task duplicates, and passing all mechanical gates with zero errors."
+}
