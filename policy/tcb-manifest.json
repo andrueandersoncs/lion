@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "package": "@lionlang/core",
+  "description": "Audited assume-safe Trusted Computing Base (TCB) boundary manifest separating Lion's pure spec-generated safe-mode surface (floor >= 66% LOC, grounded in PureLogic's audited 34% LOC TCB bound) from explicitly bounded handwritten runtime, schema, error, and service primitives.",
+  "minPureSurfaceLocPct": 66,
+  "maxAssumeSafeLocPct": 34,
+  "assumeSafeBoundaries": [
+    {
+      "path": "packages/core/src/errors/evaluation.ts",
+      "kind": "host-primitive",
+      "maxLoc": 560,
+      "justification": "Effect Data.TaggedError hierarchy, steering-signal WeakSet (STEERING/isCatchable), and stack-frame boundary error primitives."
+    },
+    {
+      "path": "packages/core/src/schemas/evaluation.ts",
+      "kind": "schema-boundary",
+      "maxLoc": 400,
+      "justification": "Effect Schema special-form grammar definitions and SPECIAL_FORM_NAMES canonical boundary table."
+    },
+    {
+      "path": "packages/core/src/schemas/json-primitive.ts",
+      "kind": "schema-boundary",
+      "maxLoc": 30,
+      "justification": "Effect Schema JSON primitive value boundary definition."
+    },
+    {
+      "path": "packages/core/src/schemas/lion-expression.ts",
+      "kind": "schema-boundary",
+      "maxLoc": 95,
+      "justification": "Recursive Effect Schema AST definition for valid JSON Lion expressions."
+    },
+    {
+      "path": "packages/core/src/schemas/number.ts",
+      "kind": "schema-boundary",
+      "maxLoc": 45,
+      "justification": "Effect Schema numeric boundary bridging native JS numbers and Exact rationals."
+    },
+    {
+      "path": "packages/core/src/services/asker.ts",
+      "kind": "service-boundary",
+      "maxLoc": 40,
+      "justification": "Effect Context.Service tag for host-provided interactive ask capability."
+    },
+    {
+      "path": "packages/core/src/services/checking.ts",
+      "kind": "service-boundary",
+      "maxLoc": 45,
+      "justification": "Effect Context.Service tag for runtime contract checking configuration."
+    },
+    {
+      "path": "packages/core/src/services/database.ts",
+      "kind": "service-boundary",
+      "maxLoc": 25,
+      "justification": "Effect Context.Service tag scoping LogicDatabase capability access."
+    },
+    {
+      "path": "packages/core/src/services/evaluation.ts",
+      "kind": "service-boundary",
+      "maxLoc": 25,
+      "justification": "Effect Context.Service tag scoping evaluator environment capability access."
+    },
+    {
+      "path": "packages/core/src/types/evaluation.ts",
+      "kind": "type-boundary",
+      "maxLoc": 50,
+      "justification": "Foundational TypeScript-only evaluation result and thunk interface contracts shared across core."
+    }
+  ],
+  "auditedRuntimeSpecPrimitives": [
+    {
+      "spec": "specs/eval-sandbox.lion.json",
+      "target": "packages/core/src/evaluation/sandbox.ts",
+      "justification": "Capability-gated DatabasePermissions and ExecutionMeter resource-limit steering boundary."
+    },
+    {
+      "spec": "specs/mod-lib-continuations.lion.json",
+      "target": "packages/core/src/modules/lib/continuations.ts",
+      "justification": "One-shot delimited func/reset and func/shift prompt Deferred machinery."
+    },
+    {
+      "spec": "specs/sf-set.lion.json",
+      "target": "packages/core/src/evaluation/special-forms/set.ts",
+      "justification": "Scoped mutable binding write guarded by orderedSince()/refusedSet inside Datalog rules."
+    },
+    {
+      "spec": "specs/mod-func.lion.json",
+      "target": "packages/core/src/modules/func.ts",
+      "justification": "Catchable error boundary honoring isCatchable/STEERING control-flow isolation."
+    }
+  ]
+}
