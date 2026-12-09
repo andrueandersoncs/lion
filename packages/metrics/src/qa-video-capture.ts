@@ -5,15 +5,17 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync, statSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
+import { basename, dirname, extname, isAbsolute, join, relative, resolve } from "node:path";
 import { BROWSER_SNAPSHOT_SCRIPT } from "@lionlang/ui/oracle";
 import type { LionRuntimeSession } from "@lionlang/cli/runtime";
 import { shouldTriggerQaFixTask } from "./ops-autonomy-kernel.ts";
 import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
-import { isQaMediaFilenameAllowed, QA_VIDEO_HEIGHT, QA_VIDEO_WIDTH } from "./qa-video-kernel.ts";
+import { isQaMediaFilenameAllowed, isSafeQaStaticRelPath, QA_VIDEO_HEIGHT, QA_VIDEO_WIDTH, qaStaticContentType } from "./qa-video-kernel.ts";
 import { enqueueWorkTask, queryRows, recordWorkQaArtifact } from "./work-queue.ts";
 import { sanitizeBranchSegment } from "./worker-cli-helpers.ts";
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import { fileURLToPath } from "node:url";
 
 export interface QaVideoCaptureOptions {
   readonly authToken?: string | undefined;
@@ -67,6 +69,11 @@ interface PlaywrightModuleLike {
   };
 }
 
+interface LoopbackStaticServer {
+  readonly close: () => Promise<void>;
+  readonly url: string;
+}
+
 export const resolveSharedQaMediaDir = (repoRoot: string, storePath?: string | undefined): string =>
   join(dirname(resolveSharedProjectDbPath(repoRoot, storePath)), "lion-qa-media");
 
@@ -111,6 +118,83 @@ export const findLatestVideoFileInDir = (dir: string): string | undefined => {
   return files[0]?.name;
 };
 
+const startLoopbackStaticServerForFileUrl = async (targetUrl: string, repoRoot: string): Promise<LoopbackStaticServer | undefined> => {
+  if (!(targetUrl.startsWith("file://"))) {
+    return undefined;
+  }
+  let localPath: string;
+  try {
+    localPath = fileURLToPath(targetUrl);
+  } catch (_urlErr) {
+    return undefined;
+  }
+  if (!(existsSync(localPath))) {
+    return undefined;
+  }
+  const docsRoot = resolve(repoRoot, "docs");
+  const relToDocs = relative(docsRoot, localPath);
+  const insideDocs = ((relToDocs.length > 0) && !(relToDocs.startsWith(".."))) && !(isAbsolute(relToDocs));
+  const serveRoot = insideDocs ? docsRoot : dirname(localPath);
+  const relEntry = insideDocs ? (relToDocs.split("\\")).join("/") : basename(localPath);
+  const server = createServer(((req: IncomingMessage, res: ServerResponse) => {
+  try {
+    const rawUrl = req.url ?? "/";
+    const qIdx = rawUrl.indexOf("?");
+    const rawPath = qIdx >= 0 ? rawUrl.slice(0, qIdx) : rawUrl;
+    const decoded = decodeURIComponent(rawPath);
+    if (!(isSafeQaStaticRelPath(decoded))) {
+      res.writeHead(403, { "content-type": "text/plain; charset=utf-8" });
+      res.end("Forbidden");
+      return;
+    }
+    const parts = (decoded.split("/")).filter(((seg) => seg.length > 0));
+    const reqRel = parts.length > 0 ? parts.join("/") : relEntry;
+    if (!(isSafeQaStaticRelPath(reqRel))) {
+      res.writeHead(403, { "content-type": "text/plain; charset=utf-8" });
+      res.end("Forbidden");
+      return;
+    }
+    const candidate = resolve(serveRoot, reqRel);
+    const relCheck = relative(serveRoot, candidate);
+    if (relCheck.startsWith("..") || isAbsolute(relCheck)) {
+      res.writeHead(403, { "content-type": "text/plain; charset=utf-8" });
+      res.end("Forbidden");
+      return;
+    }
+    if (!(existsSync(candidate)) || (statSync(candidate)).isDirectory()) {
+      res.writeHead(404, { "content-type": "text/plain; charset=utf-8" });
+      res.end("Not found");
+      return;
+    }
+    const ext = (extname(candidate)).toLowerCase();
+    res.writeHead(200, { "cache-control": "no-store", "content-type": qaStaticContentType(ext) });
+    res.end(readFileSync(candidate));
+  } catch (_reqErr) {
+    res.writeHead(500, { "content-type": "text/plain; charset=utf-8" });
+    res.end("Internal error");
+  }
+}));
+  const port = await new Promise<number>(((resolvePort, rejectPort) => {
+  server.once("error", rejectPort);
+  return server.listen(0, "127.0.0.1", (() => {
+  const addr = server.address() as { readonly port?: number } | null;
+  if (((addr !== null) && ((typeof addr) === "object")) && ((typeof addr.port) === "number")) {
+    resolvePort(addr.port);
+  } else {
+    rejectPort(new Error("Failed to bind loopback QA static server"));
+  }
+}));
+}));
+  const close = () => {
+  return new Promise<void>(((resolveClose) => {
+  return server.close((() => {
+  return resolveClose();
+}));
+}));
+};
+  return { close, "url": `http://127.0.0.1:${port}/${relEntry}` };
+};
+
 export const captureQaVideoForTask = async (session: LionRuntimeSession | undefined, options: QaVideoCaptureOptions): Promise<QaVideoCaptureResult> => {
   const mediaDir = resolveSharedQaMediaDir(options.repoRoot, options.storePath);
   mkdirSync(mediaDir, { "recursive": true });
@@ -125,7 +209,10 @@ export const captureQaVideoForTask = async (session: LionRuntimeSession | undefi
   let videoFile: string | undefined;
   let posterFile: string | undefined;
   let browser: PlaywrightBrowserLike | undefined;
+  let staticServer: LoopbackStaticServer | undefined;
   try {
+    staticServer = await startLoopbackStaticServerForFileUrl(targetUrl, options.repoRoot);
+    const navUrl = staticServer ? staticServer.url : targetUrl;
     const pw = ((await import("playwright")) as unknown) as PlaywrightModuleLike;
     browser = await pw.chromium.launch({ "headless": true });
     const extraHeaders: Record<string, string> = {  } as Record<string, string>;
@@ -143,9 +230,9 @@ export const captureQaVideoForTask = async (session: LionRuntimeSession | undefi
     page.on("pageerror", ((err: unknown) => {
   return pageErrors.push(((err instanceof Error ? err.message : String(err))).slice(0, 240));
 }));
-    const resp = await page.goto(targetUrl, { "timeout": 20_000, "waitUntil": "domcontentloaded" });
+    const resp = await page.goto(navUrl, { "timeout": 20_000, "waitUntil": "domcontentloaded" });
     const status = (resp?.status)?.() ?? 200;
-    if (targetUrl.startsWith("http") && (status >= 400)) {
+    if ((targetUrl.startsWith("http") || navUrl.startsWith("http")) && (status >= 400)) {
       pageErrors.push(`HTTP ${status} loading ${targetUrl}`);
     }
     await page.waitForTimeout(700);
@@ -191,6 +278,13 @@ export const captureQaVideoForTask = async (session: LionRuntimeSession | undefi
       try {
         await browser.close();
       } catch (_closeErr) {
+        undefined;
+      }
+    }
+    if (staticServer !== undefined) {
+      try {
+        await staticServer.close();
+      } catch (_srvCloseErr) {
         undefined;
       }
     }

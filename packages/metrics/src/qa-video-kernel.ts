@@ -6,6 +6,8 @@
  * - [prove] isSafeQaMediaCharCode strictly rejects slash (47), backslash (92), and NUL (0) (proved: true, proof/valid?: true)
  * - [prove] isQaMediaFilenameAllowed rejects traversal, slashes, hidden files, and executable scripts (proved: true, proof/valid?: true)
  * - [prove] clampHttpByteRangeStart and clampHttpByteRangeEnd always form a valid in-bounds inclusive byte range for non-empty files (proved: true, proof/valid?: true)
+ * - [prove] isSafeQaStaticRelPath rejects traversal, backslashes, and NUL while permitting nested docs paths (proved: true, proof/valid?: true)
+ * - [prove] qaStaticContentType maps core web asset extensions and falls back safely (proved: true, proof/valid?: true)
  */
 
 export const QA_VIDEO_WIDTH: number = 1280;
@@ -55,4 +57,46 @@ export const clampHttpByteRangeEnd = (start: number, end: number, totalBytes: nu
     return last;
   }
   return end;
+};
+
+/** Fail-closed guard for ephemeral loopback QA static file paths: rejects parent traversal, backslashes, and NUL bytes. */
+export const isSafeQaStaticRelPath = (relPath: string): boolean =>
+  !((relPath).includes("..")) && !((relPath).includes("\\")) && !((relPath).includes("\u0000"));
+
+/** Maps a lowercased file extension (including leading dot) to its Content-Type header for ephemeral loopback QA static serving. */
+export const qaStaticContentType = (ext: string): string => {
+  if (ext === ".html") {
+    return "text/html; charset=utf-8";
+  }
+  if ((ext === ".js") || (ext === ".mjs")) {
+    return "application/javascript; charset=utf-8";
+  }
+  if (ext === ".css") {
+    return "text/css; charset=utf-8";
+  }
+  if (ext === ".json") {
+    return "application/json; charset=utf-8";
+  }
+  if (ext === ".svg") {
+    return "image/svg+xml";
+  }
+  if (ext === ".png") {
+    return "image/png";
+  }
+  if (ext === ".webp") {
+    return "image/webp";
+  }
+  if ((ext === ".jpg") || (ext === ".jpeg")) {
+    return "image/jpeg";
+  }
+  if (ext === ".woff2") {
+    return "font/woff2";
+  }
+  if (ext === ".txt") {
+    return "text/plain; charset=utf-8";
+  }
+  if (ext === ".wasm") {
+    return "application/wasm";
+  }
+  return "application/octet-stream";
 };
