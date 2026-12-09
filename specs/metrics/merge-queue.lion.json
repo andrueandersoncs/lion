@@ -31,7 +31,9 @@
         "pathsOverlap",
         "queryRows",
         "reopenWorkTaskForContinuousRetry",
-        "settleMergeItemAndTaskAtomic"
+        "settleMergeItemAndTaskAtomic",
+        "canonicalWorkTaskSlug",
+        "isReconcileOrAutoMergeItem"
       ]
     }
   ],
@@ -1686,17 +1688,60 @@
       "doc": "Formally verified recovery action for a work/task in merging status: completes tasks whose merge item already merged, keeps tasks with active queued/testing/bisected items, and ALWAYS reopens orphaned tasks back to open (never quarantines).",
       "export": true,
       "params": [
-        ["taskStatus", "string"],
-        ["hasActiveMergeItem", "boolean"],
-        ["hasMergedItem", "boolean"]
+        [
+          "taskStatus",
+          "string"
+        ],
+        [
+          "hasActiveMergeItem",
+          "boolean"
+        ],
+        [
+          "hasMergedItem",
+          "boolean"
+        ]
       ],
       "returns": "string",
       "body": [
         "cond",
-        [["not", ["=", "taskStatus", ["quote", "merging"]]], ["quote", "keep"]],
-        ["hasMergedItem", ["quote", "complete"]],
-        ["hasActiveMergeItem", ["quote", "keep"]],
-        ["else", ["quote", "reopen"]]
+        [
+          [
+            "not",
+            [
+              "=",
+              "taskStatus",
+              [
+                "quote",
+                "merging"
+              ]
+            ]
+          ],
+          [
+            "quote",
+            "keep"
+          ]
+        ],
+        [
+          "hasMergedItem",
+          [
+            "quote",
+            "complete"
+          ]
+        ],
+        [
+          "hasActiveMergeItem",
+          [
+            "quote",
+            "keep"
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            "reopen"
+          ]
+        ]
       ]
     },
     {
@@ -1705,18 +1750,59 @@
       "export": true,
       "async": true,
       "params": [
-        ["session", "LionRuntimeSession"],
-        ["req", "{ readonly activeMergeRunner: boolean; readonly branchExists: (branch: string) => boolean; readonly isAncestorOfTarget: (headSha: string) => boolean }"]
+        [
+          "session",
+          "LionRuntimeSession"
+        ],
+        [
+          "req",
+          "{ readonly activeMergeRunner: boolean; readonly branchExists: (branch: string) => boolean; readonly isAncestorOfTarget: (headSha: string) => boolean }"
+        ]
       ],
       "returns": "Promise<ReconcileStuckMergeResult>",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "requeuedItems", ["array/make"], "string[]"],
-        ["define", "settledMergedItems", ["array/make"], "string[]"],
-        ["define", "settledRejectedItems", ["array/make"], "string[]"],
-        ["define", "completedTasks", ["array/make"], "string[]"],
-        ["define", "reopenedTasks", ["array/make"], "string[]"],
+        [
+          "define",
+          "requeuedItems",
+          [
+            "array/make"
+          ],
+          "string[]"
+        ],
+        [
+          "define",
+          "settledMergedItems",
+          [
+            "array/make"
+          ],
+          "string[]"
+        ],
+        [
+          "define",
+          "settledRejectedItems",
+          [
+            "array/make"
+          ],
+          "string[]"
+        ],
+        [
+          "define",
+          "completedTasks",
+          [
+            "array/make"
+          ],
+          "string[]"
+        ],
+        [
+          "define",
+          "reopenedTasks",
+          [
+            "array/make"
+          ],
+          "string[]"
+        ],
         [
           "define",
           "mergeRows",
@@ -1947,12 +2033,9 @@
                   0
                 ],
                 [
-                  "ts/call",
-                  [
-                    ".",
-                    "req",
-                    "branchExists"
-                  ],
+                  ".call",
+                  "req",
+                  "branchExists",
                   "branch"
                 ]
               ]
@@ -1998,12 +2081,9 @@
                   0
                 ],
                 [
-                  "ts/call",
-                  [
-                    ".",
-                    "req",
-                    "isAncestorOfTarget"
-                  ],
+                  ".call",
+                  "req",
+                  "isAncestorOfTarget",
                   "headSha"
                 ]
               ]
@@ -2436,6 +2516,14 @@
               ]
             ],
             [
+              "define",
+              "tidSlug",
+              [
+                "canonicalWorkTaskSlug",
+                "tid"
+              ]
+            ],
+            [
               "let",
               "hasActive",
               false,
@@ -2470,58 +2558,57 @@
                 "block",
                 [
                   "define",
-                  "fmTid",
+                  "fmId",
                   [
-                    "extractTaskIdFromMergeItem",
+                    "ts/call",
                     [
-                      "ts/call",
-                      [
-                        "global",
-                        "String"
-                      ],
-                      [
-                        "??",
-                        [
-                          ".",
-                          "fm",
-                          "id"
-                        ],
-                        [
-                          "quote",
-                          ""
-                        ]
-                      ]
+                      "global",
+                      "String"
                     ],
                     [
-                      "ts/call",
+                      "??",
                       [
-                        "global",
-                        "String"
+                        ".",
+                        "fm",
+                        "id"
                       ],
                       [
-                        "??",
-                        [
-                          ".",
-                          "fm",
-                          "branch"
-                        ],
-                        [
-                          "quote",
-                          ""
-                        ]
+                        "quote",
+                        ""
                       ]
                     ]
                   ]
                 ],
                 [
-                  "if",
+                  "define",
+                  "fmBr",
                   [
-                    "!=",
-                    "fmTid",
-                    "tid"
-                  ],
+                    "ts/call",
+                    [
+                      "global",
+                      "String"
+                    ],
+                    [
+                      "??",
+                      [
+                        ".",
+                        "fm",
+                        "branch"
+                      ],
+                      [
+                        "quote",
+                        ""
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "fmTid",
                   [
-                    "continue"
+                    "extractTaskIdFromMergeItem",
+                    "fmId",
+                    "fmBr"
                   ]
                 ],
                 [
@@ -2549,6 +2636,73 @@
                 ],
                 [
                   "define",
+                  "isDirectMatch",
+                  [
+                    "=",
+                    "fmTid",
+                    "tid"
+                  ]
+                ],
+                [
+                  "define",
+                  "isReconcileAutoMergedMatch",
+                  [
+                    "and",
+                    [
+                      "=",
+                      "fmSt",
+                      [
+                        "quote",
+                        "merged"
+                      ]
+                    ],
+                    [
+                      "isReconcileOrAutoMergeItem",
+                      "fmId",
+                      "fmBr"
+                    ],
+                    [
+                      "=",
+                      [
+                        "canonicalWorkTaskSlug",
+                        [
+                          "if",
+                          [
+                            "number/greaterThan",
+                            [
+                              ".",
+                              "fmBr",
+                              "length"
+                            ],
+                            0
+                          ],
+                          "fmBr",
+                          "fmId"
+                        ]
+                      ],
+                      "tidSlug"
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "and",
+                    [
+                      "not",
+                      "isDirectMatch"
+                    ],
+                    [
+                      "not",
+                      "isReconcileAutoMergedMatch"
+                    ]
+                  ],
+                  [
+                    "continue"
+                  ]
+                ],
+                [
+                  "define",
                   "fmEp",
                   [
                     "ts/call",
@@ -2570,9 +2724,13 @@
                 [
                   "if",
                   [
-                    "number/greaterThan",
-                    "fmEp",
-                    "maxEp"
+                    "and",
+                    "isDirectMatch",
+                    [
+                      "number/greaterThan",
+                      "fmEp",
+                      "maxEp"
+                    ]
                   ],
                   [
                     "set!",
@@ -2599,29 +2757,33 @@
                 [
                   "if",
                   [
-                    "or",
+                    "and",
+                    "isDirectMatch",
                     [
-                      "=",
-                      "fmSt",
+                      "or",
                       [
-                        "quote",
-                        "queued"
-                      ]
-                    ],
-                    [
-                      "=",
-                      "fmSt",
+                        "=",
+                        "fmSt",
+                        [
+                          "quote",
+                          "queued"
+                        ]
+                      ],
                       [
-                        "quote",
-                        "testing"
-                      ]
-                    ],
-                    [
-                      "=",
-                      "fmSt",
+                        "=",
+                        "fmSt",
+                        [
+                          "quote",
+                          "testing"
+                        ]
+                      ],
                       [
-                        "quote",
-                        "bisected"
+                        "=",
+                        "fmSt",
+                        [
+                          "quote",
+                          "bisected"
+                        ]
                       ]
                     ]
                   ],
@@ -2633,22 +2795,80 @@
                 ]
               ]
             ],
-            ["define", "tAct", ["classifyOrphanMergingTask", "tst", "hasActive", "hasMerged"]],
+            [
+              "define",
+              "tAct",
+              [
+                "classifyOrphanMergingTask",
+                "tst",
+                "hasActive",
+                "hasMerged"
+              ]
+            ],
             [
               "if",
-              ["=", "tAct", ["quote", "complete"]],
+              [
+                "=",
+                "tAct",
+                [
+                  "quote",
+                  "complete"
+                ]
+              ],
               [
                 "block",
-                ["ts/await", ["completeMergedWorkTask", "session", "tid"]],
-                [".call", "completedTasks", "push", "tid"]
+                [
+                  "ts/await",
+                  [
+                    "completeMergedWorkTask",
+                    "session",
+                    "tid"
+                  ]
+                ],
+                [
+                  ".call",
+                  "completedTasks",
+                  "push",
+                  "tid"
+                ]
               ],
               [
                 "if",
-                ["=", "tAct", ["quote", "reopen"]],
+                [
+                  "=",
+                  "tAct",
+                  [
+                    "quote",
+                    "reopen"
+                  ]
+                ],
                 [
                   "block",
-                  ["ts/await", ["reopenWorkTaskForContinuousRetry", "session", { "agentId": ["quote", "merge-reconciler"], "epoch": "maxEp", "reason": ["quote", "reconciled:orphaned-merging-task"], "taskId": "tid" }]],
-                  [".call", "reopenedTasks", "push", "tid"]
+                  [
+                    "ts/await",
+                    [
+                      "reopenWorkTaskForContinuousRetry",
+                      "session",
+                      {
+                        "agentId": [
+                          "quote",
+                          "merge-reconciler"
+                        ],
+                        "epoch": "maxEp",
+                        "reason": [
+                          "quote",
+                          "reconciled:orphaned-merging-task"
+                        ],
+                        "taskId": "tid"
+                      }
+                    ]
+                  ],
+                  [
+                    ".call",
+                    "reopenedTasks",
+                    "push",
+                    "tid"
+                  ]
                 ]
               ]
             ]
@@ -2763,10 +2983,70 @@
       "name": "classifyOrphanMergingTask completes merged tasks, keeps active ones, and always reopens orphaned merging tasks without ever quarantining",
       "goal": [
         "and",
-        ["=", ["classifyOrphanMergingTask", ["quote", "open"], false, false], ["quote", "keep"]],
-        ["=", ["classifyOrphanMergingTask", ["quote", "merging"], false, true], ["quote", "complete"]],
-        ["=", ["classifyOrphanMergingTask", ["quote", "merging"], true, false], ["quote", "keep"]],
-        ["=", ["classifyOrphanMergingTask", ["quote", "merging"], false, false], ["quote", "reopen"]]
+        [
+          "=",
+          [
+            "classifyOrphanMergingTask",
+            [
+              "quote",
+              "open"
+            ],
+            false,
+            false
+          ],
+          [
+            "quote",
+            "keep"
+          ]
+        ],
+        [
+          "=",
+          [
+            "classifyOrphanMergingTask",
+            [
+              "quote",
+              "merging"
+            ],
+            false,
+            true
+          ],
+          [
+            "quote",
+            "complete"
+          ]
+        ],
+        [
+          "=",
+          [
+            "classifyOrphanMergingTask",
+            [
+              "quote",
+              "merging"
+            ],
+            true,
+            false
+          ],
+          [
+            "quote",
+            "keep"
+          ]
+        ],
+        [
+          "=",
+          [
+            "classifyOrphanMergingTask",
+            [
+              "quote",
+              "merging"
+            ],
+            false,
+            false
+          ],
+          [
+            "quote",
+            "reopen"
+          ]
+        ]
       ]
     },
     {

@@ -11,12 +11,13 @@ import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, statSync, un
 import { dirname, join } from "node:path";
 import { gitExec, isLocalPidAlive } from "./hot-reload.ts";
 import { openSharedQueueSession, type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
-import { completeMergedWorkTask, dismissMergeItem, enqueueMergeItem, extractTaskIdFromMergeItem, pruneOrphanMergeRejections, queryRows, reopenWorkTaskForContinuousRetry } from "./work-queue.ts";
+import { canonicalWorkTaskSlug, completeMergedWorkTask, dismissMergeItem, enqueueMergeItem, extractTaskIdFromMergeItem, isReconcileOrAutoMergeItem, pruneOrphanMergeRejections, queryRows, reopenWorkTaskForContinuousRetry } from "./work-queue.ts";
 import { assertBranchIsolatedSafety, isResearchBranchCoveredByTarget, shouldPruneMergedResearchBranch } from "./research-runner-kernel.ts";
 import { shouldPruneOrphanWorkerBranch } from "./worker-procedure-kernel.ts";
 import { tmpdir } from "node:os";
 import { canPruneTempWorktree, isActiveMergeItemStatus } from "./ops-kernel.ts";
 import { isWorktreeDirty, readWorktreeOwnerPid } from "./worktree-lifecycle.ts";
+import { shouldCloseParentTaskOnMerge } from "./work-queue-kernel.ts";
 
 export interface MergeQueueBranchState {
   readonly ahead: number;
@@ -46,14 +47,9 @@ export interface AutoPushResult {
 
 export const DEFAULT_TEMP_WORKTREE_MIN_AGE_MS: number = 900_000;
 
-/** Normalizes a worker, research/auto, or reconcile branch name into a canonical slug so repeated attempts and post-merge dedup share one identity. */
-export const normalizeBranchSlug = (branch: string): string => {
-  const step0 = branch.startsWith("worker/") ? branch.slice(7) : (branch.startsWith("research/auto/") ? branch.slice(14) : branch);
-  const step1 = step0.replace(/-e\d+$/, "");
-  const step2 = (step1.replace(/^reconcile-/, "")).replace(/-r\d+$/, "");
-  const clean = (((step2.toLowerCase()).replace(/[^a-z0-9-]+/g, "-")).replace(/^-+|-+$/g, "")).slice(0, 56);
-  return clean.length > 0 ? clean : "branch";
-};
+/** Normalizes a worker, research/auto, reconcile, or mq-auto branch name into a canonical slug so repeated attempts and post-merge dedup share one identity. */
+export const normalizeBranchSlug = (branch: string): string =>
+  canonicalWorkTaskSlug(branch);
 
 /** Returns true iff branch is a strictly isolated research/auto/<date>-<slug> branch whose report.md landed on targetBranch after merge-base and every newly added research/ file on branch already exists on targetBranch (never falsely dropping follow-up runs on the same slug). */
 export const isResearchRunCoveredOnTarget = (repoRoot: string, targetBranch: string, branch: string): boolean => {
@@ -165,11 +161,19 @@ export const recoverStaleMergeQueueItems = async (repoRoot: string, targetBranch
   let itemRows: readonly Record<string, unknown>[] = [] as readonly Record<string, unknown>[];
   let taskRows: readonly Record<string, unknown>[] = [] as readonly Record<string, unknown>[];
   let rejRows: readonly Record<string, unknown>[] = [] as readonly Record<string, unknown>[];
+  let provRows: readonly Record<string, unknown>[] = [] as readonly Record<string, unknown>[];
+  let qaReviewRows: readonly Record<string, unknown>[] = [] as readonly Record<string, unknown>[];
   try {
     itemRows = await queryRows(readH.session, ["query", ["work/merge_item", "?id", "?branch", "?base_sha", "?head_sha", "?epoch", "?status"]]);
     taskRows = await queryRows(readH.session, ["query", ["work/task", "?id", "?_t", "?_m", "?status", "?created"]]);
     if (readH.session.database.relations.has("work/merge_rejection")) {
       rejRows = await queryRows(readH.session, ["query", ["work/merge_rejection", "?branch", "?_iid", "?_ep", "?_rsn", "?_cf", "?_ts"]]);
+    }
+    if (readH.session.database.relations.has("work/task_provenance")) {
+      provRows = await queryRows(readH.session, ["query", ["work/task_provenance", "?tid", "?_ok", "?oref", "?_by", "?_rat", "?_gid", "?_ts"]]);
+    }
+    if (readH.session.database.relations.has("work/qa_review")) {
+      qaReviewRows = await queryRows(readH.session, ["query", ["work/qa_review", "?tid", "?ep", "?verdict", "?_mk", "?_n", "?_ts"]]);
     }
     readH.close();
   } catch (scanErr) {
@@ -256,7 +260,7 @@ export const recoverStaleMergeQueueItems = async (repoRoot: string, targetBranch
     const st = String((row["status"] ?? ""));
     if (st === "merged") {
       const doneTid = extractTaskIdFromMergeItem(id, br);
-      if ((doneTid !== undefined) && (taskStatusById.get(doneTid) !== undefined) && (taskStatusById.get(doneTid) !== "done") && (taskStatusById.get(doneTid) !== "awaiting_qa")) {
+      if ((doneTid !== undefined) && (taskStatusById.get(doneTid) !== undefined) && (taskStatusById.get(doneTid) !== "done") && (taskStatusById.get(doneTid) !== "awaiting_qa") && !(hasFailedQaAtOrAfterEpoch(qaReviewRows, doneTid, epoch))) {
         tasksToComplete.add(doneTid);
       }
       continue;
@@ -339,6 +343,9 @@ export const recoverStaleMergeQueueItems = async (repoRoot: string, targetBranch
         phantomTasksToReopen.push({ "epoch": 1, "taskId": tid });
       }
     }
+  }
+  for (const pTid of findParentTasksClosedByReconcileOrAuto(itemRows, taskRows, provRows, qaReviewRows, mergedBranches)) {
+    tasksToComplete.add(pTid);
   }
   const liveRejectedBranches = new Set<string>();
   for (const row of itemRows) {
@@ -514,7 +521,7 @@ export const pruneMergedResearchBranches = (repoRoot: string, targetBranch: stri
   return pruned;
 };
 
-/** Post-merge deduplication: supersedes older rejected merge items for newly merged branches (or reconciled slugs), auto-closes open reconcile-<slug>-r* tasks, and safely prunes superseded/merged local worker/* branches. */
+/** Post-merge deduplication: supersedes older rejected merge items for newly merged branches (or reconciled/mq-auto slugs), auto-closes open reconcile-<slug>-r* and parent work/task rows, and safely prunes superseded/merged local worker/* branches. */
 export const reconcileMergedBranchesInDb = async (repoRoot: string, storePath: string | undefined, mergedBranches: readonly string[], targetBranch = "main"): Promise<{ readonly closedReconciles: readonly string[]; readonly prunedBranches: readonly string[]; readonly supersededItems: readonly string[] }> => {
   const closedReconciles = [] as string[];
   const supersededItems = [] as string[];
@@ -523,27 +530,30 @@ export const reconcileMergedBranchesInDb = async (repoRoot: string, storePath: s
   }
   const exactSet = new Set<string>(mergedBranches);
   const slugSet = new Set<string>();
-  const reconciledSlugs = new Set<string>();
   const taskStatusById = new Map<string, string>();
   const activeMergeBranches = new Set<string>();
   for (const br of mergedBranches) {
-    const sl = normalizeBranchSlug(br);
-    slugSet.add(sl);
-    if (br.includes("reconcile-")) {
-      reconciledSlugs.add(sl);
-    }
+    slugSet.add(normalizeBranchSlug(br));
   }
   await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => {
   activeMergeBranches.clear();
   const mRows = await queryRows(h.session, ["query", ["work/merge_item", "?id", "?branch", "?base_sha", "?head_sha", "?epoch", "?status"]]);
   const tRows = await queryRows(h.session, ["query", ["work/task", "?id", "?_t", "?_m", "?status", "?_ts"]]);
+  let provRows: readonly Record<string, unknown>[] = [] as readonly Record<string, unknown>[];
+  if (h.session.database.relations.has("work/task_provenance")) {
+    provRows = await queryRows(h.session, ["query", ["work/task_provenance", "?tid", "?_ok", "?oref", "?_by", "?_rat", "?_gid", "?_ts"]]);
+  }
+  const landedRows = [] as Record<string, unknown>[];
   for (const row of mRows) {
     const st = String((row["status"] ?? ""));
+    const id = String((row["id"] ?? ""));
+    const br = String((row["branch"] ?? ""));
+    if (exactSet.has(br)) {
+      landedRows.push(row);
+    }
     if (st === "merged") {
       continue;
     }
-    const id = String((row["id"] ?? ""));
-    const br = String((row["branch"] ?? ""));
     const sl = normalizeBranchSlug(br);
     if (exactSet.has(br) || ((st === "rejected") && slugSet.has(sl))) {
       await enqueueMergeItem(h.session, { "baseSha": String((row["base_sha"] ?? "")), "branch": br, "epoch": Number((row["epoch"] ?? 1)), "headSha": String((row["head_sha"] ?? "")), id, "status": "merged" });
@@ -552,6 +562,10 @@ export const reconcileMergedBranchesInDb = async (repoRoot: string, storePath: s
       activeMergeBranches.add(br);
     }
   }
+  for (const br of mergedBranches) {
+    landedRows.push({ "branch": br, "epoch": 1, "id": "", "status": "merged" });
+  }
+  const parentCloseSet = new Set<string>(findParentTasksClosedByReconcileOrAuto(landedRows, tRows, provRows, ([] as readonly Record<string, unknown>[]), exactSet));
   for (const tRow of tRows) {
     const tid = String((tRow["id"] ?? ""));
     const tst = String((tRow["status"] ?? ""));
@@ -561,12 +575,16 @@ export const reconcileMergedBranchesInDb = async (repoRoot: string, storePath: s
     }
     if (tid.startsWith("reconcile-") && slugSet.has(normalizeBranchSlug(tid))) {
       await completeMergedWorkTask(h.session, tid);
-      taskStatusById.set(tid, "done");
+      if (tst !== "awaiting_qa") {
+        taskStatusById.set(tid, "done");
+      }
       closedReconciles.push(tid);
     }
-    if (reconciledSlugs.has(normalizeBranchSlug(tid))) {
+    if (parentCloseSet.has(tid) && (taskStatusById.get(tid) !== "done")) {
       await completeMergedWorkTask(h.session, tid);
-      taskStatusById.set(tid, "done");
+      if (tst !== "awaiting_qa") {
+        taskStatusById.set(tid, "done");
+      }
     }
   }
   return await pruneOrphanMergeRejections(h.session);
@@ -758,4 +776,93 @@ export const pruneStaleTempWorktrees = (repoRoot: string, targetBranch = "main",
     gitExec(repoRoot, ["worktree", "prune"]);
   }
   return { prunedBranches, prunedPaths };
+};
+
+/** Identifies original work/task IDs that should be marked done because a reconcile-* or mq-auto-* branch/item for that task has already landed onto targetBranch. */
+const findParentTasksClosedByReconcileOrAuto = (itemRows: readonly Record<string, unknown>[], taskRows: readonly Record<string, unknown>[], provRows: readonly Record<string, unknown>[], qaReviewRows: readonly Record<string, unknown>[], mergedBranches: ReadonlySet<string>): readonly string[] => {
+  const originByTask = new Map<string, string[]>();
+  for (const pRow of provRows) {
+    const pTid = String((pRow["tid"] ?? ""));
+    const oref = String((pRow["oref"] ?? ""));
+    if ((pTid.length > 0) && (oref.length > 0)) {
+      const origins = originByTask.get(pTid) ?? ([] as string[]);
+      origins.push(oref);
+      const exOrig = extractTaskIdFromMergeItem("", oref);
+      if (exOrig !== undefined) {
+        origins.push(exOrig);
+      }
+      originByTask.set(pTid, origins);
+    }
+  }
+  const maxFailedQaEpochByTask = new Map<string, number>();
+  for (const qr of qaReviewRows) {
+    if (String((qr["verdict"] ?? "")) !== "misaligned") {
+      continue;
+    }
+    const qTid = String((qr["tid"] ?? ""));
+    const qEp = Number((qr["ep"] ?? 0));
+    if (qEp > (maxFailedQaEpochByTask.get(qTid) ?? 0)) {
+      maxFailedQaEpochByTask.set(qTid, qEp);
+    }
+  }
+  const recSlugs = new Set<string>();
+  const recOriginIds = new Set<string>();
+  const autoSlugs = new Set<string>();
+  const maxAutoEpochBySlug = new Map<string, number>();
+  for (const row of itemRows) {
+    const id = String((row["id"] ?? ""));
+    const br = String((row["branch"] ?? ""));
+    const st = String((row["status"] ?? ""));
+    const ep = Number((row["epoch"] ?? 1));
+    if ((st !== "merged") && !(mergedBranches.has(br))) {
+      continue;
+    }
+    if (!(isReconcileOrAutoMergeItem(id, br))) {
+      continue;
+    }
+    const sl = normalizeBranchSlug((br.length > 0 ? br : id));
+    const isRec = id.startsWith("reconcile-") || id.startsWith("mq-reconcile-") || id.startsWith("mq-auto-reconcile-") || id.startsWith("branch:reconcile-") || id.startsWith("branch:worker/reconcile-") || br.startsWith("reconcile-") || br.startsWith("worker/reconcile-") || br.startsWith("mq-auto-reconcile-") || br.startsWith("worker/mq-auto-reconcile-");
+    if (isRec) {
+      recSlugs.add(sl);
+      const rTid = extractTaskIdFromMergeItem(id, br);
+      if (rTid !== undefined) {
+        for (const origId of originByTask.get(rTid) ?? ([] as string[])) {
+          recOriginIds.add(origId);
+        }
+      }
+    } else {
+      autoSlugs.add(sl);
+      if (ep > (maxAutoEpochBySlug.get(sl) ?? 0)) {
+        maxAutoEpochBySlug.set(sl, ep);
+      }
+    }
+  }
+  const out = [] as string[];
+  for (const tRow of taskRows) {
+    const tid = String((tRow["id"] ?? ""));
+    const tst = String((tRow["status"] ?? ""));
+    if (tid.length === 0) {
+      continue;
+    }
+    const tSlug = normalizeBranchSlug(tid);
+    const isRecMatch = recOriginIds.has(tid) || recSlugs.has(tSlug);
+    const isAutoMatch = autoSlugs.has(tSlug);
+    const failedQaEp = maxFailedQaEpochByTask.get(tid) ?? 0;
+    const autoEp = maxAutoEpochBySlug.get(tSlug) ?? 1;
+    const hasFailedQa = !(isRecMatch) && (failedQaEp > 0) && (failedQaEp >= autoEp);
+    if (shouldCloseParentTaskOnMerge((isRecMatch || isAutoMatch), true, (tst === "done"), (tst === "awaiting_qa"), hasFailedQa)) {
+      out.push(tid);
+    }
+  }
+  return out;
+};
+
+/** Returns true iff a task has a misaligned work/qa_review verdict at or after the given merge epoch. */
+const hasFailedQaAtOrAfterEpoch = (qaReviewRows: readonly Record<string, unknown>[], taskId: string, epoch: number): boolean => {
+  for (const qr of qaReviewRows) {
+    if ((String((qr["tid"] ?? "")) === taskId) && (String((qr["verdict"] ?? "")) === "misaligned") && (Number((qr["ep"] ?? 0)) >= epoch)) {
+      return true;
+    }
+  }
+  return false;
 };
