@@ -762,8 +762,8 @@ describe("Zero-Click Autonomous Mission Control: zero chore buttons & 100% auton
 
             if (tab.id === "overview") {
               const bodyText = await page.locator("body").innerText();
-              expect(bodyText).toContain("Autonomous Trace Memory");
-              expect(bodyText).toContain("Auto-evaluating");
+              expect(bodyText).toContain("Autonomous Optimization Loops");
+              expect(bodyText).toContain("Live Processes & Trace Memory");
             } else if (tab.id === "queue") {
               const bodyText = await page.locator("body").innerText();
               expect(bodyText).toContain("Auto-landing");

@@ -697,7 +697,9 @@ describe("Mission Control UX polish & idle empty-frontier research ticks", () =>
           const dagState = (await page.evaluate(`(() => {
             const acc = document.querySelector('[data-ui-key="ops-task-dag-accordion"]');
             const det = acc && acc.tagName === "DETAILS" ? acc : acc ? acc.querySelector("details") : null;
-            const enqueueCard = document.querySelector('[data-ui-key="ops-enqueue-card"]');
+            const enqueueCard =
+              document.querySelector('[data-ui-key="ops-enqueue-drawer"]') ||
+              document.querySelector('[data-ui-key="ops-enqueue-card"]');
             const accRect = acc ? acc.getBoundingClientRect() : null;
             const enqRect = enqueueCard ? enqueueCard.getBoundingClientRect() : null;
             return {
@@ -728,6 +730,12 @@ describe("Mission Control UX polish & idle empty-frontier research ticks", () =>
           expect(tabsText).not.toContain("0/0");
 
           // 5d. Select dropdown elevation above sticky bars (z-index 150 / 140 / 130 > 100 > 60)
+          const enqueueDrawerSummary = page
+            .locator('[data-ui-key="ops-enqueue-drawer"] > summary')
+            .first();
+          if ((await enqueueDrawerSummary.count()) > 0) {
+            await enqueueDrawerSummary.click();
+          }
           const magTrigger = page
             .locator('[data-ui-key="ops-enqueue-card"] .lion-ui-select-trigger')
             .first();
@@ -860,6 +868,14 @@ describe("Mission Control UX polish & idle empty-frontier research ticks", () =>
           await page.unroute("**/api/ops/action*");
 
           // 5f. Trigger a second enqueue to stack >= 2 non-overlapping toasts, verify geometry + dismiss
+          if (
+            (await page
+              .locator('[data-ui-key="ops-enqueue-drawer"][open]')
+              .count()) === 0 &&
+            (await enqueueDrawerSummary.count()) > 0
+          ) {
+            await enqueueDrawerSummary.click();
+          }
           await inputs.nth(0).fill("live-ux-task-2");
           await inputs.nth(1).fill("Second stacked toast task [qa:auto]");
           await page.waitForTimeout(300);

@@ -474,8 +474,8 @@ describe("Continuous Zero-Loss Consolidation Engine & Mission Control Single-Hom
         );
         const serialized = JSON.stringify(proofsTree);
         expect(serialized).toContain("ops-consolidation-card");
-        expect(serialized).toContain("ops-kpi-power-density");
-        expect(serialized).toContain("ops-cons-kpi-parsimony");
+        expect(serialized).toContain("ops-loop-meta-badge");
+        expect(serialized).toContain("ops-proofs-invariants-drawer");
         const verified = await Effect.runPromise(verifyUiTree(proofsTree));
         expect(verified.hardPassed).toBe(true);
       }),

@@ -167,6 +167,12 @@
       "names": [
         "loadOpsAppProgram"
       ]
+    },
+    {
+      "from": "./ops-optimization-loops.ts",
+      "names": [
+        "deriveOpsOptimizationLoops"
+      ]
     }
   ],
   "interfaces": {
@@ -2011,6 +2017,10 @@
                     "stringify",
                     "state"
                   ]
+                ],
+                "ops/optimization_loops": [
+                  "deriveOpsOptimizationLoops",
+                  "snap"
                 ]
               }
             ]

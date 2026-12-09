@@ -2087,6 +2087,485 @@
             ]
           },
           [
+            "cond",
+            [
+              [
+                "not",
+                [
+                  "=",
+                  "pinned_rr",
+                  null
+                ]
+              ],
+              [
+                "build_research_report_card",
+                "pinned_rr",
+                true
+              ]
+            ],
+            [
+              "else",
+              null
+            ]
+          ],
+          [
+            "ui/card",
+            {
+              "id": [
+                "quote",
+                "ops-research-runs-card"
+              ],
+              "subtitle": [
+                "string/concat",
+                [
+                  "plural_label",
+                  [
+                    "array/length",
+                    "res_runs"
+                  ],
+                  [
+                    "quote",
+                    "completed autonomous run"
+                  ],
+                  [
+                    "quote",
+                    "completed autonomous runs"
+                  ]
+                ],
+                [
+                  "quote",
+                  " persisted in shared lion-research-runs/ with self-review verdicts & 12-gate scorecards"
+                ]
+              ],
+              "title": [
+                "quote",
+                "Autonomous Research Runs & Report Inspector"
+              ]
+            },
+            [
+              "cond",
+              [
+                [
+                  "=",
+                  [
+                    "array/length",
+                    "res_runs"
+                  ],
+                  0
+                ],
+                [
+                  "ui/text",
+                  {
+                    "id": [
+                      "quote",
+                      "ops-no-research-runs"
+                    ],
+                    "tone": [
+                      "quote",
+                      "muted"
+                    ]
+                  },
+                  [
+                    "quote",
+                    "No completed autonomous research runs yet. Drop a URL above and the autonomous Conductor dispatches it immediately."
+                  ]
+                ]
+              ],
+              [
+                "else",
+                [
+                  "ui/stack",
+                  {
+                    "gap": [
+                      "quote",
+                      "sm"
+                    ],
+                    "id": [
+                      "quote",
+                      "ops-research-runs-stack"
+                    ]
+                  },
+                  [
+                    "paginate_table",
+                    [
+                      "quote",
+                      "ops-research-runs-table"
+                    ],
+                    {
+                      "columns": [
+                        "array/make",
+                        {
+                          "key": [
+                            "quote",
+                            "slug"
+                          ],
+                          "label": [
+                            "quote",
+                            "Run"
+                          ]
+                        },
+                        {
+                          "key": [
+                            "quote",
+                            "gates"
+                          ],
+                          "label": [
+                            "quote",
+                            "Quality Gates"
+                          ]
+                        },
+                        {
+                          "key": [
+                            "quote",
+                            "depth"
+                          ],
+                          "label": [
+                            "quote",
+                            "Evidence"
+                          ]
+                        },
+                        {
+                          "key": [
+                            "quote",
+                            "branch"
+                          ],
+                          "label": [
+                            "quote",
+                            "Branch"
+                          ]
+                        },
+                        {
+                          "key": [
+                            "quote",
+                            "inspect"
+                          ],
+                          "label": [
+                            "quote",
+                            "Report"
+                          ]
+                        }
+                      ],
+                      "id": [
+                        "quote",
+                        "ops-research-runs-table"
+                      ],
+                      "rowKey": [
+                        "quote",
+                        "id"
+                      ],
+                      "rows": [
+                        "array/map",
+                        "res_runs",
+                        [
+                          "lambda",
+                          [
+                            "rr"
+                          ],
+                          [
+                            "begin",
+                            [
+                              "define",
+                              "rr_id",
+                              [
+                                "object/get",
+                                "rr",
+                                [
+                                  "quote",
+                                  "id"
+                                ]
+                              ]
+                            ],
+                            [
+                              "define",
+                              "rr_ok",
+                              [
+                                "object/get",
+                                "rr",
+                                [
+                                  "quote",
+                                  "ok"
+                                ]
+                              ]
+                            ],
+                            [
+                              "define",
+                              "rr_pass",
+                              [
+                                "object/get",
+                                "rr",
+                                [
+                                  "quote",
+                                  "passedCount"
+                                ],
+                                0
+                              ]
+                            ],
+                            [
+                              "define",
+                              "rr_tot",
+                              [
+                                "object/get",
+                                "rr",
+                                [
+                                  "quote",
+                                  "totalCount"
+                                ],
+                                12
+                              ]
+                            ],
+                            [
+                              "define",
+                              "is_sel",
+                              [
+                                "and",
+                                [
+                                  "not",
+                                  [
+                                    "=",
+                                    "sel_rr",
+                                    null
+                                  ]
+                                ],
+                                [
+                                  "=",
+                                  [
+                                    "object/get",
+                                    "sel_rr",
+                                    [
+                                      "quote",
+                                      "id"
+                                    ]
+                                  ],
+                                  "rr_id"
+                                ]
+                              ]
+                            ],
+                            {
+                              "branch": [
+                                "short_text",
+                                [
+                                  "object/get",
+                                  "rr",
+                                  [
+                                    "quote",
+                                    "branchName"
+                                  ]
+                                ],
+                                36
+                              ],
+                              "depth": [
+                                "string/concat",
+                                [
+                                  "number/toString",
+                                  [
+                                    "object/get",
+                                    "rr",
+                                    [
+                                      "quote",
+                                      "externalPublishersCount"
+                                    ],
+                                    0
+                                  ]
+                                ],
+                                [
+                                  "quote",
+                                  " pubs · "
+                                ],
+                                [
+                                  "number/toString",
+                                  [
+                                    "object/get",
+                                    "rr",
+                                    [
+                                      "quote",
+                                      "candidatesCount"
+                                    ],
+                                    0
+                                  ]
+                                ],
+                                [
+                                  "quote",
+                                  " cands · "
+                                ],
+                                [
+                                  "number/toString",
+                                  [
+                                    "object/get",
+                                    "rr",
+                                    [
+                                      "quote",
+                                      "liveCapProbesCount"
+                                    ],
+                                    0
+                                  ]
+                                ],
+                                [
+                                  "quote",
+                                  " probes"
+                                ]
+                              ],
+                              "gates": [
+                                "ui/badge",
+                                {
+                                  "id": [
+                                    "string/concat",
+                                    [
+                                      "quote",
+                                      "rr-gt-"
+                                    ],
+                                    "rr_id"
+                                  ],
+                                  "tone": [
+                                    "cond",
+                                    [
+                                      "rr_ok",
+                                      [
+                                        "quote",
+                                        "ok"
+                                      ]
+                                    ],
+                                    [
+                                      "else",
+                                      [
+                                        "quote",
+                                        "warn"
+                                      ]
+                                    ]
+                                  ]
+                                },
+                                [
+                                  "string/concat",
+                                  [
+                                    "number/toString",
+                                    "rr_pass"
+                                  ],
+                                  [
+                                    "quote",
+                                    "/"
+                                  ],
+                                  [
+                                    "number/toString",
+                                    "rr_tot"
+                                  ],
+                                  [
+                                    "cond",
+                                    [
+                                      "rr_ok",
+                                      [
+                                        "quote",
+                                        " passed"
+                                      ]
+                                    ],
+                                    [
+                                      "else",
+                                      [
+                                        "quote",
+                                        " retrying"
+                                      ]
+                                    ]
+                                  ]
+                                ]
+                              ],
+                              "id": "rr_id",
+                              "inspect": [
+                                "ui/button",
+                                {
+                                  "action": {
+                                    "runId": "rr_id",
+                                    "type": [
+                                      "quote",
+                                      "select-research-run"
+                                    ]
+                                  },
+                                  "id": [
+                                    "string/concat",
+                                    [
+                                      "quote",
+                                      "rr-insp-"
+                                    ],
+                                    "rr_id"
+                                  ],
+                                  "label": [
+                                    "quote",
+                                    "Inspect Report"
+                                  ],
+                                  "tone": [
+                                    "cond",
+                                    [
+                                      "is_sel",
+                                      [
+                                        "quote",
+                                        "accent"
+                                      ]
+                                    ],
+                                    [
+                                      "else",
+                                      [
+                                        "quote",
+                                        "muted"
+                                      ]
+                                    ]
+                                  ],
+                                  "variant": [
+                                    "quote",
+                                    "ghost"
+                                  ]
+                                }
+                              ],
+                              "slug": [
+                                "short_text",
+                                [
+                                  "object/get",
+                                  "rr",
+                                  [
+                                    "quote",
+                                    "title"
+                                  ]
+                                ],
+                                44
+                              ]
+                            }
+                          ]
+                        ]
+                      ]
+                    },
+                    10
+                  ],
+                  [
+                    "cond",
+                    [
+                      [
+                        "and",
+                        [
+                          "=",
+                          "pinned_rr",
+                          null
+                        ],
+                        [
+                          "not",
+                          [
+                            "=",
+                            "sel_rr",
+                            null
+                          ]
+                        ]
+                      ],
+                      [
+                        "build_research_report_card",
+                        "sel_rr",
+                        false
+                      ]
+                    ],
+                    [
+                      "else",
+                      null
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ],
+          [
             "ui/card",
             {
               "id": [
@@ -2952,1614 +3431,861 @@
             ]
           ],
           [
-            "ui/card",
+            "ui/accordion",
             {
               "id": [
                 "quote",
-                "ops-res-budget-card"
+                "ops-research-pipeline-drawer"
               ],
+              "open": false,
               "subtitle": [
                 "quote",
-                "Uncapped 24/7 autonomous deep dives guarded by zero-overlap concurrency & self-recovering yield/crash circuit breakers. Self-reviewed 12-gate runs auto-land on main and auto-enqueue deduplicated tasks into the Work Queue."
+                "Expand for Autonomous Research budget, harvested leads, MAP-Elites frontier coverage, and adoption roadmap."
               ],
               "title": [
                 "quote",
-                "Autonomous Research"
+                "Research Budget, Harvested Leads, Frontier & Adoption Roadmap"
               ]
             },
             [
-              "cond",
+              "ui/stack",
+              {
+                "gap": [
+                  "quote",
+                  "md"
+                ],
+                "id": [
+                  "quote",
+                  "ops-research-pipeline-body"
+                ]
+              },
               [
-                [
-                  "=",
-                  [
-                    "object/get",
-                    "bd",
-                    [
-                      "quote",
-                      "yieldBreakerTripped"
-                    ],
-                    false
+                "ui/card",
+                {
+                  "id": [
+                    "quote",
+                    "ops-res-budget-card"
                   ],
-                  true
+                  "subtitle": [
+                    "quote",
+                    "Uncapped 24/7 autonomous deep dives guarded by zero-overlap concurrency & self-recovering yield/crash circuit breakers. Self-reviewed 12-gate runs auto-land on main and auto-enqueue deduplicated tasks into the Work Queue."
+                  ],
+                  "title": [
+                    "quote",
+                    "Autonomous Research"
+                  ]
+                },
+                [
+                  "cond",
+                  [
+                    [
+                      "=",
+                      [
+                        "object/get",
+                        "bd",
+                        [
+                          "quote",
+                          "yieldBreakerTripped"
+                        ],
+                        false
+                      ],
+                      true
+                    ],
+                    [
+                      "ui/alert",
+                      {
+                        "id": [
+                          "quote",
+                          "ops-res-yield-breaker-alert"
+                        ],
+                        "title": [
+                          "quote",
+                          "Yield Circuit Breaker Cooling Down (Auto-Recovering)"
+                        ],
+                        "tone": [
+                          "quote",
+                          "warn"
+                        ]
+                      },
+                      [
+                        "string/concat",
+                        [
+                          "quote",
+                          "Trailing research runs had 0 promotions (pause_yield_circuit_breaker). Autonomous dispatch is paused cleanly and will auto-resume half-open in ~"
+                        ],
+                        [
+                          "number/toString",
+                          [
+                            "number/floor",
+                            [
+                              "number/divide",
+                              [
+                                "number/add",
+                                [
+                                  "object/get",
+                                  "bd",
+                                  [
+                                    "quote",
+                                    "yieldBreakerRetryInMs"
+                                  ],
+                                  0
+                                ],
+                                59999
+                              ],
+                              60000
+                            ]
+                          ]
+                        ],
+                        [
+                          "quote",
+                          " min with zero manual clicks."
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "else",
+                    null
+                  ]
                 ],
                 [
-                  "ui/alert",
-                  {
-                    "id": [
-                      "quote",
-                      "ops-res-yield-breaker-alert"
-                    ],
-                    "title": [
-                      "quote",
-                      "Yield Circuit Breaker Cooling Down (Auto-Recovering)"
-                    ],
-                    "tone": [
-                      "quote",
-                      "warn"
-                    ]
-                  },
+                  "cond",
                   [
-                    "string/concat",
                     [
-                      "quote",
-                      "Trailing research runs had 0 promotions (pause_yield_circuit_breaker). Autonomous dispatch is paused cleanly and will auto-resume half-open in ~"
-                    ],
-                    [
-                      "number/toString",
+                      "or",
                       [
-                        "number/floor",
+                        "=",
                         [
-                          "number/divide",
+                          "object/get",
+                          "auto_cfg",
                           [
-                            "number/add",
-                            [
-                              "object/get",
-                              "bd",
-                              [
-                                "quote",
-                                "yieldBreakerRetryInMs"
-                              ],
-                              0
-                            ],
-                            59999
+                            "quote",
+                            "researchCircuitTripped"
                           ],
-                          60000
-                        ]
+                          false
+                        ],
+                        true
+                      ],
+                      [
+                        "number/greaterThan",
+                        [
+                          "object/get",
+                          "auto_cfg",
+                          [
+                            "quote",
+                            "researchFastFailures"
+                          ],
+                          0
+                        ],
+                        0
                       ]
                     ],
                     [
-                      "quote",
-                      " min with zero manual clicks."
-                    ]
-                  ]
-                ]
-              ],
-              [
-                "else",
-                null
-              ]
-            ],
-            [
-              "cond",
-              [
-                [
-                  "or",
-                  [
-                    "=",
-                    [
-                      "object/get",
-                      "auto_cfg",
+                      "ui/alert",
+                      {
+                        "id": [
+                          "quote",
+                          "ops-res-crash-backoff-alert"
+                        ],
+                        "title": [
+                          "cond",
+                          [
+                            [
+                              "=",
+                              [
+                                "object/get",
+                                "auto_cfg",
+                                [
+                                  "quote",
+                                  "researchCircuitTripped"
+                                ],
+                                false
+                              ],
+                              true
+                            ],
+                            [
+                              "quote",
+                              "Research Fast-Crash Breaker Active (Auto-Recovering in 5m)"
+                            ]
+                          ],
+                          [
+                            "else",
+                            [
+                              "quote",
+                              "Research Fast-Crash Exponential Backoff Active"
+                            ]
+                          ]
+                        ],
+                        "tone": [
+                          "quote",
+                          "warn"
+                        ]
+                      },
                       [
-                        "quote",
-                        "researchCircuitTripped"
-                      ],
-                      false
-                    ],
-                    true
-                  ],
-                  [
-                    "number/greaterThan",
-                    [
-                      "object/get",
-                      "auto_cfg",
-                      [
-                        "quote",
-                        "researchFastFailures"
-                      ],
-                      0
-                    ],
-                    0
-                  ]
-                ],
-                [
-                  "ui/alert",
-                  {
-                    "id": [
-                      "quote",
-                      "ops-res-crash-backoff-alert"
-                    ],
-                    "title": [
-                      "cond",
-                      [
+                        "string/concat",
                         [
-                          "=",
+                          "quote",
+                          "Consecutive fast failures: "
+                        ],
+                        [
+                          "number/toString",
                           [
                             "object/get",
                             "auto_cfg",
                             [
                               "quote",
-                              "researchCircuitTripped"
+                              "researchFastFailures"
                             ],
-                            false
+                            0
+                          ]
+                        ],
+                        [
+                          "quote",
+                          "/3 — "
+                        ],
+                        [
+                          "object/get",
+                          "auto_cfg",
+                          [
+                            "quote",
+                            "researchLastCrash"
                           ],
-                          true
-                        ],
-                        [
-                          "quote",
-                          "Research Fast-Crash Breaker Active (Auto-Recovering in 5m)"
-                        ]
-                      ],
-                      [
-                        "else",
-                        [
-                          "quote",
-                          "Research Fast-Crash Exponential Backoff Active"
-                        ]
-                      ]
-                    ],
-                    "tone": [
-                      "quote",
-                      "warn"
-                    ]
-                  },
-                  [
-                    "string/concat",
-                    [
-                      "quote",
-                      "Consecutive fast failures: "
-                    ],
-                    [
-                      "number/toString",
-                      [
-                        "object/get",
-                        "auto_cfg",
-                        [
-                          "quote",
-                          "researchFastFailures"
-                        ],
-                        0
-                      ]
-                    ],
-                    [
-                      "quote",
-                      "/3 — "
-                    ],
-                    [
-                      "object/get",
-                      "auto_cfg",
-                      [
-                        "quote",
-                        "researchLastCrash"
-                      ],
-                      [
-                        "quote",
-                        "exited unexpectedly"
-                      ]
-                    ]
-                  ]
-                ]
-              ],
-              [
-                "else",
-                null
-              ]
-            ],
-            [
-              "ui/grid",
-              {
-                "columns": 2,
-                "gap": [
-                  "quote",
-                  "md"
-                ],
-                "id": [
-                  "quote",
-                  "ops-res-throughput-metrics"
-                ]
-              },
-              [
-                "ui/metric",
-                {
-                  "caption": [
-                    "quote",
-                    "Uncapped · 24/7 autonomous"
-                  ],
-                  "id": [
-                    "quote",
-                    "ops-metric-runs-today"
-                  ],
-                  "label": [
-                    "quote",
-                    "Deep Dives Today"
-                  ],
-                  "tone": [
-                    "quote",
-                    "accent"
-                  ],
-                  "value": [
-                    "number/toString",
-                    [
-                      "cond",
-                      [
-                        [
-                          "object/has?",
-                          "bd",
                           [
                             "quote",
-                            "runsToday"
-                          ]
-                        ],
-                        [
-                          "object/get",
-                          "bd",
-                          [
-                            "quote",
-                            "runsToday"
+                            "exited unexpectedly"
                           ]
                         ]
-                      ],
-                      [
-                        "else",
-                        0
                       ]
                     ]
-                  ]
-                }
-              ],
-              [
-                "ui/metric",
-                {
-                  "caption": [
-                    "quote",
-                    "Uncapped · zero daily/weekly limits"
-                  ],
-                  "id": [
-                    "quote",
-                    "ops-metric-runs-week"
-                  ],
-                  "label": [
-                    "quote",
-                    "Deep Dives This Week"
-                  ],
-                  "tone": [
-                    "quote",
-                    "ok"
-                  ],
-                  "value": [
-                    "number/toString",
-                    [
-                      "cond",
-                      [
-                        [
-                          "object/has?",
-                          "bd",
-                          [
-                            "quote",
-                            "runsWeek"
-                          ]
-                        ],
-                        [
-                          "object/get",
-                          "bd",
-                          [
-                            "quote",
-                            "runsWeek"
-                          ]
-                        ]
-                      ],
-                      [
-                        "else",
-                        0
-                      ]
-                    ]
-                  ]
-                }
-              ]
-            ],
-            [
-              "ui/grid",
-              {
-                "columns": 2,
-                "gap": [
-                  "quote",
-                  "md"
-                ],
-                "id": [
-                  "quote",
-                  "ops-res-runner-config"
-                ]
-              },
-              [
-                "ui/select",
-                {
-                  "id": [
-                    "quote",
-                    "ops-res-model"
-                  ],
-                  "label": [
-                    "quote",
-                    "Research Model"
-                  ],
-                  "onChange": {
-                    "field": [
-                      "quote",
-                      "researchModel"
-                    ],
-                    "type": [
-                      "quote",
-                      "update-draft"
-                    ]
-                  },
-                  "options": [
-                    "array/make",
-                    {
-                      "label": [
-                        "quote",
-                        "Gemini 4 Neon (High)"
-                      ],
-                      "value": [
-                        "quote",
-                        "gemini-4-neon-high"
-                      ]
-                    },
-                    {
-                      "label": [
-                        "quote",
-                        "Gemini 4 Neon (XHigh)"
-                      ],
-                      "value": [
-                        "quote",
-                        "gemini-4-neon-xhigh"
-                      ]
-                    },
-                    {
-                      "label": [
-                        "quote",
-                        "Gemini 4 Neon (Medium)"
-                      ],
-                      "value": [
-                        "quote",
-                        "gemini-4-neon-medium"
-                      ]
-                    },
-                    {
-                      "label": [
-                        "quote",
-                        "Gemini 4 Neon (Low)"
-                      ],
-                      "value": [
-                        "quote",
-                        "gemini-4-neon-low"
-                      ]
-                    },
-                    {
-                      "label": [
-                        "quote",
-                        "Claude Opus (High)"
-                      ],
-                      "value": [
-                        "quote",
-                        "claude-opus-high"
-                      ]
-                    },
-                    {
-                      "label": [
-                        "quote",
-                        "Claude Opus (XHigh)"
-                      ],
-                      "value": [
-                        "quote",
-                        "claude-opus-xhigh"
-                      ]
-                    },
-                    {
-                      "label": [
-                        "quote",
-                        "Claude Opus (Medium)"
-                      ],
-                      "value": [
-                        "quote",
-                        "claude-opus-medium"
-                      ]
-                    },
-                    {
-                      "label": [
-                        "quote",
-                        "Claude Sonnet (High)"
-                      ],
-                      "value": [
-                        "quote",
-                        "claude-sonnet-high"
-                      ]
-                    },
-                    {
-                      "label": [
-                        "quote",
-                        "Claude Sonnet (Medium)"
-                      ],
-                      "value": [
-                        "quote",
-                        "claude-sonnet-medium"
-                      ]
-                    },
-                    {
-                      "label": [
-                        "quote",
-                        "Claude Haiku (Low)"
-                      ],
-                      "value": [
-                        "quote",
-                        "claude-haiku-low"
-                      ]
-                    }
-                  ],
-                  "value": [
-                    "object/get",
-                    "d",
-                    [
-                      "quote",
-                      "researchModel"
-                    ],
-                    [
-                      "quote",
-                      "gemini-4-neon-high"
-                    ]
-                  ]
-                }
-              ],
-              [
-                "ui/select",
-                {
-                  "id": [
-                    "quote",
-                    "ops-res-auto-schedule"
-                  ],
-                  "label": [
-                    "quote",
-                    "Autonomous Schedule"
-                  ],
-                  "onChange": {
-                    "type": [
-                      "quote",
-                      "set-autonomy"
-                    ]
-                  },
-                  "options": [
-                    "array/make",
-                    {
-                      "label": [
-                        "quote",
-                        "Off (manual)"
-                      ],
-                      "value": [
-                        "quote",
-                        "0"
-                      ]
-                    },
-                    {
-                      "label": [
-                        "quote",
-                        "Every 30m"
-                      ],
-                      "value": [
-                        "quote",
-                        "30"
-                      ]
-                    },
-                    {
-                      "label": [
-                        "quote",
-                        "Every 60m"
-                      ],
-                      "value": [
-                        "quote",
-                        "60"
-                      ]
-                    },
-                    {
-                      "label": [
-                        "quote",
-                        "Every 6h"
-                      ],
-                      "value": [
-                        "quote",
-                        "360"
-                      ]
-                    }
-                  ],
-                  "value": [
-                    "object/get",
-                    "d",
-                    [
-                      "quote",
-                      "researchScheduleMin"
-                    ],
-                    [
-                      "quote",
-                      "0"
-                    ]
-                  ]
-                }
-              ]
-            ],
-            [
-              "ui/row",
-              {
-                "align": [
-                  "quote",
-                  "center"
-                ],
-                "gap": [
-                  "quote",
-                  "sm"
-                ],
-                "id": [
-                  "quote",
-                  "ops-res-controls"
-                ]
-              },
-              [
-                "ui/badge",
-                {
-                  "tone": [
-                    "quote",
-                    "ok"
-                  ],
-                  "id": [
-                    "quote",
-                    "ops-res-run"
-                  ]
-                },
-                [
-                  "quote",
-                  "Auto-researching"
-                ]
-              ]
-            ]
-          ],
-          [
-            "cond",
-            [
-              [
-                "not",
-                [
-                  "=",
-                  "pinned_rr",
-                  null
-                ]
-              ],
-              [
-                "build_research_report_card",
-                "pinned_rr",
-                true
-              ]
-            ],
-            [
-              "else",
-              null
-            ]
-          ],
-          [
-            "ui/card",
-            {
-              "id": [
-                "quote",
-                "ops-research-runs-card"
-              ],
-              "subtitle": [
-                "string/concat",
-                [
-                  "plural_label",
-                  [
-                    "array/length",
-                    "res_runs"
                   ],
                   [
-                    "quote",
-                    "completed autonomous run"
-                  ],
-                  [
-                    "quote",
-                    "completed autonomous runs"
+                    "else",
+                    null
                   ]
                 ],
                 [
-                  "quote",
-                  " persisted in shared lion-research-runs/ with self-review verdicts & 12-gate scorecards"
-                ]
-              ],
-              "title": [
-                "quote",
-                "Autonomous Research Runs & Report Inspector"
-              ]
-            },
-            [
-              "cond",
-              [
-                [
-                  "=",
-                  [
-                    "array/length",
-                    "res_runs"
-                  ],
-                  0
-                ],
-                [
-                  "ui/text",
+                  "ui/grid",
                   {
+                    "columns": 2,
+                    "gap": [
+                      "quote",
+                      "md"
+                    ],
                     "id": [
                       "quote",
-                      "ops-no-research-runs"
-                    ],
-                    "tone": [
-                      "quote",
-                      "muted"
+                      "ops-res-runner-config"
                     ]
                   },
                   [
-                    "quote",
-                    "No completed autonomous research runs yet. Drop a URL above and the autonomous Conductor dispatches it immediately."
+                    "ui/select",
+                    {
+                      "id": [
+                        "quote",
+                        "ops-res-model"
+                      ],
+                      "label": [
+                        "quote",
+                        "Research Model"
+                      ],
+                      "onChange": {
+                        "field": [
+                          "quote",
+                          "researchModel"
+                        ],
+                        "type": [
+                          "quote",
+                          "update-draft"
+                        ]
+                      },
+                      "options": [
+                        "array/make",
+                        {
+                          "label": [
+                            "quote",
+                            "Gemini 4 Neon (High)"
+                          ],
+                          "value": [
+                            "quote",
+                            "gemini-4-neon-high"
+                          ]
+                        },
+                        {
+                          "label": [
+                            "quote",
+                            "Gemini 4 Neon (XHigh)"
+                          ],
+                          "value": [
+                            "quote",
+                            "gemini-4-neon-xhigh"
+                          ]
+                        },
+                        {
+                          "label": [
+                            "quote",
+                            "Gemini 4 Neon (Medium)"
+                          ],
+                          "value": [
+                            "quote",
+                            "gemini-4-neon-medium"
+                          ]
+                        },
+                        {
+                          "label": [
+                            "quote",
+                            "Gemini 4 Neon (Low)"
+                          ],
+                          "value": [
+                            "quote",
+                            "gemini-4-neon-low"
+                          ]
+                        },
+                        {
+                          "label": [
+                            "quote",
+                            "Claude Opus (High)"
+                          ],
+                          "value": [
+                            "quote",
+                            "claude-opus-high"
+                          ]
+                        },
+                        {
+                          "label": [
+                            "quote",
+                            "Claude Opus (XHigh)"
+                          ],
+                          "value": [
+                            "quote",
+                            "claude-opus-xhigh"
+                          ]
+                        },
+                        {
+                          "label": [
+                            "quote",
+                            "Claude Opus (Medium)"
+                          ],
+                          "value": [
+                            "quote",
+                            "claude-opus-medium"
+                          ]
+                        },
+                        {
+                          "label": [
+                            "quote",
+                            "Claude Sonnet (High)"
+                          ],
+                          "value": [
+                            "quote",
+                            "claude-sonnet-high"
+                          ]
+                        },
+                        {
+                          "label": [
+                            "quote",
+                            "Claude Sonnet (Medium)"
+                          ],
+                          "value": [
+                            "quote",
+                            "claude-sonnet-medium"
+                          ]
+                        },
+                        {
+                          "label": [
+                            "quote",
+                            "Claude Haiku (Low)"
+                          ],
+                          "value": [
+                            "quote",
+                            "claude-haiku-low"
+                          ]
+                        }
+                      ],
+                      "value": [
+                        "object/get",
+                        "d",
+                        [
+                          "quote",
+                          "researchModel"
+                        ],
+                        [
+                          "quote",
+                          "gemini-4-neon-high"
+                        ]
+                      ]
+                    }
+                  ],
+                  [
+                    "ui/select",
+                    {
+                      "id": [
+                        "quote",
+                        "ops-res-auto-schedule"
+                      ],
+                      "label": [
+                        "quote",
+                        "Autonomous Schedule"
+                      ],
+                      "onChange": {
+                        "type": [
+                          "quote",
+                          "set-autonomy"
+                        ]
+                      },
+                      "options": [
+                        "array/make",
+                        {
+                          "label": [
+                            "quote",
+                            "Off (manual)"
+                          ],
+                          "value": [
+                            "quote",
+                            "0"
+                          ]
+                        },
+                        {
+                          "label": [
+                            "quote",
+                            "Every 30m"
+                          ],
+                          "value": [
+                            "quote",
+                            "30"
+                          ]
+                        },
+                        {
+                          "label": [
+                            "quote",
+                            "Every 60m"
+                          ],
+                          "value": [
+                            "quote",
+                            "60"
+                          ]
+                        },
+                        {
+                          "label": [
+                            "quote",
+                            "Every 6h"
+                          ],
+                          "value": [
+                            "quote",
+                            "360"
+                          ]
+                        }
+                      ],
+                      "value": [
+                        "object/get",
+                        "d",
+                        [
+                          "quote",
+                          "researchScheduleMin"
+                        ],
+                        [
+                          "quote",
+                          "0"
+                        ]
+                      ]
+                    }
                   ]
-                ]
-              ],
-              [
-                "else",
+                ],
                 [
-                  "ui/stack",
+                  "ui/row",
                   {
+                    "align": [
+                      "quote",
+                      "center"
+                    ],
                     "gap": [
                       "quote",
                       "sm"
                     ],
                     "id": [
                       "quote",
-                      "ops-research-runs-stack"
+                      "ops-res-controls"
                     ]
                   },
                   [
-                    "paginate_table",
-                    [
-                      "quote",
-                      "ops-research-runs-table"
-                    ],
+                    "ui/badge",
                     {
-                      "columns": [
-                        "array/make",
-                        {
-                          "key": [
-                            "quote",
-                            "slug"
-                          ],
-                          "label": [
-                            "quote",
-                            "Run"
-                          ]
-                        },
-                        {
-                          "key": [
-                            "quote",
-                            "gates"
-                          ],
-                          "label": [
-                            "quote",
-                            "Quality Gates"
-                          ]
-                        },
-                        {
-                          "key": [
-                            "quote",
-                            "depth"
-                          ],
-                          "label": [
-                            "quote",
-                            "Evidence"
-                          ]
-                        },
-                        {
-                          "key": [
-                            "quote",
-                            "branch"
-                          ],
-                          "label": [
-                            "quote",
-                            "Branch"
-                          ]
-                        },
-                        {
-                          "key": [
-                            "quote",
-                            "inspect"
-                          ],
-                          "label": [
-                            "quote",
-                            "Report"
-                          ]
-                        }
+                      "tone": [
+                        "quote",
+                        "ok"
                       ],
                       "id": [
                         "quote",
-                        "ops-research-runs-table"
-                      ],
-                      "rowKey": [
+                        "ops-res-run"
+                      ]
+                    },
+                    [
+                      "quote",
+                      "Auto-researching"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "cond",
+                [
+                  [
+                    "number/greaterThan",
+                    [
+                      "array/length",
+                      "leads"
+                    ],
+                    0
+                  ],
+                  [
+                    "ui/card",
+                    {
+                      "id": [
                         "quote",
-                        "id"
+                        "ops-scout-leads-card"
                       ],
-                      "rows": [
-                        "array/map",
-                        "res_runs",
+                      "subtitle": [
+                        "string/concat",
                         [
-                          "lambda",
+                          "number/toString",
                           [
-                            "rr"
-                          ],
+                            "array/length",
+                            "leads"
+                          ]
+                        ],
+                        [
+                          "quote",
+                          " leads from latest feed harvest"
+                        ]
+                      ],
+                      "title": [
+                        "quote",
+                        "Harvested Leads"
+                      ]
+                    },
+                    [
+                      "paginate_table",
+                      [
+                        "quote",
+                        "ops-scout-leads-table"
+                      ],
+                      {
+                        "columns": [
+                          "array/make",
+                          {
+                            "key": [
+                              "quote",
+                              "source"
+                            ],
+                            "label": [
+                              "quote",
+                              "Source"
+                            ]
+                          },
+                          {
+                            "key": [
+                              "quote",
+                              "title"
+                            ],
+                            "label": [
+                              "quote",
+                              "Lead"
+                            ]
+                          },
+                          {
+                            "key": [
+                              "quote",
+                              "domain"
+                            ],
+                            "label": [
+                              "quote",
+                              "Domain"
+                            ]
+                          },
+                          {
+                            "key": [
+                              "quote",
+                              "level"
+                            ],
+                            "label": [
+                              "quote",
+                              "Level"
+                            ]
+                          },
+                          {
+                            "key": [
+                              "quote",
+                              "queue"
+                            ],
+                            "label": [
+                              "quote",
+                              "Inbox"
+                            ]
+                          }
+                        ],
+                        "id": [
+                          "quote",
+                          "ops-scout-leads-table"
+                        ],
+                        "rowKey": [
+                          "quote",
+                          "id"
+                        ],
+                        "rows": [
+                          "array/map",
+                          "leads",
                           [
-                            "begin",
+                            "lambda",
                             [
-                              "define",
-                              "rr_id",
-                              [
-                                "object/get",
-                                "rr",
-                                [
-                                  "quote",
-                                  "id"
-                                ]
-                              ]
+                              "ld"
                             ],
                             [
-                              "define",
-                              "rr_ok",
+                              "begin",
                               [
-                                "object/get",
-                                "rr",
-                                [
-                                  "quote",
-                                  "ok"
-                                ]
-                              ]
-                            ],
-                            [
-                              "define",
-                              "rr_pass",
-                              [
-                                "object/get",
-                                "rr",
-                                [
-                                  "quote",
-                                  "passedCount"
-                                ],
-                                0
-                              ]
-                            ],
-                            [
-                              "define",
-                              "rr_tot",
-                              [
-                                "object/get",
-                                "rr",
-                                [
-                                  "quote",
-                                  "totalCount"
-                                ],
-                                12
-                              ]
-                            ],
-                            [
-                              "define",
-                              "is_sel",
-                              [
-                                "and",
-                                [
-                                  "not",
-                                  [
-                                    "=",
-                                    "sel_rr",
-                                    null
-                                  ]
-                                ],
-                                [
-                                  "=",
-                                  [
-                                    "object/get",
-                                    "sel_rr",
-                                    [
-                                      "quote",
-                                      "id"
-                                    ]
-                                  ],
-                                  "rr_id"
-                                ]
-                              ]
-                            ],
-                            {
-                              "branch": [
-                                "short_text",
+                                "define",
+                                "lid",
                                 [
                                   "object/get",
-                                  "rr",
+                                  "ld",
                                   [
                                     "quote",
-                                    "branchName"
-                                  ]
-                                ],
-                                36
-                              ],
-                              "depth": [
-                                "string/concat",
-                                [
-                                  "number/toString",
-                                  [
-                                    "object/get",
-                                    "rr",
-                                    [
-                                      "quote",
-                                      "externalPublishersCount"
-                                    ],
-                                    0
-                                  ]
-                                ],
-                                [
-                                  "quote",
-                                  " pubs · "
-                                ],
-                                [
-                                  "number/toString",
-                                  [
-                                    "object/get",
-                                    "rr",
-                                    [
-                                      "quote",
-                                      "candidatesCount"
-                                    ],
-                                    0
-                                  ]
-                                ],
-                                [
-                                  "quote",
-                                  " cands · "
-                                ],
-                                [
-                                  "number/toString",
-                                  [
-                                    "object/get",
-                                    "rr",
-                                    [
-                                      "quote",
-                                      "liveCapProbesCount"
-                                    ],
-                                    0
-                                  ]
-                                ],
-                                [
-                                  "quote",
-                                  " probes"
-                                ]
-                              ],
-                              "gates": [
-                                "ui/badge",
-                                {
-                                  "id": [
-                                    "string/concat",
-                                    [
-                                      "quote",
-                                      "rr-gt-"
-                                    ],
-                                    "rr_id"
-                                  ],
-                                  "tone": [
-                                    "cond",
-                                    [
-                                      "rr_ok",
-                                      [
-                                        "quote",
-                                        "ok"
-                                      ]
-                                    ],
-                                    [
-                                      "else",
-                                      [
-                                        "quote",
-                                        "warn"
-                                      ]
-                                    ]
-                                  ]
-                                },
-                                [
-                                  "string/concat",
-                                  [
-                                    "number/toString",
-                                    "rr_pass"
-                                  ],
-                                  [
-                                    "quote",
-                                    "/"
-                                  ],
-                                  [
-                                    "number/toString",
-                                    "rr_tot"
-                                  ],
-                                  [
-                                    "cond",
-                                    [
-                                      "rr_ok",
-                                      [
-                                        "quote",
-                                        " passed"
-                                      ]
-                                    ],
-                                    [
-                                      "else",
-                                      [
-                                        "quote",
-                                        " retrying"
-                                      ]
-                                    ]
+                                    "id"
                                   ]
                                 ]
                               ],
-                              "id": "rr_id",
-                              "inspect": [
-                                "ui/button",
-                                {
-                                  "action": {
-                                    "runId": "rr_id",
-                                    "type": [
-                                      "quote",
-                                      "select-research-run"
-                                    ]
-                                  },
-                                  "id": [
-                                    "string/concat",
-                                    [
-                                      "quote",
-                                      "rr-insp-"
-                                    ],
-                                    "rr_id"
-                                  ],
-                                  "label": [
-                                    "quote",
-                                    "Inspect Report"
-                                  ],
-                                  "tone": [
-                                    "cond",
-                                    [
-                                      "is_sel",
-                                      [
-                                        "quote",
-                                        "accent"
-                                      ]
-                                    ],
-                                    [
-                                      "else",
-                                      [
-                                        "quote",
-                                        "muted"
-                                      ]
-                                    ]
-                                  ],
-                                  "variant": [
-                                    "quote",
-                                    "ghost"
-                                  ]
-                                }
-                              ],
-                              "slug": [
-                                "short_text",
+                              [
+                                "define",
+                                "lurl",
                                 [
                                   "object/get",
-                                  "rr",
+                                  "ld",
+                                  [
+                                    "quote",
+                                    "url"
+                                  ]
+                                ]
+                              ],
+                              [
+                                "define",
+                                "lttl",
+                                [
+                                  "object/get",
+                                  "ld",
                                   [
                                     "quote",
                                     "title"
                                   ]
+                                ]
+                              ],
+                              [
+                                "define",
+                                "ldom",
+                                [
+                                  "object/get",
+                                  "ld",
+                                  [
+                                    "quote",
+                                    "domain"
+                                  ]
+                                ]
+                              ],
+                              [
+                                "define",
+                                "llv",
+                                [
+                                  "object/get",
+                                  "ld",
+                                  [
+                                    "quote",
+                                    "level"
+                                  ]
+                                ]
+                              ],
+                              {
+                                "domain": [
+                                  "format_domain",
+                                  "ldom"
                                 ],
-                                44
-                              ]
-                            }
+                                "id": "lid",
+                                "level": [
+                                  "format_level",
+                                  "llv"
+                                ],
+                                "queue": [
+                                  "ui/badge",
+                                  {
+                                    "tone": [
+                                      "quote",
+                                      "ok"
+                                    ],
+                                    "id": [
+                                      "string/concat",
+                                      [
+                                        "quote",
+                                        "sl-q-"
+                                      ],
+                                      "lid"
+                                    ]
+                                  },
+                                  [
+                                    "quote",
+                                    "Auto-harvested"
+                                  ]
+                                ],
+                                "source": [
+                                  "ui/badge",
+                                  {
+                                    "id": [
+                                      "string/concat",
+                                      [
+                                        "quote",
+                                        "sl-src-"
+                                      ],
+                                      "lid"
+                                    ],
+                                    "tone": [
+                                      "quote",
+                                      "muted"
+                                    ]
+                                  },
+                                  [
+                                    "object/get",
+                                    "ld",
+                                    [
+                                      "quote",
+                                      "source"
+                                    ]
+                                  ]
+                                ],
+                                "title": [
+                                  "ui/link",
+                                  {
+                                    "external": true,
+                                    "href": "lurl",
+                                    "id": [
+                                      "string/concat",
+                                      [
+                                        "quote",
+                                        "sl-lnk-"
+                                      ],
+                                      "lid"
+                                    ]
+                                  },
+                                  [
+                                    "short_text",
+                                    "lttl",
+                                    72
+                                  ]
+                                ]
+                              }
+                            ]
                           ]
                         ]
-                      ]
-                    },
-                    10
-                  ],
-                  [
-                    "cond",
-                    [
-                      [
-                        "and",
-                        [
-                          "=",
-                          "pinned_rr",
-                          null
-                        ],
-                        [
-                          "not",
-                          [
-                            "=",
-                            "sel_rr",
-                            null
-                          ]
-                        ]
-                      ],
-                      [
-                        "build_research_report_card",
-                        "sel_rr",
-                        false
-                      ]
-                    ],
-                    [
-                      "else",
-                      null
+                      },
+                      10
                     ]
                   ]
-                ]
-              ]
-            ]
-          ],
-          [
-            "cond",
-            [
-              [
-                "number/greaterThan",
-                [
-                  "array/length",
-                  "leads"
                 ],
-                0
+                [
+                  "else",
+                  null
+                ]
               ],
               [
                 "ui/card",
                 {
                   "id": [
                     "quote",
-                    "ops-scout-leads-card"
+                    "ops-frontier-card"
                   ],
                   "subtitle": [
                     "string/concat",
                     [
                       "number/toString",
                       [
-                        "array/length",
-                        "leads"
+                        "object/get",
+                        "fr",
+                        [
+                          "quote",
+                          "coveredNiches"
+                        ]
                       ]
                     ],
                     [
                       "quote",
-                      " leads from latest feed harvest"
+                      " / "
+                    ],
+                    [
+                      "number/toString",
+                      [
+                        "object/get",
+                        "fr",
+                        [
+                          "quote",
+                          "totalNiches"
+                        ]
+                      ]
+                    ],
+                    [
+                      "quote",
+                      " covered · "
+                    ],
+                    [
+                      "number/toString",
+                      [
+                        "object/get",
+                        "fr",
+                        [
+                          "quote",
+                          "uncoveredNiches"
+                        ]
+                      ]
+                    ],
+                    [
+                      "quote",
+                      " uncovered"
                     ]
                   ],
                   "title": [
                     "quote",
-                    "Harvested Leads"
+                    "Frontier Coverage"
                   ]
                 },
                 [
                   "paginate_table",
                   [
                     "quote",
-                    "ops-scout-leads-table"
+                    "ops-frontier-table"
                   ],
                   {
-                    "columns": [
-                      "array/make",
-                      {
-                        "key": [
-                          "quote",
-                          "source"
-                        ],
-                        "label": [
-                          "quote",
-                          "Source"
-                        ]
-                      },
-                      {
-                        "key": [
-                          "quote",
-                          "title"
-                        ],
-                        "label": [
-                          "quote",
-                          "Lead"
-                        ]
-                      },
-                      {
-                        "key": [
-                          "quote",
-                          "domain"
-                        ],
-                        "label": [
-                          "quote",
-                          "Domain"
-                        ]
-                      },
-                      {
-                        "key": [
-                          "quote",
-                          "level"
-                        ],
-                        "label": [
-                          "quote",
-                          "Level"
-                        ]
-                      },
-                      {
-                        "key": [
-                          "quote",
-                          "queue"
-                        ],
-                        "label": [
-                          "quote",
-                          "Inbox"
-                        ]
-                      }
-                    ],
+                    "columns": "matrix_cols",
                     "id": [
                       "quote",
-                      "ops-scout-leads-table"
+                      "ops-frontier-table"
                     ],
                     "rowKey": [
                       "quote",
                       "id"
                     ],
-                    "rows": [
-                      "array/map",
-                      "leads",
-                      [
-                        "lambda",
-                        [
-                          "ld"
-                        ],
-                        [
-                          "begin",
-                          [
-                            "define",
-                            "lid",
-                            [
-                              "object/get",
-                              "ld",
-                              [
-                                "quote",
-                                "id"
-                              ]
-                            ]
-                          ],
-                          [
-                            "define",
-                            "lurl",
-                            [
-                              "object/get",
-                              "ld",
-                              [
-                                "quote",
-                                "url"
-                              ]
-                            ]
-                          ],
-                          [
-                            "define",
-                            "lttl",
-                            [
-                              "object/get",
-                              "ld",
-                              [
-                                "quote",
-                                "title"
-                              ]
-                            ]
-                          ],
-                          [
-                            "define",
-                            "ldom",
-                            [
-                              "object/get",
-                              "ld",
-                              [
-                                "quote",
-                                "domain"
-                              ]
-                            ]
-                          ],
-                          [
-                            "define",
-                            "llv",
-                            [
-                              "object/get",
-                              "ld",
-                              [
-                                "quote",
-                                "level"
-                              ]
-                            ]
-                          ],
-                          {
-                            "domain": [
-                              "format_domain",
-                              "ldom"
-                            ],
-                            "id": "lid",
-                            "level": [
-                              "format_level",
-                              "llv"
-                            ],
-                            "queue": [
-                              "ui/badge",
-                              {
-                                "tone": [
-                                  "quote",
-                                  "ok"
-                                ],
-                                "id": [
-                                  "string/concat",
-                                  [
-                                    "quote",
-                                    "sl-q-"
-                                  ],
-                                  "lid"
-                                ]
-                              },
-                              [
-                                "quote",
-                                "Auto-harvested"
-                              ]
-                            ],
-                            "source": [
-                              "ui/badge",
-                              {
-                                "id": [
-                                  "string/concat",
-                                  [
-                                    "quote",
-                                    "sl-src-"
-                                  ],
-                                  "lid"
-                                ],
-                                "tone": [
-                                  "quote",
-                                  "muted"
-                                ]
-                              },
-                              [
-                                "object/get",
-                                "ld",
-                                [
-                                  "quote",
-                                  "source"
-                                ]
-                              ]
-                            ],
-                            "title": [
-                              "ui/link",
-                              {
-                                "external": true,
-                                "href": "lurl",
-                                "id": [
-                                  "string/concat",
-                                  [
-                                    "quote",
-                                    "sl-lnk-"
-                                  ],
-                                  "lid"
-                                ]
-                              },
-                              [
-                                "short_text",
-                                "lttl",
-                                72
-                              ]
-                            ]
-                          }
-                        ]
-                      ]
-                    ]
+                    "rows": "matrix_rows"
                   },
                   10
                 ]
-              ]
-            ],
-            [
-              "else",
-              null
-            ]
-          ],
-          [
-            "ui/card",
-            {
-              "id": [
-                "quote",
-                "ops-frontier-card"
               ],
-              "subtitle": [
-                "string/concat",
-                [
-                  "number/toString",
-                  [
-                    "object/get",
-                    "fr",
-                    [
-                      "quote",
-                      "coveredNiches"
-                    ]
-                  ]
-                ],
-                [
-                  "quote",
-                  " / "
-                ],
-                [
-                  "number/toString",
-                  [
-                    "object/get",
-                    "fr",
-                    [
-                      "quote",
-                      "totalNiches"
-                    ]
-                  ]
-                ],
-                [
-                  "quote",
-                  " covered · "
-                ],
-                [
-                  "number/toString",
-                  [
-                    "object/get",
-                    "fr",
-                    [
-                      "quote",
-                      "uncoveredNiches"
-                    ]
-                  ]
-                ],
-                [
-                  "quote",
-                  " uncovered"
-                ]
-              ],
-              "title": [
-                "quote",
-                "Frontier Coverage"
-              ]
-            },
-            [
-              "paginate_table",
               [
-                "quote",
-                "ops-frontier-table"
-              ],
-              {
-                "columns": "matrix_cols",
-                "id": [
-                  "quote",
-                  "ops-frontier-table"
-                ],
-                "rowKey": [
-                  "quote",
-                  "id"
-                ],
-                "rows": "matrix_rows"
-              },
-              10
-            ]
-          ],
-          [
-            "ui/card",
-            {
-              "id": [
-                "quote",
-                "ops-roadmap-card"
-              ],
-              "subtitle": [
-                "cond",
-                [
-                  "rm_loading",
-                  [
+                "ui/card",
+                {
+                  "id": [
                     "quote",
-                    "Replaying research ontology in background (SSE will update automatically)..."
-                  ]
-                ],
-                [
-                  [
-                    "object/get",
-                    "snap",
-                    [
-                      "quote",
-                      "roadmapLoaded"
-                    ]
+                    "ops-roadmap-card"
                   ],
-                  [
+                  "subtitle": [
                     "cond",
                     [
+                      "rm_loading",
                       [
-                        "=",
-                        [
-                          "array/length",
-                          "filtered_roadmap"
-                        ],
-                        [
-                          "array/length",
-                          "roadmap"
-                        ]
-                      ],
-                      [
-                        "string/concat",
-                        [
-                          "number/toString",
-                          [
-                            "array/length",
-                            "roadmap"
-                          ]
-                        ],
-                        [
-                          "quote",
-                          " open candidates awaiting promotion"
-                        ]
-                      ]
-                    ],
-                    [
-                      "else",
-                      [
-                        "string/concat",
-                        [
-                          "number/toString",
-                          [
-                            "array/length",
-                            "filtered_roadmap"
-                          ]
-                        ],
-                        [
-                          "quote",
-                          " matching of "
-                        ],
-                        [
-                          "number/toString",
-                          [
-                            "array/length",
-                            "roadmap"
-                          ]
-                        ],
-                        [
-                          "quote",
-                          " total candidates"
-                        ]
-                      ]
-                    ]
-                  ]
-                ],
-                [
-                  "else",
-                  [
-                    "quote",
-                    "Syncing research adoption roadmap automatically in background..."
-                  ]
-                ]
-              ],
-              "title": [
-                "quote",
-                "Adoption Roadmap"
-              ]
-            },
-            [
-              "cond",
-              [
-                [
-                  "number/greaterThan",
-                  [
-                    "array/length",
-                    "rm_runs"
-                  ],
-                  0
-                ],
-                [
-                  "ui/select",
-                  {
-                    "id": [
-                      "quote",
-                      "ops-rm-run-filter"
-                    ],
-                    "label": [
-                      "quote",
-                      "Filter by Research Run"
-                    ],
-                    "onChange": {
-                      "field": [
                         "quote",
-                        "roadmapRunFilter"
-                      ],
-                      "type": [
-                        "quote",
-                        "update-draft"
-                      ]
-                    },
-                    "options": [
-                      "array/concat",
-                      [
-                        "array/make",
-                        {
-                          "label": [
-                            "string/concat",
-                            [
-                              "quote",
-                              "All runs ("
-                            ],
-                            [
-                              "number/toString",
-                              [
-                                "array/length",
-                                "roadmap"
-                              ]
-                            ],
-                            [
-                              "quote",
-                              ")"
-                            ]
-                          ],
-                          "value": [
-                            "quote",
-                            "all"
-                          ]
-                        }
-                      ],
-                      [
-                        "array/map",
-                        "rm_runs",
-                        [
-                          "lambda",
-                          [
-                            "r"
-                          ],
-                          {
-                            "label": "r",
-                            "value": "r"
-                          }
-                        ]
+                        "Replaying research ontology in background (SSE will update automatically)..."
                       ]
                     ],
-                    "value": "rm_filter"
-                  }
-                ]
-              ],
-              [
-                "else",
-                null
-              ]
-            ],
-            [
-              "cond",
-              [
-                [
-                  "=",
-                  [
-                    "array/length",
-                    "filtered_roadmap"
-                  ],
-                  0
-                ],
-                [
-                  "ui/text",
-                  {
-                    "id": [
-                      "quote",
-                      "ops-roadmap-empty"
-                    ],
-                    "tone": [
-                      "quote",
-                      "muted"
-                    ]
-                  },
-                  [
-                    "cond",
                     [
                       [
                         "object/get",
@@ -4570,328 +4296,521 @@
                         ]
                       ],
                       [
-                        "quote",
-                        "No matching open candidates waiting for promotion."
+                        "cond",
+                        [
+                          [
+                            "=",
+                            [
+                              "array/length",
+                              "filtered_roadmap"
+                            ],
+                            [
+                              "array/length",
+                              "roadmap"
+                            ]
+                          ],
+                          [
+                            "string/concat",
+                            [
+                              "number/toString",
+                              [
+                                "array/length",
+                                "roadmap"
+                              ]
+                            ],
+                            [
+                              "quote",
+                              " open candidates awaiting promotion"
+                            ]
+                          ]
+                        ],
+                        [
+                          "else",
+                          [
+                            "string/concat",
+                            [
+                              "number/toString",
+                              [
+                                "array/length",
+                                "filtered_roadmap"
+                              ]
+                            ],
+                            [
+                              "quote",
+                              " matching of "
+                            ],
+                            [
+                              "number/toString",
+                              [
+                                "array/length",
+                                "roadmap"
+                              ]
+                            ],
+                            [
+                              "quote",
+                              " total candidates"
+                            ]
+                          ]
+                        ]
                       ]
                     ],
                     [
                       "else",
                       [
                         "quote",
-                        "Syncing roadmap..."
+                        "Syncing research adoption roadmap automatically in background..."
                       ]
                     ]
-                  ]
-                ]
-              ],
-              [
-                "else",
-                [
-                  "paginate_table",
-                  [
-                    "quote",
-                    "ops-roadmap-table"
                   ],
-                  {
-                    "columns": [
-                      "array/make",
+                  "title": [
+                    "quote",
+                    "Adoption Roadmap"
+                  ]
+                },
+                [
+                  "cond",
+                  [
+                    [
+                      "number/greaterThan",
+                      [
+                        "array/length",
+                        "rm_runs"
+                      ],
+                      0
+                    ],
+                    [
+                      "ui/select",
                       {
-                        "key": [
+                        "id": [
                           "quote",
-                          "stage"
+                          "ops-rm-run-filter"
                         ],
                         "label": [
                           "quote",
-                          "Stage"
-                        ]
-                      },
-                      {
-                        "key": [
-                          "quote",
-                          "runId"
+                          "Filter by Research Run"
                         ],
-                        "label": [
+                        "onChange": {
+                          "field": [
+                            "quote",
+                            "roadmapRunFilter"
+                          ],
+                          "type": [
+                            "quote",
+                            "update-draft"
+                          ]
+                        },
+                        "options": [
+                          "array/concat",
+                          [
+                            "array/make",
+                            {
+                              "label": [
+                                "string/concat",
+                                [
+                                  "quote",
+                                  "All runs ("
+                                ],
+                                [
+                                  "number/toString",
+                                  [
+                                    "array/length",
+                                    "roadmap"
+                                  ]
+                                ],
+                                [
+                                  "quote",
+                                  ")"
+                                ]
+                              ],
+                              "value": [
+                                "quote",
+                                "all"
+                              ]
+                            }
+                          ],
+                          [
+                            "array/map",
+                            "rm_runs",
+                            [
+                              "lambda",
+                              [
+                                "r"
+                              ],
+                              {
+                                "label": "r",
+                                "value": "r"
+                              }
+                            ]
+                          ]
+                        ],
+                        "value": "rm_filter"
+                      }
+                    ]
+                  ],
+                  [
+                    "else",
+                    null
+                  ]
+                ],
+                [
+                  "cond",
+                  [
+                    [
+                      "=",
+                      [
+                        "array/length",
+                        "filtered_roadmap"
+                      ],
+                      0
+                    ],
+                    [
+                      "ui/text",
+                      {
+                        "id": [
                           "quote",
-                          "Run"
+                          "ops-roadmap-empty"
+                        ],
+                        "tone": [
+                          "quote",
+                          "muted"
                         ]
                       },
+                      [
+                        "cond",
+                        [
+                          [
+                            "object/get",
+                            "snap",
+                            [
+                              "quote",
+                              "roadmapLoaded"
+                            ]
+                          ],
+                          [
+                            "quote",
+                            "No matching open candidates waiting for promotion."
+                          ]
+                        ],
+                        [
+                          "else",
+                          [
+                            "quote",
+                            "Syncing roadmap..."
+                          ]
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "else",
+                    [
+                      "paginate_table",
+                      [
+                        "quote",
+                        "ops-roadmap-table"
+                      ],
                       {
-                        "key": [
+                        "columns": [
+                          "array/make",
+                          {
+                            "key": [
+                              "quote",
+                              "stage"
+                            ],
+                            "label": [
+                              "quote",
+                              "Stage"
+                            ]
+                          },
+                          {
+                            "key": [
+                              "quote",
+                              "runId"
+                            ],
+                            "label": [
+                              "quote",
+                              "Run"
+                            ]
+                          },
+                          {
+                            "key": [
+                              "quote",
+                              "candidateId"
+                            ],
+                            "label": [
+                              "quote",
+                              "Candidate"
+                            ]
+                          },
+                          {
+                            "key": [
+                              "quote",
+                              "mag"
+                            ],
+                            "label": [
+                              "quote",
+                              "Mag"
+                            ]
+                          },
+                          {
+                            "key": [
+                              "quote",
+                              "promote"
+                            ],
+                            "label": [
+                              "quote",
+                              "Promote"
+                            ]
+                          }
+                        ],
+                        "id": [
+                          "quote",
+                          "ops-roadmap-table"
+                        ],
+                        "rowKey": [
                           "quote",
                           "candidateId"
                         ],
-                        "label": [
-                          "quote",
-                          "Candidate"
-                        ]
-                      },
-                      {
-                        "key": [
-                          "quote",
-                          "mag"
-                        ],
-                        "label": [
-                          "quote",
-                          "Mag"
-                        ]
-                      },
-                      {
-                        "key": [
-                          "quote",
-                          "promote"
-                        ],
-                        "label": [
-                          "quote",
-                          "Promote"
-                        ]
-                      }
-                    ],
-                    "id": [
-                      "quote",
-                      "ops-roadmap-table"
-                    ],
-                    "rowKey": [
-                      "quote",
-                      "candidateId"
-                    ],
-                    "rows": [
-                      "array/map",
-                      "filtered_roadmap",
-                      [
-                        "lambda",
-                        [
-                          "item"
-                        ],
-                        [
-                          "begin",
+                        "rows": [
+                          "array/map",
+                          "filtered_roadmap",
                           [
-                            "define",
-                            "cid",
+                            "lambda",
                             [
-                              "object/get",
-                              "item",
-                              [
-                                "quote",
-                                "candidateId"
-                              ]
-                            ]
-                          ],
-                          [
-                            "define",
-                            "rid",
-                            [
-                              "object/get",
-                              "item",
-                              [
-                                "quote",
-                                "runId"
-                              ]
-                            ]
-                          ],
-                          [
-                            "define",
-                            "tid",
-                            [
-                              "object/get",
-                              "item",
-                              [
-                                "quote",
-                                "taskId"
-                              ]
-                            ]
-                          ],
-                          [
-                            "define",
-                            "queued_task",
-                            [
-                              "find_or_null",
-                              "tasks",
-                              [
-                                "lambda",
-                                [
-                                  "t"
-                                ],
-                                [
-                                  "=",
-                                  [
-                                    "object/get",
-                                    "t",
-                                    [
-                                      "quote",
-                                      "id"
-                                    ]
-                                  ],
-                                  "tid"
-                                ]
-                              ]
-                            ]
-                          ],
-                          {
-                            "candidateId": "cid",
-                            "mag": [
-                              "object/get",
-                              "item",
-                              [
-                                "quote",
-                                "magnitude"
-                              ]
+                              "item"
                             ],
-                            "promote": [
-                              "cond",
+                            [
+                              "begin",
                               [
+                                "define",
+                                "cid",
                                 [
                                   "object/get",
                                   "item",
                                   [
                                     "quote",
-                                    "isUnexamined"
-                                  ]
-                                ],
-                                [
-                                  "ui/badge",
-                                  {
-                                    "id": [
-                                      "string/concat",
-                                      [
-                                        "quote",
-                                        "rm-unex-"
-                                      ],
-                                      "cid"
-                                    ],
-                                    "tone": [
-                                      "quote",
-                                      "warn"
-                                    ]
-                                  },
-                                  [
-                                    "quote",
-                                    "unexamined"
+                                    "candidateId"
                                   ]
                                 ]
                               ],
                               [
+                                "define",
+                                "rid",
                                 [
-                                  "and",
+                                  "object/get",
+                                  "item",
                                   [
-                                    "not",
+                                    "quote",
+                                    "runId"
+                                  ]
+                                ]
+                              ],
+                              [
+                                "define",
+                                "tid",
+                                [
+                                  "object/get",
+                                  "item",
+                                  [
+                                    "quote",
+                                    "taskId"
+                                  ]
+                                ]
+                              ],
+                              [
+                                "define",
+                                "queued_task",
+                                [
+                                  "find_or_null",
+                                  "tasks",
+                                  [
+                                    "lambda",
+                                    [
+                                      "t"
+                                    ],
                                     [
                                       "=",
-                                      "queued_task",
-                                      null
+                                      [
+                                        "object/get",
+                                        "t",
+                                        [
+                                          "quote",
+                                          "id"
+                                        ]
+                                      ],
+                                      "tid"
                                     ]
-                                  ],
+                                  ]
+                                ]
+                              ],
+                              {
+                                "candidateId": "cid",
+                                "mag": [
+                                  "object/get",
+                                  "item",
                                   [
-                                    "=",
+                                    "quote",
+                                    "magnitude"
+                                  ]
+                                ],
+                                "promote": [
+                                  "cond",
+                                  [
                                     [
                                       "object/get",
-                                      "queued_task",
+                                      "item",
                                       [
                                         "quote",
-                                        "status"
+                                        "isUnexamined"
                                       ]
                                     ],
                                     [
-                                      "quote",
-                                      "done"
+                                      "ui/badge",
+                                      {
+                                        "id": [
+                                          "string/concat",
+                                          [
+                                            "quote",
+                                            "rm-unex-"
+                                          ],
+                                          "cid"
+                                        ],
+                                        "tone": [
+                                          "quote",
+                                          "warn"
+                                        ]
+                                      },
+                                      [
+                                        "quote",
+                                        "unexamined"
+                                      ]
+                                    ]
+                                  ],
+                                  [
+                                    [
+                                      "and",
+                                      [
+                                        "not",
+                                        [
+                                          "=",
+                                          "queued_task",
+                                          null
+                                        ]
+                                      ],
+                                      [
+                                        "=",
+                                        [
+                                          "object/get",
+                                          "queued_task",
+                                          [
+                                            "quote",
+                                            "status"
+                                          ]
+                                        ],
+                                        [
+                                          "quote",
+                                          "done"
+                                        ]
+                                      ]
+                                    ],
+                                    [
+                                      "ui/badge",
+                                      {
+                                        "id": [
+                                          "string/concat",
+                                          [
+                                            "quote",
+                                            "rm-done-"
+                                          ],
+                                          "cid"
+                                        ],
+                                        "tone": [
+                                          "quote",
+                                          "ok"
+                                        ]
+                                      },
+                                      [
+                                        "quote",
+                                        "Done"
+                                      ]
+                                    ]
+                                  ],
+                                  [
+                                    [
+                                      "not",
+                                      [
+                                        "=",
+                                        "queued_task",
+                                        null
+                                      ]
+                                    ],
+                                    [
+                                      "ui/badge",
+                                      {
+                                        "id": [
+                                          "string/concat",
+                                          [
+                                            "quote",
+                                            "rm-q-"
+                                          ],
+                                          "cid"
+                                        ],
+                                        "tone": [
+                                          "quote",
+                                          "accent"
+                                        ]
+                                      },
+                                      [
+                                        "quote",
+                                        "Queued"
+                                      ]
+                                    ]
+                                  ],
+                                  [
+                                    "else",
+                                    [
+                                      "ui/badge",
+                                      {
+                                        "tone": [
+                                          "quote",
+                                          "ok"
+                                        ],
+                                        "id": [
+                                          "string/concat",
+                                          [
+                                            "quote",
+                                            "rm-prom-"
+                                          ],
+                                          "cid"
+                                        ]
+                                      },
+                                      [
+                                        "quote",
+                                        "Auto-promoted"
+                                      ]
                                     ]
                                   ]
                                 ],
-                                [
-                                  "ui/badge",
-                                  {
-                                    "id": [
-                                      "string/concat",
-                                      [
-                                        "quote",
-                                        "rm-done-"
-                                      ],
-                                      "cid"
-                                    ],
-                                    "tone": [
+                                "runId": "rid",
+                                "stage": [
+                                  "number/toString",
+                                  [
+                                    "object/get",
+                                    "item",
+                                    [
                                       "quote",
-                                      "ok"
+                                      "stage"
                                     ]
-                                  },
-                                  [
-                                    "quote",
-                                    "Done"
                                   ]
                                 ]
-                              ],
-                              [
-                                [
-                                  "not",
-                                  [
-                                    "=",
-                                    "queued_task",
-                                    null
-                                  ]
-                                ],
-                                [
-                                  "ui/badge",
-                                  {
-                                    "id": [
-                                      "string/concat",
-                                      [
-                                        "quote",
-                                        "rm-q-"
-                                      ],
-                                      "cid"
-                                    ],
-                                    "tone": [
-                                      "quote",
-                                      "accent"
-                                    ]
-                                  },
-                                  [
-                                    "quote",
-                                    "Queued"
-                                  ]
-                                ]
-                              ],
-                              [
-                                "else",
-                                [
-                                  "ui/badge",
-                                  {
-                                    "tone": [
-                                      "quote",
-                                      "ok"
-                                    ],
-                                    "id": [
-                                      "string/concat",
-                                      [
-                                        "quote",
-                                        "rm-prom-"
-                                      ],
-                                      "cid"
-                                    ]
-                                  },
-                                  [
-                                    "quote",
-                                    "Auto-promoted"
-                                  ]
-                                ]
-                              ]
-                            ],
-                            "runId": "rid",
-                            "stage": [
-                              "number/toString",
-                              [
-                                "object/get",
-                                "item",
-                                [
-                                  "quote",
-                                  "stage"
-                                ]
-                              ]
+                              }
                             ]
-                          }
+                          ]
                         ]
-                      ]
+                      },
+                      10
                     ]
-                  },
-                  10
+                  ]
                 ]
               ]
             ]

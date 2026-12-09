@@ -398,7 +398,8 @@ describe("Lion Mission Control (ops-server, external workers, trace memory)", ()
           );
           const ovJson = JSON.stringify(ovTree);
           expect(ovJson).toContain("ops-ov-live-workers-table");
-          expect(ovJson).toContain("1 active (external)");
+          expect(ovJson).toContain("ops-optimization-loops-table");
+          expect(ovJson).toContain("ops-loop-meta-badge");
 
           // 2. Explicit live heartbeat with real PID overrides lease fallback with exact PID & branch
           await withSharedQueueRetry(tmpDir, storePath, async (h) => {
