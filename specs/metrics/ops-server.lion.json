@@ -274,6 +274,7 @@
     {
       "from": "./datalog-rpc.ts",
       "names": [
+        "countCompactionBlockingWriters",
         "createDatalogRpcHost",
         "publishDatalogRpcEndpoint",
         "registerInProcessDatalogHost",
@@ -7514,61 +7515,71 @@
                         "revision"
                       ],
                       [
-                        "number/add",
+                        "countCompactionBlockingWriters",
                         [
-                          ".",
+                          "number/add",
                           [
-                            ".call",
-                            "procs",
-                            "filter",
+                            ".",
                             [
-                              "lambda",
+                              ".call",
+                              "procs",
+                              "filter",
                               [
+                                "lambda",
                                 [
-                                  "p",
-                                  "ManagedProcRecord"
-                                ]
-                              ],
-                              [
-                                "and",
-                                [
-                                  "=",
                                   [
-                                    ".",
                                     "p",
-                                    "status"
-                                  ],
-                                  [
-                                    "quote",
-                                    "running"
+                                    "ManagedProcRecord"
                                   ]
                                 ],
                                 [
-                                  "=",
+                                  "and",
                                   [
-                                    ".",
-                                    "p",
-                                    "kind"
+                                    "=",
+                                    [
+                                      ".",
+                                      "p",
+                                      "status"
+                                    ],
+                                    [
+                                      "quote",
+                                      "running"
+                                    ]
                                   ],
                                   [
-                                    "quote",
-                                    "merge-queue"
+                                    "=",
+                                    [
+                                      ".",
+                                      "p",
+                                      "kind"
+                                    ],
+                                    [
+                                      "quote",
+                                      "merge-queue"
+                                    ]
                                   ]
                                 ]
                               ]
-                            ]
+                            ],
+                            "length"
                           ],
-                          "length"
+                          [
+                            "if",
+                            [
+                              "isExternalMergeQueueLockActive",
+                              "repoRoot",
+                              "storePath"
+                            ],
+                            1,
+                            0
+                          ]
                         ],
                         [
-                          "if",
+                          "!=",
+                          "datalogRpcHost",
                           [
-                            "isExternalMergeQueueLockActive",
-                            "repoRoot",
-                            "storePath"
-                          ],
-                          1,
-                          0
+                            "undefined"
+                          ]
                         ]
                       ],
                       "tickNowMs",

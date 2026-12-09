@@ -1,0 +1,415 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "comprehensiveness_proof",
+      "leostera-spock",
+      46,
+      46,
+      "research/probes/ls-comprehensiveness-proof.json"
+    ],
+
+    [
+      "candidate",
+      "ls-branching-bounded-past-prob-temporal",
+      "Extend Lion finite-graph proof/liveness (specs/temporal.lion.json and specs/ltl.lion.json) with non-stuttering CTL branching (possibly/inevitably/AG EF), step-bounded within(k) DP deadlines, stutter-invariant past-time LTL bitmask monitors (once/historically/since), and qualitative MDP almost-sure reachability (almost_surely)"
+    ],
+    [
+      "candidate",
+      "ls-cti-triage-and-wd-inv",
+      "Add automatic bounded BMC reachability triage for proof/invariant consecution CTIs and two-stage inductive well-definedness (wd-INV) partial-operation obligations to specs/bmc.lion.json"
+    ],
+    [
+      "candidate",
+      "ls-trace-coverage-and-fail-fast-conformance",
+      "Add action, leaf-field, and max-stutter coverage gates plus fail-fast non-finite/null/empty-struct observation sanitization to Lion runtime trace conformance (specs/trace.lion.json and @lionlang/cli)"
+    ],
+    [
+      "candidate",
+      "ls-unified-expectation-suites-and-mutation-policy",
+      "Add unified expectation-graded verification suites (expect = invariant(...), --ignore-expect raw exits, shared --workers budget) in @lionlang/cli paired with a declarative Datalog bug-model policy invariant in policy/invariants/"
+    ],
+    [
+      "candidate",
+      "ls-model-derived-test-generation",
+      "Add discovery-first model-derived test opportunity generation (action witnesses, unique-cause guard boundaries, and write-mutation probes emitting independent replay inputs without predicted states) in @lionlang/cli"
+    ],
+    [
+      "candidate",
+      "ls-in-memory-dpll-pdr-and-datalog-policy-baseline",
+      "Existing Lion verification baseline: in-memory DPLL(T) SMT solver with kernel-checked proof/valid? certificates, symbolic ranking-function liveness, IC3/PDR strengthening, interface-split verdict caching, and 73 self-hosted Datalog policy invariants"
+    ],
+    [
+      "candidate",
+      "ls-metal-cuda-gpu-model-checker",
+      "Bit-packed exact-state Apple Metal MSL and NVIDIA CUDA GPU model checker backend with QUOT32/INLINE62/SLAB storage and radix-partitioned BFS"
+    ],
+    [
+      "candidate",
+      "ls-cranelift-jit-and-external-z3-subprocess",
+      "Cranelift native machine-code JIT compilation and external Z3/cvc5 SMT-LIB2 subprocess pools for verification"
+    ],
+    [
+      "candidate",
+      "ls-rust-like-spock-text-syntax",
+      "Rust-like .spock textual surface syntax with custom lexer, parser, Tree-sitter grammar, and source formatter replacing JSON programs"
+    ],
+
+    ["weighed_in", "ls-branching-bounded-past-prob-temporal", "leostera-spock"],
+    ["weighed_in", "ls-cti-triage-and-wd-inv", "leostera-spock"],
+    ["weighed_in", "ls-trace-coverage-and-fail-fast-conformance", "leostera-spock"],
+    ["weighed_in", "ls-unified-expectation-suites-and-mutation-policy", "leostera-spock"],
+    ["weighed_in", "ls-model-derived-test-generation", "leostera-spock"],
+    ["weighed_in", "ls-in-memory-dpll-pdr-and-datalog-policy-baseline", "leostera-spock"],
+    ["weighed_in", "ls-metal-cuda-gpu-model-checker", "leostera-spock"],
+    ["weighed_in", "ls-cranelift-jit-and-external-z3-subprocess", "leostera-spock"],
+    ["weighed_in", "ls-rust-like-spock-text-syntax", "leostera-spock"],
+
+    [
+      "uses",
+      "ls-branching-bounded-past-prob-temporal",
+      "finite-graph CTL fixed points, k-round non-stuttering DP bounds, bitmask past-time monitors, and MDP end-component qualitative reachability"
+    ],
+    [
+      "uses",
+      "ls-cti-triage-and-wd-inv",
+      "joint single-instance bounded CTI reachability triage and two-stage inductive well-definedness (wd-INV) obligations"
+    ],
+    [
+      "uses",
+      "ls-trace-coverage-and-fail-fast-conformance",
+      "runtime trace action/field/stutter coverage gates and fail-fast observation sanitization"
+    ],
+    [
+      "uses",
+      "ls-unified-expectation-suites-and-mutation-policy",
+      "expectation-graded verification suites with --ignore-expect raw exits and Datalog mutation bug-model policy"
+    ],
+    [
+      "uses",
+      "ls-model-derived-test-generation",
+      "discovery-first action/guard/write test opportunity enumeration emitting independent replay inputs"
+    ],
+    [
+      "uses",
+      "ls-in-memory-dpll-pdr-and-datalog-policy-baseline",
+      "in-memory DPLL(T) SMT with proof/valid? kernel, IC3/PDR, symbolic ranking liveness, and Datalog policy invariants"
+    ],
+    [
+      "uses",
+      "ls-metal-cuda-gpu-model-checker",
+      "bit-packed Metal MSL and NVIDIA CUDA GPU explicit-state backend"
+    ],
+    [
+      "uses",
+      "ls-cranelift-jit-and-external-z3-subprocess",
+      "native Cranelift JIT codegen and external Z3/cvc5 SMT-LIB2 pipes"
+    ],
+    [
+      "uses",
+      "ls-rust-like-spock-text-syntax",
+      "Rust-like .spock textual syntax replacing JSON representation"
+    ],
+
+    [
+      "offers",
+      "ls-branching-bounded-past-prob-temporal",
+      "non-stuttering CTL branching (possibly/inevitably/AG EF) and step-bounded within(k) temporal operators over finite transition graphs"
+    ],
+    [
+      "offers",
+      "ls-branching-bounded-past-prob-temporal",
+      "stutter-invariant past-time LTL bitmask monitors (once/historically/since) and qualitative MDP almost-sure reachability (almost_surely)"
+    ],
+    [
+      "offers",
+      "ls-cti-triage-and-wd-inv",
+      "automatic bounded BMC reachability triage for proof/invariant consecution counterexamples distinguishing real reachable bugs from weak invariants"
+    ],
+    [
+      "offers",
+      "ls-cti-triage-and-wd-inv",
+      "inductive well-definedness (wd-INV) obligation generation catching partial-operation errors inside symbolic invariants and transitions"
+    ],
+    [
+      "offers",
+      "ls-trace-coverage-and-fail-fast-conformance",
+      "action, leaf-field, and max-stutter coverage gates on runtime trace conformance preventing vacuous passing traces"
+    ],
+    [
+      "offers",
+      "ls-trace-coverage-and-fail-fast-conformance",
+      "fail-fast observation sanitization rejecting NaN, Infinity, undefined, non-Option null, and empty structs instead of silently treating them as wildcards"
+    ],
+    [
+      "offers",
+      "ls-unified-expectation-suites-and-mutation-policy",
+      "unified expectation-graded verification suites separating actual semantic outcomes from CI pass/fail with --ignore-expect raw exits and shared worker budget"
+    ],
+    [
+      "offers",
+      "ls-unified-expectation-suites-and-mutation-policy",
+      "declarative policy invariant requiring every verification example to pair a passing model with a deliberately failing mutation model"
+    ],
+    [
+      "offers",
+      "ls-model-derived-test-generation",
+      "discovery-first model-derived test opportunity enumeration (action witnesses, unique-cause guard boundaries, and write-mutation probes) emitting independent replay inputs"
+    ],
+    [
+      "on",
+      "ls-model-derived-test-generation",
+      "action, leaf-field, and max-stutter coverage gates on runtime trace conformance preventing vacuous passing traces"
+    ],
+    [
+      "offers",
+      "ls-in-memory-dpll-pdr-and-datalog-policy-baseline",
+      "in-memory DPLL(T) SMT solver with kernel-checked proof/valid? certificates, symbolic ranking-function liveness, IC3/PDR strengthening, and self-hosted Datalog policy invariants"
+    ],
+    [
+      "offers",
+      "ls-metal-cuda-gpu-model-checker",
+      "bit-packed exact-state Apple Metal MSL and NVIDIA CUDA GPU model checking with three-tier QUOT32/INLINE62/SLAB storage and radix-partitioned BFS"
+    ],
+    [
+      "offers",
+      "ls-cranelift-jit-and-external-z3-subprocess",
+      "Cranelift native machine-code JIT compilation and external Z3/cvc5 SMT-LIB2 subprocess pools for verification"
+    ],
+    [
+      "offers",
+      "ls-rust-like-spock-text-syntax",
+      "Rust-like .spock textual surface syntax with custom lexer, parser, Tree-sitter grammar, and source formatter replacing JSON programs"
+    ],
+
+    ["concern", "ls-c-branching-symmetry-and-liveness-incompatibility"],
+    ["concern", "ls-c-core-temporal-surface-budget"],
+    ["concern", "ls-c-triage-depth-incompleteness"],
+    ["concern", "ls-c-wd-vc-multiplication-overhead"],
+    ["concern", "ls-c-union-coverage-not-all-paths"],
+    ["concern", "ls-c-trace-strictness-false-rejections"],
+    ["concern", "ls-c-expectation-masking-semantic-bugs"],
+    ["concern", "ls-c-predicted-state-oracle-leak"],
+    ["concern", "ls-c-budget-truncation-vs-unreachability"],
+    ["concern", "ls-c-gpu-dual-backend-and-driver-complexity"],
+    ["concern", "ls-c-jit-and-subprocess-break-browser-wasm-and-zero-solver-certs"],
+
+    ["concern_meta", "ls-c-branching-symmetry-and-liveness-incompatibility", "inherent_limit", "opt_in_mode"],
+    ["concern_meta", "ls-c-core-temporal-surface-budget", "gateable_tradeoff", "opt_in_mode"],
+    ["concern_meta", "ls-c-triage-depth-incompleteness", "inherent_limit", "always_on"],
+    ["concern_meta", "ls-c-wd-vc-multiplication-overhead", "gateable_tradeoff", "always_on"],
+    ["concern_meta", "ls-c-union-coverage-not-all-paths", "inherent_limit", "opt_in_mode"],
+    ["concern_meta", "ls-c-trace-strictness-false-rejections", "gateable_tradeoff", "opt_in_mode"],
+    ["concern_meta", "ls-c-expectation-masking-semantic-bugs", "gateable_tradeoff", "always_on"],
+    ["concern_meta", "ls-c-predicted-state-oracle-leak", "gateable_tradeoff", "always_on"],
+    ["concern_meta", "ls-c-budget-truncation-vs-unreachability", "inherent_limit", "always_on"],
+    ["concern_meta", "ls-c-gpu-dual-backend-and-driver-complexity", "complexity_cost", "always_on"],
+    ["concern_meta", "ls-c-jit-and-subprocess-break-browser-wasm-and-zero-solver-certs", "composability_break", "always_on"],
+
+    [
+      "mitigation",
+      "ls-c-core-temporal-surface-budget",
+      "Keep CTL/bounded/past/MDP fixed-point kernels compact inside specs/temporal-kernel.lion.json (<= 350 LOC), reject unsupported symmetry/view/constraint combinations explicitly, and emit proof/valid?-verified rank/lfp certificates"
+    ],
+    [
+      "mitigation",
+      "ls-c-wd-vc-multiplication-overhead",
+      "Use sound two-stage premise strengthening (discharge without wd(Ind) first, falling back only on sat/unknown), local binder-interval/total-map static discharge, and strict per-obligation triage depth/time budgets"
+    ],
+    [
+      "mitigation",
+      "ls-c-trace-strictness-false-rejections",
+      "Normalize external telemetry via explicit schema mappers in @lionlang/cli trace-ingest.ts before conformance checking and reserve strict fail-fast sanitization for typed spec observation payloads"
+    ],
+    [
+      "mitigation",
+      "ls-c-expectation-masking-semantic-bugs",
+      "Preserve raw actual verdicts alongside additive expectation_matched/passed fields in JSONL, require --ignore-expect in automation/oracles, and forbid unconfirmed consecution CTIs from satisfying violation expectations"
+    ],
+    [
+      "mitigation",
+      "ls-c-predicted-state-oracle-leak",
+      "Emit only concrete action/argument replay prefixes (never model-predicted states) from discovery/generation and validate independent implementation observations through proof/trace coverage gates"
+    ],
+
+    [
+      "alternative_in_lion",
+      "ls-metal-cuda-gpu-model-checker",
+      "Unbounded symbolic proof/invariant + proof/bmc + IC3/PDR strengthening in @lionlang/core without 996 KB of Metal/CUDA driver code"
+    ],
+    [
+      "alternative_in_lion",
+      "ls-cranelift-jit-and-external-z3-subprocess",
+      "Pure in-memory DPLL(T) SMT solver with kernel-checked proof/valid? certificates running identically in Bun, Node, and browsers"
+    ],
+    [
+      "alternative_in_lion",
+      "ls-rust-like-spock-text-syntax",
+      "Canonical JSON-native Lion AST and self-verifying specs/*.lion.json files"
+    ],
+    [
+      "alternative_in_lion",
+      "ls-in-memory-dpll-pdr-and-datalog-policy-baseline",
+      "packages/core/src/logic/{smt,pdr,symbolic-temporal,certificate}.ts, packages/cli/src/ast-tools.ts, and 69 policy/invariants/*.json files"
+    ],
+
+    [
+      "assumption",
+      "ls-a-lion-already-supports-ctl-and-past-ltl",
+      "Lion's existing proof/liveness temporal engine already supports CTL branching (possibly/inevitably) and step-bounded within(k) operators"
+    ],
+    [
+      "expects",
+      "ls-a-lion-already-supports-ctl-and-past-ltl",
+      {
+        "lion has": "non-stuttering CTL branching (possibly/inevitably/AG EF) and step-bounded within(k) temporal operators over finite transition graphs"
+      },
+      true
+    ],
+
+    [
+      "assumption",
+      "ls-a-spock-pure-rust-prover-handles-all-theories",
+      "Spock's SMT prover discharges every corpus model without refusing unsupported constructs"
+    ],
+    [
+      "expects",
+      "ls-a-spock-pure-rust-prover-handles-all-theories",
+      { "counted": "ls spock corpus models refused by smt" },
+      0
+    ],
+
+    [
+      "assumption",
+      "ls-a-spock-gpu-beats-11gb-vram-for-all-flagships",
+      "Spock's multi-word exact GPU SLAB backend fits flagship LamportMutex (561.7M states) inside 11 GiB discrete GPU VRAM with zero excess"
+    ],
+    [
+      "expects",
+      "ls-a-spock-gpu-beats-11gb-vram-for-all-flagships",
+      { "counted": "ls formal lamport slab excess min mb" },
+      0
+    ],
+
+    [
+      "assumption",
+      "ls-a-lion-already-ships-pdr-and-symbolic-liveness",
+      "Lion already ships an in-memory DPLL(T) SMT solver with kernel-checked proof/valid? certificates, symbolic ranking-function liveness, IC3/PDR strengthening, and self-hosted Datalog policy invariants"
+    ],
+    [
+      "expects",
+      "ls-a-lion-already-ships-pdr-and-symbolic-liveness",
+      {
+        "lion has": "in-memory DPLL(T) SMT solver with kernel-checked proof/valid? certificates, symbolic ranking-function liveness, IC3/PDR strengthening, and self-hosted Datalog policy invariants"
+      },
+      true
+    ],
+
+    [
+      "obligation",
+      "ls-ob-lion-verification-gaps",
+      "Audit Lion live at HEAD against all 14 Spock crates and 13 functional repo components to separate already-surpassed Lion strengths (in-memory DPLL(T), proof/valid?, IC3/PDR, symbolic ranking liveness, 73 Datalog policies) from verified missing capabilities (CTL/bounded/past/MDP temporal ops, CTI triage + wd-INV, trace coverage/fail-fast sanitization, expectation-graded suites + bug-model policy, discovery-first test generation)"
+    ],
+    [
+      "obligation",
+      "ls-ob-throughput-wd-and-vram-bounds",
+      "Prove exact quantitative bounds in Lion (proof/bounds + proof/valid? = true) for QUOT32 vs 64-bit fingerprint memory factor ([1, 2]x), SLC-vs-DRAM throughput cliff ([12.9, 13.82]x), per-VC BLAKE3 warm-cache speedup ([12, 36]x), and LamportMutex exact 12-word GPU SLAB excess over 11 GiB VRAM ([15664, 15712] MB)"
+    ],
+    [
+      "obligation",
+      "ls-ob-triage-wd-expectation-and-trace-safety",
+      "Prove soundness and safety guarantees in Lion (proof/invariant, proof/smt, proof/refines, and negative proof/bmc) for two-stage wd-INV queue discharge, parameterized bounded CTI triage non-falsification, full piecewise RFD0021 expectation-grading SMT unsat + depth-1 BMC bug catch, within(k) non-stuttering progress, strict-hint trace coverage/fail-fast inductive invariant, and verdict-preserving 8-state suite runner refinement"
+    ],
+    [
+      "obligation",
+      "ls-ob-architecture-boundaries-and-comprehensiveness",
+      "Prove comprehensiveness across all 46 scoped items (14 Spock crates, 13 functional repo components, 8 Lion host surfaces, 7 independent publishers, 4 obligations; 11/11 proofs valid, 3/3 counterfactual omissions caught) and enforce Goal #1/#2 boundaries with 0 unexamined adoptions"
+    ]
+  ],
+
+  [
+    "rule",
+    [
+      "closed_obligation",
+      "ls-ob-lion-verification-gaps",
+      "proved",
+      "Live host audit at commit 9a1e214f2 (@lionlang/core 0.27.0) verified Lion already ships 99 core logic modules (in-memory DPLL(T), proof/valid?, IC3/PDR, symbolic ranking liveness, symbolic refinement), interface-split verdict caching, and 73 Datalog policy invariants, while lacking CTL/bounded/past/MDP temporal operators, automatic CTI triage + wd-INV, trace coverage/fail-fast sanitization, expectation-graded suites + bug-model policy, and discovery-first test generation"
+    ],
+    ["stated", { "counted": "ls lion logic ts files" }, 99],
+    ["stated", { "counted": "ls lion policy invariants" }, 73],
+    ["stated", { "counted": "ls spock workspace crates" }, 14],
+    ["stated", { "counted": "ls spock gpu crate bytes" }, 996222],
+    [
+      "stated",
+      {
+        "lion has": "in-memory DPLL(T) SMT solver with kernel-checked proof/valid? certificates, symbolic ranking-function liveness, IC3/PDR strengthening, and self-hosted Datalog policy invariants"
+      },
+      true
+    ],
+    [
+      "stated",
+      {
+        "lion has": "non-stuttering CTL branching (possibly/inevitably/AG EF) and step-bounded within(k) temporal operators over finite transition graphs"
+      },
+      false
+    ]
+  ],
+  [
+    "rule",
+    [
+      "closed_obligation",
+      "ls-ob-throughput-wd-and-vram-bounds",
+      "proved",
+      "Exact Lion proof/bounds (proof/valid? = true) proved QUOT32 exact 4-byte storage saves up to 2x memory vs 8-byte lossy fingerprints, M4 Pro SLC-vs-DRAM throughput cliff spans [12.9, 13.82]x, per-VC warm-cache speedup spans [12, 36]x, and LamportMutex 561-562M 48-byte exact SLAB states exceed 11 GiB discrete VRAM by [15664, 15712] MB"
+    ],
+    ["stated", { "counted": "ls formal valid positive proofs count" }, 10],
+    ["stated", { "counted": "ls formal quot32 factor max" }, 2],
+    ["stated", { "counted": "ls formal warm vc cache min" }, 12],
+    ["stated", { "counted": "ls formal warm vc cache max" }, 36],
+    ["stated", { "counted": "ls formal lamport slab excess min mb" }, 15664],
+    ["stated", { "counted": "ls formal lamport slab excess max mb" }, 15712]
+  ],
+  [
+    "rule",
+    [
+      "closed_obligation",
+      "ls-ob-triage-wd-expectation-and-trace-safety",
+      "proved",
+      "ls-formal-proofs.json verified all 10/10 positive kernel proofs (proof/valid? = true) covering two-stage wd-INV queue soundness, parameterized bounded CTI triage, full piecewise RFD0021 expectation-grading SMT unsat, within(k) non-stuttering progress, strict-hint trace coverage + fail-fast inductive invariant, and verdict-preserving 8-state suite runner refinement, while negative proof/bmc caught a naive triaged-CTI false-pass grader at depth 1"
+    ],
+    ["stated", { "counted": "ls formal valid positive proofs count" }, 10],
+    ["stated", { "counted": "ls formal negative bmc bug depth" }, 1]
+  ],
+  [
+    "rule",
+    [
+      "closed_obligation",
+      "ls-ob-architecture-boundaries-and-comprehensiveness",
+      "proved",
+      "ls-comprehensiveness-proof.json verified all 11/11 kernel proofs (proof/valid? = true) across 46/46 scoped items (14 crates, 13 repo components, 8 Lion host surfaces, 7 independent publishers, 4 obligations; 3/3 injected counterfactual omissions caught). All 5 adopted candidates (4 Stage 1 + 1 Stage 2) carry typed caveats/mitigations (0 unexamined adoptions); spock_gpu defers for unmitigated complexity, Cranelift JIT + external Z3 defers for breaking composability, and .spock text syntax conflicts with Lion's JSON guarantee"
+    ],
+    ["stated", { "counted": "ls comp universe total" }, 46],
+    ["stated", { "counted": "ls comp valid proofs count" }, 11],
+    ["stated", { "counted": "ls comp injected crate omission caught" }, 1],
+    ["stated", { "counted": "ls comp injected comp omission caught" }, 1],
+    ["stated", { "counted": "ls comp injected host omission caught" }, 1],
+    ["verdict", "ls-branching-bounded-past-prob-temporal", "worth adopting"],
+    ["verdict", "ls-cti-triage-and-wd-inv", "worth adopting"],
+    ["verdict", "ls-trace-coverage-and-fail-fast-conformance", "worth adopting"],
+    ["verdict", "ls-unified-expectation-suites-and-mutation-policy", "worth adopting"],
+    ["verdict", "ls-model-derived-test-generation", "worth adopting in part"],
+    ["verdict", "ls-in-memory-dpll-pdr-and-datalog-policy-baseline", "Lion does this already"],
+    ["verdict", "ls-metal-cuda-gpu-model-checker", "defer (high complexity)"],
+    ["verdict", "ls-cranelift-jit-and-external-z3-subprocess", "defer (breaks composability)"],
+    ["verdict", "ls-rust-like-spock-text-syntax", "conflicts with what Lion guarantees"]
+  ],
+
+  [
+    "invariant",
+    ["and", ["weighed_in", "?c", ["quote", "leostera-spock"]], ["unexamined_adoption", "?c"]],
+    { "assert": "none" }
+  ],
+
+  "ls-framed"
+]

@@ -55,7 +55,7 @@
     "case": "scoped-mcp-and-ui-app-views-supported",
     "program": [
       "begin",
-      ["define", "mcp", ["repo/read", "packages/cli/src/mcp.ts"]],
+      ["define", "mcp", ["repo/read-closure", "packages/cli/src/mcp.ts"]],
       ["define", "kern", ["repo/exports", "packages/cli/src/mcp-scope-kernel.ts"]],
       [
         "cond",

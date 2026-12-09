@@ -1,0 +1,741 @@
+Lion programs run for research with @lionlang/cli 0.27.0 built at commit 067e462e5 (core 0.27.0), 2026-12-08.
+
+== program rl-formal-proofs.json
+[
+  "begin",
+  [
+    "relation",
+    "sample_val",
+    ["val"],
+    { "key": ["val"] }
+  ],
+  ["relation", "val_fits", ["schema", "val"]],
+  ["relation", "schema_pair", ["op", "s1", "f1", "s2", "f2"]],
+  ["relation", "schemas_overlap", ["s1", "s2"]],
+  [
+    "rule",
+    ["schemas_overlap", "?s1", "?s2"],
+    ["val_fits", "?s1", "?v"],
+    ["val_fits", "?s2", "?v"]
+  ],
+
+  ["relation", "dispatch_order_12", ["op", "val", "impl"]],
+  [
+    "rule",
+    ["dispatch_order_12", "?op", "?v", "?f1"],
+    ["schema_pair", "?op", "?s1", "?f1", "?_s2", "?_f2"],
+    ["val_fits", "?s1", "?v"]
+  ],
+  [
+    "rule",
+    ["dispatch_order_12", "?op", "?v", "?f2"],
+    ["schema_pair", "?op", "?s1", "?_f1", "?s2", "?f2"],
+    ["not", ["val_fits", "?s1", "?v"]],
+    ["val_fits", "?s2", "?v"]
+  ],
+
+  ["relation", "dispatch_order_21", ["op", "val", "impl"]],
+  [
+    "rule",
+    ["dispatch_order_21", "?op", "?v", "?f2"],
+    ["schema_pair", "?op", "?_s1", "?_f1", "?s2", "?f2"],
+    ["val_fits", "?s2", "?v"]
+  ],
+  [
+    "rule",
+    ["dispatch_order_21", "?op", "?v", "?f1"],
+    ["schema_pair", "?op", "?s1", "?f1", "?s2", "?_f2"],
+    ["not", ["val_fits", "?s2", "?v"]],
+    ["val_fits", "?s1", "?v"]
+  ],
+
+  ["relation", "disjoint_extend_discrepancy", ["op", "val"]],
+  [
+    "rule",
+    ["disjoint_extend_discrepancy", "?op", "?v"],
+    ["schema_pair", "?op", "?s1", "?_f1", "?s2", "?_f2"],
+    ["not", ["schemas_overlap", "?s1", "?s2"]],
+    ["dispatch_order_12", "?op", "?v", "?i1"],
+    ["dispatch_order_21", "?op", "?v", "?i2"],
+    ["not", ["=", "?i1", "?i2"]]
+  ],
+
+  ["relation", "overlapping_extend_discrepancy", ["op", "val"]],
+  [
+    "rule",
+    ["overlapping_extend_discrepancy", "?op", "?v"],
+    ["schema_pair", "?op", "?s1", "?_f1", "?s2", "?_f2"],
+    ["schemas_overlap", "?s1", "?s2"],
+    ["dispatch_order_12", "?op", "?v", "?i1"],
+    ["dispatch_order_21", "?op", "?v", "?i2"],
+    ["not", ["=", "?i1", "?i2"]]
+  ],
+
+  ["relation", "sys_o_inst", ["op", "ctor", "impl"]],
+  ["relation", "sys_o_ambiguous", ["op", "ctor"]],
+  [
+    "rule",
+    ["sys_o_ambiguous", "?op", "?ctor"],
+    ["sys_o_inst", "?op", "?ctor", "?i1"],
+    ["sys_o_inst", "?op", "?ctor", "?i2"],
+    ["not", ["=", "?i1", "?i2"]]
+  ],
+
+  ["relation", "return_type_candidate", ["op", "arg_type", "ret_type", "impl"]],
+  ["relation", "return_type_ambiguous", ["op"]],
+  [
+    "rule",
+    ["return_type_ambiguous", "?op"],
+    ["return_type_candidate", "?op", "?arg", "?t1", "?i1"],
+    ["return_type_candidate", "?op", "?arg", "?t2", "?i2"],
+    ["not", ["=", "?t1", "?t2"]]
+  ],
+
+  ["relation", "lexical_scope_inst", ["scope", "op", "ctor", "impl"]],
+  ["relation", "lexical_order_conflict", ["scope", "op", "ctor"]],
+  [
+    "rule",
+    ["lexical_order_conflict", "?s", "?op", "?ctor"],
+    ["lexical_scope_inst", "?s", "?op", "?ctor", "?i1"],
+    ["lexical_scope_inst", "?s", "?op", "?ctor", "?i2"],
+    ["not", ["=", "?i1", "?i2"]]
+  ],
+
+  ["relation", "global_reg_step", ["schedule", "step", "op", "ctor", "impl"]],
+  ["relation", "global_reg_overwritten", ["schedule", "step", "op", "ctor"]],
+  [
+    "rule",
+    ["global_reg_overwritten", "?sched", "?t1", "?op", "?ctor"],
+    ["global_reg_step", "?sched", "?t1", "?op", "?ctor", "?_i1"],
+    ["global_reg_step", "?sched", "?t2", "?op", "?ctor", "?_i2"],
+    ["number/greaterThan", "?t2", "?t1"]
+  ],
+  ["relation", "global_reg_winner", ["schedule", "op", "ctor", "impl"]],
+  [
+    "rule",
+    ["global_reg_winner", "?sched", "?op", "?ctor", "?impl"],
+    ["global_reg_step", "?sched", "?t", "?op", "?ctor", "?impl"],
+    ["not", ["global_reg_overwritten", "?sched", "?t", "?op", "?ctor"]]
+  ],
+  ["relation", "global_order_conflict", ["op", "ctor"]],
+  [
+    "rule",
+    ["global_order_conflict", "?op", "?ctor"],
+    ["global_reg_winner", "?s1", "?op", "?ctor", "?w1"],
+    ["global_reg_winner", "?s2", "?op", "?ctor", "?w2"],
+    ["not", ["=", "?w1", "?w2"]]
+  ],
+
+  [
+    "fact",
+    ["sample_val", "int_1"],
+    ["sample_val", "list_1"],
+    ["sample_val", "pair_1"],
+    ["sample_val", "triple_1"],
+    ["sample_val", "point_1"],
+    ["sample_val", "cpoint_1"],
+    ["sample_val", "open_x_only"],
+    ["sample_val", "open_y_only"],
+    ["sample_val", "open_xy"],
+
+    ["val_fits", "Int", "int_1"],
+    ["val_fits", "List", "list_1"],
+    ["val_fits", "Pair", "pair_1"],
+    ["val_fits", "Triple", "triple_1"],
+    ["val_fits", "Point", "point_1"],
+    ["val_fits", "OpenPoint", "point_1"],
+    ["val_fits", "CPoint", "cpoint_1"],
+    ["val_fits", "OpenPoint", "cpoint_1"],
+    ["val_fits", "OpenX", "open_x_only"],
+    ["val_fits", "OpenY", "open_y_only"],
+    ["val_fits", "OpenX", "open_xy"],
+    ["val_fits", "OpenY", "open_xy"],
+
+    ["schema_pair", "eq", "Int", "primEqInt", "List", "listEq"],
+    ["schema_pair", "first", "Pair", "pairFirst", "Triple", "tripleFirst"],
+    ["schema_pair", "xcoord_closed", "Point", "pointX", "CPoint", "cpointX"],
+    ["schema_pair", "xcoord_open", "OpenPoint", "openPointX", "CPoint", "cpointX"],
+    ["schema_pair", "fmt_open_xy", "OpenX", "fmtX", "OpenY", "fmtY"],
+
+    ["sys_o_inst", "eq", "Int", "primEqInt"],
+    ["sys_o_inst", "eq", "List", "listEq"],
+    ["sys_o_inst", "xcoord", "Point", "pointX"],
+    ["sys_o_inst", "xcoord", "CPoint", "cpointX"],
+    ["sys_o_inst", "first", "Pair", "pairFirst"],
+    ["sys_o_inst", "first", "Triple", "tripleFirst"],
+
+    ["return_type_candidate", "read", "String", "Int", "readInt"],
+    ["return_type_candidate", "read", "String", "Bool", "readBool"],
+    ["return_type_candidate", "fromInteger", "Integer", "Int", "fromIntToInt"],
+    ["return_type_candidate", "fromInteger", "Integer", "Float", "fromIntToFloat"],
+
+    ["lexical_scope_inst", "scope_A", "show", "Point", "showPointA"],
+    ["lexical_scope_inst", "scope_B", "show", "Point", "showPointB"],
+
+    ["global_reg_step", "load_AB", 1, "show", "Point", "showPointA"],
+    ["global_reg_step", "load_AB", 2, "show", "Point", "showPointB"],
+    ["global_reg_step", "load_BA", 1, "show", "Point", "showPointB"],
+    ["global_reg_step", "load_BA", 2, "show", "Point", "showPointA"]
+  ],
+
+  [
+    "define",
+    "p_system_o_zero_ambiguity",
+    ["proof/prove", ["not", ["sys_o_ambiguous", "?op", "?ctor"]]]
+  ],
+  [
+    "define",
+    "p_disjoint_extend_commutes",
+    ["proof/prove", ["not", ["disjoint_extend_discrepancy", "?op", "?v"]]]
+  ],
+  [
+    "define",
+    "p_overlapping_extend_order_breaks",
+    ["proof/prove", ["overlapping_extend_discrepancy", "fmt_open_xy", "open_xy"]]
+  ],
+  [
+    "define",
+    "p_return_type_ambiguity_exists",
+    ["proof/prove", ["return_type_ambiguous", "read"]]
+  ],
+  [
+    "define",
+    "p_lexical_order_independent",
+    ["proof/prove", ["not", ["lexical_order_conflict", "?s", "?op", "?ctor"]]]
+  ],
+  [
+    "define",
+    "p_global_mutation_order_dependent",
+    ["proof/prove", ["global_order_conflict", "show", "Point"]]
+  ],
+
+  [
+    "define",
+    "p_structural_decrease_smt",
+    [
+      "proof/smt",
+      [
+        "quote",
+        [
+          "and",
+          [">=", "head_size", 1],
+          [">=", "tail_size", 1],
+          ["=", "parent_size", ["+", 1, ["+", "head_size", "tail_size"]]],
+          [
+            "or",
+            [">=", "head_size", "parent_size"],
+            [">=", "tail_size", "parent_size"]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_nonparametric_growth_smt",
+    [
+      "proof/smt",
+      [
+        "quote",
+        [
+          "and",
+          [">=", "y_size", 1],
+          ["=", "wrapped_size", ["+", 1, "y_size"]],
+          [">=", "wrapped_size", "y_size"]
+        ]
+      ]
+    ]
+  ],
+
+  [
+    "define",
+    "p_disjoint_inst_invariant",
+    [
+      "proof/invariant",
+      {
+        "vars": {
+          "distinct_ctors": "value/integer?",
+          "scope_depth": "value/integer?",
+          "total_insts": "value/integer?"
+        },
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "total_insts"], 0],
+            ["=", ["object/get", "s", "distinct_ctors"], 0],
+            ["=", ["object/get", "s", "scope_depth"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s1", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s2", "total_insts"], ["number/add", ["object/get", "s1", "total_insts"], 1]],
+              ["=", ["object/get", "s2", "distinct_ctors"], ["number/add", ["object/get", "s1", "distinct_ctors"], 1]],
+              ["=", ["object/get", "s2", "scope_depth"], ["number/add", ["object/get", "s1", "scope_depth"], 1]]
+            ],
+            [
+              "and",
+              ["number/greaterThan", ["object/get", "s1", "scope_depth"], 0],
+              ["=", ["object/get", "s2", "total_insts"], ["number/subtract", ["object/get", "s1", "total_insts"], 1]],
+              ["=", ["object/get", "s2", "distinct_ctors"], ["number/subtract", ["object/get", "s1", "distinct_ctors"], 1]],
+              ["=", ["object/get", "s2", "scope_depth"], ["number/subtract", ["object/get", "s1", "scope_depth"], 1]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s2", "total_insts"], ["object/get", "s1", "total_insts"]],
+              ["=", ["object/get", "s2", "distinct_ctors"], ["object/get", "s1", "distinct_ctors"]],
+              ["=", ["object/get", "s2", "scope_depth"], ["object/get", "s1", "scope_depth"]]
+            ]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "total_insts"], 0],
+            ["=", ["object/get", "s", "total_insts"], ["object/get", "s", "distinct_ctors"]],
+            ["=", ["object/get", "s", "total_insts"], ["object/get", "s", "scope_depth"]]
+          ]
+        ]
+      }
+    ]
+  ],
+
+  [
+    "define",
+    "p_unguarded_overlap_bmc",
+    [
+      "proof/bmc",
+      {
+        "vars": {
+          "distinct_ctors": "value/integer?",
+          "total_insts": "value/integer?"
+        },
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "total_insts"], 1],
+            ["=", ["object/get", "s", "distinct_ctors"], 1]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s1", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s2", "total_insts"], ["number/add", ["object/get", "s1", "total_insts"], 1]],
+              ["=", ["object/get", "s2", "distinct_ctors"], ["number/add", ["object/get", "s1", "distinct_ctors"], 1]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s2", "total_insts"], ["number/add", ["object/get", "s1", "total_insts"], 1]],
+              ["=", ["object/get", "s2", "distinct_ctors"], ["object/get", "s1", "distinct_ctors"]]
+            ]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          ["=", ["object/get", "s", "total_insts"], ["object/get", "s", "distinct_ctors"]]
+        ],
+        "depth": 2
+      }
+    ]
+  ],
+
+  [
+    "define",
+    "b_dispatch_elision_speedup",
+    [
+      "proof/bounds",
+      ["number/add", 1, "?extra_ctors"],
+      [
+        "and",
+        ["schema/fits?", "?extra_ctors", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?extra_ctors", 1],
+        ["number/lessThanOrEqualTo", "?extra_ctors", 15]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "b_elided_tag_checks_per_1000",
+    [
+      "proof/bounds",
+      ["number/multiply", 1000, ["number/subtract", "?k", 1]],
+      [
+        "and",
+        ["schema/fits?", "?k", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?k", 2],
+        ["number/lessThanOrEqualTo", "?k", 16]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "b_dictionary_bundle_reduction",
+    [
+      "proof/bounds",
+      ["number/add", 1, "?extra_ops"],
+      [
+        "and",
+        ["schema/fits?", "?extra_ops", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?extra_ops", 2],
+        ["number/lessThanOrEqualTo", "?extra_ops", 7]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "b_bundle_saved_args_per_10_sites",
+    [
+      "proof/bounds",
+      ["number/multiply", 10, ["number/subtract", "?m", 1]],
+      [
+        "and",
+        ["schema/fits?", "?m", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?m", 3],
+        ["number/lessThanOrEqualTo", "?m", 8]
+      ]
+    ]
+  ],
+
+  [
+    "define",
+    "valid_checks",
+    [
+      "array/make",
+      ["proof/valid?", "p_system_o_zero_ambiguity"],
+      ["proof/valid?", "p_disjoint_extend_commutes"],
+      ["proof/valid?", "p_overlapping_extend_order_breaks"],
+      ["proof/valid?", "p_return_type_ambiguity_exists"],
+      ["proof/valid?", "p_lexical_order_independent"],
+      ["proof/valid?", "p_global_mutation_order_dependent"],
+      ["proof/valid?", "p_structural_decrease_smt"],
+      ["proof/valid?", "p_disjoint_inst_invariant"],
+      ["proof/valid?", "b_dispatch_elision_speedup", { "atLeast": 2, "atMost": 16 }],
+      ["proof/valid?", "b_elided_tag_checks_per_1000", { "atLeast": 1000, "atMost": 15000 }],
+      ["proof/valid?", "b_dictionary_bundle_reduction", { "atLeast": 3, "atMost": 8 }],
+      ["proof/valid?", "b_bundle_saved_args_per_10_sites", { "atLeast": 20, "atMost": 70 }]
+    ]
+  ],
+  [
+    "define",
+    "kernel_valid_proofs_count",
+    [
+      "array/length",
+      ["array/filter", "valid_checks", ["lambda", ["v"], ["=", "v", true]]]
+    ]
+  ],
+
+  {
+    "bmc_unguarded_overlap_caught": ["=", ["object/get", "p_unguarded_overlap_bmc", ["quote", "proved"]], false],
+    "bmc_unguarded_overlap_depth": ["object/get", "p_unguarded_overlap_bmc", ["quote", "depth"]],
+    "bundle_saved_args_per_10_sites_max": ["object/get", "b_bundle_saved_args_per_10_sites", ["quote", "max"]],
+    "bundle_saved_args_per_10_sites_min": ["object/get", "b_bundle_saved_args_per_10_sites", ["quote", "min"]],
+    "dictionary_bundle_reduction_max": ["object/get", "b_dictionary_bundle_reduction", ["quote", "max"]],
+    "dictionary_bundle_reduction_min": ["object/get", "b_dictionary_bundle_reduction", ["quote", "min"]],
+    "disjoint_extend_order_discrepancies": ["array/length", ["query", ["disjoint_extend_discrepancy", "?op", "?v"]]],
+    "dispatch_elision_speedup_max": ["object/get", "b_dispatch_elision_speedup", ["quote", "max"]],
+    "dispatch_elision_speedup_min": ["object/get", "b_dispatch_elision_speedup", ["quote", "min"]],
+    "elided_tag_checks_per_1000_max": ["object/get", "b_elided_tag_checks_per_1000", ["quote", "max"]],
+    "elided_tag_checks_per_1000_min": ["object/get", "b_elided_tag_checks_per_1000", ["quote", "min"]],
+    "global_mutation_order_conflicts": ["array/length", ["query", ["global_order_conflict", "?op", "?ctor"]]],
+    "kernel_valid_proofs_count": "kernel_valid_proofs_count",
+    "lexical_order_conflicts": ["array/length", ["query", ["lexical_order_conflict", "?s", "?op", "?ctor"]]],
+    "overlapping_schema_order_discrepancies": ["array/length", ["query", ["overlapping_extend_discrepancy", "?op", "?v"]]],
+    "return_type_ambiguous_ops": ["array/length", ["find", "?op", ["return_type_ambiguous", "?op"]]],
+    "smt_nonparametric_growth_sat": ["=", ["object/get", "p_nonparametric_growth_smt", ["quote", "satisfiable"]], true],
+    "smt_structural_decrease_proved": ["=", ["object/get", "p_structural_decrease_smt", ["quote", "proved"]], true],
+    "system_o_ambiguous_pairs": ["array/length", ["query", ["sys_o_ambiguous", "?op", "?ctor"]]],
+    "total_formal_proofs_checked": ["array/length", "valid_checks"]
+  }
+]
+== gives
+{
+  "bmc_unguarded_overlap_caught": true,
+  "bmc_unguarded_overlap_depth": 1,
+  "bundle_saved_args_per_10_sites_max": 70,
+  "bundle_saved_args_per_10_sites_min": 20,
+  "dictionary_bundle_reduction_max": 8,
+  "dictionary_bundle_reduction_min": 3,
+  "disjoint_extend_order_discrepancies": 0,
+  "dispatch_elision_speedup_max": 16,
+  "dispatch_elision_speedup_min": 2,
+  "elided_tag_checks_per_1000_max": 15000,
+  "elided_tag_checks_per_1000_min": 1000,
+  "global_mutation_order_conflicts": 1,
+  "kernel_valid_proofs_count": 12,
+  "lexical_order_conflicts": 0,
+  "overlapping_schema_order_discrepancies": 2,
+  "return_type_ambiguous_ops": 2,
+  "smt_nonparametric_growth_sat": true,
+  "smt_structural_decrease_proved": true,
+  "system_o_ambiguous_pairs": 0,
+  "total_formal_proofs_checked": 12
+}
+
+== program rl-comprehensiveness-proof.json
+[
+  "begin",
+  [
+    "define",
+    "coverageGap",
+    [
+      "lambda",
+      ["u", "c"],
+      [
+        "cond",
+        [["number/lessThanOrEqualTo", "u", "c"], 0],
+        ["else", ["number/subtract", "u", "c"]]
+      ]
+    ]
+  ],
+
+  ["relation", "scope_item", ["id", "level", "category"], { "key": ["id"] }],
+  ["relation", "run_candidate", ["id", "kind"], { "key": ["id"] }],
+  ["relation", "scope_audit", ["item", "status", "ref"]],
+
+  ["relation", "unaccounted_item", ["id"]],
+  [
+    "rule",
+    ["unaccounted_item", "?id"],
+    ["scope_item", "?id", "?_", "?_"],
+    ["not", ["scope_audit", "?id", "?_", "?_"]]
+  ],
+
+  ["relation", "double_counted_item", ["id"]],
+  [
+    "rule",
+    ["double_counted_item", "?id"],
+    ["scope_audit", "?id", "?s1", "?r1"],
+    ["scope_audit", "?id", "?s2", "?r2"],
+    ["or", ["not", ["=", "?s1", "?s2"]], ["not", ["=", "?r1", "?r2"]]]
+  ],
+
+  ["relation", "unmapped_gap_item", ["id"]],
+  [
+    "rule",
+    ["unmapped_gap_item", "?id"],
+    ["scope_audit", "?id", "gap_candidate", "?ref"],
+    ["not", ["run_candidate", "?ref", "adopt"]]
+  ],
+  [
+    "rule",
+    ["unmapped_gap_item", "?id"],
+    ["scope_audit", "?id", "already_covered_in_lion", "?ref"],
+    ["not", ["run_candidate", "?ref", "baseline"]]
+  ],
+  [
+    "rule",
+    ["unmapped_gap_item", "?id"],
+    ["scope_audit", "?id", "guardrail_excluded", "?ref"],
+    ["not", ["run_candidate", "?ref", "guardrail"]]
+  ],
+
+  ["relation", "orphan_candidate", ["id"]],
+  [
+    "rule",
+    ["orphan_candidate", "?c"],
+    ["run_candidate", "?c", "?_"],
+    ["not", ["scope_audit", "?_", "?_", "?c"]]
+  ],
+
+  [
+    "fact",
+    ["run_candidate", "rl-lexical-first-arg-schema-dispatch", "adopt"],
+    ["run_candidate", "rl-certified-dictionary-record-bundles", "adopt"],
+    ["run_candidate", "rl-static-instance-disjointness-and-decrease-lint", "adopt"],
+    ["run_candidate", "rl-ast-site-dictionary-specialization", "adopt"],
+    ["run_candidate", "rl-polymorphic-open-records-and-scalarsets", "baseline"],
+    ["run_candidate", "rl-global-mutable-overload-registry", "guardrail"],
+    ["run_candidate", "rl-overlapping-non-disjoint-instances", "guardrail"],
+    ["run_candidate", "rl-static-hm-constrained-unification-in-core", "guardrail"],
+    ["run_candidate", "rl-haskell-return-type-typeclasses", "guardrail"],
+
+    ["scope_item", "l1:sec1-alpha-arrow-tau-restriction", "L1_system_o_paper", "paper_mechanism"],
+    ["scope_item", "l1:sec1-no-class-declarations", "L1_system_o_paper", "paper_mechanism"],
+    ["scope_item", "l1:sec2-inst-disjoint-and-decreasing", "L1_system_o_paper", "paper_mechanism"],
+    ["scope_item", "l1:sec3-untyped-ideal-semantics-soundness", "L1_system_o_paper", "paper_mechanism"],
+    ["scope_item", "l1:sec4-dictionary-passing-translation", "L1_system_o_paper", "paper_mechanism"],
+    ["scope_item", "l1:sec5-polymorphic-records-and-dict-bundles", "L1_system_o_paper", "paper_mechanism"],
+    ["scope_item", "l1:sec6-constrained-unification-and-principal-types", "L1_system_o_paper", "paper_mechanism"],
+
+    ["scope_item", "l2:ext-haskell-global-coherence-monomorphism", "L2_corroboration", "external_standard"],
+    ["scope_item", "l2:ext-scala3-given-extension-monoid-hk", "L2_corroboration", "external_standard"],
+    ["scope_item", "l2:ext-clojure-protocols-expression-problem", "L2_corroboration", "external_standard"],
+    ["scope_item", "l2:ext-clojure-multimethods-prefer-ambiguity", "L2_corroboration", "external_standard"],
+    ["scope_item", "l2:ext-racket-generics-contracts-requires", "L2_corroboration", "external_standard"],
+    ["scope_item", "l2:ext-return-type-overloading-limit", "L2_corroboration", "external_standard"],
+
+    ["scope_item", "l3:lion-special-forms-and-match", "L3_lion_codebase", "lion_surface"],
+    ["scope_item", "l3:lion-schema-open-inductive-scalarset", "L3_lion_codebase", "lion_surface"],
+    ["scope_item", "l3:lion-stdlib-fragmented-ops", "L3_lion_codebase", "lion_surface"],
+    ["scope_item", "l3:lion-custom-merge-aci-calm", "L3_lion_codebase", "lion_surface"],
+    ["scope_item", "l3:lion-static-analysis-checks", "L3_lion_codebase", "lion_surface"],
+    ["scope_item", "l3:lion-contract-elision-kernel", "L3_lion_codebase", "lion_surface"],
+    ["scope_item", "l3:lion-specs-closed-match-footprint", "L3_lion_codebase", "lion_surface"],
+    ["scope_item", "l3:lion-cli-and-policy-gates", "L3_lion_codebase", "lion_surface"],
+    ["scope_item", "l3:lion-outer-packages-audit", "L3_lion_codebase", "lion_surface"],
+    ["scope_item", "l3:lion-guarantees-order-json-memory", "L3_lion_codebase", "lion_surface"],
+    ["scope_item", "l3:lion-prior-runs-reuse", "L3_lion_codebase", "lion_surface"],
+
+    ["scope_audit", "l1:sec1-alpha-arrow-tau-restriction", "gap_candidate", "rl-lexical-first-arg-schema-dispatch"],
+    ["scope_audit", "l1:sec1-no-class-declarations", "gap_candidate", "rl-lexical-first-arg-schema-dispatch"],
+    ["scope_audit", "l1:sec2-inst-disjoint-and-decreasing", "gap_candidate", "rl-static-instance-disjointness-and-decrease-lint"],
+    ["scope_audit", "l1:sec3-untyped-ideal-semantics-soundness", "gap_candidate", "rl-lexical-first-arg-schema-dispatch"],
+    ["scope_audit", "l1:sec4-dictionary-passing-translation", "gap_candidate", "rl-ast-site-dictionary-specialization"],
+    ["scope_audit", "l1:sec5-polymorphic-records-and-dict-bundles", "gap_candidate", "rl-certified-dictionary-record-bundles"],
+    ["scope_audit", "l1:sec6-constrained-unification-and-principal-types", "guardrail_excluded", "rl-static-hm-constrained-unification-in-core"],
+
+    ["scope_audit", "l2:ext-haskell-global-coherence-monomorphism", "guardrail_excluded", "rl-haskell-return-type-typeclasses"],
+    ["scope_audit", "l2:ext-scala3-given-extension-monoid-hk", "gap_candidate", "rl-certified-dictionary-record-bundles"],
+    ["scope_audit", "l2:ext-clojure-protocols-expression-problem", "gap_candidate", "rl-lexical-first-arg-schema-dispatch"],
+    ["scope_audit", "l2:ext-clojure-multimethods-prefer-ambiguity", "guardrail_excluded", "rl-overlapping-non-disjoint-instances"],
+    ["scope_audit", "l2:ext-racket-generics-contracts-requires", "gap_candidate", "rl-certified-dictionary-record-bundles"],
+    ["scope_audit", "l2:ext-return-type-overloading-limit", "guardrail_excluded", "rl-haskell-return-type-typeclasses"],
+
+    ["scope_audit", "l3:lion-special-forms-and-match", "gap_candidate", "rl-lexical-first-arg-schema-dispatch"],
+    ["scope_audit", "l3:lion-schema-open-inductive-scalarset", "already_covered_in_lion", "rl-polymorphic-open-records-and-scalarsets"],
+    ["scope_audit", "l3:lion-stdlib-fragmented-ops", "gap_candidate", "rl-lexical-first-arg-schema-dispatch"],
+    ["scope_audit", "l3:lion-custom-merge-aci-calm", "gap_candidate", "rl-certified-dictionary-record-bundles"],
+    ["scope_audit", "l3:lion-static-analysis-checks", "gap_candidate", "rl-static-instance-disjointness-and-decrease-lint"],
+    ["scope_audit", "l3:lion-contract-elision-kernel", "gap_candidate", "rl-ast-site-dictionary-specialization"],
+    ["scope_audit", "l3:lion-specs-closed-match-footprint", "gap_candidate", "rl-ast-site-dictionary-specialization"],
+    ["scope_audit", "l3:lion-cli-and-policy-gates", "gap_candidate", "rl-static-instance-disjointness-and-decrease-lint"],
+    ["scope_audit", "l3:lion-outer-packages-audit", "guardrail_excluded", "rl-global-mutable-overload-registry"],
+    ["scope_audit", "l3:lion-guarantees-order-json-memory", "guardrail_excluded", "rl-global-mutable-overload-registry"],
+    ["scope_audit", "l3:lion-prior-runs-reuse", "already_covered_in_lion", "rl-polymorphic-open-records-and-scalarsets"]
+  ],
+
+  ["define", "p_zero_unaccounted", ["proof/prove", ["not", ["unaccounted_item", "?id"]]]],
+  ["define", "p_strictly_disjoint", ["proof/prove", ["not", ["double_counted_item", "?id"]]]],
+  ["define", "p_all_gaps_mapped", ["proof/prove", ["not", ["unmapped_gap_item", "?id"]]]],
+  ["define", "p_no_orphan_candidates", ["proof/prove", ["not", ["orphan_candidate", "?id"]]]],
+  [
+    "define",
+    "p_partition_zero_gap",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?u", "?a", "?g", "?x"],
+          [
+            "and",
+            ["schema/fits?", "?u", "value/integer?"],
+            ["schema/fits?", "?a", "value/integer?"],
+            ["schema/fits?", "?g", "value/integer?"],
+            ["schema/fits?", "?x", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?a", 0],
+            ["number/greaterThanOrEqualTo", "?g", 0],
+            ["number/greaterThanOrEqualTo", "?x", 0],
+            ["=", "?u", ["number/add", "?a", ["number/add", "?g", "?x"]]],
+            ["not", ["=", ["coverageGap", "?u", ["number/add", "?a", ["number/add", "?g", "?x"]]], 0]]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_omission_sensitivity",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?u", "?c"],
+          [
+            "and",
+            ["schema/fits?", "?u", "value/integer?"],
+            ["schema/fits?", "?c", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?c", 0],
+            ["number/lessThan", "?c", "?u"],
+            ["number/lessThan", ["coverageGap", "?u", "?c"], 1]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "cf_injected_omission_caught",
+    [
+      "assuming",
+      [
+        "retract",
+        [
+          "scope_audit",
+          "l1:sec4-dictionary-passing-translation",
+          "gap_candidate",
+          "rl-ast-site-dictionary-specialization"
+        ]
+      ],
+      ["array/length", ["find", "?id", ["unaccounted_item", "?id"]]]
+    ]
+  ],
+
+  ["define", "universe_size", ["array/length", ["find", "?id", ["scope_item", "?id", "?_", "?_"]]]],
+  ["define", "covered_size", ["array/length", ["aggregate/unique", ["find", "?id", ["scope_audit", "?id", "?_", "?_"]]]]],
+  [
+    "define",
+    "valid_list",
+    [
+      "array/make",
+      ["proof/valid?", "p_zero_unaccounted"],
+      ["proof/valid?", "p_strictly_disjoint"],
+      ["proof/valid?", "p_all_gaps_mapped"],
+      ["proof/valid?", "p_no_orphan_candidates"],
+      ["proof/valid?", "p_partition_zero_gap"],
+      ["proof/valid?", "p_omission_sensitivity"]
+    ]
+  ],
+  [
+    "define",
+    "valid_count",
+    ["array/length", ["array/filter", "valid_list", ["lambda", ["v"], ["=", "v", true]]]]
+  ],
+
+  {
+    "comprehensive": [
+      "and",
+      ["=", "universe_size", "covered_size"],
+      ["=", "valid_count", 6],
+      ["=", "cf_injected_omission_caught", 1]
+    ],
+    "counterfactual_injected_omission_unaccounted": "cf_injected_omission_caught",
+    "covered_size": "covered_size",
+    "double_counted_items": ["array/length", ["find", "?id", ["double_counted_item", "?id"]]],
+    "kernel_valid_comprehensiveness_proofs": "valid_count",
+    "orphan_candidates": ["array/length", ["find", "?id", ["orphan_candidate", "?id"]]],
+    "unaccounted_items": ["array/length", ["find", "?id", ["unaccounted_item", "?id"]]],
+    "universe_size": "universe_size",
+    "unmapped_gap_items": ["array/length", ["find", "?id", ["unmapped_gap_item", "?id"]]]
+  }
+]
+== gives
+{
+  "comprehensive": true,
+  "counterfactual_injected_omission_unaccounted": 1,
+  "covered_size": 24,
+  "double_counted_items": 0,
+  "kernel_valid_comprehensiveness_proofs": 6,
+  "orphan_candidates": 0,
+  "unaccounted_items": 0,
+  "universe_size": 24,
+  "unmapped_gap_items": 0
+}

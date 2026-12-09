@@ -15,6 +15,7 @@
           {
             "description": ["quote", "Inspect Superlogical Rex attachment status ($REX_BLOCK, $REX_SERVER), Rex version/API revision, and sessions via help.all-validated bindings."],
             "inputSchema": {
+              "additionalProperties": false,
               "properties": {
                 "server": {
                   "description": ["quote", "Optional Rex server target (-S <server>) to query instead of local default."],
@@ -28,6 +29,7 @@
           {
             "description": ["quote", "Query Lion's declarative Datalog RexWorkspaceConductor attention queue (blocked_permission, error, blocked_question, done) ranked by priority."],
             "inputSchema": {
+              "additionalProperties": false,
               "properties": {
                 "server": {
                   "description": ["quote", "Optional Rex server target (-S <server>)."],
@@ -41,6 +43,7 @@
           {
             "description": ["quote", "Evaluate a proposed Rex terminal.write against Lion's unsafe_rex_write Datalog policy with kernel-checked why provenance before optionally sending."],
             "inputSchema": {
+              "additionalProperties": false,
               "properties": {
                 "blockId": {
                   "description": ["quote", "Target Rex block id (defaults to $REX_BLOCK)."],

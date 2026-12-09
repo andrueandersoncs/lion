@@ -210,6 +210,81 @@
       "returns": "boolean"
     },
     {
+      "name": "shouldFallbackToDirectSqliteWriter",
+      "export": true,
+      "doc": "Fail-closed single-writer guard: permits direct local SQLite writer fallback iff no live Mission Control Datalog RPC host endpoint is currently published and alive.",
+      "params": [
+        [
+          "liveRpcEndpointPresent",
+          "boolean"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "not",
+        "liveRpcEndpointPresent"
+      ]
+    },
+    {
+      "name": "countCompactionBlockingWriters",
+      "export": true,
+      "doc": "Counts writers that must block shared-DB auto-compaction: zero whenever the in-process single-writer Datalog RPC host is live (compaction runs inside its serialized writer chain alongside RPC merge-queue/worker commits), otherwise every independent running writer.",
+      "params": [
+        [
+          "runningWriters",
+          "number"
+        ],
+        [
+          "hasSingleWriterRpcHost",
+          "boolean"
+        ]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [
+          "hasSingleWriterRpcHost",
+          0
+        ],
+        [
+          [
+            "number/lessThan",
+            "runningWriters",
+            0
+          ],
+          0
+        ],
+        [
+          "else",
+          "runningWriters"
+        ]
+      ]
+    },
+    {
+      "name": "isWriterEpochFenceOnly",
+      "export": true,
+      "doc": "Distinguishes true external writer-epoch fences from local OCC ConflictError revision mismatches so normal OCC retries return HTTP 409 in <1ms without reloading the 150MB in-memory JournaledDatabase.",
+      "params": [
+        [
+          "isConflictErr",
+          "boolean"
+        ],
+        [
+          "isFenceErr",
+          "boolean"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        [
+          "not",
+          "isConflictErr"
+        ],
+        "isFenceErr"
+      ]
+    },
+    {
       "body": [
         "and",
         [
@@ -509,7 +584,7 @@
             ".call",
             [
               "regex",
-              "SQLITE_BUSY|database is locked|ConflictError|expectedRevision|expected revision|ECONNREFUSED|ECONNRESET|fetch failed|AbortError|TimeoutError|operation was aborted|timed out",
+              "SQLITE_BUSY|database is locked|ConflictError|expectedRevision|expected revision|ECONNREFUSED|ECONNRESET|fetch failed|AbortError|TimeoutError|operation was aborted|timed out|Datalog RPC host is busy",
               "i"
             ],
             "test",
@@ -527,6 +602,201 @@
       ],
       "returns": "boolean",
       "runtimeOnly": true
+    },
+    {
+      "name": "isTrueWriterFenceError",
+      "export": true,
+      "runtimeOnly": true,
+      "doc": "Returns true iff err is an actual external writer-epoch fence or manifest CAS failure (never a local OCC expectedRevision ConflictError).",
+      "params": [
+        [
+          "err",
+          "unknown"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        [
+          "define",
+          "tag",
+          [
+            "if",
+            [
+              "and",
+              [
+                "!=",
+                "err",
+                [
+                  "null"
+                ]
+              ],
+              [
+                "=",
+                [
+                  "typeof",
+                  "err"
+                ],
+                [
+                  "quote",
+                  "object"
+                ]
+              ]
+            ],
+            [
+              "ts/call",
+              [
+                "global",
+                "String"
+              ],
+              [
+                "??",
+                [
+                  ".",
+                  [
+                    "as",
+                    "err",
+                    "{ readonly _tag?: unknown }"
+                  ],
+                  "_tag"
+                ],
+                [
+                  "quote",
+                  ""
+                ]
+              ]
+            ],
+            [
+              "quote",
+              ""
+            ]
+          ]
+        ],
+        [
+          "define",
+          "msg",
+          [
+            "if",
+            [
+              "instanceof",
+              "err",
+              "Error"
+            ],
+            [
+              ".",
+              "err",
+              "message"
+            ],
+            [
+              "ts/call",
+              [
+                "global",
+                "String"
+              ],
+              "err"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "isConflict",
+          [
+            "or",
+            [
+              "instanceof",
+              "err",
+              "ConflictError"
+            ],
+            [
+              "=",
+              "tag",
+              [
+                "quote",
+                "ConflictError"
+              ]
+            ],
+            [
+              ".call",
+              [
+                "regex",
+                "ConflictError|expected revision|expectedRevision",
+                "i"
+              ],
+              "test",
+              "msg"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "isFence",
+          [
+            "or",
+            [
+              "and",
+              [
+                ".call",
+                "msg",
+                "includes",
+                [
+                  "quote",
+                  "epoch "
+                ]
+              ],
+              [
+                ".call",
+                "msg",
+                "includes",
+                [
+                  "quote",
+                  "fenced"
+                ]
+              ]
+            ],
+            [
+              "and",
+              [
+                ".call",
+                "msg",
+                "includes",
+                [
+                  "quote",
+                  "CAS update failed"
+                ]
+              ],
+              [
+                "or",
+                [
+                  ".call",
+                  "msg",
+                  "includes",
+                  [
+                    "quote",
+                    "manifest"
+                  ]
+                ],
+                [
+                  ".call",
+                  "msg",
+                  "includes",
+                  [
+                    "quote",
+                    "Manifest"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "isWriterEpochFenceOnly",
+            "isConflict",
+            "isFence"
+          ]
+        ]
+      ]
     },
     {
       "body": [
@@ -1452,6 +1722,25 @@
       "body": [
         "begin",
         [
+          "if",
+          [
+            "or",
+            [
+              ".",
+              "res",
+              "writableEnded"
+            ],
+            [
+              ".",
+              "res",
+              "destroyed"
+            ]
+          ],
+          [
+            "return"
+          ]
+        ],
+        [
           "set-prop!",
           "res",
           "statusCode",
@@ -1823,7 +2112,7 @@
                         [
                           "not",
                           [
-                            "isObjectStoreFenceError",
+                            "isTrueWriterFenceError",
                             "err"
                           ]
                         ],
@@ -2475,6 +2764,44 @@
                               ],
                               [
                                 "begin",
+                                [
+                                  "if",
+                                  [
+                                    "or",
+                                    [
+                                      ".",
+                                      "res",
+                                      "writableEnded"
+                                    ],
+                                    [
+                                      ".",
+                                      "res",
+                                      "destroyed"
+                                    ]
+                                  ],
+                                  [
+                                    "return",
+                                    {
+                                      "aborted": true,
+                                      "ok": false,
+                                      "relations": [
+                                        "array/make"
+                                      ],
+                                      "result": [
+                                        "null"
+                                      ],
+                                      "revision": [
+                                        ".",
+                                        [
+                                          ".",
+                                          "h",
+                                          "session"
+                                        ],
+                                        "revision"
+                                      ]
+                                    }
+                                  ]
+                                ],
                                 [
                                   "define",
                                   "commitOpts",
@@ -4576,6 +4903,222 @@
       "async": true
     },
     {
+      "name": "tryOpenRemoteDatalogSessionWithRetry",
+      "export": true,
+      "async": true,
+      "runtimeOnly": true,
+      "doc": "Attempts to connect to a live Mission Control Datalog RPC host with bounded jittered retries while the discovered host PID stays alive, reporting whether a live single-writer RPC endpoint is present so callers never fence a live host via direct SQLite fallback.",
+      "params": [
+        [
+          "storePath",
+          "string"
+        ],
+        [
+          "maxAttempts",
+          "number",
+          6
+        ]
+      ],
+      "returns": "Promise<{ readonly endpointPresent: boolean; readonly handle: DatalogRpcSessionHandle | undefined }>",
+      "body": [
+        "begin",
+        [
+          "define",
+          "firstEndpoint",
+          [
+            "discoverLiveDatalogRpcEndpoint",
+            "storePath"
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "firstEndpoint",
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "return",
+            {
+              "endpointPresent": false,
+              "handle": [
+                "undefined"
+              ]
+            }
+          ]
+        ],
+        [
+          "define",
+          "attempts",
+          [
+            ".call",
+            [
+              "global",
+              "Math"
+            ],
+            "max",
+            1,
+            "maxAttempts"
+          ]
+        ],
+        [
+          "for-range",
+          "attempt",
+          0,
+          "attempts",
+          [
+            "block",
+            [
+              "define",
+              "h",
+              [
+                "ts/await",
+                [
+                  "tryOpenRemoteDatalogSession",
+                  "storePath"
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "!=",
+                "h",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "return",
+                {
+                  "endpointPresent": true,
+                  "handle": "h"
+                }
+              ]
+            ],
+            [
+              "if",
+              [
+                "=",
+                [
+                  "discoverLiveDatalogRpcEndpoint",
+                  "storePath"
+                ],
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "return",
+                {
+                  "endpointPresent": false,
+                  "handle": [
+                    "undefined"
+                  ]
+                }
+              ]
+            ],
+            [
+              "if",
+              [
+                "number/lessThan",
+                [
+                  "number/add",
+                  "attempt",
+                  1
+                ],
+                "attempts"
+              ],
+              [
+                "block",
+                [
+                  "define",
+                  "delayMs",
+                  [
+                    "number/add",
+                    [
+                      "number/add",
+                      40,
+                      [
+                        "number/multiply",
+                        "attempt",
+                        60
+                      ]
+                    ],
+                    [
+                      ".call",
+                      [
+                        "global",
+                        "Math"
+                      ],
+                      "floor",
+                      [
+                        "number/multiply",
+                        [
+                          ".call",
+                          [
+                            "global",
+                            "Math"
+                          ],
+                          "random"
+                        ],
+                        40
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "ts/await",
+                  [
+                    "new",
+                    "Promise<void>",
+                    [
+                      "lambda",
+                      [
+                        [
+                          "r",
+                          "() => void"
+                        ]
+                      ],
+                      [
+                        "ts/call",
+                        [
+                          "global",
+                          "setTimeout"
+                        ],
+                        "r",
+                        "delayMs"
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "endpointPresent": [
+              "!=",
+              [
+                "discoverLiveDatalogRpcEndpoint",
+                "storePath"
+              ],
+              [
+                "undefined"
+              ]
+            ],
+            "handle": [
+              "undefined"
+            ]
+          }
+        ]
+      ]
+    },
+    {
       "body": [
         "begin",
         [
@@ -5363,6 +5906,124 @@
             ]
           ],
           false
+        ]
+      ]
+    },
+    {
+      "name": "shouldFallbackToDirectSqliteWriter refuses direct SQLite writer fallback whenever a live Mission Control Datalog RPC host endpoint is present",
+      "kind": "prove",
+      "goal": [
+        "and",
+        [
+          "=",
+          [
+            "shouldFallbackToDirectSqliteWriter",
+            true
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "shouldFallbackToDirectSqliteWriter",
+            false
+          ],
+          true
+        ]
+      ]
+    },
+    {
+      "name": "isWriterEpochFenceOnly never treats local OCC ConflictError as an external writer-epoch fence (exhaustive 4-state proof)",
+      "kind": "prove",
+      "goal": [
+        "and",
+        [
+          "=",
+          [
+            "isWriterEpochFenceOnly",
+            true,
+            true
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "isWriterEpochFenceOnly",
+            true,
+            false
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "isWriterEpochFenceOnly",
+            false,
+            true
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isWriterEpochFenceOnly",
+            false,
+            false
+          ],
+          false
+        ]
+      ]
+    },
+    {
+      "name": "countCompactionBlockingWriters never blocks compaction under a live single-writer RPC host and otherwise counts every non-negative independent writer",
+      "kind": "prove",
+      "goal": [
+        "and",
+        [
+          "=",
+          [
+            "countCompactionBlockingWriters",
+            3,
+            true
+          ],
+          0
+        ],
+        [
+          "=",
+          [
+            "countCompactionBlockingWriters",
+            0,
+            true
+          ],
+          0
+        ],
+        [
+          "=",
+          [
+            "countCompactionBlockingWriters",
+            3,
+            false
+          ],
+          3
+        ],
+        [
+          "=",
+          [
+            "countCompactionBlockingWriters",
+            0,
+            false
+          ],
+          0
+        ],
+        [
+          "=",
+          [
+            "countCompactionBlockingWriters",
+            -2,
+            false
+          ],
+          0
         ]
       ]
     }

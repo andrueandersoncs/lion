@@ -1,6 +1,6 @@
 // Generated from specs/cli/disk-cached-object-store.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Non-authoritative local disk read-through cache in front of any ObjectStore with SIEVE eviction, active-read pinning, weighted per-tenant fairness, single-flight miss coalescing, aligned range block caching, and warm-set prewarming.
+ * Non-authoritative local disk read-through cache ObjectStore with SIEVE scan-resistant eviction, active-read pinning, per-tenant fair weighted eviction, single-flight miss coalescing, aligned range-block caching, and decayed _warmset.json prewarming backed by verified storage-kernel bounds.
  *
  * Formally verified in Lion (`proof/valid?` = true):
  */
@@ -12,19 +12,28 @@ import { type ConflictError, LogicError } from "@lionlang/core/errors/evaluation
 import { type ObjectStore, readObjectRange, sliceByteRange } from "@lionlang/core/logic/object-store";
 import { Effect } from "effect";
 import { type AlignedRangeBlock, alignedRangeBlocks, defaultShouldCacheKey, defaultTenantFromKey, DiskCacheIndex, diskRangeBlockKey, errorCode, mergeWarmSetEntries, toLogicError, type WarmSetEntry } from "./s3-object-store.ts";
+import { canCacheObjectBytes, canPrewarmEntry, clampBlockSliceEnd, clampBlockSliceStart, clampRangeBlockBytes, clampStorageDiskCacheMaxBytes, needsCacheEviction } from "./storage-kernel.ts";
 
 export interface DiskCachedObjectStoreOptions {
+  /** Backing authoritative `ObjectStore`. */
   readonly backing: ObjectStore;
+  /** Local cache directory (non-authoritative; safe to wipe at any time). */
   readonly cacheDir: string;
+  /** Maximum cached bytes on local disk (default 256 MiB). */
   readonly maxBytes?: number;
+  /** Aligned block size in bytes for cached `getRange` reads (default 1 MiB). */
   readonly rangeBlockBytes?: number;
+  /** Predicate deciding whether an object key is immutable/safe to cache locally. */
   readonly shouldCache?: (key: string) => boolean;
+  /** Optional tenant classifier for per-tenant fair weighted eviction. */
   readonly tenantFromKey?: (key: string) => string;
+  /** Relative eviction share weights per tenant (default 1.0). */
   readonly tenantWeights?: Readonly<Record<string, number>>;
+  /** Exponential decay factor applied when persisting `_warmset.json` (default 0.5). */
   readonly warmSetDecay?: number;
 }
 
-interface WarmSetRecord {
+export interface WarmSetRecord {
   readonly entries: readonly WarmSetEntry[];
   readonly savedAtMs: number;
 }
@@ -35,7 +44,7 @@ const DEFAULT_RANGE_BLOCK_BYTES: number = 1_048_576;
 
 const WARM_SET_FILE: string = "_warmset.json";
 
-/** Non-authoritative local disk read-through cache in front of any `ObjectStore` with SIEVE scan-resistant eviction, active-read `pin`/`unpin`, per-tenant weighted fair eviction, single-flight miss coalescing, aligned byte-range block caching, atomic temp+rename writes, and decayed `_warmset.json` prewarming. */
+/** Non-authoritative local disk read-through cache in front of any `ObjectStore`. */
 export class DiskCachedObjectStore implements ObjectStore {
   readonly backing: ObjectStore;
 
@@ -64,8 +73,8 @@ export class DiskCachedObjectStore implements ObjectStore {
   constructor(options: DiskCachedObjectStoreOptions) {
     this.backing = options.backing;
     this.cacheDir = resolve(options.cacheDir);
-    this.maxBytes = Math.max(1024, Math.floor((options.maxBytes ?? DEFAULT_DISK_CACHE_MAX_BYTES)));
-    this.rangeBlockBytes = Math.max(64, Math.floor((options.rangeBlockBytes ?? DEFAULT_RANGE_BLOCK_BYTES)));
+    this.maxBytes = clampStorageDiskCacheMaxBytes(Math.floor((options.maxBytes ?? DEFAULT_DISK_CACHE_MAX_BYTES)));
+    this.rangeBlockBytes = clampRangeBlockBytes(Math.floor((options.rangeBlockBytes ?? DEFAULT_RANGE_BLOCK_BYTES)));
     this.shouldCache = options.shouldCache ?? defaultShouldCacheKey;
     this.tenantFromKey = options.tenantFromKey ?? defaultTenantFromKey;
     this.warmSetDecay = options.warmSetDecay ?? 0.5;
@@ -77,14 +86,7 @@ export class DiskCachedObjectStore implements ObjectStore {
     return join(this.cacheDir, "objects", digest.slice(0, 2), `${digest}.bin`);
   }
 
-  stats(): {
-    readonly bytesUsed: number;
-    readonly coalesced: number;
-    readonly entries: number;
-    readonly evictions: number;
-    readonly hits: number;
-    readonly misses: number;
-  } {
+  stats(): { readonly bytesUsed: number; readonly coalesced: number; readonly entries: number; readonly evictions: number; readonly hits: number; readonly misses: number } {
     return { "bytesUsed": this.index.bytesUsed, "coalesced": this._coalesced, "entries": this.index.entries.size, "evictions": this.index.evictions, "hits": this._hits, "misses": this._misses };
   }
 
@@ -110,13 +112,13 @@ export class DiskCachedObjectStore implements ObjectStore {
   }
 
   private async writeCacheFile(key: string, data: Uint8Array): Promise<void> {
-    if (data.byteLength > this.maxBytes) {
+    if (!(canCacheObjectBytes(data.byteLength, this.maxBytes))) {
       return;
     }
     if (this.index.entries.has(key)) {
       this.index.removeEntry(key);
     }
-    while ((this.index.bytesUsed + data.byteLength) > this.maxBytes) {
+    while (needsCacheEviction(this.index.bytesUsed, data.byteLength, this.maxBytes)) {
       if (!((await this.evictOne()))) {
         return;
       }
@@ -233,11 +235,11 @@ export class DiskCachedObjectStore implements ObjectStore {
     if (blockBytes === undefined) {
       return undefined;
     }
-    const sliceStart = Math.max(0, (lo - blk.blockStart));
-    const sliceEnd = Math.min(blockBytes.byteLength, (hi - blk.blockStart));
+    const sliceStart = clampBlockSliceStart(lo, blk.blockStart);
+    const sliceEnd = clampBlockSliceEnd(blockBytes.byteLength, hi, blk.blockStart);
     if (sliceEnd > sliceStart) {
       const part = blockBytes.subarray(sliceStart, sliceEnd);
-      chunks.push(part);
+      (chunks).push(part);
       totalLen += part.byteLength;
     }
     if (blockBytes.byteLength < (blk.blockEnd - blk.blockStart)) {
@@ -318,7 +320,10 @@ export class DiskCachedObjectStore implements ObjectStore {
   }
 
   stat(path: string): Effect.Effect<{ readonly modifiedAtMs: number; readonly size: number } | undefined, LogicError> {
-    return this.backing.stat === undefined ? Effect.succeed(undefined) : this.backing.stat(path);
+    if (this.backing.stat === undefined) {
+      return Effect.succeed(undefined);
+    }
+    return this.backing.stat(path);
   }
 
   /** Persists decayed hit scores into `_warmset.json` for fast restart prewarming. */
@@ -372,7 +377,7 @@ export class DiskCachedObjectStore implements ObjectStore {
     if (data === undefined) {
       continue;
     }
-    if ((bytesLoaded + data.byteLength) > budgetBytes) {
+    if (!(canPrewarmEntry(bytesLoaded, data.byteLength, budgetBytes))) {
       continue;
     }
     yield* Effect.tryPromise({ "catch": ((error: unknown) => toLogicError(`DiskCachedObjectStore.prewarm("${item.key}")`, error)), "try": (() => this.writeCacheFile(item.key, data)) });

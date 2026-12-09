@@ -98,6 +98,7 @@
     {
       "from": "./mcp-repo.ts",
       "names": [
+        "clearAgentObservations",
         "queryStaleObservations",
         "recordFileObservation"
       ]
@@ -128,6 +129,7 @@
         "clampWatchIntervalMs",
         "extractTaskScopeSpecs",
         "parseScopeSpecs",
+        "queryWallClockExpiredLeaseTaskIds",
         "sleepWatchMs",
         "withSharedQueueRetry as runWithSharedQueueRetry"
       ],
@@ -6029,7 +6031,15 @@
               "wipSaved": "wipSaved",
               "agentLatency": "agentLatency",
               "cacheHitPct": "cacheHitPct",
-              "contrastiveDistillEligible": "contrastiveDistillEligible"
+              "contrastiveDistillEligible": "contrastiveDistillEligible",
+              "finishedAt": [
+                ".call",
+                [
+                  "new",
+                  "Date"
+                ],
+                "toISOString"
+              ]
             }
           ]
         ],
@@ -6162,6 +6172,19 @@
                               ],
                               "turn": "turns"
                             }
+                          ]
+                        ]
+                      ],
+                      [
+                        "ts/await",
+                        [
+                          ".call",
+                          "Effect",
+                          "runPromise",
+                          [
+                            "clearAgentObservations",
+                            "s",
+                            "agentId"
                           ]
                         ]
                       ],
@@ -7013,6 +7036,19 @@
                 [
                   "ts/await",
                   [
+                    ".call",
+                    "Effect",
+                    "runPromise",
+                    [
+                      "clearAgentObservations",
+                      "s",
+                      "agentId"
+                    ]
+                  ]
+                ],
+                [
+                  "ts/await",
+                  [
                     "reopenWorkTaskForContinuousRetry",
                     "s",
                     {
@@ -7030,6 +7066,7 @@
                           "worker task stalled — checkpointed WIP for retry"
                         ]
                       ],
+                      "recordFriction": false,
                       "taskId": [
                         ".",
                         "receipt",
@@ -7462,47 +7499,100 @@
         [
           "if",
           [
-            "not",
+            "and",
             [
-              "=",
+              "!=",
               [
                 ".",
                 "options",
                 "advanceClock"
               ],
               false
+            ],
+            [
+              "!=",
+              [
+                ".",
+                "options",
+                "slotChild"
+              ],
+              true
             ]
           ],
           [
-            "ts/await",
+            "block",
             [
-              "withSharedQueueRetry",
-              "repoRoot",
-              "storePath",
+              "define",
+              "bootNowMs",
               [
-                "ts/async-lambda",
+                "??",
                 [
-                  "s"
+                  ".",
+                  "options",
+                  "clockNowMs"
                 ],
                 [
-                  "ts/await",
+                  ".call",
                   [
-                    "advanceWorkClock",
-                    "s",
+                    "global",
+                    "Date"
+                  ],
+                  "now"
+                ]
+              ]
+            ],
+            [
+              "ts/await",
+              [
+                "withSharedQueueRetry",
+                "repoRoot",
+                "storePath",
+                [
+                  "ts/async-lambda",
+                  [
+                    "s"
+                  ],
+                  [
+                    "begin",
                     [
-                      "??",
+                      "if",
                       [
-                        ".",
-                        "options",
-                        "clockNowMs"
+                        "or",
+                        [
+                          "!=",
+                          [
+                            ".",
+                            "options",
+                            "clockNowMs"
+                          ],
+                          [
+                            "undefined"
+                          ]
+                        ],
+                        [
+                          "number/greaterThan",
+                          [
+                            ".",
+                            [
+                              "ts/await",
+                              [
+                                "queryWallClockExpiredLeaseTaskIds",
+                                "s",
+                                "bootNowMs"
+                              ]
+                            ],
+                            "size"
+                          ],
+                          0
+                        ]
                       ],
                       [
-                        ".call",
+                        "ts/await",
                         [
-                          "global",
-                          "Date"
-                        ],
-                        "now"
+                          "advanceWorkClock",
+                          "s",
+                          "bootNowMs"
+                        ]
                       ]
                     ]
                   ]
@@ -8595,6 +8685,19 @@
                                                 ]
                                               ]
                                             ]
+                                          ]
+                                        ]
+                                      ],
+                                      [
+                                        "ts/await",
+                                        [
+                                          ".call",
+                                          "Effect",
+                                          "runPromise",
+                                          [
+                                            "clearAgentObservations",
+                                            "s",
+                                            "agentId"
                                           ]
                                         ]
                                       ],

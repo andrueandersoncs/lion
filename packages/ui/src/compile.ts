@@ -125,8 +125,6 @@ const toPascalCase = (raw: string): string => {
     : `VerifiedUi${joined}`;
 };
 
-export const compileCss = compileCssImpl;
-
 const escapeJsxText = (text: string): string =>
   text
     .replaceAll("&", "&amp;")
@@ -244,6 +242,8 @@ const str = (value: unknown, fallback = ""): string => {
   }
   return fallback;
 };
+
+export const compileCss = compileCssImpl;
 
 // ---------------------------------------------------------------------------
 // State-machine reducer compilation (TypeScript for React + JS for static HTML)

@@ -18,10 +18,10 @@ import { cleanGitEnv } from "./git-env.ts";
 import { ensureWorkerWorktreeExists, ensureWorktreeDepsInstalledAsync, removeWorktreeCleanly, writeWorktreeOwnerPid } from "./worktree-lifecycle.ts";
 import { computeCodeFingerprint, tryAutoFastForwardCheckout, WORKER_WATCHED_PATHS } from "./hot-reload.ts";
 import { HOT_RELOAD_EXIT_CODE, shouldTriggerHotReload } from "./ops-kernel.ts";
-import { queryStaleObservations, recordFileObservation } from "./mcp-repo.ts";
+import { clearAgentObservations, queryStaleObservations, recordFileObservation } from "./mcp-repo.ts";
 import { gitExec as gitInDir, type GitMergeCycleReport, resolveGitSha, runGitSpeculativeMergeCycle } from "./merge-queue-cli.ts";
 import { hashRepoFile, resolveSharedProjectDbPath } from "./project-db-collectors.ts";
-import { claimNextClaimableWork, clampLeaseTtlMs, clampWatchIntervalMs, extractTaskScopeSpecs, parseScopeSpecs, type SharedQueueSessionHandle, sleepWatchMs, withSharedQueueRetry as runWithSharedQueueRetry } from "./queue-cli.ts";
+import { claimNextClaimableWork, clampLeaseTtlMs, clampWatchIntervalMs, extractTaskScopeSpecs, parseScopeSpecs, queryWallClockExpiredLeaseTaskIds, type SharedQueueSessionHandle, sleepWatchMs, withSharedQueueRetry as runWithSharedQueueRetry } from "./queue-cli.ts";
 import { REPOSITORY } from "./sources.ts";
 import { type OpsUserPrincipleItem, queryUserPrinciples } from "./ops-alignment.ts";
 import { advanceWorkClock, completeWorkTask, DEFAULT_LEASE_TTL_MS, DEFAULT_WORKER_PROGRESS_POST_INTERVAL_MS, enqueueMergeItem, markWorkTaskMerging, MAX_WORKER_PROGRESS_POSTS_PER_EPOCH, postBoardMessage, queryRows, queryWorkGoalFeedback, queryWorkGoals, recordVerificationGate, recordWorkerHeartbeat, recordWorkFriction, recordWorkMilestone, recordWorkTelemetry, releaseWorkLease, renewWorkLease, reopenWorkTaskForContinuousRetry, resolveWorkerHeartbeatTimestampMs, shouldEmitWorkerProgressPost, type WorkGoalFeedbackRow, type WorkGoalRow, type WorkLeaseReceipt } from "./work-queue.ts";
@@ -589,7 +589,7 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
   const totalBounces = (extractBounces + policyBounces) + lintBounces;
   const cacheHitPct = (inputTokens + cacheReadTokens) > 0 ? (Math.round(((cacheReadTokens / (inputTokens + cacheReadTokens)) * 1000)) / 10) : 0;
   const contrastiveDistillEligible = shouldDistillContrastiveBounce(totalBounces, ok, (changedFiles.length > 0));
-  const reportPath = persistWorkerRunReport(repoRoot, storePath, receipt.taskId, receipt.epoch, { afi, agentId, blogUrls, branch, changedFiles, costUsd, "epoch": receipt.epoch, "error": errMsg, extractBounces, finalText, headSha, lintBounces, magnitude, missingDeliverables, ok, policyBounces, queriedBeforeFirstEdit, resumedFromBranch, selfRepairs, "taskId": receipt.taskId, taskTitle, tokens, turns, wipSaved, agentLatency, cacheHitPct, contrastiveDistillEligible });
+  const reportPath = persistWorkerRunReport(repoRoot, storePath, receipt.taskId, receipt.epoch, { afi, agentId, blogUrls, branch, changedFiles, costUsd, "epoch": receipt.epoch, "error": errMsg, extractBounces, finalText, headSha, lintBounces, magnitude, missingDeliverables, ok, policyBounces, queriedBeforeFirstEdit, resumedFromBranch, selfRepairs, "taskId": receipt.taskId, taskTitle, tokens, turns, wipSaved, agentLatency, cacheHitPct, contrastiveDistillEligible, "finishedAt": (new Date()).toISOString() });
   if (ok) {
     const completionInfo = await withSharedQueueRetry(repoRoot, storePath, (async (s) => {
   const staleAll = await Effect.runPromise(queryStaleObservations(s, repoRoot));
@@ -597,6 +597,7 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
   if (staleMine.length > 0) {
     await recordWorkFriction(s, { agentId, "category": "stale-observation", "id": `stale-${runId}`, "source": "agent", "summary": `Observed file(s) changed mid-flight: ${staleMine.join(", ")}`, "turn": turns });
   }
+  await Effect.runPromise(clearAgentObservations(s, agentId));
   if (verificationGate !== undefined) {
     await recordVerificationGate(s, { "cheatingFlags": verificationGate.cheatingFlags, "epoch": receipt.epoch, "evidenceHash": verificationGate.evidenceHash, "integrityMode": verificationGate.integrityMode, "taskId": receipt.taskId, "verdict": verificationGate.verdict, "verifierId": verificationGate.verifierId, "verifierModel": verificationGate.verifierModel });
     await postBoardMessage(s, { "author": verificationGate.verifierId, "body": `verification_gate=${verificationGate.verdict} mode=${verificationGate.integrityMode} model=${verificationGate.verifierModel} sha=${verificationGate.evidenceHash.slice(0, 12)}`, "kind": "verifier", "postId": `vg-${runId}`, "taskId": receipt.taskId });
@@ -639,7 +640,8 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
     await recordVerificationGate(s, { "cheatingFlags": verificationGate.cheatingFlags, "epoch": receipt.epoch, "evidenceHash": verificationGate.evidenceHash, "integrityMode": verificationGate.integrityMode, "taskId": receipt.taskId, "verdict": verificationGate.verdict, "verifierId": verificationGate.verifierId, "verifierModel": verificationGate.verifierModel });
     await postBoardMessage(s, { "author": verificationGate.verifierId, "body": `verification_gate=${verificationGate.verdict} reason=${verificationGate.reason ?? "rejected"}`, "kind": "verifier", "postId": `vg-fail-${runId}`, "taskId": receipt.taskId });
   }
-  await reopenWorkTaskForContinuousRetry(s, { agentId, "epoch": receipt.epoch, "reason": (errMsg ?? "worker task stalled — checkpointed WIP for retry"), "taskId": receipt.taskId });
+  await Effect.runPromise(clearAgentObservations(s, agentId));
+  await reopenWorkTaskForContinuousRetry(s, { agentId, "epoch": receipt.epoch, "reason": (errMsg ?? "worker task stalled — checkpointed WIP for retry"), "recordFriction": false, "taskId": receipt.taskId });
   await recordWorkTelemetry(s, { afi, agentId, costUsd, "hfi": 1, magnitude, "passed": false, runId, tokens, turns });
   await recordWorkerRunTrace(s, { afi, agentId, atifTrajectory, branch, changedFiles, "epoch": receipt.epoch, "error": errMsg, extractBounces, finalText, lintBounces, missingDeliverables, "ok": false, policyBounces, runId, "taskId": receipt.taskId, taskTitle, tokens, turns });
   if (preloadedGuardrails.length > 0) {
@@ -663,8 +665,13 @@ export const runWorkerPool = async (options: WorkerPoolOptions = {  }): Promise<
   const prefix = options.workerPrefix ?? "worker";
   const watchMode = options.watch === true;
   const limitPerWorker = options.once === true ? 1 : (watchMode || (options.drainMergeQueue === true) ? (options.maxTasks ?? 1) : (options.maxTasks ?? 100));
-  if (options.advanceClock !== false) {
-    await withSharedQueueRetry(repoRoot, storePath, (async (s) => await advanceWorkClock(s, (options.clockNowMs ?? Date.now()))));
+  if ((options.advanceClock !== false) && (options.slotChild !== true)) {
+    const bootNowMs = options.clockNowMs ?? Date.now();
+    await withSharedQueueRetry(repoRoot, storePath, (async (s) => {
+  if ((options.clockNowMs !== undefined) || (((await queryWallClockExpiredLeaseTaskIds(s, bootNowMs))).size > 0)) {
+    await advanceWorkClock(s, bootNowMs);
+  }
+}));
   }
   const cliScopeLocks = parseScopeSpecs((options.scopes ?? []));
   const outcomes: WorkerTaskOutcome[] = [];
@@ -729,6 +736,7 @@ export const runWorkerPool = async (options: WorkerPoolOptions = {  }): Promise<
   }
   const meta = await lookupWorkTaskMeta(s, rec.taskId);
   const obsLocks = [...(cliScopeLocks), ...(parseScopeSpecs(extractTaskScopeSpecs((meta.title ?? ""))))];
+  await Effect.runPromise(clearAgentObservations(s, agentId));
   for (const ol of obsLocks) {
     if ((hashRepoFile(repoRoot, ol.pathPrefix)).length > 0) {
       await Effect.runPromise(recordFileObservation(s, agentId, ol.pathPrefix, repoRoot, rec.epoch));

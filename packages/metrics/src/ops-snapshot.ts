@@ -5,78 +5,39 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import { readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
 import { Effect } from "effect";
 import { gitExec, isLocalPidAlive } from "./hot-reload.ts";
 import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 import { openSharedQueueSession, queryQueueStatus, queryWallClockExpiredLeaseTaskIds, type SharedQueueSessionHandle } from "./queue-cli.ts";
-import { inspectResearchBranchDetail, type ResearchBranchDetail } from "./research-land.ts";
 import { loadResearchRoadmap, type RoadmapCandidateItem } from "./research-promote.ts";
 import { REPOSITORY } from "./sources.ts";
 import { compareClaimableTasksFifo, dedupeMergeItemsByBranch, DEFAULT_MAX_CONSECUTIVE_EXPEDITED, extractTaskIdFromMergeItem, queryBoardPosts, queryChildApprovalDecisions, queryExpediteState, queryPendingChildApprovals, queryRows, queryVerificationGates, queryWorkBriefs, queryWorkMilestones, shouldYieldExpediteLane, type WorkBoardPostRow, type WorkBriefRow, type WorkChildApprovalDecisionRow, type WorkChildApprovalPendingRow, type WorkMilestoneRow, type WorkStalledTaskRow, type WorkVerificationGateRow } from "./work-queue.ts";
 import type { BoardSnapshot } from "../../agent/src/board.ts";
 import { collectOpsBoardFromSession } from "./ops-board.ts";
 import { collectOpsAutonomyData, type OpsAutonomySnapshotSlice } from "./ops-autonomy-data.ts";
-import { sanitizeBranchSegment } from "./worker-cli.ts";
 import { type LiveFleetStateSnapshot, readLiveFleetSnapshot } from "./worker-fleet-live.ts";
 import { classifyTaskQaSurfacePreview, collectOpsAlignmentSnapshot, type OpsAlignmentSummary } from "./ops-alignment.ts";
 import { loadOpsEvalStatus, type OpsConductorStatus, type OpsDbHealth, type OpsSelfEvalStatus, readFrontierMatrix, readOpsConductorStatus, readOpsDbHealth } from "./ops-conductor.ts";
-import { classifyWorkerBranchStatus, classifyWorkTaskLane, defaultMergeItemDiagnosticReason, isActiveMergeItemStatus, opsQueueDisplayGroup, type OpsTaskLane, workTaskLaneLabel } from "./ops-kernel.ts";
-import { type OpsInboxItem, type OpsResearchBudget, type OpsResearchRunReport, type OpsScoutLeadItem, type OpsWorkerRunReport, readLatestScoutLeads, readResearchBudget, readResearchInbox, readResearchRunReports, readWorkerLogTail, readWorkerRunReports } from "./ops-snapshot-readers.ts";
+import { classifyWorkTaskLane, defaultMergeItemDiagnosticReason, opsQueueDisplayGroup, workTaskLaneLabel } from "./ops-kernel.ts";
+import { type OpsBranchSummary, type OpsInboxItem, type OpsMergeItem, type OpsResearchBudget, type OpsResearchRunReport, type OpsScoutLeadItem, type OpsTaskItem, type OpsWorkerRunReport, readLatestScoutLeads, readOpsBranches, readResearchBudget, readResearchInbox, readResearchRunReports, readWorkerLogTail, readWorkerRunReports } from "./ops-snapshot-readers.ts";
 import { collectGuardrailUtilityRows, type GuardrailUtilityRow } from "./worker-memory-loop.ts";
-import { resolveGitCommonDir } from "./git-env.ts";
 import { auditMemorySurface, readCoordSnapshot } from "@lionlang/cli/runtime";
 import { dedupeActiveWorkers, dedupeManagedProcesses, type OpsLiveWorkerItem, type OpsManagedProcess } from "./ops-active-workers.ts";
 import { type ExternalMergeQueueLockInfo, readExternalMergeQueueLock } from "./merge-queue-cli.ts";
+import { frictionEventDedupKey, isActiveAgentFrictionEvent, parseFrictionEventTaskId } from "./ops-autonomy-kernel.ts";
 
 export type { ExternalMergeQueueLockInfo } from "./merge-queue-cli.ts";
 export { dedupeActiveWorkers, dedupeManagedProcesses, type OpsLiveWorkerItem, type OpsManagedProcess, shouldReplaceLiveWorkerEntry, shouldReplaceManagedProcess } from "./ops-active-workers.ts";
 export { isLocalPidAlive } from "./hot-reload.ts";
 export { readResearchExplorerHtml } from "./research-self-review.ts";
 export { resolveSharedWorkerRunsDir } from "./worker-cli.ts";
-export { compareWorkerRunRecency, type OpsInboxItem, type OpsResearchBudget, type OpsResearchRunReport, type OpsScoutLeadItem, type OpsWorkerRunReport, parseWorkerRunFinishedAtMs, readLatestScoutLeads, readResearchInbox, readWorkerLogTail, readWorkerRunReports, resolveWorkerRunSortTimestampMs } from "./ops-snapshot-readers.ts";
-
-export interface OpsTaskItem {
-  readonly blockedBy: readonly string[];
-  readonly createdAt: number;
-  readonly expedited?: boolean | undefined;
-  readonly expeditedAt?: number | undefined;
-  readonly hasExpiredLease: boolean;
-  readonly id: string;
-  readonly isBlocked: boolean;
-  readonly isClaimable: boolean;
-  readonly leaseAgent: string | undefined;
-  readonly leaseEpoch: number | undefined;
-  readonly magnitude: string;
-  readonly qaSurface?: string | undefined;
-  readonly requiresManualQa?: boolean | undefined;
-  readonly scheduleLane?: OpsTaskLane | undefined;
-  readonly scheduleOrder?: number | undefined;
-  readonly status: string;
-  readonly title: string;
-}
+export { clearOpsBranchCache, compareWorkerRunRecency, OPS_BRANCH_CACHE_TTL_MS, type OpsBranchSummary, type OpsInboxItem, type OpsMergeItem, type OpsResearchBudget, type OpsResearchRunReport, type OpsScoutLeadItem, type OpsTaskItem, type OpsWorkerBranchDetail, type OpsWorkerRunReport, parseWorkerRunFinishedAtMs, readLatestScoutLeads, readOpsBranches, readResearchInbox, readWorkerLogTail, readWorkerRunReports, resolveWorkerRunSortTimestampMs } from "./ops-snapshot-readers.ts";
 
 export interface OpsScopeLockItem {
   readonly agentId: string;
   readonly mode: string;
   readonly pathPrefix: string;
   readonly taskId: string;
-}
-
-export interface OpsMergeItem {
-  readonly baseSha: string;
-  readonly branch: string;
-  readonly branchExists?: boolean | undefined;
-  readonly commitsAhead?: number | undefined;
-  readonly conflictedFiles?: readonly string[] | undefined;
-  readonly epoch: number;
-  readonly headSha: string;
-  readonly id: string;
-  readonly reason?: string | undefined;
-  readonly rejectionReason?: string | undefined;
-  readonly status: string;
-  readonly supersededByMerged?: boolean | undefined;
 }
 
 export interface OpsTelemetryItem {
@@ -113,19 +74,6 @@ export interface OpsFrontierSummary {
   readonly rows: readonly OpsFrontierMatrixRow[];
   readonly totalNiches: number;
   readonly uncoveredNiches: number;
-}
-
-export interface OpsWorkerBranchDetail {
-  readonly ahead: number;
-  readonly branch: string;
-  readonly status: "active-lease" | "orphan" | "queued-merge";
-}
-
-export interface OpsBranchSummary {
-  readonly researchBranchDetails?: readonly ResearchBranchDetail[] | undefined;
-  readonly researchBranches: readonly string[];
-  readonly workerBranchDetails?: readonly OpsWorkerBranchDetail[] | undefined;
-  readonly workerBranches: readonly string[];
 }
 
 export interface OpsPendingProposalItem {
@@ -198,93 +146,6 @@ export interface OpsSnapshot {
   readonly workBriefs?: readonly WorkBriefRow[] | undefined;
   readonly workerRuns: readonly OpsWorkerRunReport[];
 }
-
-export const OPS_BRANCH_CACHE_TTL_MS: number = 15_000;
-
-const GIT_DIR_INFO_CACHE: Map<string, { readonly commonDir: string; readonly gitDir: string }> = new Map<string, { readonly commonDir: string; readonly gitDir: string }>();
-
-const BRANCH_OVERVIEW_CACHE: Map<string, { readonly expiresAtMs: number; readonly refSig: string; readonly summary: OpsBranchSummary }> = new Map<string, { readonly expiresAtMs: number; readonly refSig: string; readonly summary: OpsBranchSummary }>();
-
-/** Clears the TTL + git-ref-invalidated Mission Control branch overview cache (used by tests and after explicit branch mutations). */
-export const clearOpsBranchCache = (): void => {
-  BRANCH_OVERVIEW_CACHE.clear();
-  GIT_DIR_INFO_CACHE.clear();
-};
-
-const readGitRefSignature = (repoRoot: string): string => {
-  let info: { readonly commonDir: string; readonly gitDir: string } | undefined = GIT_DIR_INFO_CACHE.get(repoRoot);
-  if (info === undefined) {
-    const gdRes = gitExec(repoRoot, ["rev-parse", "--absolute-git-dir"]);
-    const gd = gdRes.ok && (gdRes.stdout.length > 0) ? gdRes.stdout : join(repoRoot, ".git");
-    const cd = resolveGitCommonDir(repoRoot) ?? gd;
-    info = { "commonDir": cd, "gitDir": gd };
-    GIT_DIR_INFO_CACHE.set(repoRoot, info);
-  }
-  const paths = [join(info.gitDir, "HEAD"), join(info.commonDir, "packed-refs"), join(info.commonDir, "refs/heads"), join(info.commonDir, "refs/heads/main"), join(info.commonDir, "refs/heads/worker"), join(info.commonDir, "refs/heads/research/auto")];
-  const parts = [] as string[];
-  for (const p of paths) {
-    try {
-      const st = statSync(p);
-      parts.push(`${st.mtimeMs}:${st.size}`);
-      if (st.isFile() && (st.size <= 256)) {
-        parts.push((readFileSync(p, "utf8")).trim());
-      }
-    } catch (stErr) {
-      parts.push("-");
-    }
-  }
-  return parts.join("|");
-};
-
-/** Reads local research/auto/* and worker/* branches with ahead counts, memoized via BRANCH_OVERVIEW_CACHE (15s TTL + git ref/HEAD + task/merge status invalidation) to avoid repeated git scans on active SSE ticks. */
-export const readOpsBranches = (repoRoot: string, tasks: readonly OpsTaskItem[] = [], mergeItems: readonly OpsMergeItem[] = []): OpsBranchSummary => {
-  const activeBranches = new Set<string>();
-  for (const t of tasks) {
-    if ((t.leaseAgent !== undefined) && (t.status !== "done")) {
-      activeBranches.add(`worker/${sanitizeBranchSegment(t.id)}-e${t.leaseEpoch ?? 1}`);
-    }
-  }
-  const queuedBranches = new Set<string>();
-  for (const mi of mergeItems) {
-    if (isActiveMergeItemStatus(mi.status)) {
-      queuedBranches.add(mi.branch);
-    }
-  }
-  const stateSig = `${readGitRefSignature(repoRoot)}##${((Array.from(activeBranches)).sort()).join(",")}##${((Array.from(queuedBranches)).sort()).join(",")}`;
-  const nowMs = Date.now();
-  const cached = BRANCH_OVERVIEW_CACHE.get(repoRoot);
-  if ((cached !== undefined) && (cached.refSig === stateSig) && (nowMs < cached.expiresAtMs)) {
-    return cached.summary;
-  }
-  const res = gitExec(repoRoot, ["branch", "--format=%(refname:short)"]);
-  const researchBranches = [] as string[];
-  const researchBranchDetails = [] as ResearchBranchDetail[];
-  const workerBranches = [] as string[];
-  const workerBranchDetails = [] as OpsWorkerBranchDetail[];
-  if (res.ok) {
-    for (const line of res.stdout.split("\n")) {
-      const b = line.trim();
-      if (b.startsWith("research/auto/")) {
-        const rd = inspectResearchBranchDetail(repoRoot, b, queuedBranches.has(b));
-        researchBranchDetails.push(rd);
-        if (rd.ahead > 0) {
-          researchBranches.push(b);
-        }
-      }
-      if (b.startsWith("worker/")) {
-        workerBranches.push(b);
-        const cntRes = gitExec(repoRoot, ["rev-list", "--count", `main..${b}`]);
-        const parsedAhead = cntRes.ok ? Number.parseInt(cntRes.stdout.trim(), 10) : 0;
-        const ahead = Number.isFinite(parsedAhead) && (parsedAhead > 0) ? parsedAhead : 0;
-        const st = classifyWorkerBranchStatus(activeBranches.has(b), queuedBranches.has(b));
-        workerBranchDetails.push({ ahead, "branch": b, "status": st });
-      }
-    }
-  }
-  const summary = { researchBranchDetails, researchBranches, workerBranchDetails, workerBranches };
-  BRANCH_OVERVIEW_CACHE.set(repoRoot, { "expiresAtMs": (nowMs + OPS_BRANCH_CACHE_TTL_MS), "refSig": stateSig, summary });
-  return summary;
-};
 
 /** Collects a complete read-only Mission Control snapshot of Lion's work queue, active leases, scope locks, telemetry, friction events, worker runs, MAP-Elites frontier, research budget, inbox, roadmap, branches, and managed processes. */
 export const collectOpsSnapshot = async (options: {
@@ -472,7 +333,7 @@ export const collectOpsSnapshot = async (options: {
       undefined;
     }
     try {
-      autonomyData = await collectOpsAutonomyData(handle.session, resolvedStore, { "agentFrictionCount": (fricRows.filter(((fr) => fr["source"] === "agent"))).length, "completedTasks": (tasks.filter(((t) => t.status === "done"))).length, "firstPassQaPct": (alignmentSnapshot !== undefined ? (alignmentSnapshot.firstPassQaPct ?? null) : null), "intentAlignmentPct": (alignmentSnapshot !== undefined ? (alignmentSnapshot.intentAlignmentPct ?? null) : null), "totalTasks": tasks.length }, repoRoot);
+      autonomyData = await collectOpsAutonomyData(handle.session, resolvedStore, { "agentFrictionCount": countActiveAgentFriction(fricRows, tasks), "autonomyRatePct": (alignmentSnapshot !== undefined ? (alignmentSnapshot.autonomyRatePct ?? null) : null), "completedTasks": (tasks.filter(((t) => t.status === "done"))).length, "firstPassQaPct": (alignmentSnapshot !== undefined ? (alignmentSnapshot.firstPassQaPct ?? null) : null), "intentAlignmentPct": (alignmentSnapshot !== undefined ? (alignmentSnapshot.intentAlignmentPct ?? null) : null), "totalTasks": tasks.length }, repoRoot);
     } catch (_autoErr) {
       undefined;
     }
@@ -688,4 +549,24 @@ export const collectOpsSnapshot = async (options: {
     }
   }
   return { "alignment": alignmentSnapshot, autonomyData, boardPosts, branches, "budget": readResearchBudget(repoRoot), childApprovalDecisions, claimableCount, "fleetState": readLiveFleetSnapshot(repoRoot, resolvedStore, (tasks.filter(((t: OpsTaskItem) => (t.status === "done") || (t.status === "awaiting_qa")))).map(((t: OpsTaskItem) => t.id))), frictionEvents, "frontier": readFrontierMatrix(repoRoot), "inboxItems": readResearchInbox(repoRoot), liveWorkers, "mergeItems": enrichedMergeItems, milestones, pendingChildApprovals, "processes": dedupedProcesses, "researchRuns": (readResearchRunReports(repoRoot, resolvedStore)).map(((r: OpsResearchRunReport) => r.ok && (r.phase !== "merged") && (r.phase !== "landed") && mergedBranchSet.has(r.branchName) && !(resBranchSet.has(r.branchName)) ? { ...(r), "landedOnMain": true, "merged": true, "phase": "merged" } : r)), roadmap, roadmapLoaded, scopeLocks, "scoutLeads": readLatestScoutLeads(repoRoot), stalledTasks, "storePath": resolvedStore, tasks, telemetry, traceMemory, "updatedAt": (new Date()).toISOString(), verificationGates, workBriefs, workerRuns, "board": boardSnapshot, "conductor": readOpsConductorStatus(repoRoot, resolvedStore), "selfEval": loadOpsEvalStatus(repoRoot, resolvedStore), "dbHealth": readOpsDbHealth(repoRoot, resolvedStore, dbRevision), "expediteMaxStreak": DEFAULT_MAX_CONSECUTIVE_EXPEDITED, expediteStreak, expediteYielding, "externalMergeLock": readExternalMergeQueueLock(repoRoot, resolvedStore) };
+};
+
+/** Counts deduplicated active unresolved agent friction events (excluding done tasks, retired non-quarantined task-quarantined rows, and duplicate reopen+failure pairs for the same task+epoch) while keeping full frictionEvents intact for audit. */
+export const countActiveAgentFriction = (fricRows: readonly Record<string, unknown>[], tasks: readonly OpsTaskItem[]): number => {
+  const statusById = new Map<string, string>();
+  for (const t of tasks) {
+    statusById.set(t.id, t.status);
+  }
+  const seen = new Set<string>();
+  for (const fr of fricRows) {
+    const frId = String((fr["id"] ?? ""));
+    const frSource = String((fr["source"] ?? "agent"));
+    const frCat = String((fr["category"] ?? ""));
+    const taskId = parseFrictionEventTaskId(frId);
+    const taskStatus = taskId.length > 0 ? (statusById.get(taskId) ?? "") : "";
+    if (isActiveAgentFrictionEvent(frSource, frCat, taskStatus)) {
+      seen.add(frictionEventDedupKey(frId, frCat));
+    }
+  }
+  return seen.size;
 };
