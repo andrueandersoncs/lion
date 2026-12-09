@@ -1,11 +1,12 @@
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { renderUiToHtml } from "@lionlang/ui/ssr";
 import { Effect, Schema } from "effect";
 
 const QA_FIX_PREFIX_RE = /^qa-fix-/;
+const REPOSITORY_ROOT = resolve(import.meta.dirname, "../../../..");
 
 import {
   inspectLandedDiffForClosure,
@@ -17,6 +18,8 @@ import {
   clampHttpByteRangeEnd,
   clampHttpByteRangeStart,
   isQaMediaFilenameAllowed,
+  isSafeQaStaticRelPath,
+  resolveQaStaticContentType,
 } from "../qa-video-kernel.ts";
 import { openSharedQueueSession } from "../queue-cli.ts";
 import {
@@ -53,6 +56,28 @@ describe("ui/media, QA video capture, and loop-free post-landing closure", () =>
       expect(isQaMediaFilenameAllowed(`../${safeName}`)).toBe(false);
       expect(isQaMediaFilenameAllowed(`dir/${safeName}`)).toBe(false);
       expect(isQaMediaFilenameAllowed(`qa-${slug}.html`)).toBe(false);
+
+      expect(isSafeQaStaticRelPath(`${slug}.html`)).toBe(true);
+      expect(isSafeQaStaticRelPath(`artifacts/${slug}.html`)).toBe(true);
+      expect(isSafeQaStaticRelPath("")).toBe(false);
+      expect(isSafeQaStaticRelPath(`../${slug}.html`)).toBe(false);
+      expect(isSafeQaStaticRelPath(`/${slug}.html`)).toBe(false);
+      expect(isSafeQaStaticRelPath(`sub/../${slug}.html`)).toBe(false);
+      expect(isSafeQaStaticRelPath(`sub\\${slug}.js`)).toBe(false);
+      expect(isSafeQaStaticRelPath(`.${slug}`)).toBe(false);
+      expect(isSafeQaStaticRelPath(`sub/.${slug}`)).toBe(false);
+      expect(resolveQaStaticContentType(`${slug}.html`)).toBe(
+        "text/html; charset=utf-8"
+      );
+      expect(resolveQaStaticContentType(`${slug}.css`)).toBe(
+        "text/css; charset=utf-8"
+      );
+      expect(resolveQaStaticContentType(`${slug}.js`)).toBe(
+        "application/javascript; charset=utf-8"
+      );
+      expect(resolveQaStaticContentType(`${slug}.bin`)).toBe(
+        "application/octet-stream"
+      );
 
       const s = clampHttpByteRangeStart(start, total);
       const e = clampHttpByteRangeEnd(start, end, total);
@@ -185,10 +210,16 @@ describe("ui/media, QA video capture, and loop-free post-landing closure", () =>
         const tmp = mkdtempSync(join(tmpdir(), `lion-qavid-${slug}-`));
         const storePath = join(tmp, "lion-project.sqlite");
         const okPage = join(tmp, "ok.html");
+        const okMod = join(tmp, "ok-mod.js");
         const brokenPage = join(tmp, "broken.html");
         writeFileSync(
+          okMod,
+          `document.documentElement.dataset.qaMod = "${slug}";\n`,
+          "utf8"
+        );
+        writeFileSync(
           okPage,
-          `<!doctype html><html><body><main><h1>QA OK ${slug}</h1><p>Clean render</p></main></body></html>`,
+          `<!doctype html><html><body><main><h1>QA OK ${slug}</h1><p>Clean render</p></main><script type="module" src="./ok-mod.js"></script></body></html>`,
           "utf8"
         );
         writeFileSync(
@@ -255,6 +286,20 @@ describe("ui/media, QA video capture, and loop-free post-landing closure", () =>
               ],
             ]);
             expect(fixRows.length).toBe(1);
+
+            const docsIndexRes = await captureQaVideoForTask(undefined, {
+              commitSha: "99aabbcc",
+              epoch: 1,
+              repoRoot: REPOSITORY_ROOT,
+              storePath,
+              surface: "docs",
+              taskId: `docs-index-${slug}`,
+            });
+            expect(docsIndexRes.consoleErrors).toEqual([]);
+            expect(docsIndexRes.pageErrors).toEqual([]);
+            expect(docsIndexRes.oracleViolations).toBe(0);
+            expect(docsIndexRes.oraclePassed).toBe(true);
+            expect(docsIndexRes.passed).toBe(true);
           } finally {
             handle.close();
           }
