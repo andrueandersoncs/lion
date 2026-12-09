@@ -521,4 +521,63 @@ describe("ObjectStoreJournalStore (SlateDB manifest, fencing, GC, clones) and SW
       }),
     { arbitrary: { runs: 20 } }
   );
+
+  it.effect.prop(
+    "GC clears stale block-store durability caches so re-creating a previously swept Prolly block persists cleanly across cold reopen",
+    {
+      altVal: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ maximum: 1000, minimum: 501 }))
+      ),
+      baseVal: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ maximum: 500, minimum: 1 }))
+      ),
+    },
+    ({ altVal, baseVal }) =>
+      Effect.gen(function* () {
+        const objectStore = new MemoryObjectStore();
+        const store = yield* openObjectStoreJournal(
+          objectStore,
+          "gc-resurrect"
+        );
+        const journal = yield* openJournal(store, safeStdlib);
+
+        // State S1 -> compact persists block H and populates store.blockStore.known.
+        yield* journal.commit([
+          "begin",
+          ["relation", "kv", ["k", "v"]],
+          ["fact", ["kv", "a", baseVal]],
+        ]);
+        yield* journal.compact();
+
+        // State S2 -> retract baseVal, assert altVal -> compact + GC sweeps block H from objectStore.
+        yield* journal.commit([
+          "begin",
+          ["retract", ["kv", "a", baseVal]],
+          ["fact", ["kv", "a", altVal]],
+        ]);
+        yield* journal.compact();
+        const gcRes = yield* store.gc({ graceMs: 0 });
+        expect(gcRes.deletedBlocks).toBeGreaterThanOrEqual(1);
+
+        // Revert to State S1 -> reproduces exact content-addressed block H!
+        // Without GC cache invalidation, blockStore.has/put silently skipped persisting H.
+        yield* journal.commit([
+          "begin",
+          ["retract", ["kv", "a", altVal]],
+          ["fact", ["kv", "a", baseVal]],
+        ]);
+        yield* journal.compact();
+
+        // Cold reopen with a fresh ObjectStoreJournalStore must load State S1 with 0 missing blocks.
+        const coldStore = yield* openObjectStoreJournal(
+          objectStore,
+          "gc-resurrect"
+        );
+        const coldJournal = yield* openJournal(coldStore, safeStdlib);
+        expect(
+          yield* coldJournal.read(["find", "?v", ["kv", "a", "?v"]])
+        ).toEqual([baseVal]);
+      }),
+    { arbitrary: { runs: 10 } }
+  );
 });

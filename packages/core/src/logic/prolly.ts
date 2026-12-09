@@ -410,9 +410,6 @@ export class CachedBlockStore implements BlockStore {
   }
 
   has(hash: string): Effect.Effect<boolean, LogicError> {
-    if (this.cache.has(hash)) {
-      return Effect.succeed(true);
-    }
     return this.backing.has(hash);
   }
 
