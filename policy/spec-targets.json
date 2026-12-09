@@ -341,6 +341,26 @@
       "target": "packages/cli/src/profiler-tree.ts"
     },
     {
+      "spec": "specs/cli/projections-http.lion.json",
+      "target": "packages/cli/src/projections-http.ts"
+    },
+    {
+      "spec": "specs/cli/projections-kernel.lion.json",
+      "target": "packages/cli/src/projections-kernel.ts"
+    },
+    {
+      "spec": "specs/cli/projections-selectors.lion.json",
+      "target": "packages/cli/src/projections-selectors.ts"
+    },
+    {
+      "spec": "specs/cli/projections-wal.lion.json",
+      "target": "packages/cli/src/projections-wal.ts"
+    },
+    {
+      "spec": "specs/cli/projections.lion.json",
+      "target": "packages/cli/src/projections.ts"
+    },
+    {
       "spec": "specs/cli/repl-server-kernel.lion.json",
       "target": "packages/cli/src/repl-server-kernel.ts"
     },
@@ -2049,6 +2069,10 @@
       "target": "packages/metrics/src/policy/unused-kernel-exports.ts"
     },
     {
+      "spec": "specs/metrics/policy-verification-bug-model.lion.json",
+      "target": "packages/metrics/src/policy/verification-bug-model.ts"
+    },
+    {
       "spec": "specs/metrics/policy-vitest-shared-config.lion.json",
       "target": "packages/metrics/src/policy/vitest-shared-config.ts"
     },
@@ -2391,6 +2415,10 @@
     {
       "spec": "specs/metrics/tooling-spine-kernel.lion.json",
       "target": "packages/metrics/src/tooling-spine-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/trace-conformance.lion.json",
+      "target": "packages/metrics/src/trace-conformance.ts"
     },
     {
       "spec": "specs/metrics/ts-module-graph.lion.json",
@@ -3147,6 +3175,11 @@
     "packages/cli/src/ossie-kernel.ts",
     "packages/cli/src/ossie.ts",
     "packages/cli/src/profiler-tree.ts",
+    "packages/cli/src/projections-http.ts",
+    "packages/cli/src/projections-kernel.ts",
+    "packages/cli/src/projections-selectors.ts",
+    "packages/cli/src/projections-wal.ts",
+    "packages/cli/src/projections.ts",
     "packages/cli/src/repl-server-kernel.ts",
     "packages/cli/src/runtime-commands.ts",
     "packages/cli/src/runtime.ts",
@@ -3574,6 +3607,7 @@
     "packages/metrics/src/policy/unsanitized-git-spawn.ts",
     "packages/metrics/src/policy/unscaled-test-timeout.ts",
     "packages/metrics/src/policy/unused-kernel-exports.ts",
+    "packages/metrics/src/policy/verification-bug-model.ts",
     "packages/metrics/src/policy/vitest-shared-config.ts",
     "packages/metrics/src/policy/wal-relation-arity-evolution.ts",
     "packages/metrics/src/policy/worker-autonomy-guards.ts",
@@ -3660,6 +3694,7 @@
     "packages/metrics/src/telemetry.ts",
     "packages/metrics/src/timeout.ts",
     "packages/metrics/src/tooling-spine-kernel.ts",
+    "packages/metrics/src/trace-conformance.ts",
     "packages/metrics/src/ts-module-graph.ts",
     "packages/metrics/src/tsdown-asset-exports-kernel.ts",
     "packages/metrics/src/turbo-test-deps-kernel.ts",
