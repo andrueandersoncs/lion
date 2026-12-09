@@ -380,6 +380,8 @@
 - Lion Agent and Mission Control workers can execute local zero-cost inference on LM Studio (`history-notes-fit-notesfile-schema` is `supported`)
 - Mission Control workers default to local LM Studio Qwen4 (qwen/qwen4-35b-a3b). (`worker-default-model-is-lmstudio-qwen4` is `supported`)
 - Worker waves on LM Studio never run more slots than LM Studio serves at once, and local chat requests have no idle timeout. (`lmstudio-workers-capped-to-parallel-slots` is `supported`)
+- Researchers also default to local LM Studio Qwen4; DEFAULT_RESEARCH_MODEL is gone and research uses DEFAULT_WORKER_MODEL. (`research-default-model-is-lmstudio-qwen4` is `supported`)
+- Landing a research branch records its inbox status in runtime storage under the git common dir, never in git-tracked research/inbox.json, so the main checkout stays clean and merge-main is never blocked by it. (`research-landing-never-dirties-tracked-inbox` is `supported`)
 
 ### Documentation
 

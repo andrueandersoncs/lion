@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 738 questions have been decided, 469 records explain them, and of what the records assert, 2339 hold when Lion is run, 6 are broken, 927 are stated but not checked by running Lion, and 65 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 738 questions have been decided, 469 records explain them, and of what the records assert, 2339 hold when Lion is run, 6 are broken, 929 are stated but not checked by running Lion, and 65 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -19222,10 +19222,12 @@ Recorded 2026-12-09 in `history/notes/worker-default-lmstudio-qwen4.json`.
 
 **Decision.** Mission Control workers default to local LM Studio Qwen4 (qwen/qwen4-35b-a3b).
 
-**Consequences.** Worker waves spawned by Mission Control run on the local Qwen4 model unless an operator picks another; the default has one source (LMSTUDIO_DEFAULT_MODEL_ID). Worker waves on LM Studio never run more slots than LM Studio serves at once, and local chat requests have no idle timeout.
+**Consequences.** Worker waves spawned by Mission Control run on the local Qwen4 model unless an operator picks another; the default has one source (LMSTUDIO_DEFAULT_MODEL_ID). Worker waves on LM Studio never run more slots than LM Studio serves at once, and local chat requests have no idle timeout. Researchers also default to local LM Studio Qwen4; DEFAULT_RESEARCH_MODEL is gone and research uses DEFAULT_WORKER_MODEL. Landing a research branch records its inbox status in runtime storage under the git common dir, never in git-tracked research/inbox.json, so the main checkout stays clean and merge-main is never blocked by it.
 
 **What it asserts, checked.**
 
 - Stated, not checked by running Lion: decided `worker-default-lmstudio-qwen4`: `lmstudio-qwen4-default-from-one-constant`. "Mission Control workers default to local LM Studio Qwen4 (qwen/qwen4-35b-a3b)."
 - Stated, not checked by running Lion: `worker-default-model-is-lmstudio-qwen4` is `supported`. "Mission Control workers default to local LM Studio Qwen4 (qwen/qwen4-35b-a3b)."
 - Stated, not checked by running Lion: `lmstudio-workers-capped-to-parallel-slots` is `supported`. "Worker waves on LM Studio never run more slots than LM Studio serves at once, and local chat requests have no idle timeout."
+- Stated, not checked by running Lion: `research-default-model-is-lmstudio-qwen4` is `supported`. "Researchers also default to local LM Studio Qwen4; DEFAULT_RESEARCH_MODEL is gone and research uses DEFAULT_WORKER_MODEL."
+- Stated, not checked by running Lion: `research-landing-never-dirties-tracked-inbox` is `supported`. "Landing a research branch records its inbox status in runtime storage under the git common dir, never in git-tracked research/inbox.json, so the main checkout stays clean and merge-main is never blocked by it."
