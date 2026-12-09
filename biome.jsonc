@@ -550,6 +550,7 @@
       "!packages/metrics/src/policy/research-core-parity.ts",
       "!packages/metrics/src/policy/research-live-probes.ts",
       "!packages/metrics/src/policy/research-loop-resilience.ts",
+      "!packages/metrics/src/policy/schema-form-reconcile.ts",
       "!packages/metrics/src/policy/session-bottleneck-autonomy.ts",
       "!packages/metrics/src/policy/site-catalog-sync.ts",
       "!packages/metrics/src/policy/site-nav-hygiene.ts",

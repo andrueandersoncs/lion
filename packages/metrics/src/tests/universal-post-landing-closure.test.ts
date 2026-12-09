@@ -411,7 +411,7 @@ describe("Universal Post-Landing Closure, QA Surface Classification, and Velocit
         ],
         commitSha: "cdf98d610a42",
         parentTaskId: "uit-unused-kernel-exports-core-agent-history",
-        requiresManualQa: false,
+        requiresLiveQa: false,
       });
       expect(unusedKernelWaveCands).toEqual([]);
 

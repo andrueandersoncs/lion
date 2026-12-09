@@ -1,0 +1,32 @@
+[
+  "begin",
+  [
+    "relation",
+    "schema_form_reconcile_problem",
+    ["subject", "kind", "detail"],
+    {
+      "certified": true,
+      "description": "Writer-open reconciliation of policy schema rules and invariants (meta/schema_form) or its end-to-end regression test went missing, so policy edits would silently stop reaching the stored Project DB",
+      "key": ["subject", "kind", "detail"]
+    }
+  ],
+  [
+    "fact",
+    [
+      "policy_hint",
+      "schema-form-reconcile",
+      "Keep policy schema rule/invariant reconciliation wired into the Project DB writer open path ({subject}: {detail})"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "schema-form-reconcile",
+      "?subject",
+      "?detail"
+    ],
+    ["schema_form_reconcile_problem", "?subject", "?kind", "?msg"],
+    ["=", "?detail", ["string/concat", "?kind", ": ", "?msg"]]
+  ]
+]

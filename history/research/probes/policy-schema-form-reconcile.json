@@ -1,0 +1,27 @@
+[
+  {
+    "area": "metrics",
+    "case": "policy-schema-edits-reach-stored-db",
+    "program": [
+      "cond",
+      [
+        [
+          "=",
+          1,
+          2
+        ],
+        [
+          "quote",
+          "supported"
+        ]
+      ],
+      [
+        "else",
+        [
+          "quote",
+          "missing"
+        ]
+      ]
+    ]
+  }
+]

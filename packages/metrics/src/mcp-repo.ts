@@ -77,6 +77,17 @@ export interface ProjectPrimeCliOptions {
   readonly unknownFlags: readonly string[];
 }
 
+export interface SchemaFormReconcilePlan {
+  readonly toAdd: readonly string[];
+  readonly toRetract: readonly string[];
+}
+
+export interface SchemaFormReconcileReport {
+  readonly added: number;
+  readonly deferred: number;
+  readonly retracted: number;
+}
+
 export type ProjectDbRole = "admin" | "conductor" | "evaluator" | "worker";
 
 export const SESSION_MEMORY_PROGRAM: readonly unknown[] = ["begin", ["relation", "session_task", ["id", "title", "status"], { "certified": true, "description": "Tracked engineering task in the current AI coding session with status pending, in_progress, or done", "key": ["id"], "synonyms": ["todo", "work_item", "task", "step"] }], ["relation", "session_verification", ["task_id", "proof"], { "certified": true, "description": "Concrete verification evidence (command output, test run, or recording) backing a session task", "references": { "task_id": ["session_task", "id"] }, "synonyms": ["evidence", "test_proof", "verification"] }], ["relation", "session_constraint", ["id", "rule_text", "source"], { "certified": true, "description": "Active repository or user constraint that must be preserved during the session", "key": ["id"], "synonyms": ["constraint", "requirement", "guardrail"] }], ["relation", "session_decision", ["id", "topic", "choice"], { "certified": true, "description": "Design or implementation choice recorded during the coding session", "key": ["id"], "synonyms": ["choice", "adr", "design_decision"] }], ["relation", "supersedes", ["newer_id", "older_id"], { "certified": true, "description": "Records that a newer session decision supersedes an earlier decision", "references": { "newer_id": ["session_decision", "id"], "older_id": ["session_decision", "id"] }, "synonyms": ["replaces", "overrides"] }], ["relation", "active_decision", ["id", "topic", "choice"], { "certified": true, "description": "Session decisions currently in force (not superseded by any newer decision)", "references": { "id": ["session_decision", "id"] }, "synonyms": ["current_decision"] }], ["rule", ["active_decision", "?id", "?topic", "?choice"], ["session_decision", "?id", "?topic", "?choice"], ["not", ["supersedes", "?_", "?id"]]], ["relation", "contradicts", ["id_a", "id_b", "reason"], { "certified": true, "description": "Records a conflict between two session decisions until one is superseded", "references": { "id_a": ["session_decision", "id"], "id_b": ["session_decision", "id"] }, "synonyms": ["conflicts_with", "inconsistent_with"] }], ["relation", "unresolved_contradiction", ["id_a", "id_b", "reason"], { "certified": true, "description": "Contradiction between two session decisions that are both still active", "references": { "id_a": ["session_decision", "id"], "id_b": ["session_decision", "id"] }, "synonyms": ["active_conflict", "open_contradiction"] }], ["rule", ["unresolved_contradiction", "?a", "?b", "?reason"], ["contradicts", "?a", "?b", "?reason"], ["active_decision", "?a", "?_", "?_"], ["active_decision", "?b", "?_", "?_"]], ["invariant", ["and", ["session_task", "?id", "?_", "done"], ["not", ["session_verification", "?id", "?_"]]], { "assert": "none" }]];
@@ -92,6 +103,8 @@ const EVALUATOR_WRITABLE_RELATIONS: readonly string[] = ["eval/run", "work/telem
 const SQLITE_BUSY_RE = /SQLITE_BUSY|database is locked/i;
 
 const PRIME_USAGE = "Usage: bun run project:prime [options]\n\nOptions:\n  --files <p1,p2,...>  Target repo paths to run work/preflight against\n  --fast               Fast path for XS/trivial tasks (skips full policy/reach scan)\n  --ephemeral          Use an isolated in-memory store instead of the shared SQLite WAL\n  --json               Emit structured JSON briefing\n  --stats              Collect opt-in query(..., { stats: true }) slow-query diagnostics\n  --slow-ms <ms>       Slow-query threshold in milliseconds (default: 25, requires --stats)\n  --store <path>       Override persistent SQLite WAL path (default: <git-common-dir>/lion-project.sqlite)\n  --help               Show this help message\n";
+
+export const SCHEMA_FORM_MANIFEST_RELATION: string = "meta/schema_form";
 
 export const projectDbPermissionsForRole = (role: ProjectDbRole): DatabasePermissions => {
   if (role === "worker") {
@@ -336,14 +349,17 @@ export const openRepoBrain = (options: RepoBrainOptions = {  }): Effect.Effect<L
     if (options.skipRefreshIfInitialized === true) {
       const schemaForms = buildSchemaForms(repoRoot, options);
       if (!(hasMissingSchemaRelations(session.database.relations, schemaForms))) {
+        yield* reconcileSchemaRuleForms(session, buildSchemaForms(repoRoot, options));
         return session;
       }
       const missingForms = filterNewSchemaForms(session.database.relations, schemaForms);
       if (missingForms.length === 0) {
+        yield* reconcileSchemaRuleForms(session, buildSchemaForms(repoRoot, options));
         return session;
       }
       const migrateOutcome = yield* Effect.result(session.commit(["begin", ...(missingForms)]));
       if (Result.isSuccess(migrateOutcome)) {
+        yield* reconcileSchemaRuleForms(session, buildSchemaForms(repoRoot, options));
         return session;
       }
       const migJournal = options.mcpOptions?.objectStoreJournal;
@@ -356,6 +372,7 @@ export const openRepoBrain = (options: RepoBrainOptions = {  }): Effect.Effect<L
     }
     const outcome = yield* Effect.result(refreshRepoBrain(session, repoRoot, options));
     if (Result.isSuccess(outcome)) {
+      yield* reconcileSchemaRuleForms(session, buildSchemaForms(repoRoot, options));
       return session;
     }
     const journal = options.mcpOptions?.objectStoreJournal;
@@ -655,4 +672,52 @@ export const clearAgentObservations = (session: LionRuntimeSession, agentId: str
     return retracts.length;
   }
   return 0;
+});
+
+/** Collects every top-level rule and invariant form a policy schema program installs, descending through begin blocks and plain form lists, so the writer can reconcile them against what the database holds. */
+export const collectSchemaRuleForms = (node: unknown, out: unknown[] = [] as unknown[]): unknown[] => {
+  if (!(Array.isArray(node)) || (node.length === 0)) {
+    return out;
+  }
+  const head = node[0];
+  if ((head === "rule") || (head === "invariant")) {
+    out.push(node);
+    return out;
+  }
+  const start = head === "begin" ? 1 : (Array.isArray(head) ? 0 : node.length);
+  for (let i = start; i < node.length; i += 1) {
+    collectSchemaRuleForms(node[i], out);
+  }
+  return out;
+};
+
+/** Pure reconciliation plan between the rule/invariant forms the schema files declare now (desiredKeys) and the forms the database manifest records as installed (storedKeys): retract exactly the stored forms no file declares anymore, add exactly the declared forms the manifest lacks. */
+export const planSchemaFormReconcile = (desiredKeys: readonly string[], storedKeys: readonly string[]): SchemaFormReconcilePlan => {
+  const desired = new Set<string>(desiredKeys);
+  const stored = new Set<string>(storedKeys);
+  return { "toAdd": (Array.from(desired)).filter(((k: string) => !(stored.has(k)))), "toRetract": (Array.from(stored)).filter(((k: string) => !(desired.has(k)))) };
+};
+
+/** Writer-open reconciliation of policy-owned rules and invariants: retracts every rule/invariant the meta/schema_form manifest records but no schema file declares anymore, and asserts every declared one the manifest lacks, in one atomic commit. If current data violates a newly declared invariant it still retracts the dropped forms and defers only the additions (retried on the next open), so a policy edit never wedges the shared queue. Never fails. */
+export const reconcileSchemaRuleForms = (session: LionRuntimeSession, schemaForms: readonly unknown[]): Effect.Effect<SchemaFormReconcileReport, never> =>
+  Effect.gen(function* () {
+  const desiredKeys = (collectSchemaRuleForms((schemaForms as unknown))).map(((f: unknown) => JSON.stringify(f)));
+  const hasManifest = session.database.relations.has(SCHEMA_FORM_MANIFEST_RELATION);
+  const storedRes = hasManifest ? (yield* Effect.result(session.evalReadOnly(["query", [SCHEMA_FORM_MANIFEST_RELATION, "?form"]]))) : undefined;
+  const storedRows = ((storedRes !== undefined) && Result.isSuccess(storedRes) ? (storedRes.success.value ?? []) : []) as readonly Record<string, unknown>[];
+  const plan = planSchemaFormReconcile(desiredKeys, storedRows.map(((r: Record<string, unknown>) => String((r["form"] ?? "")))));
+  if ((plan.toAdd.length === 0) && (plan.toRetract.length === 0)) {
+    return { "added": 0, "deferred": 0, "retracted": 0 };
+  }
+  const declForms = (hasManifest ? [] : [["relation", "meta/schema_form", ["form"], { "description": "Rule and invariant forms installed from policy schema files (JSON text), so forms a file drops are retracted on the next writer open", "key": ["form"] }]]) as unknown[];
+  const retractForms = plan.toRetract.flatMap(((k: string) => [["retract", JSON.parse(k)], ["retract", [SCHEMA_FORM_MANIFEST_RELATION, ["quote", k]]]]));
+  const addForms = plan.toAdd.flatMap(((k: string) => [JSON.parse(k), ["fact", [SCHEMA_FORM_MANIFEST_RELATION, ["quote", k]]]]));
+  const full = yield* Effect.result(session.commit(["begin", ...(declForms), ...(retractForms), ...(addForms)]));
+  if (Result.isSuccess(full)) {
+    return { "added": plan.toAdd.length, "deferred": 0, "retracted": plan.toRetract.length };
+  }
+  const partial = yield* Effect.result(session.commit(["begin", ...(declForms), ...(retractForms)]));
+  const retractedOk = Result.isSuccess(partial) && ((declForms.length + retractForms.length) > 0);
+  process.stderr.write(`[schema] deferred ${plan.toAdd.length} new policy rule/invariant form(s): current data violates them; they are retried on the next writer open\n`);
+  return { "added": 0, "deferred": plan.toAdd.length, "retracted": (retractedOk ? plan.toRetract.length : 0) };
 });
