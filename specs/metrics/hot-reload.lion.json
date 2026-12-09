@@ -136,6 +136,26 @@
         [
           "quote",
           "packages/metrics/src/ops-detached-procs.ts"
+        ],
+        [
+          "quote",
+          "packages/metrics/src/dist-freshness.ts"
+        ],
+        [
+          "quote",
+          "packages/metrics/src/ops-autonomy-data.ts"
+        ],
+        [
+          "quote",
+          "packages/metrics/src/ops-zero-click-autonomy.ts"
+        ],
+        [
+          "quote",
+          "packages/metrics/src/qa-video-capture.ts"
+        ],
+        [
+          "quote",
+          "packages/metrics/src/qa-video-kernel.ts"
         ]
       ]
     },
@@ -4853,7 +4873,7 @@
     {
       "name": "evaluateOpsHotReloadTick",
       "export": true,
-      "doc": "Checks whether a clean main checkout can safely auto-fast-forward and whether Mission Control should exit with HOT_RELOAD_EXIT_CODE for zero-downtime supervised restart.",
+      "doc": "Checks whether a clean main checkout can safely auto-fast-forward (with stale dist/ auto-rebuild) and whether Mission Control should exit with HOT_RELOAD_EXIT_CODE for zero-downtime supervised restart.",
       "params": [
         [
           "repoRoot",
@@ -4880,7 +4900,7 @@
           "boolean"
         ]
       ],
-      "returns": "{ readonly codeChanged: boolean; readonly ffUpgraded: boolean; readonly shouldReload: boolean }",
+      "returns": "{ readonly codeChanged: boolean; readonly distRefresh?: HotReloadDistRefreshResult | undefined; readonly ffUpgraded: boolean; readonly shouldReload: boolean }",
       "runtimeOnly": true,
       "body": [
         "begin",
@@ -4911,6 +4931,9 @@
               "bootHeadSha"
             ],
             {
+              "distRefresh": [
+                "undefined"
+              ],
               "fromSha": [
                 "quote",
                 ""
@@ -4998,6 +5021,11 @@
           "return",
           {
             "codeChanged": "codeChanged",
+            "distRefresh": [
+              ".",
+              "ffRes",
+              "distRefresh"
+            ],
             "ffUpgraded": [
               ".",
               "ffRes",

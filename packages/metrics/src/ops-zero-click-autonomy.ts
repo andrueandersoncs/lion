@@ -113,7 +113,7 @@ export const classifyOpsButtonActionType = (actionType: string): "autonomous_cho
 };
 
 /** Runs all zero-click autonomous Conductor duties in one throttled cycle: velocity re-triggering, lagging goal hill-climbing, orphan branch queueing/pruning, closed rejected merge-item cleanup, and automatic Playwright QA video capture. */
-export const reconcileOpsZeroClickAutonomyTick = async (repoRoot: string, storePath: string | undefined, snap: OpsSnapshot, nowMs: number = Date.now(), force = false): Promise<OpsZeroClickTickReport> => {
+export const reconcileOpsZeroClickAutonomyTick = async (repoRoot: string, storePath: string | undefined, snap: OpsSnapshot, nowMs: number = Date.now(), force = false, opsBaseUrl: string | undefined = undefined, authToken: string | undefined = undefined): Promise<OpsZeroClickTickReport> => {
   const effectiveStorePath = storePath ?? resolveSharedProjectDbPath(repoRoot);
   const lastTick = ZERO_CLICK_LAST_TICK_BY_STORE.get(effectiveStorePath) ?? 0;
   if (!(force) && ((nowMs - lastTick) < DEFAULT_ZERO_CLICK_TICK_COOLDOWN_MS)) {
@@ -340,7 +340,7 @@ export const reconcileOpsZeroClickAutonomyTick = async (repoRoot: string, storeP
         continue;
       }
       ZERO_CLICK_QA_ATTEMPTED_KEYS.add(key);
-      await withSharedQueueRetry(repoRoot, effectiveStorePath, (async (h: SharedQueueSessionHandle) => await captureQaVideoForTask(h.session, { "commitSha": (qi.commitSha ?? "HEAD"), "epoch": (qi.epoch ?? 1), repoRoot, "storePath": effectiveStorePath, "surface": (qi.surface ?? "ui"), "taskId": tid })));
+      await withSharedQueueRetry(repoRoot, effectiveStorePath, (async (h: SharedQueueSessionHandle) => await captureQaVideoForTask(h.session, { authToken, "commitSha": (qi.commitSha ?? "HEAD"), "epoch": (qi.epoch ?? 1), opsBaseUrl, repoRoot, "storePath": effectiveStorePath, "surface": (qi.surface ?? "ui"), "taskId": tid, "touchedSummary": (qi.touchedSummary ?? "") })));
       capturedQaVideos.push(tid);
       break;
     }

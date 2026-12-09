@@ -7046,6 +7046,92 @@
                     true
                   ],
                   [
+                    "define",
+                    "rebuiltNote",
+                    [
+                      "if",
+                      [
+                        "and",
+                        [
+                          "!=",
+                          [
+                            ".",
+                            "hrCheck",
+                            "distRefresh"
+                          ],
+                          [
+                            "undefined"
+                          ]
+                        ],
+                        [
+                          "number/greaterThan",
+                          [
+                            ".",
+                            [
+                              ".",
+                              "hrCheck",
+                              "distRefresh"
+                            ],
+                            "rebuiltCount"
+                          ],
+                          0
+                        ]
+                      ],
+                      [
+                        "string/concat",
+                        [
+                          "quote",
+                          " (rebuilt "
+                        ],
+                        [
+                          "ts/call",
+                          [
+                            "global",
+                            "String"
+                          ],
+                          [
+                            ".",
+                            [
+                              ".",
+                              "hrCheck",
+                              "distRefresh"
+                            ],
+                            "rebuiltCount"
+                          ]
+                        ],
+                        [
+                          "quote",
+                          " stale dist package(s): "
+                        ],
+                        [
+                          ".call",
+                          [
+                            ".",
+                            [
+                              ".",
+                              "hrCheck",
+                              "distRefresh"
+                            ],
+                            "packages"
+                          ],
+                          "join",
+                          [
+                            "quote",
+                            ", "
+                          ]
+                        ],
+                        [
+                          "quote",
+                          ")"
+                        ]
+                      ],
+                      [
+                        "quote",
+                        ""
+                      ]
+                    ]
+                  ],
+                  [
                     ".call",
                     [
                       ".",
@@ -7057,8 +7143,16 @@
                     ],
                     "write",
                     [
-                      "quote",
-                      "[ops] Host code upgrade detected — hot-reloading cleanly...\n"
+                      "string/concat",
+                      [
+                        "quote",
+                        "[ops] Host code upgrade detected"
+                      ],
+                      "rebuiltNote",
+                      [
+                        "quote",
+                        " — hot-reloading cleanly...\n"
+                      ]
                     ]
                   ],
                   [
@@ -7323,7 +7417,28 @@
                                       "reconcileOpsAutonomousMemoriesOnStore",
                                       "repoRoot",
                                       "storePath",
-                                      "latestSnap"
+                                      "latestSnap",
+                                      [
+                                        "string/concat",
+                                        [
+                                          "quote",
+                                          "http://"
+                                        ],
+                                        "host",
+                                        [
+                                          "quote",
+                                          ":"
+                                        ],
+                                        [
+                                          "ts/call",
+                                          [
+                                            "global",
+                                            "String"
+                                          ],
+                                          "boundPort"
+                                        ]
+                                      ],
+                                      "authToken"
                                     ]
                                   ],
                                   [
