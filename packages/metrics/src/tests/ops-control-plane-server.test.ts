@@ -2,7 +2,6 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
-  readFileSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -15,10 +14,12 @@ import {
   collectOpsSnapshot,
   isLocalPidAlive,
   type OpsSnapshot,
+  readResearchInbox,
   readWorkerLogTail,
 } from "../ops-snapshot.ts";
 import { buildOpsDashboardUi, createDefaultOpsUiState } from "../ops-ui.ts";
 import { withSharedQueueRetry } from "../queue-cli.ts";
+import { resolveSharedResearchInboxPath } from "../research-execute-helpers.ts";
 import {
   claimWorkTask,
   enqueueWorkTask,
@@ -188,25 +189,20 @@ describe("Lion Mission Control (ops-server, external workers, trace memory)", ()
             200
           );
 
-          const inboxDisk = JSON.parse(
-            readFileSync(join(tmpDir, "research/inbox.json"), "utf8")
-          ) as {
-            readonly items: readonly {
-              readonly id: string;
-              readonly url: string;
-            }[];
-          };
-          expect(inboxDisk.items).toHaveLength(1);
-          expect(inboxDisk.items[0]?.url).toBe(leadUrl);
+          // Mutable runtime inbox state never creates or dirties git-tracked research/inbox.json
+          expect(existsSync(join(tmpDir, "research/inbox.json"))).toBe(false);
+          const runtimeInboxPath = resolveSharedResearchInboxPath(tmpDir);
+          expect(existsSync(runtimeInboxPath)).toBe(true);
+          const inboxItemsNow = readResearchInbox(tmpDir);
+          expect(inboxItemsNow).toHaveLength(1);
+          expect(inboxItemsNow[0]?.url).toBe(leadUrl);
 
-          const leadId = inboxDisk.items[0]?.id ?? "";
+          const leadId = inboxItemsNow[0]?.id ?? "";
           expect(
             (await postAction({ leadId, type: "remove-inbox-lead" })).status
           ).toBe(200);
-          const inboxAfter = JSON.parse(
-            readFileSync(join(tmpDir, "research/inbox.json"), "utf8")
-          ) as { readonly items: readonly unknown[] };
-          expect(inboxAfter.items).toHaveLength(0);
+          expect(existsSync(join(tmpDir, "research/inbox.json"))).toBe(false);
+          expect(readResearchInbox(tmpDir)).toHaveLength(0);
 
           // Switch tabs across all 6 views cleanly + re-verify models & queue scout lead
           for (const tab of [
@@ -398,7 +394,8 @@ describe("Lion Mission Control (ops-server, external workers, trace memory)", ()
           );
           const ovJson = JSON.stringify(ovTree);
           expect(ovJson).toContain("ops-ov-live-workers-table");
-          expect(ovJson).toContain("1 active (external)");
+          expect(ovJson).toContain("ops-optimization-loops-table");
+          expect(ovJson).toContain("ops-loop-meta-badge");
 
           // 2. Explicit live heartbeat with real PID overrides lease fallback with exact PID & branch
           await withSharedQueueRetry(tmpDir, storePath, async (h) => {

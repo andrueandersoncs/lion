@@ -73,6 +73,8 @@
     "./logic/envelope-kernel": "./dist/logic/envelope-kernel.mjs",
     "./logic/euf": "./dist/logic/euf.mjs",
     "./logic/euf-kernel": "./dist/logic/euf-kernel.mjs",
+    "./logic/event-sourcing": "./dist/logic/event-sourcing.mjs",
+    "./logic/event-sourcing-kernel": "./dist/logic/event-sourcing-kernel.mjs",
     "./logic/explain": "./dist/logic/explain.mjs",
     "./logic/fit": "./dist/logic/fit.mjs",
     "./logic/fts": "./dist/logic/fts.mjs",

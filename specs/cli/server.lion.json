@@ -6966,6 +6966,28 @@
       "runtimeOnly": true
     },
     {
+      "export": false,
+      "name": "setupBackgroundTimers",
+      "params": [
+        [
+          "options",
+          "LionServerOptions"
+        ],
+        [
+          "session",
+          "LionRuntimeSession"
+        ],
+        [
+          "tenantHost",
+          "TenantHost | undefined"
+        ],
+        [
+          "projections",
+          "ProjectionManager | undefined"
+        ]
+      ],
+      "returns": "ReturnType<typeof setInterval>[]",
+      "runtimeOnly": true,
       "body": [
         "begin",
         [
@@ -7133,6 +7155,73 @@
           ]
         ],
         [
+          "if",
+          [
+            "and",
+            [
+              "and",
+              [
+                "not",
+                [
+                  "=",
+                  "projections",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    ".",
+                    "options",
+                    "projectionTickMs"
+                  ],
+                  [
+                    "undefined"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "number/greaterThan",
+              [
+                ".",
+                "options",
+                "projectionTickMs"
+              ],
+              0
+            ]
+          ],
+          [
+            "block",
+            [
+              ".call",
+              "timers",
+              "push",
+              [
+                "startPeriodicTask",
+                [
+                  ".",
+                  "options",
+                  "projectionTickMs"
+                ],
+                [
+                  "lambda",
+                  [],
+                  [
+                    ".call",
+                    "projections",
+                    "tick"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
           "define",
           "peers",
           [
@@ -7238,27 +7327,20 @@
           "return",
           "timers"
         ]
-      ],
-      "export": false,
-      "name": "setupBackgroundTimers",
-      "params": [
-        [
-          "options",
-          "LionServerOptions"
-        ],
-        [
-          "session",
-          "LionRuntimeSession"
-        ],
-        [
-          "tenantHost",
-          "TenantHost | undefined"
-        ]
-      ],
-      "returns": "ReturnType<typeof setInterval>[]",
-      "runtimeOnly": true
+      ]
     },
     {
+      "async": true,
+      "export": false,
+      "name": "dispatchAuthenticatedRequest",
+      "params": [
+        [
+          "params",
+          "{\n  readonly ctx: RequestContext;\n  readonly method: string;\n  readonly projections: ProjectionManager | undefined;\n  readonly req: http.IncomingMessage;\n  readonly res: http.ServerResponse;\n  readonly session: LionRuntimeSession;\n  readonly tenantHost: TenantHost | undefined;\n  readonly url: URL;\n}"
+        ]
+      ],
+      "returns": "Promise<void>",
+      "runtimeOnly": true,
       "body": [
         "begin",
         [
@@ -7282,6 +7364,15 @@
             ".",
             "__d5",
             "method"
+          ]
+        ],
+        [
+          "define",
+          "projections",
+          [
+            ".",
+            "__d5",
+            "projections"
           ]
         ],
         [
@@ -7354,6 +7445,31 @@
                 "res",
                 "ctx"
               ]
+            ]
+          ],
+          [
+            "block",
+            [
+              "return"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "ts/await",
+            [
+              "handleProjectionRoute",
+              "projections",
+              "method",
+              [
+                ".",
+                "url",
+                "pathname"
+              ],
+              "req",
+              "res",
+              "ctx"
             ]
           ],
           [
@@ -7460,18 +7576,7 @@
             ]
           }
         ]
-      ],
-      "export": false,
-      "name": "dispatchAuthenticatedRequest",
-      "params": [
-        [
-          "params",
-          "{\n  readonly ctx: RequestContext;\n  readonly method: string;\n  readonly req: http.IncomingMessage;\n  readonly res: http.ServerResponse;\n  readonly session: LionRuntimeSession;\n  readonly tenantHost: TenantHost | undefined;\n  readonly url: URL;\n}"
-        ]
-      ],
-      "returns": "Promise<void>",
-      "runtimeOnly": true,
-      "async": true
+      ]
     },
     {
       "body": [
@@ -7834,12 +7939,25 @@
         ],
         [
           "define",
+          "projections",
+          [
+            "ts/await",
+            [
+              "buildProjectionManager",
+              "options",
+              "session"
+            ]
+          ]
+        ],
+        [
+          "define",
           "timers",
           [
             "setupBackgroundTimers",
             "options",
             "session",
-            "tenantHost"
+            "tenantHost",
+            "projections"
           ]
         ],
         [
@@ -8388,6 +8506,7 @@
                         {
                           "ctx": "ctx",
                           "method": "method",
+                          "projections": "projections",
                           "req": "req",
                           "res": "res",
                           "session": "session",
@@ -8630,6 +8749,28 @@
               "actualPort"
             ],
             [
+              "...",
+              [
+                "cond",
+                [
+                  [
+                    "=",
+                    "projections",
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  {}
+                ],
+                [
+                  "else",
+                  {
+                    "projections": "projections"
+                  }
+                ]
+              ]
+            ],
+            [
               "prop",
               "semaphore",
               "semaphore"
@@ -8693,6 +8834,364 @@
       "returns": "Promise<RunningLionServer>",
       "runtimeOnly": true,
       "async": true
+    },
+    {
+      "async": true,
+      "export": false,
+      "name": "buildProjectionManager",
+      "params": [
+        [
+          "options",
+          "LionServerOptions"
+        ],
+        [
+          "session",
+          "LionRuntimeSession"
+        ]
+      ],
+      "returns": "Promise<ProjectionManager | undefined>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "not",
+            [
+              "=",
+              [
+                ".",
+                "options",
+                "projectionManager"
+              ],
+              [
+                "undefined"
+              ]
+            ]
+          ],
+          [
+            "block",
+            [
+              "return",
+              [
+                ".",
+                "options",
+                "projectionManager"
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "or",
+            [
+              "=",
+              [
+                ".",
+                "options",
+                "projections"
+              ],
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "=",
+              [
+                ".",
+                [
+                  ".",
+                  "options",
+                  "projections"
+                ],
+                "length"
+              ],
+              0
+            ]
+          ],
+          [
+            "block",
+            [
+              "return",
+              [
+                "undefined"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "backingStore",
+          [
+            "??",
+            [
+              ".",
+              "options",
+              "projectionObjectStore"
+            ],
+            [
+              ".",
+              "options",
+              "objectStore"
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "ts/await",
+            [
+              "createProjectionManager",
+              [
+                "object/spread",
+                [
+                  "...",
+                  [
+                    "cond",
+                    [
+                      [
+                        "=",
+                        "backingStore",
+                        [
+                          "undefined"
+                        ]
+                      ],
+                      {}
+                    ],
+                    [
+                      "else",
+                      {
+                        "objectStore": "backingStore"
+                      }
+                    ]
+                  ]
+                ],
+                [
+                  "prop",
+                  "projections",
+                  [
+                    ".",
+                    "options",
+                    "projections"
+                  ]
+                ],
+                [
+                  "prop",
+                  "source",
+                  [
+                    "createSessionProjectionSource",
+                    "session"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "async": true,
+      "export": false,
+      "name": "handleProjectionRoute",
+      "params": [
+        [
+          "projections",
+          "ProjectionManager | undefined"
+        ],
+        [
+          "method",
+          "string"
+        ],
+        [
+          "pathname",
+          "string"
+        ],
+        [
+          "req",
+          "http.IncomingMessage"
+        ],
+        [
+          "res",
+          "http.ServerResponse"
+        ],
+        [
+          "ctx",
+          "RequestContext"
+        ]
+      ],
+      "returns": "Promise<boolean>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "and",
+            [
+              "not",
+              [
+                "=",
+                "pathname",
+                [
+                  "quote",
+                  "/v1/projections"
+                ]
+              ]
+            ],
+            [
+              "not",
+              [
+                ".call",
+                "pathname",
+                "startsWith",
+                [
+                  "quote",
+                  "/v1/projections/"
+                ]
+              ]
+            ]
+          ],
+          [
+            "block",
+            [
+              "return",
+              false
+            ]
+          ]
+        ],
+        [
+          "define",
+          "dispatched",
+          [
+            "ts/await",
+            [
+              "dispatchProjectionHttpRequest",
+              "projections",
+              "method",
+              "pathname",
+              [
+                "lambda",
+                [],
+                [
+                  "readOptionalJson",
+                  "req",
+                  [
+                    ".",
+                    "ctx",
+                    "maxBodyBytes"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "dispatched",
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "block",
+            [
+              "return",
+              false
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              "=",
+              [
+                ".",
+                "dispatched",
+                "errorCode"
+              ],
+              [
+                "undefined"
+              ]
+            ]
+          ],
+          [
+            "block",
+            [
+              "define",
+              "errBody",
+              [
+                "as",
+                [
+                  ".",
+                  "dispatched",
+                  "body"
+                ],
+                "{ readonly message?: string }"
+              ]
+            ],
+            [
+              "sendError",
+              "res",
+              [
+                ".",
+                "ctx",
+                "requestId"
+              ],
+              {
+                "code": [
+                  ".",
+                  "dispatched",
+                  "errorCode"
+                ],
+                "message": [
+                  "??",
+                  [
+                    ".",
+                    "errBody",
+                    "message"
+                  ],
+                  [
+                    "quote",
+                    "Projection route failed for /v1/projections (dead-letters/control)."
+                  ]
+                ]
+              }
+            ],
+            [
+              "return",
+              true
+            ]
+          ]
+        ],
+        [
+          "sendJson",
+          "res",
+          [
+            ".",
+            "dispatched",
+            "status"
+          ],
+          [
+            ".",
+            "dispatched",
+            "body"
+          ],
+          [
+            ".",
+            "ctx",
+            "requestId"
+          ]
+        ],
+        [
+          "return",
+          true
+        ]
+      ]
     }
   ],
   "module": "cli-server",
@@ -8822,12 +9321,34 @@
       "names": [
         "buildRexCallbackCommit"
       ]
+    },
+    {
+      "from": "./projections.ts",
+      "names": [
+        "createProjectionManager"
+      ],
+      "typeNames": [
+        "ProjectionManager"
+      ]
+    },
+    {
+      "from": "./projections-selectors.ts",
+      "typeNames": [
+        "ProjectionConfig"
+      ]
+    },
+    {
+      "from": "./projections-http.ts",
+      "names": [
+        "createSessionProjectionSource",
+        "dispatchProjectionHttpRequest"
+      ]
     }
   ],
   "interfaces": {
     "private:RequestContext": "{\n  readonly maxBodyBytes: number;\n  readonly requestId: string;\n}",
-    "LionServerOptions": "extends LionMcpOptions {\n  /** Per-tenant fair concurrency & queue admission control options. */\n  readonly admission?: FairSemaphore | FairSemaphoreOptions;\n  /** Explicitly opt in to running without authentication on a non-loopback host (default false: fail-closed). */\n  readonly allowInsecureNoAuth?: boolean;\n  /** Optional scoped, tenant-bound SHA-256 API key registry. */\n  readonly apiKeys?: ApiKeyRegistry;\n  /** Compact tenant journals before hibernating when `multiTenant: true` (default true). */\n  readonly compactOnHibernate?: boolean;\n  /** Optional exact allowed browser CORS origins (never \"*\"). Omit to disallow cross-origin browser requests. */\n  readonly corsOrigins?: readonly string[];\n  readonly host?: string;\n  /** Idle timeout in ms before background hibernation when `multiTenant: true` (default 60_000). */\n  readonly idleTimeoutMs?: number;\n  /** Maximum active tenants in memory when `multiTenant: true` (default 128). */\n  readonly maxActiveTenants?: number;\n  /** Maximum HTTP request body size in bytes before returning 413 (default 64 MiB). */\n  readonly maxBodyBytes?: number;\n  /** Enable multi-tenant actor routing under `/v1/tenants/:id/...`. */\n  readonly multiTenant?: boolean;\n  /** Shared `ObjectStore` backing multi-tenant actors (defaults to `MemoryObjectStore`). */\n  readonly objectStore?: ObjectStore;\n  /** Anti-entropy gossip interval in ms when `peers` is non-empty (default 5000). */\n  readonly peerSyncMs?: number;\n  /** Peer Lion server URLs to periodically anti-entropy sync via Prolly Merkle diff. */\n  readonly peers?: readonly string[];\n  readonly port?: number;\n  /** Optional background WAL sync interval in ms when `replica: true`. */\n  readonly replicaSyncMs?: number;\n  /** Optional pre-configured `TenantHost` instance. */\n  readonly tenantHost?: TenantHost;\n}",
-    "RunningLionServer": "{\n  readonly close: () => Promise<void>;\n  readonly port: number;\n  readonly semaphore: FairSemaphore;\n  readonly session: LionRuntimeSession;\n  readonly tenantHost?: TenantHost;\n  readonly url: string;\n}"
+    "LionServerOptions": "extends LionMcpOptions {\n  /** Per-tenant fair concurrency & queue admission control options. */\n  readonly admission?: FairSemaphore | FairSemaphoreOptions;\n  /** Explicitly opt in to running without authentication on a non-loopback host (default false: fail-closed). */\n  readonly allowInsecureNoAuth?: boolean;\n  /** Optional scoped, tenant-bound SHA-256 API key registry. */\n  readonly apiKeys?: ApiKeyRegistry;\n  /** Compact tenant journals before hibernating when `multiTenant: true` (default true). */\n  readonly compactOnHibernate?: boolean;\n  /** Optional exact allowed browser CORS origins (never \"*\"). Omit to disallow cross-origin browser requests. */\n  readonly corsOrigins?: readonly string[];\n  readonly host?: string;\n  /** Idle timeout in ms before background hibernation when `multiTenant: true` (default 60_000). */\n  readonly idleTimeoutMs?: number;\n  /** Maximum active tenants in memory when `multiTenant: true` (default 128). */\n  readonly maxActiveTenants?: number;\n  /** Maximum HTTP request body size in bytes before returning 413 (default 64 MiB). */\n  readonly maxBodyBytes?: number;\n  /** Enable multi-tenant actor routing under `/v1/tenants/:id/...`. */\n  readonly multiTenant?: boolean;\n  /** Shared `ObjectStore` backing multi-tenant actors (defaults to `MemoryObjectStore`). */\n  readonly objectStore?: ObjectStore;\n  /** Anti-entropy gossip interval in ms when `peers` is non-empty (default 5000). */\n  readonly peerSyncMs?: number;\n  /** Peer Lion server URLs to periodically anti-entropy sync via Prolly Merkle diff. */\n  readonly peers?: readonly string[];\n  readonly port?: number;\n  /** Optional pre-configured durable `ProjectionManager` instance. */\n  readonly projectionManager?: ProjectionManager;\n  /** Optional dedicated `ObjectStore` for durable projection state and materialized entity exports. */\n  readonly projectionObjectStore?: ObjectStore;\n  /** Optional background tick interval in ms for durable projections (opt-in; omit or <= 0 to tick manually). */\n  readonly projectionTickMs?: number;\n  /** Opt-in watermark-gated durable reactive projections exposed under `/v1/projections` and `/v1/projections/:name/dead-letters`. */\n  readonly projections?: readonly ProjectionConfig[];\n  /** Optional background WAL sync interval in ms when `replica: true`. */\n  readonly replicaSyncMs?: number;\n  /** Optional pre-configured `TenantHost` instance. */\n  readonly tenantHost?: TenantHost;\n}",
+    "RunningLionServer": "{\n  readonly close: () => Promise<void>;\n  readonly port: number;\n  readonly projections?: ProjectionManager;\n  readonly semaphore: FairSemaphore;\n  readonly session: LionRuntimeSession;\n  readonly tenantHost?: TenantHost;\n  readonly url: string;\n}"
   },
   "constants": [
     {

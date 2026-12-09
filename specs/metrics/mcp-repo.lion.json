@@ -5242,13 +5242,46 @@
                     [
                       "cond",
                       [
-                        ["shouldCollectQueryStats", ["=", [".", "args", "stats"], true]],
+                        [
+                          "shouldCollectQueryStats",
+                          [
+                            "=",
+                            [
+                              ".",
+                              "args",
+                              "stats"
+                            ],
+                            true
+                          ]
+                        ],
                         [
                           "yield*",
                           [
                             "effect/gen",
-                            ["define", "diags", ["as", ["array/make"], "QueryStatsDiagnostic[]"]],
-                            ["define", "slowMs", ["??", [".", "args", "slowThresholdMs"], 25]],
+                            [
+                              "define",
+                              "diags",
+                              [
+                                "as",
+                                [
+                                  "array/make"
+                                ],
+                                "QueryStatsDiagnostic[]"
+                              ]
+                            ],
+                            [
+                              "define",
+                              "slowMs",
+                              [
+                                "??",
+                                [
+                                  ".",
+                                  "args",
+                                  "slowThresholdMs"
+                                ],
+                                25
+                              ]
+                            ],
                             [
                               "define",
                               "snapStat",
@@ -5258,16 +5291,99 @@
                                   ".call",
                                   [
                                     "runQueryWithOptionalStats",
-                                    [".", "session", "database"],
-                                    ["array/make", ["quote", "code/snapshot"], ["q", ["quote", "head"]], ["quote", "?tree_sha"], ["quote", "?schema_version"], ["quote", "?_"]],
-                                    { "environment": [".", "session", "environment"], "label": ["quote", "project-db:code/snapshot"], "slowThresholdMs": "slowMs", "stats": true }
+                                    [
+                                      ".",
+                                      "session",
+                                      "database"
+                                    ],
+                                    [
+                                      "array/make",
+                                      [
+                                        "quote",
+                                        "code/snapshot"
+                                      ],
+                                      [
+                                        "q",
+                                        [
+                                          "quote",
+                                          "head"
+                                        ]
+                                      ],
+                                      [
+                                        "quote",
+                                        "?tree_sha"
+                                      ],
+                                      [
+                                        "quote",
+                                        "?schema_version"
+                                      ],
+                                      [
+                                        "quote",
+                                        "?_"
+                                      ]
+                                    ],
+                                    {
+                                      "environment": [
+                                        ".",
+                                        "session",
+                                        "environment"
+                                      ],
+                                      "label": [
+                                        "quote",
+                                        "project-db:code/snapshot"
+                                      ],
+                                      "slowThresholdMs": "slowMs",
+                                      "stats": true
+                                    }
                                   ],
                                   "pipe",
-                                  [".call", "Effect", "orElseSucceed", ["lambda", [], { "diagnostic": ["undefined"], "rows": ["array/make"] }]]
+                                  [
+                                    ".call",
+                                    "Effect",
+                                    "orElseSucceed",
+                                    [
+                                      "lambda",
+                                      [],
+                                      {
+                                        "diagnostic": [
+                                          "undefined"
+                                        ],
+                                        "rows": [
+                                          "array/make"
+                                        ]
+                                      }
+                                    ]
+                                  ]
                                 ]
                               ]
                             ],
-                            ["if", ["not", ["=", [".", "snapStat", "diagnostic"], ["undefined"]]], [".call", "diags", "push", [".", "snapStat", "diagnostic"]]],
+                            [
+                              "if",
+                              [
+                                "not",
+                                [
+                                  "=",
+                                  [
+                                    ".",
+                                    "snapStat",
+                                    "diagnostic"
+                                  ],
+                                  [
+                                    "undefined"
+                                  ]
+                                ]
+                              ],
+                              [
+                                ".call",
+                                "diags",
+                                "push",
+                                [
+                                  ".",
+                                  "snapStat",
+                                  "diagnostic"
+                                ]
+                              ]
+                            ],
                             [
                               "define",
                               "obsStat",
@@ -5277,20 +5393,106 @@
                                   ".call",
                                   [
                                     "runQueryWithOptionalStats",
-                                    [".", "session", "database"],
-                                    ["array/make", ["quote", "work/observation"], ["quote", "?agent"], ["quote", "?path"], ["quote", "?obs"], ["quote", "?_"]],
-                                    { "environment": [".", "session", "environment"], "label": ["quote", "project-db:work/observation"], "slowThresholdMs": "slowMs", "stats": true }
+                                    [
+                                      ".",
+                                      "session",
+                                      "database"
+                                    ],
+                                    [
+                                      "array/make",
+                                      [
+                                        "quote",
+                                        "work/observation"
+                                      ],
+                                      [
+                                        "quote",
+                                        "?agent"
+                                      ],
+                                      [
+                                        "quote",
+                                        "?path"
+                                      ],
+                                      [
+                                        "quote",
+                                        "?obs"
+                                      ],
+                                      [
+                                        "quote",
+                                        "?_"
+                                      ]
+                                    ],
+                                    {
+                                      "environment": [
+                                        ".",
+                                        "session",
+                                        "environment"
+                                      ],
+                                      "label": [
+                                        "quote",
+                                        "project-db:work/observation"
+                                      ],
+                                      "slowThresholdMs": "slowMs",
+                                      "stats": true
+                                    }
                                   ],
                                   "pipe",
-                                  [".call", "Effect", "orElseSucceed", ["lambda", [], { "diagnostic": ["undefined"], "rows": ["array/make"] }]]
+                                  [
+                                    ".call",
+                                    "Effect",
+                                    "orElseSucceed",
+                                    [
+                                      "lambda",
+                                      [],
+                                      {
+                                        "diagnostic": [
+                                          "undefined"
+                                        ],
+                                        "rows": [
+                                          "array/make"
+                                        ]
+                                      }
+                                    ]
+                                  ]
                                 ]
                               ]
                             ],
-                            ["if", ["not", ["=", [".", "obsStat", "diagnostic"], ["undefined"]]], [".call", "diags", "push", [".", "obsStat", "diagnostic"]]],
+                            [
+                              "if",
+                              [
+                                "not",
+                                [
+                                  "=",
+                                  [
+                                    ".",
+                                    "obsStat",
+                                    "diagnostic"
+                                  ],
+                                  [
+                                    "undefined"
+                                  ]
+                                ]
+                              ],
+                              [
+                                ".call",
+                                "diags",
+                                "push",
+                                [
+                                  ".",
+                                  "obsStat",
+                                  "diagnostic"
+                                ]
+                              ]
+                            ],
                             [
                               "for-of",
                               "pfPath",
-                              [".call", "targetFiles", "slice", 0, 8],
+                              [
+                                ".call",
+                                "targetFiles",
+                                "slice",
+                                0,
+                                8
+                              ],
                               [
                                 "block",
                                 [
@@ -5302,31 +5504,148 @@
                                       ".call",
                                       [
                                         "runQueryWithOptionalStats",
-                                        [".", "session", "database"],
-                                        ["array/make", ["quote", "work/preflight"], ["q", "pfPath"], ["quote", "?kind"], ["quote", "?ref"], ["quote", "?detail"]],
-                                        { "environment": [".", "session", "environment"], "label": ["template", ["quote", "project-db:work/preflight("], "pfPath", ["quote", ")"]], "slowThresholdMs": "slowMs", "stats": true }
+                                        [
+                                          ".",
+                                          "session",
+                                          "database"
+                                        ],
+                                        [
+                                          "array/make",
+                                          [
+                                            "quote",
+                                            "work/preflight"
+                                          ],
+                                          [
+                                            "q",
+                                            "pfPath"
+                                          ],
+                                          [
+                                            "quote",
+                                            "?kind"
+                                          ],
+                                          [
+                                            "quote",
+                                            "?ref"
+                                          ],
+                                          [
+                                            "quote",
+                                            "?detail"
+                                          ]
+                                        ],
+                                        {
+                                          "environment": [
+                                            ".",
+                                            "session",
+                                            "environment"
+                                          ],
+                                          "label": [
+                                            "template",
+                                            [
+                                              "quote",
+                                              "project-db:work/preflight("
+                                            ],
+                                            "pfPath",
+                                            [
+                                              "quote",
+                                              ")"
+                                            ]
+                                          ],
+                                          "slowThresholdMs": "slowMs",
+                                          "stats": true
+                                        }
                                       ],
                                       "pipe",
-                                      [".call", "Effect", "orElseSucceed", ["lambda", [], { "diagnostic": ["undefined"], "rows": ["array/make"] }]]
+                                      [
+                                        ".call",
+                                        "Effect",
+                                        "orElseSucceed",
+                                        [
+                                          "lambda",
+                                          [],
+                                          {
+                                            "diagnostic": [
+                                              "undefined"
+                                            ],
+                                            "rows": [
+                                              "array/make"
+                                            ]
+                                          }
+                                        ]
+                                      ]
                                     ]
                                   ]
                                 ],
-                                ["if", ["not", ["=", [".", "pfStat", "diagnostic"], ["undefined"]]], [".call", "diags", "push", [".", "pfStat", "diagnostic"]]]
+                                [
+                                  "if",
+                                  [
+                                    "not",
+                                    [
+                                      "=",
+                                      [
+                                        ".",
+                                        "pfStat",
+                                        "diagnostic"
+                                      ],
+                                      [
+                                        "undefined"
+                                      ]
+                                    ]
+                                  ],
+                                  [
+                                    ".call",
+                                    "diags",
+                                    "push",
+                                    [
+                                      ".",
+                                      "pfStat",
+                                      "diagnostic"
+                                    ]
+                                  ]
+                                ]
                               ]
                             ],
-                            ["return", "diags"]
+                            [
+                              "return",
+                              "diags"
+                            ]
                           ]
                         ]
                       ],
-                      ["else", ["undefined"]]
+                      [
+                        "else",
+                        [
+                          "undefined"
+                        ]
+                      ]
                     ]
                   ],
                   [
                     "if",
-                    ["not", ["=", [".", "args", "ossieDir"], ["undefined"]]],
+                    [
+                      "not",
+                      [
+                        "=",
+                        [
+                          ".",
+                          "args",
+                          "ossieDir"
+                        ],
+                        [
+                          "undefined"
+                        ]
+                      ]
+                    ],
                     [
                       "stmt",
-                      ["exportAndVerifyProjectOssie", "session", [".", "args", "ossieDir"]]
+                      [
+                        "exportAndVerifyProjectOssie",
+                        "session",
+                        [
+                          ".",
+                          "args",
+                          "ossieDir"
+                        ]
+                      ]
                     ]
                   ],
                   [
@@ -5343,8 +5662,32 @@
                         "jsonSummary",
                         [
                           "cond",
-                          [["=", "queryStats", ["undefined"]], "summary"],
-                          ["else", [".call", ["global", "Object"], "assign", {}, "summary", { "queryStats": "queryStats" }]]
+                          [
+                            [
+                              "=",
+                              "queryStats",
+                              [
+                                "undefined"
+                              ]
+                            ],
+                            "summary"
+                          ],
+                          [
+                            "else",
+                            [
+                              ".call",
+                              [
+                                "global",
+                                "Object"
+                              ],
+                              "assign",
+                              {},
+                              "summary",
+                              {
+                                "queryStats": "queryStats"
+                              }
+                            ]
+                          ]
                         ]
                       ],
                       [
@@ -5402,12 +5745,39 @@
                   ],
                   [
                     "if",
-                    ["not", ["=", "queryStats", ["undefined"]]],
+                    [
+                      "not",
+                      [
+                        "=",
+                        "queryStats",
+                        [
+                          "undefined"
+                        ]
+                      ]
+                    ],
                     [
                       ".call",
-                      [".", ["global", "process"], "stdout"],
+                      [
+                        ".",
+                        [
+                          "global",
+                          "process"
+                        ],
+                        "stdout"
+                      ],
                       "write",
-                      ["template", ["quote", "\n"], ["formatQueryStatsDiagnostics", "queryStats", false]]
+                      [
+                        "template",
+                        [
+                          "quote",
+                          "\n"
+                        ],
+                        [
+                          "formatQueryStatsDiagnostics",
+                          "queryStats",
+                          false
+                        ]
+                      ]
                     ]
                   ]
                 ],
@@ -6071,8 +6441,14 @@
       "doc": "Projects a work/task entity declaratively via Lion native db/pull on a read-only Project DB or SWMR ReadReplica session.",
       "export": true,
       "params": [
-        ["session", "LionRuntimeSession"],
-        ["taskId", "string"]
+        [
+          "session",
+          "LionRuntimeSession"
+        ],
+        [
+          "taskId",
+          "string"
+        ]
       ],
       "returns": "Effect.Effect<{ readonly entity: Record<string, unknown> | null; readonly revision: number; readonly taskId: string }, unknown>",
       "runtimeOnly": true,
@@ -6080,8 +6456,38 @@
         "effect/gen",
         [
           "if",
-          ["not", [".call", [".", [".", "session", "database"], "relations"], "has", ["quote", "work/task"]]],
-          ["return", { "entity": null, "revision": [".", "session", "revision"], "taskId": "taskId" }]
+          [
+            "not",
+            [
+              ".call",
+              [
+                ".",
+                [
+                  ".",
+                  "session",
+                  "database"
+                ],
+                "relations"
+              ],
+              "has",
+              [
+                "quote",
+                "work/task"
+              ]
+            ]
+          ],
+          [
+            "return",
+            {
+              "entity": null,
+              "revision": [
+                ".",
+                "session",
+                "revision"
+              ],
+              "taskId": "taskId"
+            }
+          ]
         ],
         [
           "define",
@@ -6096,21 +6502,58 @@
                 "evalReadOnly",
                 [
                   "array/make",
-                  ["quote", "db/pull"],
-                  ["quote", "work/task"],
-                  ["q", "taskId"],
-                  ["array/make", ["quote", "quote"], ["array/make", ["quote", "*"]]]
+                  [
+                    "quote",
+                    "db/pull"
+                  ],
+                  [
+                    "quote",
+                    "work/task"
+                  ],
+                  [
+                    "q",
+                    "taskId"
+                  ],
+                  [
+                    "array/make",
+                    [
+                      "quote",
+                      "quote"
+                    ],
+                    [
+                      "array/make",
+                      [
+                        "quote",
+                        "*"
+                      ]
+                    ]
+                  ]
                 ]
               ],
               "pipe",
-              [".call", "Effect", "orElseSucceed", ["lambda", [], ["undefined"]]]
+              [
+                ".call",
+                "Effect",
+                "orElseSucceed",
+                [
+                  "lambda",
+                  [],
+                  [
+                    "undefined"
+                  ]
+                ]
+              ]
             ]
           ]
         ],
         [
           "define",
           "raw",
-          ["?.", "res", "value"]
+          [
+            "?.",
+            "res",
+            "value"
+          ]
         ],
         [
           "define",
@@ -6120,16 +6563,59 @@
             [
               [
                 "and",
-                ["=", ["typeof", "raw"], ["quote", "object"]],
-                ["!=", "raw", null],
-                ["not", [".call", ["global", "Array"], "isArray", "raw"]]
+                [
+                  "=",
+                  [
+                    "typeof",
+                    "raw"
+                  ],
+                  [
+                    "quote",
+                    "object"
+                  ]
+                ],
+                [
+                  "!=",
+                  "raw",
+                  null
+                ],
+                [
+                  "not",
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Array"
+                    ],
+                    "isArray",
+                    "raw"
+                  ]
+                ]
               ],
-              ["as", "raw", "Record<string, unknown>"]
+              [
+                "as",
+                "raw",
+                "Record<string, unknown>"
+              ]
             ],
-            ["else", null]
+            [
+              "else",
+              null
+            ]
           ]
         ],
-        ["return", { "entity": "entity", "revision": [".", "session", "revision"], "taskId": "taskId" }]
+        [
+          "return",
+          {
+            "entity": "entity",
+            "revision": [
+              ".",
+              "session",
+              "revision"
+            ],
+            "taskId": "taskId"
+          }
+        ]
       ]
     },
     {
@@ -6137,14 +6623,28 @@
       "doc": "Queries work/task rows added or modified strictly after txCutoff using Lion native db/since and db/tx-log.",
       "export": true,
       "params": [
-        ["session", "LionRuntimeSession"],
-        ["txCutoff", "number", 0]
+        [
+          "session",
+          "LionRuntimeSession"
+        ],
+        [
+          "txCutoff",
+          "number",
+          0
+        ]
       ],
       "returns": "Effect.Effect<{ readonly cutoffTx: number; readonly latestTx: number; readonly revision: number; readonly tasks: readonly Record<string, unknown>[] }, unknown>",
       "runtimeOnly": true,
       "body": [
         "effect/gen",
-        ["define", "cutoffTx", ["normalizeTemporalTxCutoff", "txCutoff"]],
+        [
+          "define",
+          "cutoffTx",
+          [
+            "normalizeTemporalTxCutoff",
+            "txCutoff"
+          ]
+        ],
         [
           "define",
           "txRes",
@@ -6152,42 +6652,179 @@
             "yield*",
             [
               ".call",
-              [".call", "session", "evalReadOnly", ["array/make", ["quote", "db/tx-log"]]],
+              [
+                ".call",
+                "session",
+                "evalReadOnly",
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "db/tx-log"
+                  ]
+                ]
+              ],
               "pipe",
-              [".call", "Effect", "orElseSucceed", ["lambda", [], ["undefined"]]]
+              [
+                ".call",
+                "Effect",
+                "orElseSucceed",
+                [
+                  "lambda",
+                  [],
+                  [
+                    "undefined"
+                  ]
+                ]
+              ]
             ]
           ]
         ],
-        ["define", "txLog", ["as", ["??", ["?.", "txRes", "value"], ["array/make"]], "readonly { readonly tx?: number }[]"]],
-        ["define", "lastTxEntry", ["index", "txLog", ["number/subtract", [".", "txLog", "length"], 1]]],
-        ["define", "latestTx", ["ts/call", ["global", "Number"], ["??", ["?.", "lastTxEntry", "tx"], 0]]],
+        [
+          "define",
+          "txLog",
+          [
+            "as",
+            [
+              "??",
+              [
+                "?.",
+                "txRes",
+                "value"
+              ],
+              [
+                "array/make"
+              ]
+            ],
+            "readonly { readonly tx?: number }[]"
+          ]
+        ],
+        [
+          "define",
+          "lastTxEntry",
+          [
+            "index",
+            "txLog",
+            [
+              "number/subtract",
+              [
+                ".",
+                "txLog",
+                "length"
+              ],
+              1
+            ]
+          ]
+        ],
+        [
+          "define",
+          "latestTx",
+          [
+            "ts/call",
+            [
+              "global",
+              "Number"
+            ],
+            [
+              "??",
+              [
+                "?.",
+                "lastTxEntry",
+                "tx"
+              ],
+              0
+            ]
+          ]
+        ],
         [
           "if",
-          ["not", [".call", [".", [".", "session", "database"], "relations"], "has", ["quote", "work/task"]]],
-          ["return", { "cutoffTx": "cutoffTx", "latestTx": "latestTx", "revision": [".", "session", "revision"], "tasks": ["array/make"] }]
+          [
+            "not",
+            [
+              ".call",
+              [
+                ".",
+                [
+                  ".",
+                  "session",
+                  "database"
+                ],
+                "relations"
+              ],
+              "has",
+              [
+                "quote",
+                "work/task"
+              ]
+            ]
+          ],
+          [
+            "return",
+            {
+              "cutoffTx": "cutoffTx",
+              "latestTx": "latestTx",
+              "revision": [
+                ".",
+                "session",
+                "revision"
+              ],
+              "tasks": [
+                "array/make"
+              ]
+            }
+          ]
         ],
         [
           "define",
           "sinceProgram",
           [
             "array/make",
-            ["quote", "db/since"],
+            [
+              "quote",
+              "db/since"
+            ],
             "cutoffTx",
             [
               "array/make",
-              ["quote", "lambda"],
-              ["array/make"],
+              [
+                "quote",
+                "lambda"
+              ],
+              [
+                "array/make"
+              ],
               [
                 "array/make",
-                ["quote", "query"],
+                [
+                  "quote",
+                  "query"
+                ],
                 [
                   "array/make",
-                  ["quote", "work/task"],
-                  ["quote", "?id"],
-                  ["quote", "?title"],
-                  ["quote", "?magnitude"],
-                  ["quote", "?status"],
-                  ["quote", "?created_at"]
+                  [
+                    "quote",
+                    "work/task"
+                  ],
+                  [
+                    "quote",
+                    "?id"
+                  ],
+                  [
+                    "quote",
+                    "?title"
+                  ],
+                  [
+                    "quote",
+                    "?magnitude"
+                  ],
+                  [
+                    "quote",
+                    "?status"
+                  ],
+                  [
+                    "quote",
+                    "?created_at"
+                  ]
                 ]
               ]
             ]
@@ -6200,14 +6837,60 @@
             "yield*",
             [
               ".call",
-              [".call", "session", "evalReadOnly", "sinceProgram"],
+              [
+                ".call",
+                "session",
+                "evalReadOnly",
+                "sinceProgram"
+              ],
               "pipe",
-              [".call", "Effect", "orElseSucceed", ["lambda", [], ["undefined"]]]
+              [
+                ".call",
+                "Effect",
+                "orElseSucceed",
+                [
+                  "lambda",
+                  [],
+                  [
+                    "undefined"
+                  ]
+                ]
+              ]
             ]
           ]
         ],
-        ["define", "tasks", ["as", ["??", ["?.", "sinceRes", "value"], ["array/make"]], "readonly Record<string, unknown>[]"]],
-        ["return", { "cutoffTx": "cutoffTx", "latestTx": "latestTx", "revision": [".", "session", "revision"], "tasks": "tasks" }]
+        [
+          "define",
+          "tasks",
+          [
+            "as",
+            [
+              "??",
+              [
+                "?.",
+                "sinceRes",
+                "value"
+              ],
+              [
+                "array/make"
+              ]
+            ],
+            "readonly Record<string, unknown>[]"
+          ]
+        ],
+        [
+          "return",
+          {
+            "cutoffTx": "cutoffTx",
+            "latestTx": "latestTx",
+            "revision": [
+              ".",
+              "session",
+              "revision"
+            ],
+            "tasks": "tasks"
+          }
+        ]
       ]
     },
     {
@@ -6215,8 +6898,14 @@
       "doc": "Attaches Lion native reactive watchQuery over work/task on a Project DB or SWMR ReadReplica session so incremental WAL syncs push added/removed task deltas without polling.",
       "export": true,
       "params": [
-        ["session", "LionRuntimeSession"],
-        ["onUpdate", "(delta: { readonly added: readonly unknown[]; readonly answers: readonly unknown[]; readonly removed: readonly unknown[] }) => void"]
+        [
+          "session",
+          "LionRuntimeSession"
+        ],
+        [
+          "onUpdate",
+          "(delta: { readonly added: readonly unknown[]; readonly answers: readonly unknown[]; readonly removed: readonly unknown[] }) => void"
+        ]
       ],
       "returns": "Effect.Effect<{ readonly answers: readonly unknown[]; readonly stop: () => void }, unknown>",
       "runtimeOnly": true,
@@ -6226,7 +6915,11 @@
         "map",
         [
           "watchQuery",
-          [".", "session", "database"],
+          [
+            ".",
+            "session",
+            "database"
+          ],
           [
             "lambda",
             [],
@@ -6242,45 +6935,432 @@
                   "evalReadOnly",
                   [
                     "array/make",
-                    ["quote", "query"],
+                    [
+                      "quote",
+                      "query"
+                    ],
                     [
                       "array/make",
-                      ["quote", "work/task"],
-                      ["quote", "?id"],
-                      ["quote", "?title"],
-                      ["quote", "?magnitude"],
-                      ["quote", "?status"],
-                      ["quote", "?created_at"]
+                      [
+                        "quote",
+                        "work/task"
+                      ],
+                      [
+                        "quote",
+                        "?id"
+                      ],
+                      [
+                        "quote",
+                        "?title"
+                      ],
+                      [
+                        "quote",
+                        "?magnitude"
+                      ],
+                      [
+                        "quote",
+                        "?status"
+                      ],
+                      [
+                        "quote",
+                        "?created_at"
+                      ]
                     ]
                   ]
                 ],
-                ["lambda", ["res"], ["as", ["??", [".", "res", "value"], ["array/make"]], "readonly unknown[]"]]
+                [
+                  "lambda",
+                  [
+                    "res"
+                  ],
+                  [
+                    "as",
+                    [
+                      "??",
+                      [
+                        ".",
+                        "res",
+                        "value"
+                      ],
+                      [
+                        "array/make"
+                      ]
+                    ],
+                    "readonly unknown[]"
+                  ]
+                ]
               ],
               "pipe",
-              [".call", "Effect", "orElseSucceed", ["lambda", [], ["as", ["array/make"], "readonly unknown[]"]]]
+              [
+                ".call",
+                "Effect",
+                "orElseSucceed",
+                [
+                  "lambda",
+                  [],
+                  [
+                    "as",
+                    [
+                      "array/make"
+                    ],
+                    "readonly unknown[]"
+                  ]
+                ]
+              ]
             ]
           ],
           [
             "lambda",
-            ["watched"],
+            [
+              "watched"
+            ],
             [
               "ts/call",
               "onUpdate",
               {
-                "added": ["as", [".", "watched", "added"], "readonly unknown[]"],
-                "answers": ["as", [".", "watched", "answers"], "readonly unknown[]"],
-                "removed": ["as", [".", "watched", "removed"], "readonly unknown[]"]
+                "added": [
+                  "as",
+                  [
+                    ".",
+                    "watched",
+                    "added"
+                  ],
+                  "readonly unknown[]"
+                ],
+                "answers": [
+                  "as",
+                  [
+                    ".",
+                    "watched",
+                    "answers"
+                  ],
+                  "readonly unknown[]"
+                ],
+                "removed": [
+                  "as",
+                  [
+                    ".",
+                    "watched",
+                    "removed"
+                  ],
+                  "readonly unknown[]"
+                ]
               }
             ]
           ]
         ],
         [
           "lambda",
-          ["w"],
+          [
+            "w"
+          ],
           {
-            "answers": ["cond", [[".call", ["global", "Array"], "isArray", [".", "w", "answers"]], ["as", [".", "w", "answers"], "readonly unknown[]"]], ["else", ["as", ["array/make"], "readonly unknown[]"]]],
-            "stop": [".", "w", "stop"]
+            "answers": [
+              "cond",
+              [
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Array"
+                  ],
+                  "isArray",
+                  [
+                    ".",
+                    "w",
+                    "answers"
+                  ]
+                ],
+                [
+                  "as",
+                  [
+                    ".",
+                    "w",
+                    "answers"
+                  ],
+                  "readonly unknown[]"
+                ]
+              ],
+              [
+                "else",
+                [
+                  "as",
+                  [
+                    "array/make"
+                  ],
+                  "readonly unknown[]"
+                ]
+              ]
+            ],
+            "stop": [
+              ".",
+              "w",
+              "stop"
+            ]
           }
+        ]
+      ]
+    },
+    {
+      "name": "clearAgentObservations",
+      "doc": "Retracts all work/observation facts recorded for agentId so completed or failed tasks never leak stale observations into subsequent tasks.",
+      "export": true,
+      "params": [
+        [
+          "session",
+          "LionRuntimeSession"
+        ],
+        [
+          "agentId",
+          "string"
+        ]
+      ],
+      "returns": "Effect.Effect<number, unknown>",
+      "runtimeOnly": true,
+      "body": [
+        "effect/gen",
+        [
+          "define",
+          "obsRes",
+          [
+            "yield*",
+            [
+              ".call",
+              "session",
+              "evalReadOnly",
+              [
+                "array/make",
+                [
+                  "quote",
+                  "query"
+                ],
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "work/observation"
+                  ],
+                  [
+                    "q",
+                    "agentId"
+                  ],
+                  [
+                    "quote",
+                    "?path"
+                  ],
+                  [
+                    "quote",
+                    "?obs"
+                  ],
+                  [
+                    "quote",
+                    "?epoch"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "obsRows",
+          [
+            "as",
+            [
+              "??",
+              [
+                ".",
+                "obsRes",
+                "value"
+              ],
+              [
+                "array/make"
+              ]
+            ],
+            "readonly Record<string, unknown>[]"
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              "number/greaterThan",
+              [
+                ".",
+                "obsRows",
+                "length"
+              ],
+              0
+            ],
+            [
+              "=",
+              [
+                ".",
+                "session",
+                "mode"
+              ],
+              [
+                "quote",
+                "writer"
+              ]
+            ]
+          ],
+          [
+            "block",
+            [
+              "define",
+              "retracts",
+              [
+                ".call",
+                "obsRows",
+                "map",
+                [
+                  "lambda",
+                  [
+                    "r"
+                  ],
+                  [
+                    "array/make",
+                    [
+                      "quote",
+                      "retract"
+                    ],
+                    [
+                      "array/make",
+                      [
+                        "quote",
+                        "work/observation"
+                      ],
+                      [
+                        "q",
+                        "agentId"
+                      ],
+                      [
+                        "q",
+                        [
+                          "ts/call",
+                          [
+                            "global",
+                            "String"
+                          ],
+                          [
+                            "??",
+                            [
+                              ".",
+                              "r",
+                              "path"
+                            ],
+                            [
+                              "quote",
+                              ""
+                            ]
+                          ]
+                        ]
+                      ],
+                      [
+                        "q",
+                        [
+                          "ts/call",
+                          [
+                            "global",
+                            "String"
+                          ],
+                          [
+                            "??",
+                            [
+                              ".",
+                              "r",
+                              "obs"
+                            ],
+                            [
+                              "quote",
+                              ""
+                            ]
+                          ]
+                        ]
+                      ],
+                      [
+                        "cond",
+                        [
+                          [
+                            "=",
+                            [
+                              "typeof",
+                              [
+                                ".",
+                                "r",
+                                "epoch"
+                              ]
+                            ],
+                            [
+                              "quote",
+                              "string"
+                            ]
+                          ],
+                          [
+                            "q",
+                            [
+                              "as",
+                              [
+                                ".",
+                                "r",
+                                "epoch"
+                              ],
+                              "string"
+                            ]
+                          ]
+                        ],
+                        [
+                          "else",
+                          [
+                            "??",
+                            [
+                              ".",
+                              "r",
+                              "epoch"
+                            ],
+                            1
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "yield*",
+              [
+                ".call",
+                "session",
+                "commit",
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "begin"
+                  ],
+                  [
+                    "spread",
+                    "retracts"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "return",
+              [
+                ".",
+                "retracts",
+                "length"
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          0
         ]
       ]
     }
@@ -6340,16 +7420,25 @@
     },
     {
       "from": "./profiler-autofix-kernel.ts",
-      "names": ["shouldCollectQueryStats"]
+      "names": [
+        "shouldCollectQueryStats"
+      ]
     },
     {
       "from": "./typed-ingest-collectors.ts",
-      "names": ["exportAndVerifyProjectOssie"]
+      "names": [
+        "exportAndVerifyProjectOssie"
+      ]
     },
     {
       "from": "./query-stats-diagnostics.ts",
-      "names": ["formatQueryStatsDiagnostics", "runQueryWithOptionalStats"],
-      "typeNames": ["QueryStatsDiagnostic"]
+      "names": [
+        "formatQueryStatsDiagnostics",
+        "runQueryWithOptionalStats"
+      ],
+      "typeNames": [
+        "QueryStatsDiagnostic"
+      ]
     },
     {
       "from": "./reactive-journal-kernel.ts",

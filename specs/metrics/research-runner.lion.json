@@ -186,7 +186,8 @@
     {
       "from": "./research-yield-kernel.ts",
       "names": [
-        "computeLevelIsolatedScore"
+        "computeLevelIsolatedScore",
+        "computeLevelMinSlots"
       ]
     },
     {
@@ -212,6 +213,13 @@
       "typeNames": [
         "AgentModelProvider",
         "ConstrainedLionProgramSchemaResult"
+      ]
+    },
+    {
+      "from": "./research-execute-helpers.ts",
+      "fromSpec": "specs/metrics/research-execute-helpers.lion.json",
+      "names": [
+        "readMergedResearchInboxRecords"
       ]
     }
   ],
@@ -2464,19 +2472,66 @@
           ]
         ],
         [
+          "define",
+          "levelAvail",
+          [
+            "new",
+            "Map<string, number>"
+          ]
+        ],
+        [
+          "define",
+          "levelSelected",
+          [
+            "new",
+            "Map<string, number>"
+          ]
+        ],
+        [
           "for-of",
           "l",
           "uniqueLeads",
           [
-            ".call",
-            "byId",
-            "set",
+            "block",
             [
-              ".",
-              "l",
-              "id"
+              ".call",
+              "byId",
+              "set",
+              [
+                ".",
+                "l",
+                "id"
+              ],
+              "l"
             ],
-            "l"
+            [
+              ".call",
+              "levelAvail",
+              "set",
+              [
+                ".",
+                "l",
+                "level"
+              ],
+              [
+                "number/add",
+                [
+                  "or",
+                  [
+                    ".call",
+                    "levelAvail",
+                    "get",
+                    [
+                      ".",
+                      "l",
+                      "level"
+                    ]
+                  ],
+                  0
+                ],
+                1
+              ]
+            ]
           ]
         ],
         [
@@ -2642,12 +2697,122 @@
             ],
             [
               "define",
+              "poolCfg",
+              [
+                "index",
+                [
+                  ".",
+                  "charter",
+                  "levelPools"
+                ],
+                [
+                  ".",
+                  "lead",
+                  "level"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "minSharePct",
+              [
+                "cond",
+                [
+                  "poolCfg",
+                  [
+                    ".",
+                    "poolCfg",
+                    "minWeeklySharePct"
+                  ]
+                ],
+                [
+                  "else",
+                  0
+                ]
+              ]
+            ],
+            [
+              "define",
+              "availInLevel",
+              [
+                "or",
+                [
+                  ".call",
+                  "levelAvail",
+                  "get",
+                  [
+                    ".",
+                    "lead",
+                    "level"
+                  ]
+                ],
+                0
+              ]
+            ],
+            [
+              "define",
+              "minSlots",
+              [
+                "computeLevelMinSlots",
+                "slotsCap",
+                "minSharePct",
+                "availInLevel"
+              ]
+            ],
+            [
+              "define",
+              "selectedInLevel",
+              [
+                "or",
+                [
+                  ".call",
+                  "levelSelected",
+                  "get",
+                  [
+                    ".",
+                    "lead",
+                    "level"
+                  ]
+                ],
+                0
+              ]
+            ],
+            [
+              "define",
+              "belowLevelFloor",
+              [
+                "or",
+                "uncovered",
+                [
+                  "number/lessThan",
+                  "selectedInLevel",
+                  "minSlots"
+                ]
+              ]
+            ],
+            [
+              ".call",
+              "levelSelected",
+              "set",
+              [
+                ".",
+                "lead",
+                "level"
+              ],
+              [
+                "number/add",
+                "selectedInLevel",
+                1
+              ]
+            ],
+            [
+              "define",
               "calibrated",
               [
                 "computeLevelIsolatedScore",
                 "weightedBase",
                 "lvlYield",
-                "uncovered"
+                "belowLevelFloor"
               ]
             ],
             [
@@ -6668,13 +6833,24 @@
             ],
             [
               "define",
-              "inboxPath",
+              "inboxItems",
               [
-                "join",
-                "REPOSITORY",
+                "if",
                 [
-                  "quote",
-                  "research/inbox.json"
+                  "=",
+                  [
+                    ".",
+                    "targetUrl",
+                    "length"
+                  ],
+                  0
+                ],
+                [
+                  "readMergedResearchInboxRecords",
+                  "REPOSITORY"
+                ],
+                [
+                  "array/make"
                 ]
               ]
             ],
@@ -6692,53 +6868,19 @@
                   0
                 ],
                 [
-                  "existsSync",
-                  "inboxPath"
+                  "number/greaterThan",
+                  [
+                    ".",
+                    "inboxItems",
+                    "length"
+                  ],
+                  0
                 ]
               ],
               [
                 "try",
                 [
                   "block",
-                  [
-                    "define",
-                    "rawInbox",
-                    [
-                      "as",
-                      [
-                        ".call",
-                        [
-                          "global",
-                          "JSON"
-                        ],
-                        "parse",
-                        [
-                          "readFileSync",
-                          "inboxPath",
-                          [
-                            "quote",
-                            "utf8"
-                          ]
-                        ]
-                      ],
-                      "{ readonly items?: readonly Record<string, unknown>[] }"
-                    ]
-                  ],
-                  [
-                    "define",
-                    "inboxItems",
-                    [
-                      "??",
-                      [
-                        ".",
-                        "rawInbox",
-                        "items"
-                      ],
-                      [
-                        "array/make"
-                      ]
-                    ]
-                  ],
                   [
                     "define",
                     "picked",

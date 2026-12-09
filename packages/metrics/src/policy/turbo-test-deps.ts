@@ -7,7 +7,7 @@
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { extractPkgNameFromTestTask, isBuildDepCovered, isCustomPkgTestTask, isDistExportTarget } from "../turbo-test-deps-kernel.ts";
+import { extractPkgNameFromTestTask, isCustomPkgTestTask, isDistExportTarget, missingBuildDepsForTestTask } from "../turbo-test-deps-kernel.ts";
 import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
 
 export interface WorkspacePkgDepInfo {
@@ -118,12 +118,16 @@ export const auditTurboTestDeps = (tasks: Readonly<Record<string, TurboTaskShape
       continue;
     }
     const declared = cfg.dependsOn;
+    const requiredDeps = [] as string[];
     for (const dep of pkgInfo.internalDeps) {
       const depInfo = pkgMap.get(dep);
-      if (!(depInfo) || !(depInfo.hasDistExports)) {
-        continue;
+      if (depInfo && depInfo.hasDistExports) {
+        requiredDeps.push(dep);
       }
-      audits.push({ "covered": isBuildDepCovered(declared, dep), dep, "task": taskName });
+    }
+    const missingSet = new Set<string>(missingBuildDepsForTestTask(declared, requiredDeps));
+    for (const dep of requiredDeps) {
+      audits.push({ "covered": !(missingSet.has(dep)), dep, "task": taskName });
     }
   }
   return audits;

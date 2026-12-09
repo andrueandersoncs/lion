@@ -22,6 +22,7 @@ import { Effect } from "effect";
 import {
   classifyDoRoute,
   doTenantStoragePrefix,
+  isMutatingDoAction,
 } from "./cloudflare-do-kernel.ts";
 
 export interface DurableObjectStateLike {
@@ -29,9 +30,16 @@ export interface DurableObjectStateLike {
   readonly storage: DurableObjectStorageLike;
 }
 
-const jsonResponse = (body: unknown, status = 200): Response =>
+const jsonResponse = (
+  body: unknown,
+  status = 200,
+  mutating = false
+): Response =>
   new Response(stringifyWire(body), {
-    headers: { "content-type": "application/json; charset=utf-8" },
+    headers: {
+      "cache-control": mutating ? "no-store" : "private, no-cache",
+      "content-type": "application/json; charset=utf-8",
+    },
     status,
   });
 
@@ -70,29 +78,46 @@ export class LionTenantActor {
     const journal = await this.getJournal();
 
     const route = classifyDoRoute(request.method, url.pathname);
+    const mutating = isMutatingDoAction(route);
     if (route === "merkle") {
       const root = await Effect.runPromise(journal.merkleRoot());
-      return jsonResponse({ ...root, revision: journal.revision });
+      return jsonResponse(
+        { ...root, revision: journal.revision },
+        200,
+        mutating
+      );
     }
     if (route === "calm") {
-      return jsonResponse({
-        ...analyzeCalm(journal.database),
-        revision: journal.revision,
-      });
+      return jsonResponse(
+        {
+          ...analyzeCalm(journal.database),
+          revision: journal.revision,
+        },
+        200,
+        mutating
+      );
     }
     if (route === "prolly_blocks") {
       const { hashes } = (await request.json()) as {
         readonly hashes: string[];
       };
       const blocks = await Effect.runPromise(journal.getProllyBlocks(hashes));
-      return jsonResponse({ blocks, revision: journal.revision });
+      return jsonResponse(
+        { blocks, revision: journal.revision },
+        200,
+        mutating
+      );
     }
     if (route === "compact") {
       const checkpoint = await Effect.runPromise(journal.compact());
-      return jsonResponse({
-        checkpointRevision: checkpoint.revision,
-        prollyRoot: checkpoint.prollyRoot,
-      });
+      return jsonResponse(
+        {
+          checkpointRevision: checkpoint.revision,
+          prollyRoot: checkpoint.prollyRoot,
+        },
+        200,
+        mutating
+      );
     }
     if (route === "eval") {
       const { program } = (await request.json()) as {
@@ -100,7 +125,7 @@ export class LionTenantActor {
       };
       const decoded = await Effect.runPromise(decodeWire(program));
       const value = await Effect.runPromise(journal.read(decoded));
-      return jsonResponse({ revision: journal.revision, value });
+      return jsonResponse({ revision: journal.revision, value }, 200, mutating);
     }
     if (route === "commit") {
       const body = (await request.json()) as {
@@ -115,11 +140,15 @@ export class LionTenantActor {
             : { expectedRevision: body.expectedRevision }),
         })
       );
-      return jsonResponse({
-        changed: committed.changed,
-        revision: committed.revision,
-        value: committed.value,
-      });
+      return jsonResponse(
+        {
+          changed: committed.changed,
+          revision: committed.revision,
+          value: committed.value,
+        },
+        200,
+        mutating
+      );
     }
     return jsonResponse({ error: `Not found: ${url.pathname}` }, 404);
   }

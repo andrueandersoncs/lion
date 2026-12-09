@@ -11,46 +11,66 @@ import { Arbitrary, Effect, Schema } from "effect";
 import {
   buildBridgePtyWsProtocols,
   buildBridgePtyWsUrl,
+  buildRexControlHelloPayload,
   buildRexDataHelloFrame,
   buildRexDataResumeFrame,
+  canIssueControlDataConnect,
   classifyDataRejectReason,
   classifyPtyTransportState,
+  computeDataResumeDelayMs,
   computeWsAcceptKey,
   createRexClient,
+  createRexControlSessionManager,
   createWsFrameDecoder,
   decodeBridgePtyBinaryFrame,
   decodeNextWsFrame,
   decodeRexDataTicket,
+  defaultRexSocketPath,
   encodeBridgePtyFrame,
   encodeWsFrame,
   extractWsAuthTokenFromSubprotocol,
   formatVtModeBadge,
+  hasControlV1Subprotocol,
   hasTerminalV1Subprotocol,
   hasUnsafeOsc52,
   isGhosttySnapshotPrefix,
   isPtyChunkWithin64KiB,
   isSub50MsFlushWindow,
+  isValidControlHelloBytes,
+  isValidControlWelcome,
   isValidDataTicketByteLen,
   isValidRejectFrame,
   isValidWelcomeFrameLen,
+  openRexControlConnection,
+  openRexDataStream,
   parseRexDataHandshakeReply,
   REX_BRIDGE_PTY_FRAME_DELTA,
   REX_BRIDGE_PTY_FRAME_MODE,
   REX_BRIDGE_PTY_FRAME_SNAPSHOT,
+  REX_CONTROL_HELLO_MAX_BYTES,
+  REX_CONTROL_MAX_BYTES,
+  REX_CONTROL_MIN_MAX_MESSAGE_BYTES,
+  REX_CONTROL_SUBPROTOCOL,
   REX_DATA_HELLO_BYTES,
   REX_DATA_HELLO_OPCODE,
   REX_DATA_MAX_BYTES,
+  REX_DATA_RESUME_BASE_DELAY_MS,
   REX_DATA_RESUME_BYTES,
+  REX_DATA_RESUME_MAX_ATTEMPTS,
+  REX_DATA_RESUME_MAX_DELAY_MS,
   REX_DATA_RESUME_OPCODE,
   REX_DATA_SUBPROTOCOL,
   REX_DATA_WELCOME_BYTES,
   REX_PTY_CHUNK_MAX_BYTES,
   REX_PTY_FLUSH_INTERVAL_MS,
   REX_PTY_TARGET_LATENCY_MS,
+  type RexDataStreamResumeInfo,
   sanitizePtyDeltaChunk,
+  shouldAttemptDataResume,
   shouldCoalescePtyFlush,
   startRexBridge,
   stripRexNonceControlSequences,
+  verifyRexSocketOwnership,
 } from "../index.ts";
 
 const REX_ROOT = dirname(dirname(dirname(fileURLToPath(import.meta.url))));
@@ -479,7 +499,7 @@ describe("@lionlang/rex Wave 5 real-time binary PTY streaming (data.connect / re
     { arbitrary: { runs: 40 } }
   );
 
-  it("evaluates packages/rex/pty-stream-tla.lion.json with all 6 Lion formal proofs and TLA+ checks passing", () => {
+  it("evaluates packages/rex/pty-stream-tla.lion.json with all 7 Lion formal proofs and TLA+ checks passing", () => {
     const tlaPath = join(REX_ROOT, "pty-stream-tla.lion.json");
     const program = JSON.parse(readFileSync(tlaPath, "utf8")) as unknown;
     const checks = Effect.runSync(run(program, stdlib)) as readonly {
@@ -488,7 +508,7 @@ describe("@lionlang/rex Wave 5 real-time binary PTY streaming (data.connect / re
       readonly name: string;
       readonly valid: boolean;
     }[];
-    expect(checks).toHaveLength(6);
+    expect(checks).toHaveLength(7);
     for (const check of checks) {
       expect(check.holds).toBe(true);
       expect(check.valid).toBe(true);
@@ -926,5 +946,966 @@ describe("@lionlang/rex Wave 5 real-time binary PTY streaming (data.connect / re
         }
       }),
     { arbitrary: { runs: 3 } }
+  );
+
+  it.prop(
+    "persistent /api/control kernel predicates and hello payload builder enforce rex.control.v1, 512-byte hello ceiling, >=64 KiB limits, and bootstrap+attach readiness",
+    {
+      attached: Schema.Boolean,
+      bootstrapped: Schema.Boolean,
+      controlReady: Schema.Boolean,
+      helloBytes: intBetween(-2, 600),
+      label: slugArb,
+      maxMsgBytes: intBetween(0, 128_000),
+    },
+    ({
+      attached,
+      bootstrapped,
+      controlReady,
+      helloBytes,
+      label,
+      maxMsgBytes,
+    }) => {
+      expect(REX_CONTROL_SUBPROTOCOL).toBe("rex.control.v1");
+      expect(REX_CONTROL_HELLO_MAX_BYTES).toBe(512);
+      expect(REX_CONTROL_MIN_MAX_MESSAGE_BYTES).toBe(65_536);
+
+      expect(hasControlV1Subprotocol("rex.control.v1")).toBe(true);
+      expect(hasControlV1Subprotocol("other, rex.control.v1")).toBe(true);
+      expect(hasControlV1Subprotocol("rex.data.terminal.v1")).toBe(false);
+
+      expect(isValidControlHelloBytes(helloBytes)).toBe(
+        helloBytes > 0 && helloBytes <= 512
+      );
+      expect(isValidControlWelcome("rex.control.v1", maxMsgBytes)).toBe(
+        maxMsgBytes >= 65_536
+      );
+      expect(isValidControlWelcome("wrong.v1", 1_048_576)).toBe(false);
+      expect(
+        canIssueControlDataConnect(controlReady, bootstrapped, attached)
+      ).toBe(controlReady && bootstrapped && attached);
+
+      const helloText = buildRexControlHelloPayload({
+        clientLabel: label,
+        endpoint: { host: "127.0.0.1", port: 9999 },
+      });
+      expect(Buffer.byteLength(helloText, "utf8")).toBeLessThanOrEqual(512);
+      const parsed = JSON.parse(helloText) as {
+        readonly api_revision: number;
+        readonly client: { readonly label: string };
+        readonly type: string;
+      };
+      expect(parsed.type).toBe("hello");
+      expect(parsed.api_revision).toBe(31);
+      expect(parsed.client.label).toBe(label);
+
+      expect(() =>
+        buildRexControlHelloPayload({
+          clientLabel: "x".repeat(600),
+          endpoint: { host: "127.0.0.1", port: 9999 },
+        })
+      ).toThrow();
+    },
+    { arbitrary: { runs: 40 } }
+  );
+
+  it.effect.prop(
+    "persistent /api/control WebSocket completes hello -> welcome -> session.bootstrap -> session.attach -> data.connect so live bridge & RexClient stream directly without CLI conflict fallback",
+    {
+      marker: slugArb,
+      sessionSlug: slugArb,
+    },
+    ({ marker, sessionSlug }) =>
+      Effect.promise(async () => {
+        const sid = `session:${sessionSlug}`;
+        const bid = `block:${marker}`;
+        const issuedTickets = new Set<string>();
+        const activeControlSockets: net.Socket[] = [];
+        const activeDataSockets: net.Socket[] = [];
+        const observedMethods: string[] = [];
+        const observedReconnectTokens: string[] = [];
+        let controlConnections = 0;
+        let cliDataConnectCalls = 0;
+        let dataSocketReadyResolve: (() => void) | null = null;
+        const dataSocketReady = new Promise<void>((resolve) => {
+          dataSocketReadyResolve = resolve;
+        });
+
+        const server = http.createServer((_req, res) => {
+          res.writeHead(404);
+          res.end();
+        });
+
+        server.on("upgrade", (req, rawSocket, head) => {
+          const socket = rawSocket as net.Socket;
+          const reqPath = (req.url ?? "").split("?")[0] ?? "";
+          const key =
+            typeof req.headers["sec-websocket-key"] === "string"
+              ? req.headers["sec-websocket-key"]
+              : "";
+          const proto =
+            typeof req.headers["sec-websocket-protocol"] === "string"
+              ? req.headers["sec-websocket-protocol"]
+              : "";
+          const accept = computeWsAcceptKey(key);
+
+          if (reqPath === "/api/control") {
+            if (!(key && hasControlV1Subprotocol(proto))) {
+              socket.write(
+                "HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n"
+              );
+              socket.destroy();
+              return;
+            }
+            controlConnections += 1;
+            const connNum = controlConnections;
+            activeControlSockets.push(socket);
+            socket.write(
+              `HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\nSec-WebSocket-Protocol: ${REX_CONTROL_SUBPROTOCOL}\r\n\r\n`
+            );
+            let greeted = false;
+            let bootstrapped = false;
+            const attached = new Set<string>();
+            const decoder = createWsFrameDecoder(
+              REX_CONTROL_MAX_BYTES,
+              (opcode, payload) => {
+                if (opcode === 8) {
+                  socket.end();
+                  return;
+                }
+                if (opcode === 9) {
+                  socket.write(encodeWsFrame(10, payload, false));
+                  return;
+                }
+                if (opcode !== 1) {
+                  return;
+                }
+                const msg = JSON.parse(payload.toString("utf8")) as {
+                  readonly id?: string;
+                  readonly method?: string;
+                  readonly payload?: Record<string, unknown>;
+                  readonly reconnect_token?: string;
+                  readonly type?: string;
+                };
+                if (!greeted && msg.type === "hello") {
+                  greeted = true;
+                  if (typeof msg.reconnect_token === "string") {
+                    observedReconnectTokens.push(msg.reconnect_token);
+                  }
+                  const welcome = {
+                    api_revision: 31,
+                    client: {
+                      id: "client:persistent-mock",
+                      reconnect_token: `tok-conn-${connNum}`,
+                      resumed: typeof msg.reconnect_token === "string",
+                    },
+                    limits: { max_message_bytes: 1_048_576 },
+                    protocol: REX_CONTROL_SUBPROTOCOL,
+                    type: "welcome",
+                  };
+                  socket.write(
+                    encodeWsFrame(
+                      1,
+                      Buffer.from(JSON.stringify(welcome), "utf8"),
+                      false
+                    )
+                  );
+                  return;
+                }
+                if (msg.type === "request" && msg.id && msg.method) {
+                  observedMethods.push(msg.method);
+                  const reply = (
+                    body:
+                      | { readonly error: Record<string, unknown> }
+                      | { readonly payload: unknown }
+                  ) => {
+                    socket.write(
+                      encodeWsFrame(
+                        1,
+                        Buffer.from(
+                          JSON.stringify({
+                            id: msg.id,
+                            seq: 0,
+                            type: "response",
+                            ...body,
+                          }),
+                          "utf8"
+                        ),
+                        false
+                      )
+                    );
+                  };
+                  if (msg.method === "session.bootstrap") {
+                    bootstrapped = true;
+                    reply({
+                      payload: {
+                        attach_all: { sessions: [] },
+                        attached_sessions: [],
+                        client_id: "client:persistent-mock",
+                        selected_session: null,
+                        server_status: { session_count: 1 },
+                      },
+                    });
+                    return;
+                  }
+                  if (msg.method === "session.attach") {
+                    const targetSid = String(msg.payload?.session_id ?? "");
+                    attached.add(targetSid);
+                    reply({
+                      payload: {
+                        client_id: "client:persistent-mock",
+                        view: { revision: 1, session_id: targetSid },
+                      },
+                    });
+                    return;
+                  }
+                  if (msg.method === "data.connect") {
+                    const targetSid = String(msg.payload?.session_id ?? "");
+                    if (!(bootstrapped && attached.has(targetSid))) {
+                      reply({
+                        error: {
+                          code: "conflict",
+                          message:
+                            "connection must be attached via session.attach or session.bootstrap",
+                          status: 409,
+                        },
+                      });
+                      return;
+                    }
+                    const ticket = randomBytes(16).toString("base64url");
+                    issuedTickets.add(ticket);
+                    reply({ payload: { expires_in_ms: 60_000, ticket } });
+                    return;
+                  }
+                  reply({ payload: { ok: true } });
+                }
+              },
+              () => {
+                socket.destroy();
+              }
+            );
+            socket.on("data", (chunk: Buffer) => decoder.push(chunk));
+            if (head.byteLength > 0) {
+              decoder.push(head);
+            }
+            return;
+          }
+
+          if (reqPath === "/api/data") {
+            if (!(key && hasTerminalV1Subprotocol(proto))) {
+              socket.write(
+                "HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n"
+              );
+              socket.destroy();
+              return;
+            }
+            activeDataSockets.push(socket);
+            socket.write(
+              `HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\nSec-WebSocket-Protocol: ${REX_DATA_SUBPROTOCOL}\r\n\r\n`
+            );
+            let greeted = false;
+            const decoder = createWsFrameDecoder(
+              REX_DATA_MAX_BYTES,
+              (opcode, payload) => {
+                if (opcode === 8) {
+                  socket.end();
+                  return;
+                }
+                if (!greeted && opcode === 2 && payload.byteLength === 17) {
+                  greeted = true;
+                  const tkt = payload.subarray(1, 17).toString("base64url");
+                  if (!issuedTickets.has(tkt)) {
+                    socket.write(
+                      encodeWsFrame(2, Buffer.from([0x00, 0x01]), false)
+                    );
+                    return;
+                  }
+                  issuedTickets.delete(tkt);
+                  const welcome = Buffer.alloc(REX_DATA_WELCOME_BYTES);
+                  randomBytes(32).copy(welcome, 0);
+                  socket.write(encodeWsFrame(2, welcome, false));
+                  dataSocketReadyResolve?.();
+                  socket.write(
+                    encodeWsFrame(
+                      2,
+                      Buffer.from(`LIVE_CTRL_${marker}`, "utf8"),
+                      false
+                    )
+                  );
+                }
+              },
+              () => {
+                socket.destroy();
+              }
+            );
+            socket.on("data", (chunk: Buffer) => decoder.push(chunk));
+            if (head.byteLength > 0) {
+              decoder.push(head);
+            }
+            return;
+          }
+
+          socket.write("HTTP/1.1 404 Not Found\r\nConnection: close\r\n\r\n");
+          socket.destroy();
+        });
+
+        await new Promise<void>((resolve) => {
+          server.listen(0, "127.0.0.1", () => resolve());
+        });
+        const port = (server.address() as net.AddressInfo).port;
+
+        // CLI runner intentionally returns 409 conflict on data.connect to prove
+        // persistent control WS bypasses CLI-mode conflict completely!
+        const conflictClient = createRexClient({
+          binary: "/usr/local/bin/rex-mock",
+          runner: (_bin, args) => {
+            if (args[0] === "version") {
+              return Promise.resolve({
+                exitCode: 0,
+                stderr: "",
+                stdout: "rex 1.0.1\napi: revision 31 (supports 0 to 31)",
+              });
+            }
+            if (args.includes("session.list")) {
+              return Promise.resolve({
+                exitCode: 0,
+                stderr: "",
+                stdout: JSON.stringify({
+                  sessions: [{ label: "live", session_id: sid }],
+                }),
+              });
+            }
+            if (args.includes("session.view")) {
+              return Promise.resolve({
+                exitCode: 0,
+                stderr: "",
+                stdout: JSON.stringify({
+                  active_window_id: "win:1",
+                  windows: [
+                    {
+                      label: "main",
+                      layers: [
+                        { blocks: [{ block_id: bid, label: "lion-sh" }] },
+                      ],
+                      window_id: "win:1",
+                    },
+                  ],
+                }),
+              });
+            }
+            if (args.includes("data.connect")) {
+              cliDataConnectCalls += 1;
+              return Promise.resolve({
+                exitCode: 1,
+                stderr: "conflict: connection not attached to session",
+                stdout: "",
+              });
+            }
+            return Promise.resolve({ exitCode: 0, stderr: "", stdout: "{}" });
+          },
+        });
+
+        const bridge = await startRexBridge({
+          client: conflictClient,
+          dataEndpoint: { host: "127.0.0.1", port },
+          seedDemoIfNoServer: false,
+          streamEvents: false,
+        });
+
+        let ws1: RawWsTestClient | null = null;
+        let ws2: RawWsTestClient | null = null;
+        const ctrlClient = createRexClient({
+          binary: "/usr/local/bin/rex-mock",
+          controlEndpoint: { host: "127.0.0.1", port },
+          runner: () =>
+            Promise.resolve({
+              exitCode: 1,
+              stderr: "conflict: cli should never be called for data.connect",
+              stdout: "",
+            }),
+        });
+        const mgr = createRexControlSessionManager({
+          endpoint: { host: "127.0.0.1", port },
+        });
+        try {
+          // 1. Bridge upgrades directly to binary-pty-live with controlAttached: true and 0 CLI data.connect calls
+          ws1 = await openRawBridgeWs({
+            headers: {
+              "Sec-WebSocket-Protocol": buildBridgePtyWsProtocols(
+                bridge.authToken
+              ).join(", "),
+            },
+            path: `/rex/block/${encodeURIComponent(sid)}/${encodeURIComponent(bid)}/pty`,
+            port: bridge.port,
+          });
+          expect(ws1.statusLine).toContain(" 101 ");
+          await dataSocketReady;
+
+          const mode1 = JSON.parse(
+            (
+              await ws1.waitForFrame(
+                (f) => f.frameType === REX_BRIDGE_PTY_FRAME_MODE
+              )
+            ).text
+          ) as {
+            readonly controlAttached: boolean;
+            readonly mode: string;
+            readonly ticketIssued: boolean;
+            readonly transport: string;
+          };
+          expect(mode1.transport).toBe("binary-pty-live");
+          expect(mode1.mode).toBe("tier2-vt-live");
+          expect(mode1.ticketIssued).toBe(true);
+          expect(mode1.controlAttached).toBe(true);
+          expect(cliDataConnectCalls).toBe(0);
+
+          const delta1 = await ws1.waitForFrame(
+            (f) =>
+              f.frameType === REX_BRIDGE_PTY_FRAME_DELTA &&
+              f.text.includes(`LIVE_CTRL_${marker}`)
+          );
+          expect(delta1.text).toContain(`LIVE_CTRL_${marker}`);
+
+          // 2. Second PTY stream for the same session reuses the single persistent bridge control connection & session.attach
+          const attachCountBefore = observedMethods.filter(
+            (m) => m === "session.attach"
+          ).length;
+          const ctrlCountBefore = controlConnections;
+          ws2 = await openRawBridgeWs({
+            headers: {
+              "Sec-WebSocket-Protocol": buildBridgePtyWsProtocols(
+                bridge.authToken
+              ).join(", "),
+            },
+            path: `/rex/block/${encodeURIComponent(sid)}/${encodeURIComponent(bid)}/pty`,
+            port: bridge.port,
+          });
+          const mode2 = JSON.parse(
+            (
+              await ws2.waitForFrame(
+                (f) => f.frameType === REX_BRIDGE_PTY_FRAME_MODE
+              )
+            ).text
+          ) as {
+            readonly controlAttached: boolean;
+            readonly transport: string;
+          };
+          expect(mode2.transport).toBe("binary-pty-live");
+          expect(mode2.controlAttached).toBe(true);
+          expect(controlConnections).toBe(ctrlCountBefore);
+          expect(
+            observedMethods.filter((m) => m === "session.attach").length
+          ).toBe(attachCountBefore);
+
+          // 3. Direct createRexClient({ controlEndpoint }).callApi("data.connect", ...) succeeds via persistent control WS
+          const directRes = (await ctrlClient.callApi("data.connect", {
+            block_id: bid,
+            data_ref_id: "terminal",
+            session_id: sid,
+            subprotocol: REX_DATA_SUBPROTOCOL,
+          })) as { readonly ticket?: string };
+          expect(typeof directRes.ticket).toBe("string");
+          expect(decodeRexDataTicket(directRes.ticket ?? "")).not.toBeNull();
+
+          // 4. Control session manager preserves reconnect_token across drops and evicts sessions on session_destroyed
+          const conn1 = await mgr.getConnection();
+          expect(conn1.isBootstrapped()).toBe(true);
+          await conn1.attachSession(sid);
+          expect(conn1.isAttached(sid)).toBe(true);
+
+          // Simulate server sending session_destroyed event on the last control socket
+          const lastCtrlSock = activeControlSockets.at(-1);
+          lastCtrlSock?.write(
+            encodeWsFrame(
+              1,
+              Buffer.from(
+                JSON.stringify({
+                  payload: {
+                    payload: { session_id: sid },
+                    type: "session_destroyed",
+                  },
+                  seq: 1,
+                  type: "event",
+                }),
+                "utf8"
+              ),
+              false
+            )
+          );
+          await new Promise((r) => setTimeout(r, 20));
+          expect(conn1.isAttached(sid)).toBe(false);
+
+          // Drop connection and verify reconnect sends the previous welcome reconnect_token
+          lastCtrlSock?.destroy();
+          await new Promise((r) => setTimeout(r, 20));
+          const conn2 = await mgr.getConnection();
+          expect(conn2.welcome.resumed).toBe(true);
+          expect(observedReconnectTokens).toContain(
+            conn1.welcome.reconnectToken
+          );
+        } finally {
+          ws1?.close();
+          ws2?.close();
+          ctrlClient.closeControl?.();
+          mgr.close();
+          await bridge.close();
+          for (const s of activeControlSockets) {
+            s.destroy();
+          }
+          for (const s of activeDataSockets) {
+            s.destroy();
+          }
+          await new Promise<void>((resolve) => server.close(() => resolve()));
+        }
+      }),
+    { arbitrary: { runs: 2 } }
+  );
+
+  const liveSockPath = defaultRexSocketPath();
+  it.skipIf(!verifyRexSocketOwnership(liveSockPath))(
+    "completes hello -> welcome -> session.bootstrap over live local Rex /api/control socket",
+    async () => {
+      const conn = await openRexControlConnection({
+        endpoint: { socketPath: liveSockPath },
+      });
+      try {
+        expect(conn.welcome.protocol).toBe(REX_CONTROL_SUBPROTOCOL);
+        expect(conn.welcome.maxMessageBytes).toBeGreaterThanOrEqual(
+          REX_CONTROL_MIN_MAX_MESSAGE_BYTES
+        );
+        expect(conn.isBootstrapped()).toBe(true);
+        const listed = (await conn.call("session.list")) as {
+          readonly sessions?: readonly unknown[];
+        };
+        expect(Array.isArray(listed?.sessions ?? [])).toBe(true);
+      } finally {
+        conn.close();
+      }
+    }
+  );
+
+  it.prop(
+    "auto-resume kernel policy bounds retries, blocks invalid/closed states, and enforces monotonic capped backoff",
+    {
+      attempt: intBetween(-2, 10),
+      baseDelayMs: intBetween(-10, 500),
+      clientClosed: Schema.Boolean,
+      maxAttempts: intBetween(0, 8),
+      maxDelayMs: intBetween(-10, 4000),
+      remoteCleanClose: Schema.Boolean,
+      tokenByteLen: intBetween(0, 24),
+      welcomed: Schema.Boolean,
+    },
+    ({
+      attempt,
+      baseDelayMs,
+      clientClosed,
+      maxAttempts,
+      maxDelayMs,
+      remoteCleanClose,
+      tokenByteLen,
+      welcomed,
+    }) => {
+      expect(REX_DATA_RESUME_MAX_ATTEMPTS).toBeGreaterThan(0);
+      expect(REX_DATA_RESUME_BASE_DELAY_MS).toBeGreaterThan(0);
+      expect(REX_DATA_RESUME_MAX_DELAY_MS).toBeGreaterThanOrEqual(
+        REX_DATA_RESUME_BASE_DELAY_MS
+      );
+
+      const expectedAllow =
+        welcomed &&
+        !clientClosed &&
+        !remoteCleanClose &&
+        attempt >= 0 &&
+        attempt < maxAttempts &&
+        tokenByteLen === 16;
+      expect(
+        shouldAttemptDataResume(
+          welcomed,
+          clientClosed,
+          remoteCleanClose,
+          attempt,
+          maxAttempts,
+          tokenByteLen
+        )
+      ).toBe(expectedAllow);
+
+      const delay = computeDataResumeDelayMs(attempt, baseDelayMs, maxDelayMs);
+      expect(delay).toBeGreaterThanOrEqual(0);
+      if (baseDelayMs <= 0 || maxDelayMs <= 0) {
+        expect(delay).toBe(0);
+      } else {
+        expect(delay).toBeLessThanOrEqual(maxDelayMs);
+        const nextDelay = computeDataResumeDelayMs(
+          Math.max(1, attempt) + 1,
+          baseDelayMs,
+          maxDelayMs
+        );
+        expect(nextDelay).toBeGreaterThanOrEqual(delay);
+        expect(nextDelay).toBeLessThanOrEqual(maxDelayMs);
+      }
+    },
+    { arbitrary: { runs: 60 } }
+  );
+
+  it.effect.prop(
+    "automatically reconnects via 25-byte RESUME ([0x02, token, u64 LE offset]) across transient /api/data drops with rotated token/nonce and preserved byte offsets",
+    {
+      chunkA: slugArb,
+      chunkB: slugArb,
+      chunkC: slugArb,
+    },
+    ({ chunkA, chunkB, chunkC }) =>
+      Effect.promise(async () => {
+        type ScriptedHandshake =
+          | "drop_before_welcome"
+          | {
+              readonly welcomeNonceHex: string;
+              readonly welcomeToken: Buffer;
+            };
+
+        const token1 = randomBytes(16);
+        const token2 = randomBytes(16);
+        const token3 = randomBytes(16);
+        const nonce1 = "11112222333344445555666677778888";
+        const nonce2 = "9999aaaabbbbccccddddeeeeffff0000";
+        const nonce3 = "abcdef0123456789abcdef0123456789";
+
+        const script: ScriptedHandshake[] = [
+          { welcomeNonceHex: nonce1, welcomeToken: token1 },
+          "drop_before_welcome",
+          { welcomeNonceHex: nonce2, welcomeToken: token2 },
+          { welcomeNonceHex: nonce3, welcomeToken: token3 },
+        ];
+
+        const receivedHellos: Buffer[] = [];
+        const receivedResumes: Buffer[] = [];
+        const sockets = new Set<net.Socket>();
+        const activeRef: { current: net.Socket | null } = { current: null };
+        let connIdx = 0;
+
+        const server = http.createServer((_req, res) => {
+          res.writeHead(404);
+          res.end();
+        });
+
+        server.on("upgrade", (req, rawSocket, head) => {
+          const socket = rawSocket as net.Socket;
+          sockets.add(socket);
+          socket.on("close", () => sockets.delete(socket));
+          const key =
+            typeof req.headers["sec-websocket-key"] === "string"
+              ? req.headers["sec-websocket-key"]
+              : "";
+          const accept = computeWsAcceptKey(key);
+          socket.write(
+            `HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\nSec-WebSocket-Protocol: ${REX_DATA_SUBPROTOCOL}\r\n\r\n`
+          );
+          activeRef.current = socket;
+          const action = script[connIdx] ?? {
+            welcomeNonceHex: nonce3,
+            welcomeToken: token3,
+          };
+          connIdx += 1;
+
+          let greeted = false;
+          const decoder = createWsFrameDecoder(
+            REX_DATA_MAX_BYTES,
+            (opcode, payload) => {
+              if (opcode === 8) {
+                socket.end();
+                return;
+              }
+              if (opcode === 9) {
+                socket.write(encodeWsFrame(10, payload, false));
+                return;
+              }
+              if (!greeted && opcode === 2) {
+                greeted = true;
+                if (payload.readUInt8(0) === REX_DATA_HELLO_OPCODE) {
+                  receivedHellos.push(Buffer.from(payload));
+                } else if (payload.readUInt8(0) === REX_DATA_RESUME_OPCODE) {
+                  receivedResumes.push(Buffer.from(payload));
+                }
+                if (action === "drop_before_welcome") {
+                  socket.destroy();
+                  return;
+                }
+                const welcome = Buffer.alloc(REX_DATA_WELCOME_BYTES);
+                action.welcomeToken.copy(welcome, 0, 0, 16);
+                Buffer.from(action.welcomeNonceHex, "hex").copy(
+                  welcome,
+                  16,
+                  0,
+                  16
+                );
+                socket.write(encodeWsFrame(2, welcome, false));
+              }
+            },
+            () => socket.destroy()
+          );
+          socket.on("data", (c: Buffer) => decoder.push(c));
+          if (head.byteLength > 0) {
+            decoder.push(head);
+          }
+        });
+
+        await new Promise<void>((resolve) =>
+          server.listen(0, "127.0.0.1", () => resolve())
+        );
+        const port = (server.address() as net.AddressInfo).port;
+
+        const chunks: string[] = [];
+        const closes: string[] = [];
+        const resumes: RexDataStreamResumeInfo[] = [];
+
+        const waitUntil = async (
+          predicate: () => boolean,
+          label: string,
+          timeoutMs = 2000
+        ) => {
+          const deadline = Date.now() + timeoutMs;
+          while (Date.now() < deadline) {
+            if (predicate()) {
+              return;
+            }
+            await new Promise((r) => setTimeout(r, 8));
+          }
+          throw new Error(`Timed out waiting for ${label}`);
+        };
+
+        const ticket = randomBytes(16).toString("base64url");
+        let stream: Awaited<ReturnType<typeof openRexDataStream>> | null = null;
+        try {
+          stream = await openRexDataStream({
+            endpoint: { host: "127.0.0.1", port },
+            flushIntervalMs: 8,
+            maxResumeAttempts: 4,
+            onChunk: (chunk) => chunks.push(chunk),
+            onClose: (reason) => closes.push(reason),
+            onResume: (info) => resumes.push(info),
+            resumeBaseDelayMs: 10,
+            resumeMaxDelayMs: 40,
+            ticket,
+          });
+
+          expect(receivedHellos).toHaveLength(1);
+          expect(stream.reconnectToken.equals(token1)).toBe(true);
+          expect(stream.getChannelNonceHex()).toBe(nonce1);
+          expect(stream.getResumeCount()).toBe(0);
+
+          // Deliver initial chunk before first transient socket drop
+          const payloadA = Buffer.from(`A:${chunkA}`, "utf8");
+          activeRef.current?.write(encodeWsFrame(2, payloadA, false));
+          await waitUntil(
+            () => chunks.some((c) => c.includes(`A:${chunkA}`)),
+            "chunkA"
+          );
+          expect(stream.getReceivedBytes()).toBe(payloadA.byteLength);
+
+          // Drop #1 abruptly (no WS Close frame); first reconnect drops before WELCOME, second succeeds
+          activeRef.current?.destroy();
+          await waitUntil(() => resumes.length >= 1, "first resume WELCOME");
+
+          expect(closes).toHaveLength(0);
+          expect(receivedHellos).toHaveLength(1);
+          expect(receivedResumes).toHaveLength(2);
+          for (const frame of receivedResumes) {
+            expect(frame.byteLength).toBe(REX_DATA_RESUME_BYTES);
+            expect(frame.readUInt8(0)).toBe(REX_DATA_RESUME_OPCODE);
+            expect(frame.subarray(1, 17).equals(token1)).toBe(true);
+            expect(frame.readBigUInt64LE(17)).toBe(BigInt(payloadA.byteLength));
+          }
+
+          expect(resumes[0]?.attempt).toBe(2);
+          expect(resumes[0]?.resumeCount).toBe(1);
+          expect(resumes[0]?.receivedBytes).toBe(payloadA.byteLength);
+          expect(resumes[0]?.channelNonceHex).toBe(nonce2);
+          expect(resumes[0]?.reconnectToken.equals(token2)).toBe(true);
+          expect(stream.getResumeCount()).toBe(1);
+          expect(stream.getChannelNonceHex()).toBe(nonce2);
+          expect(stream.getReconnectToken().equals(token2)).toBe(true);
+
+          // Deliver chunkB carrying a rotated rex1:<nonce2> control sequence -> must be stripped
+          const payloadB = Buffer.from(
+            `B:${chunkB}\u001b_rex1:${nonce2};resize=100x30\u001b\\`,
+            "utf8"
+          );
+          activeRef.current?.write(encodeWsFrame(2, payloadB, false));
+          await waitUntil(
+            () => chunks.some((c) => c.includes(`B:${chunkB}`)),
+            "chunkB"
+          );
+          expect(chunks.join("")).not.toContain(`rex1:${nonce2}`);
+          const offsetAfterB = payloadA.byteLength + payloadB.byteLength;
+          expect(stream.getReceivedBytes()).toBe(offsetAfterB);
+
+          // Drop #2 abruptly -> client must send rotated token2 and cumulative offsetAfterB
+          activeRef.current?.destroy();
+          await waitUntil(() => resumes.length >= 2, "second resume WELCOME");
+
+          expect(closes).toHaveLength(0);
+          expect(receivedResumes).toHaveLength(3);
+          const resume3 = receivedResumes[2] as Buffer;
+          expect(resume3.byteLength).toBe(REX_DATA_RESUME_BYTES);
+          expect(resume3.readUInt8(0)).toBe(REX_DATA_RESUME_OPCODE);
+          expect(resume3.subarray(1, 17).equals(token2)).toBe(true);
+          expect(resume3.readBigUInt64LE(17)).toBe(BigInt(offsetAfterB));
+          expect(resumes[1]?.attempt).toBe(1);
+          expect(resumes[1]?.resumeCount).toBe(2);
+          expect(stream.getReconnectToken().equals(token3)).toBe(true);
+
+          // Deliver chunkC on the resumed connection
+          const payloadC = Buffer.from(`C:${chunkC}`, "utf8");
+          activeRef.current?.write(encodeWsFrame(2, payloadC, false));
+          await waitUntil(
+            () => chunks.some((c) => c.includes(`C:${chunkC}`)),
+            "chunkC"
+          );
+          expect(stream.getReceivedBytes()).toBe(
+            offsetAfterB + payloadC.byteLength
+          );
+          expect(closes).toHaveLength(0);
+
+          // Explicit client close stops the loop permanently
+          stream.close();
+          expect(closes).toEqual(["client_close"]);
+        } finally {
+          stream?.close();
+          for (const s of sockets) {
+            s.destroy();
+          }
+          await new Promise<void>((resolve) => server.close(() => resolve()));
+        }
+      }),
+    { arbitrary: { runs: 3 } }
+  );
+
+  it.effect.prop(
+    "stops auto-resume immediately on REJECT (0x01..0x07), on clean server WS close (opcode 8), and when maxResumeAttempts is exhausted",
+    {
+      rejectCode: intBetween(1, 7),
+      scenario: pick(["reject", "remote_close", "exhausted"] as const),
+    },
+    ({ rejectCode, scenario }) =>
+      Effect.promise(async () => {
+        const receivedResumes: Buffer[] = [];
+        const sockets = new Set<net.Socket>();
+        const activeRef: { current: net.Socket | null } = { current: null };
+        let connCount = 0;
+
+        const server = http.createServer((_req, res) => {
+          res.writeHead(404);
+          res.end();
+        });
+
+        server.on("upgrade", (req, rawSocket, head) => {
+          const socket = rawSocket as net.Socket;
+          sockets.add(socket);
+          socket.on("close", () => sockets.delete(socket));
+          const key =
+            typeof req.headers["sec-websocket-key"] === "string"
+              ? req.headers["sec-websocket-key"]
+              : "";
+          const accept = computeWsAcceptKey(key);
+          socket.write(
+            `HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\nSec-WebSocket-Protocol: ${REX_DATA_SUBPROTOCOL}\r\n\r\n`
+          );
+          activeRef.current = socket;
+          const idx = connCount;
+          connCount += 1;
+
+          let greeted = false;
+          const decoder = createWsFrameDecoder(
+            REX_DATA_MAX_BYTES,
+            (opcode, payload) => {
+              if (opcode === 8) {
+                socket.end();
+                return;
+              }
+              if (!greeted && opcode === 2) {
+                greeted = true;
+                if (idx === 0) {
+                  const welcome = Buffer.alloc(REX_DATA_WELCOME_BYTES);
+                  randomBytes(32).copy(welcome, 0);
+                  socket.write(encodeWsFrame(2, welcome, false));
+                  return;
+                }
+                if (payload.readUInt8(0) === REX_DATA_RESUME_OPCODE) {
+                  receivedResumes.push(Buffer.from(payload));
+                }
+                if (scenario === "reject") {
+                  socket.write(
+                    encodeWsFrame(2, Buffer.from([0x00, rejectCode]), false)
+                  );
+                  return;
+                }
+                // Exhausted scenario: drop every resume attempt before WELCOME
+                socket.destroy();
+              }
+            },
+            () => socket.destroy()
+          );
+          socket.on("data", (c: Buffer) => decoder.push(c));
+          if (head.byteLength > 0) {
+            decoder.push(head);
+          }
+        });
+
+        await new Promise<void>((resolve) =>
+          server.listen(0, "127.0.0.1", () => resolve())
+        );
+        const port = (server.address() as net.AddressInfo).port;
+
+        const closes: string[] = [];
+        const ticket = randomBytes(16).toString("base64url");
+        let stream: Awaited<ReturnType<typeof openRexDataStream>> | null = null;
+        try {
+          stream = await openRexDataStream({
+            endpoint: { host: "127.0.0.1", port },
+            flushIntervalMs: 8,
+            maxResumeAttempts: 2,
+            onChunk: () => undefined,
+            onClose: (reason) => closes.push(reason),
+            resumeBaseDelayMs: 10,
+            resumeMaxDelayMs: 25,
+            ticket,
+          });
+
+          if (scenario === "remote_close") {
+            activeRef.current?.write(encodeWsFrame(8, Buffer.alloc(0), false));
+          } else {
+            activeRef.current?.destroy();
+          }
+
+          const deadline = Date.now() + 2000;
+          while (
+            Date.now() < deadline &&
+            (closes.length === 0 || sockets.size > 0)
+          ) {
+            await new Promise((r) => setTimeout(r, 10));
+          }
+
+          expect(closes).toHaveLength(1);
+          expect(sockets.size).toBe(0);
+          if (scenario === "remote_close") {
+            expect(closes[0]).toBe("remote_close");
+            expect(receivedResumes).toHaveLength(0);
+          } else if (scenario === "reject") {
+            expect(closes[0]).toBe(classifyDataRejectReason(rejectCode));
+            expect(receivedResumes).toHaveLength(1);
+          } else {
+            expect(closes[0]).toBe("socket_closed");
+            expect(receivedResumes).toHaveLength(2);
+          }
+        } finally {
+          stream?.close();
+          for (const s of sockets) {
+            s.destroy();
+          }
+          await new Promise<void>((resolve) => server.close(() => resolve()));
+        }
+      }),
+    { arbitrary: { runs: 6 } }
   );
 });

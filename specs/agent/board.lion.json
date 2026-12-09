@@ -1072,7 +1072,7 @@
           ]
         ]
       ],
-      "export": false,
+      "export": true,
       "name": "checkProofCertificateValid",
       "params": [
         [
@@ -1081,7 +1081,8 @@
         ]
       ],
       "returns": "boolean",
-      "runtimeOnly": true
+      "runtimeOnly": true,
+      "doc": "Validates a Lion proof certificate with proof/valid? inside the safe stdlib, failing closed on any evaluation error."
     },
     {
       "body": [

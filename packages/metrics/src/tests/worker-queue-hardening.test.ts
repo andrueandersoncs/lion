@@ -119,6 +119,7 @@ describe("worker queue, generated-file merge-queue, and @lionlang/ui QA hardenin
       expect(stages).toContain("bun run extract --changed --check");
       expect(stages).toContain("bun run typecheck");
       expect(stages).toContain("bun run check");
+      expect(stages.at(-1)).toBe("bun run policy --new-only");
       expect(stages.indexOf("bun run extract --changed --check")).toBeLessThan(
         stages.indexOf("bun run typecheck")
       );

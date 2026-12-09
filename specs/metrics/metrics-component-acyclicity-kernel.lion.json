@@ -50,25 +50,7 @@
         ["tgtLayer", "number"]
       ],
       "returns": "boolean",
-      "body": ["number/lessThan", "srcLayer", "tgtLayer"]
-    },
-    {
-      "name": "metricsCycleEdgeCountAfterRemoval",
-      "doc": "Remaining upward edges after removing `removed` upward imports, clamped at zero.",
-      "export": true,
-      "params": [
-        ["upwardEdges", "number"],
-        ["removed", "number"]
-      ],
-      "returns": "number",
-      "body": [
-        "cond",
-        [
-          ["number/greaterThan", "upwardEdges", "removed"],
-          ["number/subtract", "upwardEdges", "removed"]
-        ],
-        ["else", 0]
-      ]
+      "body": ["not", ["isMetricsComponentEdgeAllowed", "srcLayer", "tgtLayer"]]
     }
   ],
   "theorems": [
@@ -184,34 +166,6 @@
             ["schema/fits?", "?src", "value/integer?"],
             ["schema/fits?", "?tgt", "value/integer?"],
             ["=", ["isMetricsComponentEdgeAllowed", "?src", "?tgt"], ["isDisallowedMetricsComponentEdge", "?src", "?tgt"]]
-          ]
-        ]
-      ]
-    },
-    {
-      "name": "edge-removal-monotonically-shrinks-toward-zero",
-      "kind": "prove",
-      "goal": [
-        "not",
-        [
-          "exists",
-          ["?u", "?r"],
-          [
-            "and",
-            ["schema/fits?", "?u", "value/integer?"],
-            ["schema/fits?", "?r", "value/integer?"],
-            ["number/greaterThanOrEqualTo", "?u", 0],
-            ["number/greaterThanOrEqualTo", "?r", 0],
-            [
-              "or",
-              ["number/lessThan", ["metricsCycleEdgeCountAfterRemoval", "?u", "?r"], 0],
-              ["number/greaterThan", ["metricsCycleEdgeCountAfterRemoval", "?u", "?r"], "?u"],
-              [
-                "and",
-                ["number/greaterThanOrEqualTo", "?r", "?u"],
-                ["!=", ["metricsCycleEdgeCountAfterRemoval", "?u", "?r"], 0]
-              ]
-            ]
           ]
         ]
       ]

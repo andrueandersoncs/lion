@@ -1330,6 +1330,10 @@
   gap: 0.65rem;
   margin-top: 0.75rem;
 }
+.lion-ui-accordion:not([open]) > .lion-ui-accordion-body,
+.lion-ui-accordion:not([open]) > .lion-ui-accordion-subtitle {
+  display: none;
+}
 
 .lion-ui-kv {
   display: flex;
@@ -4255,7 +4259,7 @@ body {
       &quot;pkg_row&quot;,
       &quot;@lionlang/metrics&quot;,
       0,
-      345,
+      352,
       &quot;Self-hosted compiler, extraction, Project DB, queue/worker/merge-queue/ops, nonstop research, quality, affected, mutate, evals, policy, semantic merge, release&quot;,
       &quot;#9 Coq Extraction / Self-Hosted Compiler · #12 JAZ Harness / TypeSafe AI / AlexNot · #13 Project DB / Zuul / Mission Control · #15 Formal Quality / Mutation / GEPA / Policy&quot;,
       [
@@ -4273,7 +4277,7 @@ body {
       &quot;pkg_row&quot;,
       &quot;@lionlang/core&quot;,
       1,
-      166,
+      168,
       &quot;153/163 files spec-extracted above a 10-file TS host boundary: Lisp evaluator, exact math, schemas, Datalog±, Datomic, Lean prover, SAT/SMT/Opt, TLA+, Prolly/LSM/ObjectStore/CALM/Quorum, analysis/lint&quot;,
       &quot;#1 Scheme / Racket · #2 Racket Contracts / CIC / JSON Schema · #3 Soufflé / Datalog± / DBSP · #4 Datomic / DataScript · #5 Lean 4 / Coq · #6 Z3 / CP-SAT / E-Graphs · #7 TLA+ / Apalache / TLAPS / TLC · #8 SlateDB / Prolly / Raft / CALM / Vector ANN · #9 Coq Extraction / Self-Hosted Compiler&quot;,
       [
@@ -4311,7 +4315,7 @@ body {
       &quot;pkg_row&quot;,
       &quot;@lionlang/cli&quot;,
       3,
-      58,
+      66,
       &quot;29 CLI subcommands, HTTP/SSE/MCP server, S3/SQLite ObjectStores, multi-tenant hibernation, FairSemaphore, SPANN/RaBitQ ANN, OSSIE YAML, citation ingest, AST refactoring, anchor/Reflexion, LionClient&quot;,
       &quot;#2 Racket Contracts / CIC / JSON Schema · #3 Soufflé / Datalog± / DBSP · #8 SlateDB / Prolly / Raft / CALM / Vector ANN · #9 Coq Extraction / Self-Hosted Compiler · #10 Verified UI / Formal UX / Moldable IDE · #11 Superlogical Rex Terminal · #12 JAZ Harness / TypeSafe AI / AlexNot · #14 Executable Docs / History / Agent Skills&quot;,
       [
@@ -4364,7 +4368,7 @@ body {
       &quot;pkg_row&quot;,
       &quot;@lionlang/history&quot;,
       6,
-      18,
+      19,
       &quot;Executable project history (457 notes, 33 releases, 176 probes), reified plan_complete plans, 8 sandboxed repo/* probes, CHANGELOG/DECISIONS rendering, auto-fresh dist&quot;,
       &quot;#14 Executable Docs / History / Agent Skills&quot;,
       [
@@ -4379,7 +4383,7 @@ body {
       &quot;pkg_row&quot;,
       &quot;@lionlang/agent&quot;,
       7,
-      37,
+      43,
       &quot;JAZ declarative harness, recursive/parallel CoW subagents, BudgetPool, hooks, ATIF-v1.6 replay, metaOptimize, sentence grounding, AlexNot codelets/consolidation, SubQ Savant &amp; Fireworks AI SDK v7&quot;,
       &quot;#12 JAZ Harness / TypeSafe AI / AlexNot · #11 Superlogical Rex Terminal&quot;,
       [
@@ -7025,9 +7029,9 @@ body {
     [
       &quot;ref_section&quot;,
       &quot;policy&quot;,
-      &quot;73 Modular Policy Invariants + 69 Core Invariants&quot;,
+      &quot;75 Modular Policy Invariants + 69 Core Invariants&quot;,
       &quot;Zero-registration drop-in PolicyExtension architecture checked by bun run policy. Verified from policy/invariants/*.json.&quot;,
-      73,
+      75,
       [
         &quot;quote&quot;,
         [
@@ -7643,6 +7647,28 @@ body {
               }
             ],
             &quot;name&quot;: &quot;Additional Policy Invariants (1)&quot;
+          },
+          {
+            &quot;items&quot;: [
+              {
+                &quot;desc&quot;: &quot;Auto-discovered modular PolicyExtension invariant in policy/invariants/.&quot;,
+                &quot;name&quot;: &quot;verification-bug-model&quot;,
+                &quot;searchText&quot;: &quot;verification-bug-model auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (1)&quot;,
+                &quot;tag&quot;: &quot;&quot;
+              }
+            ],
+            &quot;name&quot;: &quot;Additional Policy Invariants (1)&quot;
+          },
+          {
+            &quot;items&quot;: [
+              {
+                &quot;desc&quot;: &quot;Auto-discovered modular PolicyExtension invariant in policy/invariants/.&quot;,
+                &quot;name&quot;: &quot;tcb-safe-boundary&quot;,
+                &quot;searchText&quot;: &quot;tcb-safe-boundary auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (1)&quot;,
+                &quot;tag&quot;: &quot;&quot;
+              }
+            ],
+            &quot;name&quot;: &quot;Additional Policy Invariants (1)&quot;
           }
         ]
       ]
@@ -8087,19 +8113,19 @@ body {
           &quot;=&quot;,
           [
             &quot;number/add&quot;,
-            174,
-            581
+            181,
+            598
           ],
-          755
+          779
         ],
         [
           &quot;=&quot;,
           [
             &quot;number/add&quot;,
-            166,
+            168,
             10
           ],
-          176
+          178
         ],
         [
           &quot;=&quot;,
@@ -8961,7 +8987,7 @@ body {
                     &quot;tone&quot;: &quot;accent&quot;
                   },
                   {
-                    &quot;label&quot;: &quot;755 Specs · 1132 Theorems&quot;,
+                    &quot;label&quot;: &quot;779 Specs · 1209 Theorems&quot;,
                     &quot;tone&quot;: &quot;ok&quot;
                   },
                   {
@@ -8974,7 +9000,7 @@ body {
                   }
                 ]
               ],
-              &quot;eyebrow&quot;: &quot;LION CAPABILITY ATLAS · LIVE SYNC · 755 SPECS · 1132 THEOREMS&quot;,
+              &quot;eyebrow&quot;: &quot;LION CAPABILITY ATLAS · LIVE SYNC · 779 SPECS · 1209 THEOREMS&quot;,
               &quot;subtitle&quot;: &quot;Complete, code-verified inventory of every Scheme/Racket, Lean-like, Z3/SMT, TLA+, Datalog±, Datomic, distributed storage, verified UI, Superlogical Rex, AI agent, self-hosting, and formal quality capability across the entire Lion monorepo — running live in @lionlang/ui with zero information reduced.&quot;,
               &quot;title&quot;: &quot;Lion Capability Atlas&quot;
             }
@@ -9004,7 +9030,7 @@ body {
             [
               &quot;ui/metric&quot;,
               {
-                &quot;caption&quot;: &quot;174 verified-kernel · 581 compiled-module&quot;,
+                &quot;caption&quot;: &quot;181 verified-kernel · 598 compiled-module&quot;,
                 &quot;label&quot;: &quot;Declarative Lion Specs&quot;,
                 &quot;tone&quot;: &quot;ok&quot;,
                 &quot;value&quot;: [
@@ -9027,7 +9053,7 @@ body {
                 &quot;caption&quot;: &quot;28 kernel cert kinds · 20 proof/* ops&quot;,
                 &quot;label&quot;: &quot;Reference Entries&quot;,
                 &quot;tone&quot;: &quot;accent&quot;,
-                &quot;value&quot;: &quot;481&quot;
+                &quot;value&quot;: &quot;483&quot;
               }
             ]
           ],
@@ -9061,7 +9087,7 @@ body {
                     &quot;label&quot;: &quot;Packages &amp; Specs&quot;
                   },
                   {
-                    &quot;badge&quot;: &quot;481&quot;,
+                    &quot;badge&quot;: &quot;483&quot;,
                     &quot;id&quot;: &quot;reference&quot;,
                     &quot;label&quot;: &quot;Complete Reference Index&quot;
                   },
@@ -9794,7 +9820,7 @@ body {
                       &quot;ui/section&quot;,
                       {
                         &quot;step&quot;: &quot;01&quot;,
-                        &quot;subtitle&quot;: &quot;755 declarative Lion specs (174 verified-kernel + 581 compiled-module) carrying 1132 kernel-verified theorems across all 11 workspace packages (&lt;20% unextracted surface).&quot;,
+                        &quot;subtitle&quot;: &quot;779 declarative Lion specs (181 verified-kernel + 598 compiled-module) carrying 1209 kernel-verified theorems across all 11 workspace packages (&lt;20% unextracted surface).&quot;,
                         &quot;title&quot;: &quot;Self-Hosted Spec Distribution by Package&quot;
                       },
                       [
@@ -10515,7 +10541,7 @@ body {
                         &quot;ui/section&quot;,
                         {
                           &quot;step&quot;: &quot;04&quot;,
-                          &quot;subtitle&quot;: &quot;166 of 176 non-test files in @lionlang/core are generated from verified Lion specs; only these 10 files remain handwritten TypeScript.&quot;,
+                          &quot;subtitle&quot;: &quot;168 of 178 non-test files in @lionlang/core are generated from verified Lion specs; only these 10 files remain handwritten TypeScript.&quot;,
                           &quot;title&quot;: &quot;Exact 10-File Core TS Host Boundary&quot;
                         },
                         [
@@ -10700,7 +10726,7 @@ body {
                       &quot;ui/section&quot;,
                       {
                         &quot;step&quot;: &quot;06&quot;,
-                        &quot;subtitle&quot;: &quot;Live kernel-checked proof evaluated in-browser by Lion&#39;s proof/prove verifying exact partition sums (174 + 581 = 755 specs, 166 + 10 = 176 core files, 9 + 20 = 29 special forms).&quot;,
+                        &quot;subtitle&quot;: &quot;Live kernel-checked proof evaluated in-browser by Lion&#39;s proof/prove verifying exact partition sums (181 + 598 = 779 specs, 168 + 10 = 178 core files, 9 + 20 = 29 special forms).&quot;,
                         &quot;title&quot;: &quot;Live Inventory Accounting Proof&quot;
                       },
                       [
@@ -12414,7 +12440,7 @@ body {
       "pkg_row",
       "@lionlang/metrics",
       0,
-      345,
+      352,
       "Self-hosted compiler, extraction, Project DB, queue/worker/merge-queue/ops, nonstop research, quality, affected, mutate, evals, policy, semantic merge, release",
       "#9 Coq Extraction / Self-Hosted Compiler · #12 JAZ Harness / TypeSafe AI / AlexNot · #13 Project DB / Zuul / Mission Control · #15 Formal Quality / Mutation / GEPA / Policy",
       [
@@ -12432,7 +12458,7 @@ body {
       "pkg_row",
       "@lionlang/core",
       1,
-      166,
+      168,
       "153/163 files spec-extracted above a 10-file TS host boundary: Lisp evaluator, exact math, schemas, Datalog±, Datomic, Lean prover, SAT/SMT/Opt, TLA+, Prolly/LSM/ObjectStore/CALM/Quorum, analysis/lint",
       "#1 Scheme / Racket · #2 Racket Contracts / CIC / JSON Schema · #3 Soufflé / Datalog± / DBSP · #4 Datomic / DataScript · #5 Lean 4 / Coq · #6 Z3 / CP-SAT / E-Graphs · #7 TLA+ / Apalache / TLAPS / TLC · #8 SlateDB / Prolly / Raft / CALM / Vector ANN · #9 Coq Extraction / Self-Hosted Compiler",
       [
@@ -12470,7 +12496,7 @@ body {
       "pkg_row",
       "@lionlang/cli",
       3,
-      58,
+      66,
       "29 CLI subcommands, HTTP/SSE/MCP server, S3/SQLite ObjectStores, multi-tenant hibernation, FairSemaphore, SPANN/RaBitQ ANN, OSSIE YAML, citation ingest, AST refactoring, anchor/Reflexion, LionClient",
       "#2 Racket Contracts / CIC / JSON Schema · #3 Soufflé / Datalog± / DBSP · #8 SlateDB / Prolly / Raft / CALM / Vector ANN · #9 Coq Extraction / Self-Hosted Compiler · #10 Verified UI / Formal UX / Moldable IDE · #11 Superlogical Rex Terminal · #12 JAZ Harness / TypeSafe AI / AlexNot · #14 Executable Docs / History / Agent Skills",
       [
@@ -12523,7 +12549,7 @@ body {
       "pkg_row",
       "@lionlang/history",
       6,
-      18,
+      19,
       "Executable project history (457 notes, 33 releases, 176 probes), reified plan_complete plans, 8 sandboxed repo/* probes, CHANGELOG/DECISIONS rendering, auto-fresh dist",
       "#14 Executable Docs / History / Agent Skills",
       [
@@ -12538,7 +12564,7 @@ body {
       "pkg_row",
       "@lionlang/agent",
       7,
-      37,
+      43,
       "JAZ declarative harness, recursive/parallel CoW subagents, BudgetPool, hooks, ATIF-v1.6 replay, metaOptimize, sentence grounding, AlexNot codelets/consolidation, SubQ Savant & Fireworks AI SDK v7",
       "#12 JAZ Harness / TypeSafe AI / AlexNot · #11 Superlogical Rex Terminal",
       [
@@ -15184,9 +15210,9 @@ body {
     [
       "ref_section",
       "policy",
-      "73 Modular Policy Invariants + 69 Core Invariants",
+      "75 Modular Policy Invariants + 69 Core Invariants",
       "Zero-registration drop-in PolicyExtension architecture checked by bun run policy. Verified from policy/invariants/*.json.",
-      73,
+      75,
       [
         "quote",
         [
@@ -15802,6 +15828,28 @@ body {
               }
             ],
             "name": "Additional Policy Invariants (1)"
+          },
+          {
+            "items": [
+              {
+                "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
+                "name": "verification-bug-model",
+                "searchText": "verification-bug-model auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (1)",
+                "tag": ""
+              }
+            ],
+            "name": "Additional Policy Invariants (1)"
+          },
+          {
+            "items": [
+              {
+                "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
+                "name": "tcb-safe-boundary",
+                "searchText": "tcb-safe-boundary auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (1)",
+                "tag": ""
+              }
+            ],
+            "name": "Additional Policy Invariants (1)"
           }
         ]
       ]
@@ -16246,19 +16294,19 @@ body {
           "=",
           [
             "number/add",
-            174,
-            581
+            181,
+            598
           ],
-          755
+          779
         ],
         [
           "=",
           [
             "number/add",
-            166,
+            168,
             10
           ],
-          176
+          178
         ],
         [
           "=",
@@ -17120,7 +17168,7 @@ body {
                     "tone": "accent"
                   },
                   {
-                    "label": "755 Specs · 1132 Theorems",
+                    "label": "779 Specs · 1209 Theorems",
                     "tone": "ok"
                   },
                   {
@@ -17133,7 +17181,7 @@ body {
                   }
                 ]
               ],
-              "eyebrow": "LION CAPABILITY ATLAS · LIVE SYNC · 755 SPECS · 1132 THEOREMS",
+              "eyebrow": "LION CAPABILITY ATLAS · LIVE SYNC · 779 SPECS · 1209 THEOREMS",
               "subtitle": "Complete, code-verified inventory of every Scheme/Racket, Lean-like, Z3/SMT, TLA+, Datalog±, Datomic, distributed storage, verified UI, Superlogical Rex, AI agent, self-hosting, and formal quality capability across the entire Lion monorepo — running live in @lionlang/ui with zero information reduced.",
               "title": "Lion Capability Atlas"
             }
@@ -17163,7 +17211,7 @@ body {
             [
               "ui/metric",
               {
-                "caption": "174 verified-kernel · 581 compiled-module",
+                "caption": "181 verified-kernel · 598 compiled-module",
                 "label": "Declarative Lion Specs",
                 "tone": "ok",
                 "value": [
@@ -17186,7 +17234,7 @@ body {
                 "caption": "28 kernel cert kinds · 20 proof/* ops",
                 "label": "Reference Entries",
                 "tone": "accent",
-                "value": "481"
+                "value": "483"
               }
             ]
           ],
@@ -17220,7 +17268,7 @@ body {
                     "label": "Packages & Specs"
                   },
                   {
-                    "badge": "481",
+                    "badge": "483",
                     "id": "reference",
                     "label": "Complete Reference Index"
                   },
@@ -17953,7 +18001,7 @@ body {
                       "ui/section",
                       {
                         "step": "01",
-                        "subtitle": "755 declarative Lion specs (174 verified-kernel + 581 compiled-module) carrying 1132 kernel-verified theorems across all 11 workspace packages (\u003c20% unextracted surface).",
+                        "subtitle": "779 declarative Lion specs (181 verified-kernel + 598 compiled-module) carrying 1209 kernel-verified theorems across all 11 workspace packages (\u003c20% unextracted surface).",
                         "title": "Self-Hosted Spec Distribution by Package"
                       },
                       [
@@ -18674,7 +18722,7 @@ body {
                         "ui/section",
                         {
                           "step": "04",
-                          "subtitle": "166 of 176 non-test files in @lionlang/core are generated from verified Lion specs; only these 10 files remain handwritten TypeScript.",
+                          "subtitle": "168 of 178 non-test files in @lionlang/core are generated from verified Lion specs; only these 10 files remain handwritten TypeScript.",
                           "title": "Exact 10-File Core TS Host Boundary"
                         },
                         [
@@ -18859,7 +18907,7 @@ body {
                       "ui/section",
                       {
                         "step": "06",
-                        "subtitle": "Live kernel-checked proof evaluated in-browser by Lion's proof/prove verifying exact partition sums (174 + 581 = 755 specs, 166 + 10 = 176 core files, 9 + 20 = 29 special forms).",
+                        "subtitle": "Live kernel-checked proof evaluated in-browser by Lion's proof/prove verifying exact partition sums (181 + 598 = 779 specs, 168 + 10 = 178 core files, 9 + 20 = 29 special forms).",
                         "title": "Live Inventory Accounting Proof"
                       },
                       [

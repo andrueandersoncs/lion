@@ -1,0 +1,178 @@
+// FateProjectionDO.deliverDueBatches generation & stop guard across async sink RPCs
+// (packages/fatedb/src/storage/projection.ts).
+//
+// While deliverDueBatches awaits deliverToWorker / deliverToR2, operator RPCs (`stop()` or
+// `replayFromStart()`) can interleave:
+//   - `GUARD_DELIVERY_GENERATION = false`: an in-flight pre-replay delivery that fails (or succeeds)
+//     after `replayFromStart()` wiped `pending_batches`/`dead_letters` writes a zombie dead-letter
+//     or increments `deliveredBatches` on the fresh generation.
+//   - `GUARD_STOP_ON_FAILURE = false`: an in-flight delivery exhausting retries after `stop()`
+//     paused the projection overwrites `status` from `stopped` to `error`.
+
+const GUARD_DELIVERY_GENERATION: Bool;
+const GUARD_STOP_ON_FAILURE: Bool;
+
+struct State {
+    // 0 = running, 1 = stopped, 2 = error
+    status: Int,
+    generation: Int,
+    pending_gen: Int,
+    has_pending: Bool,
+    dlq_gens: Set<Int>,
+    delivered_gens: Set<Int>,
+    delivering: Bool,
+    delivery_gen: Int,
+    stopped_during_delivery: Bool,
+}
+
+impl State {
+    action init() -> State {
+        State {
+            status: 0,
+            generation: 0,
+            pending_gen: 0,
+            has_pending: true,
+            dlq_gens: {},
+            delivered_gens: {},
+            delivering: false,
+            delivery_gen: 0,
+            stopped_during_delivery: false,
+        }
+    }
+
+    action begin_delivery(self) -> State {
+        require self.status == 0 && self.has_pending && !self.delivering;
+        Self {
+            ..self,
+            delivering: true,
+            delivery_gen: self.pending_gen,
+            stopped_during_delivery: false,
+        }
+    }
+
+    action op_replay_from_start(self) -> State {
+        require self.delivering && self.generation == 0;
+        Self {
+            ..self,
+            status: 0,
+            generation: 1,
+            pending_gen: 1,
+            has_pending: false,
+            dlq_gens: {},
+            delivered_gens: {},
+            stopped_during_delivery: false,
+        }
+    }
+
+    action op_stop(self) -> State {
+        require self.delivering && self.status == 0;
+        Self {
+            ..self,
+            status: 1,
+            stopped_during_delivery: true,
+        }
+    }
+
+    action finish_delivery_ok(self) -> State {
+        require self.delivering;
+        let stale_gen = GUARD_DELIVERY_GENERATION && self.delivery_gen != self.generation;
+        Self {
+            ..self,
+            delivering: false,
+            has_pending: if stale_gen { self.has_pending } else { false },
+            delivered_gens: if stale_gen {
+                self.delivered_gens
+            } else {
+                self.delivered_gens | {self.delivery_gen}
+            },
+        }
+    }
+
+    action finish_delivery_exhausted_dlq(self) -> State {
+        require self.delivering;
+        let stale_gen = GUARD_DELIVERY_GENERATION && self.delivery_gen != self.generation;
+        Self {
+            ..self,
+            delivering: false,
+            has_pending: if stale_gen { self.has_pending } else { false },
+            dlq_gens: if stale_gen {
+                self.dlq_gens
+            } else {
+                self.dlq_gens | {self.delivery_gen}
+            },
+        }
+    }
+
+    action finish_delivery_exhausted_no_dlq(self) -> State {
+        require self.delivering;
+        let stale_gen = GUARD_DELIVERY_GENERATION && self.delivery_gen != self.generation;
+        let preserve_stop = GUARD_STOP_ON_FAILURE && self.status == 1;
+        Self {
+            ..self,
+            delivering: false,
+            status: if stale_gen || preserve_stop { self.status } else { 2 },
+        }
+    }
+
+    action stutter(self) -> State {
+        self
+    }
+
+    action next(self) -> State {
+        any {
+            self.begin_delivery(),
+            self.op_replay_from_start(),
+            self.op_stop(),
+            self.finish_delivery_ok(),
+            self.finish_delivery_exhausted_dlq(),
+            self.finish_delivery_exhausted_no_dlq(),
+            self.stutter(),
+        }
+    }
+
+    fn no_zombie_pre_replay_effects(self) -> Bool {
+        (all g in self.dlq_gens { g == self.generation })
+            && (all g in self.delivered_gens { g == self.generation })
+    }
+
+    fn stop_not_clobbered_to_error(self) -> Bool {
+        self.stopped_during_delivery ==> self.status == 1
+    }
+
+    fn shape(self) -> Bool {
+        self.status >= 0 && self.status <= 2
+            && self.generation >= 0 && self.generation <= 1
+            && self.pending_gen == self.generation
+            && self.delivery_gen >= 0 && self.delivery_gen <= self.generation
+            && ((GUARD_STOP_ON_FAILURE && self.stopped_during_delivery) ==> self.status == 1)
+    }
+}
+
+model fixed {
+    const GUARD_DELIVERY_GENERATION = true;
+    const GUARD_STOP_ON_FAILURE = true;
+    init = State::init;
+    next = State::next;
+    invariants = [
+        State::no_zombie_pre_replay_effects,
+        State::stop_not_clobbered_to_error,
+    ];
+    inductive = [
+        State::no_zombie_pre_replay_effects,
+        State::stop_not_clobbered_to_error,
+        State::shape,
+    ];
+    deadlock = false;
+}
+
+model zombie_dlq_after_replay {
+    ..fixed;
+    const GUARD_DELIVERY_GENERATION = false;
+    expect = invariant(State::no_zombie_pre_replay_effects);
+}
+
+model failure_clobbers_stop {
+    ..fixed;
+    const GUARD_STOP_ON_FAILURE = false;
+    expect = invariant(State::stop_not_clobbered_to_error);
+}

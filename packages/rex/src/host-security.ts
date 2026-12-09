@@ -25,6 +25,8 @@ const CREDENTIAL_URI_RE: RegExp = /:\/\/([^\s:/$]+):([^\s/@$]+)@/g;
 
 const CREDENTIAL_TOKEN_RE: RegExp = /(?:sk-[A-Za-z0-9_-]{12,}|ghp_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|Bearer\s+[A-Za-z0-9._-]{16,}|(?:api[_-]?key|password|secret|token)\s*[:=]\s*["']?[^\s"'$}{]{8,})/gi;
 
+export const REPO_GIT_ENV_KEYS: ReadonlySet<string> = new Set<string>(["GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_COMMON_DIR", "GIT_CONFIG", "GIT_CONFIG_COUNT", "GIT_CONFIG_PARAMETERS", "GIT_DIR", "GIT_GRAFT_FILE", "GIT_IMPLICIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_NO_REPLACE_OBJECTS", "GIT_OBJECT_DIRECTORY", "GIT_PREFIX", "GIT_REPLACE_REF_BASE", "GIT_SHALLOW_FILE", "GIT_WORK_TREE"]);
+
 /** Returns true iff an environment variable name looks like a secret, token, key, password, credential, cookie, private key, or auth variable (excluding AUTHOR/AUTHORS). */
 export const isSensitiveEnvName = (name: string): boolean =>
   SENSITIVE_ENV_NAME_RE.test(name);
@@ -86,4 +88,16 @@ export const redactCredentialSecrets = (text: string): string => {
   CREDENTIAL_TOKEN_RE.lastIndex = 0;
   const step1 = text.replace(CREDENTIAL_URI_RE, "://[REDACTED]@");
   return step1.replace(CREDENTIAL_TOKEN_RE, "[REDACTED]");
+};
+
+/** Returns a copy of sourceEnv (defaulting to process.env) stripped of all 15 canonical repository-pinning GIT_* hook variables. */
+export const cleanGitEnv = (sourceEnv?: Readonly<Record<string, string | undefined>>): NodeJS.ProcessEnv => {
+  const base = sourceEnv ?? process.env;
+  const pairs = [] as [string, string | undefined][];
+  for (const entry of Object.entries((base as Record<string, string | undefined>))) {
+    if (!((REPO_GIT_ENV_KEYS).has(entry[0]))) {
+      (pairs).push(entry);
+    }
+  }
+  return Object.fromEntries(pairs) as NodeJS.ProcessEnv;
 };

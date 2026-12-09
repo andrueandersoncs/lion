@@ -1,0 +1,423 @@
+{
+  "module": "metrics-policy-tcb-safe-boundary",
+  "target": "packages/metrics/src/policy/tcb-safe-boundary.ts",
+  "tier": "compiled-module",
+  "description": "Modular policy extension verifying Lion's audited assume-safe TCB boundary manifest (policy/tcb-manifest.json) separating pure spec-generated safe-mode surface (>= 66% LOC) from explicitly bounded handwritten runtime primitives (<= 34% LOC).",
+  "imports": [
+    {
+      "from": "node:fs",
+      "names": ["existsSync", "readdirSync", "readFileSync"]
+    },
+    {
+      "from": "node:path",
+      "names": ["join", "relative"]
+    },
+    {
+      "from": "./types.ts",
+      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+    }
+  ],
+  "interfaces": {
+    "AssumeSafeBoundaryEntry": "{\n  readonly justification: string;\n  readonly kind: string;\n  readonly maxLoc: number;\n  readonly path: string;\n}",
+    "AssumeSafeTcbManifest": "{\n  readonly assumeSafeBoundaries: readonly AssumeSafeBoundaryEntry[];\n  readonly maxAssumeSafeLocPct: number;\n  readonly minPureSurfaceLocPct: number;\n  readonly package: string;\n  readonly version: number;\n}",
+    "TcbBoundaryAuditResult": "{\n  readonly assumeSafeLoc: number;\n  readonly assumeSafeLocPct: number;\n  readonly locExceeded: readonly { readonly loc: number; readonly maxLoc: number; readonly path: string }[];\n  readonly missingJustification: readonly string[];\n  readonly pureSurfaceLoc: number;\n  readonly pureSurfaceLocPct: number;\n  readonly staleEntries: readonly string[];\n  readonly totalLoc: number;\n  readonly unlistedFiles: readonly string[];\n}"
+  },
+  "constants": [
+    {
+      "name": "TCB_MANIFEST_PATH",
+      "export": true,
+      "type": "string",
+      "runtimeOnly": true,
+      "value": ["quote", "policy/tcb-manifest.json"]
+    },
+    {
+      "name": "tcbSafeBoundaryExtension",
+      "export": true,
+      "type": "PolicyExtensionSpec",
+      "runtimeOnly": true,
+      "afterFunctions": true,
+      "value": {
+        "collectAtoms": [
+          "lambda",
+          ["repoRoot"],
+          ["collectTcbSafeBoundaryAtoms", "repoRoot"]
+        ],
+        "formatHint": "formatTcbSafeBoundaryHint",
+        "name": ["quote", "tcb-safe-boundary"]
+      }
+    }
+  ],
+  "functions": [
+    {
+      "name": "walkCoreNonTestSources",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["dir", "string"],
+        ["out", "string[]"]
+      ],
+      "returns": "void",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["not", ["existsSync", "dir"]],
+          ["return"]
+        ],
+        [
+          "for-of",
+          "entry",
+          [
+            ".call",
+            ["readdirSync", "dir", { "withFileTypes": true }],
+            "sort",
+            ["lambda", ["a", "b"], [".call", [".", "a", "name"], "localeCompare", [".", "b", "name"]]]
+          ],
+          [
+            "block",
+            ["define", "name", [".", "entry", "name"]],
+            [
+              "if",
+              [
+                "or",
+                ["value/equals?", "name", ["quote", "tests"]],
+                ["value/equals?", "name", ["quote", "dist"]],
+                ["value/equals?", "name", ["quote", "node_modules"]]
+              ],
+              ["continue"]
+            ],
+            ["define", "full", ["join", "dir", "name"]],
+            [
+              "if",
+              [".call", "entry", "isDirectory"],
+              ["walkCoreNonTestSources", "full", "out"],
+              [
+                "if",
+                [
+                  "and",
+                  [".call", "entry", "isFile"],
+                  [".call", "name", "endsWith", ["quote", ".ts"]],
+                  ["not", [".call", "name", "endsWith", ["quote", ".test.ts"]]],
+                  ["not", [".call", "name", "endsWith", ["quote", ".d.ts"]]]
+                ],
+                [".call", "out", "push", "full"]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "auditAssumeSafeTcbManifest",
+      "export": true,
+      "doc": "Audits packages/core/src/ non-test files against an AssumeSafeTcbManifest, verifying full handwritten TCB coverage, zero stale entries, non-empty justifications, per-entry LOC ceilings, and pure safe-mode LOC surface bounds.",
+      "runtimeOnly": true,
+      "params": [
+        ["repoRoot", "string"],
+        ["manifest", "AssumeSafeTcbManifest"]
+      ],
+      "returns": "TcbBoundaryAuditResult",
+      "body": [
+        "begin",
+        ["define", "coreSrc", ["join", "repoRoot", ["quote", "packages/core/src"]]],
+        ["define", "files", ["as", ["array/make"], "string[]"]],
+        ["walkCoreNonTestSources", "coreSrc", "files"],
+        ["define", "byPath", ["new", "Map<string, AssumeSafeBoundaryEntry>"]],
+        ["define", "missingJustification", ["as", ["array/make"], "string[]"]],
+        [
+          "for-of",
+          "entry",
+          [".", "manifest", "assumeSafeBoundaries"],
+          [
+            "block",
+            [".call", "byPath", "set", [".", "entry", "path"], "entry"],
+            [
+              "if",
+              [
+                "or",
+                ["not", ["value/equals?", ["typeof", [".", "entry", "justification"]], ["quote", "string"]]],
+                ["value/equals?", [".", [".call", [".", "entry", "justification"], "trim"], "length"], 0]
+              ],
+              [".call", "missingJustification", "push", [".", "entry", "path"]]
+            ]
+          ]
+        ],
+        ["define", "handwrittenSet", ["new", "Set<string>"]],
+        ["define", "unlistedFiles", ["as", ["array/make"], "string[]"]],
+        ["define", "locExceeded", ["as", ["array/make"], "Array<{ readonly loc: number; readonly maxLoc: number; readonly path: string }>"]],
+        ["let", "pureSurfaceLoc", 0],
+        ["let", "assumeSafeLoc", 0],
+        [
+          "for-of",
+          "absPath",
+          "files",
+          [
+            "block",
+            ["define", "rel", [".call", ["relative", "repoRoot", "absPath"], "replaceAll", ["quote", "\\"], ["quote", "/"]]],
+            ["define", "src", ["readFileSync", "absPath", ["quote", "utf8"]]],
+            ["define", "loc", [".", [".call", "src", "split", ["quote", "\n"]], "length"]],
+            [
+              "if",
+              [".call", "src", "startsWith", ["quote", "// Generated from specs/"]],
+              ["set!", "pureSurfaceLoc", ["number/add", "pureSurfaceLoc", "loc"]],
+              [
+                "block",
+                ["set!", "assumeSafeLoc", ["number/add", "assumeSafeLoc", "loc"]],
+                [".call", "handwrittenSet", "add", "rel"],
+                ["define", "declared", [".call", "byPath", "get", "rel"]],
+                [
+                  "if",
+                  ["value/equals?", "declared", ["undefined"]],
+                  [".call", "unlistedFiles", "push", "rel"],
+                  [
+                    "if",
+                    ["number/greaterThan", "loc", [".", "declared", "maxLoc"]],
+                    [
+                      ".call",
+                      "locExceeded",
+                      "push",
+                      {
+                        "loc": "loc",
+                        "maxLoc": [".", "declared", "maxLoc"],
+                        "path": "rel"
+                      }
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["define", "staleEntries", ["as", ["array/make"], "string[]"]],
+        [
+          "for-of",
+          "entry",
+          [".", "manifest", "assumeSafeBoundaries"],
+          [
+            "if",
+            ["not", [".call", "handwrittenSet", "has", [".", "entry", "path"]]],
+            [".call", "staleEntries", "push", [".", "entry", "path"]]
+          ]
+        ],
+        ["define", "totalLoc", ["number/add", "pureSurfaceLoc", "assumeSafeLoc"]],
+        [
+          "define",
+          "pureSurfaceLocPct",
+          [
+            "cond",
+            [
+              ["number/greaterThan", "totalLoc", 0],
+              [".call", ["global", "Math"], "round", ["number/divide", ["number/multiply", "pureSurfaceLoc", 100], "totalLoc"]]
+            ],
+            ["else", 100]
+          ]
+        ],
+        [
+          "define",
+          "assumeSafeLocPct",
+          [
+            "cond",
+            [
+              ["number/greaterThan", "totalLoc", 0],
+              [".call", ["global", "Math"], "round", ["number/divide", ["number/multiply", "assumeSafeLoc", 100], "totalLoc"]]
+            ],
+            ["else", 0]
+          ]
+        ],
+        [
+          "return",
+          {
+            "assumeSafeLoc": "assumeSafeLoc",
+            "assumeSafeLocPct": "assumeSafeLocPct",
+            "locExceeded": "locExceeded",
+            "missingJustification": "missingJustification",
+            "pureSurfaceLoc": "pureSurfaceLoc",
+            "pureSurfaceLocPct": "pureSurfaceLocPct",
+            "staleEntries": "staleEntries",
+            "totalLoc": "totalLoc",
+            "unlistedFiles": "unlistedFiles"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "collectTcbSafeBoundaryAtoms",
+      "export": true,
+      "doc": "Collects audited assume-safe TCB boundary facts for packages/core/src/ against policy/tcb-manifest.json.",
+      "runtimeOnly": true,
+      "params": [["repoRoot", "string"]],
+      "returns": "readonly unknown[]",
+      "body": [
+        "begin",
+        ["define", "coreSrc", ["join", "repoRoot", ["quote", "packages/core/src"]]],
+        [
+          "if",
+          ["not", ["existsSync", "coreSrc"]],
+          ["return", ["array/make"]]
+        ],
+        ["define", "manifestAbs", ["join", "repoRoot", "TCB_MANIFEST_PATH"]],
+        [
+          "if",
+          ["not", ["existsSync", "manifestAbs"]],
+          ["return", ["array/make", ["array/make", ["quote", "tcb_manifest_present"], false]]]
+        ],
+        ["let", "parsed", ["as", ["undefined"], "AssumeSafeTcbManifest | undefined"]],
+        [
+          "try",
+          [
+            "set!",
+            "parsed",
+            [
+              "as",
+              [".call", ["global", "JSON"], "parse", ["readFileSync", "manifestAbs", ["quote", "utf8"]]],
+              "AssumeSafeTcbManifest"
+            ]
+          ],
+          "err",
+          ["return", ["array/make", ["array/make", ["quote", "tcb_manifest_present"], false]]]
+        ],
+        [
+          "if",
+          [
+            "or",
+            ["value/equals?", "parsed", ["undefined"]],
+            ["not", [".call", ["global", "Array"], "isArray", [".", "parsed", "assumeSafeBoundaries"]]]
+          ],
+          ["return", ["array/make", ["array/make", ["quote", "tcb_manifest_present"], false]]]
+        ],
+        ["define", "audit", ["auditAssumeSafeTcbManifest", "repoRoot", "parsed"]],
+        ["define", "atoms", ["as", ["array/make"], "unknown[]"]],
+        [".call", "atoms", "push", ["array/make", ["quote", "tcb_manifest_present"], true]],
+        [
+          ".call",
+          "atoms",
+          "push",
+          [
+            "array/make",
+            ["quote", "tcb_surface_budget"],
+            [".", "audit", "pureSurfaceLocPct"],
+            [".", "audit", "assumeSafeLocPct"],
+            [".", "parsed", "minPureSurfaceLocPct"],
+            [".", "parsed", "maxAssumeSafeLocPct"]
+          ]
+        ],
+        [
+          "for-of",
+          "path",
+          [".", "audit", "unlistedFiles"],
+          [
+            ".call",
+            "atoms",
+            "push",
+            ["array/make", ["quote", "tcb_unlisted_core_file"], ["array/make", ["quote", "quote"], "path"], ["array/make", ["quote", "quote"], ["quote", "handwritten-tcb"]]]
+          ]
+        ],
+        [
+          "for-of",
+          "path",
+          [".", "audit", "staleEntries"],
+          [
+            ".call",
+            "atoms",
+            "push",
+            ["array/make", ["quote", "tcb_stale_manifest_entry"], ["array/make", ["quote", "quote"], "path"]]
+          ]
+        ],
+        [
+          "for-of",
+          "path",
+          [".", "audit", "missingJustification"],
+          [
+            ".call",
+            "atoms",
+            "push",
+            ["array/make", ["quote", "tcb_missing_justification"], ["array/make", ["quote", "quote"], "path"]]
+          ]
+        ],
+        [
+          "for-of",
+          "item",
+          [".", "audit", "locExceeded"],
+          [
+            ".call",
+            "atoms",
+            "push",
+            [
+              "array/make",
+              ["quote", "tcb_entry_loc_exceeded"],
+              ["array/make", ["quote", "quote"], [".", "item", "path"]],
+              [".", "item", "loc"],
+              [".", "item", "maxLoc"]
+            ]
+          ]
+        ],
+        ["return", "atoms"]
+      ]
+    },
+    {
+      "name": "formatTcbSafeBoundaryHint",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [["violation", "PolicyViolationHintInput"]],
+      "returns": "string | undefined",
+      "body": [
+        "cond",
+        [
+          ["value/equals?", [".", "violation", "kind"], ["quote", "tcb-manifest-missing"]],
+          ["quote", "restore audited assume-safe TCB manifest `policy/tcb-manifest.json`"]
+        ],
+        [
+          ["value/equals?", [".", "violation", "kind"], ["quote", "tcb-unlisted-core-file"]],
+          [
+            "template",
+            ["quote", "extract `"],
+            [".", "violation", "subject"],
+            ["quote", "` to a Lion spec or add an audited assume-safe entry in `policy/tcb-manifest.json` ("],
+            [".", "violation", "detail"],
+            ["quote", ")"]
+          ]
+        ],
+        [
+          ["value/equals?", [".", "violation", "kind"], ["quote", "tcb-stale-manifest-entry"]],
+          [
+            "template",
+            ["quote", "remove stale or spec-generated entry `"],
+            [".", "violation", "subject"],
+            ["quote", "` from `policy/tcb-manifest.json`"]
+          ]
+        ],
+        [
+          ["value/equals?", [".", "violation", "kind"], ["quote", "tcb-missing-justification"]],
+          [
+            "template",
+            ["quote", "add a non-empty audit justification for `"],
+            [".", "violation", "subject"],
+            ["quote", "` in `policy/tcb-manifest.json`"]
+          ]
+        ],
+        [
+          ["value/equals?", [".", "violation", "kind"], ["quote", "tcb-entry-loc-exceeded"]],
+          [
+            "template",
+            ["quote", "reduce `"],
+            [".", "violation", "subject"],
+            ["quote", "` below its audited maxLoc ceiling in `policy/tcb-manifest.json` ("],
+            [".", "violation", "detail"],
+            ["quote", ")"]
+          ]
+        ],
+        [
+          ["value/equals?", [".", "violation", "kind"], ["quote", "tcb-surface-budget-exceeded"]],
+          [
+            "template",
+            ["quote", "keep @lionlang/core pure safe-mode surface >= 66% LOC and assume-safe TCB <= 34% LOC ("],
+            [".", "violation", "detail"],
+            ["quote", ")"]
+          ]
+        ],
+        ["else", ["undefined"]]
+      ]
+    }
+  ],
+  "theorems": []
+}

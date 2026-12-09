@@ -737,6 +737,9 @@ export class ObjectStoreJournalStore implements JournalStore {
   const manifestSweep = yield* deleteMatchingFiles(this.objectStore, `${this.prefix}manifest/`, ((id) => !(activeManifestIds.has(id))), dryRun, graceMs, nowMs);
   const walSweep = yield* deleteMatchingFiles(this.objectStore, `${this.prefix}wal/`, ((rev) => rev <= walCutoff), dryRun, graceMs, nowMs);
   const deletedBlocks = options.sweepBlocks === false ? 0 : (yield* sweepUnreferencedBlocks(this.objectStore, { dryRun, nowMs, orphanGraceMs }));
+  if (!(dryRun) && (deletedBlocks > 0)) {
+    this.blockStore.clearKnown();
+  }
   return { deletedBlocks, "deletedCheckpoints": reaped.deletedCheckpoints, "deletedManifests": manifestSweep.deleted, "deletedWalObjects": walSweep.deleted, dryRun, "manifestId": manifest.manifestId, "skippedGrace": (reaped.skippedGrace + manifestSweep.skippedGrace) + walSweep.skippedGrace };
 });
   }
@@ -802,14 +805,16 @@ export class ObjectStoreBlockStore implements BlockStore {
   }
 
   put(hash: string, node: ProllyNode): Effect.Effect<void, LogicError> {
-    if (this.known.has(hash)) {
-      return Effect.void;
-    }
     return Effect.gen({ self: this }, function* () {
   const bytes = yield* this.codec.encode(node);
   yield* this.objectStore.put(this.blockPath(hash), bytes);
   return this.known.add(hash);
 });
+  }
+
+  /** Clears the in-memory existence cache after GC deletes unreferenced blocks from the backing `ObjectStore`. */
+  clearKnown(): void {
+    this.known.clear();
   }
 }
 

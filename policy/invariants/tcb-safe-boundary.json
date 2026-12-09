@@ -1,0 +1,191 @@
+[
+  "begin",
+  [
+    "relation",
+    "tcb_manifest_present",
+    ["present"],
+    {
+      "certified": true,
+      "description": "Whether policy/tcb-manifest.json exists and parses cleanly as an audited assume-safe TCB boundary manifest"
+    }
+  ],
+  [
+    "relation",
+    "tcb_unlisted_core_file",
+    ["path", "role"],
+    {
+      "certified": true,
+      "description": "Non-spec-generated handwritten file in packages/core/src/ missing an explicit audited entry in policy/tcb-manifest.json",
+      "key": ["path"]
+    }
+  ],
+  [
+    "relation",
+    "tcb_stale_manifest_entry",
+    ["path"],
+    {
+      "certified": true,
+      "description": "Entry in policy/tcb-manifest.json whose path does not exist on disk or is already spec-generated",
+      "key": ["path"]
+    }
+  ],
+  [
+    "relation",
+    "tcb_missing_justification",
+    ["path"],
+    {
+      "certified": true,
+      "description": "Audited assume-safe boundary entry in policy/tcb-manifest.json missing a non-empty audit justification",
+      "key": ["path"]
+    }
+  ],
+  [
+    "relation",
+    "tcb_entry_loc_exceeded",
+    ["path", "loc", "max_loc"],
+    {
+      "certified": true,
+      "description": "Handwritten TCB boundary file whose line count exceeds its audited maxLoc budget in policy/tcb-manifest.json",
+      "key": ["path"]
+    }
+  ],
+  [
+    "relation",
+    "tcb_surface_budget",
+    ["pure_pct", "assume_safe_pct", "min_pure_pct", "max_tcb_pct"],
+    {
+      "certified": true,
+      "description": "Measured pure spec-generated safe-mode LOC share vs audited assume-safe TCB LOC share across packages/core/src/"
+    }
+  ],
+  [
+    "fact",
+    [
+      "policy_hint",
+      "tcb-manifest-missing",
+      "restore audited assume-safe TCB boundary manifest `policy/tcb-manifest.json`"
+    ],
+    [
+      "policy_hint",
+      "tcb-unlisted-core-file",
+      "either extract `{subject}` into a Lion spec or register an audited assume-safe boundary entry in `policy/tcb-manifest.json` ({detail})"
+    ],
+    [
+      "policy_hint",
+      "tcb-stale-manifest-entry",
+      "remove stale or already spec-generated entry `{subject}` from `policy/tcb-manifest.json`"
+    ],
+    [
+      "policy_hint",
+      "tcb-missing-justification",
+      "add a concrete audit justification for `{subject}` in `policy/tcb-manifest.json`"
+    ],
+    [
+      "policy_hint",
+      "tcb-entry-loc-exceeded",
+      "shrink `{subject}` below its audited TCB LOC ceiling or extract pure logic to specs/ ({detail})"
+    ],
+    [
+      "policy_hint",
+      "tcb-surface-budget-exceeded",
+      "keep @lionlang/core pure spec-generated safe-mode surface >= 66% LOC and audited assume-safe TCB <= 34% LOC ({detail})"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "tcb-manifest-missing",
+      "policy/tcb-manifest.json",
+      "missing or malformed audited assume-safe TCB boundary manifest"
+    ],
+    ["tcb_manifest_present", false]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "tcb-unlisted-core-file",
+      "?path",
+      "?detail"
+    ],
+    ["tcb_unlisted_core_file", "?path", "?role"],
+    [
+      "=",
+      "?detail",
+      ["string/concat", "unlisted ", "?role", " file outside audited assume-safe TCB manifest"]
+    ]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "tcb-stale-manifest-entry",
+      "?path",
+      "manifest path missing on disk or already spec-generated"
+    ],
+    ["tcb_stale_manifest_entry", "?path"]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "tcb-missing-justification",
+      "?path",
+      "audited assume-safe entry has empty justification"
+    ],
+    ["tcb_missing_justification", "?path"]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "tcb-entry-loc-exceeded",
+      "?path",
+      "?detail"
+    ],
+    ["tcb_entry_loc_exceeded", "?path", "?loc", "?max"],
+    ["number/greaterThan", "?loc", "?max"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        ["number/toString", "?loc"],
+        " LOC > audited maxLoc ",
+        ["number/toString", "?max"]
+      ]
+    ]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "tcb-surface-budget-exceeded",
+      "packages/core/src",
+      "?detail"
+    ],
+    ["tcb_surface_budget", "?pure", "?tcb", "?min_pure", "?max_tcb"],
+    [
+      "or",
+      ["number/lessThan", "?pure", "?min_pure"],
+      ["number/greaterThan", "?tcb", "?max_tcb"]
+    ],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "pure=",
+        ["number/toString", "?pure"],
+        "% (floor ",
+        ["number/toString", "?min_pure"],
+        "%), assume-safe TCB=",
+        ["number/toString", "?tcb"],
+        "% (ceiling ",
+        ["number/toString", "?max_tcb"],
+        "%)"
+      ]
+    ]
+  ]
+]

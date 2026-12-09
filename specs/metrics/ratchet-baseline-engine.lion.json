@@ -26,6 +26,7 @@
         "classifyFloorTransition",
         "findWidenedKeys",
         "intersectKeySets",
+        "isBaselineSubset",
         "isEffectiveCeilingTightenedOnRetirement",
         "isTighterOrEqual"
       ],
@@ -805,11 +806,15 @@
               ["!=", "liveKeys", ["undefined"]],
               [
                 "begin",
-                ["define", "liveWidened", ["findWidenedKeys", ["sortUniqueStrings", "liveKeys"], "effective"]],
+                ["define", "sortedLive", ["sortUniqueStrings", "liveKeys"]],
                 [
                   "if",
-                  ["number/greaterThan", [".", "liveWidened", "length"], 0],
-                  [".call", "violations", "push", { "detail": ["string/concat", ["quote", "live keys outside shrink-only baseline intersection: "], [".call", "liveWidened", "join", ["quote", ", "]]], "kind": ["quote", "shrink-only-baseline-widened"], "scope": "scope" }]
+                  ["not", ["isBaselineSubset", "sortedLive", "effective"]],
+                  [
+                    "begin",
+                    ["define", "liveWidened", ["findWidenedKeys", "sortedLive", "effective"]],
+                    [".call", "violations", "push", { "detail": ["string/concat", ["quote", "live keys outside shrink-only baseline intersection: "], [".call", "liveWidened", "join", ["quote", ", "]]], "kind": ["quote", "shrink-only-baseline-widened"], "scope": "scope" }]
+                  ]
                 ]
               ]
             ]

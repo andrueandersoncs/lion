@@ -40,6 +40,7 @@
       "names": [
         "classifyEffectTier",
         "classifyNonMonotonicForm",
+        "isCopyNatural",
         "isDatabaseCoordinationFree",
         "joinEffectTiers"
       ],
@@ -740,9 +741,8 @@
                   "cond",
                   [
                     [
-                      "=",
-                      "callTier",
-                      "cartesian"
+                      "isCopyNatural",
+                      "callTier"
                     ],
                     "markov"
                   ],

@@ -1,0 +1,424 @@
+{
+  "sources": [
+    {
+      "id": "lion-host-fre-20261209",
+      "url": "https://github.com/andrueandersoncs/lion/blob/main/research/probes/freehand/run.mjs",
+      "title": "Freehand live Lion host audit at HEAD 7544428df (2026-12-09)",
+      "publisher": "Lion probes",
+      "kind": "primary",
+      "published": 20261209090000
+    },
+    {
+      "id": "lion-probes-fre-20261209",
+      "url": "https://github.com/andrueandersoncs/lion/blob/main/research/probes/fre-formal-proofs.json",
+      "title": "Freehand formal proof suite and 26-item comprehensiveness proof (2026-12-09)",
+      "publisher": "Lion probes",
+      "kind": "primary",
+      "published": 20261209090100
+    }
+  ],
+  "claims": [
+    {
+      "id": "fre-l1",
+      "source": "lion-host-fre-20261209",
+      "quote": "\"guidedWithShellToolCount\": 33",
+      "says": {
+        "counted": "fre guided with shell tool count",
+        "n": 33
+      },
+      "where": "run.mjs"
+    },
+    {
+      "id": "fre-l2",
+      "source": "lion-host-fre-20261209",
+      "quote": "\"frontierMinimalWithShellToolCount\": 25",
+      "says": {
+        "counted": "fre frontier minimal with shell tool count",
+        "n": 25
+      },
+      "where": "run.mjs"
+    },
+    {
+      "id": "fre-l3",
+      "source": "lion-host-fre-20261209",
+      "quote": "\"exposedInMemoryToolCount\": 32",
+      "says": {
+        "counted": "fre exposed in memory tool count",
+        "n": 32
+      },
+      "where": "run.mjs"
+    },
+    {
+      "id": "fre-l4",
+      "source": "lion-host-fre-20261209",
+      "quote": "\"readmeToolCountDrift\": 16",
+      "says": {
+        "counted": "fre readme tool count drift",
+        "n": 16
+      },
+      "where": "run.mjs"
+    },
+    {
+      "id": "fre-l5",
+      "source": "lion-host-fre-20261209",
+      "quote": "\"guidedPrefixTokens\": 3486",
+      "says": {
+        "counted": "fre guided prefix tokens",
+        "n": 3486
+      },
+      "where": "run.mjs"
+    },
+    {
+      "id": "fre-l6",
+      "source": "lion-host-fre-20261209",
+      "quote": "\"frontierMinimalPrefixTokens\": 2913",
+      "says": {
+        "counted": "fre frontier minimal prefix tokens",
+        "n": 2913
+      },
+      "where": "run.mjs"
+    },
+    {
+      "id": "fre-l7",
+      "source": "lion-host-fre-20261209",
+      "quote": "\"ultraMinimalPrefixTokens\": 926",
+      "says": {
+        "counted": "fre ultra minimal prefix tokens",
+        "n": 926
+      },
+      "where": "run.mjs"
+    },
+    {
+      "id": "fre-l8",
+      "source": "lion-host-fre-20261209",
+      "quote": "\"hasFrontierShellMinimalProfile\": false",
+      "says": {
+        "lion": "ultra-minimal frontier-shell-minimal profile exposing <= 4 general primitives with strict prefix-token budget",
+        "has": false
+      },
+      "where": "run.mjs"
+    },
+    {
+      "id": "fre-l9",
+      "source": "lion-host-fre-20261209",
+      "quote": "\"underbilledPercent\": 66",
+      "says": {
+        "counted": "fre underbilled percent under exclusive usage",
+        "n": 66
+      },
+      "where": "run.mjs"
+    },
+    {
+      "id": "fre-l10",
+      "source": "lion-host-fre-20261209",
+      "quote": "\"reportedCacheHitPercent\": 384.5",
+      "says": {
+        "result": "computeResourceMeter under exclusive Anthropic/Agy usage",
+        "measure": "reported cacheHitPercent overflow",
+        "bound": "exact",
+        "percent": 384.5
+      },
+      "where": "run.mjs"
+    },
+    {
+      "id": "fre-l11",
+      "source": "lion-host-fre-20261209",
+      "quote": "\"cacheHitExceeds100\": true",
+      "says": {
+        "covers": "fre-c-provider-telemetry-schema-drift",
+        "by": "unified inclusive-and-exclusive multi-provider token accounting with 4-tier cache-write pricing and KV-cache breakeven advisory",
+        "is": false
+      },
+      "where": "run.mjs"
+    },
+    {
+      "id": "fre-l12",
+      "source": "lion-host-fre-20261209",
+      "quote": "\"hasCacheWritePricingField\": false",
+      "says": {
+        "lion": "unified inclusive/exclusive provider token accounting with cacheWriteTokens pricing and bounded 0-100% cacheHitPercent",
+        "has": false
+      },
+      "where": "run.mjs"
+    },
+    {
+      "id": "fre-l13",
+      "source": "lion-host-fre-20261209",
+      "quote": "\"hasCacheBreakevenAdvisoryInCurate\": false",
+      "says": {
+        "lion": "KV-cache breakeven horizon advisory integrated into context-curate",
+        "has": false
+      },
+      "where": "run.mjs"
+    },
+    {
+      "id": "fre-l14",
+      "source": "lion-host-fre-20261209",
+      "quote": "\"agentFilesWithMultimodalImageSupport\": 0",
+      "says": {
+        "counted": "fre agent files with multimodal image support",
+        "n": 0
+      },
+      "where": "run.mjs"
+    },
+    {
+      "id": "fre-l15",
+      "source": "lion-host-fre-20261209",
+      "quote": "\"hasDeclarativeMediaAttachRelation\": false",
+      "says": {
+        "lion": "declarative lossless multimodal image attachment (context_attach_media) and native AI SDK image parts in toModelPrompt",
+        "has": false
+      },
+      "where": "run.mjs"
+    },
+    {
+      "id": "fre-l16",
+      "source": "lion-host-fre-20261209",
+      "quote": "\"shippedStatsPresentCount\": 7",
+      "says": {
+        "counted": "fre shipped harness stats functions",
+        "n": 7
+      },
+      "where": "run.mjs"
+    },
+    {
+      "id": "fre-l17",
+      "source": "lion-host-fre-20261209",
+      "quote": "\"hasLeaveOneOutSensitivity\": false",
+      "says": {
+        "lion": "leave-one-benchmark-out sensitivity and adversarial strongest-baseline-per-setting comparisons in harness-stats.ts",
+        "has": false
+      },
+      "where": "run.mjs"
+    },
+    {
+      "id": "fre-l18",
+      "source": "lion-host-fre-20261209",
+      "quote": "\"hasNormalizedRuntimeAccounting\": false",
+      "says": {
+        "lion": "dual-factor normalized runtime accounting (concurrent interval-union T_llm + API/host drift rescaling) and N-way lockstep eval runner in @lionlang/metrics",
+        "has": false
+      },
+      "where": "run.mjs"
+    },
+    {
+      "id": "fre-l19",
+      "source": "lion-host-fre-20261209",
+      "quote": "\"contractRefines\": true",
+      "says": {
+        "lion": "shipped Stage-1 Freehand substrate with declarative context-curate, overflow_only compaction, OS-sandboxed env-scrubbed shell-exec, middle truncation, and 7 harness-stats tests",
+        "has": true
+      },
+      "where": "run.mjs"
+    },
+    {
+      "id": "fre-l20",
+      "source": "lion-host-fre-20261209",
+      "quote": "\"guardrailUtilityKernelPresent\": true",
+      "says": {
+        "lion": "empirical crutch-to-cage tier auto-calibration linking guardrail-utility-kernel demotion with pairedInteractionDiD",
+        "has": false
+      },
+      "where": "run.mjs"
+    },
+    {
+      "id": "fre-l21",
+      "source": "lion-host-fre-20261209",
+      "quote": "\"unpairedOmitRejected\": true",
+      "says": {
+        "lion": "raw disk-level provider-native transcript.json mutation bypassing Lion journal invariants",
+        "has": false
+      },
+      "where": "run.mjs"
+    },
+    {
+      "id": "fre-l22",
+      "source": "lion-host-fre-20261209",
+      "quote": "\"coreZeroIoImports\": true",
+      "says": {
+        "lion": "native POSIX shell and filesystem image primitives inside @lionlang/core",
+        "has": false
+      },
+      "where": "run.mjs"
+    },
+    {
+      "id": "fre-l23",
+      "source": "lion-probes-fre-20261209",
+      "quote": "\"prefix_savings_guided_min\": 38400",
+      "says": {
+        "counted": "fre prefix savings guided min tokens",
+        "n": 38400
+      },
+      "where": "fre-formal-proofs.json"
+    },
+    {
+      "id": "fre-l24",
+      "source": "lion-probes-fre-20261209",
+      "quote": "\"prefix_savings_guided_max\": 281600",
+      "says": {
+        "counted": "fre prefix savings guided max tokens",
+        "n": 281600
+      },
+      "where": "fre-formal-proofs.json"
+    },
+    {
+      "id": "fre-l25",
+      "source": "lion-probes-fre-20261209",
+      "quote": "\"prefix_savings_frontier_min\": 29805",
+      "says": {
+        "counted": "fre prefix savings frontier min tokens",
+        "n": 29805
+      },
+      "where": "fre-formal-proofs.json"
+    },
+    {
+      "id": "fre-l26",
+      "source": "lion-probes-fre-20261209",
+      "quote": "\"prefix_savings_frontier_max\": 218570",
+      "says": {
+        "counted": "fre prefix savings frontier max tokens",
+        "n": 218570
+      },
+      "where": "fre-formal-proofs.json"
+    },
+    {
+      "id": "fre-l27",
+      "source": "lion-probes-fre-20261209",
+      "quote": "\"anthropic_4tier_prune50_min_k\": 25",
+      "says": {
+        "counted": "fre anthropic 4tier prune50 min k",
+        "n": 25
+      },
+      "where": "fre-formal-proofs.json"
+    },
+    {
+      "id": "fre-l28",
+      "source": "lion-probes-fre-20261209",
+      "quote": "\"anthropic_4tier_prune25_min_k\": 73",
+      "says": {
+        "counted": "fre anthropic 4tier prune25 min k",
+        "n": 73
+      },
+      "where": "fre-formal-proofs.json"
+    },
+    {
+      "id": "fre-l29",
+      "source": "lion-probes-fre-20261209",
+      "quote": "\"valid_proofs_count\": 12",
+      "says": {
+        "counted": "fre valid formal proofs count",
+        "n": 12
+      },
+      "where": "fre-formal-proofs.json"
+    },
+    {
+      "id": "fre-l30",
+      "source": "lion-probes-fre-20261209",
+      "quote": "\"corroboration_min_cut_size\": 2",
+      "says": {
+        "counted": "fre corroboration min cut size",
+        "n": 2
+      },
+      "where": "fre-formal-proofs.json"
+    },
+    {
+      "id": "fre-l31",
+      "source": "lion-probes-fre-20261209",
+      "quote": "\"unified_4tier_accounting_valid\": true",
+      "says": {
+        "covers": "unified inclusive/exclusive provider token accounting with cacheWriteTokens pricing and bounded 0-100% cacheHitPercent",
+        "by": "unified inclusive-and-exclusive multi-provider token accounting with 4-tier cache-write pricing and KV-cache breakeven advisory",
+        "is": true
+      },
+      "where": "fre-formal-proofs.json"
+    },
+    {
+      "id": "fre-l32",
+      "source": "lion-host-fre-20261209",
+      "quote": "\"darwinSandboxDeniesHomeRead\": false",
+      "says": {
+        "covers": "fre-c-shell-profile-requires-sandbox-confinement",
+        "by": "minimal general-purpose shell and introspection tool surface with strict prefix-token budgeting",
+        "is": false
+      },
+      "where": "run.mjs"
+    },
+    {
+      "id": "fre-l33",
+      "source": "lion-host-fre-20261209",
+      "quote": "\"defaultOsSandboxMode\": \"none\"",
+      "says": {
+        "covers": "fre-c-shell-profile-requires-sandbox-confinement",
+        "by": "minimal general-purpose shell and introspection tool surface with strict prefix-token budgeting",
+        "is": false
+      },
+      "where": "run.mjs"
+    },
+    {
+      "id": "fre-l34",
+      "source": "lion-host-fre-20261209",
+      "quote": "\"agyAdapterIgnoresTierOption\": true",
+      "says": {
+        "covers": "fre-c-weak-model-regression-under-minimal-tools",
+        "by": "minimal general-purpose shell and introspection tool surface with strict prefix-token budgeting",
+        "is": false
+      },
+      "where": "run.mjs"
+    },
+    {
+      "id": "fre-l35",
+      "source": "lion-host-fre-20261209",
+      "quote": "\"claudeNormalizerDropsCacheWrite\": true",
+      "says": {
+        "covers": "fre-c-provider-telemetry-schema-drift",
+        "by": "unified inclusive-and-exclusive multi-provider token accounting with 4-tier cache-write pricing and KV-cache breakeven advisory",
+        "is": false
+      },
+      "where": "run.mjs"
+    },
+    {
+      "id": "fre-l36",
+      "source": "lion-host-fre-20261209",
+      "quote": "\"forkedShellOmitsOsSandbox\": true",
+      "says": {
+        "covers": "fre-c-shell-profile-requires-sandbox-confinement",
+        "by": "minimal general-purpose shell and introspection tool surface with strict prefix-token budgeting",
+        "is": false
+      },
+      "where": "run.mjs"
+    },
+    {
+      "id": "fre-l37",
+      "source": "lion-host-fre-20261209",
+      "quote": "\"dogfoodRunnerOmitsOsSandbox\": true",
+      "says": {
+        "covers": "fre-c-shell-profile-requires-sandbox-confinement",
+        "by": "minimal general-purpose shell and introspection tool surface with strict prefix-token budgeting",
+        "is": false
+      },
+      "where": "run.mjs"
+    },
+    {
+      "id": "fre-l38",
+      "source": "lion-host-fre-20261209",
+      "quote": "\"extractUsageDropsCacheWrite\": true",
+      "says": {
+        "covers": "fre-c-provider-telemetry-schema-drift",
+        "by": "unified inclusive-and-exclusive multi-provider token accounting with 4-tier cache-write pricing and KV-cache breakeven advisory",
+        "is": false
+      },
+      "where": "run.mjs"
+    },
+    {
+      "id": "fre-l39",
+      "source": "lion-host-fre-20261209",
+      "quote": "\"linuxSandboxMountsRootReadOnly\": true",
+      "says": {
+        "covers": "fre-c-shell-profile-requires-sandbox-confinement",
+        "by": "minimal general-purpose shell and introspection tool surface with strict prefix-token budgeting",
+        "is": false
+      },
+      "where": "run.mjs"
+    }
+  ]
+}

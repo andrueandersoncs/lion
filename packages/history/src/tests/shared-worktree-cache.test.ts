@@ -1,11 +1,22 @@
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  utimesSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Schema } from "effect";
 import {
   type CachedProbeEntry,
+  distFreshnessDigest,
+  historyFingerprint,
   readProbeCache,
   readQueryCache,
   readReportCache,
@@ -15,6 +26,16 @@ import {
   writeReportCache,
 } from "../cache.ts";
 import { ownEnvironment } from "../git.ts";
+import { DOCS as RECORD_DOCS } from "../record.ts";
+import {
+  collectReferencedSourceIds,
+  commitText,
+  sourceId,
+  writeCommitSources,
+} from "../research.ts";
+
+const DIST_BODY_RE = /^[a-z0-9_]{3,24}$/;
+const MUTATED_BYTE_RE = /^[a-z0-9_]{1,8}$/;
 
 const runGit = (cwd: string, args: readonly string[]): void => {
   execFileSync("git", [...args], {
@@ -134,5 +155,257 @@ describe("shared cross-worktree history cache", () => {
       }
     },
     { arbitrary: { runs: 8 } }
+  );
+
+  it.prop(
+    "distFreshnessDigest is content-addressed (mtime-independent) so sibling detached worktrees share report.json cache hits while invalidating on dist byte changes",
+    {
+      distBody: Schema.String.check(Schema.isPattern(DIST_BODY_RE)),
+      mtimeOffsetSec: Schema.Int.check(
+        Schema.isBetween({ maximum: 100_000, minimum: 10 })
+      ),
+      mutatedByte: Schema.String.check(Schema.isPattern(MUTATED_BYTE_RE)),
+    },
+    ({ distBody, mtimeOffsetSec, mutatedByte }) => {
+      const root = mkdtempSync(join(tmpdir(), "lion-hist-dist-wt-"));
+      const mainRepo = join(root, "main");
+      const wtRepo = join(root, "wt");
+      try {
+        runGit(root, ["init", "-b", "main", mainRepo]);
+        mkdirSync(join(mainRepo, "packages", "core", "src"), {
+          recursive: true,
+        });
+        writeFileSync(
+          join(mainRepo, "packages", "core", "package.json"),
+          JSON.stringify({
+            name: "@lionlang/core",
+            scripts: { build: "tsdown" },
+          })
+        );
+        writeFileSync(
+          join(mainRepo, "packages", "core", "src", "index.ts"),
+          "export const v = 1;\n"
+        );
+        writeFileSync(join(mainRepo, ".gitignore"), "packages/*/dist/\n");
+        runGit(mainRepo, ["add", "."]);
+        runGit(mainRepo, ["commit", "-m", "init"]);
+        runGit(mainRepo, ["worktree", "add", "--detach", wtRepo, "HEAD"]);
+
+        const tMain = new Date(1_700_000_000_000);
+        const tWt = new Date(1_700_000_000_000 + mtimeOffsetSec * 1000);
+        const mainDistFile = join(
+          mainRepo,
+          "packages",
+          "core",
+          "dist",
+          "index.mjs"
+        );
+        const wtDistFile = join(
+          wtRepo,
+          "packages",
+          "core",
+          "dist",
+          "index.mjs"
+        );
+        mkdirSync(join(mainRepo, "packages", "core", "dist"), {
+          recursive: true,
+        });
+        mkdirSync(join(wtRepo, "packages", "core", "dist"), {
+          recursive: true,
+        });
+        writeFileSync(mainDistFile, `export const body = "${distBody}";\n`);
+        writeFileSync(wtDistFile, `export const body = "${distBody}";\n`);
+        utimesSync(mainDistFile, tMain, tMain);
+        utimesSync(wtDistFile, tWt, tWt);
+
+        // Identical dist/ bytes built at distinct mtimes produce identical digests and history fingerprints.
+        expect(distFreshnessDigest(mainRepo)).toBe(distFreshnessDigest(wtRepo));
+        const fixedNow = new Date("2026-12-08T12:00:00Z");
+        const mainFp = historyFingerprint(mainRepo, undefined, fixedNow);
+        const wtFp = historyFingerprint(wtRepo, undefined, fixedNow);
+        expect(mainFp).toBeDefined();
+        expect(wtFp).toBe(mainFp);
+
+        // Report cache entry written by mainRepo is immediately a direct hit in detached wtRepo.
+        writeReportCache(mainRepo, {
+          checkText: "✓ cached",
+          fingerprint: mainFp as string,
+          ok: true,
+          pages: { "CHANGELOG.md": "ok\n" },
+          writeText: "✓ wrote",
+        });
+        expect(readReportCache(wtRepo, undefined, wtFp)?.checkText).toBe(
+          "✓ cached"
+        );
+
+        // Mutating even one byte inside dist/ immediately invalidates both digest and fingerprint.
+        writeFileSync(
+          wtDistFile,
+          `export const body = "${distBody}_${mutatedByte}";\n`
+        );
+        utimesSync(wtDistFile, tMain, tMain);
+        expect(distFreshnessDigest(wtRepo)).not.toBe(
+          distFreshnessDigest(mainRepo)
+        );
+        expect(historyFingerprint(wtRepo, undefined, fixedNow)).not.toBe(
+          mainFp
+        );
+      } finally {
+        rmSync(root, { force: true, recursive: true });
+      }
+    },
+    { arbitrary: { runs: 8 } }
+  );
+
+  it.prop(
+    "writeCommitSources materializes only referenced commits, populates shared commits-v1 cache across detached worktrees, and honors skipNoteSourceFiles",
+    {
+      extraCommits: Schema.Int.check(
+        Schema.isBetween({ maximum: 4, minimum: 1 })
+      ),
+      skipNoteSourceFiles: Schema.Boolean,
+    },
+    ({ extraCommits, skipNoteSourceFiles }) => {
+      const root = mkdtempSync(join(tmpdir(), "lion-hist-commits-wt-"));
+      const mainRepo = join(root, "main");
+      const wtRepo = join(root, "wt");
+      try {
+        runGit(root, ["init", "-b", "main", mainRepo]);
+        mkdirSync(join(mainRepo, "history", "notes"), { recursive: true });
+        mkdirSync(join(mainRepo, "history", "research", "notes"), {
+          recursive: true,
+        });
+        writeFileSync(join(mainRepo, "history", "core.json"), '["begin"]\n');
+        for (const doc of RECORD_DOCS) {
+          const docPath = join(mainRepo, doc.path);
+          mkdirSync(dirname(docPath), { recursive: true });
+          writeFileSync(docPath, `# ${doc.id}\n`);
+        }
+        writeFileSync(
+          join(mainRepo, ".gitignore"),
+          "history/research/sources/\nhistory/research/steps/*.json\n"
+        );
+        runGit(mainRepo, ["add", "."]);
+        runGit(mainRepo, ["commit", "-m", "initial referenced commit"]);
+        const citedHash = execFileSync("git", ["rev-parse", "HEAD"], {
+          cwd: mainRepo,
+          encoding: "utf8",
+          env: ownEnvironment(),
+        }).trim();
+        const citedId = sourceId(citedHash);
+
+        const unreferencedHashes: string[] = [];
+        for (let i = 0; i < extraCommits; i += 1) {
+          writeFileSync(join(mainRepo, `f${i}.txt`), `payload-${i}\n`);
+          runGit(mainRepo, ["add", "."]);
+          runGit(mainRepo, ["commit", "-m", `unreferenced commit ${i}`]);
+          unreferencedHashes.push(
+            execFileSync("git", ["rev-parse", "HEAD"], {
+              cwd: mainRepo,
+              encoding: "utf8",
+              env: ownEnvironment(),
+            }).trim()
+          );
+        }
+
+        // Add one note citing the initial commit and one self-sourced claim.
+        writeFileSync(
+          join(mainRepo, "history", "notes", "note-a.json"),
+          JSON.stringify({
+            claims: [
+              {
+                id: "cited-1",
+                quote: "initial referenced commit",
+                says: { area: "record", behavior: "b", is: "ok" },
+                source: citedId,
+              },
+              {
+                id: "self-1",
+                quote: "self note",
+                says: { area: "record", behavior: "s", is: "ok" },
+              },
+            ],
+            title: "self note",
+          })
+        );
+        // 20-runs.json must be excluded by collectReferencedSourceIds.
+        writeFileSync(
+          join(mainRepo, "history", "research", "notes", "20-runs.json"),
+          JSON.stringify({
+            claims: [{ id: "r1", quote: "q", says: {}, source: "run-ignored" }],
+          })
+        );
+        runGit(mainRepo, ["add", "history/notes/note-a.json"]);
+        runGit(mainRepo, ["commit", "-m", "add history note"]);
+        runGit(mainRepo, ["worktree", "add", "--detach", wtRepo, "HEAD"]);
+
+        const refSet = collectReferencedSourceIds(
+          [
+            {
+              data: JSON.parse(
+                readFileSync(
+                  join(mainRepo, "history", "notes", "note-a.json"),
+                  "utf8"
+                )
+              ),
+              path: "history/notes/note-a.json",
+            },
+          ],
+          join(mainRepo, "history", "research", "notes")
+        );
+        expect(refSet.has(citedId)).toBe(true);
+        expect(refSet.has("notes/self-1")).toBe(true);
+        expect(refSet.has("run-ignored")).toBe(false);
+
+        const totalCommits = writeCommitSources(
+          mainRepo,
+          undefined,
+          undefined,
+          { skipNoteSourceFiles }
+        );
+        expect(totalCommits).toBe(extraCommits + 2);
+
+        const mainSourcesDir = join(mainRepo, "history", "research", "sources");
+        expect(existsSync(join(mainSourcesDir, `${citedId}.txt`))).toBe(true);
+        const expectedCommitText = commitText(mainRepo, citedHash);
+        expect(
+          readFileSync(join(mainSourcesDir, `${citedId}.txt`), "utf8")
+        ).toBe(expectedCommitText);
+        // Unreferenced commits must never be materialized.
+        for (const h of unreferencedHashes) {
+          expect(existsSync(join(mainSourcesDir, `${sourceId(h)}.txt`))).toBe(
+            false
+          );
+        }
+        expect(existsSync(join(mainSourcesDir, "notes", "self-1.txt"))).toBe(
+          !skipNoteSourceFiles
+        );
+
+        // Shared cross-worktree commits-v1 cache holds ONLY the referenced commit.
+        const sharedDir = sharedHistoryCacheDir(mainRepo);
+        expect(sharedDir).toBeDefined();
+        const cachedCommits = readdirSync(
+          join(sharedDir as string, "commits-v1")
+        );
+        expect(cachedCommits).toEqual([`${citedHash}.txt`]);
+
+        // Sibling detached worktree reuses commits-v1 and writes byte-identical source text.
+        writeCommitSources(wtRepo, undefined, undefined, {
+          skipNoteSourceFiles: true,
+        });
+        const wtCitedPath = join(
+          wtRepo,
+          "history",
+          "research",
+          "sources",
+          `${citedId}.txt`
+        );
+        expect(existsSync(wtCitedPath)).toBe(true);
+        expect(readFileSync(wtCitedPath, "utf8")).toBe(expectedCommitText);
+      } finally {
+        rmSync(root, { force: true, recursive: true });
+      }
+    },
+    { arbitrary: { runs: 6 } }
   );
 });

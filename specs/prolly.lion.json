@@ -2384,31 +2384,6 @@
           "body": [
             "begin",
             [
-              "if",
-              [
-                ".call",
-                [
-                  ".",
-                  "this",
-                  "cache"
-                ],
-                "has",
-                "hash"
-              ],
-              [
-                "begin",
-                [
-                  "return",
-                  [
-                    ".call",
-                    "Effect",
-                    "succeed",
-                    true
-                  ]
-                ]
-              ]
-            ],
-            [
               "return",
               [
                 ".call",

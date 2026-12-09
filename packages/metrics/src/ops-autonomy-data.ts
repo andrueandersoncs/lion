@@ -9,7 +9,7 @@ import { createReadStream, existsSync, statSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { join } from "node:path";
 import { type CoordAgentEventRecord, type CoordLockRecord, type CoordSessionCompletionRecord, type CoordSessionRecord, type LionRuntimeSession, readCoordAgentEvents, readCoordSessionCompletions, readCoordSnapshot } from "@lionlang/cli/runtime";
-import { clampOpsPage, clampOpsPageSize, computeAlignedAutonomyIndexPct, computeOpsPageEnd, computeOpsPageStart, computeOpsTotalPages } from "./ops-autonomy-kernel.ts";
+import { clampOpsPage, clampOpsPageSize, computeAlignedAutonomyIndexPct, computeOpsPageEnd, computeOpsPageStart, computeOpsTotalPages, computeZeroPromptClosurePct } from "./ops-autonomy-kernel.ts";
 import { captureQaVideoForTask, resolveSharedQaMediaDir } from "./qa-video-capture.ts";
 import { clampHttpByteRangeEnd, clampHttpByteRangeStart, isQaMediaFilenameAllowed } from "./qa-video-kernel.ts";
 import { withSharedQueueRetry } from "./queue-cli.ts";
@@ -73,6 +73,7 @@ export interface OpsAutonomySnapshotSlice {
 
 export interface OpsAutonomyBaseStats {
   readonly agentFrictionCount: number;
+  readonly autonomyRatePct?: number | null | undefined;
   readonly completedTasks: number;
   readonly firstPassQaPct: number | null;
   readonly intentAlignmentPct: number | null;
@@ -232,6 +233,8 @@ export const collectOpsAutonomyData = async (session: LionRuntimeSession, storeP
   let derivedClosureTasks = 0;
   for (const row of provenanceRows) {
     provenanceByTask[row.taskId] = row;
+  }
+  for (const row of provenanceRows) {
     if (((((row.originKind === "followup") || (row.originKind === "cleanup")) || (row.originKind === "wire_up")) || (row.originKind === "qa_capture")) || (row.originKind === "qa_fix")) {
       derivedClosureTasks += 1;
     }
@@ -240,11 +243,11 @@ export const collectOpsAutonomyData = async (session: LionRuntimeSession, storeP
   for (const art of qaArtifacts) {
     const prev = qaMediaByTask[art.taskId];
     const url = `/api/ops/qa-media/${encodeURIComponent(art.relFile)}`;
-    qaMediaByTask[art.taskId] = { "passed": (art.kind === "video" ? art.passed : (prev?.passed ?? art.passed)), "posterUrl": (art.kind === "poster" ? url : prev?.posterUrl), "summary": ((art.summary || prev?.summary) || ""), "videoUrl": (art.kind === "video" ? url : prev?.videoUrl) };
+    qaMediaByTask[art.taskId] = { "passed": (prev?.videoUrl !== undefined ? (prev?.passed ?? art.passed) : (art.kind === "video" ? art.passed : (prev?.passed ?? art.passed))), "posterUrl": (prev?.posterUrl ?? (art.kind === "poster" ? url : undefined)), "summary": ((prev?.summary || art.summary) || ""), "videoUrl": (prev?.videoUrl ?? (art.kind === "video" ? url : undefined)) };
   }
-  const autonomyRatePct = stats.totalTasks > 0 ? Math.min(100, Math.round(((stats.completedTasks * 100) / stats.totalTasks))) : 100;
-  const attributedCount = provenanceRows.length;
-  const zeroPromptClosurePct = stats.totalTasks > 0 ? Math.min(100, Math.round(((Math.min(stats.totalTasks, (attributedCount + derivedClosureTasks)) * 100) / stats.totalTasks))) : 100;
+  const autonomyRatePct = (stats.autonomyRatePct !== undefined) && (stats.autonomyRatePct !== null) ? Math.max(0, Math.min(100, Math.round(stats.autonomyRatePct))) : (stats.totalTasks > 0 ? Math.min(100, Math.round(((stats.completedTasks * 100) / stats.totalTasks))) : 100);
+  const attributedCount = (Object.keys(provenanceByTask)).length;
+  const zeroPromptClosurePct = computeZeroPromptClosurePct(stats.totalTasks, attributedCount);
   const intentAlignmentPct = stats.intentAlignmentPct !== null ? Math.round(stats.intentAlignmentPct) : -1;
   const firstPassQaPct = stats.firstPassQaPct !== null ? Math.round(stats.firstPassQaPct) : -1;
   const alignedAutonomyIndexPct = computeAlignedAutonomyIndexPct(intentAlignmentPct, firstPassQaPct, autonomyRatePct, zeroPromptClosurePct);

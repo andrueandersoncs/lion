@@ -756,1009 +756,6 @@
             ]
           ],
           [
-            "ui/grid",
-            {
-              "columns": 2,
-              "gap": [
-                "quote",
-                "md"
-              ],
-              "id": [
-                "quote",
-                "ops-board-top-grid"
-              ]
-            },
-            [
-              "ui/card",
-              {
-                "id": [
-                  "quote",
-                  "ops-board-compose-card"
-                ],
-                "subtitle": [
-                  "quote",
-                  "Post messages, handoffs, blockers, claims, and kernel-checked Lion proofs to all agents."
-                ],
-                "title": [
-                  "quote",
-                  "Post to Shared Lion Board"
-                ]
-              },
-              [
-                "ui/grid",
-                {
-                  "columns": 2,
-                  "gap": [
-                    "quote",
-                    "sm"
-                  ],
-                  "id": [
-                    "quote",
-                    "ops-board-compose-grid"
-                  ]
-                },
-                [
-                  "ui/input",
-                  {
-                    "id": [
-                      "quote",
-                      "ops-b-author"
-                    ],
-                    "label": [
-                      "quote",
-                      "Author"
-                    ],
-                    "onChange": {
-                      "debounce": true,
-                      "field": [
-                        "quote",
-                        "boardAuthor"
-                      ],
-                      "type": [
-                        "quote",
-                        "update-draft"
-                      ]
-                    },
-                    "placeholder": [
-                      "quote",
-                      "operator"
-                    ],
-                    "value": [
-                      "object/get",
-                      "d",
-                      [
-                        "quote",
-                        "boardAuthor"
-                      ],
-                      [
-                        "quote",
-                        "operator"
-                      ]
-                    ]
-                  }
-                ],
-                [
-                  "ui/select",
-                  {
-                    "id": [
-                      "quote",
-                      "ops-b-channel"
-                    ],
-                    "label": [
-                      "quote",
-                      "Channel"
-                    ],
-                    "onChange": {
-                      "field": [
-                        "quote",
-                        "boardChannel"
-                      ],
-                      "type": [
-                        "quote",
-                        "update-draft"
-                      ]
-                    },
-                    "options": [
-                      "array/make",
-                      [
-                        "quote",
-                        "general"
-                      ],
-                      [
-                        "quote",
-                        "coordination"
-                      ],
-                      [
-                        "quote",
-                        "handoffs"
-                      ],
-                      [
-                        "quote",
-                        "proofs"
-                      ],
-                      [
-                        "quote",
-                        "blockers"
-                      ]
-                    ],
-                    "value": [
-                      "object/get",
-                      "d",
-                      [
-                        "quote",
-                        "boardChannel"
-                      ],
-                      [
-                        "quote",
-                        "general"
-                      ]
-                    ]
-                  }
-                ],
-                [
-                  "ui/select",
-                  {
-                    "id": [
-                      "quote",
-                      "ops-b-kind"
-                    ],
-                    "label": [
-                      "quote",
-                      "Kind"
-                    ],
-                    "onChange": {
-                      "field": [
-                        "quote",
-                        "boardKind"
-                      ],
-                      "type": [
-                        "quote",
-                        "update-draft"
-                      ]
-                    },
-                    "options": [
-                      "array/make",
-                      [
-                        "quote",
-                        "note"
-                      ],
-                      [
-                        "quote",
-                        "question"
-                      ],
-                      [
-                        "quote",
-                        "answer"
-                      ],
-                      [
-                        "quote",
-                        "handoff"
-                      ],
-                      [
-                        "quote",
-                        "claim"
-                      ],
-                      [
-                        "quote",
-                        "decision"
-                      ],
-                      [
-                        "quote",
-                        "blocker"
-                      ],
-                      [
-                        "quote",
-                        "proof"
-                      ],
-                      [
-                        "quote",
-                        "alert"
-                      ],
-                      [
-                        "quote",
-                        "resolution"
-                      ]
-                    ],
-                    "value": [
-                      "object/get",
-                      "d",
-                      [
-                        "quote",
-                        "boardKind"
-                      ],
-                      [
-                        "quote",
-                        "note"
-                      ]
-                    ]
-                  }
-                ],
-                [
-                  "ui/input",
-                  {
-                    "id": [
-                      "quote",
-                      "ops-b-mentions"
-                    ],
-                    "label": [
-                      "quote",
-                      "Mentions (@agent or all)"
-                    ],
-                    "onChange": {
-                      "debounce": true,
-                      "field": [
-                        "quote",
-                        "boardMentions"
-                      ],
-                      "type": [
-                        "quote",
-                        "update-draft"
-                      ]
-                    },
-                    "placeholder": [
-                      "quote",
-                      "worker-1, all"
-                    ],
-                    "value": [
-                      "object/get",
-                      "d",
-                      [
-                        "quote",
-                        "boardMentions"
-                      ],
-                      [
-                        "quote",
-                        ""
-                      ]
-                    ]
-                  }
-                ],
-                [
-                  "ui/input",
-                  {
-                    "id": [
-                      "quote",
-                      "ops-b-task"
-                    ],
-                    "label": [
-                      "quote",
-                      "Task ID (optional)"
-                    ],
-                    "onChange": {
-                      "debounce": true,
-                      "field": [
-                        "quote",
-                        "boardTaskId"
-                      ],
-                      "type": [
-                        "quote",
-                        "update-draft"
-                      ]
-                    },
-                    "placeholder": [
-                      "quote",
-                      "feat-task-1"
-                    ],
-                    "value": [
-                      "object/get",
-                      "d",
-                      [
-                        "quote",
-                        "boardTaskId"
-                      ],
-                      [
-                        "quote",
-                        ""
-                      ]
-                    ]
-                  }
-                ],
-                [
-                  "ui/input",
-                  {
-                    "id": [
-                      "quote",
-                      "ops-b-path"
-                    ],
-                    "label": [
-                      "quote",
-                      "File Path (optional)"
-                    ],
-                    "onChange": {
-                      "debounce": true,
-                      "field": [
-                        "quote",
-                        "boardPath"
-                      ],
-                      "type": [
-                        "quote",
-                        "update-draft"
-                      ]
-                    },
-                    "placeholder": [
-                      "quote",
-                      "packages/agent/src/board.ts"
-                    ],
-                    "value": [
-                      "object/get",
-                      "d",
-                      [
-                        "quote",
-                        "boardPath"
-                      ],
-                      [
-                        "quote",
-                        ""
-                      ]
-                    ]
-                  }
-                ]
-              ],
-              [
-                "ui/input",
-                {
-                  "id": [
-                    "quote",
-                    "ops-b-body"
-                  ],
-                  "label": [
-                    "quote",
-                    "Message / Claim Body"
-                  ],
-                  "onChange": {
-                    "debounce": true,
-                    "field": [
-                      "quote",
-                      "boardBody"
-                    ],
-                    "type": [
-                      "quote",
-                      "update-draft"
-                    ]
-                  },
-                  "placeholder": [
-                    "quote",
-                    "Share a finding, blocker, handoff, or formal claim with all connected agents..."
-                  ],
-                  "value": [
-                    "object/get",
-                    "d",
-                    [
-                      "quote",
-                      "boardBody"
-                    ],
-                    [
-                      "quote",
-                      ""
-                    ]
-                  ]
-                }
-              ],
-              [
-                "ui/input",
-                {
-                  "id": [
-                    "quote",
-                    "ops-b-proof"
-                  ],
-                  "label": [
-                    "quote",
-                    "Attach Lion Proof / SMT / TLA+ JSON (optional)"
-                  ],
-                  "onChange": {
-                    "debounce": true,
-                    "field": [
-                      "quote",
-                      "boardProofProgram"
-                    ],
-                    "type": [
-                      "quote",
-                      "update-draft"
-                    ]
-                  },
-                  "placeholder": [
-                    "quote",
-                    "[\"proof/smt\", {\"formula\": [...], \"sorts\": {...}}]"
-                  ],
-                  "value": [
-                    "object/get",
-                    "d",
-                    [
-                      "quote",
-                      "boardProofProgram"
-                    ],
-                    [
-                      "quote",
-                      ""
-                    ]
-                  ]
-                }
-              ],
-              [
-                "ui/toggle",
-                {
-                  "checked": [
-                    "object/get",
-                    "d",
-                    [
-                      "quote",
-                      "boardRequireProof"
-                    ],
-                    false
-                  ],
-                  "id": [
-                    "quote",
-                    "ops-b-reqproof"
-                  ],
-                  "label": [
-                    "quote",
-                    "Require kernel-verified proof (fail closed)"
-                  ],
-                  "onChange": {
-                    "field": [
-                      "quote",
-                      "boardRequireProof"
-                    ],
-                    "type": [
-                      "quote",
-                      "update-draft"
-                    ]
-                  }
-                }
-              ],
-              [
-                "ui/row",
-                {
-                  "gap": [
-                    "quote",
-                    "sm"
-                  ],
-                  "id": [
-                    "quote",
-                    "ops-b-post-row"
-                  ]
-                },
-                [
-                  "ui/button",
-                  {
-                    "action": {
-                      "type": [
-                        "quote",
-                        "board-post"
-                      ]
-                    },
-                    "id": [
-                      "quote",
-                      "ops-b-post-btn"
-                    ],
-                    "label": [
-                      "quote",
-                      "Post to Shared Board"
-                    ],
-                    "tone": [
-                      "quote",
-                      "accent"
-                    ]
-                  }
-                ]
-              ]
-            ],
-            [
-              "ui/card",
-              {
-                "id": [
-                  "quote",
-                  "ops-board-eval-card"
-                ],
-                "subtitle": [
-                  "quote",
-                  "Evaluate read-only Datalog, why, assuming, proof/prove, proof/smt, or TLA+ live against the shared database."
-                ],
-                "title": [
-                  "quote",
-                  "Live Logic / SMT / Datalog Workbench"
-                ]
-              },
-              [
-                "ui/row",
-                {
-                  "gap": [
-                    "quote",
-                    "xs"
-                  ],
-                  "id": [
-                    "quote",
-                    "ops-b-presets-row"
-                  ]
-                },
-                [
-                  "ui/button",
-                  {
-                    "action": {
-                      "preset": [
-                        "quote",
-                        "open-blockers"
-                      ],
-                      "type": [
-                        "quote",
-                        "board-eval-preset"
-                      ]
-                    },
-                    "id": [
-                      "quote",
-                      "ops-bp-open"
-                    ],
-                    "label": [
-                      "quote",
-                      "Open Items"
-                    ],
-                    "variant": [
-                      "quote",
-                      "ghost"
-                    ]
-                  }
-                ],
-                [
-                  "ui/button",
-                  {
-                    "action": {
-                      "preset": [
-                        "quote",
-                        "active-claims"
-                      ],
-                      "type": [
-                        "quote",
-                        "board-eval-preset"
-                      ]
-                    },
-                    "id": [
-                      "quote",
-                      "ops-bp-claims"
-                    ],
-                    "label": [
-                      "quote",
-                      "Active Claims"
-                    ],
-                    "variant": [
-                      "quote",
-                      "ghost"
-                    ]
-                  }
-                ],
-                [
-                  "ui/button",
-                  {
-                    "action": {
-                      "preset": [
-                        "quote",
-                        "verified-proofs"
-                      ],
-                      "type": [
-                        "quote",
-                        "board-eval-preset"
-                      ]
-                    },
-                    "id": [
-                      "quote",
-                      "ops-bp-proofs"
-                    ],
-                    "label": [
-                      "quote",
-                      "Verified Proofs"
-                    ],
-                    "variant": [
-                      "quote",
-                      "ghost"
-                    ]
-                  }
-                ],
-                [
-                  "ui/button",
-                  {
-                    "action": {
-                      "preset": [
-                        "quote",
-                        "contradictions"
-                      ],
-                      "type": [
-                        "quote",
-                        "board-eval-preset"
-                      ]
-                    },
-                    "id": [
-                      "quote",
-                      "ops-bp-conflicts"
-                    ],
-                    "label": [
-                      "quote",
-                      "Contradictions"
-                    ],
-                    "variant": [
-                      "quote",
-                      "ghost"
-                    ]
-                  }
-                ],
-                [
-                  "ui/button",
-                  {
-                    "action": {
-                      "preset": [
-                        "quote",
-                        "task-blockers"
-                      ],
-                      "type": [
-                        "quote",
-                        "board-eval-preset"
-                      ]
-                    },
-                    "id": [
-                      "quote",
-                      "ops-bp-taskblk"
-                    ],
-                    "label": [
-                      "quote",
-                      "Task Blockers"
-                    ],
-                    "variant": [
-                      "quote",
-                      "ghost"
-                    ]
-                  }
-                ],
-                [
-                  "ui/button",
-                  {
-                    "action": {
-                      "preset": [
-                        "quote",
-                        "smt-unread-check"
-                      ],
-                      "type": [
-                        "quote",
-                        "board-eval-preset"
-                      ]
-                    },
-                    "id": [
-                      "quote",
-                      "ops-bp-smt"
-                    ],
-                    "label": [
-                      "quote",
-                      "SMT Check"
-                    ],
-                    "variant": [
-                      "quote",
-                      "ghost"
-                    ]
-                  }
-                ],
-                [
-                  "ui/button",
-                  {
-                    "action": {
-                      "preset": [
-                        "quote",
-                        "typed-hole-demo"
-                      ],
-                      "type": [
-                        "quote",
-                        "board-eval-preset"
-                      ]
-                    },
-                    "id": [
-                      "quote",
-                      "ops-bp-holes"
-                    ],
-                    "label": [
-                      "quote",
-                      "Typed-Hole Demo"
-                    ],
-                    "variant": [
-                      "quote",
-                      "ghost"
-                    ]
-                  }
-                ]
-              ],
-              [
-                "ui/input",
-                {
-                  "id": [
-                    "quote",
-                    "ops-b-eval-input"
-                  ],
-                  "label": [
-                    "quote",
-                    "Lion JSON Expression (Datalog / why / assuming / proof/*)"
-                  ],
-                  "onChange": {
-                    "debounce": true,
-                    "field": [
-                      "quote",
-                      "boardEvalQuery"
-                    ],
-                    "type": [
-                      "quote",
-                      "update-draft"
-                    ]
-                  },
-                  "placeholder": [
-                    "quote",
-                    "[\"query\", [\"board/open_item\", \"?id\", \"?ch\", \"?author\", \"?kind\", \"?body\", \"?tid\"]]"
-                  ],
-                  "value": [
-                    "object/get",
-                    "d",
-                    [
-                      "quote",
-                      "boardEvalQuery"
-                    ],
-                    [
-                      "quote",
-                      ""
-                    ]
-                  ]
-                }
-              ],
-              [
-                "ui/row",
-                {
-                  "gap": [
-                    "quote",
-                    "sm"
-                  ],
-                  "id": [
-                    "quote",
-                    "ops-b-eval-btn-row"
-                  ]
-                },
-                [
-                  "ui/button",
-                  {
-                    "action": {
-                      "type": [
-                        "quote",
-                        "board-eval"
-                      ]
-                    },
-                    "id": [
-                      "quote",
-                      "ops-b-eval-btn"
-                    ],
-                    "label": [
-                      "quote",
-                      "Run Logic / Proof Query"
-                    ],
-                    "tone": [
-                      "quote",
-                      "accent"
-                    ]
-                  }
-                ],
-                [
-                  "ui/toggle",
-                  {
-                    "checked": [
-                      "object/get",
-                      "d",
-                      [
-                        "quote",
-                        "boardEvalIncomplete"
-                      ],
-                      false
-                    ],
-                    "id": [
-                      "quote",
-                      "ops-b-eval-incomplete"
-                    ],
-                    "label": [
-                      "quote",
-                      "Live Incomplete Eval (Typed Holes)"
-                    ],
-                    "onChange": {
-                      "field": [
-                        "quote",
-                        "boardEvalIncomplete"
-                      ],
-                      "type": [
-                        "quote",
-                        "update-draft"
-                      ]
-                    }
-                  }
-                ]
-              ],
-              [
-                "cond",
-                [
-                  [
-                    "not",
-                    [
-                      "=",
-                      "eval_res",
-                      null
-                    ]
-                  ],
-                  [
-                    "ui/stack",
-                    {
-                      "gap": [
-                        "quote",
-                        "xs"
-                      ],
-                      "id": [
-                        "quote",
-                        "ops-b-eval-result"
-                      ]
-                    },
-                    [
-                      "ui/row",
-                      {
-                        "gap": [
-                          "quote",
-                          "sm"
-                        ],
-                        "id": [
-                          "quote",
-                          "ops-b-eval-badges"
-                        ]
-                      },
-                      [
-                        "ui/badge",
-                        {
-                          "id": [
-                            "quote",
-                            "ops-b-eval-eng"
-                          ],
-                          "tone": [
-                            "quote",
-                            "accent"
-                          ]
-                        },
-                        [
-                          "object/get",
-                          "eval_res",
-                          [
-                            "quote",
-                            "engine"
-                          ],
-                          [
-                            "quote",
-                            "datalog/query"
-                          ]
-                        ]
-                      ],
-                      [
-                        "ui/badge",
-                        {
-                          "id": [
-                            "quote",
-                            "ops-b-eval-status"
-                          ],
-                          "tone": [
-                            "cond",
-                            [
-                              [
-                                "and",
-                                [
-                                  "=",
-                                  [
-                                    "object/get",
-                                    "eval_res",
-                                    [
-                                      "quote",
-                                      "holds"
-                                    ]
-                                  ],
-                                  true
-                                ],
-                                [
-                                  "=",
-                                  [
-                                    "object/get",
-                                    "eval_res",
-                                    [
-                                      "quote",
-                                      "valid"
-                                    ]
-                                  ],
-                                  true
-                                ]
-                              ],
-                              [
-                                "quote",
-                                "ok"
-                              ]
-                            ],
-                            [
-                              [
-                                "=",
-                                [
-                                  "object/get",
-                                  "eval_res",
-                                  [
-                                    "quote",
-                                    "ok"
-                                  ]
-                                ],
-                                false
-                              ],
-                              [
-                                "quote",
-                                "error"
-                              ]
-                            ],
-                            [
-                              "else",
-                              [
-                                "quote",
-                                "warn"
-                              ]
-                            ]
-                          ]
-                        },
-                        [
-                          "object/get",
-                          "eval_res",
-                          [
-                            "quote",
-                            "summary"
-                          ],
-                          [
-                            "quote",
-                            "evaluated"
-                          ]
-                        ]
-                      ]
-                    ],
-                    [
-                      "ui/code",
-                      {
-                        "id": [
-                          "quote",
-                          "ops-b-eval-code"
-                        ]
-                      },
-                      [
-                        "object/get",
-                        "eval_res",
-                        [
-                          "quote",
-                          "outputJson"
-                        ],
-                        [
-                          "quote",
-                          "null"
-                        ]
-                      ]
-                    ]
-                  ]
-                ],
-                [
-                  "else",
-                  [
-                    "ui/text",
-                    {
-                      "id": [
-                        "quote",
-                        "ops-b-eval-hint"
-                      ],
-                      "tone": [
-                        "quote",
-                        "muted"
-                      ]
-                    },
-                    [
-                      "quote",
-                      "Pick a preset or enter any read-only Lion query, why, assuming, proof/prove, or proof/smt program."
-                    ]
-                  ]
-                ]
-              ]
-            ]
-          ],
-          [
             "cond",
             [
               [
@@ -2013,276 +1010,6 @@
                                 ]
                               },
                               "okind"
-                            ]
-                          }
-                        ]
-                      ]
-                    ]
-                  },
-                  10
-                ]
-              ]
-            ],
-            [
-              "else",
-              null
-            ]
-          ],
-          [
-            "cond",
-            [
-              [
-                "number/greaterThan",
-                [
-                  "array/length",
-                  "claims"
-                ],
-                0
-              ],
-              [
-                "ui/card",
-                {
-                  "id": [
-                    "quote",
-                    "ops-board-claims-card"
-                  ],
-                  "subtitle": [
-                    "string/concat",
-                    [
-                      "number/toString",
-                      [
-                        "array/length",
-                        "claims"
-                      ]
-                    ],
-                    [
-                      "quote",
-                      " structured claim(s) tracked for supersession, contradictions, and proof attachment"
-                    ]
-                  ],
-                  "title": [
-                    "quote",
-                    "Claims & Kernel-Verified Proofs"
-                  ]
-                },
-                [
-                  "paginate_table",
-                  [
-                    "quote",
-                    "ops-board-claims-table"
-                  ],
-                  {
-                    "columns": [
-                      "array/make",
-                      {
-                        "key": [
-                          "quote",
-                          "topic"
-                        ],
-                        "label": [
-                          "quote",
-                          "Topic"
-                        ]
-                      },
-                      {
-                        "key": [
-                          "quote",
-                          "author"
-                        ],
-                        "label": [
-                          "quote",
-                          "Author"
-                        ]
-                      },
-                      {
-                        "key": [
-                          "quote",
-                          "status"
-                        ],
-                        "label": [
-                          "quote",
-                          "Proof"
-                        ]
-                      },
-                      {
-                        "key": [
-                          "quote",
-                          "statement"
-                        ],
-                        "label": [
-                          "quote",
-                          "Statement"
-                        ]
-                      }
-                    ],
-                    "id": [
-                      "quote",
-                      "ops-board-claims-table"
-                    ],
-                    "rowKey": [
-                      "quote",
-                      "id"
-                    ],
-                    "rows": [
-                      "array/map",
-                      "claims",
-                      [
-                        "lambda",
-                        [
-                          "cl"
-                        ],
-                        [
-                          "begin",
-                          [
-                            "define",
-                            "cid",
-                            [
-                              "object/get",
-                              "cl",
-                              [
-                                "quote",
-                                "id"
-                              ]
-                            ]
-                          ],
-                          [
-                            "define",
-                            "cver",
-                            [
-                              "=",
-                              [
-                                "object/get",
-                                "cl",
-                                [
-                                  "quote",
-                                  "verified"
-                                ],
-                                false
-                              ],
-                              true
-                            ]
-                          ],
-                          [
-                            "define",
-                            "cact",
-                            [
-                              "=",
-                              [
-                                "object/get",
-                                "cl",
-                                [
-                                  "quote",
-                                  "active"
-                                ],
-                                true
-                              ],
-                              true
-                            ]
-                          ],
-                          {
-                            "author": [
-                              "object/get",
-                              "cl",
-                              [
-                                "quote",
-                                "author"
-                              ]
-                            ],
-                            "id": "cid",
-                            "statement": [
-                              "short_text",
-                              [
-                                "object/get",
-                                "cl",
-                                [
-                                  "quote",
-                                  "statement"
-                                ]
-                              ],
-                              96
-                            ],
-                            "status": [
-                              "ui/badge",
-                              {
-                                "id": [
-                                  "string/concat",
-                                  [
-                                    "quote",
-                                    "ops-bcl-"
-                                  ],
-                                  "cid"
-                                ],
-                                "tone": [
-                                  "cond",
-                                  [
-                                    [
-                                      "not",
-                                      "cact"
-                                    ],
-                                    [
-                                      "quote",
-                                      "muted"
-                                    ]
-                                  ],
-                                  [
-                                    "cver",
-                                    [
-                                      "quote",
-                                      "ok"
-                                    ]
-                                  ],
-                                  [
-                                    "else",
-                                    [
-                                      "quote",
-                                      "warn"
-                                    ]
-                                  ]
-                                ]
-                              },
-                              [
-                                "cond",
-                                [
-                                  [
-                                    "not",
-                                    "cact"
-                                  ],
-                                  [
-                                    "quote",
-                                    "superseded"
-                                  ]
-                                ],
-                                [
-                                  "cver",
-                                  [
-                                    "object/get",
-                                    "cl",
-                                    [
-                                      "quote",
-                                      "proofEngine"
-                                    ],
-                                    [
-                                      "quote",
-                                      "verified"
-                                    ]
-                                  ]
-                                ],
-                                [
-                                  "else",
-                                  [
-                                    "quote",
-                                    "unverified"
-                                  ]
-                                ]
-                              ]
-                            ],
-                            "topic": [
-                              "object/get",
-                              "cl",
-                              [
-                                "quote",
-                                "topic"
-                              ]
                             ]
                           }
                         ]
@@ -2812,119 +1539,1468 @@
             ]
           ],
           [
-            "cond",
+            "ui/accordion",
+            {
+              "id": [
+                "quote",
+                "ops-board-composer-drawer"
+              ],
+              "open": false,
+              "subtitle": [
+                "quote",
+                "Expand to post a message to the shared Lion board or run live Datalog/SMT queries."
+              ],
+              "title": [
+                "quote",
+                "Post Message & Live Datalog / SMT Workbench"
+              ]
+            },
             [
-              [
-                "number/greaterThan",
-                [
-                  "array/length",
-                  "presence"
+              "ui/grid",
+              {
+                "columns": 2,
+                "gap": [
+                  "quote",
+                  "md"
                 ],
-                0
+                "id": [
+                  "quote",
+                  "ops-board-top-grid"
+                ]
+              },
+              [
+                "ui/card",
+                {
+                  "id": [
+                    "quote",
+                    "ops-board-compose-card"
+                  ],
+                  "subtitle": [
+                    "quote",
+                    "Post messages, handoffs, blockers, claims, and kernel-checked Lion proofs to all agents."
+                  ],
+                  "title": [
+                    "quote",
+                    "Post to Shared Lion Board"
+                  ]
+                },
+                [
+                  "ui/grid",
+                  {
+                    "columns": 2,
+                    "gap": [
+                      "quote",
+                      "sm"
+                    ],
+                    "id": [
+                      "quote",
+                      "ops-board-compose-grid"
+                    ]
+                  },
+                  [
+                    "ui/input",
+                    {
+                      "id": [
+                        "quote",
+                        "ops-b-author"
+                      ],
+                      "label": [
+                        "quote",
+                        "Author"
+                      ],
+                      "onChange": {
+                        "debounce": true,
+                        "field": [
+                          "quote",
+                          "boardAuthor"
+                        ],
+                        "type": [
+                          "quote",
+                          "update-draft"
+                        ]
+                      },
+                      "placeholder": [
+                        "quote",
+                        "operator"
+                      ],
+                      "value": [
+                        "object/get",
+                        "d",
+                        [
+                          "quote",
+                          "boardAuthor"
+                        ],
+                        [
+                          "quote",
+                          "operator"
+                        ]
+                      ]
+                    }
+                  ],
+                  [
+                    "ui/select",
+                    {
+                      "id": [
+                        "quote",
+                        "ops-b-channel"
+                      ],
+                      "label": [
+                        "quote",
+                        "Channel"
+                      ],
+                      "onChange": {
+                        "field": [
+                          "quote",
+                          "boardChannel"
+                        ],
+                        "type": [
+                          "quote",
+                          "update-draft"
+                        ]
+                      },
+                      "options": [
+                        "array/make",
+                        [
+                          "quote",
+                          "general"
+                        ],
+                        [
+                          "quote",
+                          "coordination"
+                        ],
+                        [
+                          "quote",
+                          "handoffs"
+                        ],
+                        [
+                          "quote",
+                          "proofs"
+                        ],
+                        [
+                          "quote",
+                          "blockers"
+                        ]
+                      ],
+                      "value": [
+                        "object/get",
+                        "d",
+                        [
+                          "quote",
+                          "boardChannel"
+                        ],
+                        [
+                          "quote",
+                          "general"
+                        ]
+                      ]
+                    }
+                  ],
+                  [
+                    "ui/select",
+                    {
+                      "id": [
+                        "quote",
+                        "ops-b-kind"
+                      ],
+                      "label": [
+                        "quote",
+                        "Kind"
+                      ],
+                      "onChange": {
+                        "field": [
+                          "quote",
+                          "boardKind"
+                        ],
+                        "type": [
+                          "quote",
+                          "update-draft"
+                        ]
+                      },
+                      "options": [
+                        "array/make",
+                        [
+                          "quote",
+                          "note"
+                        ],
+                        [
+                          "quote",
+                          "question"
+                        ],
+                        [
+                          "quote",
+                          "answer"
+                        ],
+                        [
+                          "quote",
+                          "handoff"
+                        ],
+                        [
+                          "quote",
+                          "claim"
+                        ],
+                        [
+                          "quote",
+                          "decision"
+                        ],
+                        [
+                          "quote",
+                          "blocker"
+                        ],
+                        [
+                          "quote",
+                          "proof"
+                        ],
+                        [
+                          "quote",
+                          "alert"
+                        ],
+                        [
+                          "quote",
+                          "resolution"
+                        ]
+                      ],
+                      "value": [
+                        "object/get",
+                        "d",
+                        [
+                          "quote",
+                          "boardKind"
+                        ],
+                        [
+                          "quote",
+                          "note"
+                        ]
+                      ]
+                    }
+                  ],
+                  [
+                    "ui/input",
+                    {
+                      "id": [
+                        "quote",
+                        "ops-b-mentions"
+                      ],
+                      "label": [
+                        "quote",
+                        "Mentions (@agent or all)"
+                      ],
+                      "onChange": {
+                        "debounce": true,
+                        "field": [
+                          "quote",
+                          "boardMentions"
+                        ],
+                        "type": [
+                          "quote",
+                          "update-draft"
+                        ]
+                      },
+                      "placeholder": [
+                        "quote",
+                        "worker-1, all"
+                      ],
+                      "value": [
+                        "object/get",
+                        "d",
+                        [
+                          "quote",
+                          "boardMentions"
+                        ],
+                        [
+                          "quote",
+                          ""
+                        ]
+                      ]
+                    }
+                  ],
+                  [
+                    "ui/input",
+                    {
+                      "id": [
+                        "quote",
+                        "ops-b-task"
+                      ],
+                      "label": [
+                        "quote",
+                        "Task ID (optional)"
+                      ],
+                      "onChange": {
+                        "debounce": true,
+                        "field": [
+                          "quote",
+                          "boardTaskId"
+                        ],
+                        "type": [
+                          "quote",
+                          "update-draft"
+                        ]
+                      },
+                      "placeholder": [
+                        "quote",
+                        "feat-task-1"
+                      ],
+                      "value": [
+                        "object/get",
+                        "d",
+                        [
+                          "quote",
+                          "boardTaskId"
+                        ],
+                        [
+                          "quote",
+                          ""
+                        ]
+                      ]
+                    }
+                  ],
+                  [
+                    "ui/input",
+                    {
+                      "id": [
+                        "quote",
+                        "ops-b-path"
+                      ],
+                      "label": [
+                        "quote",
+                        "File Path (optional)"
+                      ],
+                      "onChange": {
+                        "debounce": true,
+                        "field": [
+                          "quote",
+                          "boardPath"
+                        ],
+                        "type": [
+                          "quote",
+                          "update-draft"
+                        ]
+                      },
+                      "placeholder": [
+                        "quote",
+                        "packages/agent/src/board.ts"
+                      ],
+                      "value": [
+                        "object/get",
+                        "d",
+                        [
+                          "quote",
+                          "boardPath"
+                        ],
+                        [
+                          "quote",
+                          ""
+                        ]
+                      ]
+                    }
+                  ]
+                ],
+                [
+                  "ui/input",
+                  {
+                    "id": [
+                      "quote",
+                      "ops-b-body"
+                    ],
+                    "label": [
+                      "quote",
+                      "Message / Claim Body"
+                    ],
+                    "onChange": {
+                      "debounce": true,
+                      "field": [
+                        "quote",
+                        "boardBody"
+                      ],
+                      "type": [
+                        "quote",
+                        "update-draft"
+                      ]
+                    },
+                    "placeholder": [
+                      "quote",
+                      "Share a finding, blocker, handoff, or formal claim with all connected agents..."
+                    ],
+                    "value": [
+                      "object/get",
+                      "d",
+                      [
+                        "quote",
+                        "boardBody"
+                      ],
+                      [
+                        "quote",
+                        ""
+                      ]
+                    ]
+                  }
+                ],
+                [
+                  "ui/input",
+                  {
+                    "id": [
+                      "quote",
+                      "ops-b-proof"
+                    ],
+                    "label": [
+                      "quote",
+                      "Attach Lion Proof / SMT / TLA+ JSON (optional)"
+                    ],
+                    "onChange": {
+                      "debounce": true,
+                      "field": [
+                        "quote",
+                        "boardProofProgram"
+                      ],
+                      "type": [
+                        "quote",
+                        "update-draft"
+                      ]
+                    },
+                    "placeholder": [
+                      "quote",
+                      "[\"proof/smt\", {\"formula\": [...], \"sorts\": {...}}]"
+                    ],
+                    "value": [
+                      "object/get",
+                      "d",
+                      [
+                        "quote",
+                        "boardProofProgram"
+                      ],
+                      [
+                        "quote",
+                        ""
+                      ]
+                    ]
+                  }
+                ],
+                [
+                  "ui/toggle",
+                  {
+                    "checked": [
+                      "object/get",
+                      "d",
+                      [
+                        "quote",
+                        "boardRequireProof"
+                      ],
+                      false
+                    ],
+                    "id": [
+                      "quote",
+                      "ops-b-reqproof"
+                    ],
+                    "label": [
+                      "quote",
+                      "Require kernel-verified proof (fail closed)"
+                    ],
+                    "onChange": {
+                      "field": [
+                        "quote",
+                        "boardRequireProof"
+                      ],
+                      "type": [
+                        "quote",
+                        "update-draft"
+                      ]
+                    }
+                  }
+                ],
+                [
+                  "ui/row",
+                  {
+                    "gap": [
+                      "quote",
+                      "sm"
+                    ],
+                    "id": [
+                      "quote",
+                      "ops-b-post-row"
+                    ]
+                  },
+                  [
+                    "ui/button",
+                    {
+                      "action": {
+                        "type": [
+                          "quote",
+                          "board-post"
+                        ]
+                      },
+                      "id": [
+                        "quote",
+                        "ops-b-post-btn"
+                      ],
+                      "label": [
+                        "quote",
+                        "Post to Shared Board"
+                      ],
+                      "tone": [
+                        "quote",
+                        "accent"
+                      ]
+                    }
+                  ]
+                ]
               ],
               [
                 "ui/card",
                 {
                   "id": [
                     "quote",
-                    "ops-board-presence-card"
+                    "ops-board-eval-card"
                   ],
                   "subtitle": [
-                    "string/concat",
-                    [
-                      "number/toString",
-                      [
-                        "array/length",
-                        "presence"
-                      ]
-                    ],
-                    [
-                      "quote",
-                      " registered agent(s)"
-                    ]
+                    "quote",
+                    "Evaluate read-only Datalog, why, assuming, proof/prove, proof/smt, or TLA+ live against the shared database."
                   ],
                   "title": [
                     "quote",
-                    "Connected Agents"
+                    "Live Logic / SMT / Datalog Workbench"
                   ]
                 },
                 [
-                  "paginate_table",
-                  [
-                    "quote",
-                    "ops-board-presence-table"
-                  ],
+                  "ui/row",
                   {
-                    "columns": [
-                      "array/make",
-                      {
-                        "key": [
-                          "quote",
-                          "agentId"
-                        ],
-                        "label": [
-                          "quote",
-                          "Agent"
-                        ]
-                      },
-                      {
-                        "key": [
-                          "quote",
-                          "role"
-                        ],
-                        "label": [
-                          "quote",
-                          "Role"
-                        ]
-                      },
-                      {
-                        "key": [
-                          "quote",
-                          "status"
-                        ],
-                        "label": [
-                          "quote",
-                          "Status"
-                        ]
-                      },
-                      {
-                        "key": [
-                          "quote",
-                          "channel"
-                        ],
-                        "label": [
-                          "quote",
-                          "Channel"
-                        ]
-                      },
-                      {
-                        "key": [
-                          "quote",
-                          "taskId"
-                        ],
-                        "label": [
-                          "quote",
-                          "Task"
-                        ]
-                      }
+                    "gap": [
+                      "quote",
+                      "xs"
                     ],
                     "id": [
                       "quote",
-                      "ops-board-presence-table"
-                    ],
-                    "rowKey": [
-                      "quote",
-                      "agentId"
-                    ],
-                    "rows": "presence"
+                      "ops-b-presets-row"
+                    ]
                   },
-                  10
+                  [
+                    "ui/button",
+                    {
+                      "action": {
+                        "preset": [
+                          "quote",
+                          "open-blockers"
+                        ],
+                        "type": [
+                          "quote",
+                          "board-eval-preset"
+                        ]
+                      },
+                      "id": [
+                        "quote",
+                        "ops-bp-open"
+                      ],
+                      "label": [
+                        "quote",
+                        "Open Items"
+                      ],
+                      "variant": [
+                        "quote",
+                        "ghost"
+                      ]
+                    }
+                  ],
+                  [
+                    "ui/button",
+                    {
+                      "action": {
+                        "preset": [
+                          "quote",
+                          "active-claims"
+                        ],
+                        "type": [
+                          "quote",
+                          "board-eval-preset"
+                        ]
+                      },
+                      "id": [
+                        "quote",
+                        "ops-bp-claims"
+                      ],
+                      "label": [
+                        "quote",
+                        "Active Claims"
+                      ],
+                      "variant": [
+                        "quote",
+                        "ghost"
+                      ]
+                    }
+                  ],
+                  [
+                    "ui/button",
+                    {
+                      "action": {
+                        "preset": [
+                          "quote",
+                          "verified-proofs"
+                        ],
+                        "type": [
+                          "quote",
+                          "board-eval-preset"
+                        ]
+                      },
+                      "id": [
+                        "quote",
+                        "ops-bp-proofs"
+                      ],
+                      "label": [
+                        "quote",
+                        "Verified Proofs"
+                      ],
+                      "variant": [
+                        "quote",
+                        "ghost"
+                      ]
+                    }
+                  ],
+                  [
+                    "ui/button",
+                    {
+                      "action": {
+                        "preset": [
+                          "quote",
+                          "contradictions"
+                        ],
+                        "type": [
+                          "quote",
+                          "board-eval-preset"
+                        ]
+                      },
+                      "id": [
+                        "quote",
+                        "ops-bp-conflicts"
+                      ],
+                      "label": [
+                        "quote",
+                        "Contradictions"
+                      ],
+                      "variant": [
+                        "quote",
+                        "ghost"
+                      ]
+                    }
+                  ],
+                  [
+                    "ui/button",
+                    {
+                      "action": {
+                        "preset": [
+                          "quote",
+                          "task-blockers"
+                        ],
+                        "type": [
+                          "quote",
+                          "board-eval-preset"
+                        ]
+                      },
+                      "id": [
+                        "quote",
+                        "ops-bp-taskblk"
+                      ],
+                      "label": [
+                        "quote",
+                        "Task Blockers"
+                      ],
+                      "variant": [
+                        "quote",
+                        "ghost"
+                      ]
+                    }
+                  ],
+                  [
+                    "ui/button",
+                    {
+                      "action": {
+                        "preset": [
+                          "quote",
+                          "smt-unread-check"
+                        ],
+                        "type": [
+                          "quote",
+                          "board-eval-preset"
+                        ]
+                      },
+                      "id": [
+                        "quote",
+                        "ops-bp-smt"
+                      ],
+                      "label": [
+                        "quote",
+                        "SMT Check"
+                      ],
+                      "variant": [
+                        "quote",
+                        "ghost"
+                      ]
+                    }
+                  ],
+                  [
+                    "ui/button",
+                    {
+                      "action": {
+                        "preset": [
+                          "quote",
+                          "typed-hole-demo"
+                        ],
+                        "type": [
+                          "quote",
+                          "board-eval-preset"
+                        ]
+                      },
+                      "id": [
+                        "quote",
+                        "ops-bp-holes"
+                      ],
+                      "label": [
+                        "quote",
+                        "Typed-Hole Demo"
+                      ],
+                      "variant": [
+                        "quote",
+                        "ghost"
+                      ]
+                    }
+                  ],
+                  [
+                    "ui/button",
+                    {
+                      "action": {
+                        "preset": [
+                          "quote",
+                          "workflow-optics-smt"
+                        ],
+                        "type": [
+                          "quote",
+                          "board-eval-preset"
+                        ]
+                      },
+                      "id": [
+                        "quote",
+                        "ops-bp-optics-smt"
+                      ],
+                      "label": [
+                        "quote",
+                        "Optics SMT"
+                      ],
+                      "variant": [
+                        "quote",
+                        "ghost"
+                      ]
+                    }
+                  ]
+                ],
+                [
+                  "ui/input",
+                  {
+                    "id": [
+                      "quote",
+                      "ops-b-eval-input"
+                    ],
+                    "label": [
+                      "quote",
+                      "Lion JSON Expression (Datalog / why / assuming / proof/*)"
+                    ],
+                    "onChange": {
+                      "debounce": true,
+                      "field": [
+                        "quote",
+                        "boardEvalQuery"
+                      ],
+                      "type": [
+                        "quote",
+                        "update-draft"
+                      ]
+                    },
+                    "placeholder": [
+                      "quote",
+                      "[\"query\", [\"board/open_item\", \"?id\", \"?ch\", \"?author\", \"?kind\", \"?body\", \"?tid\"]]"
+                    ],
+                    "value": [
+                      "object/get",
+                      "d",
+                      [
+                        "quote",
+                        "boardEvalQuery"
+                      ],
+                      [
+                        "quote",
+                        ""
+                      ]
+                    ]
+                  }
+                ],
+                [
+                  "ui/row",
+                  {
+                    "gap": [
+                      "quote",
+                      "sm"
+                    ],
+                    "id": [
+                      "quote",
+                      "ops-b-eval-btn-row"
+                    ]
+                  },
+                  [
+                    "ui/button",
+                    {
+                      "action": {
+                        "type": [
+                          "quote",
+                          "board-eval"
+                        ]
+                      },
+                      "id": [
+                        "quote",
+                        "ops-b-eval-btn"
+                      ],
+                      "label": [
+                        "quote",
+                        "Run Logic / Proof Query"
+                      ],
+                      "tone": [
+                        "quote",
+                        "accent"
+                      ]
+                    }
+                  ],
+                  [
+                    "ui/toggle",
+                    {
+                      "checked": [
+                        "object/get",
+                        "d",
+                        [
+                          "quote",
+                          "boardEvalIncomplete"
+                        ],
+                        false
+                      ],
+                      "id": [
+                        "quote",
+                        "ops-b-eval-incomplete"
+                      ],
+                      "label": [
+                        "quote",
+                        "Live Incomplete Eval (Typed Holes)"
+                      ],
+                      "onChange": {
+                        "field": [
+                          "quote",
+                          "boardEvalIncomplete"
+                        ],
+                        "type": [
+                          "quote",
+                          "update-draft"
+                        ]
+                      }
+                    }
+                  ]
+                ],
+                [
+                  "cond",
+                  [
+                    [
+                      "not",
+                      [
+                        "=",
+                        "eval_res",
+                        null
+                      ]
+                    ],
+                    [
+                      "ui/stack",
+                      {
+                        "gap": [
+                          "quote",
+                          "xs"
+                        ],
+                        "id": [
+                          "quote",
+                          "ops-b-eval-result"
+                        ]
+                      },
+                      [
+                        "ui/row",
+                        {
+                          "gap": [
+                            "quote",
+                            "sm"
+                          ],
+                          "id": [
+                            "quote",
+                            "ops-b-eval-badges"
+                          ]
+                        },
+                        [
+                          "ui/badge",
+                          {
+                            "id": [
+                              "quote",
+                              "ops-b-eval-eng"
+                            ],
+                            "tone": [
+                              "quote",
+                              "accent"
+                            ]
+                          },
+                          [
+                            "object/get",
+                            "eval_res",
+                            [
+                              "quote",
+                              "engine"
+                            ],
+                            [
+                              "quote",
+                              "datalog/query"
+                            ]
+                          ]
+                        ],
+                        [
+                          "ui/badge",
+                          {
+                            "id": [
+                              "quote",
+                              "ops-b-eval-status"
+                            ],
+                            "tone": [
+                              "cond",
+                              [
+                                [
+                                  "and",
+                                  [
+                                    "=",
+                                    [
+                                      "object/get",
+                                      "eval_res",
+                                      [
+                                        "quote",
+                                        "holds"
+                                      ]
+                                    ],
+                                    true
+                                  ],
+                                  [
+                                    "=",
+                                    [
+                                      "object/get",
+                                      "eval_res",
+                                      [
+                                        "quote",
+                                        "valid"
+                                      ]
+                                    ],
+                                    true
+                                  ]
+                                ],
+                                [
+                                  "quote",
+                                  "ok"
+                                ]
+                              ],
+                              [
+                                [
+                                  "=",
+                                  [
+                                    "object/get",
+                                    "eval_res",
+                                    [
+                                      "quote",
+                                      "ok"
+                                    ]
+                                  ],
+                                  false
+                                ],
+                                [
+                                  "quote",
+                                  "error"
+                                ]
+                              ],
+                              [
+                                "else",
+                                [
+                                  "quote",
+                                  "warn"
+                                ]
+                              ]
+                            ]
+                          },
+                          [
+                            "object/get",
+                            "eval_res",
+                            [
+                              "quote",
+                              "summary"
+                            ],
+                            [
+                              "quote",
+                              "evaluated"
+                            ]
+                          ]
+                        ]
+                      ],
+                      [
+                        "ui/code",
+                        {
+                          "id": [
+                            "quote",
+                            "ops-b-eval-code"
+                          ]
+                        },
+                        [
+                          "object/get",
+                          "eval_res",
+                          [
+                            "quote",
+                            "outputJson"
+                          ],
+                          [
+                            "quote",
+                            "null"
+                          ]
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "else",
+                    [
+                      "ui/text",
+                      {
+                        "id": [
+                          "quote",
+                          "ops-b-eval-hint"
+                        ],
+                        "tone": [
+                          "quote",
+                          "muted"
+                        ]
+                      },
+                      [
+                        "quote",
+                        "Pick a preset or enter any read-only Lion query, why, assuming, proof/prove, or proof/smt program."
+                      ]
+                    ]
+                  ]
                 ]
               ]
-            ],
+            ]
+          ],
+          [
+            "ui/accordion",
+            {
+              "id": [
+                "quote",
+                "ops-board-meta-drawer"
+              ],
+              "open": false,
+              "subtitle": [
+                "quote",
+                "Expand to inspect kernel-verified board claims and connected agent sessions."
+              ],
+              "title": [
+                "quote",
+                "Verified Claims & Connected Agents"
+              ]
+            },
             [
-              "else",
-              null
+              "ui/stack",
+              {
+                "gap": [
+                  "quote",
+                  "md"
+                ],
+                "id": [
+                  "quote",
+                  "ops-board-meta-body"
+                ]
+              },
+              [
+                "cond",
+                [
+                  [
+                    "number/greaterThan",
+                    [
+                      "array/length",
+                      "claims"
+                    ],
+                    0
+                  ],
+                  [
+                    "ui/card",
+                    {
+                      "id": [
+                        "quote",
+                        "ops-board-claims-card"
+                      ],
+                      "subtitle": [
+                        "string/concat",
+                        [
+                          "number/toString",
+                          [
+                            "array/length",
+                            "claims"
+                          ]
+                        ],
+                        [
+                          "quote",
+                          " structured claim(s) tracked for supersession, contradictions, and proof attachment"
+                        ]
+                      ],
+                      "title": [
+                        "quote",
+                        "Claims & Kernel-Verified Proofs"
+                      ]
+                    },
+                    [
+                      "paginate_table",
+                      [
+                        "quote",
+                        "ops-board-claims-table"
+                      ],
+                      {
+                        "columns": [
+                          "array/make",
+                          {
+                            "key": [
+                              "quote",
+                              "topic"
+                            ],
+                            "label": [
+                              "quote",
+                              "Topic"
+                            ]
+                          },
+                          {
+                            "key": [
+                              "quote",
+                              "author"
+                            ],
+                            "label": [
+                              "quote",
+                              "Author"
+                            ]
+                          },
+                          {
+                            "key": [
+                              "quote",
+                              "status"
+                            ],
+                            "label": [
+                              "quote",
+                              "Proof"
+                            ]
+                          },
+                          {
+                            "key": [
+                              "quote",
+                              "statement"
+                            ],
+                            "label": [
+                              "quote",
+                              "Statement"
+                            ]
+                          }
+                        ],
+                        "id": [
+                          "quote",
+                          "ops-board-claims-table"
+                        ],
+                        "rowKey": [
+                          "quote",
+                          "id"
+                        ],
+                        "rows": [
+                          "array/map",
+                          "claims",
+                          [
+                            "lambda",
+                            [
+                              "cl"
+                            ],
+                            [
+                              "begin",
+                              [
+                                "define",
+                                "cid",
+                                [
+                                  "object/get",
+                                  "cl",
+                                  [
+                                    "quote",
+                                    "id"
+                                  ]
+                                ]
+                              ],
+                              [
+                                "define",
+                                "cver",
+                                [
+                                  "=",
+                                  [
+                                    "object/get",
+                                    "cl",
+                                    [
+                                      "quote",
+                                      "verified"
+                                    ],
+                                    false
+                                  ],
+                                  true
+                                ]
+                              ],
+                              [
+                                "define",
+                                "cact",
+                                [
+                                  "=",
+                                  [
+                                    "object/get",
+                                    "cl",
+                                    [
+                                      "quote",
+                                      "active"
+                                    ],
+                                    true
+                                  ],
+                                  true
+                                ]
+                              ],
+                              {
+                                "author": [
+                                  "object/get",
+                                  "cl",
+                                  [
+                                    "quote",
+                                    "author"
+                                  ]
+                                ],
+                                "id": "cid",
+                                "statement": [
+                                  "short_text",
+                                  [
+                                    "object/get",
+                                    "cl",
+                                    [
+                                      "quote",
+                                      "statement"
+                                    ]
+                                  ],
+                                  96
+                                ],
+                                "status": [
+                                  "ui/badge",
+                                  {
+                                    "id": [
+                                      "string/concat",
+                                      [
+                                        "quote",
+                                        "ops-bcl-"
+                                      ],
+                                      "cid"
+                                    ],
+                                    "tone": [
+                                      "cond",
+                                      [
+                                        [
+                                          "not",
+                                          "cact"
+                                        ],
+                                        [
+                                          "quote",
+                                          "muted"
+                                        ]
+                                      ],
+                                      [
+                                        "cver",
+                                        [
+                                          "quote",
+                                          "ok"
+                                        ]
+                                      ],
+                                      [
+                                        "else",
+                                        [
+                                          "quote",
+                                          "warn"
+                                        ]
+                                      ]
+                                    ]
+                                  },
+                                  [
+                                    "cond",
+                                    [
+                                      [
+                                        "not",
+                                        "cact"
+                                      ],
+                                      [
+                                        "quote",
+                                        "superseded"
+                                      ]
+                                    ],
+                                    [
+                                      "cver",
+                                      [
+                                        "object/get",
+                                        "cl",
+                                        [
+                                          "quote",
+                                          "proofEngine"
+                                        ],
+                                        [
+                                          "quote",
+                                          "verified"
+                                        ]
+                                      ]
+                                    ],
+                                    [
+                                      "else",
+                                      [
+                                        "quote",
+                                        "unverified"
+                                      ]
+                                    ]
+                                  ]
+                                ],
+                                "topic": [
+                                  "object/get",
+                                  "cl",
+                                  [
+                                    "quote",
+                                    "topic"
+                                  ]
+                                ]
+                              }
+                            ]
+                          ]
+                        ]
+                      },
+                      10
+                    ]
+                  ]
+                ],
+                [
+                  "else",
+                  null
+                ]
+              ],
+              [
+                "cond",
+                [
+                  [
+                    "number/greaterThan",
+                    [
+                      "array/length",
+                      "presence"
+                    ],
+                    0
+                  ],
+                  [
+                    "ui/card",
+                    {
+                      "id": [
+                        "quote",
+                        "ops-board-presence-card"
+                      ],
+                      "subtitle": [
+                        "string/concat",
+                        [
+                          "number/toString",
+                          [
+                            "array/length",
+                            "presence"
+                          ]
+                        ],
+                        [
+                          "quote",
+                          " registered agent(s)"
+                        ]
+                      ],
+                      "title": [
+                        "quote",
+                        "Connected Agents"
+                      ]
+                    },
+                    [
+                      "paginate_table",
+                      [
+                        "quote",
+                        "ops-board-presence-table"
+                      ],
+                      {
+                        "columns": [
+                          "array/make",
+                          {
+                            "key": [
+                              "quote",
+                              "agentId"
+                            ],
+                            "label": [
+                              "quote",
+                              "Agent"
+                            ]
+                          },
+                          {
+                            "key": [
+                              "quote",
+                              "role"
+                            ],
+                            "label": [
+                              "quote",
+                              "Role"
+                            ]
+                          },
+                          {
+                            "key": [
+                              "quote",
+                              "status"
+                            ],
+                            "label": [
+                              "quote",
+                              "Status"
+                            ]
+                          },
+                          {
+                            "key": [
+                              "quote",
+                              "channel"
+                            ],
+                            "label": [
+                              "quote",
+                              "Channel"
+                            ]
+                          },
+                          {
+                            "key": [
+                              "quote",
+                              "taskId"
+                            ],
+                            "label": [
+                              "quote",
+                              "Task"
+                            ]
+                          }
+                        ],
+                        "id": [
+                          "quote",
+                          "ops-board-presence-table"
+                        ],
+                        "rowKey": [
+                          "quote",
+                          "agentId"
+                        ],
+                        "rows": "presence"
+                      },
+                      10
+                    ]
+                  ]
+                ],
+                [
+                  "else",
+                  null
+                ]
+              ]
             ]
           ]
         ]

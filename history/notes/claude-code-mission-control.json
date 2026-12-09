@@ -1,0 +1,54 @@
+{
+  "alternatives": [
+    {
+      "option": "Add a separate `claude` worker runner that spawns Claude Code as a full agent with its own built-in tools",
+      "rejected": "Bypasses the Lion Agent harness (ATIF trajectories, board, lion-patch, budget/turn bounds) that Mission Control locks as the only runner, splitting worker semantics by model vendor."
+    },
+    {
+      "option": "Fork the agy transport into a second Claude-specific subprocess transport",
+      "rejected": "Duplicates the persistent stream-json session, resume, timeout, and stale-child close logic; one transport with a provider event normalizer keeps a single canonical envelope."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Add specs/agent/claude-code.lion.json (model-id parsing, args builders, stream-json normalizer, shared resolveAgentProviderChoice)",
+      "says": {
+        "area": "ai",
+        "because": "One provider-routing rule (explicit provider > claude* model id > SUBQ/Fireworks keys > agy) and one CLI transport with a per-provider event normalizer let every entry point (headless CLI, dogfood worker runner, env resolution, Mission Control drafts) use Claude with zero vendor-specific branches outside claude-code.ts.",
+        "chose": "claude-code-model-backend-via-shared-cli-transport",
+        "decision": "claude-code-in-mission-control",
+        "over": [
+          "separate-claude-full-agent-runner",
+          "forked-claude-subprocess-transport"
+        ]
+      }
+    },
+    {
+      "quote": "selecting one makes auto-drain workers and research runs drive the Lion Agent with Claude Code as the reasoning model via the local `claude` CLI subscription login (no API key)",
+      "says": {
+        "area": "ai",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "claude-code-backend",
+            "is": "supported"
+          }
+        ],
+        "rule": "claude-code-backend-invariant",
+        "statement": "claude* model ids (claude-opus-high, claude-sonnet-medium, claude-haiku-low, claude-opus-5-5) route to `claude -p` with --tools \"\", --setting-sources \"\", --strict-mcp-config and --json-schema; Claude stream-json events normalize into the canonical agy envelope with structured_output preferred and per-turn usage (input = raw + cache read + cache creation), property-tested in packages/agent/src/tests/claude-code.test.ts."
+      }
+    },
+    {
+      "quote": "Mission Control's Workers Model and Researchers Research Model dropdowns list Claude Opus (High/XHigh/Medium), Claude Sonnet (High/Medium), and Claude Haiku (Low)",
+      "says": {
+        "area": "ai",
+        "behavior": "claude-code-backend",
+        "is": "supported"
+      }
+    }
+  ],
+  "consequences": "Mission Control's Workers Model and Researchers Research Model dropdowns list Claude Opus (High/XHigh/Medium), Claude Sonnet (High/Medium), and Claude Haiku (Low); selecting one makes auto-drain workers and research runs drive the Lion Agent with Claude Code as the reasoning model via the local `claude` CLI subscription login (no API key). The agy transport gained optional normalizeEvent and cumulativeUsage config; explicit LION_AGENT_PROVIDER now always wins over API-key autodetection.",
+  "context": "The operator's Gemini subscription is about to run out, and Mission Control could only drive workers through the Lion Agent with the agy (Gemini) model backend.",
+  "decision": "Add specs/agent/claude-code.lion.json (model-id parsing, args builders, stream-json normalizer, shared resolveAgentProviderChoice), extend createAgyModelAdapter with backend: \"claude\" over the same subprocess transport, route claude* model ids in dogfood-runner/resolveAgentModelFromEnv/headless, and add Claude options to the Mission Control model dropdowns.",
+  "title": "Claude Code as a Lion Agent model backend in Mission Control"
+}

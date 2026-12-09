@@ -2,7 +2,7 @@
   "module": "cli-runtime-barrel",
   "target": "packages/cli/src/runtime.ts",
   "tier": "compiled-module",
-  "description": "Public @lionlang/cli/runtime subpath barrel re-exporting MCP runtime sessions, OSSIE bundle export/import, SQLite agent coordination, trace-memory auditing, and loopback HTTP/SSE admission utilities.",
+  "description": "Public @lionlang/cli/runtime subpath barrel re-exporting MCP stdio/HTTP runtime servers and sessions, OSSIE bundle export/import, SQLite agent coordination, trace-memory auditing, and loopback HTTP/SSE admission utilities.",
   "barrel": {
     "entries": [
       {
@@ -80,7 +80,8 @@
         "reExportNames": [
           "LionRuntimeSession",
           "extractErrorInfo",
-          "handleMcpRequest"
+          "handleMcpRequest",
+          "serveMcpStdio"
         ],
         "reExportTypeNames": [
           "JsonRpcRequest",
@@ -121,6 +122,56 @@
         ],
         "reExportTypeNames": [
           "OssieBundle"
+        ]
+      },
+      {
+        "from": "./server.ts",
+        "reExportNames": [
+          "startLionServer"
+        ],
+        "reExportTypeNames": [
+          "LionServerOptions",
+          "RunningLionServer"
+        ]
+      },
+      {
+        "from": "./projections.ts",
+        "reExportNames": [
+          "createProjectionManager"
+        ],
+        "reExportTypeNames": [
+          "ProjectionManager"
+        ]
+      },
+      {
+        "from": "./projections-http.ts",
+        "reExportNames": [
+          "createSessionProjectionSource",
+          "dispatchProjectionHttpRequest"
+        ]
+      },
+      {
+        "from": "./projections-selectors.ts",
+        "reExportNames": [
+          "materializedEntityPath"
+        ],
+        "reExportTypeNames": [
+          "MaterializedEntityDocument",
+          "MaterializedEntityFact",
+          "ProjectionBackfillState",
+          "ProjectionConfig",
+          "ProjectionDeadLetter",
+          "ProjectionDelivery",
+          "ProjectionDurableState",
+          "ProjectionManagerOptions",
+          "ProjectionPendingBatch",
+          "ProjectionSelector",
+          "ProjectionSinkConfig",
+          "ProjectionSource",
+          "ProjectionStatusSnapshot",
+          "ProjectionTickResult",
+          "ProjectionWalCursor",
+          "ProjectionWatermarkMode"
         ]
       }
     ],

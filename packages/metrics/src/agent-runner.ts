@@ -511,13 +511,13 @@ export const runAgentPromptAsync = async (req: AgentRunRequest): Promise<AgentRu
     const tele = extractAtifBounceTelemetry(lionRes.atif, (req.rolloutId ?? "rollout#0"));
     const totalTok = tele.totalTokens > 0 ? tele.totalTokens : lionRes.tokens;
     const inTok = tele.inputTokens > 0 ? tele.inputTokens : lionRes.tokens;
-    return { "atifTrajectory": lionRes.atif, "commandLine": `@lionlang/agent (model=${req.model ?? "gemini-4-neon-medium"})`, "exitCode": (lionRes.ok ? 0 : 1), "parsed": { "cacheReadTokens": tele.cacheReadTokens, "commands": tele.commands, "costUsd": lionRes.costUsd, durationSeconds, "events": tele.events, "extractBounces": tele.extractBounces, "finalText": lionRes.finalText, "inputTokens": inTok, "lintBounces": tele.lintBounces, "outputTokens": tele.outputTokens, "policyBounces": tele.policyBounces, "queriedBeforeFirstEdit": tele.queriedBeforeFirstEdit, "retries": tele.retries, "status": (lionRes.ok ? "ok" : "error"), "thinkingTokens": tele.thinkingTokens, "toolCalls": tele.toolCalls, "totalTokens": totalTok, "turns": lionRes.turns }, "rawStderr": (lionRes.error ?? ""), "rawStdout": formatHeadlessAgentJsonOutput(lionRes), "runner": resolvedKind, "latency": lionRes.latency };
+    return { "atifTrajectory": lionRes.atif, "commandLine": `@lionlang/agent (model=${req.model ?? DEFAULT_AGENT_MODEL})`, "exitCode": (lionRes.ok ? 0 : 1), "parsed": { "cacheReadTokens": tele.cacheReadTokens, "commands": tele.commands, "costUsd": lionRes.costUsd, durationSeconds, "events": tele.events, "extractBounces": tele.extractBounces, "finalText": lionRes.finalText, "inputTokens": inTok, "lintBounces": tele.lintBounces, "outputTokens": tele.outputTokens, "policyBounces": tele.policyBounces, "queriedBeforeFirstEdit": tele.queriedBeforeFirstEdit, "retries": tele.retries, "status": (lionRes.ok ? "ok" : "error"), "thinkingTokens": tele.thinkingTokens, "toolCalls": tele.toolCalls, "totalTokens": totalTok, "turns": lionRes.turns }, "rawStderr": (lionRes.error ?? ""), "rawStdout": formatHeadlessAgentJsonOutput(lionRes), "runner": resolvedKind, "latency": lionRes.latency };
   }
   const inv = prepareAgentInvocation(req);
   return new Promise<AgentRunResult>(((resolvePromise) => {
   const child = spawn(inv.bin, [...(inv.argv)], { "cwd": req.cwd, "env": inv.env, "stdio": ["ignore", "pipe", "pipe"] });
-  const stdoutChunks: string[] = [];
-  const stderrChunks: string[] = [];
+  const stdoutChunks: string[] = [] as string[];
+  const stderrChunks: string[] = [] as string[];
   let lineBuf: string = "";
   const emitProgressLine = (rawLine: string) => {
   if (req.onProgress === undefined) {

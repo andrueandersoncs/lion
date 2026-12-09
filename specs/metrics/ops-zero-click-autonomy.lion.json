@@ -1114,6 +1114,9 @@
           [
             "return",
             {
+              "backfilledProvenanceTasks": [
+                "array/make"
+              ],
               "capturedQaVideos": [
                 "array/make"
               ],
@@ -1145,6 +1148,17 @@
           "set",
           "effectiveStorePath",
           "nowMs"
+        ],
+        [
+          "define",
+          "backfilledProvenanceTasks",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "string[]"
+          ]
         ],
         [
           "define",
@@ -1415,6 +1429,121 @@
             ]
           ],
           "_ccErr",
+          [
+            "undefined"
+          ]
+        ],
+        [
+          "try",
+          [
+            "block",
+            [
+              "define",
+              "provCount",
+              [
+                "??",
+                [
+                  "?.",
+                  [
+                    "?.",
+                    [
+                      ".",
+                      "snap",
+                      "autonomyData"
+                    ],
+                    "provenanceRows"
+                  ],
+                  "length"
+                ],
+                0
+              ]
+            ],
+            [
+              "if",
+              [
+                "and",
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "snap",
+                      "tasks"
+                    ],
+                    "length"
+                  ],
+                  0
+                ],
+                [
+                  "number/lessThan",
+                  "provCount",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "snap",
+                      "tasks"
+                    ],
+                    "length"
+                  ]
+                ]
+              ],
+              [
+                "block",
+                [
+                  "define",
+                  "bfIds",
+                  [
+                    "ts/await",
+                    [
+                      "withSharedQueueRetry",
+                      "repoRoot",
+                      "effectiveStorePath",
+                      [
+                        "ts/async-lambda",
+                        [
+                          [
+                            "h",
+                            "SharedQueueSessionHandle"
+                          ]
+                        ],
+                        [
+                          "ts/await",
+                          [
+                            "backfillMissingTaskProvenanceOnSession",
+                            [
+                              ".",
+                              "h",
+                              "session"
+                            ],
+                            [
+                              ".",
+                              "snap",
+                              "tasks"
+                            ],
+                            "effectiveStorePath"
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "for-of",
+                  "bfId",
+                  "bfIds",
+                  [
+                    ".call",
+                    "backfilledProvenanceTasks",
+                    "push",
+                    "bfId"
+                  ]
+                ]
+              ]
+            ]
+          ],
+          "_bfErr",
           [
             "undefined"
           ]
@@ -1776,6 +1905,45 @@
                             "cur",
                             [
                               "cond",
+                              [
+                                [
+                                  "and",
+                                  [
+                                    "=",
+                                    [
+                                      ".",
+                                      "g",
+                                      "metricName"
+                                    ],
+                                    [
+                                      "quote",
+                                      "zero_prompt_closure_pct"
+                                    ]
+                                  ],
+                                  [
+                                    "number/greaterThan",
+                                    [
+                                      ".",
+                                      "backfilledProvenanceTasks",
+                                      "length"
+                                    ],
+                                    0
+                                  ]
+                                ],
+                                [
+                                  "computeZeroPromptClosurePct",
+                                  [
+                                    ".",
+                                    "allTasks",
+                                    "length"
+                                  ],
+                                  [
+                                    ".",
+                                    "provs",
+                                    "length"
+                                  ]
+                                ]
+                              ],
                               [
                                 [
                                   "=",
@@ -3786,6 +3954,7 @@
                             "session"
                           ],
                           {
+                            "authToken": "authToken",
                             "commitSha": [
                               "??",
                               [
@@ -3807,6 +3976,7 @@
                               ],
                               1
                             ],
+                            "opsBaseUrl": "opsBaseUrl",
                             "repoRoot": "repoRoot",
                             "storePath": "effectiveStorePath",
                             "surface": [
@@ -3821,7 +3991,27 @@
                                 "ui"
                               ]
                             ],
-                            "taskId": "tid"
+                            "taskId": "tid",
+                            "touchedSummary": [
+                              "??",
+                              [
+                                "or",
+                                [
+                                  ".",
+                                  "qi",
+                                  "blogPath"
+                                ],
+                                [
+                                  ".",
+                                  "qi",
+                                  "touchedSummary"
+                                ]
+                              ],
+                              [
+                                "quote",
+                                ""
+                              ]
+                            ]
                           }
                         ]
                       ]
@@ -3892,6 +4082,7 @@
         [
           "return",
           {
+            "backfilledProvenanceTasks": "backfilledProvenanceTasks",
             "capturedQaVideos": "capturedQaVideos",
             "enqueuedConsolidationTasks": "enqueuedConsolidationTasks",
             "enqueuedGoalTasks": "enqueuedGoalTasks",
@@ -3936,6 +4127,20 @@
           "force",
           "boolean",
           false
+        ],
+        [
+          "opsBaseUrl",
+          "string | undefined",
+          [
+            "undefined"
+          ]
+        ],
+        [
+          "authToken",
+          "string | undefined",
+          [
+            "undefined"
+          ]
         ]
       ],
       "returns": "Promise<OpsZeroClickTickReport>",
@@ -9918,6 +10123,7 @@
       "from": "./work-provenance.ts",
       "fromSpec": "specs/metrics/work-provenance.lion.json",
       "names": [
+        "backfillMissingTaskProvenanceOnSession",
         "queryTaskProvenance"
       ]
     },
@@ -9983,10 +10189,17 @@
         "redactTraceText",
         "TRACE_SCHEMA_FORMS"
       ]
+    },
+    {
+      "from": "./ops-autonomy-kernel.ts",
+      "fromSpec": "specs/metrics/ops-autonomy-kernel.lion.json",
+      "names": [
+        "computeZeroPromptClosurePct"
+      ]
     }
   ],
   "interfaces": {
-    "OpsZeroClickTickReport": "{\n  readonly capturedQaVideos: readonly string[];\n  readonly enqueuedConsolidationTasks?: readonly string[] | undefined;\n  readonly enqueuedGoalTasks: readonly string[];\n  readonly enqueuedOrphanBranches: readonly string[];\n  readonly enqueuedSessionBottlenecks: readonly string[];\n  readonly enqueuedVelocityTasks: readonly string[];\n  readonly prunedBranches: readonly string[];\n  readonly prunedMergeItems: number;\n  readonly traceMemoryDistillation?: OpsTraceMemoryDistillationReport | undefined;\n}",
+    "OpsZeroClickTickReport": "{\n  readonly backfilledProvenanceTasks?: readonly string[] | undefined;\n  readonly capturedQaVideos: readonly string[];\n  readonly enqueuedConsolidationTasks?: readonly string[] | undefined;\n  readonly enqueuedGoalTasks: readonly string[];\n  readonly enqueuedOrphanBranches: readonly string[];\n  readonly enqueuedSessionBottlenecks: readonly string[];\n  readonly enqueuedVelocityTasks: readonly string[];\n  readonly prunedBranches: readonly string[];\n  readonly prunedMergeItems: number;\n  readonly traceMemoryDistillation?: OpsTraceMemoryDistillationReport | undefined;\n}",
     "TraceUserDirective": "{\n  readonly domain: string;\n  readonly runId: string;\n  readonly stance: string;\n  readonly ts: number;\n  readonly turnId: string;\n}",
     "TraceSupersedesEdge": "{\n  readonly domain: string;\n  readonly newerStance: string;\n  readonly newerTs: number;\n  readonly newerTurnId: string;\n  readonly olderStance: string;\n  readonly olderTs: number;\n  readonly olderTurnId: string;\n}",
     "TraceSupersedesDriftReport": "{\n  readonly activeIntents: Readonly<Record<string, string>>;\n  readonly ambiguousDomains: readonly string[];\n  readonly driftDetected: boolean;\n  readonly naiveContradictionDomains: readonly string[];\n  readonly reversals: readonly TraceSupersedesEdge[];\n  readonly supersededCount: number;\n}",

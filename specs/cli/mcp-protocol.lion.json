@@ -35,16 +35,26 @@
       "names": [
         "FACTS_SINCE_WRITTEN_TOOL"
       ]
+    },
+    {
+      "from": "@lionlang/rex",
+      "names": [
+        "REX_MCP_TOOLS"
+      ]
     }
   ],
   "interfaces": {
     "JsonRpcRequest": "{\n  readonly id?: number | string | null;\n  readonly jsonrpc: \"2.0\";\n  readonly method: string;\n  readonly params?: Readonly<Record<string, unknown>>;\n}",
     "JsonRpcResponse": "{\n  readonly error?: {\n    readonly code: number;\n    readonly data?: unknown;\n    readonly message: string;\n  };\n  readonly id: number | string | null;\n  readonly jsonrpc: \"2.0\";\n  readonly result?: unknown;\n}",
     "QuorumPeerConfig": "{\n  readonly fetchFn?: typeof fetch;\n  readonly nodeId: string;\n  readonly peers: Readonly<Record<string, string>>;\n  readonly stateStore?: QuorumStateStore;\n}",
-    "LionMcpOptions": "{\n  /** Optional bearer token forwarded when syncing with authenticated peers. */\n  readonly authToken?: string;\n  /** Auto-compact the journal after every N committed revisions (0 disables). */\n  readonly compactEvery?: number;\n  readonly environment?: Record<string, unknown>;\n  /** Coalesce concurrent main-branch commits within this window (ms) into one batched WAL write. */\n  readonly groupCommitMs?: number;\n  readonly limits?: ExecutionLimits;\n  /** Optional object-store journal handle enabling GC and zero-copy cloning. */\n  readonly objectStoreJournal?: ObjectStoreJournalStore;\n  /** Optional operator-only secret required to authorize lion_memory_approve HITL approvals/rejections. */\n  readonly operatorToken?: string;\n  readonly permissions?: DatabasePermissions;\n  /** Optional Raft-style quorum WAL consensus cluster configuration. */\n  readonly quorum?: QuorumPeerConfig;\n  /** When true, opens an SWMR read-only `ReadReplica` instead of a writer. */\n  readonly replica?: boolean;\n  /** Optional domain scope confining reads and ui:// resources via native db/filter isolation. */\n  readonly scopeDomain?: string;\n  /** Automatically spill any base relation with at least this many facts into an out-of-core `LsmSpine` (0 disables). */\n  readonly spillThreshold?: number;\n  readonly store?: JournalStore;\n}",
+    "LionMcpOptions": "{\n  /** Optional bearer token forwarded when syncing with authenticated peers. */\n  readonly authToken?: string;\n  /** Auto-compact the journal after every N committed revisions (0 disables). */\n  readonly compactEvery?: number;\n  readonly environment?: Record<string, unknown>;\n  /** Coalesce concurrent main-branch commits within this window (ms) into one batched WAL write. */\n  readonly groupCommitMs?: number;\n  readonly limits?: ExecutionLimits;\n  /** Optional object-store journal handle enabling GC and zero-copy cloning. */\n  readonly objectStoreJournal?: ObjectStoreJournalStore;\n  /** Optional operator-only secret required to authorize lion_memory_approve HITL approvals/rejections. */\n  readonly operatorToken?: string;\n  readonly permissions?: DatabasePermissions;\n  /** Optional Raft-style quorum WAL consensus cluster configuration. */\n  readonly quorum?: QuorumPeerConfig;\n  /** When true, opens an SWMR read-only `ReadReplica` instead of a writer. */\n  readonly replica?: boolean;\n  /** Optional domain scope confining reads and ui:// resources via native db/filter isolation. */\n  readonly scopeDomain?: string;\n  /** Automatically spill any base relation with at least this many facts into an out-of-core `LsmSpine` (0 disables). */\n  readonly spillThreshold?: number;\n  /** Opt-in epoch-gated MCP tools/list_changed capability and polynomial state narrowing. */\n  readonly enableEpochListChanged?: boolean;\n  /** Optional initial polynomial tool-interface state key in toolInterfaceStates. */\n  readonly initialToolState?: string;\n  readonly store?: JournalStore;\n  /** Optional finite-state polynomial map of stateId -> allowed MCP tool names. */\n  readonly toolInterfaceStates?: Readonly<Record<string, readonly string[]>>;\n}",
     "ProllyDiffItem": "{\n  readonly beforeForm?: unknown;\n  readonly confluent?: boolean;\n  readonly form: unknown;\n  readonly key: string;\n  readonly kind: \"define\" | \"fact\" | \"invariant\" | \"relation\" | \"rule\" | \"schema\";\n  readonly relation?: string;\n}",
     "ConsistencyOptionBag": "{\n  readonly allowFallback?: boolean;\n  readonly consistency?: ReadConsistency;\n  readonly maxStalenessMs?: number;\n  readonly minRevision?: number;\n}",
-    "WriterConsistencyOptionBag": "{\n  readonly consistency?: ReadConsistency;\n  readonly minRevision?: number;\n}"
+    "WriterConsistencyOptionBag": "{\n  readonly consistency?: ReadConsistency;\n  readonly minRevision?: number;\n}",
+    "McpToolDefinition": "{\n  readonly description: string;\n  readonly inputSchema: Readonly<Record<string, unknown>>;\n  readonly name: string;\n  readonly outputSchema?: Readonly<Record<string, unknown>>;\n}",
+    "McpToolInterfaceEpochState": "{\n  readonly activeSchemaEpoch: number;\n  readonly activeState: string | undefined;\n  readonly approved: boolean;\n  readonly approvedEpoch: number;\n  readonly epoch: number;\n  readonly inFlight: boolean;\n  readonly pendingNextState: string | undefined;\n  readonly pendingReshape: boolean;\n  readonly turnStartEpoch: number;\n}",
+    "McpToolListReshapeResult": "{\n  readonly activeState?: string;\n  readonly committed: boolean;\n  readonly epoch: number;\n  readonly notification?: {\n    readonly jsonrpc: \"2.0\";\n    readonly method: \"notifications/tools/list_changed\";\n    readonly params: { readonly epoch: number; readonly state: string };\n  };\n  readonly reason?: string;\n}",
+    "McpPolynomialToolController": "{\n  readonly approveToolListReshape: () => { readonly error?: string; readonly ok: boolean };\n  readonly beginToolCallEpoch: () => void;\n  readonly commitToolListReshape: () => McpToolListReshapeResult;\n  readonly enableEpochListChanged: boolean;\n  readonly finishToolCallEpoch: () => void;\n  readonly getActiveTools: () => readonly McpToolDefinition[];\n  readonly getEpochState: () => McpToolInterfaceEpochState;\n  readonly stageToolListReshape: (targetState: string) => { readonly error?: string; readonly ok: boolean };\n  readonly toolInterfaceStates: Readonly<Record<string, readonly string[]>> | undefined;\n}"
   },
   "constants": [
     {
@@ -71,7 +81,7 @@
     {
       "name": "TOOL_DEFINITIONS",
       "export": true,
-      "type": "readonly Readonly<Record<string, unknown>>[]",
+      "type": "readonly McpToolDefinition[]",
       "runtimeOnly": true,
       "value": [
         "array/make",
@@ -95,7 +105,26 @@
               ],
               "type": "object"
             },
-            "name": "lion_check"
+            "name": "lion_check",
+            "outputSchema": {
+              "type": "object",
+              "properties": {
+                "ok": {
+                  "type": "boolean"
+                },
+                "diagnostics": {
+                  "type": "array"
+                },
+                "patches": {
+                  "type": "array"
+                },
+                "patched": {}
+              },
+              "required": [
+                "ok",
+                "diagnostics"
+              ]
+            }
           }
         ],
         [
@@ -126,7 +155,25 @@
               ],
               "type": "object"
             },
-            "name": "lion_patch"
+            "name": "lion_patch",
+            "outputSchema": {
+              "type": "object",
+              "properties": {
+                "ok": {
+                  "type": "boolean"
+                },
+                "appliedOps": {
+                  "type": "integer"
+                },
+                "outline": {
+                  "type": "array"
+                },
+                "document": {}
+              },
+              "required": [
+                "ok"
+              ]
+            }
           }
         ],
         [
@@ -177,7 +224,19 @@
               ],
               "type": "object"
             },
-            "name": "lion_eval"
+            "name": "lion_eval",
+            "outputSchema": {
+              "type": "object",
+              "properties": {
+                "value": {},
+                "revision": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "value"
+              ]
+            }
           }
         ],
         [
@@ -212,7 +271,22 @@
               ],
               "type": "object"
             },
-            "name": "lion_commit"
+            "name": "lion_commit",
+            "outputSchema": {
+              "type": "object",
+              "properties": {
+                "revision": {
+                  "type": "integer"
+                },
+                "value": {},
+                "deduplicated": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "revision"
+              ]
+            }
           }
         ],
         [
@@ -241,7 +315,21 @@
               },
               "type": "object"
             },
-            "name": "lion_schema"
+            "name": "lion_schema",
+            "outputSchema": {
+              "type": "object",
+              "properties": {
+                "mode": {
+                  "type": "string"
+                },
+                "schema": {
+                  "type": "object"
+                }
+              },
+              "required": [
+                "schema"
+              ]
+            }
           }
         ],
         [
@@ -257,7 +345,24 @@
               },
               "type": "object"
             },
-            "name": "lion_inspect"
+            "name": "lion_inspect",
+            "outputSchema": {
+              "type": "object",
+              "properties": {
+                "revision": {
+                  "type": "integer"
+                },
+                "relations": {
+                  "type": "array"
+                },
+                "branches": {
+                  "type": "array"
+                }
+              },
+              "required": [
+                "revision"
+              ]
+            }
           }
         ],
         [
@@ -289,7 +394,24 @@
               ],
               "type": "object"
             },
-            "name": "lion_branch"
+            "name": "lion_branch",
+            "outputSchema": {
+              "type": "object",
+              "properties": {
+                "action": {
+                  "type": "string"
+                },
+                "branches": {
+                  "type": "array"
+                },
+                "revision": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "action"
+              ]
+            }
           }
         ],
         [
@@ -305,7 +427,22 @@
               },
               "type": "object"
             },
-            "name": "lion_calm"
+            "name": "lion_calm",
+            "outputSchema": {
+              "type": "object",
+              "properties": {
+                "confluent": {
+                  "type": "array"
+                },
+                "coordinated": {
+                  "type": "array"
+                }
+              },
+              "required": [
+                "confluent",
+                "coordinated"
+              ]
+            }
           }
         ],
         [
@@ -348,7 +485,21 @@
               ],
               "type": "object"
             },
-            "name": "lion_sync"
+            "name": "lion_sync",
+            "outputSchema": {
+              "type": "object",
+              "properties": {
+                "action": {
+                  "type": "string"
+                },
+                "revision": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "action"
+              ]
+            }
           }
         ],
         [
@@ -399,7 +550,21 @@
               ],
               "type": "object"
             },
-            "name": "lion_search"
+            "name": "lion_search",
+            "outputSchema": {
+              "type": "object",
+              "properties": {
+                "query": {
+                  "type": "string"
+                },
+                "hits": {
+                  "type": "array"
+                }
+              },
+              "required": [
+                "query"
+              ]
+            }
           }
         ],
         [
@@ -431,7 +596,15 @@
               },
               "type": "object"
             },
-            "name": "lion_describe"
+            "name": "lion_describe",
+            "outputSchema": {
+              "type": "object",
+              "properties": {
+                "relations": {
+                  "type": "array"
+                }
+              }
+            }
           }
         ],
         [
@@ -458,7 +631,21 @@
               },
               "type": "object"
             },
-            "name": "lion_answerable"
+            "name": "lion_answerable",
+            "outputSchema": {
+              "type": "object",
+              "properties": {
+                "answerable": {
+                  "type": "boolean"
+                },
+                "coverage": {
+                  "type": "number"
+                },
+                "missing": {
+                  "type": "array"
+                }
+              }
+            }
           }
         ],
         [
@@ -487,7 +674,18 @@
               },
               "type": "object"
             },
-            "name": "lion_compact"
+            "name": "lion_compact",
+            "outputSchema": {
+              "type": "object",
+              "properties": {
+                "compacted": {
+                  "type": "boolean"
+                },
+                "revision": {
+                  "type": "integer"
+                }
+              }
+            }
           }
         ],
         [
@@ -558,7 +756,21 @@
               ],
               "type": "object"
             },
-            "name": "lion_trace_ingest"
+            "name": "lion_trace_ingest",
+            "outputSchema": {
+              "type": "object",
+              "properties": {
+                "runId": {
+                  "type": "string"
+                },
+                "steps": {
+                  "type": "integer"
+                },
+                "contaminated": {
+                  "type": "boolean"
+                }
+              }
+            }
           }
         ],
         [
@@ -627,7 +839,21 @@
               ],
               "type": "object"
             },
-            "name": "lion_memory_distill"
+            "name": "lion_memory_distill",
+            "outputSchema": {
+              "type": "object",
+              "properties": {
+                "accepted": {
+                  "type": "array"
+                },
+                "staged": {
+                  "type": "array"
+                },
+                "rejected": {
+                  "type": "array"
+                }
+              }
+            }
           }
         ],
         [
@@ -689,7 +915,21 @@
               ],
               "type": "object"
             },
-            "name": "lion_memory_query"
+            "name": "lion_memory_query",
+            "outputSchema": {
+              "type": "object",
+              "properties": {
+                "relation": {
+                  "type": "string"
+                },
+                "rows": {
+                  "type": "array"
+                }
+              },
+              "required": [
+                "relation"
+              ]
+            }
           }
         ],
         [
@@ -747,7 +987,24 @@
               ],
               "type": "object"
             },
-            "name": "lion_memory_approve"
+            "name": "lion_memory_approve",
+            "outputSchema": {
+              "type": "object",
+              "properties": {
+                "ok": {
+                  "type": "boolean"
+                },
+                "proposalId": {
+                  "type": "string"
+                },
+                "decision": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "ok"
+              ]
+            }
           }
         ],
         [
@@ -778,7 +1035,15 @@
               },
               "type": "object"
             },
-            "name": "lion_memory_audit"
+            "name": "lion_memory_audit",
+            "outputSchema": {
+              "type": "object",
+              "properties": {
+                "revision": {
+                  "type": "integer"
+                }
+              }
+            }
           }
         ],
         [
@@ -852,10 +1117,25 @@
               ],
               "type": "object"
             },
-            "name": "lion_workflow_compile"
+            "name": "lion_workflow_compile",
+            "outputSchema": {
+              "type": "object",
+              "properties": {
+                "compiled": {
+                  "type": "boolean"
+                },
+                "workflowId": {
+                  "type": "string"
+                }
+              }
+            }
           }
         ],
-        "FACTS_SINCE_WRITTEN_TOOL"
+        "FACTS_SINCE_WRITTEN_TOOL",
+        [
+          "spread",
+          "REX_MCP_TOOLS"
+        ]
       ]
     }
   ],
@@ -1176,6 +1456,585 @@
           ]
         ]
       ]
+    },
+    {
+      "body": [
+        "begin",
+        [
+          "let",
+          "toolEpoch",
+          1
+        ],
+        [
+          "let",
+          "activeSchemaEpoch",
+          1
+        ],
+        [
+          "let",
+          "turnStartEpoch",
+          1
+        ],
+        [
+          "let",
+          "approvedEpoch",
+          1
+        ],
+        [
+          "let",
+          "toolCallsInFlight",
+          0
+        ],
+        [
+          "let",
+          "pendingToolReshape",
+          false
+        ],
+        [
+          "let",
+          "toolReshapeApproved",
+          false
+        ],
+        [
+          "let",
+          "activeToolState",
+          [
+            "??",
+            "initialToolState",
+            [
+              "cond",
+              [
+                [
+                  "=",
+                  "toolInterfaceStates",
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "else",
+                [
+                  "index",
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Object"
+                    ],
+                    "keys",
+                    "toolInterfaceStates"
+                  ],
+                  0
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "let",
+          "pendingNextToolState",
+          [
+            "as",
+            [
+              "undefined"
+            ],
+            "string | undefined"
+          ]
+        ],
+        [
+          "define",
+          "enableEpochListChanged",
+          [
+            "or",
+            [
+              "=",
+              "enableEpochListChangedOpt",
+              true
+            ],
+            [
+              "!=",
+              "toolInterfaceStates",
+              [
+                "undefined"
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "approveToolListReshape": [
+              "lambda",
+              [],
+              [
+                "begin",
+                [
+                  "if",
+                  [
+                    "or",
+                    [
+                      "not",
+                      "pendingToolReshape"
+                    ],
+                    [
+                      "=",
+                      "pendingNextToolState",
+                      [
+                        "undefined"
+                      ]
+                    ]
+                  ],
+                  [
+                    "return",
+                    {
+                      "error": [
+                        "quote",
+                        "No pending MCP tool list reshape is staged."
+                      ],
+                      "ok": false
+                    }
+                  ]
+                ],
+                [
+                  "set!",
+                  "toolReshapeApproved",
+                  true
+                ],
+                [
+                  "set!",
+                  "approvedEpoch",
+                  [
+                    "number/add",
+                    "toolEpoch",
+                    1
+                  ]
+                ],
+                [
+                  "return",
+                  {
+                    "ok": true
+                  }
+                ]
+              ]
+            ],
+            "beginToolCallEpoch": [
+              "lambda",
+              [],
+              [
+                "block",
+                [
+                  "if",
+                  [
+                    "=",
+                    "toolCallsInFlight",
+                    0
+                  ],
+                  [
+                    "set!",
+                    "turnStartEpoch",
+                    "toolEpoch"
+                  ]
+                ],
+                [
+                  "set!",
+                  "toolCallsInFlight",
+                  [
+                    "number/add",
+                    "toolCallsInFlight",
+                    1
+                  ]
+                ]
+              ]
+            ],
+            "commitToolListReshape": [
+              "lambda",
+              [],
+              [
+                "begin",
+                [
+                  "if",
+                  [
+                    "number/greaterThan",
+                    "toolCallsInFlight",
+                    0
+                  ],
+                  [
+                    "return",
+                    {
+                      "committed": false,
+                      "epoch": "toolEpoch",
+                      "reason": [
+                        "quote",
+                        "Epoch barrier: cannot apply MCP tools/list_changed while a tool call is in flight."
+                      ]
+                    }
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "or",
+                    [
+                      "not",
+                      "pendingToolReshape"
+                    ],
+                    [
+                      "=",
+                      "pendingNextToolState",
+                      [
+                        "undefined"
+                      ]
+                    ]
+                  ],
+                  [
+                    "return",
+                    {
+                      "committed": false,
+                      "epoch": "toolEpoch",
+                      "reason": [
+                        "quote",
+                        "No pending MCP tool list reshape is staged."
+                      ]
+                    }
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "or",
+                    [
+                      "not",
+                      "toolReshapeApproved"
+                    ],
+                    [
+                      "!=",
+                      "approvedEpoch",
+                      [
+                        "number/add",
+                        "toolEpoch",
+                        1
+                      ]
+                    ]
+                  ],
+                  [
+                    "return",
+                    {
+                      "committed": false,
+                      "epoch": "toolEpoch",
+                      "reason": [
+                        "quote",
+                        "Pending MCP tool list reshape is not approved for epoch + 1."
+                      ]
+                    }
+                  ]
+                ],
+                [
+                  "define",
+                  "nextState",
+                  "pendingNextToolState"
+                ],
+                [
+                  "set!",
+                  "toolEpoch",
+                  [
+                    "number/add",
+                    "toolEpoch",
+                    1
+                  ]
+                ],
+                [
+                  "set!",
+                  "activeSchemaEpoch",
+                  "toolEpoch"
+                ],
+                [
+                  "set!",
+                  "activeToolState",
+                  "nextState"
+                ],
+                [
+                  "set!",
+                  "pendingToolReshape",
+                  false
+                ],
+                [
+                  "set!",
+                  "toolReshapeApproved",
+                  false
+                ],
+                [
+                  "set!",
+                  "pendingNextToolState",
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  "return",
+                  {
+                    "activeState": "nextState",
+                    "committed": true,
+                    "epoch": "toolEpoch",
+                    "notification": {
+                      "jsonrpc": [
+                        "as",
+                        [
+                          "quote",
+                          "2.0"
+                        ],
+                        "\"2.0\""
+                      ],
+                      "method": [
+                        "as",
+                        [
+                          "quote",
+                          "notifications/tools/list_changed"
+                        ],
+                        "\"notifications/tools/list_changed\""
+                      ],
+                      "params": {
+                        "epoch": "toolEpoch",
+                        "state": "nextState"
+                      }
+                    }
+                  }
+                ]
+              ]
+            ],
+            "enableEpochListChanged": "enableEpochListChanged",
+            "finishToolCallEpoch": [
+              "lambda",
+              [],
+              [
+                "set!",
+                "toolCallsInFlight",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Math"
+                  ],
+                  "max",
+                  0,
+                  [
+                    "number/subtract",
+                    "toolCallsInFlight",
+                    1
+                  ]
+                ]
+              ]
+            ],
+            "getActiveTools": [
+              "lambda",
+              [],
+              [
+                "begin",
+                [
+                  "if",
+                  [
+                    "or",
+                    [
+                      "=",
+                      "toolInterfaceStates",
+                      [
+                        "undefined"
+                      ]
+                    ],
+                    [
+                      "=",
+                      "activeToolState",
+                      [
+                        "undefined"
+                      ]
+                    ]
+                  ],
+                  [
+                    "return",
+                    "TOOL_DEFINITIONS"
+                  ]
+                ],
+                [
+                  "define",
+                  "allowed",
+                  [
+                    "index",
+                    "toolInterfaceStates",
+                    "activeToolState"
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "=",
+                    "allowed",
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    "return",
+                    "TOOL_DEFINITIONS"
+                  ]
+                ],
+                [
+                  "define",
+                  "allowedSet",
+                  [
+                    "new",
+                    "Set",
+                    "allowed"
+                  ]
+                ],
+                [
+                  "return",
+                  [
+                    ".call",
+                    "TOOL_DEFINITIONS",
+                    "filter",
+                    [
+                      "lambda",
+                      [
+                        "t"
+                      ],
+                      [
+                        ".call",
+                        "allowedSet",
+                        "has",
+                        [
+                          ".",
+                          "t",
+                          "name"
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            "getEpochState": [
+              "lambda",
+              [],
+              [
+                "return",
+                {
+                  "activeSchemaEpoch": "activeSchemaEpoch",
+                  "activeState": "activeToolState",
+                  "approved": "toolReshapeApproved",
+                  "approvedEpoch": "approvedEpoch",
+                  "epoch": "toolEpoch",
+                  "inFlight": [
+                    "number/greaterThan",
+                    "toolCallsInFlight",
+                    0
+                  ],
+                  "pendingNextState": "pendingNextToolState",
+                  "pendingReshape": "pendingToolReshape",
+                  "turnStartEpoch": "turnStartEpoch"
+                }
+              ]
+            ],
+            "stageToolListReshape": [
+              "lambda",
+              [
+                [
+                  "targetState",
+                  "string"
+                ]
+              ],
+              [
+                "begin",
+                [
+                  "if",
+                  [
+                    "or",
+                    [
+                      "=",
+                      "toolInterfaceStates",
+                      [
+                        "undefined"
+                      ]
+                    ],
+                    [
+                      "=",
+                      [
+                        "index",
+                        "toolInterfaceStates",
+                        "targetState"
+                      ],
+                      [
+                        "undefined"
+                      ]
+                    ]
+                  ],
+                  [
+                    "return",
+                    {
+                      "error": [
+                        "string/concat",
+                        [
+                          "quote",
+                          "Unknown MCP polynomial tool state \""
+                        ],
+                        "targetState",
+                        [
+                          "quote",
+                          "\"."
+                        ]
+                      ],
+                      "ok": false
+                    }
+                  ]
+                ],
+                [
+                  "set!",
+                  "pendingToolReshape",
+                  true
+                ],
+                [
+                  "set!",
+                  "toolReshapeApproved",
+                  false
+                ],
+                [
+                  "set!",
+                  "pendingNextToolState",
+                  "targetState"
+                ],
+                [
+                  "return",
+                  {
+                    "ok": true
+                  }
+                ]
+              ]
+            ],
+            "toolInterfaceStates": "toolInterfaceStates"
+          }
+        ]
+      ],
+      "doc": "Creates an epoch-gated finite-state polynomial MCP tool controller enforcing idle-boundary approved tools/list_changed transitions.",
+      "export": true,
+      "name": "createMcpPolynomialToolController",
+      "params": [
+        [
+          "enableEpochListChangedOpt",
+          "boolean | undefined"
+        ],
+        [
+          "initialToolState",
+          "string | undefined"
+        ],
+        [
+          "toolInterfaceStates",
+          "Readonly<Record<string, readonly string[]>> | undefined"
+        ]
+      ],
+      "returns": "McpPolynomialToolController",
+      "runtimeOnly": true
     }
   ],
   "theorems": []

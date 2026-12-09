@@ -63,7 +63,7 @@ const nonNegArb = Arbitrary.schema(
 );
 
 const entryIdxArb = Arbitrary.schema(
-  Schema.Int.check(Schema.isBetween({ maximum: 320, minimum: 0 }))
+  Schema.Int.check(Schema.isBetween({ maximum: 512, minimum: 0 }))
 );
 
 const ontologyFileArb = Arbitrary.schema(
@@ -909,5 +909,71 @@ describe("WAL relation-arity evolution guard & modular policy invariant", () => 
         expect(value.liveness_wf_valid).toBe(true);
         expect(value.liveness_no_wf_proved).toBe(false);
       })
+  );
+
+  it.effect.prop(
+    "locks every live WAL policy/ontology relation including agent_hook_schema_problem and rejects any arity mutation",
+    {
+      delta: deltaArb,
+      seed: slugArb,
+    },
+    ({ delta, seed }) =>
+      Effect.gen(function* () {
+        const liveAudit = auditWalRelationArityEvolution(REPOSITORY);
+        const invariantProgram = JSON.parse(
+          readFileSync(
+            join(
+              REPOSITORY,
+              "policy/invariants/wal-relation-arity-evolution.json"
+            ),
+            "utf8"
+          )
+        ) as readonly unknown[];
+        const lockedArities = new Map<string, number>();
+        for (const form of invariantProgram) {
+          if (Array.isArray(form) && form[0] === "fact") {
+            for (const atom of form.slice(1)) {
+              if (
+                Array.isArray(atom) &&
+                atom[0] === "locked_policy_relation_arity"
+              ) {
+                const rawName = atom[1];
+                const name =
+                  Array.isArray(rawName) && rawName[0] === "quote"
+                    ? String(rawName[1])
+                    : String(rawName);
+                lockedArities.set(name, Number(atom[2]));
+              }
+            }
+          }
+        }
+
+        const unlocked = liveAudit.entries.filter(
+          (entry) => lockedArities.get(entry.name) !== entry.arity
+        );
+        expect(unlocked).toEqual([]);
+        expect(lockedArities.get("agent_hook_schema_problem")).toBe(3);
+
+        const lion = yield* load(join(REPOSITORY, CORE));
+        const report = yield* evaluateRepoPolicy(
+          lion,
+          policyProgram,
+          emptyFacts({
+            extraAtoms: [
+              [
+                "live_policy_relation_arity",
+                ["quote", "agent_hook_schema_problem"],
+                3 + delta,
+                ["quote", `policy/invariants/agent-hook-schema-${seed}.json`],
+              ],
+            ],
+          })
+        );
+        const hits = violationsOfKind(report, "wal-relation-arity-mutation");
+        expect(hits.length).toBe(1);
+        expect(hits[0]?.subject).toBe("agent_hook_schema_problem");
+        expect(hits[0]?.proofValid).toBe(true);
+      }),
+    { arbitrary: { runs: 4 } }
   );
 });

@@ -9,6 +9,7 @@ import {
   auditCliCommandSourcePositionalArgs,
   auditCommandSurface,
   auditHookCommandString,
+  auditSpawnedBunRunScripts,
 } from "../command-surface.ts";
 import {
   computeSurfaceParsimonyPct,
@@ -218,6 +219,8 @@ function createCleanTempSurfaceRepo(prefix: string): string {
   );
   return dir;
 }
+
+const SCRIPT_NAME_RE = /^[a-z][a-z0-9-]{1,12}$/;
 
 describe("Command Surface Parsimony Kernel, Live Auditor, Policy & Mission Control Governance", () => {
   it.prop(
@@ -554,5 +557,31 @@ describe("Command Surface Parsimony Kernel, Live Auditor, Policy & Mission Contr
         expect(agentBin.status).toBe(0);
         expect(agentBin.stdout).toContain("uncapped");
       })
+  );
+  it.prop(
+    'auditSpawnedBunRunScripts flags spawned ["run", <script>] argv only when the bare root script is missing',
+    {
+      name: Schema.String.check(Schema.isPattern(SCRIPT_NAME_RE)),
+      present: Schema.Boolean,
+    },
+    ({ name, present }) => {
+      const roots: Record<string, string> = present
+        ? { [name]: "bun run x.ts" }
+        : {};
+      const src = `spawnSync("bun", ["run", "${name}", "--flag"]); spawnSync("bun", ["run", "packages/metrics/${name}.ts"]);`;
+      const defects = auditSpawnedBunRunScripts(
+        "packages/metrics/x.ts",
+        src,
+        roots
+      );
+      const expectFlag = !(
+        present || ["install", "add", "remove", "update", "x"].includes(name)
+      );
+      expect(defects.length).toBe(expectFlag ? 1 : 0);
+      if (expectFlag) {
+        expect(defects[0]?.kind).toBe("spawn-missing-script");
+        expect(defects[0]?.detail).toContain(`"${name}"`);
+      }
+    }
   );
 });

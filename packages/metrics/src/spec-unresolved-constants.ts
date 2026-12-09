@@ -6,7 +6,7 @@
  */
 
 import { extractBoundNames, SKIP_SPEC_HEADS } from "./spec-grammar-helpers.ts";
-import { classifyUnresolvedIdentifier, extractDottedBaseName, shouldFlagUnresolvedConstant, shouldFlagUnresolvedIdentifier } from "./spec-unresolved-constant-kernel.ts";
+import { classifyUnresolvedIdentifier, extractDottedBaseName, isScreamingConstantName, isScreamingConstCharCode, shouldFlagUnresolvedConstant, shouldFlagUnresolvedIdentifier } from "./spec-unresolved-constant-kernel.ts";
 import { importLocalBindingName } from "./spec-unused-symbols-kernel.ts";
 
 export interface UnresolvedSpecConstantFinding {
@@ -189,7 +189,16 @@ const walkExprUnresolvedConstants = (node: unknown, scope: ReadonlySet<string>, 
   if ((typeof node) === "string") {
     const raw = node as string;
     const base = extractDottedBaseName(raw);
-    const isScreamingHit = shouldFlagUnresolvedConstant(SCREAMING_CONST_RE.test(base), scope.has(base), BUILTIN_SCREAMING_CONSTANTS.has(base));
+    let allScreamingChars = isScreamingConstantName(base) && SCREAMING_CONST_RE.test(base);
+    if (allScreamingChars) {
+      for (let ci = 0; ci < base.length; ci += 1) {
+        if (!(isScreamingConstCharCode(base.charCodeAt(ci)))) {
+          allScreamingChars = false;
+          break;
+        }
+      }
+    }
+    const isScreamingHit = shouldFlagUnresolvedConstant(allScreamingChars, scope.has(base), BUILTIN_SCREAMING_CONSTANTS.has(base));
     const isCamel = CAMEL_IDENT_RE.test(raw);
     const isPascal = PASCAL_IDENT_RE.test(raw);
     const isForwardLocal = PLAIN_IDENT_RE.test(raw) && futureScope.has(raw);

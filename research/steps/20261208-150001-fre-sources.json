@@ -1,0 +1,1224 @@
+[
+ "begin",
+ [
+  "fact",
+  [
+   "source",
+   [
+    "quote",
+    "fre-paper-abs"
+   ],
+   [
+    "quote",
+    "https://arxiv.org/abs/2612.02442"
+   ],
+   [
+    "quote",
+    "Freehand: The Bitter Lesson Comes to Agent Harnesses (arXiv:2612.02442 abstract)"
+   ],
+   [
+    "quote",
+    "Microsoft Research"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261201000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "fre-paper-full"
+   ],
+   [
+    "quote",
+    "https://arxiv.org/html/2612.02442"
+   ],
+   [
+    "quote",
+    "Freehand: The Bitter Lesson Comes to Agent Harnesses (arXiv:2612.02442v1 full HTML)"
+   ],
+   [
+    "quote",
+    "Microsoft Research"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261201000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "fre-sutton-bitter-lesson"
+   ],
+   [
+    "quote",
+    "http://www.incompleteideas.net/IncIdeas/BitterLesson.html"
+   ],
+   [
+    "quote",
+    "The Bitter Lesson"
+   ],
+   [
+    "quote",
+    "Rich Sutton"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20190313000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "fre-anthropic-context-eng"
+   ],
+   [
+    "quote",
+    "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents"
+   ],
+   [
+    "quote",
+    "Effective context engineering for AI agents"
+   ],
+   [
+    "quote",
+    "Anthropic"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20250929000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "fre-terminal-bench"
+   ],
+   [
+    "quote",
+    "https://arxiv.org/abs/2601.11868"
+   ],
+   [
+    "quote",
+    "Terminal-Bench: Benchmarking Agents on Hard, Realistic Tasks in Command Line Interfaces"
+   ],
+   [
+    "quote",
+    "Terminal-Bench Authors"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20260117000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "fre-osworld"
+   ],
+   [
+    "quote",
+    "https://arxiv.org/abs/2404.07972"
+   ],
+   [
+    "quote",
+    "OSWorld: Benchmarking Multimodal Agents for Open-Ended Tasks in Real Computer Environments"
+   ],
+   [
+    "quote",
+    "OSWorld Authors"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20240530000000
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fre-s1"
+   ],
+   [
+    "quote",
+    "fre-paper-abs"
+   ],
+   [
+    "quote",
+    "It outscores the first-party harness of every model (Codex, Claude Code, and Gemini CLI) in all 11 settings, by 5.1 points on average at 49% lower cost"
+   ],
+   [
+    "quote",
+    {
+     "result": "Freehand vs first-party frontier harnesses",
+     "measure": "mean per-task cost reduction across 11 frontier settings",
+     "bound": "average",
+     "percent": 49
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fre-s1"
+   ],
+   [
+    "quote",
+    "Abstract"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fre-s2"
+   ],
+   [
+    "quote",
+    "fre-paper-abs"
+   ],
+   [
+    "quote",
+    "give the model a shell, its own memory, and a meter -- and let it decide everything else."
+   ],
+   [
+    "quote",
+    {
+     "covers": "ultra-minimal frontier-shell-minimal profile exposing <= 4 general primitives with strict prefix-token budget",
+     "by": "minimal general-purpose shell and introspection tool surface with strict prefix-token budgeting",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fre-s2"
+   ],
+   [
+    "quote",
+    "Abstract"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fre-s3"
+   ],
+   [
+    "quote",
+    "fre-sutton-bitter-lesson"
+   ],
+   [
+    "quote",
+    "general methods that leverage computation are ultimately the most effective, and by a large margin."
+   ],
+   [
+    "quote",
+    {
+     "covers": "ultra-minimal frontier-shell-minimal profile exposing <= 4 general primitives with strict prefix-token budget",
+     "by": "minimal general-purpose shell and introspection tool surface with strict prefix-token budgeting",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fre-s3"
+   ],
+   [
+    "quote",
+    "The Bitter Lesson"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fre-s4"
+   ],
+   [
+    "quote",
+    "fre-anthropic-context-eng"
+   ],
+   [
+    "quote",
+    "One of the most common failure modes we see is bloated tool sets that cover too much functionality or lead to ambiguous decision points about which tool to use."
+   ],
+   [
+    "quote",
+    {
+     "covers": "ultra-minimal frontier-shell-minimal profile exposing <= 4 general primitives with strict prefix-token budget",
+     "by": "minimal general-purpose shell and introspection tool surface with strict prefix-token budgeting",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fre-s4"
+   ],
+   [
+    "quote",
+    "The anatomy of effective context"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fre-s5"
+   ],
+   [
+    "quote",
+    "fre-paper-full"
+   ],
+   [
+    "quote",
+    "Across all three lower-tier models from distinct families, first-party harnesses clearly help: Codex leads Freehand by 5.7 pp on GPT-6 Sol (34.9% vs. 29.2%), Claude Code leads by 6.7 pp on Claude Sonnet 5.5 (41.6% vs. 34.9%), and DeepSeek Harness leads by 5.1 pp on DeepSeek V4.1 Flash (28.9% vs. 23.8%)."
+   ],
+   [
+    "quote",
+    {
+     "covers": "fre-c-weak-model-regression-under-minimal-tools",
+     "by": "minimal general-purpose shell and introspection tool surface with strict prefix-token budgeting",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fre-s5"
+   ],
+   [
+    "quote",
+    "Section 5.2"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fre-s6"
+   ],
+   [
+    "quote",
+    "fre-paper-full"
+   ],
+   [
+    "quote",
+    "What stays with the host are the boundaries around them: permissions, sandboxing, and total budgets limit what an agent may do, not how it should solve the task."
+   ],
+   [
+    "quote",
+    {
+     "covers": "fre-c-shell-profile-requires-sandbox-confinement",
+     "by": "minimal general-purpose shell and introspection tool surface with strict prefix-token budgeting",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fre-s6"
+   ],
+   [
+    "quote",
+    "Section 1"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fre-s7"
+   ],
+   [
+    "quote",
+    "fre-paper-full"
+   ],
+   [
+    "quote",
+    "Claude Opus 5.5 at $4.00 / $0.20 / $5.00 / $20.00 per 10 6 10^{6} uncached input / cache-read / cache-write / output tokens"
+   ],
+   [
+    "quote",
+    {
+     "covers": "unified inclusive/exclusive provider token accounting with cacheWriteTokens pricing and bounded 0-100% cacheHitPercent",
+     "by": "unified inclusive-and-exclusive multi-provider token accounting with 4-tier cache-write pricing and KV-cache breakeven advisory",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fre-s7"
+   ],
+   [
+    "quote",
+    "Appendix C"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fre-s8"
+   ],
+   [
+    "quote",
+    "fre-anthropic-context-eng"
+   ],
+   [
+    "quote",
+    "good context engineering means finding the smallest possible set of high-signal tokens that maximize the likelihood of some desired outcome."
+   ],
+   [
+    "quote",
+    {
+     "covers": "KV-cache breakeven horizon advisory integrated into context-curate",
+     "by": "unified inclusive-and-exclusive multi-provider token accounting with 4-tier cache-write pricing and KV-cache breakeven advisory",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fre-s8"
+   ],
+   [
+    "quote",
+    "The anatomy of effective context"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fre-s9"
+   ],
+   [
+    "quote",
+    "fre-paper-full"
+   ],
+   [
+    "quote",
+    "Unedited prefixes retain standard provider prompt-cache hits automatically, while editing trades a partial cache rebuild against permanently lower context volume on all subsequent turns."
+   ],
+   [
+    "quote",
+    {
+     "covers": "KV-cache breakeven horizon advisory integrated into context-curate",
+     "by": "unified inclusive-and-exclusive multi-provider token accounting with 4-tier cache-write pricing and KV-cache breakeven advisory",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fre-s9"
+   ],
+   [
+    "quote",
+    "Appendix B"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fre-s10"
+   ],
+   [
+    "quote",
+    "fre-paper-full"
+   ],
+   [
+    "quote",
+    "Unedited prefixes retain standard provider prompt-cache hits automatically, while editing trades a partial cache rebuild against permanently lower context volume on all subsequent turns."
+   ],
+   [
+    "quote",
+    {
+     "covers": "fre-c-breakeven-advisory-depends-on-remaining-turn-estimate",
+     "by": "unified inclusive-and-exclusive multi-provider token accounting with 4-tier cache-write pricing and KV-cache breakeven advisory",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fre-s10"
+   ],
+   [
+    "quote",
+    "Appendix B"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fre-s11"
+   ],
+   [
+    "quote",
+    "fre-paper-full"
+   ],
+   [
+    "quote",
+    "the model base64-encodes screenshots or figures and inserts them directly into transcript.json as native image blocks to view on the next turn, then prunes them once no longer needed."
+   ],
+   [
+    "quote",
+    {
+     "covers": "declarative lossless multimodal image attachment (context_attach_media) and native AI SDK image parts in toModelPrompt",
+     "by": "declarative bounded multimodal image attachment and pruning over lossless L2 references",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fre-s11"
+   ],
+   [
+    "quote",
+    "Section 3"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fre-s12"
+   ],
+   [
+    "quote",
+    "fre-osworld"
+   ],
+   [
+    "quote",
+    "we introduce OSWorld, the first-of-its-kind scalable, real computer environment for multimodal agents, supporting task setup, execution-based evaluation, and interactive learning across various operating systems"
+   ],
+   [
+    "quote",
+    {
+     "covers": "declarative lossless multimodal image attachment (context_attach_media) and native AI SDK image parts in toModelPrompt",
+     "by": "declarative bounded multimodal image attachment and pruning over lossless L2 references",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fre-s12"
+   ],
+   [
+    "quote",
+    "Abstract"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fre-s13"
+   ],
+   [
+    "quote",
+    "fre-paper-full"
+   ],
+   [
+    "quote",
+    "On OSWorld 2.1, 20+ desktop tools draw Codex into hundreds of screenshot-and-click turns (202 turns and $19.53 for 0.00 on Task 029; 545 turns and $72.68 on Task 038)"
+   ],
+   [
+    "quote",
+    {
+     "covers": "fre-c-multimodal-image-token-and-cache-blowup",
+     "by": "declarative bounded multimodal image attachment and pruning over lossless L2 references",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fre-s13"
+   ],
+   [
+    "quote",
+    "Section 5.4"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fre-s14"
+   ],
+   [
+    "quote",
+    "fre-paper-full"
+   ],
+   [
+    "quote",
+    "{image_part} names the provider’s native image block: an input_image part for OpenAI Responses, an image block for Anthropic, or an image_url part for Chat Completions"
+   ],
+   [
+    "quote",
+    {
+     "covers": "fre-c-multimodal-provider-format-and-pii-leakage",
+     "by": "declarative bounded multimodal image attachment and pruning over lossless L2 references",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fre-s14"
+   ],
+   [
+    "quote",
+    "Appendix B"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fre-s15"
+   ],
+   [
+    "quote",
+    "fre-paper-full"
+   ],
+   [
+    "quote",
+    "Table 10 further confirms via leave-one-benchmark-out analysis that dropping any entire benchmark leaves the macro score advantage between +4.80 and +5.52 pp and the mean cost reduction between 40.0% and 54.2%"
+   ],
+   [
+    "quote",
+    {
+     "covers": "leave-one-benchmark-out sensitivity and adversarial strongest-baseline-per-setting comparisons in harness-stats.ts",
+     "by": "stratified leave-one-out, adversarial baseline, dual-factor normalized runtime, and lockstep harness evaluation",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fre-s15"
+   ],
+   [
+    "quote",
+    "Appendix G.2"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fre-s16"
+   ],
+   [
+    "quote",
+    "fre-paper-full"
+   ],
+   [
+    "quote",
+    "Whenever a harness issues overlapping concurrent API calls (such as DeepSeek Harness sub-agents), T llm T_{\\text{llm}} takes the union of request timestamp intervals rather than their sum"
+   ],
+   [
+    "quote",
+    {
+     "covers": "dual-factor normalized runtime accounting (concurrent interval-union T_llm + API/host drift rescaling) and N-way lockstep eval runner in @lionlang/metrics",
+     "by": "stratified leave-one-out, adversarial baseline, dual-factor normalized runtime, and lockstep harness evaluation",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fre-s16"
+   ],
+   [
+    "quote",
+    "Appendix H.1"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fre-s17"
+   ],
+   [
+    "quote",
+    "fre-terminal-bench"
+   ],
+   [
+    "quote",
+    "we present Terminal-Bench 2.0: a carefully curated hard benchmark composed of 89 tasks in computer terminal environments inspired by problems from real workflows. Each task features a unique environment, human-written solution, and comprehensive tests for verification."
+   ],
+   [
+    "quote",
+    {
+     "covers": "dual-factor normalized runtime accounting (concurrent interval-union T_llm + API/host drift rescaling) and N-way lockstep eval runner in @lionlang/metrics",
+     "by": "stratified leave-one-out, adversarial baseline, dual-factor normalized runtime, and lockstep harness evaluation",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fre-s17"
+   ],
+   [
+    "quote",
+    "Abstract"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fre-s18"
+   ],
+   [
+    "quote",
+    "fre-paper-full"
+   ],
+   [
+    "quote",
+    "44 tasks: 20 AutomationBench, 9 ALE, 9 OSWorld 2.1, 4 TB4, 2 TB-Science; 440 trials total"
+   ],
+   [
+    "quote",
+    {
+     "covers": "fre-c-small-n-lockstep-cherrypick-and-power-floor",
+     "by": "stratified leave-one-out, adversarial baseline, dual-factor normalized runtime, and lockstep harness evaluation",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fre-s18"
+   ],
+   [
+    "quote",
+    "Table 14"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fre-s19"
+   ],
+   [
+    "quote",
+    "fre-paper-full"
+   ],
+   [
+    "quote",
+    "measure local CPU, compilation, and disk slowdown curves across all 8 host hardware tiers and concurrency levels via standardized microbenchmarks"
+   ],
+   [
+    "quote",
+    {
+     "covers": "fre-c-runtime-normalization-calibration-overhead",
+     "by": "stratified leave-one-out, adversarial baseline, dual-factor normalized runtime, and lockstep harness evaluation",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fre-s19"
+   ],
+   [
+    "quote",
+    "Appendix H.1"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fre-s20"
+   ],
+   [
+    "quote",
+    "fre-paper-full"
+   ],
+   [
+    "quote",
+    "Combining both families on the 63 shared tasks yields a mean net reversal of +11.0 pp (95% CI [+3.7, +18.6] pp; sign-flip p < 0.001"
+   ],
+   [
+    "quote",
+    {
+     "covers": "empirical crutch-to-cage tier auto-calibration linking guardrail-utility-kernel demotion with pairedInteractionDiD",
+     "by": "empirical crutch-to-cage guardrail utility and DiD tier auto-calibration",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fre-s20"
+   ],
+   [
+    "quote",
+    "Appendix G.4"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fre-s21"
+   ],
+   [
+    "quote",
+    "fre-sutton-bitter-lesson"
+   ],
+   [
+    "quote",
+    "AI researchers have often tried to build knowledge into their agents, 2) this always helps in the short term, and is personally satisfying to the researcher, but 3) in the long run it plateaus and even inhibits further progress"
+   ],
+   [
+    "quote",
+    {
+     "covers": "empirical crutch-to-cage tier auto-calibration linking guardrail-utility-kernel demotion with pairedInteractionDiD",
+     "by": "empirical crutch-to-cage guardrail utility and DiD tier auto-calibration",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fre-s21"
+   ],
+   [
+    "quote",
+    "The Bitter Lesson"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fre-s22"
+   ],
+   [
+    "quote",
+    "fre-anthropic-context-eng"
+   ],
+   [
+    "quote",
+    "As model capabilities improve, agentic design will trend towards letting intelligent models act intelligently, with progressively less human curation."
+   ],
+   [
+    "quote",
+    {
+     "covers": "empirical crutch-to-cage tier auto-calibration linking guardrail-utility-kernel demotion with pairedInteractionDiD",
+     "by": "empirical crutch-to-cage guardrail utility and DiD tier auto-calibration",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fre-s22"
+   ],
+   [
+    "quote",
+    "Context retrieval and agentic search"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fre-s23"
+   ],
+   [
+    "quote",
+    "fre-paper-full"
+   ],
+   [
+    "quote",
+    "whereas 63–70 binary tasks over 3–5 rounds lack power to resolve 2–6 pp differences individually."
+   ],
+   [
+    "quote",
+    {
+     "covers": "fre-c-auto-calibration-cold-start-and-oscillation",
+     "by": "empirical crutch-to-cage guardrail utility and DiD tier auto-calibration",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fre-s23"
+   ],
+   [
+    "quote",
+    "Appendix G.3"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fre-s24"
+   ],
+   [
+    "quote",
+    "fre-paper-full"
+   ],
+   [
+    "quote",
+    "Freehand exposes the active conversation history as a mutable JSON file ( transcript.json ) within the environment so the model can inspect, prune, condense, or reorganize historical turns and bulky outputs directly."
+   ],
+   [
+    "quote",
+    {
+     "covers": "raw disk-level provider-native transcript.json mutation bypassing Lion journal invariants",
+     "by": "shell-editable raw provider-native transcript.json bypassing the declarative Lion journal",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fre-s24"
+   ],
+   [
+    "quote",
+    "Section 3"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fre-s25"
+   ],
+   [
+    "quote",
+    "fre-paper-full"
+   ],
+   [
+    "quote",
+    "if changed, it adopts the edited array (automatically reverting with error feedback if malformed or rejected by the API)"
+   ],
+   [
+    "quote",
+    {
+     "covers": "fre-c-mutable-transcript-destroys-l2-provenance",
+     "by": "shell-editable raw provider-native transcript.json bypassing the declarative Lion journal",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fre-s25"
+   ],
+   [
+    "quote",
+    "Appendix B"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fre-s26"
+   ],
+   [
+    "quote",
+    "fre-paper-full"
+   ],
+   [
+    "quote",
+    "Executes command via bash -lc inside the task working directory and returns combined stdout / stderr together with the exit code."
+   ],
+   [
+    "quote",
+    {
+     "covers": "native POSIX shell and filesystem image primitives inside @lionlang/core",
+     "by": "core-embedded POSIX shell execution, filesystem image I/O, and live telemetry clocks",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fre-s26"
+   ],
+   [
+    "quote",
+    "Appendix B"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fre-s27"
+   ],
+   [
+    "quote",
+    "fre-paper-full"
+   ],
+   [
+    "quote",
+    "Executes command via bash -lc inside the task working directory and returns combined stdout / stderr together with the exit code."
+   ],
+   [
+    "quote",
+    {
+     "covers": "evaluates entirely in memory",
+     "by": "core-embedded POSIX shell execution, filesystem image I/O, and live telemetry clocks",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fre-s27"
+   ],
+   [
+    "quote",
+    "Appendix B"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fre-s28"
+   ],
+   [
+    "quote",
+    "fre-paper-full"
+   ],
+   [
+    "quote",
+    "while running longer than Codex on TB-Science GPT-6-astra ( + 23.5 +23.5 min, p < 0.001 p<0.001 ), where Codex frequently terminates earlier with lower pass rates."
+   ],
+   [
+    "quote",
+    {
+     "covers": "fre-c-runtime-normalization-calibration-overhead",
+     "by": "stratified leave-one-out, adversarial baseline, dual-factor normalized runtime, and lockstep harness evaluation",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fre-s28"
+   ],
+   [
+    "quote",
+    "Appendix G.3"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fre-s29"
+   ],
+   [
+    "quote",
+    "fre-paper-full"
+   ],
+   [
+    "quote",
+    "Across the full 42-comparison family, 25/42 comparisons reach unadjusted p < 0.05 p<0.05 , 18/42 have two-level bootstrap 95% CIs strictly excluding zero, and 9/42 survive strict 42-test Holm–Bonferroni correction"
+   ],
+   [
+    "quote",
+    {
+     "covers": "fre-c-small-n-lockstep-cherrypick-and-power-floor",
+     "by": "stratified leave-one-out, adversarial baseline, dual-factor normalized runtime, and lockstep harness evaluation",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fre-s29"
+   ],
+   [
+    "quote",
+    "Appendix G.3"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fre-s30"
+   ],
+   [
+    "quote",
+    "fre-paper-full"
+   ],
+   [
+    "quote",
+    "Removing context self-management ( w/o Self-Management ): Score differences are near zero on both benchmarks ( − 0.3 -0.3 pp on TB4, p = 1.00 p=1.00 ; + 0.3 +0.3 pp on ALE, p = 0.820 p=0.820 ). On ALE ( N = 105 N=105 ), the 90% TOST bootstrap interval [ − - 2.0, +2.6] pp lies entirely within the ± 3 \\pm 3 pp equivalence margin, formally confirming score equivalence"
+   ],
+   [
+    "quote",
+    {
+     "covers": "fre-c-breakeven-advisory-depends-on-remaining-turn-estimate",
+     "by": "unified inclusive-and-exclusive multi-provider token accounting with 4-tier cache-write pricing and KV-cache breakeven advisory",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fre-s30"
+   ],
+   [
+    "quote",
+    "Appendix G.4"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fre-s31"
+   ],
+   [
+    "quote",
+    "fre-paper-full"
+   ],
+   [
+    "quote",
+    "a subset of baseline trials (notably Gemini CLI on Terminal-Bench 4 and 6–10 Codex/Claude Code trials per round on ALE) have incomplete harness-reported usage that represents a lower bound on true cost."
+   ],
+   [
+    "quote",
+    {
+     "covers": "fre-c-provider-telemetry-schema-drift",
+     "by": "unified inclusive-and-exclusive multi-provider token accounting with 4-tier cache-write pricing and KV-cache breakeven advisory",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fre-s31"
+   ],
+   [
+    "quote",
+    "Appendix G.1"
+   ]
+  ]
+ ],
+ "recorded"
+]

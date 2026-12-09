@@ -1308,425 +1308,443 @@
             "tasks"
           ],
           [
-            "ui/card",
+            "ui/accordion",
             {
               "id": [
                 "quote",
-                "ops-enqueue-card"
+                "ops-enqueue-drawer"
               ],
+              "open": false,
               "subtitle": [
                 "quote",
-                "Add a task to the work queue."
+                "Expand to manually enqueue a new work task with goal provenance."
               ],
               "title": [
                 "quote",
-                "Enqueue Task"
+                "Enqueue New Task"
               ]
             },
             [
-              "ui/grid",
+              "ui/card",
               {
-                "columns": 2,
-                "gap": [
-                  "quote",
-                  "md"
-                ],
                 "id": [
                   "quote",
-                  "ops-enqueue-grid"
+                  "ops-enqueue-card"
+                ],
+                "subtitle": [
+                  "quote",
+                  "Add a task to the work queue."
+                ],
+                "title": [
+                  "quote",
+                  "Enqueue Task"
                 ]
               },
               [
-                "ui/input",
+                "ui/grid",
                 {
+                  "columns": 2,
+                  "gap": [
+                    "quote",
+                    "md"
+                  ],
                   "id": [
                     "quote",
-                    "ops-in-task-id"
-                  ],
-                  "label": [
-                    "quote",
-                    "Task ID"
-                  ],
-                  "onChange": {
-                    "debounce": true,
-                    "field": [
-                      "quote",
-                      "taskId"
-                    ],
-                    "type": [
-                      "quote",
-                      "update-draft"
-                    ]
-                  },
-                  "placeholder": [
-                    "quote",
-                    "feat-my-task"
-                  ],
-                  "value": [
-                    "object/get",
-                    "d",
-                    [
-                      "quote",
-                      "taskId"
-                    ]
+                    "ops-enqueue-grid"
                   ]
-                }
-              ],
-              [
-                "ui/select",
-                {
-                  "id": [
-                    "quote",
-                    "ops-in-task-mag"
-                  ],
-                  "label": [
-                    "quote",
-                    "Magnitude"
-                  ],
-                  "onChange": {
-                    "field": [
+                },
+                [
+                  "ui/input",
+                  {
+                    "id": [
                       "quote",
-                      "taskMagnitude"
+                      "ops-in-task-id"
                     ],
-                    "type": [
+                    "label": [
                       "quote",
-                      "update-draft"
+                      "Task ID"
+                    ],
+                    "onChange": {
+                      "debounce": true,
+                      "field": [
+                        "quote",
+                        "taskId"
+                      ],
+                      "type": [
+                        "quote",
+                        "update-draft"
+                      ]
+                    },
+                    "placeholder": [
+                      "quote",
+                      "feat-my-task"
+                    ],
+                    "value": [
+                      "object/get",
+                      "d",
+                      [
+                        "quote",
+                        "taskId"
+                      ]
                     ]
-                  },
-                  "options": [
-                    "array/make",
-                    [
+                  }
+                ],
+                [
+                  "ui/select",
+                  {
+                    "id": [
                       "quote",
-                      "XS"
+                      "ops-in-task-mag"
                     ],
-                    [
+                    "label": [
                       "quote",
-                      "S"
+                      "Magnitude"
                     ],
-                    [
-                      "quote",
-                      "M"
+                    "onChange": {
+                      "field": [
+                        "quote",
+                        "taskMagnitude"
+                      ],
+                      "type": [
+                        "quote",
+                        "update-draft"
+                      ]
+                    },
+                    "options": [
+                      "array/make",
+                      [
+                        "quote",
+                        "XS"
+                      ],
+                      [
+                        "quote",
+                        "S"
+                      ],
+                      [
+                        "quote",
+                        "M"
+                      ],
+                      [
+                        "quote",
+                        "L"
+                      ],
+                      [
+                        "quote",
+                        "P-N"
+                      ]
                     ],
-                    [
-                      "quote",
-                      "L"
-                    ],
-                    [
-                      "quote",
-                      "P-N"
+                    "value": [
+                      "object/get",
+                      "d",
+                      [
+                        "quote",
+                        "taskMagnitude"
+                      ]
                     ]
-                  ],
-                  "value": [
-                    "object/get",
-                    "d",
-                    [
+                  }
+                ],
+                [
+                  "ui/input",
+                  {
+                    "id": [
                       "quote",
-                      "taskMagnitude"
+                      "ops-in-task-title"
+                    ],
+                    "label": [
+                      "quote",
+                      "Brief"
+                    ],
+                    "onChange": {
+                      "debounce": true,
+                      "field": [
+                        "quote",
+                        "taskTitle"
+                      ],
+                      "type": [
+                        "quote",
+                        "update-draft"
+                      ]
+                    },
+                    "placeholder": [
+                      "quote",
+                      "Implement feature X [scope:write:packages/repl]"
+                    ],
+                    "value": [
+                      "object/get",
+                      "d",
+                      [
+                        "quote",
+                        "taskTitle"
+                      ]
                     ]
-                  ]
-                }
-              ],
-              [
-                "ui/input",
-                {
-                  "id": [
-                    "quote",
-                    "ops-in-task-title"
-                  ],
-                  "label": [
-                    "quote",
-                    "Brief"
-                  ],
-                  "onChange": {
-                    "debounce": true,
-                    "field": [
+                  }
+                ],
+                [
+                  "ui/input",
+                  {
+                    "id": [
                       "quote",
-                      "taskTitle"
+                      "ops-in-task-deps"
                     ],
-                    "type": [
+                    "label": [
                       "quote",
-                      "update-draft"
+                      "Blocked By (optional IDs)"
+                    ],
+                    "onChange": {
+                      "debounce": true,
+                      "field": [
+                        "quote",
+                        "taskBlockedBy"
+                      ],
+                      "type": [
+                        "quote",
+                        "update-draft"
+                      ]
+                    },
+                    "placeholder": [
+                      "quote",
+                      "task-a, task-b"
+                    ],
+                    "value": [
+                      "object/get",
+                      "d",
+                      [
+                        "quote",
+                        "taskBlockedBy"
+                      ]
                     ]
-                  },
-                  "placeholder": [
-                    "quote",
-                    "Implement feature X [scope:write:packages/repl]"
-                  ],
-                  "value": [
-                    "object/get",
-                    "d",
-                    [
+                  }
+                ],
+                [
+                  "ui/select",
+                  {
+                    "id": [
                       "quote",
-                      "taskTitle"
+                      "ops-in-task-origin-kind"
+                    ],
+                    "label": [
+                      "quote",
+                      "Origin / Provenance"
+                    ],
+                    "onChange": {
+                      "field": [
+                        "quote",
+                        "taskOriginKind"
+                      ],
+                      "type": [
+                        "quote",
+                        "update-draft"
+                      ]
+                    },
+                    "options": [
+                      "array/make",
+                      [
+                        "quote",
+                        "human"
+                      ],
+                      [
+                        "quote",
+                        "goal_optimization"
+                      ],
+                      [
+                        "quote",
+                        "metric_hill_climb"
+                      ],
+                      [
+                        "quote",
+                        "research"
+                      ],
+                      [
+                        "quote",
+                        "followup"
+                      ],
+                      [
+                        "quote",
+                        "cleanup"
+                      ],
+                      [
+                        "quote",
+                        "wire_up"
+                      ],
+                      [
+                        "quote",
+                        "qa_capture"
+                      ],
+                      [
+                        "quote",
+                        "qa_fix"
+                      ]
+                    ],
+                    "value": [
+                      "object/get",
+                      "d",
+                      [
+                        "quote",
+                        "taskOriginKind"
+                      ],
+                      [
+                        "quote",
+                        "human"
+                      ]
                     ]
-                  ]
-                }
-              ],
-              [
-                "ui/input",
-                {
-                  "id": [
-                    "quote",
-                    "ops-in-task-deps"
-                  ],
-                  "label": [
-                    "quote",
-                    "Blocked By (optional IDs)"
-                  ],
-                  "onChange": {
-                    "debounce": true,
-                    "field": [
+                  }
+                ],
+                [
+                  "ui/input",
+                  {
+                    "id": [
                       "quote",
-                      "taskBlockedBy"
+                      "ops-in-task-origin-ref"
                     ],
-                    "type": [
+                    "label": [
                       "quote",
-                      "update-draft"
+                      "Traced From (Ref / Task / Run ID)"
+                    ],
+                    "onChange": {
+                      "debounce": true,
+                      "field": [
+                        "quote",
+                        "taskOriginRef"
+                      ],
+                      "type": [
+                        "quote",
+                        "update-draft"
+                      ]
+                    },
+                    "placeholder": [
+                      "quote",
+                      "ops-ui or parent-task-id"
+                    ],
+                    "value": [
+                      "object/get",
+                      "d",
+                      [
+                        "quote",
+                        "taskOriginRef"
+                      ],
+                      [
+                        "quote",
+                        ""
+                      ]
                     ]
-                  },
-                  "placeholder": [
-                    "quote",
-                    "task-a, task-b"
-                  ],
-                  "value": [
-                    "object/get",
-                    "d",
-                    [
+                  }
+                ],
+                [
+                  "ui/input",
+                  {
+                    "id": [
                       "quote",
-                      "taskBlockedBy"
-                    ]
-                  ]
-                }
-              ],
-              [
-                "ui/select",
-                {
-                  "id": [
-                    "quote",
-                    "ops-in-task-origin-kind"
-                  ],
-                  "label": [
-                    "quote",
-                    "Origin / Provenance"
-                  ],
-                  "onChange": {
-                    "field": [
-                      "quote",
-                      "taskOriginKind"
+                      "ops-in-task-goal"
                     ],
-                    "type": [
+                    "label": [
                       "quote",
-                      "update-draft"
-                    ]
-                  },
-                  "options": [
-                    "array/make",
-                    [
-                      "quote",
-                      "human"
+                      "Target Goal ID"
                     ],
-                    [
-                      "quote",
-                      "goal_optimization"
-                    ],
-                    [
-                      "quote",
-                      "metric_hill_climb"
-                    ],
-                    [
-                      "quote",
-                      "research"
-                    ],
-                    [
-                      "quote",
-                      "followup"
-                    ],
-                    [
-                      "quote",
-                      "cleanup"
-                    ],
-                    [
-                      "quote",
-                      "wire_up"
-                    ],
-                    [
-                      "quote",
-                      "qa_capture"
-                    ],
-                    [
-                      "quote",
-                      "qa_fix"
-                    ]
-                  ],
-                  "value": [
-                    "object/get",
-                    "d",
-                    [
-                      "quote",
-                      "taskOriginKind"
-                    ],
-                    [
-                      "quote",
-                      "human"
-                    ]
-                  ]
-                }
-              ],
-              [
-                "ui/input",
-                {
-                  "id": [
-                    "quote",
-                    "ops-in-task-origin-ref"
-                  ],
-                  "label": [
-                    "quote",
-                    "Traced From (Ref / Task / Run ID)"
-                  ],
-                  "onChange": {
-                    "debounce": true,
-                    "field": [
-                      "quote",
-                      "taskOriginRef"
-                    ],
-                    "type": [
-                      "quote",
-                      "update-draft"
-                    ]
-                  },
-                  "placeholder": [
-                    "quote",
-                    "ops-ui or parent-task-id"
-                  ],
-                  "value": [
-                    "object/get",
-                    "d",
-                    [
-                      "quote",
-                      "taskOriginRef"
-                    ],
-                    [
-                      "quote",
-                      ""
-                    ]
-                  ]
-                }
-              ],
-              [
-                "ui/input",
-                {
-                  "id": [
-                    "quote",
-                    "ops-in-task-goal"
-                  ],
-                  "label": [
-                    "quote",
-                    "Target Goal ID"
-                  ],
-                  "onChange": {
-                    "debounce": true,
-                    "field": [
-                      "quote",
-                      "taskGoalId"
-                    ],
-                    "type": [
-                      "quote",
-                      "update-draft"
-                    ]
-                  },
-                  "placeholder": [
-                    "quote",
-                    "aligned-autonomy-100"
-                  ],
-                  "value": [
-                    "object/get",
-                    "d",
-                    [
-                      "quote",
-                      "taskGoalId"
-                    ],
-                    [
+                    "onChange": {
+                      "debounce": true,
+                      "field": [
+                        "quote",
+                        "taskGoalId"
+                      ],
+                      "type": [
+                        "quote",
+                        "update-draft"
+                      ]
+                    },
+                    "placeholder": [
                       "quote",
                       "aligned-autonomy-100"
+                    ],
+                    "value": [
+                      "object/get",
+                      "d",
+                      [
+                        "quote",
+                        "taskGoalId"
+                      ],
+                      [
+                        "quote",
+                        "aligned-autonomy-100"
+                      ]
                     ]
-                  ]
-                }
+                  }
+                ],
+                [
+                  "ui/input",
+                  {
+                    "id": [
+                      "quote",
+                      "ops-in-task-rationale"
+                    ],
+                    "label": [
+                      "quote",
+                      "Rationale (why this task exists)"
+                    ],
+                    "onChange": {
+                      "debounce": true,
+                      "field": [
+                        "quote",
+                        "taskRationale"
+                      ],
+                      "type": [
+                        "quote",
+                        "update-draft"
+                      ]
+                    },
+                    "placeholder": [
+                      "quote",
+                      "Directly requested by operator / hill-climbing autonomy metric"
+                    ],
+                    "value": [
+                      "object/get",
+                      "d",
+                      [
+                        "quote",
+                        "taskRationale"
+                      ],
+                      [
+                        "quote",
+                        ""
+                      ]
+                    ]
+                  }
+                ]
               ],
               [
-                "ui/input",
+                "ui/row",
                 {
+                  "gap": [
+                    "quote",
+                    "sm"
+                  ],
                   "id": [
                     "quote",
-                    "ops-in-task-rationale"
-                  ],
-                  "label": [
-                    "quote",
-                    "Rationale (why this task exists)"
-                  ],
-                  "onChange": {
-                    "debounce": true,
-                    "field": [
-                      "quote",
-                      "taskRationale"
-                    ],
-                    "type": [
-                      "quote",
-                      "update-draft"
-                    ]
-                  },
-                  "placeholder": [
-                    "quote",
-                    "Directly requested by operator / hill-climbing autonomy metric"
-                  ],
-                  "value": [
-                    "object/get",
-                    "d",
-                    [
-                      "quote",
-                      "taskRationale"
-                    ],
-                    [
-                      "quote",
-                      ""
-                    ]
+                    "ops-enqueue-actions"
                   ]
-                }
-              ]
-            ],
-            [
-              "ui/row",
-              {
-                "gap": [
-                  "quote",
-                  "sm"
-                ],
-                "id": [
-                  "quote",
-                  "ops-enqueue-actions"
+                },
+                [
+                  "ui/button",
+                  {
+                    "action": {
+                      "type": [
+                        "quote",
+                        "enqueue-task"
+                      ]
+                    },
+                    "id": [
+                      "quote",
+                      "ops-btn-enqueue"
+                    ],
+                    "label": [
+                      "quote",
+                      "Enqueue Task"
+                    ],
+                    "variant": [
+                      "quote",
+                      "primary"
+                    ]
+                  }
                 ]
-              },
-              [
-                "ui/button",
-                {
-                  "action": {
-                    "type": [
-                      "quote",
-                      "enqueue-task"
-                    ]
-                  },
-                  "id": [
-                    "quote",
-                    "ops-btn-enqueue"
-                  ],
-                  "label": [
-                    "quote",
-                    "Enqueue Task"
-                  ],
-                  "variant": [
-                    "quote",
-                    "primary"
-                  ]
-                }
               ]
             ]
           ],

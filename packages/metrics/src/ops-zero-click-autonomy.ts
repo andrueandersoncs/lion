@@ -30,7 +30,7 @@ import { captureQaVideoForTask } from "./qa-video-capture.ts";
 import { type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
 import { drainPendingSessionBottlenecksOnSession } from "./session-bottleneck.ts";
 import { drainConsolidationOpportunitiesOnSession } from "./consolidator.ts";
-import { queryTaskProvenance } from "./work-provenance.ts";
+import { backfillMissingTaskProvenanceOnSession, queryTaskProvenance } from "./work-provenance.ts";
 import { enqueueMergeItem, enqueueWorkTask, queryRows } from "./work-queue.ts";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
@@ -39,8 +39,10 @@ import { collectRedactionSecrets, redactDiagnosticText } from "@lionlang/agent/d
 import { type LionRuntimeSession, MEMORY_SURFACE_SCHEMA_FORMS } from "@lionlang/cli/runtime";
 import { quoteData } from "@lionlang/core/logic/reconcile";
 import { ingestTraceText, redactTraceText, TRACE_SCHEMA_FORMS } from "../../cli/src/trace-ingest.ts";
+import { computeZeroPromptClosurePct } from "./ops-autonomy-kernel.ts";
 
 export interface OpsZeroClickTickReport {
+  readonly backfilledProvenanceTasks?: readonly string[] | undefined;
   readonly capturedQaVideos: readonly string[];
   readonly enqueuedConsolidationTasks?: readonly string[] | undefined;
   readonly enqueuedGoalTasks: readonly string[];
@@ -181,13 +183,14 @@ export const classifyOpsButtonActionType = (actionType: string): "autonomous_cho
 };
 
 /** Runs all zero-click autonomous Conductor duties in one throttled cycle: velocity re-triggering, lagging goal hill-climbing, orphan branch queueing/pruning, closed rejected merge-item cleanup, and automatic Playwright QA video capture. */
-export const reconcileOpsZeroClickAutonomyTick = async (repoRoot: string, storePath: string | undefined, snap: OpsSnapshot, nowMs: number = Date.now(), force = false): Promise<OpsZeroClickTickReport> => {
+export const reconcileOpsZeroClickAutonomyTick = async (repoRoot: string, storePath: string | undefined, snap: OpsSnapshot, nowMs: number = Date.now(), force = false, opsBaseUrl: string | undefined = undefined, authToken: string | undefined = undefined): Promise<OpsZeroClickTickReport> => {
   const effectiveStorePath = storePath ?? resolveSharedProjectDbPath(repoRoot);
   const lastTick = ZERO_CLICK_LAST_TICK_BY_STORE.get(effectiveStorePath) ?? 0;
   if (!(force) && ((nowMs - lastTick) < DEFAULT_ZERO_CLICK_TICK_COOLDOWN_MS)) {
-    return { "capturedQaVideos": [], "enqueuedConsolidationTasks": [], "enqueuedGoalTasks": [], "enqueuedOrphanBranches": [], "enqueuedSessionBottlenecks": [], "enqueuedVelocityTasks": [], "prunedBranches": [], "prunedMergeItems": 0 };
+    return { "backfilledProvenanceTasks": [], "capturedQaVideos": [], "enqueuedConsolidationTasks": [], "enqueuedGoalTasks": [], "enqueuedOrphanBranches": [], "enqueuedSessionBottlenecks": [], "enqueuedVelocityTasks": [], "prunedBranches": [], "prunedMergeItems": 0 };
   }
   ZERO_CLICK_LAST_TICK_BY_STORE.set(effectiveStorePath, nowMs);
+  const backfilledProvenanceTasks = [] as string[];
   const enqueuedVelocityTasks = [] as string[];
   const enqueuedSessionBottlenecks = [] as string[];
   const enqueuedConsolidationTasks = [] as string[];
@@ -223,6 +226,17 @@ export const reconcileOpsZeroClickAutonomyTick = async (repoRoot: string, storeP
     undefined;
   }
   try {
+    const provCount = snap.autonomyData?.provenanceRows?.length ?? 0;
+    if ((snap.tasks.length > 0) && (provCount < snap.tasks.length)) {
+      const bfIds = await withSharedQueueRetry(repoRoot, effectiveStorePath, (async (h: SharedQueueSessionHandle) => await backfillMissingTaskProvenanceOnSession(h.session, snap.tasks, effectiveStorePath)));
+      for (const bfId of bfIds) {
+        backfilledProvenanceTasks.push(bfId);
+      }
+    }
+  } catch (_bfErr) {
+    undefined;
+  }
+  try {
     const goals = snap.autonomyData?.goals ?? ([] as readonly { readonly currentValue: number | null; readonly direction: string; readonly goalId: string; readonly metricName: string; readonly status: string; readonly targetValue: number; readonly title: string }[]);
     if (goals.length > 0) {
       await withSharedQueueRetry(repoRoot, effectiveStorePath, (async (h: SharedQueueSessionHandle) => {
@@ -246,7 +260,7 @@ export const reconcileOpsZeroClickAutonomyTick = async (repoRoot: string, storeP
     if ((g.goalId === "iteration-speed-fast") || (g.goalId === "iteration-landing-latency-sla") || (g.goalId === "power-density-100") || (g.goalId === "zero-dead-surface") || (g.goalId === "command-surface-parsimony-100") || (g.goalId === "zero-unjustified-scripts")) {
       continue;
     }
-    const cur = g.currentValue === null ? -1 : g.currentValue;
+    const cur = (g.metricName === "zero_prompt_closure_pct") && (backfilledProvenanceTasks.length > 0) ? computeZeroPromptClosurePct(allTasks.length, provs.length) : (g.currentValue === null ? -1 : g.currentValue);
     const dirCode = g.direction === "down" ? -1 : 1;
     const slug = (normalizeBranchSlug(g.goalId)).slice(0, 28);
     const hillPrefix = `hill-${slug}`;
@@ -397,7 +411,7 @@ export const reconcileOpsZeroClickAutonomyTick = async (repoRoot: string, storeP
         continue;
       }
       ZERO_CLICK_QA_ATTEMPTED_KEYS.add(key);
-      await withSharedQueueRetry(repoRoot, effectiveStorePath, (async (h: SharedQueueSessionHandle) => await captureQaVideoForTask(h.session, { "commitSha": (qi.commitSha ?? "HEAD"), "epoch": (qi.epoch ?? 1), repoRoot, "storePath": effectiveStorePath, "surface": (qi.surface ?? "ui"), "taskId": tid })));
+      await withSharedQueueRetry(repoRoot, effectiveStorePath, (async (h: SharedQueueSessionHandle) => await captureQaVideoForTask(h.session, { authToken, "commitSha": (qi.commitSha ?? "HEAD"), "epoch": (qi.epoch ?? 1), opsBaseUrl, repoRoot, "storePath": effectiveStorePath, "surface": (qi.surface ?? "ui"), "taskId": tid, "touchedSummary": ((qi.blogPath || qi.touchedSummary) ?? "") })));
       capturedQaVideos.push(tid);
       break;
     }
@@ -409,7 +423,7 @@ export const reconcileOpsZeroClickAutonomyTick = async (repoRoot: string, storeP
   } catch (_tmErr) {
     undefined;
   }
-  return { capturedQaVideos, enqueuedConsolidationTasks, enqueuedGoalTasks, enqueuedOrphanBranches, enqueuedSessionBottlenecks, enqueuedVelocityTasks, prunedBranches, prunedMergeItems, traceMemoryDistillation };
+  return { backfilledProvenanceTasks, capturedQaVideos, enqueuedConsolidationTasks, enqueuedGoalTasks, enqueuedOrphanBranches, enqueuedSessionBottlenecks, enqueuedVelocityTasks, prunedBranches, prunedMergeItems, traceMemoryDistillation };
 };
 
 /** Returns true iff a trace belongs to a Lion workspace, has not already been ingested at its current hash, contains substantive turns, and passed contamination screening. */

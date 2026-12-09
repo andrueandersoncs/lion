@@ -1,0 +1,378 @@
+{
+  "sources": [
+    {
+      "id": "huox-primary-source",
+      "url": "https://x.com/haniel_ulises/status/2129481394883621226?s=46",
+      "title": "Coinduction as a proof technique: bisimulation on greatest fixed points",
+      "publisher": "Haniel Ulises (X Articles)",
+      "kind": "primary",
+      "published": 20261206
+    },
+    {
+      "id": "huox-rocq-coinductive",
+      "url": "https://rocq-prover.org/doc/V9.0.0/refman/language/core/coinductive.html",
+      "title": "The Rocq Prover 9.0.0 Reference Manual: Coinductive types and corecursive functions",
+      "publisher": "Inria & CNRS (The Rocq Prover Team)",
+      "kind": "primary",
+      "published": 20241201
+    },
+    {
+      "id": "huox-agda-coinduction",
+      "url": "https://agda.readthedocs.io/en/latest/language/coinduction.html",
+      "title": "Agda Language Reference: Coinduction",
+      "publisher": "The Agda Team (Chalmers)",
+      "kind": "primary",
+      "published": 20260101
+    },
+    {
+      "id": "huox-kozen-metric-coinduction",
+      "url": "https://arxiv.org/abs/0908.2793",
+      "title": "Applications of Metric Coinduction (LMCS 5(3), arXiv:0908.2793)",
+      "publisher": "Cornell University (Kozen & Ruozzi)",
+      "kind": "primary",
+      "published": 20090916
+    },
+    {
+      "id": "huox-staton-coalgebra-bisim",
+      "url": "https://arxiv.org/abs/1101.4223",
+      "title": "Relating coalgebraic notions of bisimulation (LMCS 7(1), arXiv:1101.4223)",
+      "publisher": "Laboratoire PPS, Universite Paris 7 (Staton)",
+      "kind": "primary",
+      "published": 20110503
+    },
+    {
+      "id": "huox-bonchi-upto-congruence",
+      "url": "https://arxiv.org/abs/1701.05001",
+      "title": "Up-To Techniques for Weighted Systems (Extended Version, arXiv:1701.05001)",
+      "publisher": "ENS Lyon & Universitat Duisburg-Essen (Bonchi, Konig & Kupper)",
+      "kind": "primary",
+      "published": 20170123
+    },
+    {
+      "id": "huox-nlab-bisimulation",
+      "url": "https://ncatlab.org/nlab/show/bisimulation",
+      "title": "nLab: bisimulation",
+      "publisher": "nLab",
+      "kind": "primary",
+      "published": 20240215
+    }
+  ],
+  "claims": [
+    {
+      "id": "huox-s1",
+      "source": "huox-primary-source",
+      "where": "Intro & Functor Operations",
+      "quote": "The generic constructions require three operations on the functor. The first is its action on morphisms, fmap. The second, zip, attempts to pair two layers position by position and succeeds exactly when the layers carry the same constructor and the same non-recursive data. The third, every, tests a predicate on all recursive positions of a layer.",
+      "says": {
+        "covers": "reusable pure-Lion Datalog complement-duality finite bisimulation and CoFix fmap/zip/every library",
+        "by": "De Morgan complement duality over stratified LFP Datalog paired with functor-parametric CoFix fmap/zip/every helpers",
+        "is": true
+      }
+    },
+    {
+      "id": "huox-s2",
+      "source": "huox-primary-source",
+      "where": "Bisimulation and bisimilarity",
+      "quote": "To prove x ~ y, it suffices to find some relation containing (x, y) and to check, for each of its pairs, a condition that inspects only one layer.",
+      "says": {
+        "covers": "relational bisimulation verification (R subset Phi(R)) with zero-solver kernel certificate",
+        "by": "relational coinduction (R subset Phi(R)) and single-step coalgebra morphism verification",
+        "is": true
+      }
+    },
+    {
+      "id": "huox-s3",
+      "source": "huox-nlab-bisimulation",
+      "where": "Definition (In set theory)",
+      "quote": "The union of all bisimulation relations, as subsets of S × S S \\times S , is a relation called bisimilarity .",
+      "says": {
+        "covers": "relational bisimulation verification (R subset Phi(R)) with zero-solver kernel certificate",
+        "by": "relational coinduction (R subset Phi(R)) and single-step coalgebra morphism verification",
+        "is": true
+      }
+    },
+    {
+      "id": "huox-s4",
+      "source": "huox-kozen-metric-coinduction",
+      "where": "Abstract",
+      "quote": "One can prove a coinduction step showing that some property is preserved by one step of the approximation process, then automatically infer by the coinduction principle that the property holds of the limit object.",
+      "says": {
+        "covers": "relational bisimulation verification (R subset Phi(R)) with zero-solver kernel certificate",
+        "by": "relational coinduction (R subset Phi(R)) and single-step coalgebra morphism verification",
+        "is": true
+      }
+    },
+    {
+      "id": "huox-s5",
+      "source": "huox-staton-coalgebra-bisim",
+      "where": "Abstract",
+      "quote": "The theory of coalgebras, for an endofunctor on a category, has been proposed as a general theory of transition systems. We investigate and relate four generalizations of bisimulation to this setting, providing conditions under which the four different generalizations coincide.",
+      "says": {
+        "covers": "relational bisimulation verification (R subset Phi(R)) with zero-solver kernel certificate",
+        "by": "relational coinduction (R subset Phi(R)) and single-step coalgebra morphism verification",
+        "is": true
+      }
+    },
+    {
+      "id": "huox-s6",
+      "source": "huox-primary-source",
+      "where": "The same proof as a coalgebra morphism",
+      "quote": "This gives a reusable proof pattern. To show that a hand-written corecursive definition agrees with the unfold of a coalgebra, it is enough to establish that both definitions agree after one step.",
+      "says": {
+        "covers": "single-step coalgebra-morphism proof shorthand catching stuttering-refinement blindness",
+        "by": "relational coinduction (R subset Phi(R)) and single-step coalgebra morphism verification",
+        "is": true
+      }
+    },
+    {
+      "id": "huox-s7",
+      "source": "huox-primary-source",
+      "where": "Bounded observation limits",
+      "quote": "The two techniques serve different purposes. eq_upto can disprove equivalence by finding a counterexample within its bound, making it useful for testing, but it cannot establish equivalence beyond that bound. Bisimulation, on the other hand, provides a proof for all depths.",
+      "says": {
+        "covers": "graduated bounded eq_upto observational refuter paired with coinduction without premature proven promotion",
+        "by": "bounded finite-approximant eq_upto refutation paired with graduated coinductive verification",
+        "is": true
+      }
+    },
+    {
+      "id": "huox-s8",
+      "source": "huox-primary-source",
+      "where": "Bounded observation limits",
+      "quote": "For each bound k, the value cut_chain(1, k + 1) agrees with mul_chain(1) to depth k and is not bisimilar to it.",
+      "says": {
+        "covers": "huox-c-bounded-eq-upto-false-confidence",
+        "by": "bounded finite-approximant eq_upto refutation paired with graduated coinductive verification",
+        "is": false
+      }
+    },
+    {
+      "id": "huox-s9",
+      "source": "huox-primary-source",
+      "where": "Bisimulation up to",
+      "quote": "Up to equivalence, up to congruence with respect to operations such as mirror, and up to ~ all arise in this way. In Section 6, the uniqueness argument for coalgebra morphisms uses exactly the up-to-~ form, since the obligation there is stated with lift(~, …).",
+      "says": {
+        "covers": "sound bisimulation up-to equivalence and EUF congruence closure combinators",
+        "by": "compatible bisimulation up-to congruence closure and bisimulation-quotient proof transport",
+        "is": true
+      }
+    },
+    {
+      "id": "huox-s10",
+      "source": "huox-bonchi-upto-congruence",
+      "where": "Abstract",
+      "quote": "We build a bisimulation relation on the fly and work up-to congruence and up-to similarity. This requires to determine whether a pair of vectors (over a semiring) is in the congruence closure of a given relation of vectors.",
+      "says": {
+        "covers": "sound bisimulation up-to equivalence and EUF congruence closure combinators",
+        "by": "compatible bisimulation up-to congruence closure and bisimulation-quotient proof transport",
+        "is": true
+      }
+    },
+    {
+      "id": "huox-s11",
+      "source": "huox-primary-source",
+      "where": "Compositional reasoning",
+      "quote": "Since ~ is a fixed point of Φ, x ~ y gives lift(~, x.unfold(), y.unfold()) equal constructors, equal data, thus we are guaranteed bisimilar children. mirror exchanges the children of both layers in the same way, then the resulting child pairs have the form (mirror(x'), mirror(y')) with x' ~ y', and they lie in R.",
+      "says": {
+        "covers": "proof/transport lifting observational properties across verified bisimulation quotients",
+        "by": "compatible bisimulation up-to congruence closure and bisimulation-quotient proof transport",
+        "is": true
+      }
+    },
+    {
+      "id": "huox-s12",
+      "source": "huox-primary-source",
+      "where": "Bisimulation up to",
+      "quote": "whenever g is compatible with Φ, and compatible functions are closed under composition, union, and iteration [9].",
+      "says": {
+        "covers": "huox-c-unsound-upto-compatibility-requirement",
+        "by": "compatible bisimulation up-to congruence closure and bisimulation-quotient proof transport",
+        "is": false
+      }
+    },
+    {
+      "id": "huox-s13",
+      "source": "huox-primary-source",
+      "where": "Soundness through finite approximants",
+      "quote": "For general finitary functors the final sequence may require stages beyond ω to stabilise [8], and the intersection of the finite approximants can then be strictly larger than ~.",
+      "says": {
+        "covers": "huox-c-quadratic-pair-table-and-transfinite-functors",
+        "by": "De Morgan complement duality over stratified LFP Datalog paired with functor-parametric CoFix fmap/zip/every helpers",
+        "is": false
+      }
+    },
+    {
+      "id": "huox-s14",
+      "source": "huox-staton-coalgebra-bisim",
+      "where": "Abstract",
+      "quote": "We study transfinite sequences whose limits are the greatest bisimulations.",
+      "says": {
+        "covers": "huox-c-quadratic-pair-table-and-transfinite-functors",
+        "by": "De Morgan complement duality over stratified LFP Datalog paired with functor-parametric CoFix fmap/zip/every helpers",
+        "is": false
+      }
+    },
+    {
+      "id": "huox-s15",
+      "source": "huox-primary-source",
+      "where": "Bounded observation limits",
+      "quote": "Bisimilarity of arbitrary CoFix values is therefore undecidable. Running eq_upto for increasing k semi-decides non-bisimilarity, and no procedure semi-decides bisimilarity itself in general.",
+      "says": {
+        "covers": "huox-c-bisim-relation-discovery-and-undecidability",
+        "by": "relational coinduction (R subset Phi(R)) and single-step coalgebra morphism verification",
+        "is": false
+      }
+    },
+    {
+      "id": "huox-s16",
+      "source": "huox-primary-source",
+      "where": "Bisimulation and bisimilarity",
+      "quote": "Distinct closures with distinct code may denote the same behaviour, and std::function provides no equality.",
+      "says": {
+        "covers": "structural equality (=) deciding coinductive eta-equality and bisimilarity on arbitrary delay thunks",
+        "by": "extensional eta-equality and bisimilarity inside structural equality (=) on closures",
+        "is": true
+      }
+    },
+    {
+      "id": "huox-s17",
+      "source": "huox-agda-coinduction",
+      "where": "The ETA_EQUALITY pragma",
+      "quote": "Agda does not permit the eta-equality directive in coinductive record declarations, since η for coinductive types is unsafe in general and can make the type checker loop.",
+      "says": {
+        "covers": "huox-c-coinductive-eta-breaks-decidable-equality-and-subject-reduction",
+        "by": "extensional eta-equality and bisimilarity inside structural equality (=) on closures",
+        "is": false
+      }
+    },
+    {
+      "id": "huox-s18",
+      "source": "huox-rocq-coinductive",
+      "where": "Caveat",
+      "quote": "The ability to define coinductive types by constructors, hereafter called positive coinductive types , is known to break subject reduction. The story is a bit long: this is due to dependent pattern-matching which implies propositional η-equality, which itself would require full η-conversion for subject reduction to hold, but full η-conversion is not acceptable as it would make type checking undecidable.",
+      "says": {
+        "covers": "huox-c-coinductive-eta-breaks-decidable-equality-and-subject-reduction",
+        "by": "extensional eta-equality and bisimilarity inside structural equality (=) on closures",
+        "is": false
+      }
+    },
+    {
+      "id": "huox-s19",
+      "source": "huox-primary-source",
+      "where": "Bounded observation limits",
+      "quote": "Bisimilarity of arbitrary CoFix values is therefore undecidable.",
+      "says": {
+        "covers": "huox-c-coinductive-eta-breaks-decidable-equality-and-subject-reduction",
+        "by": "extensional eta-equality and bisimilarity inside structural equality (=) on closures",
+        "is": false
+      }
+    },
+    {
+      "id": "huox-s20",
+      "source": "huox-rocq-coinductive",
+      "where": "Top-level definitions of corecursive functions",
+      "quote": "A syntactical guard condition is imposed on corecursive definitions in order to ensure this: each recursive call in the definition must be protected by at least one constructor, and only by constructors.",
+      "says": {
+        "covers": "positive constructor-guarded CoInductive datatype system and syntactic productivity checker in core",
+        "by": "positive constructor-guarded CoInductive datatype system and syntactic guardedness checker",
+        "is": true
+      }
+    },
+    {
+      "id": "huox-s21",
+      "source": "huox-rocq-coinductive",
+      "where": "Caveat & Guard Condition",
+      "quote": "As of Coq 8.9, it is now advised to use negative coinductive types rather than their positive counterparts.",
+      "says": {
+        "covers": "huox-c-positive-cofix-breaks-subject-reduction-and-rejects-productive-code",
+        "by": "positive constructor-guarded CoInductive datatype system and syntactic guardedness checker",
+        "is": false
+      }
+    },
+    {
+      "id": "huox-s22",
+      "source": "huox-agda-coinduction",
+      "where": "Coinductive Record Constructors",
+      "quote": "However, this constructor cannot be pattern-matched:",
+      "says": {
+        "covers": "huox-c-positive-cofix-breaks-subject-reduction-and-rejects-productive-code",
+        "by": "positive constructor-guarded CoInductive datatype system and syntactic guardedness checker",
+        "is": false
+      }
+    },
+    {
+      "id": "huox-s23",
+      "source": "huox-primary-source",
+      "where": "Purity Assumption",
+      "quote": "Throughout, every closure stored in a CoFix is assumed to be pure: invoking unfold() twice on the same value yields layers with the same constructor, the same non-recursive data, and children that are again pure. Without this assumption a CoFix value does not denote a single behaviour, and none of the reasoning below applies.",
+      "says": {
+        "covers": "huox-c-impure-unfold-destroys-reflexivity-and-in-memory-purity",
+        "by": "effectful or host-IO-backed CoFix unfold closures inside coinductive proof checking",
+        "is": false
+      }
+    },
+    {
+      "id": "huox-s24",
+      "source": "huox-primary-source",
+      "where": "Purity Assumption",
+      "quote": "Without this assumption a CoFix value does not denote a single behaviour, and none of the reasoning below applies.",
+      "says": {
+        "covers": "evaluates entirely in memory",
+        "by": "effectful or host-IO-backed CoFix unfold closures inside coinductive proof checking",
+        "is": false
+      }
+    },
+    {
+      "id": "huox-s25",
+      "source": "huox-primary-source",
+      "where": "CoFix encoding",
+      "quote": "std :: function < F < CoFix < F >>()> unfold ;",
+      "says": {
+        "covers": "effectful or host-IO CoFix unfold thunks inside proof and Datalog bisimulation checks",
+        "by": "effectful or host-IO-backed CoFix unfold closures inside coinductive proof checking",
+        "is": true
+      }
+    },
+    {
+      "id": "huox-s26",
+      "source": "huox-rocq-coinductive",
+      "where": "Caveat",
+      "quote": "Since the introduction of primitive records in Coq 8.5, an alternative presentation is available, called negative coinductive types . This consists in defining a coinductive type as a primitive record type through its projections. Such a technique is akin to the copattern style that can be found in e.g. Agda, and preserves subject reduction.",
+      "says": {
+        "adopted": "relational coinduction (R subset Phi(R)) and single-step coalgebra morphism verification",
+        "in": "The Rocq Prover"
+      }
+    },
+    {
+      "id": "huox-s27",
+      "source": "huox-agda-coinduction",
+      "where": "Coinductive Records",
+      "quote": "We can also define pointwise equality (a bisimulation and an equivalence) of a pair of Stream s as a coinductive record:",
+      "says": {
+        "adopted": "relational coinduction (R subset Phi(R)) and single-step coalgebra morphism verification",
+        "in": "Agda"
+      }
+    },
+    {
+      "id": "huox-s28",
+      "source": "huox-bonchi-upto-congruence",
+      "where": "Abstract",
+      "quote": "We then explain how to apply these up-to techniques to weighted automata and provide runtime results.",
+      "says": {
+        "adopted": "compatible bisimulation up-to congruence closure and bisimulation-quotient proof transport",
+        "in": "HKC / Weighted Up-To Equivalence"
+      }
+    },
+    {
+      "id": "huox-s29",
+      "source": "huox-rocq-coinductive",
+      "where": "Guard Condition failure on filter",
+      "quote": "Unguarded recursive call in \"filter p (tl s)\".",
+      "says": {
+        "covers": "huox-c-positive-cofix-breaks-subject-reduction-and-rejects-productive-code",
+        "by": "positive constructor-guarded CoInductive datatype system and syntactic guardedness checker",
+        "is": false
+      }
+    }
+  ]
+}

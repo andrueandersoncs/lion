@@ -384,90 +384,6 @@
               ]
             },
             [
-              "ui/grid",
-              {
-                "className": [
-                  "quote",
-                  "ops-kpi-grid"
-                ],
-                "columns": 2,
-                "gap": [
-                  "quote",
-                  "sm"
-                ],
-                "id": [
-                  "quote",
-                  "ops-autonomy-kpi-grid"
-                ]
-              },
-              [
-                "ui/metric",
-                {
-                  "caption": [
-                    "quote",
-                    "Target: 100% · geometric composite (all 4 dimensions)"
-                  ],
-                  "id": [
-                    "quote",
-                    "ops-kpi-autonomy-idx"
-                  ],
-                  "label": [
-                    "quote",
-                    "Aligned Autonomy Index"
-                  ],
-                  "tone": "idx_tone",
-                  "value": "idx_label"
-                }
-              ],
-              [
-                "ui/metric",
-                {
-                  "caption": [
-                    "string/concat",
-                    [
-                      "number/toString",
-                      "derived_cnt"
-                    ],
-                    [
-                      "quote",
-                      " auto-closure tasks · "
-                    ],
-                    [
-                      "number/toString",
-                      "auto_rate"
-                    ],
-                    [
-                      "quote",
-                      "% completion"
-                    ]
-                  ],
-                  "id": [
-                    "quote",
-                    "ops-kpi-closure"
-                  ],
-                  "label": [
-                    "quote",
-                    "Zero-Prompt Closure"
-                  ],
-                  "tone": [
-                    "quote",
-                    "ok"
-                  ],
-                  "value": [
-                    "string/concat",
-                    [
-                      "number/toString",
-                      "closure_pct"
-                    ],
-                    [
-                      "quote",
-                      "%"
-                    ]
-                  ]
-                }
-              ]
-            ],
-            [
               "paginate_table",
               [
                 "quote",
@@ -2495,150 +2411,6 @@
               ]
             },
             [
-              "ui/grid",
-              {
-                "className": [
-                  "quote",
-                  "ops-kpi-grid"
-                ],
-                "columns": 4,
-                "gap": [
-                  "quote",
-                  "sm"
-                ],
-                "id": [
-                  "quote",
-                  "ops-iter-kpi-grid"
-                ]
-              },
-              [
-                "ui/metric",
-                {
-                  "caption": [
-                    "quote",
-                    "Target: 100% · SLA composite across measured loops"
-                  ],
-                  "id": [
-                    "quote",
-                    "ops-kpi-iter-speed-idx"
-                  ],
-                  "label": [
-                    "quote",
-                    "Iteration Speed Index"
-                  ],
-                  "tone": "spd_tone",
-                  "value": "spd_label"
-                }
-              ],
-              [
-                "ui/metric",
-                {
-                  "caption": [
-                    "quote",
-                    "Recent window vs prior window (negative % = faster)"
-                  ],
-                  "id": [
-                    "quote",
-                    "ops-kpi-iter-trend"
-                  ],
-                  "label": [
-                    "quote",
-                    "Velocity Trend"
-                  ],
-                  "tone": [
-                    "trend_tone",
-                    "ov_trend"
-                  ],
-                  "value": "trend_label"
-                }
-              ],
-              [
-                "ui/metric",
-                {
-                  "caption": "bn_caption",
-                  "id": [
-                    "quote",
-                    "ops-kpi-iter-bottleneck"
-                  ],
-                  "label": [
-                    "quote",
-                    "Top Bottleneck Phase"
-                  ],
-                  "tone": [
-                    "cond",
-                    [
-                      [
-                        "=",
-                        "top_bn",
-                        null
-                      ],
-                      [
-                        "quote",
-                        "muted"
-                      ]
-                    ],
-                    [
-                      "else",
-                      [
-                        "quote",
-                        "warn"
-                      ]
-                    ]
-                  ],
-                  "value": "bn_label"
-                }
-              ],
-              [
-                "ui/metric",
-                {
-                  "caption": [
-                    "string/concat",
-                    [
-                      "number/toString",
-                      "meas_loops"
-                    ],
-                    [
-                      "quote",
-                      "/4 iteration loops instrumented & live"
-                    ]
-                  ],
-                  "id": [
-                    "quote",
-                    "ops-kpi-iter-samples"
-                  ],
-                  "label": [
-                    "quote",
-                    "Timing Samples"
-                  ],
-                  "tone": [
-                    "cond",
-                    [
-                      [
-                        "number/greaterThan",
-                        "tot_samp",
-                        0
-                      ],
-                      [
-                        "quote",
-                        "accent"
-                      ]
-                    ],
-                    [
-                      "else",
-                      [
-                        "quote",
-                        "muted"
-                      ]
-                    ]
-                  ],
-                  "value": [
-                    "number/toString",
-                    "tot_samp"
-                  ]
-                }
-              ]
-            ],
-            [
               "paginate_table",
               [
                 "quote",
@@ -4363,319 +4135,6 @@
             [
               "ui/grid",
               {
-                "columns": 4,
-                "gap": [
-                  "quote",
-                  "sm"
-                ],
-                "id": [
-                  "quote",
-                  "ops-alignment-metrics"
-                ]
-              },
-              [
-                "ui/metric",
-                {
-                  "caption": [
-                    "cond",
-                    [
-                      [
-                        "=",
-                        "rated",
-                        0
-                      ],
-                      [
-                        "quote",
-                        "0 human verdicts yet"
-                      ]
-                    ],
-                    [
-                      "else",
-                      [
-                        "string/concat",
-                        [
-                          "number/toString",
-                          "aligned_cnt"
-                        ],
-                        [
-                          "quote",
-                          "/"
-                        ],
-                        [
-                          "number/toString",
-                          "rated"
-                        ],
-                        [
-                          "quote",
-                          " aligned · "
-                        ],
-                        "conf"
-                      ]
-                    ]
-                  ],
-                  "id": [
-                    "quote",
-                    "ops-m-intent-align"
-                  ],
-                  "label": [
-                    "quote",
-                    "Intent Alignment"
-                  ],
-                  "tone": "align_tone",
-                  "value": [
-                    "fmt_pct_or",
-                    "align_pct",
-                    [
-                      "quote",
-                      "Unmeasured"
-                    ]
-                  ]
-                }
-              ],
-              [
-                "ui/metric",
-                {
-                  "caption": [
-                    "string/concat",
-                    [
-                      "number/toString",
-                      "auto_done"
-                    ],
-                    [
-                      "quote",
-                      "/"
-                    ],
-                    [
-                      "number/toString",
-                      "total_landed"
-                    ],
-                    [
-                      "quote",
-                      " zero-touch · "
-                    ],
-                    [
-                      "number/toString",
-                      "touches"
-                    ],
-                    [
-                      "quote",
-                      " touches/task"
-                    ]
-                  ],
-                  "id": [
-                    "quote",
-                    "ops-m-autonomy"
-                  ],
-                  "label": [
-                    "quote",
-                    "Autonomy Rate"
-                  ],
-                  "tone": [
-                    "cond",
-                    [
-                      [
-                        "=",
-                        "auto_pct",
-                        null
-                      ],
-                      [
-                        "quote",
-                        "muted"
-                      ]
-                    ],
-                    [
-                      [
-                        "number/greaterThanOrEqualTo",
-                        "auto_pct",
-                        70
-                      ],
-                      [
-                        "quote",
-                        "ok"
-                      ]
-                    ],
-                    [
-                      "else",
-                      [
-                        "quote",
-                        "accent"
-                      ]
-                    ]
-                  ],
-                  "value": [
-                    "fmt_pct_or",
-                    "auto_pct",
-                    [
-                      "quote",
-                      "—"
-                    ]
-                  ]
-                }
-              ],
-              [
-                "ui/metric",
-                {
-                  "caption": [
-                    "string/concat",
-                    [
-                      "number/toString",
-                      "man_done"
-                    ],
-                    [
-                      "quote",
-                      " verified · "
-                    ],
-                    [
-                      "number/toString",
-                      "pend_qa"
-                    ],
-                    [
-                      "quote",
-                      " awaiting QA"
-                    ]
-                  ],
-                  "id": [
-                    "quote",
-                    "ops-m-fp-qa"
-                  ],
-                  "label": [
-                    "quote",
-                    "First-Pass Live QA"
-                  ],
-                  "tone": [
-                    "cond",
-                    [
-                      [
-                        "number/greaterThan",
-                        "pend_qa",
-                        0
-                      ],
-                      [
-                        "quote",
-                        "warn"
-                      ]
-                    ],
-                    [
-                      [
-                        "=",
-                        "fp_qa_pct",
-                        null
-                      ],
-                      [
-                        "quote",
-                        "muted"
-                      ]
-                    ],
-                    [
-                      "else",
-                      [
-                        "quote",
-                        "ok"
-                      ]
-                    ]
-                  ],
-                  "value": [
-                    "fmt_pct_or",
-                    "fp_qa_pct",
-                    [
-                      "quote",
-                      "Unmeasured"
-                    ]
-                  ]
-                }
-              ],
-              [
-                "ui/metric",
-                {
-                  "caption": [
-                    "string/concat",
-                    [
-                      "number/toString",
-                      "wi_cnt"
-                    ],
-                    [
-                      "quote",
-                      " intent · "
-                    ],
-                    [
-                      "number/toString",
-                      "mm_cnt"
-                    ],
-                    [
-                      "quote",
-                      " clarity · "
-                    ],
-                    [
-                      "number/toString",
-                      "df_cnt"
-                    ],
-                    [
-                      "quote",
-                      " defect · "
-                    ],
-                    [
-                      "number/toString",
-                      "os_cnt"
-                    ],
-                    [
-                      "quote",
-                      " scope"
-                    ]
-                  ],
-                  "id": [
-                    "quote",
-                    "ops-m-clarity"
-                  ],
-                  "label": [
-                    "quote",
-                    "Mental-Model Clarity"
-                  ],
-                  "tone": [
-                    "cond",
-                    [
-                      [
-                        "=",
-                        "clarity_pct",
-                        null
-                      ],
-                      [
-                        "quote",
-                        "muted"
-                      ]
-                    ],
-                    [
-                      [
-                        "number/greaterThanOrEqualTo",
-                        "clarity_pct",
-                        85
-                      ],
-                      [
-                        "quote",
-                        "ok"
-                      ]
-                    ],
-                    [
-                      "else",
-                      [
-                        "quote",
-                        "warn"
-                      ]
-                    ]
-                  ],
-                  "value": [
-                    "fmt_pct_or",
-                    "clarity_pct",
-                    [
-                      "quote",
-                      "Unmeasured"
-                    ]
-                  ]
-                }
-              ]
-            ],
-            [
-              "ui/grid",
-              {
                 "columns": 2,
                 "gap": [
                   "quote",
@@ -5576,124 +5035,820 @@
     "build_async_verify_section",
     [
       "lambda",
-      ["snap", "state"],
+      [
+        "snap",
+        "state"
+      ],
       [
         "begin",
-        ["define", "ad", ["object/get", "snap", ["quote", "autonomyData"], null]],
-        ["define", "av", ["cond", [["=", "ad", null], null], ["else", ["object/get", "ad", ["quote", "asyncVerify"], null]]]],
-        ["define", "av_status", ["cond", [["=", "av", null], ["quote", "unverified"]], ["else", ["object/get", "av", ["quote", "status"], ["quote", "unverified"]]]]],
-        ["define", "av_health", ["cond", [["=", "av", null], -1], ["else", ["object/get", "av", ["quote", "healthPct"], -1]]]],
-        ["define", "av_passed", ["cond", [["=", "av", null], 0], ["else", ["object/get", "av", ["quote", "passedChecks"], 0]]]],
-        ["define", "av_total", ["cond", [["=", "av", null], 0], ["else", ["object/get", "av", ["quote", "totalChecks"], 0]]]],
-        ["define", "av_interval", ["cond", [["=", "av", null], 15], ["else", ["object/get", "av", ["quote", "intervalMin"], 15]]]],
-        ["define", "av_runs", ["cond", [["=", "av", null], 0], ["else", ["object/get", "av", ["quote", "totalRuns"], 0]]]],
-        ["define", "av_cur_sha", ["cond", [["=", "av", null], ["quote", ""]], ["else", ["object/get", "av", ["quote", "currentMainSha"], ["quote", ""]]]]],
-        ["define", "av_ver_sha", ["cond", [["=", "av", null], ["quote", ""]], ["else", ["object/get", "av", ["quote", "lastVerifiedSha"], ["quote", ""]]]]],
-        ["define", "av_latest", ["cond", [["=", "av", null], null], ["else", ["object/get", "av", ["quote", "latest"], null]]]],
-        ["define", "av_checks", ["cond", [["=", "av_latest", null], ["array/make"]], ["else", ["object/get", "av_latest", ["quote", "checks"], ["array/make"]]]]],
-        ["define", "av_tone", ["cond", [["=", "av_status", ["quote", "green"]], ["quote", "ok"]], [["=", "av_status", ["quote", "running"]], ["quote", "accent"]], [["=", "av_status", ["quote", "failing"]], ["quote", "error"]], [["=", "av_status", ["quote", "stale"]], ["quote", "warn"]], ["else", ["quote", "neutral"]]]],
-        ["define", "av_health_label", ["cond", [["number/lessThan", "av_health", 0], ["quote", "Pending"]], ["else", ["string/concat", ["number/toString", "av_health"], ["quote", "%"]]]]],
-        ["define", "av_sha_short", ["cond", [["number/greaterThan", ["string/length", "av_cur_sha"], 0], ["short_text", "av_cur_sha", 8]], ["else", ["quote", "—"]]]],
-        ["define", "av_ver_short", ["cond", [["number/greaterThan", ["string/length", "av_ver_sha"], 0], ["short_text", "av_ver_sha", 8]], ["else", ["quote", "none"]]]],
+        [
+          "define",
+          "ad",
+          [
+            "object/get",
+            "snap",
+            [
+              "quote",
+              "autonomyData"
+            ],
+            null
+          ]
+        ],
+        [
+          "define",
+          "av",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "ad",
+                null
+              ],
+              null
+            ],
+            [
+              "else",
+              [
+                "object/get",
+                "ad",
+                [
+                  "quote",
+                  "asyncVerify"
+                ],
+                null
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "av_status",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "av",
+                null
+              ],
+              [
+                "quote",
+                "unverified"
+              ]
+            ],
+            [
+              "else",
+              [
+                "object/get",
+                "av",
+                [
+                  "quote",
+                  "status"
+                ],
+                [
+                  "quote",
+                  "unverified"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "av_health",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "av",
+                null
+              ],
+              -1
+            ],
+            [
+              "else",
+              [
+                "object/get",
+                "av",
+                [
+                  "quote",
+                  "healthPct"
+                ],
+                -1
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "av_passed",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "av",
+                null
+              ],
+              0
+            ],
+            [
+              "else",
+              [
+                "object/get",
+                "av",
+                [
+                  "quote",
+                  "passedChecks"
+                ],
+                0
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "av_total",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "av",
+                null
+              ],
+              0
+            ],
+            [
+              "else",
+              [
+                "object/get",
+                "av",
+                [
+                  "quote",
+                  "totalChecks"
+                ],
+                0
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "av_interval",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "av",
+                null
+              ],
+              15
+            ],
+            [
+              "else",
+              [
+                "object/get",
+                "av",
+                [
+                  "quote",
+                  "intervalMin"
+                ],
+                15
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "av_runs",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "av",
+                null
+              ],
+              0
+            ],
+            [
+              "else",
+              [
+                "object/get",
+                "av",
+                [
+                  "quote",
+                  "totalRuns"
+                ],
+                0
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "av_cur_sha",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "av",
+                null
+              ],
+              [
+                "quote",
+                ""
+              ]
+            ],
+            [
+              "else",
+              [
+                "object/get",
+                "av",
+                [
+                  "quote",
+                  "currentMainSha"
+                ],
+                [
+                  "quote",
+                  ""
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "av_ver_sha",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "av",
+                null
+              ],
+              [
+                "quote",
+                ""
+              ]
+            ],
+            [
+              "else",
+              [
+                "object/get",
+                "av",
+                [
+                  "quote",
+                  "lastVerifiedSha"
+                ],
+                [
+                  "quote",
+                  ""
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "av_latest",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "av",
+                null
+              ],
+              null
+            ],
+            [
+              "else",
+              [
+                "object/get",
+                "av",
+                [
+                  "quote",
+                  "latest"
+                ],
+                null
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "av_checks",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "av_latest",
+                null
+              ],
+              [
+                "array/make"
+              ]
+            ],
+            [
+              "else",
+              [
+                "object/get",
+                "av_latest",
+                [
+                  "quote",
+                  "checks"
+                ],
+                [
+                  "array/make"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "av_tone",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "av_status",
+                [
+                  "quote",
+                  "green"
+                ]
+              ],
+              [
+                "quote",
+                "ok"
+              ]
+            ],
+            [
+              [
+                "=",
+                "av_status",
+                [
+                  "quote",
+                  "running"
+                ]
+              ],
+              [
+                "quote",
+                "accent"
+              ]
+            ],
+            [
+              [
+                "=",
+                "av_status",
+                [
+                  "quote",
+                  "failing"
+                ]
+              ],
+              [
+                "quote",
+                "error"
+              ]
+            ],
+            [
+              [
+                "=",
+                "av_status",
+                [
+                  "quote",
+                  "stale"
+                ]
+              ],
+              [
+                "quote",
+                "warn"
+              ]
+            ],
+            [
+              "else",
+              [
+                "quote",
+                "neutral"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "av_health_label",
+          [
+            "cond",
+            [
+              [
+                "number/lessThan",
+                "av_health",
+                0
+              ],
+              [
+                "quote",
+                "Pending"
+              ]
+            ],
+            [
+              "else",
+              [
+                "string/concat",
+                [
+                  "number/toString",
+                  "av_health"
+                ],
+                [
+                  "quote",
+                  "%"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "av_sha_short",
+          [
+            "cond",
+            [
+              [
+                "number/greaterThan",
+                [
+                  "string/length",
+                  "av_cur_sha"
+                ],
+                0
+              ],
+              [
+                "short_text",
+                "av_cur_sha",
+                8
+              ]
+            ],
+            [
+              "else",
+              [
+                "quote",
+                "—"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "av_ver_short",
+          [
+            "cond",
+            [
+              [
+                "number/greaterThan",
+                [
+                  "string/length",
+                  "av_ver_sha"
+                ],
+                0
+              ],
+              [
+                "short_text",
+                "av_ver_sha",
+                8
+              ]
+            ],
+            [
+              "else",
+              [
+                "quote",
+                "none"
+              ]
+            ]
+          ]
+        ],
         [
           "ui/card",
           {
-            "id": ["quote", "ops-async-verify-card"],
-            "subtitle": ["quote", "Zero git hooks: individual sessions run targeted checks only, while Mission Control continuously verifies main across all 7 full-repo checks in an isolated worktree and auto-enqueues fix-main-* tasks for any regression."],
-            "title": ["quote", "Main Branch Async Verification"]
+            "id": [
+              "quote",
+              "ops-async-verify-card"
+            ],
+            "subtitle": [
+              "quote",
+              "Zero git hooks: individual sessions run targeted checks only, while Mission Control continuously verifies main across all 7 full-repo checks in an isolated worktree and auto-enqueues fix-main-* tasks for any regression."
+            ],
+            "title": [
+              "quote",
+              "Main Branch Async Verification"
+            ]
           },
           [
             "ui/stack",
             {
-              "gap": ["quote", "md"],
-              "id": ["quote", "ops-async-verify-stack"]
-            },
-            [
-              "ui/grid",
-              {
-                "className": ["quote", "ops-kpi-grid"],
-                "columns": 2,
-                "gap": ["quote", "sm"],
-                "id": ["quote", "ops-async-verify-kpi-grid"]
-              },
-              [
-                "ui/metric",
-                {
-                  "caption": ["string/concat", ["number/toString", "av_passed"], ["quote", "/"], ["number/toString", "av_total"], ["quote", " checks green · "], ["number/toString", "av_runs"], ["quote", " sweep(s)"]],
-                  "id": ["quote", "ops-kpi-async-verify-health"],
-                  "label": ["quote", "Main Verify Health"],
-                  "tone": "av_tone",
-                  "value": "av_health_label"
-                }
+              "gap": [
+                "quote",
+                "md"
               ],
-              [
-                "ui/metric",
-                {
-                  "caption": ["string/concat", ["quote", "main "], "av_sha_short", ["quote", " · verified "], "av_ver_short", ["quote", " · every "], ["number/toString", "av_interval"], ["quote", "m"]],
-                  "id": ["quote", "ops-kpi-async-verify-status"],
-                  "label": ["quote", "Sweep Status"],
-                  "tone": "av_tone",
-                  "value": "av_status"
-                }
+              "id": [
+                "quote",
+                "ops-async-verify-stack"
               ]
-            ],
+            },
             [
               "cond",
               [
-                ["=", ["array/length", "av_checks"], 0],
+                [
+                  "=",
+                  [
+                    "array/length",
+                    "av_checks"
+                  ],
+                  0
+                ],
                 [
                   "ui/text",
                   {
-                    "id": ["quote", "ops-async-verify-empty"],
-                    "tone": ["quote", "muted"]
+                    "id": [
+                      "quote",
+                      "ops-async-verify-empty"
+                    ],
+                    "tone": [
+                      "quote",
+                      "muted"
+                    ]
                   },
-                  ["quote", "No full-repo sweep recorded yet — the active Conductor automatically runs all 7 checks against main on its periodic cadence and queues fix-main-<check> tasks if any check fails."]
+                  [
+                    "quote",
+                    "No full-repo sweep recorded yet — the active Conductor automatically runs all 7 checks against main on its periodic cadence and queues fix-main-<check> tasks if any check fails."
+                  ]
                 ]
               ],
               [
                 "else",
                 [
                   "paginate_table",
-                  ["quote", "ops-async-verify-table"],
+                  [
+                    "quote",
+                    "ops-async-verify-table"
+                  ],
                   {
                     "columns": [
                       "array/make",
-                      { "key": ["quote", "label"], "label": ["quote", "Check"] },
-                      { "key": ["quote", "status"], "label": ["quote", "Status"] },
-                      { "key": ["quote", "duration"], "label": ["quote", "Duration"] },
-                      { "key": ["quote", "task"], "label": ["quote", "Auto-Fix Task"] },
-                      { "key": ["quote", "summary"], "label": ["quote", "Summary"] }
+                      {
+                        "key": [
+                          "quote",
+                          "label"
+                        ],
+                        "label": [
+                          "quote",
+                          "Check"
+                        ]
+                      },
+                      {
+                        "key": [
+                          "quote",
+                          "status"
+                        ],
+                        "label": [
+                          "quote",
+                          "Status"
+                        ]
+                      },
+                      {
+                        "key": [
+                          "quote",
+                          "duration"
+                        ],
+                        "label": [
+                          "quote",
+                          "Duration"
+                        ]
+                      },
+                      {
+                        "key": [
+                          "quote",
+                          "task"
+                        ],
+                        "label": [
+                          "quote",
+                          "Auto-Fix Task"
+                        ]
+                      },
+                      {
+                        "key": [
+                          "quote",
+                          "summary"
+                        ],
+                        "label": [
+                          "quote",
+                          "Summary"
+                        ]
+                      }
                     ],
-                    "id": ["quote", "ops-async-verify-table"],
-                    "rowKey": ["quote", "id"],
+                    "id": [
+                      "quote",
+                      "ops-async-verify-table"
+                    ],
+                    "rowKey": [
+                      "quote",
+                      "id"
+                    ],
                     "rows": [
                       "array/map",
                       "av_checks",
                       [
                         "lambda",
-                        ["chk"],
+                        [
+                          "chk"
+                        ],
                         [
                           "begin",
-                          ["define", "cid", ["object/get", "chk", ["quote", "id"], ["quote", "check"]]],
-                          ["define", "clabel", ["object/get", "chk", ["quote", "label"], "cid"]],
-                          ["define", "cok", ["object/get", "chk", ["quote", "ok"], false]],
-                          ["define", "cms", ["object/get", "chk", ["quote", "durationMs"], 0]],
-                          ["define", "ctask", ["object/get", "chk", ["quote", "enqueuedTaskId"], null]],
-                          ["define", "csum", ["object/get", "chk", ["quote", "summary"], ["quote", ""]]],
+                          [
+                            "define",
+                            "cid",
+                            [
+                              "object/get",
+                              "chk",
+                              [
+                                "quote",
+                                "id"
+                              ],
+                              [
+                                "quote",
+                                "check"
+                              ]
+                            ]
+                          ],
+                          [
+                            "define",
+                            "clabel",
+                            [
+                              "object/get",
+                              "chk",
+                              [
+                                "quote",
+                                "label"
+                              ],
+                              "cid"
+                            ]
+                          ],
+                          [
+                            "define",
+                            "cok",
+                            [
+                              "object/get",
+                              "chk",
+                              [
+                                "quote",
+                                "ok"
+                              ],
+                              false
+                            ]
+                          ],
+                          [
+                            "define",
+                            "cms",
+                            [
+                              "object/get",
+                              "chk",
+                              [
+                                "quote",
+                                "durationMs"
+                              ],
+                              0
+                            ]
+                          ],
+                          [
+                            "define",
+                            "ctask",
+                            [
+                              "object/get",
+                              "chk",
+                              [
+                                "quote",
+                                "enqueuedTaskId"
+                              ],
+                              null
+                            ]
+                          ],
+                          [
+                            "define",
+                            "csum",
+                            [
+                              "object/get",
+                              "chk",
+                              [
+                                "quote",
+                                "summary"
+                              ],
+                              [
+                                "quote",
+                                ""
+                              ]
+                            ]
+                          ],
                           {
-                            "duration": ["string/concat", ["number/toString", ["number/divide", ["number/floor", ["number/divide", "cms", 100]], 10]], ["quote", "s"]],
+                            "duration": [
+                              "string/concat",
+                              [
+                                "number/toString",
+                                [
+                                  "number/divide",
+                                  [
+                                    "number/floor",
+                                    [
+                                      "number/divide",
+                                      "cms",
+                                      100
+                                    ]
+                                  ],
+                                  10
+                                ]
+                              ],
+                              [
+                                "quote",
+                                "s"
+                              ]
+                            ],
                             "id": "cid",
                             "label": "clabel",
                             "status": [
                               "ui/badge",
                               {
-                                "id": ["string/concat", ["quote", "ops-av-st-"], "cid"],
-                                "tone": ["cond", ["cok", ["quote", "ok"]], ["else", ["quote", "error"]]]
+                                "id": [
+                                  "string/concat",
+                                  [
+                                    "quote",
+                                    "ops-av-st-"
+                                  ],
+                                  "cid"
+                                ],
+                                "tone": [
+                                  "cond",
+                                  [
+                                    "cok",
+                                    [
+                                      "quote",
+                                      "ok"
+                                    ]
+                                  ],
+                                  [
+                                    "else",
+                                    [
+                                      "quote",
+                                      "error"
+                                    ]
+                                  ]
+                                ]
                               },
-                              ["cond", ["cok", ["quote", "pass"]], ["else", ["quote", "fail"]]]
+                              [
+                                "cond",
+                                [
+                                  "cok",
+                                  [
+                                    "quote",
+                                    "pass"
+                                  ]
+                                ],
+                                [
+                                  "else",
+                                  [
+                                    "quote",
+                                    "fail"
+                                  ]
+                                ]
+                              ]
                             ],
-                            "summary": ["short_text", "csum", 90],
-                            "task": ["cond", [["=", "ctask", null], ["quote", "—"]], ["else", "ctask"]]
+                            "summary": [
+                              "short_text",
+                              "csum",
+                              90
+                            ],
+                            "task": [
+                              "cond",
+                              [
+                                [
+                                  "=",
+                                  "ctask",
+                                  null
+                                ],
+                                [
+                                  "quote",
+                                  "—"
+                                ]
+                              ],
+                              [
+                                "else",
+                                "ctask"
+                              ]
+                            ]
                           }
                         ]
                       ]
@@ -5978,137 +6133,569 @@
             ]
           },
           [
-            "build_alignment_section",
-            "snap",
-            "state"
-          ],
-          [
-            "build_goals_autonomy_section",
-            "snap",
-            "state"
-          ],
-          [
-            "build_iteration_speed_section",
-            "snap",
-            "state"
-          ],
-          [
-            "build_async_verify_section",
-            "snap",
-            "state"
+            "cond",
+            [
+              [
+                "or",
+                [
+                  "number/greaterThan",
+                  [
+                    "object/get",
+                    [
+                      "object/get",
+                      "ops/optimization_loops",
+                      [
+                        "quote",
+                        "summary"
+                      ]
+                    ],
+                    [
+                      "quote",
+                      "attentionCount"
+                    ]
+                  ],
+                  0
+                ],
+                [
+                  "number/greaterThan",
+                  [
+                    "object/get",
+                    [
+                      "object/get",
+                      "ops/optimization_loops",
+                      [
+                        "quote",
+                        "summary"
+                      ]
+                    ],
+                    [
+                      "quote",
+                      "pendingQaCount"
+                    ]
+                  ],
+                  0
+                ]
+              ],
+              [
+                "ui/alert",
+                {
+                  "id": [
+                    "quote",
+                    "ops-ov-attention-banner"
+                  ],
+                  "title": [
+                    "quote",
+                    "Manager / QA Attention Needed"
+                  ],
+                  "tone": [
+                    "cond",
+                    [
+                      [
+                        "number/greaterThan",
+                        [
+                          "object/get",
+                          [
+                            "object/get",
+                            "ops/optimization_loops",
+                            [
+                              "quote",
+                              "summary"
+                            ]
+                          ],
+                          [
+                            "quote",
+                            "attentionCount"
+                          ]
+                        ],
+                        0
+                      ],
+                      [
+                        "quote",
+                        "bad"
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        "quote",
+                        "warn"
+                      ]
+                    ]
+                  ]
+                },
+                [
+                  "object/get",
+                  [
+                    "object/get",
+                    "ops/optimization_loops",
+                    [
+                      "quote",
+                      "summary"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    "headline"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "else",
+              null
+            ]
           ],
           [
             "ui/card",
             {
               "id": [
                 "quote",
-                "ops-ov-procs"
+                "ops-optimization-loops-card"
               ],
               "subtitle": [
-                "string/concat",
-                [
-                  "number/toString",
-                  "active_worker_cnt"
-                ],
-                [
-                  "quote",
-                  " active worker(s) · "
-                ],
-                [
-                  "number/toString",
-                  [
-                    "array/length",
-                    "runs"
-                  ]
-                ],
-                [
-                  "quote",
-                  " recorded run(s) · "
-                ],
-                [
-                  "number/toString",
-                  [
-                    "array/length",
-                    "other_active_tasks"
-                  ]
-                ],
-                [
-                  "quote",
-                  " blocked or stale"
-                ]
+                "quote",
+                "Closed-loop autonomy audit: every tracked objective, its verdict, HOW it is actively being optimized, and its last verified move."
               ],
               "title": [
                 "quote",
-                "Live Activity"
+                "Autonomous Optimization Loops"
               ]
             },
             [
-              "cond",
+              "paginate_table",
               [
-                [
-                  "and",
-                  [
-                    "=",
-                    [
-                      "array/length",
-                      "live_workers"
-                    ],
-                    0
-                  ],
-                  [
-                    "=",
-                    [
-                      "array/length",
-                      "procs"
-                    ],
-                    0
-                  ],
-                  [
-                    "=",
-                    [
-                      "array/length",
-                      "other_active_tasks"
-                    ],
-                    0
-                  ]
-                ],
-                [
-                  "ui/text",
+                "quote",
+                "ops-optimization-loops-table"
+              ],
+              {
+                "columns": [
+                  "array/make",
                   {
-                    "id": [
+                    "key": [
                       "quote",
-                      "ops-ov-no-procs"
+                      "loop"
                     ],
-                    "tone": [
+                    "label": [
                       "quote",
-                      "muted"
+                      "Loop"
                     ]
                   },
+                  {
+                    "key": [
+                      "quote",
+                      "state"
+                    ],
+                    "label": [
+                      "quote",
+                      "State"
+                    ]
+                  },
+                  {
+                    "key": [
+                      "quote",
+                      "how"
+                    ],
+                    "label": [
+                      "quote",
+                      "How It Is Being Optimized"
+                    ]
+                  },
+                  {
+                    "key": [
+                      "quote",
+                      "proven"
+                    ],
+                    "label": [
+                      "quote",
+                      "Last Proven Move"
+                    ]
+                  },
+                  {
+                    "key": [
+                      "quote",
+                      "qa"
+                    ],
+                    "label": [
+                      "quote",
+                      "QA / Action"
+                    ]
+                  }
+                ],
+                "id": [
+                  "quote",
+                  "ops-optimization-loops-table"
+                ],
+                "rows": [
+                  "array/map",
                   [
-                    "quote",
-                    "All idle — launch workers on the Workers tab or start a research cycle on Researchers."
+                    "object/get",
+                    "ops/optimization_loops",
+                    [
+                      "quote",
+                      "loops"
+                    ]
+                  ],
+                  [
+                    "lambda",
+                    [
+                      "lp"
+                    ],
+                    {
+                      "how": [
+                        "object/get",
+                        "lp",
+                        [
+                          "quote",
+                          "howOptimizing"
+                        ]
+                      ],
+                      "id": [
+                        "object/get",
+                        "lp",
+                        [
+                          "quote",
+                          "id"
+                        ]
+                      ],
+                      "loop": [
+                        "ui/stack",
+                        {
+                          "gap": [
+                            "quote",
+                            "xs"
+                          ],
+                          "id": [
+                            "string/concat",
+                            [
+                              "quote",
+                              "ops-lp-name-"
+                            ],
+                            [
+                              "object/get",
+                              "lp",
+                              [
+                                "quote",
+                                "id"
+                              ]
+                            ]
+                          ]
+                        },
+                        [
+                          "ui/text",
+                          {
+                            "weight": [
+                              "quote",
+                              "semibold"
+                            ]
+                          },
+                          [
+                            "object/get",
+                            "lp",
+                            [
+                              "quote",
+                              "name"
+                            ]
+                          ]
+                        ],
+                        [
+                          "ui/text",
+                          {
+                            "tone": [
+                              "quote",
+                              "muted"
+                            ]
+                          },
+                          [
+                            "object/get",
+                            "lp",
+                            [
+                              "quote",
+                              "statusSummary"
+                            ]
+                          ]
+                        ]
+                      ],
+                      "proven": [
+                        "object/get",
+                        "lp",
+                        [
+                          "quote",
+                          "lastProvenMove"
+                        ]
+                      ],
+                      "qa": [
+                        "cond",
+                        [
+                          [
+                            "=",
+                            [
+                              "object/get",
+                              "lp",
+                              [
+                                "quote",
+                                "qaAction"
+                              ]
+                            ],
+                            [
+                              "quote",
+                              "Autonomous"
+                            ]
+                          ],
+                          [
+                            "ui/badge",
+                            {
+                              "text": [
+                                "quote",
+                                "Autonomous"
+                              ],
+                              "tone": [
+                                "quote",
+                                "muted"
+                              ]
+                            }
+                          ]
+                        ],
+                        [
+                          "else",
+                          [
+                            "ui/button",
+                            {
+                              "id": [
+                                "string/concat",
+                                [
+                                  "quote",
+                                  "ops-lp-qa-btn-"
+                                ],
+                                [
+                                  "object/get",
+                                  "lp",
+                                  [
+                                    "quote",
+                                    "id"
+                                  ]
+                                ]
+                              ],
+                              "label": [
+                                "object/get",
+                                "lp",
+                                [
+                                  "quote",
+                                  "qaAction"
+                                ]
+                              ],
+                              "action": {
+                                "tab": [
+                                  "object/get",
+                                  "lp",
+                                  [
+                                    "quote",
+                                    "targetTab"
+                                  ]
+                                ],
+                                "type": [
+                                  "quote",
+                                  "set-tab"
+                                ]
+                              },
+                              "variant": [
+                                "quote",
+                                "ghost"
+                              ]
+                            }
+                          ]
+                        ]
+                      ],
+                      "state": [
+                        "ui/badge",
+                        {
+                          "text": [
+                            "object/get",
+                            "lp",
+                            [
+                              "quote",
+                              "verdictLabel"
+                            ]
+                          ],
+                          "tone": [
+                            "object/get",
+                            "lp",
+                            [
+                              "quote",
+                              "tone"
+                            ]
+                          ]
+                        }
+                      ]
+                    }
                   ]
                 ]
+              },
+              20
+            ]
+          ],
+          [
+            "ui/accordion",
+            {
+              "id": [
+                "quote",
+                "ops-ov-steering-drawer"
+              ],
+              "open": false,
+              "subtitle": [
+                "quote",
+                "Expand to inspect logical goals, add or update a goal, or record alignment feedback."
+              ],
+              "title": [
+                "quote",
+                "Goals & Human Intent Steering"
+              ]
+            },
+            [
+              "ui/stack",
+              {
+                "gap": [
+                  "quote",
+                  "md"
+                ],
+                "id": [
+                  "quote",
+                  "ops-ov-steering-body"
+                ]
+              },
+              [
+                "build_goals_autonomy_section",
+                "snap",
+                "state"
               ],
               [
-                "else",
-                [
-                  "ui/stack",
-                  {
-                    "gap": [
-                      "quote",
-                      "sm"
-                    ],
-                    "id": [
-                      "quote",
-                      "ops-ov-activity-stack"
-                    ]
-                  },
-                  [
-                    "cond",
+                "build_alignment_section",
+                "snap",
+                "state"
+              ]
+            ]
+          ],
+          [
+            "ui/accordion",
+            {
+              "id": [
+                "quote",
+                "ops-ov-diagnostics-drawer"
+              ],
+              "open": false,
+              "subtitle": [
+                "quote",
+                "Expand for per-check main async verification breakdown and iteration bottleneck telemetry."
+              ],
+              "title": [
+                "quote",
+                "Main Verification & Iteration Speed Details"
+              ]
+            },
+            [
+              "ui/stack",
+              {
+                "gap": [
+                  "quote",
+                  "md"
+                ],
+                "id": [
+                  "quote",
+                  "ops-ov-diagnostics-body"
+                ]
+              },
+              [
+                "build_async_verify_section",
+                "snap",
+                "state"
+              ],
+              [
+                "build_iteration_speed_section",
+                "snap",
+                "state"
+              ]
+            ]
+          ],
+          [
+            "ui/accordion",
+            {
+              "id": [
+                "quote",
+                "ops-ov-activity-drawer"
+              ],
+              "open": false,
+              "subtitle": [
+                "quote",
+                "Expand to inspect live processes and autonomous trace memory."
+              ],
+              "title": [
+                "quote",
+                "Live Processes & Trace Memory"
+              ]
+            },
+            [
+              "ui/stack",
+              {
+                "gap": [
+                  "quote",
+                  "md"
+                ],
+                "id": [
+                  "quote",
+                  "ops-ov-activity-body"
+                ]
+              },
+              [
+                "ui/card",
+                {
+                  "id": [
+                    "quote",
+                    "ops-ov-procs"
+                  ],
+                  "subtitle": [
+                    "string/concat",
                     [
+                      "number/toString",
+                      "active_worker_cnt"
+                    ],
+                    [
+                      "quote",
+                      " active worker(s) · "
+                    ],
+                    [
+                      "number/toString",
                       [
-                        "number/greaterThan",
+                        "array/length",
+                        "runs"
+                      ]
+                    ],
+                    [
+                      "quote",
+                      " recorded run(s) · "
+                    ],
+                    [
+                      "number/toString",
+                      [
+                        "array/length",
+                        "other_active_tasks"
+                      ]
+                    ],
+                    [
+                      "quote",
+                      " blocked or stale"
+                    ]
+                  ],
+                  "title": [
+                    "quote",
+                    "Live Activity"
+                  ]
+                },
+                [
+                  "cond",
+                  [
+                    [
+                      "and",
+                      [
+                        "=",
                         [
                           "array/length",
                           "live_workers"
@@ -6116,752 +6703,725 @@
                         0
                       ],
                       [
-                        "paginate_table",
+                        "=",
                         [
-                          "quote",
-                          "ops-ov-live-workers-table"
+                          "array/length",
+                          "procs"
                         ],
-                        {
-                          "columns": [
-                            "array/make",
-                            {
-                              "key": [
-                                "quote",
-                                "agent"
-                              ],
-                              "label": [
-                                "quote",
-                                "Worker"
-                              ]
-                            },
-                            {
-                              "key": [
-                                "quote",
-                                "task"
-                              ],
-                              "label": [
-                                "quote",
-                                "Task"
-                              ]
-                            },
-                            {
-                              "key": [
-                                "quote",
-                                "phase"
-                              ],
-                              "label": [
-                                "quote",
-                                "State"
-                              ]
-                            },
-                            {
-                              "key": [
-                                "quote",
-                                "logs"
-                              ],
-                              "label": [
-                                "quote",
-                                "Logs"
-                              ]
-                            }
-                          ],
-                          "id": [
-                            "quote",
-                            "ops-ov-live-workers-table"
-                          ],
-                          "rowKey": [
-                            "quote",
-                            "id"
-                          ],
-                          "rows": [
-                            "array/map",
-                            "live_workers",
-                            [
-                              "lambda",
-                              [
-                                "w"
-                              ],
-                              [
-                                "begin",
-                                [
-                                  "define",
-                                  "wa",
-                                  [
-                                    "object/get",
-                                    "w",
-                                    [
-                                      "quote",
-                                      "agentId"
-                                    ]
-                                  ]
-                                ],
-                                [
-                                  "define",
-                                  "wt",
-                                  [
-                                    "object/get",
-                                    "w",
-                                    [
-                                      "quote",
-                                      "taskId"
-                                    ]
-                                  ]
-                                ],
-                                [
-                                  "define",
-                                  "wph",
-                                  [
-                                    "object/get",
-                                    "w",
-                                    [
-                                      "quote",
-                                      "phase"
-                                    ]
-                                  ]
-                                ],
-                                [
-                                  "define",
-                                  "wkey",
-                                  [
-                                    "string/concat",
-                                    "wa",
-                                    [
-                                      "quote",
-                                      ":"
-                                    ],
-                                    "wt"
-                                  ]
-                                ],
-                                {
-                                  "agent": "wa",
-                                  "id": "wkey",
-                                  "logs": [
-                                    "ui/button",
-                                    {
-                                      "action": {
-                                        "type": [
-                                          "quote",
-                                          "select-live-worker"
-                                        ],
-                                        "workerKey": "wkey"
-                                      },
-                                      "id": [
-                                        "string/concat",
-                                        [
-                                          "quote",
-                                          "ov-wlog-"
-                                        ],
-                                        "wa",
-                                        [
-                                          "quote",
-                                          "-"
-                                        ],
-                                        "wt"
-                                      ],
-                                      "label": [
-                                        "quote",
-                                        "Logs"
-                                      ],
-                                      "variant": [
-                                        "quote",
-                                        "ghost"
-                                      ]
-                                    }
-                                  ],
-                                  "phase": [
-                                    "ui/badge",
-                                    {
-                                      "id": [
-                                        "string/concat",
-                                        [
-                                          "quote",
-                                          "ov-wph-"
-                                        ],
-                                        "wa",
-                                        [
-                                          "quote",
-                                          "-"
-                                        ],
-                                        "wt"
-                                      ],
-                                      "tone": [
-                                        "quote",
-                                        "ok"
-                                      ]
-                                    },
-                                    "wph"
-                                  ],
-                                  "task": "wt"
-                                }
-                              ]
-                            ]
-                          ]
-                        },
-                        10
-                      ]
-                    ],
-                    [
-                      "else",
-                      null
-                    ]
-                  ]
-                ]
-              ]
-            ],
-            [
-              "ui/row",
-              {
-                "gap": [
-                  "quote",
-                  "sm"
-                ],
-                "id": [
-                  "quote",
-                  "ops-ov-nav-links"
-                ]
-              },
-              [
-                "ui/button",
-                {
-                  "action": {
-                    "tab": [
-                      "quote",
-                      "workers"
-                    ],
-                    "type": [
-                      "quote",
-                      "set-tab"
-                    ]
-                  },
-                  "id": [
-                    "quote",
-                    "ops-ov-goto-workers"
-                  ],
-                  "label": [
-                    "quote",
-                    "Workers, Logs & Agent Telemetry"
-                  ],
-                  "variant": [
-                    "quote",
-                    "ghost"
-                  ]
-                }
-              ],
-              [
-                "ui/button",
-                {
-                  "action": {
-                    "tab": [
-                      "quote",
-                      "queue"
-                    ],
-                    "type": [
-                      "quote",
-                      "set-tab"
-                    ]
-                  },
-                  "id": [
-                    "quote",
-                    "ops-ov-goto-queue"
-                  ],
-                  "label": [
-                    "quote",
-                    "Work Queue & QA"
-                  ],
-                  "variant": [
-                    "quote",
-                    "ghost"
-                  ]
-                }
-              ],
-              [
-                "ui/button",
-                {
-                  "action": {
-                    "tab": [
-                      "quote",
-                      "proofs"
-                    ],
-                    "type": [
-                      "quote",
-                      "set-tab"
-                    ]
-                  },
-                  "id": [
-                    "quote",
-                    "ops-ov-goto-proofs"
-                  ],
-                  "label": [
-                    "quote",
-                    "Power Density & Proofs"
-                  ],
-                  "variant": [
-                    "quote",
-                    "ghost"
-                  ]
-                }
-              ]
-            ]
-          ],
-          [
-            "cond",
-            [
-              [
-                "=",
-                "trace_mem",
-                null
-              ],
-              null
-            ],
-            [
-              "else",
-              [
-                "begin",
-                [
-                  "define",
-                  "tm_traces",
-                  [
-                    "object/get",
-                    "trace_mem",
-                    [
-                      "quote",
-                      "traceCount"
-                    ],
-                    0
-                  ]
-                ],
-                [
-                  "define",
-                  "tm_clean",
-                  [
-                    "object/get",
-                    "trace_mem",
-                    [
-                      "quote",
-                      "cleanPassCount"
-                    ],
-                    0
-                  ]
-                ],
-                [
-                  "define",
-                  "tm_contam",
-                  [
-                    "object/get",
-                    "trace_mem",
-                    [
-                      "quote",
-                      "contaminatedPassCount"
-                    ],
-                    0
-                  ]
-                ],
-                [
-                  "define",
-                  "tm_guardrails",
-                  [
-                    "object/get",
-                    "trace_mem",
-                    [
-                      "quote",
-                      "guardrailCount"
-                    ],
-                    0
-                  ]
-                ],
-                [
-                  "define",
-                  "tm_procedures",
-                  [
-                    "object/get",
-                    "trace_mem",
-                    [
-                      "quote",
-                      "proceduralCount"
-                    ],
-                    0
-                  ]
-                ],
-                [
-                  "define",
-                  "tm_pending",
-                  [
-                    "object/get",
-                    "trace_mem",
-                    [
-                      "quote",
-                      "pendingProposalCount"
-                    ],
-                    0
-                  ]
-                ],
-                [
-                  "define",
-                  "tm_wfs",
-                  [
-                    "object/get",
-                    "trace_mem",
-                    [
-                      "quote",
-                      "compiledWorkflowCount"
-                    ],
-                    0
-                  ]
-                ],
-                [
-                  "define",
-                  "tm_attest",
-                  [
-                    "object/get",
-                    "trace_mem",
-                    [
-                      "quote",
-                      "attestationCount"
-                    ],
-                    0
-                  ]
-                ],
-                [
-                  "define",
-                  "tm_props",
-                  [
-                    "object/get",
-                    "trace_mem",
-                    [
-                      "quote",
-                      "pendingProposals"
-                    ],
-                    [
-                      "array/make"
-                    ]
-                  ]
-                ],
-                [
-                  "define",
-                  "tm_avg_model",
-                  [
-                    "object/get",
-                    "trace_mem",
-                    [
-                      "quote",
-                      "avgModelMs"
-                    ],
-                    0
-                  ]
-                ],
-                [
-                  "define",
-                  "tm_avg_tool",
-                  [
-                    "object/get",
-                    "trace_mem",
-                    [
-                      "quote",
-                      "avgToolMs"
-                    ],
-                    0
-                  ]
-                ],
-                [
-                  "define",
-                  "tm_avg_rec",
-                  [
-                    "object/get",
-                    "trace_mem",
-                    [
-                      "quote",
-                      "avgReconcileMs"
-                    ],
-                    0
-                  ]
-                ],
-                [
-                  "define",
-                  "tm_avg_cache",
-                  [
-                    "object/get",
-                    "trace_mem",
-                    [
-                      "quote",
-                      "avgCacheHitPct"
-                    ],
-                    0
-                  ]
-                ],
-                [
-                  "define",
-                  "tm_lat_n",
-                  [
-                    "object/get",
-                    "trace_mem",
-                    [
-                      "quote",
-                      "latencySampleCount"
-                    ],
-                    0
-                  ]
-                ],
-                [
-                  "define",
-                  "tm_waves",
-                  [
-                    "object/get",
-                    "trace_mem",
-                    [
-                      "quote",
-                      "totalParallelReadWaves"
-                    ],
-                    0
-                  ]
-                ],
-                [
-                  "define",
-                  "tm_calls",
-                  [
-                    "object/get",
-                    "trace_mem",
-                    [
-                      "quote",
-                      "totalParallelReadCalls"
-                    ],
-                    0
-                  ]
-                ],
-                [
-                  "define",
-                  "tm_flagged",
-                  [
-                    "object/get",
-                    "trace_mem",
-                    [
-                      "quote",
-                      "flaggedDemoteCount"
-                    ],
-                    0
-                  ]
-                ],
-                [
-                  "define",
-                  "tm_demoted",
-                  [
-                    "object/get",
-                    "trace_mem",
-                    [
-                      "quote",
-                      "demotedGuardrailCount"
-                    ],
-                    0
-                  ]
-                ],
-                [
-                  "define",
-                  "tm_gutil",
-                  [
-                    "object/get",
-                    "trace_mem",
-                    [
-                      "quote",
-                      "guardrailUtility"
-                    ],
-                    [
-                      "array/make"
-                    ]
-                  ]
-                ],
-                [
-                  "ui/card",
-                  {
-                    "id": [
-                      "quote",
-                      "ops-ov-trace-memory"
-                    ],
-                    "subtitle": [
-                      "string/concat",
-                      [
-                        "number/toString",
-                        "tm_traces"
+                        0
                       ],
-                      [
-                        "quote",
-                        " trace(s) ("
-                      ],
-                      [
-                        "number/toString",
-                        "tm_clean"
-                      ],
-                      [
-                        "quote",
-                        " clean · "
-                      ],
-                      [
-                        "number/toString",
-                        "tm_contam"
-                      ],
-                      [
-                        "quote",
-                        " contaminated) · "
-                      ],
-                      [
-                        "number/toString",
-                        "tm_guardrails"
-                      ],
-                      [
-                        "quote",
-                        " guardrail(s) · "
-                      ],
-                      [
-                        "number/toString",
-                        "tm_procedures"
-                      ],
-                      [
-                        "quote",
-                        " strategy(ies) · "
-                      ],
-                      [
-                        "number/toString",
-                        "tm_wfs"
-                      ],
-                      [
-                        "quote",
-                        " compiled workflow(s) · "
-                      ],
-                      [
-                        "number/toString",
-                        "tm_attest"
-                      ],
-                      [
-                        "quote",
-                        " PoEM attestation(s)"
-                      ]
-                    ],
-                    "title": [
-                      "quote",
-                      "Autonomous Trace Memory"
-                    ]
-                  },
-                  [
-                    "ui/row",
-                    {
-                      "gap": [
-                        "quote",
-                        "sm"
-                      ],
-                      "id": [
-                        "quote",
-                        "ops-ov-tm-eval-actions"
-                      ]
-                    },
-                    [
-                      "ui/badge",
-                      {
-                        "tone": [
-                          "quote",
-                          "ok"
-                        ],
-                        "id": [
-                          "quote",
-                          "ops-btn-run-jaz-trace"
-                        ]
-                      },
-                      [
-                        "quote",
-                        "Auto-evaluating"
-                      ]
-                    ]
-                  ],
-                  [
-                    "ui/text",
-                    {
-                      "id": [
-                        "quote",
-                        "ops-ov-tm-latency"
-                      ],
-                      "tone": [
-                        "quote",
-                        "muted"
-                      ]
-                    },
-                    [
-                      "string/concat",
-                      [
-                        "quote",
-                        "Agent Latency & Cache Efficiency: avg model "
-                      ],
-                      [
-                        "number/toString",
-                        "tm_avg_model"
-                      ],
-                      [
-                        "quote",
-                        "ms · tool "
-                      ],
-                      [
-                        "number/toString",
-                        "tm_avg_tool"
-                      ],
-                      [
-                        "quote",
-                        "ms · reconcile "
-                      ],
-                      [
-                        "number/toString",
-                        "tm_avg_rec"
-                      ],
-                      [
-                        "quote",
-                        "ms · cache "
-                      ],
-                      [
-                        "number/toString",
-                        "tm_avg_cache"
-                      ],
-                      [
-                        "quote",
-                        "% · parallel waves "
-                      ],
-                      [
-                        "number/toString",
-                        "tm_waves"
-                      ],
-                      [
-                        "quote",
-                        " ("
-                      ],
-                      [
-                        "number/toString",
-                        "tm_calls"
-                      ],
-                      [
-                        "quote",
-                        " calls, "
-                      ],
-                      [
-                        "number/toString",
-                        "tm_lat_n"
-                      ],
-                      [
-                        "quote",
-                        " runs)"
-                      ]
-                    ]
-                  ],
-                  [
-                    "cond",
-                    [
                       [
                         "=",
                         [
                           "array/length",
-                          "tm_props"
+                          "other_active_tasks"
                         ],
                         0
+                      ]
+                    ],
+                    [
+                      "ui/text",
+                      {
+                        "id": [
+                          "quote",
+                          "ops-ov-no-procs"
+                        ],
+                        "tone": [
+                          "quote",
+                          "muted"
+                        ]
+                      },
+                      [
+                        "quote",
+                        "All idle — launch workers on the Workers tab or start a research cycle on Researchers."
+                      ]
+                    ]
+                  ],
+                  [
+                    "else",
+                    [
+                      "ui/stack",
+                      {
+                        "gap": [
+                          "quote",
+                          "sm"
+                        ],
+                        "id": [
+                          "quote",
+                          "ops-ov-activity-stack"
+                        ]
+                      },
+                      [
+                        "cond",
+                        [
+                          [
+                            "number/greaterThan",
+                            [
+                              "array/length",
+                              "live_workers"
+                            ],
+                            0
+                          ],
+                          [
+                            "paginate_table",
+                            [
+                              "quote",
+                              "ops-ov-live-workers-table"
+                            ],
+                            {
+                              "columns": [
+                                "array/make",
+                                {
+                                  "key": [
+                                    "quote",
+                                    "agent"
+                                  ],
+                                  "label": [
+                                    "quote",
+                                    "Worker"
+                                  ]
+                                },
+                                {
+                                  "key": [
+                                    "quote",
+                                    "task"
+                                  ],
+                                  "label": [
+                                    "quote",
+                                    "Task"
+                                  ]
+                                },
+                                {
+                                  "key": [
+                                    "quote",
+                                    "phase"
+                                  ],
+                                  "label": [
+                                    "quote",
+                                    "State"
+                                  ]
+                                },
+                                {
+                                  "key": [
+                                    "quote",
+                                    "logs"
+                                  ],
+                                  "label": [
+                                    "quote",
+                                    "Logs"
+                                  ]
+                                }
+                              ],
+                              "id": [
+                                "quote",
+                                "ops-ov-live-workers-table"
+                              ],
+                              "rowKey": [
+                                "quote",
+                                "id"
+                              ],
+                              "rows": [
+                                "array/map",
+                                "live_workers",
+                                [
+                                  "lambda",
+                                  [
+                                    "w"
+                                  ],
+                                  [
+                                    "begin",
+                                    [
+                                      "define",
+                                      "wa",
+                                      [
+                                        "object/get",
+                                        "w",
+                                        [
+                                          "quote",
+                                          "agentId"
+                                        ]
+                                      ]
+                                    ],
+                                    [
+                                      "define",
+                                      "wt",
+                                      [
+                                        "object/get",
+                                        "w",
+                                        [
+                                          "quote",
+                                          "taskId"
+                                        ]
+                                      ]
+                                    ],
+                                    [
+                                      "define",
+                                      "wph",
+                                      [
+                                        "object/get",
+                                        "w",
+                                        [
+                                          "quote",
+                                          "phase"
+                                        ]
+                                      ]
+                                    ],
+                                    [
+                                      "define",
+                                      "wkey",
+                                      [
+                                        "string/concat",
+                                        "wa",
+                                        [
+                                          "quote",
+                                          ":"
+                                        ],
+                                        "wt"
+                                      ]
+                                    ],
+                                    {
+                                      "agent": "wa",
+                                      "id": "wkey",
+                                      "logs": [
+                                        "ui/button",
+                                        {
+                                          "action": {
+                                            "type": [
+                                              "quote",
+                                              "select-live-worker"
+                                            ],
+                                            "workerKey": "wkey"
+                                          },
+                                          "id": [
+                                            "string/concat",
+                                            [
+                                              "quote",
+                                              "ov-wlog-"
+                                            ],
+                                            "wa",
+                                            [
+                                              "quote",
+                                              "-"
+                                            ],
+                                            "wt"
+                                          ],
+                                          "label": [
+                                            "quote",
+                                            "Logs"
+                                          ],
+                                          "variant": [
+                                            "quote",
+                                            "ghost"
+                                          ]
+                                        }
+                                      ],
+                                      "phase": [
+                                        "ui/badge",
+                                        {
+                                          "id": [
+                                            "string/concat",
+                                            [
+                                              "quote",
+                                              "ov-wph-"
+                                            ],
+                                            "wa",
+                                            [
+                                              "quote",
+                                              "-"
+                                            ],
+                                            "wt"
+                                          ],
+                                          "tone": [
+                                            "quote",
+                                            "ok"
+                                          ]
+                                        },
+                                        "wph"
+                                      ],
+                                      "task": "wt"
+                                    }
+                                  ]
+                                ]
+                              ]
+                            },
+                            10
+                          ]
+                        ],
+                        [
+                          "else",
+                          null
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "ui/row",
+                  {
+                    "gap": [
+                      "quote",
+                      "sm"
+                    ],
+                    "id": [
+                      "quote",
+                      "ops-ov-nav-links"
+                    ]
+                  },
+                  [
+                    "ui/button",
+                    {
+                      "action": {
+                        "tab": [
+                          "quote",
+                          "workers"
+                        ],
+                        "type": [
+                          "quote",
+                          "set-tab"
+                        ]
+                      },
+                      "id": [
+                        "quote",
+                        "ops-ov-goto-workers"
+                      ],
+                      "label": [
+                        "quote",
+                        "Workers, Logs & Agent Telemetry"
+                      ],
+                      "variant": [
+                        "quote",
+                        "ghost"
+                      ]
+                    }
+                  ],
+                  [
+                    "ui/button",
+                    {
+                      "action": {
+                        "tab": [
+                          "quote",
+                          "queue"
+                        ],
+                        "type": [
+                          "quote",
+                          "set-tab"
+                        ]
+                      },
+                      "id": [
+                        "quote",
+                        "ops-ov-goto-queue"
+                      ],
+                      "label": [
+                        "quote",
+                        "Work Queue & QA"
+                      ],
+                      "variant": [
+                        "quote",
+                        "ghost"
+                      ]
+                    }
+                  ],
+                  [
+                    "ui/button",
+                    {
+                      "action": {
+                        "tab": [
+                          "quote",
+                          "proofs"
+                        ],
+                        "type": [
+                          "quote",
+                          "set-tab"
+                        ]
+                      },
+                      "id": [
+                        "quote",
+                        "ops-ov-goto-proofs"
+                      ],
+                      "label": [
+                        "quote",
+                        "Power Density & Proofs"
+                      ],
+                      "variant": [
+                        "quote",
+                        "ghost"
+                      ]
+                    }
+                  ]
+                ]
+              ],
+              [
+                "cond",
+                [
+                  [
+                    "=",
+                    "trace_mem",
+                    null
+                  ],
+                  null
+                ],
+                [
+                  "else",
+                  [
+                    "begin",
+                    [
+                      "define",
+                      "tm_traces",
+                      [
+                        "object/get",
+                        "trace_mem",
+                        [
+                          "quote",
+                          "traceCount"
+                        ],
+                        0
+                      ]
+                    ],
+                    [
+                      "define",
+                      "tm_clean",
+                      [
+                        "object/get",
+                        "trace_mem",
+                        [
+                          "quote",
+                          "cleanPassCount"
+                        ],
+                        0
+                      ]
+                    ],
+                    [
+                      "define",
+                      "tm_contam",
+                      [
+                        "object/get",
+                        "trace_mem",
+                        [
+                          "quote",
+                          "contaminatedPassCount"
+                        ],
+                        0
+                      ]
+                    ],
+                    [
+                      "define",
+                      "tm_guardrails",
+                      [
+                        "object/get",
+                        "trace_mem",
+                        [
+                          "quote",
+                          "guardrailCount"
+                        ],
+                        0
+                      ]
+                    ],
+                    [
+                      "define",
+                      "tm_procedures",
+                      [
+                        "object/get",
+                        "trace_mem",
+                        [
+                          "quote",
+                          "proceduralCount"
+                        ],
+                        0
+                      ]
+                    ],
+                    [
+                      "define",
+                      "tm_pending",
+                      [
+                        "object/get",
+                        "trace_mem",
+                        [
+                          "quote",
+                          "pendingProposalCount"
+                        ],
+                        0
+                      ]
+                    ],
+                    [
+                      "define",
+                      "tm_wfs",
+                      [
+                        "object/get",
+                        "trace_mem",
+                        [
+                          "quote",
+                          "compiledWorkflowCount"
+                        ],
+                        0
+                      ]
+                    ],
+                    [
+                      "define",
+                      "tm_attest",
+                      [
+                        "object/get",
+                        "trace_mem",
+                        [
+                          "quote",
+                          "attestationCount"
+                        ],
+                        0
+                      ]
+                    ],
+                    [
+                      "define",
+                      "tm_props",
+                      [
+                        "object/get",
+                        "trace_mem",
+                        [
+                          "quote",
+                          "pendingProposals"
+                        ],
+                        [
+                          "array/make"
+                        ]
+                      ]
+                    ],
+                    [
+                      "define",
+                      "tm_avg_model",
+                      [
+                        "object/get",
+                        "trace_mem",
+                        [
+                          "quote",
+                          "avgModelMs"
+                        ],
+                        0
+                      ]
+                    ],
+                    [
+                      "define",
+                      "tm_avg_tool",
+                      [
+                        "object/get",
+                        "trace_mem",
+                        [
+                          "quote",
+                          "avgToolMs"
+                        ],
+                        0
+                      ]
+                    ],
+                    [
+                      "define",
+                      "tm_avg_rec",
+                      [
+                        "object/get",
+                        "trace_mem",
+                        [
+                          "quote",
+                          "avgReconcileMs"
+                        ],
+                        0
+                      ]
+                    ],
+                    [
+                      "define",
+                      "tm_avg_cache",
+                      [
+                        "object/get",
+                        "trace_mem",
+                        [
+                          "quote",
+                          "avgCacheHitPct"
+                        ],
+                        0
+                      ]
+                    ],
+                    [
+                      "define",
+                      "tm_lat_n",
+                      [
+                        "object/get",
+                        "trace_mem",
+                        [
+                          "quote",
+                          "latencySampleCount"
+                        ],
+                        0
+                      ]
+                    ],
+                    [
+                      "define",
+                      "tm_waves",
+                      [
+                        "object/get",
+                        "trace_mem",
+                        [
+                          "quote",
+                          "totalParallelReadWaves"
+                        ],
+                        0
+                      ]
+                    ],
+                    [
+                      "define",
+                      "tm_calls",
+                      [
+                        "object/get",
+                        "trace_mem",
+                        [
+                          "quote",
+                          "totalParallelReadCalls"
+                        ],
+                        0
+                      ]
+                    ],
+                    [
+                      "define",
+                      "tm_flagged",
+                      [
+                        "object/get",
+                        "trace_mem",
+                        [
+                          "quote",
+                          "flaggedDemoteCount"
+                        ],
+                        0
+                      ]
+                    ],
+                    [
+                      "define",
+                      "tm_demoted",
+                      [
+                        "object/get",
+                        "trace_mem",
+                        [
+                          "quote",
+                          "demotedGuardrailCount"
+                        ],
+                        0
+                      ]
+                    ],
+                    [
+                      "define",
+                      "tm_gutil",
+                      [
+                        "object/get",
+                        "trace_mem",
+                        [
+                          "quote",
+                          "guardrailUtility"
+                        ],
+                        [
+                          "array/make"
+                        ]
+                      ]
+                    ],
+                    [
+                      "ui/card",
+                      {
+                        "id": [
+                          "quote",
+                          "ops-ov-trace-memory"
+                        ],
+                        "subtitle": [
+                          "string/concat",
+                          [
+                            "number/toString",
+                            "tm_traces"
+                          ],
+                          [
+                            "quote",
+                            " trace(s) ("
+                          ],
+                          [
+                            "number/toString",
+                            "tm_clean"
+                          ],
+                          [
+                            "quote",
+                            " clean · "
+                          ],
+                          [
+                            "number/toString",
+                            "tm_contam"
+                          ],
+                          [
+                            "quote",
+                            " contaminated) · "
+                          ],
+                          [
+                            "number/toString",
+                            "tm_guardrails"
+                          ],
+                          [
+                            "quote",
+                            " guardrail(s) · "
+                          ],
+                          [
+                            "number/toString",
+                            "tm_procedures"
+                          ],
+                          [
+                            "quote",
+                            " strategy(ies) · "
+                          ],
+                          [
+                            "number/toString",
+                            "tm_wfs"
+                          ],
+                          [
+                            "quote",
+                            " compiled workflow(s) · "
+                          ],
+                          [
+                            "number/toString",
+                            "tm_attest"
+                          ],
+                          [
+                            "quote",
+                            " PoEM attestation(s)"
+                          ]
+                        ],
+                        "title": [
+                          "quote",
+                          "Autonomous Trace Memory"
+                        ]
+                      },
+                      [
+                        "ui/row",
+                        {
+                          "gap": [
+                            "quote",
+                            "sm"
+                          ],
+                          "id": [
+                            "quote",
+                            "ops-ov-tm-eval-actions"
+                          ]
+                        },
+                        [
+                          "ui/badge",
+                          {
+                            "tone": [
+                              "quote",
+                              "ok"
+                            ],
+                            "id": [
+                              "quote",
+                              "ops-btn-run-jaz-trace"
+                            ]
+                          },
+                          [
+                            "quote",
+                            "Auto-evaluating"
+                          ]
+                        ]
                       ],
                       [
                         "ui/text",
                         {
                           "id": [
                             "quote",
-                            "ops-ov-tm-empty"
+                            "ops-ov-tm-latency"
                           ],
                           "tone": [
                             "quote",
@@ -6872,324 +7432,353 @@
                           "string/concat",
                           [
                             "quote",
-                            "Automatic storage active — verified worker guardrails, strategies, and held-out eval winners store automatically ("
+                            "Agent Latency & Cache Efficiency: avg model "
                           ],
                           [
                             "number/toString",
-                            "tm_pending"
+                            "tm_avg_model"
                           ],
                           [
                             "quote",
-                            " quarantined untrusted proposals); noisy memories auto-demote after ≥3 outcomes."
+                            "ms · tool "
+                          ],
+                          [
+                            "number/toString",
+                            "tm_avg_tool"
+                          ],
+                          [
+                            "quote",
+                            "ms · reconcile "
+                          ],
+                          [
+                            "number/toString",
+                            "tm_avg_rec"
+                          ],
+                          [
+                            "quote",
+                            "ms · cache "
+                          ],
+                          [
+                            "number/toString",
+                            "tm_avg_cache"
+                          ],
+                          [
+                            "quote",
+                            "% · parallel waves "
+                          ],
+                          [
+                            "number/toString",
+                            "tm_waves"
+                          ],
+                          [
+                            "quote",
+                            " ("
+                          ],
+                          [
+                            "number/toString",
+                            "tm_calls"
+                          ],
+                          [
+                            "quote",
+                            " calls, "
+                          ],
+                          [
+                            "number/toString",
+                            "tm_lat_n"
+                          ],
+                          [
+                            "quote",
+                            " runs)"
                           ]
                         ]
-                      ]
-                    ],
-                    [
-                      "else",
+                      ],
                       [
-                        "ui/stack",
-                        {
-                          "gap": [
-                            "quote",
-                            "sm"
-                          ],
-                          "id": [
-                            "quote",
-                            "ops-ov-tm-quarantine-box"
-                          ]
-                        },
+                        "cond",
                         [
-                          "ui/text",
-                          {
-                            "id": [
-                              "quote",
-                              "ops-ov-tm-quarantine-hdr"
-                            ],
-                            "tone": [
-                              "quote",
-                              "warn"
-                            ]
-                          },
                           [
-                            "quote",
-                            "Untrusted external memory quarantine (MINJA taint guard) — autonomous Lion session memories store automatically without approval:"
+                            "=",
+                            [
+                              "array/length",
+                              "tm_props"
+                            ],
+                            0
+                          ],
+                          [
+                            "ui/text",
+                            {
+                              "id": [
+                                "quote",
+                                "ops-ov-tm-empty"
+                              ],
+                              "tone": [
+                                "quote",
+                                "muted"
+                              ]
+                            },
+                            [
+                              "string/concat",
+                              [
+                                "quote",
+                                "Automatic storage active — verified worker guardrails, strategies, and held-out eval winners store automatically ("
+                              ],
+                              [
+                                "number/toString",
+                                "tm_pending"
+                              ],
+                              [
+                                "quote",
+                                " quarantined untrusted proposals); noisy memories auto-demote after ≥3 outcomes."
+                              ]
+                            ]
                           ]
                         ],
                         [
-                          "paginate_table",
+                          "else",
                           [
-                            "quote",
-                            "ops-ov-tm-props-table"
-                          ],
-                          {
-                            "columns": [
-                              "array/make",
+                            "ui/stack",
+                            {
+                              "gap": [
+                                "quote",
+                                "sm"
+                              ],
+                              "id": [
+                                "quote",
+                                "ops-ov-tm-quarantine-box"
+                              ]
+                            },
+                            [
+                              "ui/text",
                               {
-                                "key": [
+                                "id": [
+                                  "quote",
+                                  "ops-ov-tm-quarantine-hdr"
+                                ],
+                                "tone": [
+                                  "quote",
+                                  "warn"
+                                ]
+                              },
+                              [
+                                "quote",
+                                "Untrusted external memory quarantine (MINJA taint guard) — autonomous Lion session memories store automatically without approval:"
+                              ]
+                            ],
+                            [
+                              "paginate_table",
+                              [
+                                "quote",
+                                "ops-ov-tm-props-table"
+                              ],
+                              {
+                                "columns": [
+                                  "array/make",
+                                  {
+                                    "key": [
+                                      "quote",
+                                      "id"
+                                    ],
+                                    "label": [
+                                      "quote",
+                                      "Proposal"
+                                    ]
+                                  },
+                                  {
+                                    "key": [
+                                      "quote",
+                                      "kind"
+                                    ],
+                                    "label": [
+                                      "quote",
+                                      "Kind"
+                                    ]
+                                  },
+                                  {
+                                    "key": [
+                                      "quote",
+                                      "status"
+                                    ],
+                                    "label": [
+                                      "quote",
+                                      "Status"
+                                    ]
+                                  },
+                                  {
+                                    "key": [
+                                      "quote",
+                                      "actions"
+                                    ],
+                                    "label": [
+                                      "quote",
+                                      "Review"
+                                    ]
+                                  }
+                                ],
+                                "id": [
+                                  "quote",
+                                  "ops-ov-tm-props-table"
+                                ],
+                                "rowKey": [
                                   "quote",
                                   "id"
                                 ],
-                                "label": [
-                                  "quote",
-                                  "Proposal"
-                                ]
-                              },
-                              {
-                                "key": [
-                                  "quote",
-                                  "kind"
-                                ],
-                                "label": [
-                                  "quote",
-                                  "Kind"
-                                ]
-                              },
-                              {
-                                "key": [
-                                  "quote",
-                                  "status"
-                                ],
-                                "label": [
-                                  "quote",
-                                  "Status"
-                                ]
-                              },
-                              {
-                                "key": [
-                                  "quote",
-                                  "actions"
-                                ],
-                                "label": [
-                                  "quote",
-                                  "Review"
-                                ]
-                              }
-                            ],
-                            "id": [
-                              "quote",
-                              "ops-ov-tm-props-table"
-                            ],
-                            "rowKey": [
-                              "quote",
-                              "id"
-                            ],
-                            "rows": [
-                              "array/map",
-                              "tm_props",
-                              [
-                                "lambda",
-                                [
-                                  "pr"
-                                ],
-                                [
-                                  "begin",
+                                "rows": [
+                                  "array/map",
+                                  "tm_props",
                                   [
-                                    "define",
-                                    "prid",
+                                    "lambda",
                                     [
-                                      "object/get",
-                                      "pr",
-                                      [
-                                        "quote",
-                                        "id"
-                                      ]
-                                    ]
-                                  ],
-                                  {
-                                    "actions": [
-                                      "ui/row",
-                                      {
-                                        "gap": [
-                                          "quote",
-                                          "sm"
-                                        ],
-                                        "id": [
-                                          "string/concat",
-                                          [
-                                            "quote",
-                                            "ov-tm-act-"
-                                          ],
-                                          "prid"
-                                        ]
-                                      },
-                                      [
-                                        "ui/button",
-                                        {
-                                          "action": {
-                                            "proposalId": "prid",
-                                            "type": [
-                                              "quote",
-                                              "approve-proposal"
-                                            ]
-                                          },
-                                          "id": [
-                                            "string/concat",
-                                            [
-                                              "quote",
-                                              "ov-tm-app-"
-                                            ],
-                                            "prid"
-                                          ],
-                                          "label": [
-                                            "quote",
-                                            "Approve"
-                                          ],
-                                          "tone": [
-                                            "quote",
-                                            "accent"
-                                          ],
-                                          "variant": [
-                                            "quote",
-                                            "ghost"
-                                          ]
-                                        }
-                                      ],
-                                      [
-                                        "ui/button",
-                                        {
-                                          "action": {
-                                            "proposalId": "prid",
-                                            "type": [
-                                              "quote",
-                                              "reject-proposal"
-                                            ]
-                                          },
-                                          "id": [
-                                            "string/concat",
-                                            [
-                                              "quote",
-                                              "ov-tm-rej-"
-                                            ],
-                                            "prid"
-                                          ],
-                                          "label": [
-                                            "quote",
-                                            "Reject"
-                                          ],
-                                          "tone": [
-                                            "quote",
-                                            "error"
-                                          ],
-                                          "variant": [
-                                            "quote",
-                                            "ghost"
-                                          ]
-                                        }
-                                      ]
+                                      "pr"
                                     ],
-                                    "id": [
-                                      "short_text",
-                                      "prid",
-                                      36
-                                    ],
-                                    "kind": [
-                                      "object/get",
-                                      "pr",
+                                    [
+                                      "begin",
                                       [
-                                        "quote",
-                                        "kind"
-                                      ]
-                                    ],
-                                    "status": [
-                                      "ui/badge",
-                                      {
-                                        "id": [
-                                          "string/concat",
-                                          [
-                                            "quote",
-                                            "ov-tm-st-"
-                                          ],
-                                          "prid"
-                                        ],
-                                        "tone": [
-                                          "quote",
-                                          "warn"
-                                        ]
-                                      },
-                                      [
-                                        "object/get",
-                                        "pr",
+                                        "define",
+                                        "prid",
                                         [
-                                          "quote",
-                                          "status"
+                                          "object/get",
+                                          "pr",
+                                          [
+                                            "quote",
+                                            "id"
+                                          ]
                                         ]
-                                      ]
+                                      ],
+                                      {
+                                        "actions": [
+                                          "ui/row",
+                                          {
+                                            "gap": [
+                                              "quote",
+                                              "sm"
+                                            ],
+                                            "id": [
+                                              "string/concat",
+                                              [
+                                                "quote",
+                                                "ov-tm-act-"
+                                              ],
+                                              "prid"
+                                            ]
+                                          },
+                                          [
+                                            "ui/button",
+                                            {
+                                              "action": {
+                                                "proposalId": "prid",
+                                                "type": [
+                                                  "quote",
+                                                  "approve-proposal"
+                                                ]
+                                              },
+                                              "id": [
+                                                "string/concat",
+                                                [
+                                                  "quote",
+                                                  "ov-tm-app-"
+                                                ],
+                                                "prid"
+                                              ],
+                                              "label": [
+                                                "quote",
+                                                "Approve"
+                                              ],
+                                              "tone": [
+                                                "quote",
+                                                "accent"
+                                              ],
+                                              "variant": [
+                                                "quote",
+                                                "ghost"
+                                              ]
+                                            }
+                                          ],
+                                          [
+                                            "ui/button",
+                                            {
+                                              "action": {
+                                                "proposalId": "prid",
+                                                "type": [
+                                                  "quote",
+                                                  "reject-proposal"
+                                                ]
+                                              },
+                                              "id": [
+                                                "string/concat",
+                                                [
+                                                  "quote",
+                                                  "ov-tm-rej-"
+                                                ],
+                                                "prid"
+                                              ],
+                                              "label": [
+                                                "quote",
+                                                "Reject"
+                                              ],
+                                              "tone": [
+                                                "quote",
+                                                "error"
+                                              ],
+                                              "variant": [
+                                                "quote",
+                                                "ghost"
+                                              ]
+                                            }
+                                          ]
+                                        ],
+                                        "id": [
+                                          "short_text",
+                                          "prid",
+                                          36
+                                        ],
+                                        "kind": [
+                                          "object/get",
+                                          "pr",
+                                          [
+                                            "quote",
+                                            "kind"
+                                          ]
+                                        ],
+                                        "status": [
+                                          "ui/badge",
+                                          {
+                                            "id": [
+                                              "string/concat",
+                                              [
+                                                "quote",
+                                                "ov-tm-st-"
+                                              ],
+                                              "prid"
+                                            ],
+                                            "tone": [
+                                              "quote",
+                                              "warn"
+                                            ]
+                                          },
+                                          [
+                                            "object/get",
+                                            "pr",
+                                            [
+                                              "quote",
+                                              "status"
+                                            ]
+                                          ]
+                                        ]
+                                      }
                                     ]
-                                  }
+                                  ]
                                 ]
-                              ]
+                              },
+                              10
                             ]
-                          },
-                          10
+                          ]
                         ]
-                      ]
-                    ]
-                  ],
-                  [
-                    "ui/text",
-                    {
-                      "id": [
-                        "quote",
-                        "ops-ov-tm-guardrail-hdr"
-                      ],
-                      "tone": [
-                        "quote",
-                        "muted"
-                      ]
-                    },
-                    [
-                      "string/concat",
-                      [
-                        "quote",
-                        "Active Guardrail Utility & Auto-Decay: "
-                      ],
-                      [
-                        "number/toString",
-                        [
-                          "array/length",
-                          "tm_gutil"
-                        ]
-                      ],
-                      [
-                        "quote",
-                        " tracked · "
-                      ],
-                      [
-                        "number/toString",
-                        "tm_flagged"
-                      ],
-                      [
-                        "quote",
-                        " flagged for demotion · "
-                      ],
-                      [
-                        "number/toString",
-                        "tm_demoted"
-                      ],
-                      [
-                        "quote",
-                        " demoted"
-                      ]
-                    ]
-                  ],
-                  [
-                    "cond",
-                    [
-                      [
-                        "=",
-                        [
-                          "array/length",
-                          "tm_gutil"
-                        ],
-                        0
                       ],
                       [
                         "ui/text",
                         {
                           "id": [
                             "quote",
-                            "ops-ov-tm-guardrail-empty"
+                            "ops-ov-tm-guardrail-hdr"
                           ],
                           "tone": [
                             "quote",
@@ -7197,196 +7786,179 @@
                           ]
                         },
                         [
-                          "quote",
-                          "No guardrail outcome observations recorded yet; outcomes accrue automatically after worker runs."
+                          "string/concat",
+                          [
+                            "quote",
+                            "Active Guardrail Utility & Auto-Decay: "
+                          ],
+                          [
+                            "number/toString",
+                            [
+                              "array/length",
+                              "tm_gutil"
+                            ]
+                          ],
+                          [
+                            "quote",
+                            " tracked · "
+                          ],
+                          [
+                            "number/toString",
+                            "tm_flagged"
+                          ],
+                          [
+                            "quote",
+                            " flagged for demotion · "
+                          ],
+                          [
+                            "number/toString",
+                            "tm_demoted"
+                          ],
+                          [
+                            "quote",
+                            " demoted"
+                          ]
                         ]
-                      ]
-                    ],
-                    [
-                      "else",
+                      ],
                       [
-                        "paginate_table",
+                        "cond",
                         [
-                          "quote",
-                          "ops-ov-tm-guardrail-table"
-                        ],
-                        {
-                          "columns": [
-                            "array/make",
+                          [
+                            "=",
+                            [
+                              "array/length",
+                              "tm_gutil"
+                            ],
+                            0
+                          ],
+                          [
+                            "ui/text",
                             {
-                              "key": [
+                              "id": [
+                                "quote",
+                                "ops-ov-tm-guardrail-empty"
+                              ],
+                              "tone": [
+                                "quote",
+                                "muted"
+                              ]
+                            },
+                            [
+                              "quote",
+                              "No guardrail outcome observations recorded yet; outcomes accrue automatically after worker runs."
+                            ]
+                          ]
+                        ],
+                        [
+                          "else",
+                          [
+                            "paginate_table",
+                            [
+                              "quote",
+                              "ops-ov-tm-guardrail-table"
+                            ],
+                            {
+                              "columns": [
+                                "array/make",
+                                {
+                                  "key": [
+                                    "quote",
+                                    "id"
+                                  ],
+                                  "label": [
+                                    "quote",
+                                    "Guardrail"
+                                  ]
+                                },
+                                {
+                                  "key": [
+                                    "quote",
+                                    "health"
+                                  ],
+                                  "label": [
+                                    "quote",
+                                    "Health"
+                                  ]
+                                },
+                                {
+                                  "key": [
+                                    "quote",
+                                    "stats"
+                                  ],
+                                  "label": [
+                                    "quote",
+                                    "Pass/Bounce"
+                                  ]
+                                },
+                                {
+                                  "key": [
+                                    "quote",
+                                    "utility"
+                                  ],
+                                  "label": [
+                                    "quote",
+                                    "Utility"
+                                  ]
+                                },
+                                {
+                                  "key": [
+                                    "quote",
+                                    "action"
+                                  ],
+                                  "label": [
+                                    "quote",
+                                    "Decay"
+                                  ]
+                                }
+                              ],
+                              "id": [
+                                "quote",
+                                "ops-ov-tm-guardrail-table"
+                              ],
+                              "rowKey": [
                                 "quote",
                                 "id"
                               ],
-                              "label": [
-                                "quote",
-                                "Guardrail"
-                              ]
-                            },
-                            {
-                              "key": [
-                                "quote",
-                                "health"
-                              ],
-                              "label": [
-                                "quote",
-                                "Health"
-                              ]
-                            },
-                            {
-                              "key": [
-                                "quote",
-                                "stats"
-                              ],
-                              "label": [
-                                "quote",
-                                "Pass/Bounce"
-                              ]
-                            },
-                            {
-                              "key": [
-                                "quote",
-                                "utility"
-                              ],
-                              "label": [
-                                "quote",
-                                "Utility"
-                              ]
-                            },
-                            {
-                              "key": [
-                                "quote",
-                                "action"
-                              ],
-                              "label": [
-                                "quote",
-                                "Decay"
-                              ]
-                            }
-                          ],
-                          "id": [
-                            "quote",
-                            "ops-ov-tm-guardrail-table"
-                          ],
-                          "rowKey": [
-                            "quote",
-                            "id"
-                          ],
-                          "rows": [
-                            "array/map",
-                            "tm_gutil",
-                            [
-                              "lambda",
-                              [
-                                "gu"
-                              ],
-                              [
-                                "begin",
+                              "rows": [
+                                "array/map",
+                                "tm_gutil",
                                 [
-                                  "define",
-                                  "gid",
+                                  "lambda",
                                   [
-                                    "object/get",
-                                    "gu",
-                                    [
-                                      "quote",
-                                      "id"
-                                    ]
-                                  ]
-                                ],
-                                [
-                                  "define",
-                                  "ghealth",
+                                    "gu"
+                                  ],
                                   [
-                                    "object/get",
-                                    "gu",
+                                    "begin",
                                     [
-                                      "quote",
-                                      "health"
-                                    ]
-                                  ]
-                                ],
-                                [
-                                  "define",
-                                  "gdem",
-                                  [
-                                    "object/get",
-                                    "gu",
+                                      "define",
+                                      "gid",
+                                      [
+                                        "object/get",
+                                        "gu",
+                                        [
+                                          "quote",
+                                          "id"
+                                        ]
+                                      ]
+                                    ],
                                     [
-                                      "quote",
-                                      "demoted"
-                                    ]
-                                  ]
-                                ],
-                                [
-                                  "define",
-                                  "gapp",
-                                  [
-                                    "object/get",
-                                    "gu",
+                                      "define",
+                                      "ghealth",
+                                      [
+                                        "object/get",
+                                        "gu",
+                                        [
+                                          "quote",
+                                          "health"
+                                        ]
+                                      ]
+                                    ],
                                     [
-                                      "quote",
-                                      "appliedCount"
-                                    ]
-                                  ]
-                                ],
-                                [
-                                  "define",
-                                  "gpass",
-                                  [
-                                    "object/get",
-                                    "gu",
-                                    [
-                                      "quote",
-                                      "passAfterInject"
-                                    ]
-                                  ]
-                                ],
-                                [
-                                  "define",
-                                  "gbounce",
-                                  [
-                                    "object/get",
-                                    "gu",
-                                    [
-                                      "quote",
-                                      "bounceAfterInject"
-                                    ]
-                                  ]
-                                ],
-                                [
-                                  "define",
-                                  "gutil",
-                                  [
-                                    "object/get",
-                                    "gu",
-                                    [
-                                      "quote",
-                                      "utilityPermille"
-                                    ]
-                                  ]
-                                ],
-                                {
-                                  "action": [
-                                    "cond",
-                                    [
+                                      "define",
                                       "gdem",
                                       [
-                                        "ui/badge",
-                                        {
-                                          "id": [
-                                            "string/concat",
-                                            [
-                                              "quote",
-                                              "ov-gu-dem-b-"
-                                            ],
-                                            "gid"
-                                          ],
-                                          "tone": [
-                                            "quote",
-                                            "neutral"
-                                          ]
-                                        },
+                                        "object/get",
+                                        "gu",
                                         [
                                           "quote",
                                           "demoted"
@@ -7394,167 +7966,244 @@
                                       ]
                                     ],
                                     [
-                                      "else",
+                                      "define",
+                                      "gapp",
                                       [
-                                        "ui/button",
-                                        {
-                                          "action": {
-                                            "guardrailId": "gid",
-                                            "reason": [
-                                              "quote",
-                                              "demoted from Mission Control guardrail utility table"
-                                            ],
-                                            "type": [
-                                              "quote",
-                                              "demote-guardrail"
-                                            ]
-                                          },
-                                          "id": [
-                                            "string/concat",
-                                            [
-                                              "quote",
-                                              "ov-gu-dem-"
-                                            ],
-                                            "gid"
-                                          ],
-                                          "label": [
-                                            "quote",
-                                            "Demote"
-                                          ],
-                                          "tone": [
-                                            "quote",
-                                            "error"
-                                          ],
-                                          "variant": [
-                                            "quote",
-                                            "ghost"
-                                          ]
-                                        }
-                                      ]
-                                    ]
-                                  ],
-                                  "health": [
-                                    "ui/badge",
-                                    {
-                                      "id": [
-                                        "string/concat",
+                                        "object/get",
+                                        "gu",
                                         [
                                           "quote",
-                                          "ov-gu-h-"
-                                        ],
-                                        "gid"
-                                      ],
-                                      "tone": [
+                                          "appliedCount"
+                                        ]
+                                      ]
+                                    ],
+                                    [
+                                      "define",
+                                      "gpass",
+                                      [
+                                        "object/get",
+                                        "gu",
+                                        [
+                                          "quote",
+                                          "passAfterInject"
+                                        ]
+                                      ]
+                                    ],
+                                    [
+                                      "define",
+                                      "gbounce",
+                                      [
+                                        "object/get",
+                                        "gu",
+                                        [
+                                          "quote",
+                                          "bounceAfterInject"
+                                        ]
+                                      ]
+                                    ],
+                                    [
+                                      "define",
+                                      "gutil",
+                                      [
+                                        "object/get",
+                                        "gu",
+                                        [
+                                          "quote",
+                                          "utilityPermille"
+                                        ]
+                                      ]
+                                    ],
+                                    {
+                                      "action": [
                                         "cond",
                                         [
+                                          "gdem",
                                           [
-                                            "=",
-                                            "ghealth",
+                                            "ui/badge",
+                                            {
+                                              "id": [
+                                                "string/concat",
+                                                [
+                                                  "quote",
+                                                  "ov-gu-dem-b-"
+                                                ],
+                                                "gid"
+                                              ],
+                                              "tone": [
+                                                "quote",
+                                                "neutral"
+                                              ]
+                                            },
                                             [
                                               "quote",
-                                              "flagged_demote"
+                                              "demoted"
                                             ]
-                                          ],
-                                          [
-                                            "quote",
-                                            "error"
-                                          ]
-                                        ],
-                                        [
-                                          [
-                                            "=",
-                                            "ghealth",
-                                            [
-                                              "quote",
-                                              "flagged_stale"
-                                            ]
-                                          ],
-                                          [
-                                            "quote",
-                                            "warn"
-                                          ]
-                                        ],
-                                        [
-                                          [
-                                            "=",
-                                            "ghealth",
-                                            [
-                                              "quote",
-                                              "healthy"
-                                            ]
-                                          ],
-                                          [
-                                            "quote",
-                                            "ok"
                                           ]
                                         ],
                                         [
                                           "else",
                                           [
-                                            "quote",
-                                            "neutral"
+                                            "ui/button",
+                                            {
+                                              "action": {
+                                                "guardrailId": "gid",
+                                                "reason": [
+                                                  "quote",
+                                                  "demoted from Mission Control guardrail utility table"
+                                                ],
+                                                "type": [
+                                                  "quote",
+                                                  "demote-guardrail"
+                                                ]
+                                              },
+                                              "id": [
+                                                "string/concat",
+                                                [
+                                                  "quote",
+                                                  "ov-gu-dem-"
+                                                ],
+                                                "gid"
+                                              ],
+                                              "label": [
+                                                "quote",
+                                                "Demote"
+                                              ],
+                                              "tone": [
+                                                "quote",
+                                                "error"
+                                              ],
+                                              "variant": [
+                                                "quote",
+                                                "ghost"
+                                              ]
+                                            }
                                           ]
                                         ]
-                                      ]
-                                    },
-                                    "ghealth"
-                                  ],
-                                  "id": [
-                                    "short_text",
-                                    "gid",
-                                    32
-                                  ],
-                                  "stats": [
-                                    "string/concat",
-                                    [
-                                      "number/toString",
-                                      "gpass"
-                                    ],
-                                    [
-                                      "quote",
-                                      "/"
-                                    ],
-                                    [
-                                      "number/toString",
-                                      "gbounce"
-                                    ],
-                                    [
-                                      "quote",
-                                      " ("
-                                    ],
-                                    [
-                                      "number/toString",
-                                      "gapp"
-                                    ],
-                                    [
-                                      "quote",
-                                      ")"
-                                    ]
-                                  ],
-                                  "utility": [
-                                    "string/concat",
-                                    [
-                                      "number/toString",
-                                      [
-                                        "number/floor",
+                                      ],
+                                      "health": [
+                                        "ui/badge",
+                                        {
+                                          "id": [
+                                            "string/concat",
+                                            [
+                                              "quote",
+                                              "ov-gu-h-"
+                                            ],
+                                            "gid"
+                                          ],
+                                          "tone": [
+                                            "cond",
+                                            [
+                                              [
+                                                "=",
+                                                "ghealth",
+                                                [
+                                                  "quote",
+                                                  "flagged_demote"
+                                                ]
+                                              ],
+                                              [
+                                                "quote",
+                                                "error"
+                                              ]
+                                            ],
+                                            [
+                                              [
+                                                "=",
+                                                "ghealth",
+                                                [
+                                                  "quote",
+                                                  "flagged_stale"
+                                                ]
+                                              ],
+                                              [
+                                                "quote",
+                                                "warn"
+                                              ]
+                                            ],
+                                            [
+                                              [
+                                                "=",
+                                                "ghealth",
+                                                [
+                                                  "quote",
+                                                  "healthy"
+                                                ]
+                                              ],
+                                              [
+                                                "quote",
+                                                "ok"
+                                              ]
+                                            ],
+                                            [
+                                              "else",
+                                              [
+                                                "quote",
+                                                "neutral"
+                                              ]
+                                            ]
+                                          ]
+                                        },
+                                        "ghealth"
+                                      ],
+                                      "id": [
+                                        "short_text",
+                                        "gid",
+                                        32
+                                      ],
+                                      "stats": [
+                                        "string/concat",
                                         [
-                                          "number/divide",
-                                          "gutil",
-                                          10
+                                          "number/toString",
+                                          "gpass"
+                                        ],
+                                        [
+                                          "quote",
+                                          "/"
+                                        ],
+                                        [
+                                          "number/toString",
+                                          "gbounce"
+                                        ],
+                                        [
+                                          "quote",
+                                          " ("
+                                        ],
+                                        [
+                                          "number/toString",
+                                          "gapp"
+                                        ],
+                                        [
+                                          "quote",
+                                          ")"
+                                        ]
+                                      ],
+                                      "utility": [
+                                        "string/concat",
+                                        [
+                                          "number/toString",
+                                          [
+                                            "number/floor",
+                                            [
+                                              "number/divide",
+                                              "gutil",
+                                              10
+                                            ]
+                                          ]
+                                        ],
+                                        [
+                                          "quote",
+                                          "%"
                                         ]
                                       ]
-                                    ],
-                                    [
-                                      "quote",
-                                      "%"
-                                    ]
+                                    }
                                   ]
-                                }
+                                ]
                               ]
-                            ]
+                            },
+                            10
                           ]
-                        },
-                        10
+                        ]
                       ]
                     ]
                   ]

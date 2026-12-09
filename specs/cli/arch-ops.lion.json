@@ -77,6 +77,7 @@
     {
       "from": "@lionlang/rex/host-security",
       "names": [
+        "cleanGitEnv",
         "containsCredentialSecretPattern",
         "redactCredentialSecrets"
       ]
@@ -92,6 +93,14 @@
         "isValidShareWord",
         "toBase64Url",
         "validateShareEnvelope"
+      ]
+    }
+  ],
+  "reExports": [
+    {
+      "from": "@lionlang/rex/host-security",
+      "names": [
+        "cleanGitEnv"
       ]
     }
   ],
@@ -114,162 +123,9 @@
         "from\\s+[\"']([^\"']+)[\"']",
         "g"
       ]
-    },
-    {
-      "name": "GIT_ENV_STRIP_KEYS",
-      "export": false,
-      "runtimeOnly": true,
-      "value": [
-        "as",
-        [
-          "array/make",
-          [
-            "quote",
-            "GIT_ALTERNATE_OBJECT_DIRECTORIES"
-          ],
-          [
-            "quote",
-            "GIT_COMMON_DIR"
-          ],
-          [
-            "quote",
-            "GIT_CONFIG"
-          ],
-          [
-            "quote",
-            "GIT_CONFIG_COUNT"
-          ],
-          [
-            "quote",
-            "GIT_CONFIG_PARAMETERS"
-          ],
-          [
-            "quote",
-            "GIT_DIR"
-          ],
-          [
-            "quote",
-            "GIT_GRAFT_FILE"
-          ],
-          [
-            "quote",
-            "GIT_IMPLICIT_WORK_TREE"
-          ],
-          [
-            "quote",
-            "GIT_INDEX_FILE"
-          ],
-          [
-            "quote",
-            "GIT_NO_REPLACE_OBJECTS"
-          ],
-          [
-            "quote",
-            "GIT_OBJECT_DIRECTORY"
-          ],
-          [
-            "quote",
-            "GIT_PREFIX"
-          ],
-          [
-            "quote",
-            "GIT_REPLACE_REF_BASE"
-          ],
-          [
-            "quote",
-            "GIT_SHALLOW_FILE"
-          ],
-          [
-            "quote",
-            "GIT_WORK_TREE"
-          ]
-        ],
-        "const"
-      ]
     }
   ],
   "functions": [
-    {
-      "name": "cleanGitEnv",
-      "export": true,
-      "doc": "Returns a sanitized environment object stripping inherited git hook repository overrides.",
-      "params": [],
-      "returns": "NodeJS.ProcessEnv",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        [
-          "define",
-          "strip",
-          [
-            "new",
-            "Set<string>",
-            "GIT_ENV_STRIP_KEYS"
-          ]
-        ],
-        [
-          "define",
-          "pairs",
-          [
-            "as",
-            [
-              "array/make"
-            ],
-            "[string, string | undefined][]"
-          ]
-        ],
-        [
-          "for-of",
-          "entry",
-          [
-            "object/entries",
-            [
-              "as",
-              [
-                ".",
-                [
-                  "global",
-                  "process"
-                ],
-                "env"
-              ],
-              "Record<string, string | undefined>"
-            ]
-          ],
-          [
-            "if",
-            [
-              "not",
-              [
-                "set/has?",
-                "strip",
-                [
-                  "index",
-                  "entry",
-                  0
-                ]
-              ]
-            ],
-            [
-              "array/push!",
-              "pairs",
-              "entry"
-            ]
-          ]
-        ],
-        [
-          "return",
-          [
-            "as",
-            [
-              "object/fromEntries",
-              "pairs"
-            ],
-            "NodeJS.ProcessEnv"
-          ]
-        ]
-      ]
-    },
     {
       "name": "containsCredentialSecret",
       "export": true,

@@ -10,6 +10,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { isFrictionGateVerified } from "../../metrics/src/repo-helpers.ts";
 import { ownEnvironment } from "./git.ts";
+import { planProbeKey } from "./plan-at-risk.ts";
 import type { Probe } from "./probes.ts";
 import { noteCommitPrefixes, type Notes } from "./record.ts";
 
@@ -25,9 +26,6 @@ const FRICTION_SOURCES = new Set(["human", "agent"]);
 const FRICTION_STATUSES = new Set(["open", "promoted", "wontfix"]);
 
 const STRING_ARG_OPS = new Set(["repo/includes-normalized?", "repo/includes-tokens?", "string/endsWith", "string/includes", "string/indexOf", "string/matches?", "string/replace", "string/replaceAll", "string/split", "string/startsWith"]);
-
-export const planProbeKey = (probe: Probe): string =>
-  "feature" in probe ? `feature:${probe.feature}` : `behavior:${probe.case}`;
 
 export const findUnclaimedCommits = (commits: readonly CommitSummary[], claimedPrefixes: ReadonlySet<string>, noteTouchedCommits: ReadonlySet<string>): readonly CommitSummary[] => {
   const prefixes = ([...(claimedPrefixes)]).filter(((p) => p.length > 0));
