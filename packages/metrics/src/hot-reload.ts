@@ -53,7 +53,7 @@ export interface HotReloadDistRefreshResult {
   readonly rebuiltCount: number;
 }
 
-export const OPS_WATCHED_PATHS: readonly string[] = ["packages/metrics/src/hot-reload.ts", "packages/metrics/src/merge-queue-cli.ts", "packages/metrics/src/merge-queue-recovery.ts", "packages/metrics/src/ops-alignment.ts", "packages/metrics/src/ops-async-verify.ts", "packages/metrics/src/ops-conductor.ts", "packages/metrics/src/ops-kernel.ts", "packages/metrics/src/ops-server-helpers.ts", "packages/metrics/src/ops-server.ts", "packages/metrics/src/ops-snapshot-readers.ts", "packages/metrics/src/ops-snapshot.ts", "packages/metrics/src/ops-ui.ts", "packages/metrics/src/queue-cli.ts", "packages/metrics/src/datalog-rpc.ts", "packages/metrics/src/ops-detached-procs.ts"];
+export const OPS_WATCHED_PATHS: readonly string[] = ["packages/metrics/src/hot-reload.ts", "packages/metrics/src/merge-queue-cli.ts", "packages/metrics/src/merge-queue-recovery.ts", "packages/metrics/src/ops-alignment.ts", "packages/metrics/src/ops-async-verify.ts", "packages/metrics/src/ops-conductor.ts", "packages/metrics/src/ops-kernel.ts", "packages/metrics/src/ops-server-helpers.ts", "packages/metrics/src/ops-server.ts", "packages/metrics/src/ops-snapshot-readers.ts", "packages/metrics/src/ops-snapshot.ts", "packages/metrics/src/ops-ui.ts", "packages/metrics/src/queue-cli.ts", "packages/metrics/src/datalog-rpc.ts", "packages/metrics/src/ops-detached-procs.ts", "packages/metrics/src/dist-freshness.ts", "packages/metrics/src/ops-autonomy-data.ts", "packages/metrics/src/ops-zero-click-autonomy.ts", "packages/metrics/src/qa-video-capture.ts", "packages/metrics/src/qa-video-kernel.ts"];
 
 export const WORKER_WATCHED_PATHS: readonly string[] = ["packages/metrics/src/agent-runner.ts", "packages/metrics/src/hot-reload.ts", "packages/metrics/src/merge-queue-cli.ts", "packages/metrics/src/merge-queue-recovery.ts", "packages/metrics/src/queue-cli.ts", "packages/metrics/src/worker-cli.ts", "packages/metrics/src/worker-followups.ts", "packages/metrics/src/worker-procedure-kernel.ts", "packages/metrics/src/datalog-rpc.ts"];
 
@@ -350,11 +350,11 @@ export const tryAutoFastForwardCheckout = (repoRoot: string, targetBranch = "mai
   }
 };
 
-/** Checks whether a clean main checkout can safely auto-fast-forward and whether Mission Control should exit with HOT_RELOAD_EXIT_CODE for zero-downtime supervised restart. */
-export const evaluateOpsHotReloadTick = (repoRoot: string, bootFingerprint: string, bootHeadSha: string, runningProcs: number, enabled: boolean, exitOnHotReload: boolean): { readonly codeChanged: boolean; readonly ffUpgraded: boolean; readonly shouldReload: boolean } => {
-  const ffRes = enabled && exitOnHotReload && (runningProcs === 0) ? tryAutoFastForwardCheckout(repoRoot, "main", runningProcs, true, bootHeadSha) : { "fromSha": "", "reason": "skipped", "toSha": "", "upgraded": false };
+/** Checks whether a clean main checkout can safely auto-fast-forward (with stale dist/ auto-rebuild) and whether Mission Control should exit with HOT_RELOAD_EXIT_CODE for zero-downtime supervised restart. */
+export const evaluateOpsHotReloadTick = (repoRoot: string, bootFingerprint: string, bootHeadSha: string, runningProcs: number, enabled: boolean, exitOnHotReload: boolean): { readonly codeChanged: boolean; readonly distRefresh?: HotReloadDistRefreshResult | undefined; readonly ffUpgraded: boolean; readonly shouldReload: boolean } => {
+  const ffRes = enabled && exitOnHotReload && (runningProcs === 0) ? tryAutoFastForwardCheckout(repoRoot, "main", runningProcs, true, bootHeadSha) : { "distRefresh": undefined, "fromSha": "", "reason": "skipped", "toSha": "", "upgraded": false };
   const checkoutPending = enabled && exitOnHotReload && (runningProcs > 0) && (inspectCheckoutUpgradeState(repoRoot, "main", bootHeadSha)).canFastForward;
   const codeChanged = ffRes.upgraded || checkoutPending || (computeCodeFingerprint(repoRoot, OPS_WATCHED_PATHS) !== bootFingerprint);
   const shouldReload = enabled && exitOnHotReload && codeChanged && shouldTriggerHotReload(true, codeChanged, runningProcs, 0, 3);
-  return { codeChanged, "ffUpgraded": ffRes.upgraded, shouldReload };
+  return { codeChanged, "distRefresh": ffRes.distRefresh, "ffUpgraded": ffRes.upgraded, shouldReload };
 };

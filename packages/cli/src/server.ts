@@ -19,6 +19,9 @@ import { ApiError, type ApiKeyRegistry, type ApiKeyScope, classifyLoopbackHttpAd
 import { extractErrorInfo, handleMcpRequest, type JsonRpcRequest, type LionMcpOptions, LionRuntimeSession } from "./mcp.ts";
 import { TenantHost } from "./tenants.ts";
 import { buildRexCallbackCommit } from "./ui-commands.ts";
+import { createProjectionManager, type ProjectionManager } from "./projections.ts";
+import type { ProjectionConfig } from "./projections-selectors.ts";
+import { createSessionProjectionSource, dispatchProjectionHttpRequest } from "./projections-http.ts";
 
 interface RequestContext {
   readonly maxBodyBytes: number;
@@ -52,6 +55,14 @@ export interface LionServerOptions extends LionMcpOptions {
   /** Peer Lion server URLs to periodically anti-entropy sync via Prolly Merkle diff. */
   readonly peers?: readonly string[];
   readonly port?: number;
+  /** Optional pre-configured durable `ProjectionManager` instance. */
+  readonly projectionManager?: ProjectionManager;
+  /** Optional dedicated `ObjectStore` for durable projection state and materialized entity exports. */
+  readonly projectionObjectStore?: ObjectStore;
+  /** Optional background tick interval in ms for durable projections (opt-in; omit or <= 0 to tick manually). */
+  readonly projectionTickMs?: number;
+  /** Opt-in watermark-gated durable reactive projections exposed under `/v1/projections` and `/v1/projections/:name/dead-letters`. */
+  readonly projections?: readonly ProjectionConfig[];
   /** Optional background WAL sync interval in ms when `replica: true`. */
   readonly replicaSyncMs?: number;
   /** Optional pre-configured `TenantHost` instance. */
@@ -61,6 +72,7 @@ export interface LionServerOptions extends LionMcpOptions {
 export interface RunningLionServer {
   readonly close: () => Promise<void>;
   readonly port: number;
+  readonly projections?: ProjectionManager;
   readonly semaphore: FairSemaphore;
   readonly session: LionRuntimeSession;
   readonly tenantHost?: TenantHost;
@@ -679,7 +691,7 @@ const authorizeRequest = (req: http.IncomingMessage, method: string, pathname: s
   return { "code": "unauthorized", "message": "Missing or invalid bearer token.", "ok": false };
 };
 
-const setupBackgroundTimers = (options: LionServerOptions, session: LionRuntimeSession, tenantHost: TenantHost | undefined): ReturnType<typeof setInterval>[] => {
+const setupBackgroundTimers = (options: LionServerOptions, session: LionRuntimeSession, tenantHost: TenantHost | undefined, projections: ProjectionManager | undefined): ReturnType<typeof setInterval>[] => {
   const timers: ReturnType<typeof setInterval>[] = [] as ReturnType<typeof setInterval>[];
   if ((options.replica && (options.replicaSyncMs !== undefined)) && (options.replicaSyncMs > 0)) {
     timers.push(startPeriodicTask(options.replicaSyncMs, (() => Effect.runPromise(session.syncReplica()))));
@@ -687,6 +699,9 @@ const setupBackgroundTimers = (options: LionServerOptions, session: LionRuntimeS
   if ((tenantHost !== undefined) && (tenantHost.idleTimeoutMs > 0)) {
     const checkInterval = Math.min(30_000, Math.max(100, Math.floor((tenantHost.idleTimeoutMs / 2))));
     timers.push(startPeriodicTask(checkInterval, (() => tenantHost.hibernateIdle())));
+  }
+  if (((projections !== undefined) && (options.projectionTickMs !== undefined)) && (options.projectionTickMs > 0)) {
+    timers.push(startPeriodicTask(options.projectionTickMs, (() => projections.tick())));
   }
   const peers = options.peers ?? [];
   const peerSyncMs = options.peerSyncMs ?? 5000;
@@ -703,6 +718,7 @@ const setupBackgroundTimers = (options: LionServerOptions, session: LionRuntimeS
 const dispatchAuthenticatedRequest = async (params: {
   readonly ctx: RequestContext;
   readonly method: string;
+  readonly projections: ProjectionManager | undefined;
   readonly req: http.IncomingMessage;
   readonly res: http.ServerResponse;
   readonly session: LionRuntimeSession;
@@ -712,12 +728,16 @@ const dispatchAuthenticatedRequest = async (params: {
   const __d5 = params;
   const ctx = __d5.ctx;
   const method = __d5.method;
+  const projections = __d5.projections;
   const req = __d5.req;
   const res = __d5.res;
   const session = __d5.session;
   const tenantHost = __d5.tenantHost;
   const url = __d5.url;
   if ((tenantHost !== undefined) && (await handleTenantRoute(tenantHost, method, url, req, res, ctx))) {
+    return;
+  }
+  if (await handleProjectionRoute(projections, method, url.pathname, req, res, ctx)) {
     return;
   }
   if ((method === "GET") && (await handleGetRoute(session, url, res, ctx))) {
@@ -747,7 +767,8 @@ export const startLionServer = async (options: LionServerOptions = {  }): Promis
   const semaphore = options.admission instanceof FairSemaphore ? options.admission : new FairSemaphore(options.admission);
   const session = await Effect.runPromise(LionRuntimeSession.create(options));
   const tenantHost = buildTenantHost(options);
-  const timers = setupBackgroundTimers(options, session, tenantHost);
+  const projections = await buildProjectionManager(options, session);
+  const timers = setupBackgroundTimers(options, session, tenantHost, projections);
   let boundPort: number = port;
   const server = http.createServer((async (req, res) => {
   const requestId = headerString(req, "x-request-id") ?? randomUUID();
@@ -792,7 +813,7 @@ export const startLionServer = async (options: LionServerOptions = {  }): Promis
       const tenantKey = extractTenantFromPath(url.pathname) ?? "default";
       releasePermit = await semaphore.acquire(tenantKey);
     }
-    await dispatchAuthenticatedRequest({ ctx, method, req, res, session, tenantHost, url });
+    await dispatchAuthenticatedRequest({ ctx, method, projections, req, res, session, tenantHost, url });
   } catch (error) {
     sendCaughtError(res, requestId, error);
   } finally {
@@ -818,5 +839,33 @@ export const startLionServer = async (options: LionServerOptions = {  }): Promis
   return await new Promise<void>(((resolve, reject) => {
   return server.close(((err) => err ? reject(err) : resolve()));
 }));
-}, "port": actualPort, semaphore, session, ...((tenantHost === undefined ? {  } : { tenantHost })), "url": `http://${host}:${actualPort}` };
+}, "port": actualPort, ...((projections === undefined ? {  } : { projections })), semaphore, session, ...((tenantHost === undefined ? {  } : { tenantHost })), "url": `http://${host}:${actualPort}` };
+};
+
+const buildProjectionManager = async (options: LionServerOptions, session: LionRuntimeSession): Promise<ProjectionManager | undefined> => {
+  if (options.projectionManager !== undefined) {
+    return options.projectionManager;
+  }
+  if ((options.projections === undefined) || (options.projections.length === 0)) {
+    return undefined;
+  }
+  const backingStore = options.projectionObjectStore ?? options.objectStore;
+  return await createProjectionManager({ ...((backingStore === undefined ? {  } : { "objectStore": backingStore })), "projections": options.projections, "source": createSessionProjectionSource(session) });
+};
+
+const handleProjectionRoute = async (projections: ProjectionManager | undefined, method: string, pathname: string, req: http.IncomingMessage, res: http.ServerResponse, ctx: RequestContext): Promise<boolean> => {
+  if ((pathname !== "/v1/projections") && !(pathname.startsWith("/v1/projections/"))) {
+    return false;
+  }
+  const dispatched = await dispatchProjectionHttpRequest(projections, method, pathname, (() => readOptionalJson(req, ctx.maxBodyBytes)));
+  if (dispatched === undefined) {
+    return false;
+  }
+  if (dispatched.errorCode !== undefined) {
+    const errBody = dispatched.body as { readonly message?: string };
+    sendError(res, ctx.requestId, { "code": dispatched.errorCode, "message": (errBody.message ?? "Projection route failed for /v1/projections (dead-letters/control).") });
+    return true;
+  }
+  sendJson(res, dispatched.status, dispatched.body, ctx.requestId);
+  return true;
 };

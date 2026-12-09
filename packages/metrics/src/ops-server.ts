@@ -595,7 +595,8 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       savePersistedOpsAutonomy(stateFilePath, uiState.autonomy);
     }
     preserveTokenOnClose = true;
-    process.stderr.write("[ops] Host code upgrade detected — hot-reloading cleanly...\n");
+    const rebuiltNote = (hrCheck.distRefresh !== undefined) && (hrCheck.distRefresh.rebuiltCount > 0) ? `${" (rebuilt "}${String(hrCheck.distRefresh.rebuiltCount)}${" stale dist package(s): "}${hrCheck.distRefresh.packages.join(", ")}${")"}` : "";
+    process.stderr.write(`${"[ops] Host code upgrade detected"}${rebuiltNote}${" — hot-reloading cleanly...\n"}`);
     if (closeServerRef !== undefined) {
       await closeServerRef();
     }
@@ -628,7 +629,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       undefined;
     }
   }
-  if (await reconcileOpsAutonomousMemoriesOnStore(repoRoot, storePath, latestSnap)) {
+  if (await reconcileOpsAutonomousMemoriesOnStore(repoRoot, storePath, latestSnap, `${"http://"}${host}${":"}${String(boundPort)}`, authToken)) {
     bgChanged = true;
   }
   if (await autoIntegratePendingResearchBranches(repoRoot, storePath, latestSnap, uiState.autonomy.autoLandBranches)) {

@@ -133,6 +133,46 @@
           "LionServerOptions",
           "RunningLionServer"
         ]
+      },
+      {
+        "from": "./projections.ts",
+        "reExportNames": [
+          "createProjectionManager"
+        ],
+        "reExportTypeNames": [
+          "ProjectionManager"
+        ]
+      },
+      {
+        "from": "./projections-http.ts",
+        "reExportNames": [
+          "createSessionProjectionSource",
+          "dispatchProjectionHttpRequest"
+        ]
+      },
+      {
+        "from": "./projections-selectors.ts",
+        "reExportNames": [
+          "materializedEntityPath"
+        ],
+        "reExportTypeNames": [
+          "MaterializedEntityDocument",
+          "MaterializedEntityFact",
+          "ProjectionBackfillState",
+          "ProjectionConfig",
+          "ProjectionDeadLetter",
+          "ProjectionDelivery",
+          "ProjectionDurableState",
+          "ProjectionManagerOptions",
+          "ProjectionPendingBatch",
+          "ProjectionSelector",
+          "ProjectionSinkConfig",
+          "ProjectionSource",
+          "ProjectionStatusSnapshot",
+          "ProjectionTickResult",
+          "ProjectionWalCursor",
+          "ProjectionWatermarkMode"
+        ]
       }
     ],
     "registries": []

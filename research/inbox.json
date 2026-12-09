@@ -28,8 +28,9 @@
       "branchName": "research/auto/20261207-alysson-on-x",
       "qualityScore": "0/12",
       "runId": "alysson-on-x",
-      "retryCount": 1,
-      "lastAttemptAt": "2026-12-09T01:47:47.731Z"
+      "retryCount": 2,
+      "lastAttemptAt": "2026-12-09T02:16:17.885Z",
+      "lastError": "quality-gates-failed (0/12): quotes-verbatim, model-replay, zero-unquoted-numbers, zero-misquoted-claims, zero-unexamined-adoptions, obligations-closed, report-substantive, page-explorer-valid, corroborated-multi-publisher, host-and-formal-"
     },
     {
       "addedAt": "2026-12-07T22:06:47.956Z",
@@ -41,9 +42,11 @@
       "title": "Freehand: The Bitter Lesson Comes to Agent Harnesses",
       "url": "https://arxiv.org/abs/2612.02442",
       "branchName": "research/auto/20261208-freehand",
-      "qualityScore": "9/12",
+      "qualityScore": "0/12",
       "runId": "freehand",
-      "retryCount": 1
+      "retryCount": 2,
+      "lastAttemptAt": "2026-12-09T02:16:06.690Z",
+      "lastError": "quality-gates-failed (0/12): quotes-verbatim, model-replay, zero-unquoted-numbers, zero-misquoted-claims, zero-unexamined-adoptions, obligations-closed, report-substantive, page-explorer-valid, corroborated-multi-publisher, host-and-formal-"
     },
     {
       "addedAt": "2026-12-07T22:06:59.932Z",

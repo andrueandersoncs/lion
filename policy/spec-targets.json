@@ -81,6 +81,14 @@
       "target": "packages/agent/src/models.ts"
     },
     {
+      "spec": "specs/agent/polynomial-tool-interface-kernel.lion.json",
+      "target": "packages/agent/src/polynomial-tool-interface-kernel.ts"
+    },
+    {
+      "spec": "specs/agent/polynomial-tool-interface.lion.json",
+      "target": "packages/agent/src/polynomial-tool-interface.ts"
+    },
+    {
       "spec": "specs/agent/protocol-and-consolidation.lion.json",
       "target": "packages/agent/src/protocol-and-consolidation.ts"
     },
@@ -147,6 +155,10 @@
     {
       "spec": "specs/agent/workflow-compiler.lion.json",
       "target": "packages/agent/src/workflow-compiler.ts"
+    },
+    {
+      "spec": "specs/agent/workflow-optics-kernel.lion.json",
+      "target": "packages/agent/src/workflow-optics-kernel.ts"
     },
     {
       "spec": "specs/cli/admission-kernel.lion.json",
@@ -327,6 +339,26 @@
     {
       "spec": "specs/cli/profiler-tree.lion.json",
       "target": "packages/cli/src/profiler-tree.ts"
+    },
+    {
+      "spec": "specs/cli/projections-http.lion.json",
+      "target": "packages/cli/src/projections-http.ts"
+    },
+    {
+      "spec": "specs/cli/projections-kernel.lion.json",
+      "target": "packages/cli/src/projections-kernel.ts"
+    },
+    {
+      "spec": "specs/cli/projections-selectors.lion.json",
+      "target": "packages/cli/src/projections-selectors.ts"
+    },
+    {
+      "spec": "specs/cli/projections-wal.lion.json",
+      "target": "packages/cli/src/projections-wal.ts"
+    },
+    {
+      "spec": "specs/cli/projections.lion.json",
+      "target": "packages/cli/src/projections.ts"
     },
     {
       "spec": "specs/cli/repl-server-kernel.lion.json",
@@ -2037,6 +2069,10 @@
       "target": "packages/metrics/src/policy/unused-kernel-exports.ts"
     },
     {
+      "spec": "specs/metrics/policy-verification-bug-model.lion.json",
+      "target": "packages/metrics/src/policy/verification-bug-model.ts"
+    },
+    {
       "spec": "specs/metrics/policy-vitest-shared-config.lion.json",
       "target": "packages/metrics/src/policy/vitest-shared-config.ts"
     },
@@ -2379,6 +2415,10 @@
     {
       "spec": "specs/metrics/tooling-spine-kernel.lion.json",
       "target": "packages/metrics/src/tooling-spine-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/trace-conformance.lion.json",
+      "target": "packages/metrics/src/trace-conformance.ts"
     },
     {
       "spec": "specs/metrics/ts-module-graph.lion.json",
@@ -3070,6 +3110,8 @@
     "packages/agent/src/meta-optimize.ts",
     "packages/agent/src/model-helpers.ts",
     "packages/agent/src/models.ts",
+    "packages/agent/src/polynomial-tool-interface-kernel.ts",
+    "packages/agent/src/polynomial-tool-interface.ts",
     "packages/agent/src/protocol-and-consolidation.ts",
     "packages/agent/src/replay.ts",
     "packages/agent/src/rex-shell-wiring.ts",
@@ -3087,6 +3129,7 @@
     "packages/agent/src/trace-memory.ts",
     "packages/agent/src/workflow-compiler-kernel.ts",
     "packages/agent/src/workflow-compiler.ts",
+    "packages/agent/src/workflow-optics-kernel.ts",
     "packages/cli/src/admission-kernel.ts",
     "packages/cli/src/agent-coord-kernel.ts",
     "packages/cli/src/agent-coord-sqlite.ts",
@@ -3132,6 +3175,11 @@
     "packages/cli/src/ossie-kernel.ts",
     "packages/cli/src/ossie.ts",
     "packages/cli/src/profiler-tree.ts",
+    "packages/cli/src/projections-http.ts",
+    "packages/cli/src/projections-kernel.ts",
+    "packages/cli/src/projections-selectors.ts",
+    "packages/cli/src/projections-wal.ts",
+    "packages/cli/src/projections.ts",
     "packages/cli/src/repl-server-kernel.ts",
     "packages/cli/src/runtime-commands.ts",
     "packages/cli/src/runtime.ts",
@@ -3559,6 +3607,7 @@
     "packages/metrics/src/policy/unsanitized-git-spawn.ts",
     "packages/metrics/src/policy/unscaled-test-timeout.ts",
     "packages/metrics/src/policy/unused-kernel-exports.ts",
+    "packages/metrics/src/policy/verification-bug-model.ts",
     "packages/metrics/src/policy/vitest-shared-config.ts",
     "packages/metrics/src/policy/wal-relation-arity-evolution.ts",
     "packages/metrics/src/policy/worker-autonomy-guards.ts",
@@ -3645,6 +3694,7 @@
     "packages/metrics/src/telemetry.ts",
     "packages/metrics/src/timeout.ts",
     "packages/metrics/src/tooling-spine-kernel.ts",
+    "packages/metrics/src/trace-conformance.ts",
     "packages/metrics/src/ts-module-graph.ts",
     "packages/metrics/src/tsdown-asset-exports-kernel.ts",
     "packages/metrics/src/turbo-test-deps-kernel.ts",

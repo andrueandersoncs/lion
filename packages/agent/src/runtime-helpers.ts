@@ -113,6 +113,9 @@ export interface ContextCurationResult {
 }
 
 export interface AgentModelRequest {
+  readonly activePolynomialState?: string;
+  readonly activePolynomialTools?: readonly string[];
+  readonly activeSchemaEpoch?: number;
   readonly codelets?: readonly AgentCodeletFact[];
   readonly compactionSummary?: string;
   readonly decisions: readonly AgentMemoryDecision[];
