@@ -60,13 +60,13 @@
                 "quote",
                 [
                   "classifyQaSurfaceFromPath",
-                  "taskRequiresManualQa",
-                  "postMergeTaskStatus",
+                  "taskRequiresLiveQa",
+                  "taskRequiresLiveQa",
                   "computeAlignmentScorePct",
                   "computeAutonomyRatePct",
                   "alignmentMisalignmentWeight",
-                  "approve-qa",
-                  "fail-qa",
+                  "flag-task",
+                  "flag-task",
                   "record-intent-signal",
                   "add-user-principle"
                 ]
@@ -79,7 +79,7 @@
                 "quote",
                 [
                   "classifyQaSurfaceFromPath",
-                  "taskRequiresManualQa",
+                  "taskRequiresLiveQa",
                   "computeAlignmentScorePct",
                   "computeAutonomyRatePct"
                 ]
@@ -93,7 +93,7 @@
                 [
                   "work/qa_gate",
                   "work/qa_review",
-                  "work/qa_pending",
+                  "work/qa_review",
                   "work/user_principle",
                   "work/intent_signal"
                 ]
@@ -212,8 +212,8 @@
                       "quote",
                       [
                         "classifyBranchQaSurface",
-                        "approveTaskQa",
-                        "failTaskQa",
+                        "flagLandedTask",
+                        "flagLandedTask",
                         "collectOpsAlignmentSnapshot",
                         "formatActivePrinciplesPromptBlock"
                       ]
@@ -225,7 +225,7 @@
                     [
                       "quote",
                       [
-                        "awaiting_qa",
+                        "live_qa",
                         "work/qa_gate"
                       ]
                     ]
@@ -362,8 +362,8 @@
                   "ops-alignment-card",
                   "ops-principles-card",
                   "ops-qa-pending-card",
-                  "approve-qa",
-                  "fail-qa",
+                  "flag-task",
+                  "flag-task",
                   "wrong_intent",
                   "mental_model_gap"
                 ]
@@ -480,7 +480,7 @@
                 "quote",
                 [
                   "single_queue_selective_qa_safety",
-                  "ui_task_skip_qa_bug_bmc",
+                  "landed_task_waits_on_human_bug_bmc",
                   "selective_qa_liveness"
                 ]
               ]
@@ -491,7 +491,7 @@
               [
                 "quote",
                 [
-                  "awaiting_qa",
+                  "live_qa",
                   "Intent Alignment"
                 ]
               ]

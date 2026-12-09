@@ -95,7 +95,7 @@
               "m",
               [
                 "quote",
-                "reconcileFalsePositivePendingQa"
+                "settleMergedItemWithSelectiveQa"
               ]
             ]
           ],
