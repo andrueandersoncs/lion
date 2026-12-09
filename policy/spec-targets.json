@@ -329,6 +329,26 @@
       "target": "packages/cli/src/profiler-tree.ts"
     },
     {
+      "spec": "specs/cli/projections-http.lion.json",
+      "target": "packages/cli/src/projections-http.ts"
+    },
+    {
+      "spec": "specs/cli/projections-kernel.lion.json",
+      "target": "packages/cli/src/projections-kernel.ts"
+    },
+    {
+      "spec": "specs/cli/projections-selectors.lion.json",
+      "target": "packages/cli/src/projections-selectors.ts"
+    },
+    {
+      "spec": "specs/cli/projections-wal.lion.json",
+      "target": "packages/cli/src/projections-wal.ts"
+    },
+    {
+      "spec": "specs/cli/projections.lion.json",
+      "target": "packages/cli/src/projections.ts"
+    },
+    {
       "spec": "specs/cli/repl-server-kernel.lion.json",
       "target": "packages/cli/src/repl-server-kernel.ts"
     },
@@ -3132,6 +3152,11 @@
     "packages/cli/src/ossie-kernel.ts",
     "packages/cli/src/ossie.ts",
     "packages/cli/src/profiler-tree.ts",
+    "packages/cli/src/projections-http.ts",
+    "packages/cli/src/projections-kernel.ts",
+    "packages/cli/src/projections-selectors.ts",
+    "packages/cli/src/projections-wal.ts",
+    "packages/cli/src/projections.ts",
     "packages/cli/src/repl-server-kernel.ts",
     "packages/cli/src/runtime-commands.ts",
     "packages/cli/src/runtime.ts",
