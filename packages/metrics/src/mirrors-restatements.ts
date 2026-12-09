@@ -101,10 +101,8 @@ export const buildSurprisalStats = (projectTexts: readonly string[], priorCounts
   let projectTotal: number = 0;
   for (const text of projectTexts) {
     for (const w of wordsOf(text)) {
-      {
-        projectCounts.set(w, ((projectCounts.get(w) ?? 0) + 1));
-        projectTotal += 1;
-      }
+      projectCounts.set(w, ((projectCounts.get(w) ?? 0) + 1));
+      projectTotal += 1;
     }
   }
   let priorTotal: number = 0;
@@ -113,10 +111,8 @@ export const buildSurprisalStats = (projectTexts: readonly string[], priorCounts
     vocab.add(k);
   }
   for (const entry of priorCounts.entries()) {
-    {
-      vocab.add(entry[0]);
-      priorTotal += entry[1];
-    }
+    vocab.add(entry[0]);
+    priorTotal += entry[1];
   }
   return { priorCounts, priorTotal, projectCounts, projectTotal, "uniqueTokens": vocab.size };
 };
@@ -321,23 +317,21 @@ export const analyzeMirrorsRestatements = (repoRoot: string, relPaths: readonly 
   let excludedDerivedFiles: number = 0;
   const activeFiles = [] as { readonly content: string; readonly path: string }[];
   for (const rp of candidates) {
-    {
-      const abs = join(repoRoot, rp);
-      if (!(existsSync(abs))) {
-        continue;
-      }
-      const content = readFileSync(abs, "utf8");
-      const cls = classifyMirrorsPathExclusion(repoRoot, rp, content);
-      if (cls === "test") {
-        excludedTestFiles += 1;
-        continue;
-      }
-      if (cls === "derived") {
-        excludedDerivedFiles += 1;
-        continue;
-      }
-      activeFiles.push({ content, "path": rp });
+    const abs = join(repoRoot, rp);
+    if (!(existsSync(abs))) {
+      continue;
     }
+    const content = readFileSync(abs, "utf8");
+    const cls = classifyMirrorsPathExclusion(repoRoot, rp, content);
+    if (cls === "test") {
+      excludedTestFiles += 1;
+      continue;
+    }
+    if (cls === "derived") {
+      excludedDerivedFiles += 1;
+      continue;
+    }
+    activeFiles.push({ content, "path": rp });
   }
   const stats = buildSurprisalStats(activeFiles.map(((f) => f.content)));
   const handListGroups = new Map<string, { readonly members: readonly string[]; readonly sites: RestatementSite[] }>();
@@ -345,22 +339,19 @@ export const analyzeMirrorsRestatements = (repoRoot: string, relPaths: readonly 
   const scalarGroups = new Map<string, { readonly value: string; readonly sites: RestatementSite[] }>();
   const parserGroups = new Map<string, { readonly members: readonly string[]; readonly sites: RestatementSite[] }>();
   for (const entry of activeFiles) {
-    {
-      const sf = createSourceFile(entry.path, entry.content, ScriptTarget.Latest, true);
-      const visit = (node: Node) => {
+    const sf = createSourceFile(entry.path, entry.content, ScriptTarget.Latest, true);
+    const visit = (node: Node) => {
   if (!(isTypeNode(node))) {
     if (isArrayLiteralExpression(node)) {
       const vals = [] as string[];
       let allStrings: boolean = true;
       for (const el of node.elements) {
-        {
-          const sv = extractStaticStringValue(el);
-          if (sv === undefined) {
-            allStrings = false;
-            break;
-          }
-          vals.push(sv);
+        const sv = extractStaticStringValue(el);
+        if (sv === undefined) {
+          allStrings = false;
+          break;
         }
+        vals.push(sv);
       }
       if (allStrings && (vals.length >= MIRRORS_MIN_HAND_LIST_ITEMS)) {
         const rareVals = ([...(new Set(vals.filter(((v) => !(isThirdPartyOrPlatformString(v)) && !(isProseString(v))))))]).sort();
@@ -429,76 +420,67 @@ export const analyzeMirrorsRestatements = (repoRoot: string, relPaths: readonly 
     forEachChild(node, visit);
   }
 };
-      visit(sf);
-    }
+    visit(sf);
   }
   const handLists = [] as HandListRestatement[];
   for (const entry of handListGroups.entries()) {
-    {
-      const grp = entry[1];
-      const files = ([...(new Set(grp.sites.map(((s) => s.file))))]).sort();
-      if (files.length < 2) {
-        continue;
-      }
-      const bits = handListSurprisalBits(grp.members, stats, grp.sites.length);
-      if (!(isHandListCandidate(grp.members.length, bits))) {
-        continue;
-      }
-      const pkgs = new Set(files.map(((f) => packageNameOf(f))));
-      const canonicalHome = files[0] ?? "";
-      const family = `hand-list:${(grp.members.slice(0, 3)).join(",")}`;
-      handLists.push({ "adviceClass": "hand-list", "bits": (Math.round((bits * 100)) / 100), canonicalHome, "crossPackage": (pkgs.size > 1), "diverged": false, family, files, "members": grp.members, "sites": grp.sites });
+    const grp = entry[1];
+    const files = ([...(new Set(grp.sites.map(((s) => s.file))))]).sort();
+    if (files.length < 2) {
+      continue;
     }
+    const bits = handListSurprisalBits(grp.members, stats, grp.sites.length);
+    if (!(isHandListCandidate(grp.members.length, bits))) {
+      continue;
+    }
+    const pkgs = new Set(files.map(((f) => packageNameOf(f))));
+    const canonicalHome = files[0] ?? "";
+    const family = `hand-list:${(grp.members.slice(0, 3)).join(",")}`;
+    handLists.push({ "adviceClass": "hand-list", "bits": (Math.round((bits * 100)) / 100), canonicalHome, "crossPackage": (pkgs.size > 1), "diverged": false, family, files, "members": grp.members, "sites": grp.sites });
   }
   const exactRules = [] as HandListRestatement[];
   for (const entry of exactRuleGroups.entries()) {
-    {
-      const key = entry[0];
-      const grp = entry[1];
-      const files = ([...(new Set(grp.sites.map(((s) => s.file))))]).sort();
-      if (files.length < 2) {
-        continue;
-      }
-      const ownCount = grp.sites.length;
-      const bits = grp.pattern.length > 0 ? regexSurprisalBits(grp.pattern, stats, ownCount) : handListSurprisalBits(grp.members, stats, ownCount);
-      if (bits < MIRRORS_RARITY_MIN_BITS) {
-        continue;
-      }
-      const pkgs = new Set(files.map(((f) => packageNameOf(f))));
-      const canonicalHome = files[0] ?? "";
-      exactRules.push({ "adviceClass": "exact-rule", "bits": (Math.round((bits * 100)) / 100), canonicalHome, "crossPackage": (pkgs.size > 1), "diverged": false, "family": `exact-rule:${key.slice(0, 48)}`, files, "members": grp.members, "sites": grp.sites });
+    const key = entry[0];
+    const grp = entry[1];
+    const files = ([...(new Set(grp.sites.map(((s) => s.file))))]).sort();
+    if (files.length < 2) {
+      continue;
     }
+    const ownCount = grp.sites.length;
+    const bits = grp.pattern.length > 0 ? regexSurprisalBits(grp.pattern, stats, ownCount) : handListSurprisalBits(grp.members, stats, ownCount);
+    if (bits < MIRRORS_RARITY_MIN_BITS) {
+      continue;
+    }
+    const pkgs = new Set(files.map(((f) => packageNameOf(f))));
+    const canonicalHome = files[0] ?? "";
+    exactRules.push({ "adviceClass": "exact-rule", "bits": (Math.round((bits * 100)) / 100), canonicalHome, "crossPackage": (pkgs.size > 1), "diverged": false, "family": `exact-rule:${key.slice(0, 48)}`, files, "members": grp.members, "sites": grp.sites });
   }
   const structuredScalars = [] as HandListRestatement[];
   for (const entry of scalarGroups.entries()) {
-    {
-      const grp = entry[1];
-      const files = ([...(new Set(grp.sites.map(((s) => s.file))))]).sort();
-      if (files.length < 2) {
-        continue;
-      }
-      const bits = surprisalOfValue(grp.value, stats, grp.sites.length);
-      if (bits < MIRRORS_RARITY_MIN_BITS) {
-        continue;
-      }
-      const pkgs = new Set(files.map(((f) => packageNameOf(f))));
-      const canonicalHome = files[0] ?? "";
-      structuredScalars.push({ "adviceClass": "structured-scalar", "bits": (Math.round((bits * 100)) / 100), canonicalHome, "crossPackage": (pkgs.size > 1), "diverged": false, "family": `structured-scalar:${grp.value.slice(0, 40)}`, files, "members": [grp.value], "sites": grp.sites });
+    const grp = entry[1];
+    const files = ([...(new Set(grp.sites.map(((s) => s.file))))]).sort();
+    if (files.length < 2) {
+      continue;
     }
+    const bits = surprisalOfValue(grp.value, stats, grp.sites.length);
+    if (bits < MIRRORS_RARITY_MIN_BITS) {
+      continue;
+    }
+    const pkgs = new Set(files.map(((f) => packageNameOf(f))));
+    const canonicalHome = files[0] ?? "";
+    structuredScalars.push({ "adviceClass": "structured-scalar", "bits": (Math.round((bits * 100)) / 100), canonicalHome, "crossPackage": (pkgs.size > 1), "diverged": false, "family": `structured-scalar:${grp.value.slice(0, 40)}`, files, "members": [grp.value], "sites": grp.sites });
   }
   const jsonParsers = [] as HandListRestatement[];
   for (const entry of parserGroups.entries()) {
-    {
-      const grp = entry[1];
-      const files = ([...(new Set(grp.sites.map(((s) => s.file))))]).sort();
-      if (files.length < 2) {
-        continue;
-      }
-      const pkgs = new Set(files.map(((f) => packageNameOf(f))));
-      const canonicalHome = files[0] ?? "";
-      const label = grp.members[0] ?? "jsonParser";
-      jsonParsers.push({ "adviceClass": "json-parser", "bits": MIRRORS_RARITY_MIN_BITS, canonicalHome, "crossPackage": (pkgs.size > 1), "diverged": false, "family": `json-parser:${label}`, files, "members": grp.members, "sites": grp.sites });
+    const grp = entry[1];
+    const files = ([...(new Set(grp.sites.map(((s) => s.file))))]).sort();
+    if (files.length < 2) {
+      continue;
     }
+    const pkgs = new Set(files.map(((f) => packageNameOf(f))));
+    const canonicalHome = files[0] ?? "";
+    const label = grp.members[0] ?? "jsonParser";
+    jsonParsers.push({ "adviceClass": "json-parser", "bits": MIRRORS_RARITY_MIN_BITS, canonicalHome, "crossPackage": (pkgs.size > 1), "diverged": false, "family": `json-parser:${label}`, files, "members": grp.members, "sites": grp.sites });
   }
   const cmp = (a: HandListRestatement, b: HandListRestatement) => {
   if (a.diverged !== b.diverged) {

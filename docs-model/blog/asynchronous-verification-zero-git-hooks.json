@@ -61,7 +61,7 @@
             ]
           },
           {
-            "code": "[\n  \"begin\",\n  [\"define\", \"should_enqueue_fix\", [\"lambda\", [\"passed\", \"active\", \"soFar\", \"cap\"], [\"and\", [\"not\", \"passed\"], [\"not\", \"active\"], [\"number/greaterThan\", \"cap\", 0], [\"number/greaterThanOrEqualTo\", \"soFar\", 0], [\"number/lessThan\", \"soFar\", \"cap\"]]]],\n  [\"define\", \"cert\", [\"proof/prove\", [\"not\", [\"exists\", [[\"?p\", \"value/boolean?\"], [\"?a\", \"value/boolean?\"], [\"?s\", \"value/integer?\"], [\"?c\", \"value/integer?\"]], [\"and\", [\"or\", \"?p\", \"?a\", [\"number/lessThanOrEqualTo\", \"?c\", 0], [\"number/lessThan\", \"?s\", 0], [\"number/greaterThanOrEqualTo\", \"?s\", \"?c\"]], [\"should_enqueue_fix\", \"?p\", \"?a\", \"?s\", \"?c\"]]]]],\n  [\"proof/valid?\", \"cert\"]\n]",
+            "code": "[\n  \"begin\",\n  [\"define\", \"should_enqueue_fix\", [\"lambda\", [\"passed\", \"active\", \"soFar\", \"cap\"], [\"and\", [\"not\", \"passed\"], [\"not\", \"active\"], [\"number/greaterThan\", \"cap\", 0], [\"number/greaterThanOrEqualTo\", \"soFar\", 0], [\"number/lessThan\", \"soFar\", \"cap\"]]]],\n  [\"define\", \"cert\", [\"proof/prove\", [\"not\", [\"exists\", [[\"?p\", \"value/boolean?\"], [\"?a\", \"value/boolean?\"], [\"?s\", \"value/integer?\"], [\"?c\", \"value/integer?\"]], [\"and\", [\"or\", \"?p\", \"?a\", [\"number/lessThanOrEqualTo\", \"?c\", 0], [\"number/lessThan\", \"?s\", 0], [\"number/greaterThanOrEqualTo\", \"?s\", \"?c\"]], [\"should_enqueue_fix\", \"?p\", \"?a\", \"?s\", \"?c\"]]]]]],\n  [\"proof/valid?\", \"cert\"]\n]",
             "kind": "code",
             "label": "Kernel-verified deduplicated auto-remediation guard in Lion",
             "lang": "json"

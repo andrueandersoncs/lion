@@ -33,21 +33,17 @@ const main = Effect.gen(function* () {
   const cleanupSuggestions = runCleanup ? (yield* cleanupOverlaySkips(configDir, DEFAULT_OVERLAY_CASES, args.flag("write"))) : [];
   const allOk = overlayReport.ok && ((metaReport === undefined) || metaReport.ok) && ((planReport === undefined) || planReport.ok);
   if (args.flag("json")) {
-    {
-      console.log(JSON.stringify({ cleanupSuggestions, "metamorphic": metaReport, "ok": allOk, "overlays": overlayReport, "plan": planReport }, null, 2));
-    }
+    console.log(JSON.stringify({ cleanupSuggestions, "metamorphic": metaReport, "ok": allOk, "overlays": overlayReport, "plan": planReport }, null, 2));
   } else {
-    {
-      console.log(`Verification overlays (${profile}): ${overlayReport.overlaysRun.length} overlays, passed=${overlayReport.passed} failed=${overlayReport.failed} skipped=${overlayReport.skipped}`);
-      if (metaReport !== undefined) {
-        console.log(`Metamorphic oracles (TLP + NoREC): passed=${metaReport.passed} failed=${metaReport.failed}`);
-      }
-      if (planReport !== undefined) {
-        console.log(`Per-pass plan & wire round-trip verifier: ok=${planReport.ok} defects=${planReport.totalDefects}`);
-      }
-      if (runCleanup) {
-        console.log(`Stale skip cleanup suggestions: ${cleanupSuggestions.length}`);
-      }
+    console.log(`Verification overlays (${profile}): ${overlayReport.overlaysRun.length} overlays, passed=${overlayReport.passed} failed=${overlayReport.failed} skipped=${overlayReport.skipped}`);
+    if (metaReport !== undefined) {
+      console.log(`Metamorphic oracles (TLP + NoREC): passed=${metaReport.passed} failed=${metaReport.failed}`);
+    }
+    if (planReport !== undefined) {
+      console.log(`Per-pass plan & wire round-trip verifier: ok=${planReport.ok} defects=${planReport.totalDefects}`);
+    }
+    if (runCleanup) {
+      console.log(`Stale skip cleanup suggestions: ${cleanupSuggestions.length}`);
     }
   }
   if (!(allOk)) {

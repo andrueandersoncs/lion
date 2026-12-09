@@ -84,6 +84,20 @@
       "runtimeOnly": true
     },
     {
+      "name": "inferDefaultTaskProvenance",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "taskId",
+          "string"
+        ],
+        [
+          "title",
+          "string"
+        ]
+      ],
+      "returns": "WorkTaskProvenanceInput",
       "body": [
         "begin",
         [
@@ -93,6 +107,25 @@
             ".call",
             "taskId",
             "toLowerCase"
+          ]
+        ],
+        [
+          "define",
+          "safeRat",
+          [
+            ".call",
+            [
+              "or",
+              [
+                ".call",
+                "title",
+                "trim"
+              ],
+              "taskId"
+            ],
+            "slice",
+            0,
+            240
           ]
         ],
         [
@@ -107,32 +140,23 @@
             ]
           ],
           [
-            "block",
-            [
-              "return",
-              {
-                "enqueuedBy": [
-                  "quote",
-                  "qa-capture"
-                ],
-                "goalId": [
-                  "quote",
-                  "first-pass-qa-100"
-                ],
-                "originKind": [
-                  "quote",
-                  "qa_fix"
-                ],
-                "originRef": "taskId",
-                "rationale": [
-                  ".call",
-                  "title",
-                  "slice",
-                  0,
-                  240
-                ]
-              }
-            ]
+            "return",
+            {
+              "enqueuedBy": [
+                "quote",
+                "qa-capture"
+              ],
+              "goalId": [
+                "quote",
+                "first-pass-qa-100"
+              ],
+              "originKind": [
+                "quote",
+                "qa_fix"
+              ],
+              "originRef": "taskId",
+              "rationale": "safeRat"
+            }
           ]
         ],
         [
@@ -147,32 +171,23 @@
             ]
           ],
           [
-            "block",
-            [
-              "return",
-              {
-                "enqueuedBy": [
-                  "quote",
-                  "post-landing-conductor"
-                ],
-                "goalId": [
-                  "quote",
-                  "zero-prompt-closure-100"
-                ],
-                "originKind": [
-                  "quote",
-                  "qa_capture"
-                ],
-                "originRef": "taskId",
-                "rationale": [
-                  ".call",
-                  "title",
-                  "slice",
-                  0,
-                  240
-                ]
-              }
-            ]
+            "return",
+            {
+              "enqueuedBy": [
+                "quote",
+                "post-landing-conductor"
+              ],
+              "goalId": [
+                "quote",
+                "zero-prompt-closure-100"
+              ],
+              "originKind": [
+                "quote",
+                "qa_capture"
+              ],
+              "originRef": "taskId",
+              "rationale": "safeRat"
+            }
           ]
         ],
         [
@@ -187,32 +202,23 @@
             ]
           ],
           [
-            "block",
-            [
-              "return",
-              {
-                "enqueuedBy": [
-                  "quote",
-                  "post-landing-conductor"
-                ],
-                "goalId": [
-                  "quote",
-                  "zero-prompt-closure-100"
-                ],
-                "originKind": [
-                  "quote",
-                  "cleanup"
-                ],
-                "originRef": "taskId",
-                "rationale": [
-                  ".call",
-                  "title",
-                  "slice",
-                  0,
-                  240
-                ]
-              }
-            ]
+            "return",
+            {
+              "enqueuedBy": [
+                "quote",
+                "post-landing-conductor"
+              ],
+              "goalId": [
+                "quote",
+                "zero-prompt-closure-100"
+              ],
+              "originKind": [
+                "quote",
+                "cleanup"
+              ],
+              "originRef": "taskId",
+              "rationale": "safeRat"
+            }
           ]
         ],
         [
@@ -227,32 +233,23 @@
             ]
           ],
           [
-            "block",
-            [
-              "return",
-              {
-                "enqueuedBy": [
-                  "quote",
-                  "post-landing-conductor"
-                ],
-                "goalId": [
-                  "quote",
-                  "zero-prompt-closure-100"
-                ],
-                "originKind": [
-                  "quote",
-                  "wire_up"
-                ],
-                "originRef": "taskId",
-                "rationale": [
-                  ".call",
-                  "title",
-                  "slice",
-                  0,
-                  240
-                ]
-              }
-            ]
+            "return",
+            {
+              "enqueuedBy": [
+                "quote",
+                "post-landing-conductor"
+              ],
+              "goalId": [
+                "quote",
+                "zero-prompt-closure-100"
+              ],
+              "originKind": [
+                "quote",
+                "wire_up"
+              ],
+              "originRef": "taskId",
+              "rationale": "safeRat"
+            }
           ]
         ],
         [
@@ -267,29 +264,20 @@
             ]
           ],
           [
-            "block",
-            [
-              "return",
-              {
-                "enqueuedBy": [
-                  "quote",
-                  "merge-queue"
-                ],
-                "goalId": "DEFAULT_NORTH_STAR_GOAL_ID",
-                "originKind": [
-                  "quote",
-                  "reconcile"
-                ],
-                "originRef": "taskId",
-                "rationale": [
-                  ".call",
-                  "title",
-                  "slice",
-                  0,
-                  240
-                ]
-              }
-            ]
+            "return",
+            {
+              "enqueuedBy": [
+                "quote",
+                "merge-queue"
+              ],
+              "goalId": "DEFAULT_NORTH_STAR_GOAL_ID",
+              "originKind": [
+                "quote",
+                "reconcile"
+              ],
+              "originRef": "taskId",
+              "rationale": "safeRat"
+            }
           ]
         ],
         [
@@ -304,32 +292,23 @@
             ]
           ],
           [
-            "block",
-            [
-              "return",
-              {
-                "enqueuedBy": [
-                  "quote",
-                  "worker"
-                ],
-                "goalId": [
-                  "quote",
-                  "zero-prompt-closure-100"
-                ],
-                "originKind": [
-                  "quote",
-                  "followup"
-                ],
-                "originRef": "taskId",
-                "rationale": [
-                  ".call",
-                  "title",
-                  "slice",
-                  0,
-                  240
-                ]
-              }
-            ]
+            "return",
+            {
+              "enqueuedBy": [
+                "quote",
+                "worker"
+              ],
+              "goalId": [
+                "quote",
+                "zero-prompt-closure-100"
+              ],
+              "originKind": [
+                "quote",
+                "followup"
+              ],
+              "originRef": "taskId",
+              "rationale": "safeRat"
+            }
           ]
         ],
         [
@@ -344,29 +323,243 @@
             ]
           ],
           [
-            "block",
+            "return",
+            {
+              "enqueuedBy": [
+                "quote",
+                "research-promote"
+              ],
+              "goalId": "DEFAULT_NORTH_STAR_GOAL_ID",
+              "originKind": [
+                "quote",
+                "research"
+              ],
+              "originRef": "taskId",
+              "rationale": "safeRat"
+            }
+          ]
+        ],
+        [
+          "if",
+          [
+            ".call",
+            "lowId",
+            "startsWith",
             [
-              "return",
-              {
-                "enqueuedBy": [
-                  "quote",
-                  "research-promote"
-                ],
-                "goalId": "DEFAULT_NORTH_STAR_GOAL_ID",
-                "originKind": [
-                  "quote",
-                  "research"
-                ],
-                "originRef": "taskId",
-                "rationale": [
-                  ".call",
-                  "title",
-                  "slice",
-                  0,
-                  240
-                ]
-              }
+              "quote",
+              "speed-"
             ]
+          ],
+          [
+            "return",
+            {
+              "enqueuedBy": [
+                "quote",
+                "session-bottleneck-conductor"
+              ],
+              "goalId": [
+                "quote",
+                "iteration-speed-fast"
+              ],
+              "originKind": [
+                "quote",
+                "metric_hill_climb"
+              ],
+              "originRef": "taskId",
+              "rationale": "safeRat"
+            }
+          ]
+        ],
+        [
+          "if",
+          [
+            ".call",
+            "lowId",
+            "startsWith",
+            [
+              "quote",
+              "consolidate-"
+            ]
+          ],
+          [
+            "return",
+            {
+              "enqueuedBy": [
+                "quote",
+                "ops-consolidator"
+              ],
+              "goalId": [
+                "quote",
+                "power-density-100"
+              ],
+              "originKind": [
+                "quote",
+                "metric_hill_climb"
+              ],
+              "originRef": "taskId",
+              "rationale": "safeRat"
+            }
+          ]
+        ],
+        [
+          "if",
+          [
+            "or",
+            [
+              ".call",
+              "lowId",
+              "startsWith",
+              [
+                "quote",
+                "hill-"
+              ]
+            ],
+            [
+              ".call",
+              "lowId",
+              "startsWith",
+              [
+                "quote",
+                "goal-"
+              ]
+            ]
+          ],
+          [
+            "return",
+            {
+              "enqueuedBy": [
+                "quote",
+                "ops-zero-click-conductor"
+              ],
+              "goalId": "DEFAULT_NORTH_STAR_GOAL_ID",
+              "originKind": [
+                "quote",
+                "goal_optimization"
+              ],
+              "originRef": "taskId",
+              "rationale": "safeRat"
+            }
+          ]
+        ],
+        [
+          "if",
+          [
+            ".call",
+            "lowId",
+            "startsWith",
+            [
+              "quote",
+              "fix-main-"
+            ]
+          ],
+          [
+            "return",
+            {
+              "enqueuedBy": [
+                "quote",
+                "ops-async-verify-conductor"
+              ],
+              "goalId": [
+                "quote",
+                "main-async-verify-100"
+              ],
+              "originKind": [
+                "quote",
+                "async_verify"
+              ],
+              "originRef": "taskId",
+              "rationale": "safeRat"
+            }
+          ]
+        ],
+        [
+          "if",
+          [
+            ".call",
+            "lowId",
+            "startsWith",
+            [
+              "quote",
+              "fix-alignment-"
+            ]
+          ],
+          [
+            "return",
+            {
+              "enqueuedBy": [
+                "quote",
+                "ops-alignment-conductor"
+              ],
+              "goalId": [
+                "quote",
+                "intent-alignment-100"
+              ],
+              "originKind": [
+                "quote",
+                "alignment_eval"
+              ],
+              "originRef": "taskId",
+              "rationale": "safeRat"
+            }
+          ]
+        ],
+        [
+          "if",
+          [
+            ".call",
+            "lowId",
+            "startsWith",
+            [
+              "quote",
+              "fix-eval-"
+            ]
+          ],
+          [
+            "return",
+            {
+              "enqueuedBy": [
+                "quote",
+                "ops-self-eval-conductor"
+              ],
+              "goalId": "DEFAULT_NORTH_STAR_GOAL_ID",
+              "originKind": [
+                "quote",
+                "self_eval"
+              ],
+              "originRef": "taskId",
+              "rationale": "safeRat"
+            }
+          ]
+        ],
+        [
+          "if",
+          [
+            ".call",
+            "lowId",
+            "startsWith",
+            [
+              "quote",
+              "fix-ceiling-"
+            ]
+          ],
+          [
+            "return",
+            {
+              "enqueuedBy": [
+                "quote",
+                "ops-ceiling-conductor"
+              ],
+              "goalId": [
+                "quote",
+                "zero-agent-friction"
+              ],
+              "originKind": [
+                "quote",
+                "policy_ceiling"
+              ],
+              "originRef": "taskId",
+              "rationale": "safeRat"
+            }
           ]
         ],
         [
@@ -382,30 +575,10 @@
               "human"
             ],
             "originRef": "taskId",
-            "rationale": [
-              ".call",
-              "title",
-              "slice",
-              0,
-              240
-            ]
+            "rationale": "safeRat"
           }
         ]
-      ],
-      "export": true,
-      "name": "inferDefaultTaskProvenance",
-      "params": [
-        [
-          "taskId",
-          "string"
-        ],
-        [
-          "title",
-          "string"
-        ]
-      ],
-      "returns": "WorkTaskProvenanceInput",
-      "runtimeOnly": true
+      ]
     },
     {
       "body": [
@@ -4016,6 +4189,532 @@
       "returns": "Promise<readonly WorkFeatureWiringRow[]>",
       "runtimeOnly": true,
       "async": true
+    },
+    {
+      "name": "backfillMissingTaskProvenanceOnSession",
+      "export": true,
+      "async": true,
+      "runtimeOnly": true,
+      "doc": "Idempotently backfills missing work/task_provenance facts in native Lion Datalog for any legacy unattributed tasks using deterministic prefix-based inferDefaultTaskProvenance.",
+      "params": [
+        [
+          "session",
+          "LionRuntimeSession"
+        ],
+        [
+          "tasks",
+          "readonly { readonly createdAt?: number | undefined; readonly id: string; readonly title: string }[] | undefined",
+          [
+            "undefined"
+          ]
+        ],
+        [
+          "_storePath",
+          "string | undefined",
+          [
+            "undefined"
+          ]
+        ]
+      ],
+      "returns": "Promise<readonly string[]>",
+      "body": [
+        "begin",
+        [
+          "define",
+          "existingProvs",
+          [
+            "ts/await",
+            [
+              "queryTaskProvenance",
+              "session"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "existingIds",
+          [
+            "new",
+            "Set<string>"
+          ]
+        ],
+        [
+          "for-of",
+          "p",
+          "existingProvs",
+          [
+            ".call",
+            "existingIds",
+            "add",
+            [
+              ".",
+              "p",
+              "taskId"
+            ]
+          ]
+        ],
+        [
+          "let",
+          "sourceTasks",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "{ readonly createdAt?: number | undefined; readonly id: string; readonly title: string }[]"
+          ]
+        ],
+        [
+          "if",
+          [
+            "!=",
+            "tasks",
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "block",
+            [
+              "for-of",
+              "t",
+              "tasks",
+              [
+                ".call",
+                "sourceTasks",
+                "push",
+                "t"
+              ]
+            ]
+          ],
+          [
+            "if",
+            [
+              ".call",
+              [
+                ".",
+                [
+                  ".",
+                  "session",
+                  "database"
+                ],
+                "relations"
+              ],
+              "has",
+              [
+                "quote",
+                "work/task"
+              ]
+            ],
+            [
+              "block",
+              [
+                "define",
+                "rawRows",
+                [
+                  "ts/await",
+                  [
+                    "queryRows",
+                    "session",
+                    [
+                      "array/make",
+                      [
+                        "quote",
+                        "query"
+                      ],
+                      [
+                        "array/make",
+                        [
+                          "quote",
+                          "work/task"
+                        ],
+                        [
+                          "quote",
+                          "?id"
+                        ],
+                        [
+                          "quote",
+                          "?title"
+                        ],
+                        [
+                          "quote",
+                          "?_m"
+                        ],
+                        [
+                          "quote",
+                          "?_s"
+                        ],
+                        [
+                          "quote",
+                          "?at"
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "for-of",
+                "r",
+                "rawRows",
+                [
+                  ".call",
+                  "sourceTasks",
+                  "push",
+                  {
+                    "createdAt": [
+                      "ts/call",
+                      [
+                        "global",
+                        "Number"
+                      ],
+                      [
+                        "??",
+                        [
+                          "index",
+                          "r",
+                          [
+                            "quote",
+                            "at"
+                          ]
+                        ],
+                        0
+                      ]
+                    ],
+                    "id": [
+                      "ts/call",
+                      [
+                        "global",
+                        "String"
+                      ],
+                      [
+                        "??",
+                        [
+                          "index",
+                          "r",
+                          [
+                            "quote",
+                            "id"
+                          ]
+                        ],
+                        [
+                          "quote",
+                          ""
+                        ]
+                      ]
+                    ],
+                    "title": [
+                      "ts/call",
+                      [
+                        "global",
+                        "String"
+                      ],
+                      [
+                        "??",
+                        [
+                          "index",
+                          "r",
+                          [
+                            "quote",
+                            "title"
+                          ]
+                        ],
+                        [
+                          "quote",
+                          ""
+                        ]
+                      ]
+                    ]
+                  }
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "missingAtoms",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "unknown[]"
+          ]
+        ],
+        [
+          "define",
+          "backfilledIds",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "string[]"
+          ]
+        ],
+        [
+          "define",
+          "seenIds",
+          [
+            "new",
+            "Set<string>"
+          ]
+        ],
+        [
+          "define",
+          "nowMs",
+          [
+            ".call",
+            [
+              "global",
+              "Date"
+            ],
+            "now"
+          ]
+        ],
+        [
+          "for-of",
+          "t",
+          "sourceTasks",
+          [
+            "block",
+            [
+              "define",
+              "tid",
+              [
+                ".call",
+                [
+                  ".",
+                  "t",
+                  "id"
+                ],
+                "trim"
+              ]
+            ],
+            [
+              "if",
+              [
+                "or",
+                [
+                  ".call",
+                  "seenIds",
+                  "has",
+                  "tid"
+                ],
+                [
+                  "not",
+                  [
+                    "shouldBackfillTaskProvenance",
+                    [
+                      ".call",
+                      "existingIds",
+                      "has",
+                      "tid"
+                    ],
+                    [
+                      "number/greaterThan",
+                      [
+                        ".",
+                        "tid",
+                        "length"
+                      ],
+                      0
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "continue"
+              ]
+            ],
+            [
+              ".call",
+              "seenIds",
+              "add",
+              "tid"
+            ],
+            [
+              "define",
+              "prov",
+              [
+                "validateTaskProvenance",
+                "tid",
+                [
+                  ".",
+                  "t",
+                  "title"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "recMs",
+              [
+                "cond",
+                [
+                  [
+                    "and",
+                    [
+                      "!=",
+                      [
+                        ".",
+                        "t",
+                        "createdAt"
+                      ],
+                      [
+                        "undefined"
+                      ]
+                    ],
+                    [
+                      "number/greaterThan",
+                      [
+                        ".",
+                        "t",
+                        "createdAt"
+                      ],
+                      0
+                    ]
+                  ],
+                  [
+                    ".",
+                    "t",
+                    "createdAt"
+                  ]
+                ],
+                [
+                  "else",
+                  "nowMs"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "row",
+              {
+                "enqueuedBy": [
+                  ".",
+                  "prov",
+                  "enqueuedBy"
+                ],
+                "goalId": [
+                  ".",
+                  "prov",
+                  "goalId"
+                ],
+                "originKind": [
+                  ".",
+                  "prov",
+                  "originKind"
+                ],
+                "originRef": [
+                  ".",
+                  "prov",
+                  "originRef"
+                ],
+                "rationale": [
+                  ".",
+                  "prov",
+                  "rationale"
+                ],
+                "recordedMs": "recMs",
+                "taskId": "tid"
+              }
+            ],
+            [
+              ".call",
+              "missingAtoms",
+              "push",
+              [
+                "array/make",
+                [
+                  "quote",
+                  "work/task_provenance"
+                ],
+                [
+                  "qStr",
+                  "tid"
+                ],
+                [
+                  "qStr",
+                  [
+                    ".",
+                    "row",
+                    "originKind"
+                  ]
+                ],
+                [
+                  "qStr",
+                  [
+                    ".",
+                    "row",
+                    "originRef"
+                  ]
+                ],
+                [
+                  "qStr",
+                  [
+                    ".",
+                    "row",
+                    "enqueuedBy"
+                  ]
+                ],
+                [
+                  "qStr",
+                  [
+                    ".",
+                    "row",
+                    "rationale"
+                  ]
+                ],
+                [
+                  "qStr",
+                  [
+                    ".",
+                    "row",
+                    "goalId"
+                  ]
+                ],
+                "recMs"
+              ]
+            ],
+            [
+              ".call",
+              "backfilledIds",
+              "push",
+              "tid"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "number/greaterThan",
+            [
+              ".",
+              "missingAtoms",
+              "length"
+            ],
+            0
+          ],
+          [
+            "ts/await",
+            [
+              "commitWithRelationDecl",
+              "session",
+              [
+                "quote",
+                "work/task_provenance"
+              ],
+              "missingAtoms"
+            ]
+          ]
+        ],
+        [
+          "return",
+          "backfilledIds"
+        ]
+      ]
     }
   ],
   "module": "metrics-work-provenance",
@@ -4038,7 +4737,8 @@
     {
       "from": "./ops-autonomy-kernel.ts",
       "names": [
-        "isCompleteTaskProvenance"
+        "isCompleteTaskProvenance",
+        "shouldBackfillTaskProvenance"
       ]
     },
     {

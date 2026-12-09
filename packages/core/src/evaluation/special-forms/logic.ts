@@ -177,9 +177,7 @@ const mutateDatabase = <A, E, R>(effect: (db: LogicDatabase) => Effect.Effect<A,
   const revBefore = db.revision;
   const made = yield* effect(db);
   if (db.revision !== revBefore) {
-    {
-      yield* tellWatchers(db, db.lastTouched);
-    }
+    yield* tellWatchers(db, db.lastTouched);
   }
   return made;
 });
@@ -349,15 +347,13 @@ export const evaluateQuery = ([_, goal, options]: typeof QueryFormSchema.Type, p
   }
   const store = yield* database;
   if (isPlainObject(options) && (options.stats === true)) {
-    {
-      const query = yield* compileQuery(goalValue);
-      const parsed = yield* parseQueryOptions(options, query.outputs);
-      const observer = createQueryStatsObserver();
-      const rows = yield* queryDatabase(store, query, observer);
-      const stats = observer.finish(rows.length);
-      yield* checkAssertion(store, "query", parsed.assert, rows, goalValue);
-      return { "rows": applyQueryOptions(rows, parsed), stats };
-    }
+    const query = yield* compileQuery(goalValue);
+    const parsed = yield* parseQueryOptions(options, query.outputs);
+    const observer = createQueryStatsObserver();
+    const rows = yield* queryDatabase(store, query, observer);
+    const stats = observer.finish(rows.length);
+    yield* checkAssertion(store, "query", parsed.assert, rows, goalValue);
+    return { "rows": applyQueryOptions(rows, parsed), stats };
   }
   return yield* queryIn(store, goalValue, options, new Map());
 });

@@ -296,6 +296,7 @@
           [
             "return",
             {
+              "backfilledProvenanceTasks": ["array/make"],
               "capturedQaVideos": ["array/make"],
               "enqueuedConsolidationTasks": ["array/make"],
               "enqueuedGoalTasks": ["array/make"],
@@ -308,6 +309,7 @@
           ]
         ],
         [".call", "ZERO_CLICK_LAST_TICK_BY_STORE", "set", "effectiveStorePath", "nowMs"],
+        ["define", "backfilledProvenanceTasks", ["as", ["array/make"], "string[]"]],
         ["define", "enqueuedVelocityTasks", ["as", ["array/make"], "string[]"]],
         ["define", "enqueuedSessionBottlenecks", ["as", ["array/make"], "string[]"]],
         ["define", "enqueuedConsolidationTasks", ["as", ["array/make"], "string[]"]],
@@ -393,6 +395,40 @@
             ["for-of", "cid", [".", "ccDrain", "enqueuedTaskIds"], [".call", "enqueuedConsolidationTasks", "push", "cid"]]
           ],
           "_ccErr",
+          ["undefined"]
+        ],
+        [
+          "try",
+          [
+            "block",
+            ["define", "provCount", ["??", ["?.", ["?.", [".", "snap", "autonomyData"], "provenanceRows"], "length"], 0]],
+            [
+              "if",
+              ["and", ["number/greaterThan", [".", [".", "snap", "tasks"], "length"], 0], ["number/lessThan", "provCount", [".", [".", "snap", "tasks"], "length"]]],
+              [
+                "block",
+                [
+                  "define",
+                  "bfIds",
+                  [
+                    "ts/await",
+                    [
+                      "withSharedQueueRetry",
+                      "repoRoot",
+                      "effectiveStorePath",
+                      [
+                        "ts/async-lambda",
+                        [["h", "SharedQueueSessionHandle"]],
+                        ["ts/await", ["backfillMissingTaskProvenanceOnSession", [".", "h", "session"], [".", "snap", "tasks"], "effectiveStorePath"]]
+                      ]
+                    ]
+                  ]
+                ],
+                ["for-of", "bfId", "bfIds", [".call", "backfilledProvenanceTasks", "push", "bfId"]]
+              ]
+            ]
+          ],
+          "_bfErr",
           ["undefined"]
         ],
         [
@@ -515,7 +551,36 @@
           [
             "block",
             ["define", "details", ["??", ["?.", [".", "snap", "branches"], "workerBranchDetails"], ["as", ["array/make"], "readonly OpsWorkerBranchDetail[]"]]],
+            ["define", "doneTaskSlugs", ["new", "Set<string>"]],
+            [
+              "for-of",
+              "tk",
+              ["??", [".", "snap", "tasks"], ["array/make"]],
+              ["if", ["=", [".", "tk", "status"], ["quote", "done"]], [".call", "doneTaskSlugs", "add", ["normalizeBranchSlug", [".", "tk", "id"]]]]
+            ],
+            ["define", "activeMergeSlugs", ["new", "Set<string>"]],
+            [
+              "for-of",
+              "mi",
+              ["??", [".", "snap", "mergeItems"], ["array/make"]],
+              ["if", ["or", ["=", [".", "mi", "status"], ["quote", "queued"]], ["=", [".", "mi", "status"], ["quote", "testing"]], ["=", [".", "mi", "status"], ["quote", "bisected"]]], [".call", "activeMergeSlugs", "add", ["normalizeBranchSlug", [".", "mi", "branch"]]]]
+            ],
+            ["define", "maxEpochBySlug", ["new", "Map<string, number>"]],
+            [
+              "for-of",
+              "bdAll",
+              "details",
+              [
+                "block",
+                ["if", ["not", [".call", [".", "bdAll", "branch"], "startsWith", ["quote", "worker/"]]], ["continue"]],
+                ["define", "slAll", ["normalizeBranchSlug", [".", "bdAll", "branch"]]],
+                ["define", "epAll", ["extractBranchEpoch", [".", "bdAll", "branch"]]],
+                ["define", "prevEp", ["??", [".call", "maxEpochBySlug", "get", "slAll"], 0]],
+                ["if", ["number/greaterThan", "epAll", "prevEp"], [".call", "maxEpochBySlug", "set", "slAll", "epAll"]]
+              ]
+            ],
             ["define", "toQueue", ["as", ["array/make"], "{ readonly baseSha: string; readonly branch: string; readonly headSha: string; readonly id: string }[]"]],
+            ["define", "queuedSlugs", ["new", "Set<string>"]],
             [
               "for-of",
               "bd",
@@ -523,22 +588,37 @@
               [
                 "block",
                 ["if", ["or", ["not", [".call", [".", "bd", "branch"], "startsWith", ["quote", "worker/"]]], ["!=", [".", "bd", "status"], ["quote", "orphan"]]], ["continue"]],
+                ["define", "slug", ["normalizeBranchSlug", [".", "bd", "branch"]]],
+                ["define", "ep", ["extractBranchEpoch", [".", "bd", "branch"]]],
+                ["define", "maxEp", ["??", [".call", "maxEpochBySlug", "get", "slug"], "ep"]],
+                ["define", "isSuperseded", ["and", ["number/greaterThan", "ep", 0], ["number/greaterThan", "maxEp", "ep"]]],
+                ["define", "isDone", [".call", "doneTaskSlugs", "has", "slug"]],
                 [
                   "if",
-                  ["=", [".", "bd", "ahead"], 0],
+                  ["or", ["=", [".", "bd", "ahead"], 0], "isSuperseded", "isDone"],
                   [
                     "block",
                     ["define", "delRes", ["gitExec", "repoRoot", ["array/make", ["quote", "branch"], ["quote", "-D"], [".", "bd", "branch"]]]],
                     ["if", [".", "delRes", "ok"], [".call", "prunedBranches", "push", [".", "bd", "branch"]]]
                   ],
                   [
-                    "block",
-                    ["define", "baseSha", ["resolveGitSha", "repoRoot", ["quote", "main"]]],
-                    ["define", "headSha", ["resolveGitSha", "repoRoot", [".", "bd", "branch"]]],
+                    "if",
+                    ["and", ["not", [".call", "activeMergeSlugs", "has", "slug"]], ["not", [".call", "queuedSlugs", "has", "slug"]]],
                     [
-                      "if",
-                      ["and", ["number/greaterThan", [".", "headSha", "length"], 0], ["!=", "headSha", "baseSha"]],
-                      [".call", "toQueue", "push", { "baseSha": "baseSha", "branch": [".", "bd", "branch"], "headSha": "headSha", "id": ["template", ["quote", "mq-auto-"], [".call", [".", "bd", "branch"], "slice", 7]] }]
+                      "block",
+                      ["define", "baseSha", ["resolveGitSha", "repoRoot", ["quote", "main"]]],
+                      ["define", "headSha", ["resolveGitSha", "repoRoot", [".", "bd", "branch"]]],
+                      ["define", "subjRes", ["gitExec", "repoRoot", ["array/make", ["quote", "log"], ["quote", "-1"], ["quote", "--format=%s"], [".", "bd", "branch"]]]],
+                      ["define", "isPartialWip", ["and", [".", "subjRes", "ok"], [".call", [".call", [".", "subjRes", "stdout"], "trim"], "startsWith", ["quote", "wip(worker):"]]]],
+                      [
+                        "if",
+                        ["and", ["not", "isPartialWip"], ["number/greaterThan", [".", "headSha", "length"], 0], ["!=", "headSha", "baseSha"]],
+                        [
+                          "block",
+                          [".call", "queuedSlugs", "add", "slug"],
+                          [".call", "toQueue", "push", { "baseSha": "baseSha", "branch": [".", "bd", "branch"], "headSha": "headSha", "id": ["template", ["quote", "mq-auto-"], [".call", [".", "bd", "branch"], "slice", 7]] }]
+                        ]
+                      ]
                     ]
                   ]
                 ]
@@ -741,6 +821,7 @@
         [
           "return",
           {
+            "backfilledProvenanceTasks": "backfilledProvenanceTasks",
             "capturedQaVideos": "capturedQaVideos",
             "enqueuedConsolidationTasks": "enqueuedConsolidationTasks",
             "enqueuedGoalTasks": "enqueuedGoalTasks",
@@ -789,7 +870,7 @@
     {
       "from": "./merge-queue-recovery.ts",
       "fromSpec": "specs/metrics/merge-queue-recovery.lion.json",
-      "names": ["normalizeBranchSlug"]
+      "names": ["extractBranchEpoch", "normalizeBranchSlug"]
     },
     {
       "from": "./ops-alignment.ts",
@@ -855,7 +936,7 @@
     {
       "from": "./work-provenance.ts",
       "fromSpec": "specs/metrics/work-provenance.lion.json",
-      "names": ["queryTaskProvenance"]
+      "names": ["backfillMissingTaskProvenanceOnSession", "queryTaskProvenance"]
     },
     {
       "from": "./work-queue.ts",
@@ -864,7 +945,7 @@
     }
   ],
   "interfaces": {
-    "OpsZeroClickTickReport": "{\n  readonly capturedQaVideos: readonly string[];\n  readonly enqueuedConsolidationTasks?: readonly string[] | undefined;\n  readonly enqueuedGoalTasks: readonly string[];\n  readonly enqueuedOrphanBranches: readonly string[];\n  readonly enqueuedSessionBottlenecks: readonly string[];\n  readonly enqueuedVelocityTasks: readonly string[];\n  readonly prunedBranches: readonly string[];\n  readonly prunedMergeItems: number;\n}"
+    "OpsZeroClickTickReport": "{\n  readonly backfilledProvenanceTasks?: readonly string[] | undefined;\n  readonly capturedQaVideos: readonly string[];\n  readonly enqueuedConsolidationTasks?: readonly string[] | undefined;\n  readonly enqueuedGoalTasks: readonly string[];\n  readonly enqueuedOrphanBranches: readonly string[];\n  readonly enqueuedSessionBottlenecks: readonly string[];\n  readonly enqueuedVelocityTasks: readonly string[];\n  readonly prunedBranches: readonly string[];\n  readonly prunedMergeItems: number;\n}"
   },
   "module": "metrics-ops-zero-click-autonomy",
   "target": "packages/metrics/src/ops-zero-click-autonomy.ts",

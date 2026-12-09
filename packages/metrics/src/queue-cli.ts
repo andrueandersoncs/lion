@@ -21,12 +21,13 @@ import { assertSafeProjectDbWritePath, resolveSharedProjectDbPath } from "./proj
 import { REPOSITORY } from "./sources.ts";
 import { advanceWorkClock, claimWorkTask, completeWorkTask, DEFAULT_LEASE_TTL_MS, DEFAULT_NORTH_STAR_GOAL_ID, enqueueMergeItem, enqueueWorkTask, expediteWorkTask, normalizeTaskOriginKind, queryClaimableWork, queryRows as querySimpleRows, recordWorkFriction, releaseWorkLease, renewWorkLease, unexpediteWorkTask, type WorkClaimableTask, type WorkLeaseReceipt, type WorkScopeLockInput } from "./work-queue.ts";
 import { clampWorkerConcurrency as clampOccRetries } from "./agent-runner.ts";
-import { bootstrapSqliteQueueFromFacts, hasSqliteOperationalQueueBootstrapped, querySqliteQueueSnapshot, registerOperationalQueueStorePath } from "./work-queue-sqlite.ts";
+import { getInProcessDatalogHost, isDatalogRpcRetryableError, migrateAndDropLegacySqliteWorkTables, shouldFallbackToDirectSqliteWriter, tryCompactViaRemoteDatalogRpc, tryOpenRemoteDatalogSessionWithRetry } from "./datalog-rpc.ts";
 
 export { clampWorkerConcurrency as clampOccRetries } from "./agent-runner.ts";
 export { acquireSharedWriteLock, isProcessAlive, releasePidLockFile } from "./mcp-repo.ts";
 
 export interface SharedQueueSessionOptions {
+  readonly forceDirect?: boolean;
   readonly readOnly?: boolean;
 }
 
@@ -144,16 +145,12 @@ export const parseScopeSpecs = (rawSpecs: readonly string[]): readonly WorkScope
         continue;
       }
       if (trimmed.startsWith("read:")) {
-        {
-          out.push({ "mode": "read", "pathPrefix": trimmed.slice(5) });
-          continue;
-        }
+        out.push({ "mode": "read", "pathPrefix": trimmed.slice(5) });
+        continue;
       }
       if (trimmed.startsWith("write:")) {
-        {
-          out.push({ "mode": "write", "pathPrefix": trimmed.slice(6) });
-          continue;
-        }
+        out.push({ "mode": "write", "pathPrefix": trimmed.slice(6) });
+        continue;
       }
       out.push({ "mode": "write", "pathPrefix": trimmed });
     }
@@ -161,66 +158,88 @@ export const parseScopeSpecs = (rawSpecs: readonly string[]): readonly WorkScope
   return out;
 };
 
-/** Opens the lightweight shared SQLite WAL session hosting policy/project-db.json and policy/work-queue.json. Pass `{ readOnly: true }` for status/watch commands so they read via replica mode without claiming a writer epoch or writing WAL entries. */
+/** Opens the shared pure-Lion-Datalog Project DB session. When forceDirect is not set, reuses an in-process Conductor writer host or connects to the live single-writer Datalog RPC (<1ms, 0 writer fencing), falling back cleanly to direct local ObjectStoreJournalStore access when standalone. */
 export const openSharedQueueSession = async (repoRoot: string = REPOSITORY, overrideStorePath: string | undefined = undefined, options: SharedQueueSessionOptions = {  }): Promise<SharedQueueSessionHandle> => {
   const storePath = resolveSharedProjectDbPath(repoRoot, overrideStorePath);
   const readOnly = options.readOnly === true;
   assertSafeProjectDbWritePath(storePath, readOnly, repoRoot);
+  if (options.forceDirect !== true) {
+    const inProcHost = getInProcessDatalogHost(storePath);
+    if (inProcHost !== undefined) {
+      return { "close": (() => undefined), "session": inProcHost.getSession(), storePath };
+    }
+    const remoteRes = await tryOpenRemoteDatalogSessionWithRetry(storePath, (readOnly ? 3 : 6));
+    if (remoteRes.handle !== undefined) {
+      return remoteRes.handle;
+    }
+    if (!(readOnly) && !(shouldFallbackToDirectSqliteWriter(remoteRes.endpointPresent))) {
+      throw new Error("Live Mission Control Datalog RPC host is busy; refusing direct SQLite writer fallback");
+    }
+  }
   mkdirSync(dirname(storePath), { "recursive": true });
   const sqlite = await Effect.runPromise(SqliteObjectStore.open(storePath));
   try {
     const journal = new ObjectStoreJournalStore(sqlite, "project-db/");
-    const session = await Effect.runPromise(openRepoBrain({ "fast": true, "includeDocs": false, "includeHistory": false, "includeImprovement": false, "includeMessageRules": false, "includePolicyFacts": false, "includeReach": false, "includeResearch": false, "mcpOptions": { "compactEvery": clampCompactEvery(readOnly, 20), "objectStoreJournal": journal, "replica": readOnly, "spillThreshold": clampSpillThreshold(readOnly, 5000), "store": journal }, readOnly, repoRoot, "skipRefreshIfInitialized": !(readOnly) }));
-    registerOperationalQueueStorePath(session, storePath);
+    const session = await Effect.runPromise(openRepoBrain({ "fast": true, "includeDocs": false, "includeHistory": false, "includeImprovement": false, "includeMessageRules": false, "includePolicyFacts": false, "includeReach": false, "includeResearch": false, "mcpOptions": { "compactEvery": clampCompactEvery(readOnly, 200), "objectStoreJournal": journal, "replica": readOnly, "spillThreshold": clampSpillThreshold(readOnly, 5000), "store": journal }, readOnly, repoRoot, "skipRefreshIfInitialized": !(readOnly) }));
     if (!(readOnly)) {
-      {
-        try {
-          {
-            const curManifest = await Effect.runPromise(journal.readLatestManifest());
-            if ((session.journal !== undefined) && ((curManifest.latestRevision - curManifest.lastCompactedRevision) >= 100)) {
-              {
-                await Effect.runPromise(session.journal.compact());
-              }
-            }
-          }
-        } catch (_cmpErr) {
-          undefined;
+      try {
+        const curManifest = await Effect.runPromise(journal.readLatestManifest());
+        if ((session.journal !== undefined) && ((curManifest.latestRevision - curManifest.lastCompactedRevision) >= 100)) {
+          await Effect.runPromise(session.journal.compact());
         }
-        if (journal.writerEpoch === 0) {
-          {
-            await Effect.runPromise(journal.claimWriter());
-          }
-        }
+      } catch (_cmpErr) {
+        undefined;
       }
+      if (journal.writerEpoch === 0) {
+        await Effect.runPromise(journal.claimWriter());
+      }
+      await migrateAndDropLegacySqliteWorkTables(storePath, session, readOnly);
     }
     return { "close": (() => sqlite.close()), session, storePath };
   } catch (err) {
-    {
-      sqlite.close();
-      throw err;
-    }
+    sqlite.close();
+    throw err;
   }
 };
 
-/** Ensures lion_work_* SQLite operational queue tables are bootstrapped once from legacy lion_objects journal (<0.2ms no-op once bootstrapped). */
-export const ensureSqliteOperationalQueueBootstrapped = async (repoRoot: string = REPOSITORY, overrideStorePath: string | undefined = undefined): Promise<string> => {
-  const storePath = resolveSharedProjectDbPath(repoRoot, overrideStorePath);
-  if (hasSqliteOperationalQueueBootstrapped(storePath)) {
-    return storePath;
-  }
-  const handle = await openSharedQueueSession(repoRoot, storePath, { "readOnly": true });
-  try {
-    bootstrapSqliteQueueFromFacts(storePath, handle.session.database.facts);
-  } finally {
-    handle.close();
-  }
-  return storePath;
-};
-
-/** Executes a writable shared-SQLite queue action serialized across processes via a short-TTL PID-stamped .write.lock and bounded retry on transient writer-epoch fencing or CAS contention. */
+/** Executes a writable pure-Lion-Datalog queue mutation: runs in-process on the active Conductor writer when hosted locally, routes over <1ms authenticated loopback Datalog RPC when Mission Control is live, or falls back to .write.lock-serialized direct local JournaledDatabase access with bounded OCC/fence retry. */
 export const withSharedQueueRetry = async <T>(repoRoot: string, overrideStorePath: string | undefined, fn: (handle: SharedQueueSessionHandle) => Promise<T>, maxAttempts: number = SHARED_QUEUE_RETRY_DEFAULT_ATTEMPTS): Promise<T> => {
   const storeKey = resolveSharedProjectDbPath(repoRoot, overrideStorePath);
   assertSafeProjectDbWritePath(storeKey, false, repoRoot);
+  {
+    const inProc = getInProcessDatalogHost(storeKey);
+    if (inProc !== undefined) {
+      return await inProc.runSerialized(fn);
+    }
+    const remoteInit = await tryOpenRemoteDatalogSessionWithRetry(storeKey, 6);
+    if (remoteInit.handle !== undefined) {
+      let remoteHandle = remoteInit.handle;
+      for (let rpcAttempt = 0; rpcAttempt < maxAttempts; rpcAttempt += 1) {
+        try {
+          const rpcOut = await fn(remoteHandle);
+          remoteHandle.close();
+          return rpcOut;
+        } catch (rpcErr) {
+          remoteHandle.close();
+          if (!(isDatalogRpcRetryableError(rpcErr)) || ((rpcAttempt + 1) >= maxAttempts)) {
+            throw rpcErr;
+          }
+          await sleepWatchMs(computeSharedQueueBackoffMs(rpcAttempt, Math.floor((Math.random() * 25))));
+          const nextRemote = await tryOpenRemoteDatalogSessionWithRetry(storeKey, 4);
+          if (nextRemote.handle !== undefined) {
+            remoteHandle = nextRemote.handle;
+            continue;
+          }
+          if (!(shouldFallbackToDirectSqliteWriter(nextRemote.endpointPresent))) {
+            throw new Error("Live Mission Control Datalog RPC host is busy; refusing direct SQLite writer fallback");
+          }
+          break;
+        }
+      }
+    } else if (!(shouldFallbackToDirectSqliteWriter(remoteInit.endpointPresent))) {
+      throw new Error("Live Mission Control Datalog RPC host is busy; refusing direct SQLite writer fallback");
+    }
+  }
   const writeLockPath = `${storeKey}.write.lock`;
   const prev = SHARED_STORE_CHAINS.get(storeKey) ?? Promise.resolve();
   let release: () => void = () => undefined;
@@ -236,7 +255,7 @@ export const withSharedQueueRetry = async <T>(repoRoot: string, overrideStorePat
     for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
       let handle: SharedQueueSessionHandle | undefined = undefined;
       try {
-        handle = await openSharedQueueSession(repoRoot, overrideStorePath);
+        handle = await openSharedQueueSession(repoRoot, overrideStorePath, { "forceDirect": true });
         const out = await fn(handle);
         handle.close();
         if (heldWriteLock) {
@@ -249,7 +268,7 @@ export const withSharedQueueRetry = async <T>(repoRoot: string, overrideStorePat
           handle.close();
         }
         lastErr = err;
-        if (!(isTransientWalFenceError(err)) || ((attempt + 1) >= maxAttempts)) {
+        if (!(isDatalogRpcRetryableError(err)) || ((attempt + 1) >= maxAttempts)) {
           throw err;
         }
         await sleepWatchMs(computeSharedQueueBackoffMs(attempt, Math.floor((Math.random() * 40))));
@@ -257,13 +276,11 @@ export const withSharedQueueRetry = async <T>(repoRoot: string, overrideStorePat
     }
     throw lastErr;
   } catch (outerErr) {
-    {
-      if (heldWriteLock) {
-        releasePidLockFile(writeLockPath);
-      }
-      release();
-      throw outerErr;
+    if (heldWriteLock) {
+      releasePidLockFile(writeLockPath);
     }
+    release();
+    throw outerErr;
   }
 };
 
@@ -271,6 +288,16 @@ export const withSharedQueueRetry = async <T>(repoRoot: string, overrideStorePat
 export const compactSharedQueue = async (repoRoot: string = REPOSITORY, overrideStorePath: string | undefined = undefined): Promise<{ readonly afterBytes: number; readonly beforeBytes: number; readonly checkpointRevision: number; readonly deletedBlocks: number; readonly deletedManifests: number; readonly deletedWalObjects: number; readonly storePath: string }> => {
   const targetPath = resolveSharedProjectDbPath(repoRoot, overrideStorePath);
   assertSafeProjectDbWritePath(targetPath, false, repoRoot);
+  {
+    const inProcCmp = getInProcessDatalogHost(targetPath);
+    if (inProcCmp !== undefined) {
+      return await inProcCmp.compact();
+    }
+    const remoteCmp = await tryCompactViaRemoteDatalogRpc(targetPath);
+    if (remoteCmp !== undefined) {
+      return remoteCmp;
+    }
+  }
   const beforeBytes = existsSync(targetPath) ? (statSync(targetPath)).size : 0;
   const res = await withSharedQueueRetry(repoRoot, overrideStorePath, (async (handle) => {
   const j = handle.session.journal;
@@ -289,15 +316,13 @@ export const compactSharedQueue = async (repoRoot: string = REPOSITORY, override
     const vacLockPath = `${res.storePath}.write.lock`;
     const heldVacLock = await acquireSharedWriteLock(vacLockPath, 15_000);
     try {
-      {
-        const vacStore = await Effect.runPromise(SqliteObjectStore.open(res.storePath));
-        try {
-          vacStore.vacuum();
-        } catch (_vErr) {
-          undefined;
-        }
-        vacStore.close();
+      const vacStore = await Effect.runPromise(SqliteObjectStore.open(res.storePath));
+      try {
+        vacStore.vacuum();
+      } catch (_vErr) {
+        undefined;
       }
+      vacStore.close();
     } catch (_openErr) {
       undefined;
     }
@@ -311,20 +336,40 @@ export const compactSharedQueue = async (repoRoot: string = REPOSITORY, override
 
 /** Claims the oldest unblocked claimable task from the top of the FIFO queue with OCC retry, immediately propagating transient WAL fence errors to withSharedQueueRetry instead of spinning on a fenced session. */
 export const claimNextClaimableWork = async (session: LionRuntimeSession, req: { readonly agentId: string; readonly maxRetries?: number; readonly nowMs: number; readonly scopeLocks?: readonly WorkScopeLockInput[]; readonly ttlMs?: number }): Promise<WorkLeaseReceipt | undefined> => {
-  const attempts = clampOccRetries((req.maxRetries ?? 4));
+  const attempts = clampOccRetries((req.maxRetries ?? 16));
   const ttlMs = clampLeaseTtlMs((req.ttlMs ?? DEFAULT_LEASE_TTL_MS));
   for (let attempt = 0; attempt < attempts; attempt += 1) {
     const claimable = await queryClaimableWork(session);
     if (claimable.length === 0) {
       return undefined;
     }
-    for (const candidate of claimable) {
+    let ordered = claimable;
+    const firstCand = claimable[0];
+    if ((attempt > 0) && (claimable.length > 1) && (firstCand !== undefined) && (firstCand.expedited !== true)) {
+      let h = 0;
+      for (let ci = 0; ci < req.agentId.length; ci += 1) {
+        h = (h * 31) + req.agentId.charCodeAt(ci);
+      }
+      const spread = Math.min(claimable.length, 16);
+      const offset = (Math.abs(h) + attempt) % spread;
+      ordered = [...(claimable.slice(offset, spread)), ...(claimable.slice(0, offset)), ...(claimable.slice(spread))];
+    }
+    for (const candidate of ordered) {
       const candidateLocks = [...((req.scopeLocks ?? [])), ...(parseScopeSpecs(extractTaskScopeSpecs(candidate.title)))];
       try {
         return await claimWorkTask(session, { "agentId": req.agentId, "nowMs": req.nowMs, "scopeLocks": candidateLocks, "taskId": candidate.taskId, ttlMs });
       } catch (err) {
         if (isTransientWalFenceError(err)) {
           throw err;
+        }
+        try {
+          await Effect.runPromise(session.syncReplica());
+        } catch (_syncErr) {
+          undefined;
+        }
+        if (isDatalogRpcRetryableError(err)) {
+          await sleepWatchMs((15 + (attempt * 10) + Math.floor((Math.random() * 35))));
+          break;
         }
         continue;
       }
@@ -366,13 +411,11 @@ export const queryWallClockExpiredLeaseTaskIds = async (session: LionRuntimeSess
   const rows = await querySimpleRows(session, ["query", ["work/lease", "?task_id", "?_agent", "?_epoch", "?expires_at"]]);
   const maxExpByTask = new Map<string, number>();
   for (const row of rows) {
-    {
-      const tid = String((row["task_id"] ?? ""));
-      const exp = Number((row["expires_at"] ?? 0));
-      const prev = maxExpByTask.get(tid) ?? -1;
-      if ((tid.length > 0) && (exp > prev)) {
-        maxExpByTask.set(tid, exp);
-      }
+    const tid = String((row["task_id"] ?? ""));
+    const exp = Number((row["expires_at"] ?? 0));
+    const prev = maxExpByTask.get(tid) ?? -1;
+    if ((tid.length > 0) && (exp > prev)) {
+      maxExpByTask.set(tid, exp);
     }
   }
   const expired = new Set<string>();
@@ -386,23 +429,6 @@ export const queryWallClockExpiredLeaseTaskIds = async (session: LionRuntimeSess
 
 /** Returns a full live snapshot of tasks, claimable queue, leases, scope locks, and merge-queue items. */
 export const queryQueueStatus = async (session: LionRuntimeSession, storePath: string): Promise<QueueStatusSnapshot> => {
-  if ((storePath !== ":memory:") && hasSqliteOperationalQueueBootstrapped(storePath)) {
-    const wallNow = Date.now();
-    let effectiveNow: number = wallNow;
-    const clockRel = session.database.facts.get("work/clock");
-    if (clockRel !== undefined) {
-      for (const cr of clockRel.values()) {
-        {
-          const cv = Number((cr[1] ?? 0));
-          if ((cv > 0) && ((cv < 1_000_000_000_000) || (cv > wallNow))) {
-            effectiveNow = cv;
-          }
-        }
-      }
-    }
-    const sq = querySqliteQueueSnapshot(storePath, effectiveNow);
-    return { "claimable": sq.claimable, "expiredLeases": sq.expiredLeases, "liveLeases": sq.liveLeases, "mergeItems": sq.mergeItems, "scopeLocks": sq.scopeLocks, storePath, "tasks": sq.tasks };
-  }
   const tasks = await querySimpleRows(session, ["query", ["work/task", "?id", "?title", "?magnitude", "?status", "?created_at"]]);
   const claimable = await queryClaimableWork(session);
   const claimedTaskIds = new Set<string>((tasks.filter(((t) => t.status === "claimed"))).map(((t) => String(t.id))));
@@ -434,109 +460,87 @@ const requireArg = (val: string | undefined, label: string): string => {
 const dispatchQueueCommand = async (handle: { readonly close: () => void; readonly session: LionRuntimeSession; readonly storePath: string }, args: QueueCliOptions, nowMs: number): Promise<unknown> => {
   const cmd = args.command;
   if (cmd === "enqueue") {
-    {
-      const id = requireArg(args.targetId, "<taskId>");
-      const title = requireArg(args.title, "--title");
-      const rev = await enqueueWorkTask(handle.session, { "blockedBy": args.blockedBy, "createdAtMs": nowMs, "expedited": (args.expedite === true), id, "magnitude": args.magnitude, "provenance": { "enqueuedBy": (args.enqueuedBy ?? (args.agentId ?? "queue-cli")), "goalId": (args.goalId ?? DEFAULT_NORTH_STAR_GOAL_ID), "originKind": normalizeTaskOriginKind(args.originKind, "human"), "originRef": (args.originRef ?? id), "rationale": (args.rationale ?? title) }, title });
-      const out = { id, "magnitude": args.magnitude, "revision": rev, "storePath": handle.storePath, title };
-      emitOutput(args.json, out, `Enqueued task ${id} [${args.magnitude}] (rev ${rev})`);
-      return out;
-    }
+    const id = requireArg(args.targetId, "<taskId>");
+    const title = requireArg(args.title, "--title");
+    const rev = await enqueueWorkTask(handle.session, { "blockedBy": args.blockedBy, "createdAtMs": nowMs, "expedited": (args.expedite === true), id, "magnitude": args.magnitude, "provenance": { "enqueuedBy": (args.enqueuedBy ?? (args.agentId ?? "queue-cli")), "goalId": (args.goalId ?? DEFAULT_NORTH_STAR_GOAL_ID), "originKind": normalizeTaskOriginKind(args.originKind, "human"), "originRef": (args.originRef ?? id), "rationale": (args.rationale ?? title) }, title });
+    const out = { id, "magnitude": args.magnitude, "revision": rev, "storePath": handle.storePath, title };
+    emitOutput(args.json, out, `Enqueued task ${id} [${args.magnitude}] (rev ${rev})`);
+    return out;
   }
   if ((cmd === "expedite") || (cmd === "unexpedite")) {
-    {
-      const taskId = requireArg(args.targetId, "<taskId>");
-      const rev = cmd === "expedite" ? (await expediteWorkTask(handle.session, taskId, (args.reason ?? "operator"), nowMs)) : (await unexpediteWorkTask(handle.session, taskId, nowMs));
-      const out = { "action": cmd, "revision": rev, "storePath": handle.storePath, taskId };
-      emitOutput(args.json, out, `${cmd} ${taskId} (rev ${rev})`);
-      return out;
-    }
+    const taskId = requireArg(args.targetId, "<taskId>");
+    const rev = cmd === "expedite" ? (await expediteWorkTask(handle.session, taskId, (args.reason ?? "operator"), nowMs)) : (await unexpediteWorkTask(handle.session, taskId, nowMs));
+    const out = { "action": cmd, "revision": rev, "storePath": handle.storePath, taskId };
+    emitOutput(args.json, out, `${cmd} ${taskId} (rev ${rev})`);
+    return out;
   }
   if (cmd === "claim") {
-    {
-      const agentId = requireArg(args.agentId, "--agent");
-      const scopeLocks = parseScopeSpecs(args.scopes);
-      const ttlMs = clampLeaseTtlMs((args.ttlMs ?? DEFAULT_LEASE_TTL_MS));
-      const receipt = args.next || (args.targetId === undefined) ? (await claimNextClaimableWork(handle.session, { agentId, nowMs, scopeLocks, ttlMs })) : (await claimWorkTask(handle.session, { agentId, nowMs, scopeLocks, "taskId": args.targetId, ttlMs }));
-      emitOutput(args.json, { "claimed": receipt, "storePath": handle.storePath }, (receipt === undefined ? "No claimable tasks available." : `Claimed ${receipt.taskId} for ${agentId} (epoch=${receipt.epoch}, expires=${receipt.expiresAtMs})`));
-      return receipt;
-    }
+    const agentId = requireArg(args.agentId, "--agent");
+    const scopeLocks = parseScopeSpecs(args.scopes);
+    const ttlMs = clampLeaseTtlMs((args.ttlMs ?? DEFAULT_LEASE_TTL_MS));
+    const receipt = args.next || (args.targetId === undefined) ? (await claimNextClaimableWork(handle.session, { agentId, nowMs, scopeLocks, ttlMs })) : (await claimWorkTask(handle.session, { agentId, nowMs, scopeLocks, "taskId": args.targetId, ttlMs }));
+    emitOutput(args.json, { "claimed": receipt, "storePath": handle.storePath }, (receipt === undefined ? "No claimable tasks available." : `Claimed ${receipt.taskId} for ${agentId} (epoch=${receipt.epoch}, expires=${receipt.expiresAtMs})`));
+    return receipt;
   }
   if (cmd === "renew") {
-    {
-      const taskId = requireArg(args.targetId, "<taskId>");
-      const agentId = requireArg(args.agentId, "--agent");
-      const epoch = args.epoch ?? 0;
-      const receipt = await renewWorkLease(handle.session, { agentId, epoch, nowMs, taskId, "ttlMs": clampLeaseTtlMs((args.ttlMs ?? DEFAULT_LEASE_TTL_MS)) });
-      emitOutput(args.json, receipt, `Renewed ${taskId} for ${agentId} (epoch=${receipt.epoch}, expires=${receipt.expiresAtMs})`);
-      return receipt;
-    }
+    const taskId = requireArg(args.targetId, "<taskId>");
+    const agentId = requireArg(args.agentId, "--agent");
+    const epoch = args.epoch ?? 0;
+    const receipt = await renewWorkLease(handle.session, { agentId, epoch, nowMs, taskId, "ttlMs": clampLeaseTtlMs((args.ttlMs ?? DEFAULT_LEASE_TTL_MS)) });
+    emitOutput(args.json, receipt, `Renewed ${taskId} for ${agentId} (epoch=${receipt.epoch}, expires=${receipt.expiresAtMs})`);
+    return receipt;
   }
   if ((cmd === "complete") || (cmd === "release")) {
-    {
-      const taskId = requireArg(args.targetId, "<taskId>");
-      const agentId = requireArg(args.agentId, "--agent");
-      const epoch = args.epoch ?? 0;
-      const rev = cmd === "complete" ? (await completeWorkTask(handle.session, { agentId, epoch, taskId })) : (await releaseWorkLease(handle.session, { agentId, epoch, taskId }));
-      const out = { "action": cmd, agentId, epoch, "revision": rev, taskId };
-      emitOutput(args.json, out, `${cmd} ${taskId} (epoch=${epoch}, rev=${rev})`);
-      return out;
-    }
+    const taskId = requireArg(args.targetId, "<taskId>");
+    const agentId = requireArg(args.agentId, "--agent");
+    const epoch = args.epoch ?? 0;
+    const rev = cmd === "complete" ? (await completeWorkTask(handle.session, { agentId, epoch, taskId })) : (await releaseWorkLease(handle.session, { agentId, epoch, taskId }));
+    const out = { "action": cmd, agentId, epoch, "revision": rev, taskId };
+    emitOutput(args.json, out, `${cmd} ${taskId} (epoch=${epoch}, rev=${rev})`);
+    return out;
   }
   if (cmd === "clock") {
-    {
-      const rev = await advanceWorkClock(handle.session, nowMs);
-      const out = { nowMs, "revision": rev, "storePath": handle.storePath };
-      emitOutput(args.json, out, `Advanced work/clock to ${nowMs} (rev ${rev})`);
-      return out;
-    }
+    const rev = await advanceWorkClock(handle.session, nowMs);
+    const out = { nowMs, "revision": rev, "storePath": handle.storePath };
+    emitOutput(args.json, out, `Advanced work/clock to ${nowMs} (rev ${rev})`);
+    return out;
   }
   if (cmd === "friction") {
-    {
-      const id = requireArg(args.targetId, "<frictionId>");
-      const agentId = requireArg(args.agentId, "--agent");
-      const category = requireArg(args.category, "--category");
-      const summary = requireArg(args.summary, "--summary");
-      const rev = await recordWorkFriction(handle.session, { agentId, category, id, "source": args.source, summary, "turn": args.turn });
-      const out = { category, id, "revision": rev };
-      emitOutput(args.json, out, `Recorded friction ${id} [${category}] (rev ${rev})`);
-      return out;
-    }
+    const id = requireArg(args.targetId, "<frictionId>");
+    const agentId = requireArg(args.agentId, "--agent");
+    const category = requireArg(args.category, "--category");
+    const summary = requireArg(args.summary, "--summary");
+    const rev = await recordWorkFriction(handle.session, { agentId, category, id, "source": args.source, summary, "turn": args.turn });
+    const out = { category, id, "revision": rev };
+    emitOutput(args.json, out, `Recorded friction ${id} [${category}] (rev ${rev})`);
+    return out;
   }
   if (cmd === "enqueue-merge") {
-    {
-      const id = requireArg(args.targetId, "<mergeItemId>");
-      const branch = requireArg(args.branch, "--branch");
-      const baseSha = requireArg(args.baseSha, "--base");
-      const headSha = requireArg(args.headSha, "--head");
-      const epoch = args.epoch ?? 1;
-      const rev = await enqueueMergeItem(handle.session, { baseSha, branch, epoch, headSha, id, "status": "queued" });
-      const out = { branch, epoch, id, "revision": rev };
-      emitOutput(args.json, out, `Enqueued merge item ${id} (${branch}, epoch=${epoch}, rev=${rev})`);
-      return out;
-    }
+    const id = requireArg(args.targetId, "<mergeItemId>");
+    const branch = requireArg(args.branch, "--branch");
+    const baseSha = requireArg(args.baseSha, "--base");
+    const headSha = requireArg(args.headSha, "--head");
+    const epoch = args.epoch ?? 1;
+    const rev = await enqueueMergeItem(handle.session, { baseSha, branch, epoch, headSha, id, "status": "queued" });
+    const out = { branch, epoch, id, "revision": rev };
+    emitOutput(args.json, out, `Enqueued merge item ${id} (${branch}, epoch=${epoch}, rev=${rev})`);
+    return out;
   }
   if (cmd === "status") {
-    {
-      const snap = await queryQueueStatus(handle.session, handle.storePath);
-      emitOutput(args.json, snap, `Queue (${snap.storePath}): ${snap.tasks.length} tasks | ${snap.claimable.length} claimable | ${snap.liveLeases.length} active leases | ${snap.scopeLocks.length} scope locks | ${snap.mergeItems.length} merge items`);
-      return snap;
-    }
+    const snap = await queryQueueStatus(handle.session, handle.storePath);
+    emitOutput(args.json, snap, `Queue (${snap.storePath}): ${snap.tasks.length} tasks | ${snap.claimable.length} claimable | ${snap.liveLeases.length} active leases | ${snap.scopeLocks.length} scope locks | ${snap.mergeItems.length} merge items`);
+    return snap;
   }
   if (cmd === "pull") {
-    {
-      const taskId = requireArg(args.targetId, "<taskId>");
-      const pulled = await Effect.runPromise(queryWorkTaskPull(handle.session, taskId));
-      emitOutput(args.json, pulled, `Pulled task ${taskId} (rev=${pulled.revision}, found=${pulled.entity !== null})`);
-      return pulled;
-    }
+    const taskId = requireArg(args.targetId, "<taskId>");
+    const pulled = await Effect.runPromise(queryWorkTaskPull(handle.session, taskId));
+    emitOutput(args.json, pulled, `Pulled task ${taskId} (rev=${pulled.revision}, found=${pulled.entity !== null})`);
+    return pulled;
   }
   if (cmd === "since") {
-    {
-      const sinceOut = await Effect.runPromise(queryWorkChangesSince(handle.session, (args.sinceTx ?? 0)));
-      emitOutput(args.json, sinceOut, `Changes since tx ${sinceOut.cutoffTx} (latestTx=${sinceOut.latestTx}): ${sinceOut.tasks.length} task(s)`);
-      return sinceOut;
-    }
+    const sinceOut = await Effect.runPromise(queryWorkChangesSince(handle.session, (args.sinceTx ?? 0)));
+    emitOutput(args.json, sinceOut, `Changes since tx ${sinceOut.cutoffTx} (latestTx=${sinceOut.latestTx}): ${sinceOut.tasks.length} task(s)`);
+    return sinceOut;
   }
   throw new Error(`Unknown queue command: ${cmd}`);
 };
@@ -544,75 +548,61 @@ const dispatchQueueCommand = async (handle: { readonly close: () => void; readon
 /** Executes bun run queue subcommands against the shared SQLite Project DB and always closes the store. */
 export const runQueueCli = async (args: QueueCliOptions): Promise<unknown> => {
   if (args.unknownFlags.length > 0) {
-    {
-      console.error(`Unknown option(s): ${args.unknownFlags.join(", ")}`);
-      console.error(QUEUE_CLI_USAGE);
-      process.exit(2);
-    }
+    console.error(`Unknown option(s): ${args.unknownFlags.join(", ")}`);
+    console.error(QUEUE_CLI_USAGE);
+    process.exit(2);
   }
   if (args.help || (args.command === "")) {
-    {
-      process.stdout.write(QUEUE_CLI_USAGE);
-      return undefined;
-    }
+    process.stdout.write(QUEUE_CLI_USAGE);
+    return undefined;
   }
   const repoRoot = args.repoRoot ?? REPOSITORY;
   if (args.command === "compact") {
-    {
-      const out = await compactSharedQueue(repoRoot, args.storePath);
-      emitOutput(args.json, out, `Compacted queue (${out.storePath}) at rev ${out.checkpointRevision}: ${out.beforeBytes} -> ${out.afterBytes} bytes (deleted ${out.deletedWalObjects} WAL, ${out.deletedManifests} manifests, ${out.deletedBlocks} blocks)`);
-      return out;
-    }
+    const out = await compactSharedQueue(repoRoot, args.storePath);
+    emitOutput(args.json, out, `Compacted queue (${out.storePath}) at rev ${out.checkpointRevision}: ${out.beforeBytes} -> ${out.afterBytes} bytes (deleted ${out.deletedWalObjects} WAL, ${out.deletedManifests} manifests, ${out.deletedBlocks} blocks)`);
+    return out;
   }
   if (args.command === "watch") {
-    {
-      const intervalMs = clampWatchIntervalMs((args.intervalMs ?? 2000));
-      const maxTicks = (args.iterations !== undefined) && (args.iterations > 0) ? Math.floor(args.iterations) : 0;
-      const frames: QueueStatusSnapshot[] = [];
-      let tick: number = 0;
-      let reactiveDeltas: number = 0;
-      const watchHandle = await openSharedQueueSession(repoRoot, args.storePath, { "readOnly": true });
-      let stopWatcher = undefined as (() => void) | undefined;
-      try {
-        {
-          if (watchHandle.session.database.relations.has("work/task")) {
-            {
-              const watched = await Effect.runPromise(watchProjectDbTasks(watchHandle.session, ((delta) => {
+    const intervalMs = clampWatchIntervalMs((args.intervalMs ?? 2000));
+    const maxTicks = (args.iterations !== undefined) && (args.iterations > 0) ? Math.floor(args.iterations) : 0;
+    const frames: QueueStatusSnapshot[] = [];
+    let tick: number = 0;
+    let reactiveDeltas: number = 0;
+    const watchHandle = await openSharedQueueSession(repoRoot, args.storePath, { "forceDirect": true, "readOnly": true });
+    let stopWatcher = undefined as (() => void) | undefined;
+    try {
+      if (watchHandle.session.database.relations.has("work/task")) {
+        const watched = await Effect.runPromise(watchProjectDbTasks(watchHandle.session, ((delta) => {
   if ((delta.added.length > 0) || (delta.removed.length > 0)) {
     reactiveDeltas += 1;
   }
 })));
-              stopWatcher = watched.stop;
-            }
-          }
-          while (true) {
-            tick += 1;
-            if (tick > 1) {
-              await Effect.runPromise(watchHandle.session.syncReplica());
-            }
-            const snap = await queryQueueStatus(watchHandle.session, watchHandle.storePath);
-            frames.push(snap);
-            if (!(args.json)) {
-              process.stdout.write(`${formatQueueWatchFrame(snap, tick)}\n`);
-            }
-            if ((maxTicks > 0) && (tick >= maxTicks)) {
-              break;
-            }
-            await sleepWatchMs(intervalMs);
-          }
-        }
-      } finally {
-        {
-          (stopWatcher)?.();
-          watchHandle.close();
-        }
+        stopWatcher = watched.stop;
       }
-      const watchOut = { frames, "iterations": frames.length, reactiveDeltas, "storePath": resolveSharedProjectDbPath(repoRoot, args.storePath) };
-      if (args.json) {
-        emitOutput(true, watchOut, "");
+      while (true) {
+        tick += 1;
+        if (tick > 1) {
+          await Effect.runPromise(watchHandle.session.syncReplica());
+        }
+        const snap = await queryQueueStatus(watchHandle.session, watchHandle.storePath);
+        frames.push(snap);
+        if (!(args.json)) {
+          process.stdout.write(`${formatQueueWatchFrame(snap, tick)}\n`);
+        }
+        if ((maxTicks > 0) && (tick >= maxTicks)) {
+          break;
+        }
+        await sleepWatchMs(intervalMs);
       }
-      return watchOut;
+    } finally {
+      (stopWatcher)?.();
+      watchHandle.close();
     }
+    const watchOut = { frames, "iterations": frames.length, reactiveDeltas, "storePath": resolveSharedProjectDbPath(repoRoot, args.storePath) };
+    if (args.json) {
+      emitOutput(true, watchOut, "");
+    }
+    return watchOut;
   }
   const nowMs = args.nowMs ?? Date.now();
   if ((args.command === "status") || (args.command === "pull") || (args.command === "since")) {

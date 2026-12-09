@@ -80,19 +80,13 @@ export const inspectLandedDiffForClosure = (input: PostLandingClosureInput): rea
   const touchedOps = input.changedFiles.some(((f) => f.includes("ops-") || f.includes("packages/metrics/ops/")));
   const touchedAgentsDoc = input.changedFiles.some(((f) => ((f === "AGENTS.md") || (f === "docs-model/repo/agents.json")) || (f === "docs-model/repo/guidelines.json")));
   if ((hasFeatureCode && !(touchedOps)) && !(touchedAgentsDoc)) {
-    {
-      out.push({ "goalId": "zero-prompt-closure-100", "id": `wire-${seg}-${sha}`, "magnitude": "S", "originKind": "wire_up", "rationale": `Landed feature task ${input.parentTaskId} (${sha}) touched runtime specs without wiring Mission Control or AGENTS.md`, "title": `Wire & dogfood ${input.parentTaskId} into Mission Control and AGENTS.md [qa:auto]` });
-    }
+    out.push({ "goalId": "zero-prompt-closure-100", "id": `wire-${seg}-${sha}`, "magnitude": "S", "originKind": "wire_up", "rationale": `Landed feature task ${input.parentTaskId} (${sha}) touched runtime specs without wiring Mission Control or AGENTS.md`, "title": `Wire & dogfood ${input.parentTaskId} into Mission Control and AGENTS.md [qa:auto]` });
   }
   if (input.diffText && TODO_ADDED_RE.test(input.diffText)) {
-    {
-      out.push({ "goalId": "zero-prompt-closure-100", "id": `cleanup-${seg}-${sha}`, "magnitude": "S", "originKind": "cleanup", "rationale": `Landed diff for ${input.parentTaskId} (${sha}) left residual TODO/FIXME markers`, "title": `Resolve residual TODO/FIXME cleanup from ${input.parentTaskId} (${sha}) [qa:auto]` });
-    }
+    out.push({ "goalId": "zero-prompt-closure-100", "id": `cleanup-${seg}-${sha}`, "magnitude": "S", "originKind": "cleanup", "rationale": `Landed diff for ${input.parentTaskId} (${sha}) left residual TODO/FIXME markers`, "title": `Resolve residual TODO/FIXME cleanup from ${input.parentTaskId} (${sha}) [qa:auto]` });
   }
   if (input.requiresManualQa) {
-    {
-      out.push({ "goalId": "first-pass-qa-100", "id": `qa-capture-${seg}-${sha}`, "magnitude": "S", "originKind": "qa_capture", "rationale": `Landed change ${input.parentTaskId} (${sha}) touched user-facing UI/CLI surface requiring automated Playwright QA verification and video`, "title": `Verify live UI/CLI & capture QA walkthrough video for ${input.parentTaskId} (${sha}) [qa:auto]` });
-    }
+    out.push({ "goalId": "first-pass-qa-100", "id": `qa-capture-${seg}-${sha}`, "magnitude": "S", "originKind": "qa_capture", "rationale": `Landed change ${input.parentTaskId} (${sha}) touched user-facing UI/CLI surface requiring automated Playwright QA verification and video`, "title": `Verify live UI/CLI & capture QA walkthrough video for ${input.parentTaskId} (${sha}) [qa:auto]` });
   }
   return out;
 };
@@ -108,18 +102,16 @@ export const planVelocityBottleneckTasks = (summary: OpsIterationSpeedSummary): 
     scoreByLoop.set(lp.loopKind, lp.scorePct);
   }
   for (const bn of summary.bottlenecks) {
-    {
-      if (out.length >= MAX_AUTO_VELOCITY_TASKS_PER_CYCLE) {
-        break;
-      }
-      const loopScore = scoreByLoop.get(bn.loopKind) ?? -1;
-      if (!(shouldAutoEnqueueVelocityBottleneck(loopScore, bn.loopSharePct, bn.p50Ms, false))) {
-        continue;
-      }
-      const slug = (normalizeBranchSlug(bn.id)).slice(0, 36);
-      const sec = Math.round((bn.p50Ms / 1000));
-      out.push({ "goalId": "iteration-speed-fast", "id": `speed-${slug}`, "magnitude": "M", "originKind": "metric_hill_climb", "rationale": `Live iteration telemetry measured ${bn.id} at p50 ${sec}s (${bn.loopSharePct}% share, loop score ${loopScore}%, speed index ${summary.speedIndexPct}%)`, "title": `Optimize ${bn.id} iteration latency (p50 ${sec}s, ${bn.loopSharePct}% of loop) [qa:auto]` });
+    if (out.length >= MAX_AUTO_VELOCITY_TASKS_PER_CYCLE) {
+      break;
     }
+    const loopScore = scoreByLoop.get(bn.loopKind) ?? -1;
+    if (!(shouldAutoEnqueueVelocityBottleneck(loopScore, bn.loopSharePct, bn.p50Ms, false))) {
+      continue;
+    }
+    const slug = (normalizeBranchSlug(bn.id)).slice(0, 36);
+    const sec = Math.round((bn.p50Ms / 1000));
+    out.push({ "goalId": "iteration-speed-fast", "id": `speed-${slug}`, "magnitude": "M", "originKind": "metric_hill_climb", "rationale": `Live iteration telemetry measured ${bn.id} at p50 ${sec}s (${bn.loopSharePct}% share, loop score ${loopScore}%, speed index ${summary.speedIndexPct}%)`, "title": `Optimize ${bn.id} iteration latency (p50 ${sec}s, ${bn.loopSharePct}% of loop) [qa:auto]` });
   }
   return out;
 };
@@ -136,9 +128,7 @@ const enqueueClosureCandidateIfNew = async (session: LionRuntimeSession, cand: P
 export const runPostLandingClosureOnSession = async (session: LionRuntimeSession, input: PostLandingClosureInput): Promise<PostLandingClosureReport> => {
   const derivedParent = isDerivedPostLandingTaskId(input.parentTaskId);
   if (derivedParent) {
-    {
-      return { "enqueuedTaskIds": [], "skippedDerived": true };
-    }
+    return { "enqueuedTaskIds": [], "skippedDerived": true };
   }
   const candidates = inspectLandedDiffForClosure(input);
   const enqueuedTaskIds: string[] = [] as string[];
@@ -168,46 +158,40 @@ export const enqueueVelocityBottleneckTasksOnSession = async (session: LionRunti
     bnById.set(`speed-${(normalizeBranchSlug(bn.id)).slice(0, 36)}`, { "latestRecordedAtMs": bn.latestRecordedAtMs, "loopKind": bn.loopKind, "loopSharePct": bn.loopSharePct, "p50Ms": bn.p50Ms });
   }
   for (const cand of candidates) {
-    {
-      const baseId = cand.id;
-      const revPrefix = `${baseId}-r`;
-      let hasActive: boolean = false;
-      let doneCount: number = 0;
-      let latestDoneAtMs: number = 0;
-      for (const row of allTasks) {
-        {
-          const rid = String((row["id"] ?? ""));
-          if ((rid !== baseId) && !(rid.startsWith(revPrefix))) {
-            continue;
-          }
-          const st = String((row["status"] ?? ""));
-          const atMs = Number((row["at"] ?? 0));
-          if (st === "done") {
-            {
-              doneCount += 1;
-              if (atMs > latestDoneAtMs) {
-                latestDoneAtMs = atMs;
-              }
-            }
-          } else {
-            hasActive = true;
-          }
-        }
-      }
-      const bnMeta = bnById.get(baseId);
-      const loopScore = bnMeta !== undefined ? (scoreByLoop.get(bnMeta.loopKind) ?? -1) : 0;
-      const sharePct = bnMeta !== undefined ? bnMeta.loopSharePct : 50;
-      const p50Ms = bnMeta !== undefined ? bnMeta.p50Ms : 20_000;
-      const latestRecMs = bnMeta !== undefined ? bnMeta.latestRecordedAtMs : 0;
-      const hasFreshSample = (doneCount === 0) || (latestRecMs > latestDoneAtMs);
-      if (!(shouldAutoRequeueVelocityBottleneck(loopScore, sharePct, p50Ms, hasActive, hasFreshSample))) {
+    const baseId = cand.id;
+    const revPrefix = `${baseId}-r`;
+    let hasActive: boolean = false;
+    let doneCount: number = 0;
+    let latestDoneAtMs: number = 0;
+    for (const row of allTasks) {
+      const rid = String((row["id"] ?? ""));
+      if ((rid !== baseId) && !(rid.startsWith(revPrefix))) {
         continue;
       }
-      const nextId = doneCount === 0 ? baseId : `${baseId}-r${doneCount + 1}`;
-      const revCand = { "goalId": cand.goalId, "id": nextId, "magnitude": cand.magnitude, "originKind": cand.originKind, "rationale": cand.rationale, "title": cand.title };
-      if (await enqueueClosureCandidateIfNew(session, revCand, false, "merge-queue-velocity-guard", nextId)) {
-        enqueuedTaskIds.push(nextId);
+      const st = String((row["status"] ?? ""));
+      const atMs = Number((row["at"] ?? 0));
+      if (st === "done") {
+        doneCount += 1;
+        if (atMs > latestDoneAtMs) {
+          latestDoneAtMs = atMs;
+        }
+      } else {
+        hasActive = true;
       }
+    }
+    const bnMeta = bnById.get(baseId);
+    const loopScore = bnMeta !== undefined ? (scoreByLoop.get(bnMeta.loopKind) ?? -1) : 0;
+    const sharePct = bnMeta !== undefined ? bnMeta.loopSharePct : 50;
+    const p50Ms = bnMeta !== undefined ? bnMeta.p50Ms : 20_000;
+    const latestRecMs = bnMeta !== undefined ? bnMeta.latestRecordedAtMs : 0;
+    const hasFreshSample = (doneCount === 0) || (latestRecMs > latestDoneAtMs);
+    if (!(shouldAutoRequeueVelocityBottleneck(loopScore, sharePct, p50Ms, hasActive, hasFreshSample))) {
+      continue;
+    }
+    const nextId = doneCount === 0 ? baseId : `${baseId}-r${doneCount + 1}`;
+    const revCand = { "goalId": cand.goalId, "id": nextId, "magnitude": cand.magnitude, "originKind": cand.originKind, "rationale": cand.rationale, "title": cand.title };
+    if (await enqueueClosureCandidateIfNew(session, revCand, false, "merge-queue-velocity-guard", nextId)) {
+      enqueuedTaskIds.push(nextId);
     }
   }
   return enqueuedTaskIds;

@@ -63,13 +63,9 @@ const messageOf = (error: unknown) =>
 export const pruneStaleSteps = (steps: string, keep: ReadonlySet<string>): readonly string[] => {
   const removed = [] as string[];
   for (const name of readdirSync(steps)) {
-    {
-      if ((name.endsWith(".json") && !(SOURCE.test(name))) && !(keep.has(name))) {
-        {
-          rmSync(join(steps, name), { "force": true });
-          removed.push(name);
-        }
-      }
+    if ((name.endsWith(".json") && !(SOURCE.test(name))) && !(keep.has(name))) {
+      rmSync(join(steps, name), { "force": true });
+      removed.push(name);
     }
   }
   return removed;
@@ -78,31 +74,21 @@ export const pruneStaleSteps = (steps: string, keep: ReadonlySet<string>): reado
 const writeNoteSteps = (repository: string, root: string, scripts: Scripts, textOf: (source: string) => string | undefined, unsaid: ReadonlySet<string>, writtenSteps: Set<string>) => {
   const problems = [] as string[];
   for (const name of (readdirSync(join(root, "notes"))).sort()) {
-    {
-      if (!(name.endsWith(".json"))) {
-        {
-          continue;
-        }
-      }
-      const notes = readJson(join(root, "notes", name));
-      const found = scripts.problemsOf(notes, textOf);
-      problems.push(...(found.map(((problem) => `${name}: ${problem}`))));
-      if (found.length === 0) {
-        {
-          writeHistoryFileAtomic(join(root, "steps", name), `${JSON.stringify(scripts.stepOf(notes))}\n`);
-          writtenSteps.add(name);
-        }
-      }
+    if (!(name.endsWith(".json"))) {
+      continue;
+    }
+    const notes = readJson(join(root, "notes", name));
+    const found = scripts.problemsOf(notes, textOf);
+    problems.push(...(found.map(((problem) => `${name}: ${problem}`))));
+    if (found.length === 0) {
+      writeHistoryFileAtomic(join(root, "steps", name), `${JSON.stringify(scripts.stepOf(notes))}\n`);
+      writtenSteps.add(name);
     }
   }
   for (const entry of readEntries(repository, "history")) {
-    {
-      if (entry.path.startsWith("history/notes/")) {
-        {
-          const claims = (claimsOf(entry.path, (entry.data as Notes))).filter(((claim) => !(unsaid.has(claim.id))));
-          problems.push(...((scripts.problemsOf({ claims }, textOf)).map(((problem) => `${entry.path}: ${problem}`))));
-        }
-      }
+    if (entry.path.startsWith("history/notes/")) {
+      const claims = (claimsOf(entry.path, (entry.data as Notes))).filter(((claim) => !(unsaid.has(claim.id))));
+      problems.push(...((scripts.problemsOf({ claims }, textOf)).map(((problem) => `${entry.path}: ${problem}`))));
     }
   }
   return problems;
@@ -111,18 +97,10 @@ const writeNoteSteps = (repository: string, root: string, scripts: Scripts, text
 export const unsaidClaims = (entries: readonly Entry[], docs: ReadonlyMap<string, string>, problemsOf: Scripts["problemsOf"]) => {
   const unsaid = new Set<string>();
   for (const entry of entries) {
-    {
-      if (entry.path.startsWith("history/notes/")) {
-        {
-          for (const claim of claimsOf(entry.path, (entry.data as Notes))) {
-            {
-              if (docs.has(claim.source) && ((problemsOf({ "claims": [claim] }, ((id) => docs.get(id)))).length > 0)) {
-                {
-                  unsaid.add(claim.id);
-                }
-              }
-            }
-          }
+    if (entry.path.startsWith("history/notes/")) {
+      for (const claim of claimsOf(entry.path, (entry.data as Notes))) {
+        if (docs.has(claim.source) && ((problemsOf({ "claims": [claim] }, ((id) => docs.get(id)))).length > 0)) {
+          unsaid.add(claim.id);
         }
       }
     }
@@ -143,14 +121,10 @@ const expandSteps = (repository: string, steps: string, scripts: Scripts, writte
   const helper = (name: string) => (scripts.legacyUtcShims === undefined ? undefined : scripts.legacyUtcShims[name]) ?? readJson(join(repository, SKILL, "assets", `${name}.json`));
   const helpers = { "utc-minutes": helper("utc-minutes"), "utc-text": helper("utc-text") };
   for (const name of readdirSync(steps)) {
-    {
-      if (SOURCE.test(name)) {
-        {
-          const target = name.replace(SOURCE, ".json");
-          writeHistoryFileAtomic(join(steps, target), `${JSON.stringify(scripts.expanded(readJson(join(steps, name)), helpers))}\n`);
-          writtenSteps.add(target);
-        }
-      }
+    if (SOURCE.test(name)) {
+      const target = name.replace(SOURCE, ".json");
+      writeHistoryFileAtomic(join(steps, target), `${JSON.stringify(scripts.expanded(readJson(join(steps, name)), helpers))}\n`);
+      writtenSteps.add(target);
     }
   }
 };
@@ -160,22 +134,14 @@ const runStepForm = (name: string, program: unknown, database: LogicDatabase) =>
 
 const splitStepProgram = (name: string, program: unknown, deferredInvariants: { readonly form: unknown; readonly name: string }[]): unknown | undefined => {
   if (!((Array.isArray(program) && (program[0] === "begin")))) {
-    {
-      return program;
-    }
+    return program;
   }
   const body = [] as unknown[];
   for (const form of program.slice(1)) {
-    {
-      if (Array.isArray(form) && (form[0] === "invariant")) {
-        {
-          deferredInvariants.push({ form, name });
-        }
-      } else {
-        {
-          body.push(form);
-        }
-      }
+    if (Array.isArray(form) && (form[0] === "invariant")) {
+      deferredInvariants.push({ form, name });
+    } else {
+      body.push(form);
     }
   }
   return body.length > 0 ? ["begin", ...(body)] : undefined;
@@ -189,22 +155,16 @@ const runSteps = (steps: string, database: LogicDatabase, files: readonly string
       readonly name: string;
     }[];
   for (const name of files) {
-    {
-      const program = splitStepProgram(name, readJson(join(steps, name)), deferredInvariants);
-      if (program !== undefined) {
-        {
-          yield* runStepForm(name, program, database);
-        }
-      }
-      ran.push(name);
+    const program = splitStepProgram(name, readJson(join(steps, name)), deferredInvariants);
+    if (program !== undefined) {
+      yield* runStepForm(name, program, database);
     }
+    ran.push(name);
   }
   for (const __item1 of deferredInvariants) {
-    {
-      const form = __item1.form;
-      const name = __item1.name;
-      yield* runStepForm(name, form, database);
-    }
+    const form = __item1.form;
+    const name = __item1.name;
+    yield* runStepForm(name, form, database);
   }
   return ran;
 });
@@ -247,9 +207,7 @@ export const savedModel = (repository: string = REPOSITORY, folder: string = RES
   Effect.gen(function* () {
   const saved = join(repository, folder, "model.json");
   if (!(existsSync(saved))) {
-    {
-      return ((yield* buildModel(repository, folder))).database;
-    }
+    return ((yield* buildModel(repository, folder))).database;
   }
   const database = new LogicDatabase();
   yield* run((readJson(saved) as never), stdlib, { database });

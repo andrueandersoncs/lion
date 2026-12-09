@@ -27,13 +27,11 @@ const walkMjsFiles = (dir: string, out: string[]): void => {
     return;
   }
   for (const ent of readdirSync(dir, { "withFileTypes": true })) {
-    {
-      const full = join(dir, ent.name);
-      if (ent.isDirectory()) {
-        walkMjsFiles(full, out);
-      } else if (ent.isFile() && ent.name.endsWith(".mjs")) {
-        (out).push(full);
-      }
+    const full = join(dir, ent.name);
+    if (ent.isDirectory()) {
+      walkMjsFiles(full, out);
+    } else if (ent.isFile() && ent.name.endsWith(".mjs")) {
+      (out).push(full);
     }
   }
 };
@@ -56,12 +54,10 @@ export const collectImmutableResearchSourcesAtoms = (repoRoot: string): readonly
   walkMjsFiles(join(repoRoot, "research/probes"), scripts);
   scripts.sort();
   for (const absPath of scripts) {
-    {
-      const relPath = (relative(repoRoot, absPath)).replaceAll("\\", "/");
-      const audit = auditResearchProbeScript(relPath, readFileSync(absPath, "utf8"));
-      if (audit.writesSources) {
-        (atoms).push(["research_probe_write_guard", ["quote", audit.file], audit.guarded]);
-      }
+    const relPath = (relative(repoRoot, absPath)).replaceAll("\\", "/");
+    const audit = auditResearchProbeScript(relPath, readFileSync(absPath, "utf8"));
+    if (audit.writesSources) {
+      (atoms).push(["research_probe_write_guard", ["quote", audit.file], audit.guarded]);
     }
   }
   const cited = collectCitedResearchSources(repoRoot, { "includeModel": false });

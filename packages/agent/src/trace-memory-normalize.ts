@@ -222,18 +222,16 @@ export const screenTraceForDistillation = (steps: readonly NormalizedTraceStep[]
   let recoveredAfterFailure = false;
   let contaminationMatch = null as string | null;
   for (const step of steps) {
-    {
-      const isErr = ERROR_STATUS_RE.test(step.status);
-      const inspectText = !(((step.spillRef) === null)) && spillTextById.has(step.spillRef) ? ((spillTextById).get(step.spillRef) ?? step.content) : step.content;
-      if (((earliestFailure) === null) && isErr) {
-        earliestFailure = step.stepIdx;
-      }
-      if (!(((earliestFailure) === null)) && !(isErr) && (step.role === "tool") && PASS_STATUS_RE.test(step.status)) {
-        recoveredAfterFailure = true;
-      }
-      if (((contaminationMatch) === null) && CONTAMINATION_RE.test(inspectText)) {
-        contaminationMatch = `Contamination marker detected at step ${step.stepIdx}`;
-      }
+    const isErr = ERROR_STATUS_RE.test(step.status);
+    const inspectText = !(((step.spillRef) === null)) && spillTextById.has(step.spillRef) ? ((spillTextById).get(step.spillRef) ?? step.content) : step.content;
+    if (((earliestFailure) === null) && isErr) {
+      earliestFailure = step.stepIdx;
+    }
+    if (!(((earliestFailure) === null)) && !(isErr) && (step.role === "tool") && PASS_STATUS_RE.test(step.status)) {
+      recoveredAfterFailure = true;
+    }
+    if (((contaminationMatch) === null) && CONTAMINATION_RE.test(inspectText)) {
+      contaminationMatch = `Contamination marker detected at step ${step.stepIdx}`;
     }
   }
   const claimsPass = PASS_STATUS_RE.test(status);
@@ -271,11 +269,9 @@ export const normalizeExecutionTrace = (input: unknown, options: NormalizeTraceO
     const atif = isJournalLike(input) ? exportAtifTrajectory((input as JournaledDatabase)) : (typeof (input) === "string" ? (JSON.parse(input) as AtifTrajectoryExport) : (input as AtifTrajectoryExport));
     const atifSteps = isTraceRecord(atif) && Array.isArray(atif.steps) ? atif.steps : [];
     for (const st of atifSteps) {
-      {
-        const toolName = !(((st.toolResult) === undefined)) ? st.toolResult.tool : (!(((st.toolCalls) === undefined)) && (st.toolCalls.length > 0) ? st.toolCalls[0].tool : "");
-        const stStatus = !(((st.toolResult) === undefined)) ? st.toolResult.status : "ok";
-        (rawSteps).push({ "content": stringifyContent(st.content), "role": (st.role ?? "assistant"), "status": stStatus, "tokens": st.tokens, "tool": toolName });
-      }
+      const toolName = !(((st.toolResult) === undefined)) ? st.toolResult.tool : (!(((st.toolCalls) === undefined)) && (st.toolCalls.length > 0) ? st.toolCalls[0].tool : "");
+      const stStatus = !(((st.toolResult) === undefined)) ? st.toolResult.status : "ok";
+      (rawSteps).push({ "content": stringifyContent(st.content), "role": (st.role ?? "assistant"), "status": stStatus, "tokens": st.tokens, "tool": toolName });
     }
     if (isTraceRecord(atif) && Array.isArray(atif.reasoningTraces)) {
       for (const rt of atif.reasoningTraces) {
@@ -284,10 +280,8 @@ export const normalizeExecutionTrace = (input: unknown, options: NormalizeTraceO
     }
     if (isTraceRecord(atif) && Array.isArray(atif.failedActs)) {
       for (const fa of atif.failedActs) {
-        {
-          (failedActs).push({ "error": stringifyContent(fa.error), "id": stringifyContent(fa.id) });
-          (rawSteps).push({ "content": stringifyContent(fa.error), "role": "system", "status": "error", "tool": stringifyContent(fa.id) });
-        }
+        (failedActs).push({ "error": stringifyContent(fa.error), "id": stringifyContent(fa.id) });
+        (rawSteps).push({ "content": stringifyContent(fa.error), "role": "system", "status": "error", "tool": stringifyContent(fa.id) });
       }
     }
     if (failedActs.length > 0) {
@@ -298,19 +292,17 @@ export const normalizeExecutionTrace = (input: unknown, options: NormalizeTraceO
     const parsedOtel = typeof (input) === "string" ? JSON.parse(input) : input;
     const spans = collectOtelSpans(parsedOtel);
     for (const sp of spans) {
-      {
-        const attrs = extractOtelAttrMap(sp.attributes);
-        const op = stringifyContent((attrs["gen_ai.operation.name"] ?? (sp.name ?? "span")));
-        const toolName = stringifyContent((attrs["gen_ai.tool.name"] ?? (op === "execute_tool" ? op : "")));
-        const role = (op === "execute_tool") || (toolName.length > 0) ? "tool" : (op === "chat" ? "assistant" : "agent");
-        const statusObj = sp.status;
-        const statusCode = isTraceRecord(statusObj) ? (((statusObj as Record<string, unknown>)).code ?? "ok") : "ok";
-        const spStatus = (statusCode === 2) || (statusCode === "STATUS_CODE_ERROR") || (statusCode === "ERROR") ? "error" : "ok";
-        const bodyText = stringifyContent((attrs["gen_ai.completion"] ?? (attrs["gen_ai.tool.output"] ?? (attrs["gen_ai.prompt"] ?? (sp.name ?? "")))));
-        (rawSteps).push({ "content": bodyText, role, "status": spStatus, "tool": toolName });
-        if (spStatus === "error") {
-          traceStatus = "failed";
-        }
+      const attrs = extractOtelAttrMap(sp.attributes);
+      const op = stringifyContent((attrs["gen_ai.operation.name"] ?? (sp.name ?? "span")));
+      const toolName = stringifyContent((attrs["gen_ai.tool.name"] ?? (op === "execute_tool" ? op : "")));
+      const role = (op === "execute_tool") || (toolName.length > 0) ? "tool" : (op === "chat" ? "assistant" : "agent");
+      const statusObj = sp.status;
+      const statusCode = isTraceRecord(statusObj) ? (((statusObj as Record<string, unknown>)).code ?? "ok") : "ok";
+      const spStatus = (statusCode === 2) || (statusCode === "STATUS_CODE_ERROR") || (statusCode === "ERROR") ? "error" : "ok";
+      const bodyText = stringifyContent((attrs["gen_ai.completion"] ?? (attrs["gen_ai.tool.output"] ?? (attrs["gen_ai.prompt"] ?? (sp.name ?? "")))));
+      (rawSteps).push({ "content": bodyText, role, "status": spStatus, "tool": toolName });
+      if (spStatus === "error") {
+        traceStatus = "failed";
       }
     }
   }
@@ -319,16 +311,14 @@ export const normalizeExecutionTrace = (input: unknown, options: NormalizeTraceO
     if (typeof (input) === "string") {
       const lines = input.split(/\r?\n/);
       for (let li = 0; li < lines.length; li += 1) {
-        {
-          const line = ((lines[li] ?? "")).trim();
-          if (line.length === 0) {
-            continue;
-          }
-          try {
-            (events).push(JSON.parse(line));
-          } catch (_err) {
-            pushFinding("warning", "malformed_jsonl_line", `Skipped non-JSON line ${li + 1}`);
-          }
+        const line = ((lines[li] ?? "")).trim();
+        if (line.length === 0) {
+          continue;
+        }
+        try {
+          (events).push(JSON.parse(line));
+        } catch (_err) {
+          pushFinding("warning", "malformed_jsonl_line", `Skipped non-JSON line ${li + 1}`);
         }
       }
     } else if (Array.isArray(input)) {
@@ -357,27 +347,25 @@ export const normalizeExecutionTrace = (input: unknown, options: NormalizeTraceO
   const spills = [] as NormalizedTraceSpill[];
   const hashParts = [] as string[];
   for (let idx = 0; idx < rawSteps.length; idx += 1) {
-    {
-      const rs = rawSteps[idx];
-      if ((rs) === undefined) {
-        continue;
-      }
-      const cleanContent = shouldRedact ? redactDiagnosticText(rs.content, { "secrets": redactionSecrets }) : rs.content;
-      const stepHash = hashText(cleanContent);
-      const mustSpill = !(keepText) || (cleanContent.length > spillThreshold);
-      let spillRef = null as string | null;
-      let storedContent = cleanContent;
-      if (mustSpill && (cleanContent.length > 0)) {
-        const sId = `${prelimRunId}:spill:${idx}`;
-        spillRef = sId;
-        (spills).push({ "content": cleanContent, "contentHash": stepHash, "runId": prelimRunId, "spillId": sId, "stepIdx": idx, "totalChars": cleanContent.length });
-        storedContent = !(keepText) ? "" : `${cleanContent.slice(0, 200)}...[spilled:${sId}]`;
-        pushFinding("info", "spilled_step_content", `Step ${idx} stored via content-addressed spill ${sId}`);
-      }
-      const tokCount = rs.tokens ?? estimateTokenCountFromLength(cleanContent.length);
-      (hashParts).push(`${idx}:${rs.role}:${rs.tool}:${rs.status}:${stepHash}`);
-      (steps).push({ "content": storedContent, "contentHash": stepHash, "role": rs.role, spillRef, "status": rs.status, "stepIdx": idx, "tokens": tokCount, "tool": rs.tool, trustTier });
+    const rs = rawSteps[idx];
+    if ((rs) === undefined) {
+      continue;
     }
+    const cleanContent = shouldRedact ? redactDiagnosticText(rs.content, { "secrets": redactionSecrets }) : rs.content;
+    const stepHash = hashText(cleanContent);
+    const mustSpill = !(keepText) || (cleanContent.length > spillThreshold);
+    let spillRef = null as string | null;
+    let storedContent = cleanContent;
+    if (mustSpill && (cleanContent.length > 0)) {
+      const sId = `${prelimRunId}:spill:${idx}`;
+      spillRef = sId;
+      (spills).push({ "content": cleanContent, "contentHash": stepHash, "runId": prelimRunId, "spillId": sId, "stepIdx": idx, "totalChars": cleanContent.length });
+      storedContent = !(keepText) ? "" : `${cleanContent.slice(0, 200)}...[spilled:${sId}]`;
+      pushFinding("info", "spilled_step_content", `Step ${idx} stored via content-addressed spill ${sId}`);
+    }
+    const tokCount = rs.tokens ?? estimateTokenCountFromLength(cleanContent.length);
+    (hashParts).push(`${idx}:${rs.role}:${rs.tool}:${rs.status}:${stepHash}`);
+    (steps).push({ "content": storedContent, "contentHash": stepHash, "role": rs.role, spillRef, "status": rs.status, "stepIdx": idx, "tokens": tokCount, "tool": rs.tool, trustTier });
   }
   if (steps.length === 0) {
     pushFinding("warning", "missing_steps", "Trace produced zero normalized steps.");

@@ -251,4 +251,62 @@ describe("unified Lion spec compiler forms (Stage-0 === Stage-1 parity)", () => 
     },
     { arbitrary: { runs: 25 } }
   );
+
+  it.prop(
+    "unwrapBlockForms collapses redundant nested block/begin wrappers inside control-flow and function bodies identically in Stage 0 and Stage 1",
+    {
+      depth: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 3 }))
+      ),
+      val: smallInt,
+    },
+    ({ depth, val }) => {
+      let inner: unknown = ["set!", "x", ["number/add", "x", val]];
+      for (let i = 0; i < depth; i += 1) {
+        inner = [i % 2 === 0 ? "block" : "begin", inner];
+      }
+      const wrappedSpec = makeSpec(
+        [
+          "begin",
+          ["let", "x", 0],
+          ["if", "flag", inner],
+          ["while", "false", inner],
+          ["for-of", "n", "arr", inner],
+          ["try", inner, "_e", inner],
+          ["return", "x"],
+        ],
+        "number"
+      );
+      const flatSpec = makeSpec(
+        [
+          "begin",
+          ["let", "x", 0],
+          ["if", "flag", ["set!", "x", ["number/add", "x", val]]],
+          ["while", "false", ["set!", "x", ["number/add", "x", val]]],
+          ["for-of", "n", "arr", ["set!", "x", ["number/add", "x", val]]],
+          [
+            "try",
+            ["set!", "x", ["number/add", "x", val]],
+            "_e",
+            ["set!", "x", ["number/add", "x", val]],
+          ],
+          ["return", "x"],
+        ],
+        "number"
+      );
+      expect(validateSpecExpressions(wrappedSpec)).toEqual([]);
+      const stage0 = compileStage0(wrappedSpec, "specs/tmp.lion.json", []);
+      const stage1 = compileStage1(
+        wrappedSpec as unknown as Record<string, unknown>,
+        "specs/tmp.lion.json",
+        []
+      );
+      const flatOut = compileStage0(flatSpec, "specs/tmp.lion.json", []);
+      expect(stage1).toBe(stage0);
+      expect(stage0).toBe(flatOut);
+      expect(stage0).not.toContain("{\n    {\n");
+      expect(validateEmittedTypeScript(stage0, wrappedSpec.target)).toEqual([]);
+    },
+    { arbitrary: { runs: 25 } }
+  );
 });

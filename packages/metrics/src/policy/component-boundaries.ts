@@ -39,11 +39,9 @@ export const collectComponentBoundariesAtoms = (repoRoot: string): readonly unkn
   }
   const sccByComp = new Map<string, string>();
   for (const scc of cohesion.componentCycles) {
-    {
-      const joined = scc.join(" <-> ");
-      for (const c of scc) {
-        sccByComp.set(c, joined);
-      }
+    const joined = scc.join(" <-> ");
+    for (const c of scc) {
+      sccByComp.set(c, joined);
     }
   }
   for (const comp of cohesion.unbaselinedCycleComponents) {

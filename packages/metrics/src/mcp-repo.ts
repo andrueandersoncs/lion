@@ -83,7 +83,7 @@ export const SESSION_MEMORY_PROGRAM: readonly unknown[] = ["begin", ["relation",
 
 const LEGACY_SUMMARY_SCHEMA: readonly unknown[] = [["relation", "history_decision", ["id", "title", "area", "chose"], { "certified": true, "description": "Legacy summary projection of history/notes/*.json (see lossless hist/decision)", "key": ["id"], "synonyms": ["adr", "design_record", "project_decision"] }], ["relation", "history_release", ["id", "pkg", "version"], { "certified": true, "description": "Published package version from history/releases/*.json", "synonyms": ["release", "shipped_version"] }], ["relation", "research_source", ["id", "title", "publisher", "kind"], { "certified": true, "description": "Legacy projection of res/source from research/steps/*.json", "key": ["id"], "synonyms": ["paper", "citation", "reference_doc"] }], ["relation", "research_assumption", ["id", "statement"], { "certified": true, "description": "Legacy projection of res/assumption", "key": ["id"], "synonyms": ["hypothesis", "research_invariant"] }], ["relation", "research_lead", ["id", "statement"], { "certified": true, "description": "Legacy projection of res/lead", "key": ["id"], "synonyms": ["investigation", "research_thread"] }]];
 
-const WORKER_WRITABLE_RELATIONS: readonly string[] = ["session_task", "session_verification", "session_constraint", "session_decision", "supersedes", "contradicts", "work/task", "work/task_provenance", "work/feature_wiring", "work/blocks", "work/lease", "work/scope_lock", "work/observation", "work/friction_event", "work/merge_item", "work/merge_rejection", "work/board_post", "work/milestone", "work/child_approval_request", "board/channel", "board/presence", "board/message", "board/mention", "board/ack", "board/resolved", "board/claim", "board/supersedes", "board/contradicts", "work/expedite_streak"];
+const WORKER_WRITABLE_RELATIONS: readonly string[] = ["session_task", "session_verification", "session_constraint", "session_decision", "supersedes", "contradicts", "work/task", "work/task_provenance", "work/feature_wiring", "work/blocks", "work/lease", "work/scope_lock", "work/observation", "work/friction_event", "work/merge_item", "work/merge_rejection", "work/milestone", "work/child_approval_request", "board/channel", "board/presence", "board/message", "board/mention", "board/ack", "board/resolved", "board/claim", "board/supersedes", "board/contradicts", "work/expedite_streak"];
 
 const CONDUCTOR_WRITABLE_RELATIONS: readonly string[] = [...(WORKER_WRITABLE_RELATIONS), "work/clock", "work/verification_gate", "work/metric_sample", "work/brief", "work/child_approval_decision", "work/qa_gate", "work/qa_review", "work/user_principle", "work/intent_signal", "work/goal", "work/metric_sample", "work/goal_feedback", "work/qa_artifact", "work/task_expedite", "code/snapshot", "code/file_hash"];
 
@@ -95,19 +95,13 @@ const PRIME_USAGE = "Usage: bun run project:prime [options]\n\nOptions:\n  --fil
 
 export const projectDbPermissionsForRole = (role: ProjectDbRole): DatabasePermissions => {
   if (role === "worker") {
-    {
-      return { "declareRelations": false, "declareSchemas": false, "mutateInvariants": false, "mutateRules": false, "persistDefinitions": false, "writableRelations": WORKER_WRITABLE_RELATIONS };
-    }
+    return { "declareRelations": false, "declareSchemas": false, "mutateInvariants": false, "mutateRules": false, "persistDefinitions": false, "writableRelations": WORKER_WRITABLE_RELATIONS };
   }
   if (role === "conductor") {
-    {
-      return { "declareRelations": false, "declareSchemas": false, "mutateInvariants": false, "mutateRules": false, "persistDefinitions": false, "writableRelations": CONDUCTOR_WRITABLE_RELATIONS };
-    }
+    return { "declareRelations": false, "declareSchemas": false, "mutateInvariants": false, "mutateRules": false, "persistDefinitions": false, "writableRelations": CONDUCTOR_WRITABLE_RELATIONS };
   }
   if (role === "evaluator") {
-    {
-      return { "declareRelations": false, "declareSchemas": false, "mutateInvariants": false, "mutateRules": false, "persistDefinitions": false, "writableRelations": EVALUATOR_WRITABLE_RELATIONS };
-    }
+    return { "declareRelations": false, "declareSchemas": false, "mutateInvariants": false, "mutateRules": false, "persistDefinitions": false, "writableRelations": EVALUATOR_WRITABLE_RELATIONS };
   }
   return {  };
 };
@@ -125,32 +119,22 @@ const collectDerivedFactAtoms = (repoRoot: string, options: RepoBrainOptions, tr
   Effect.gen(function* () {
   const atoms = [["code/snapshot", q("head"), q(treeKey), PROJECT_DB_SCHEMA_VERSION, Date.now()]] as unknown[];
   if ((options.includePolicyFacts !== false) && (options.fast !== true)) {
-    {
-      const lion = yield* load(join(repoRoot, CORE));
-      atoms.push(...(factsToLionAtoms(collectRepoFacts(repoRoot, lion))));
-    }
+    const lion = yield* load(join(repoRoot, CORE));
+    atoms.push(...(factsToLionAtoms(collectRepoFacts(repoRoot, lion))));
   }
   if (options.includeHistory !== false) {
-    {
-      atoms.push(...(collectUnifiedHistoryAtoms(repoRoot)));
-    }
+    atoms.push(...(collectUnifiedHistoryAtoms(repoRoot)));
   }
   if (options.includeResearch !== false) {
-    {
-      atoms.push(...(collectUnifiedResearchAtoms(repoRoot)));
-    }
+    atoms.push(...(collectUnifiedResearchAtoms(repoRoot)));
   }
   atoms.push(...(collectUnifiedPolicyAtoms(repoRoot)));
   if (options.includeDocs !== false) {
-    {
-      atoms.push(...(collectUnifiedDocsAtoms(repoRoot)));
-    }
+    atoms.push(...(collectUnifiedDocsAtoms(repoRoot)));
   }
   atoms.push(...(collectUnifiedCodeAtoms(repoRoot, { ...((options.hashPaths === undefined ? {  } : { "hashPaths": options.hashPaths })), "includeReach": (options.includeReach !== false) && (options.fast !== true) })));
   if (options.includeImprovement !== false) {
-    {
-      atoms.push(...(collectUnifiedImprovementAtoms(repoRoot)));
-    }
+    atoms.push(...(collectUnifiedImprovementAtoms(repoRoot)));
   }
   return atoms;
 });
@@ -160,30 +144,20 @@ const buildSchemaForms = (repoRoot: string, options: RepoBrainOptions): unknown[
   const forms = [loadPolicyProgram(policyRoot), SESSION_MEMORY_PROGRAM, ...(LEGACY_SUMMARY_SCHEMA)];
   const boardOntology = loadJsonIfPresent(join(repoRoot, "packages/agent/src/board-ontology.json")) ?? loadJsonIfPresent(join(REPOSITORY, "packages/agent/src/board-ontology.json"));
   if (boardOntology !== undefined) {
-    {
-      forms.push(boardOntology);
-    }
+    forms.push(boardOntology);
   }
   const workQueueOntology = loadJsonIfPresent(join(repoRoot, "policy/work-queue.json")) ?? loadJsonIfPresent(join(REPOSITORY, "policy/work-queue.json"));
   if (workQueueOntology !== undefined) {
-    {
-      forms.push(workQueueOntology);
-    }
+    forms.push(workQueueOntology);
   }
   const projectDbOntology = loadJsonIfPresent(join(repoRoot, "policy/project-db.json")) ?? loadJsonIfPresent(join(REPOSITORY, "policy/project-db.json"));
   if (projectDbOntology !== undefined) {
-    {
-      forms.push(projectDbOntology);
-    }
+    forms.push(projectDbOntology);
   }
   if (options.includeMessageRules !== false) {
-    {
-      const msgRules = loadJsonIfPresent(join(repoRoot, "packages/metrics/src/message-rules.json")) ?? loadJsonIfPresent(join(REPOSITORY, "packages/metrics/src/message-rules.json"));
-      if (msgRules !== undefined) {
-        {
-          forms.push(msgRules);
-        }
-      }
+    const msgRules = loadJsonIfPresent(join(repoRoot, "packages/metrics/src/message-rules.json")) ?? loadJsonIfPresent(join(REPOSITORY, "packages/metrics/src/message-rules.json"));
+    if (msgRules !== undefined) {
+      forms.push(msgRules);
     }
   }
   return forms;
@@ -191,23 +165,15 @@ const buildSchemaForms = (repoRoot: string, options: RepoBrainOptions): unknown[
 
 export const collectDeclaredPolicyRelations = (node: unknown, out: Set<string> = new Set()): readonly string[] => {
   if (!(Array.isArray(node)) || (node.length === 0)) {
-    {
-      return [...(out)];
-    }
+    return [...(out)];
   }
   if ((node[0] === "relation") && ((typeof node[1]) === "string")) {
-    {
-      out.add(node[1]);
-      return [...(out)];
-    }
+    out.add(node[1]);
+    return [...(out)];
   }
   if (node[0] === "begin") {
-    {
-      for (let i = 1; i < node.length; i += 1) {
-        {
-          collectDeclaredPolicyRelations(node[i], out);
-        }
-      }
+    for (let i = 1; i < node.length; i += 1) {
+      collectDeclaredPolicyRelations(node[i], out);
     }
   }
   return [...(out)];
@@ -215,16 +181,12 @@ export const collectDeclaredPolicyRelations = (node: unknown, out: Set<string> =
 
 const checkSeedResponse = (res: JsonRpcResponse | undefined): Effect.Effect<void, Error> => {
   if (res?.error) {
-    {
-      return Effect.fail(new Error(`Failed to seed repo brain: ${res.error.message}`));
-    }
+    return Effect.fail(new Error(`Failed to seed repo brain: ${res.error.message}`));
   }
   const result = res?.result as | { readonly isError?: boolean; readonly content?: { text?: string }[] }
     | undefined;
   if (result?.isError) {
-    {
-      return Effect.fail(new Error(`Failed to commit repo brain seed: ${(((result.content ?? []))[0])?.text ?? "unknown error"}`));
-    }
+    return Effect.fail(new Error(`Failed to commit repo brain seed: ${(((result.content ?? []))[0])?.text ?? "unknown error"}`));
   }
   return Effect.void;
 };
@@ -240,17 +202,13 @@ const readStoredSnapshot = (session: LionRuntimeSession): Effect.Effect<
 > =>
   Effect.gen(function* () {
   if (!(session.database.relations.has("code/snapshot"))) {
-    {
-      return undefined;
-    }
+    return undefined;
   }
   const res = yield* (session.evalReadOnly(["query", ["code/snapshot", q("head"), "?tree_sha", "?schema_version", "?_"]])).pipe(Effect.orElseSucceed((() => undefined)));
   const rows = (res?.value ?? []) as readonly Record<string, unknown>[];
   const row = rows[0];
   if (row === undefined) {
-    {
-      return undefined;
-    }
+    return undefined;
   }
   const digestRes = yield* (session.evalReadOnly(["query", ["code/snapshot", q("schema_digest"), "?digest", "?_", "?_"]])).pipe(Effect.orElseSucceed((() => undefined)));
   const digestRows = (digestRes?.value ?? []) as readonly Record<
@@ -262,41 +220,27 @@ const readStoredSnapshot = (session: LionRuntimeSession): Effect.Effect<
 
 const collectDeclaredRelationNames = (form: unknown, out: Set<string>): void => {
   if (!(Array.isArray(form)) || (form.length === 0)) {
-    {
-      return;
-    }
+    return;
   }
   if (form[0] === "begin") {
-    {
-      for (let i = 1; i < form.length; i += 1) {
-        {
-          collectDeclaredRelationNames(form[i], out);
-        }
-      }
-      return;
+    for (let i = 1; i < form.length; i += 1) {
+      collectDeclaredRelationNames(form[i], out);
     }
+    return;
   }
   if ((form[0] === "relation") && ((typeof form[1]) === "string")) {
-    {
-      out.add(form[1]);
-    }
+    out.add(form[1]);
   }
 };
 
 export const hasMissingSchemaRelations = (existingRelations: ReadonlyMap<string, unknown> | ReadonlySet<string>, schemaForms: readonly unknown[]): boolean => {
   const declared = new Set<string>();
   for (const form of schemaForms) {
-    {
-      collectDeclaredRelationNames(form, declared);
-    }
+    collectDeclaredRelationNames(form, declared);
   }
   for (const name of declared) {
-    {
-      if (!(existingRelations.has(name))) {
-        {
-          return true;
-        }
-      }
+    if (!(existingRelations.has(name))) {
+      return true;
     }
   }
   return false;
@@ -310,11 +254,9 @@ export const stripDeclaredRelations = (existingRelations: ReadonlyMap<string, un
 export const filterNewSchemaForms = (existingRelations: ReadonlyMap<string, unknown> | ReadonlySet<string>, schemaForms: readonly unknown[]): unknown[] => {
   const out = [] as unknown[];
   for (const form of schemaForms) {
-    {
-      const filtered = stripDeclaredRelations(existingRelations, form);
-      if (filtered !== undefined) {
-        out.push(filtered);
-      }
+    const filtered = stripDeclaredRelations(existingRelations, form);
+    if (filtered !== undefined) {
+      out.push(filtered);
     }
   }
   return out;
@@ -332,9 +274,7 @@ export const refreshRepoBrain = (session: LionRuntimeSession, repoRoot: string =
   const missingSchema = hasMissingSchemaRelations(session.database.relations, schemaForms);
   const isFresh = (((!(missingSchema) && (stored !== undefined)) && (stored.treeSha === treeKey)) && (stored.schemaVersion === PROJECT_DB_SCHEMA_VERSION)) && (stored.schemaDigest === schemaDigest);
   if (isFresh) {
-    {
-      return { "refreshed": false, treeKey };
-    }
+    return { "refreshed": false, treeKey };
   }
   const atoms = [...((yield* collectDerivedFactAtoms(repoRoot, options, treeKey))), ["code/snapshot", q("schema_digest"), q(schemaDigest), PROJECT_DB_SCHEMA_VERSION, Date.now()]] as unknown[];
   const existingClockMs = yield* Effect.gen(function* () {
@@ -354,9 +294,7 @@ export const refreshRepoBrain = (session: LionRuntimeSession, repoRoot: string =
   const needsSchema = (((missingSchema || !(session.database.relations.has("hist/decision"))) || (stored?.schemaVersion !== PROJECT_DB_SCHEMA_VERSION)) || (stored?.schemaDigest !== schemaDigest)) || (missingRelations.length > 0);
   const forms = needsSchema ? filterNewSchemaForms(session.database.relations, schemaForms) : [];
   if (compatibleAtoms.length > 0) {
-    {
-      forms.push(["fact", ...(compatibleAtoms)]);
-    }
+    forms.push(["fact", ...(compatibleAtoms)]);
   }
   const program = ["begin", ...(forms)];
   const res = yield* handleMcpRequest(session, { "id": (needsSchema ? "seed" : "refresh"), "jsonrpc": "2.0", "method": "tools/call", "params": { "arguments": { program }, "name": "lion_commit" } });
@@ -371,14 +309,10 @@ const openReadOnlyRepoBrain = (repoRoot: string, options: RepoBrainOptions): Eff
   const session = yield* LionRuntimeSession.create({ ...(baseMcpOpts), ...((baseMcpOpts.operatorToken === undefined) && (envOpToken !== undefined) && (envOpToken.length > 0) ? { "operatorToken": envOpToken } : {}), "replica": true });
   const schemaForms = buildSchemaForms(repoRoot, options);
   if (hasMissingSchemaRelations(session.database.relations, schemaForms)) {
-    {
-      const missingForms = filterNewSchemaForms(session.database.relations, schemaForms);
-      if (missingForms.length > 0) {
-        {
-          const schemaProgram = ["begin", ...(missingForms)];
-          yield* run(schemaProgram, session.environment, { "database": session.database });
-        }
-      }
+    const missingForms = filterNewSchemaForms(session.database.relations, schemaForms);
+    if (missingForms.length > 0) {
+      const schemaProgram = ["begin", ...(missingForms)];
+      yield* run(schemaProgram, session.environment, { "database": session.database });
     }
   }
   return session;
@@ -387,68 +321,50 @@ const openReadOnlyRepoBrain = (repoRoot: string, options: RepoBrainOptions): Eff
 export const openRepoBrain = (options: RepoBrainOptions = {  }): Effect.Effect<LionRuntimeSession, unknown> => {
   const repoRoot = options.repoRoot ?? REPOSITORY;
   if (options.readOnly === true) {
-    {
-      return openReadOnlyRepoBrain(repoRoot, options);
-    }
+    return openReadOnlyRepoBrain(repoRoot, options);
   }
   return Effect.gen(function* () {
   const maxAttempts = 6;
   for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
-    {
-      const envOpToken = process.env.LION_MCP_OPERATOR_TOKEN;
-      const baseMcpOpts = options.mcpOptions ?? {  };
-      const rolePerms = (baseMcpOpts.permissions === undefined) && (options.role !== undefined) ? projectDbPermissionsForRole(options.role) : undefined;
-      const session = yield* LionRuntimeSession.create({ ...(baseMcpOpts), ...(rolePerms !== undefined ? { "permissions": rolePerms } : {}), ...(options.compactEvery !== undefined ? { "compactEvery": clampCompactEvery(false, options.compactEvery) } : {}), ...(options.spillThreshold !== undefined ? { "spillThreshold": clampSpillThreshold(false, options.spillThreshold) } : {}), ...((baseMcpOpts.operatorToken === undefined) && (envOpToken !== undefined) && (envOpToken.length > 0) ? { "operatorToken": envOpToken } : {}) });
-      if ((options.role !== undefined) && !(canRoleRefreshDerivedFacts(options.role))) {
+    const envOpToken = process.env.LION_MCP_OPERATOR_TOKEN;
+    const baseMcpOpts = options.mcpOptions ?? {  };
+    const rolePerms = (baseMcpOpts.permissions === undefined) && (options.role !== undefined) ? projectDbPermissionsForRole(options.role) : undefined;
+    const session = yield* LionRuntimeSession.create({ ...(baseMcpOpts), ...(rolePerms !== undefined ? { "permissions": rolePerms } : {}), ...(options.compactEvery !== undefined ? { "compactEvery": clampCompactEvery(false, options.compactEvery) } : {}), ...(options.spillThreshold !== undefined ? { "spillThreshold": clampSpillThreshold(false, options.spillThreshold) } : {}), ...((baseMcpOpts.operatorToken === undefined) && (envOpToken !== undefined) && (envOpToken.length > 0) ? { "operatorToken": envOpToken } : {}) });
+    if ((options.role !== undefined) && !(canRoleRefreshDerivedFacts(options.role))) {
+      return session;
+    }
+    if (options.skipRefreshIfInitialized === true) {
+      const schemaForms = buildSchemaForms(repoRoot, options);
+      if (!(hasMissingSchemaRelations(session.database.relations, schemaForms))) {
         return session;
       }
-      if (options.skipRefreshIfInitialized === true) {
-        {
-          const schemaForms = buildSchemaForms(repoRoot, options);
-          if (!(hasMissingSchemaRelations(session.database.relations, schemaForms))) {
-            {
-              return session;
-            }
-          }
-          const missingForms = filterNewSchemaForms(session.database.relations, schemaForms);
-          if (missingForms.length === 0) {
-            {
-              return session;
-            }
-          }
-          const migrateOutcome = yield* Effect.result(session.commit(["begin", ...(missingForms)]));
-          if (Result.isSuccess(migrateOutcome)) {
-            {
-              return session;
-            }
-          }
-          const migJournal = options.mcpOptions?.objectStoreJournal;
-          if (((attempt + 1) < maxAttempts) && (migJournal !== undefined) && isTransientWalFenceError(migrateOutcome.failure)) {
-            {
-              yield* Effect.promise((() => new Promise(((r) => setTimeout(r, (25 * (attempt + 1)))))));
-              yield* migJournal.claimWriter();
-              continue;
-            }
-          }
-          return yield* Effect.fail(migrateOutcome.failure);
-        }
+      const missingForms = filterNewSchemaForms(session.database.relations, schemaForms);
+      if (missingForms.length === 0) {
+        return session;
       }
-      const outcome = yield* Effect.result(refreshRepoBrain(session, repoRoot, options));
-      if (Result.isSuccess(outcome)) {
-        {
-          return session;
-        }
+      const migrateOutcome = yield* Effect.result(session.commit(["begin", ...(missingForms)]));
+      if (Result.isSuccess(migrateOutcome)) {
+        return session;
       }
-      const journal = options.mcpOptions?.objectStoreJournal;
-      if ((((attempt + 1) < maxAttempts) && (journal !== undefined)) && isTransientWalFenceError(outcome.failure)) {
-        {
-          yield* Effect.promise((() => new Promise(((r) => setTimeout(r, (25 * (attempt + 1)))))));
-          yield* journal.claimWriter();
-          continue;
-        }
+      const migJournal = options.mcpOptions?.objectStoreJournal;
+      if (((attempt + 1) < maxAttempts) && (migJournal !== undefined) && isTransientWalFenceError(migrateOutcome.failure)) {
+        yield* Effect.promise((() => new Promise(((r) => setTimeout(r, (25 * (attempt + 1)))))));
+        yield* migJournal.claimWriter();
+        continue;
       }
-      return yield* Effect.fail(outcome.failure);
+      return yield* Effect.fail(migrateOutcome.failure);
     }
+    const outcome = yield* Effect.result(refreshRepoBrain(session, repoRoot, options));
+    if (Result.isSuccess(outcome)) {
+      return session;
+    }
+    const journal = options.mcpOptions?.objectStoreJournal;
+    if ((((attempt + 1) < maxAttempts) && (journal !== undefined)) && isTransientWalFenceError(outcome.failure)) {
+      yield* Effect.promise((() => new Promise(((r) => setTimeout(r, (25 * (attempt + 1)))))));
+      yield* journal.claimWriter();
+      continue;
+    }
+    return yield* Effect.fail(outcome.failure);
   }
   return yield* Effect.fail(new Error("Exceeded shared-WAL retry attempts while opening repo brain"));
 });
@@ -461,38 +377,26 @@ export const queryWorkPreflight = (session: LionRuntimeSession, paths: readonly 
   const addFinding = (f: PreflightFinding) => {
   const key = `${f.path}\u0000${f.kind}\u0000${f.ref}`;
   if (!(seen.has(key))) {
-    {
-      seen.add(key);
-      findings.push(f);
-    }
+    seen.add(key);
+    findings.push(f);
   }
 };
   for (const path of paths) {
-    {
-      const res = yield* session.evalReadOnly(["query", ["work/preflight", q(path), "?kind", "?ref", "?detail"]]);
-      const rows = (res.value ?? []) as readonly Record<string, unknown>[];
-      for (const row of rows) {
-        {
-          addFinding({ "detail": String((row.detail ?? "")), "kind": String((row.kind ?? "")), path, "ref": String((row.ref ?? "")) });
-        }
-      }
+    const res = yield* session.evalReadOnly(["query", ["work/preflight", q(path), "?kind", "?ref", "?detail"]]);
+    const rows = (res.value ?? []) as readonly Record<string, unknown>[];
+    for (const row of rows) {
+      addFinding({ "detail": String((row.detail ?? "")), "kind": String((row.kind ?? "")), path, "ref": String((row.ref ?? "")) });
     }
   }
   for (const edge of collectReachedTestsForPaths(repoRoot, paths)) {
-    {
-      addFinding({ "detail": `Run via bunx vitest run ${edge.test}`, "kind": "reached_test", "path": edge.path, "ref": edge.test });
-    }
+    addFinding({ "detail": `Run via bunx vitest run ${edge.test}`, "kind": "reached_test", "path": edge.path, "ref": edge.test });
   }
   for (const path of paths) {
-    {
-      const hasExactFriction = findings.some(((f) => (f.path === path) && (f.kind === "friction_trap")));
-      if (!(hasExactFriction)) {
-        {
-          const fuzzyHits = yield* queryProjectDbFuzzyPreflight(session, path, 2);
-          for (const fh of fuzzyHits) {
-            addFinding({ "detail": fh.detail, "kind": fh.kind, path, "ref": fh.ref });
-          }
-        }
+    const hasExactFriction = findings.some(((f) => (f.path === path) && (f.kind === "friction_trap")));
+    if (!(hasExactFriction)) {
+      const fuzzyHits = yield* queryProjectDbFuzzyPreflight(session, path, 2);
+      for (const fh of fuzzyHits) {
+        addFinding({ "detail": fh.detail, "kind": fh.kind, path, "ref": fh.ref });
       }
     }
   }
@@ -518,10 +422,8 @@ export const queryStaleObservations = (session: LionRuntimeSession, repoRoot: st
   const obsRows = (obsRes.value ?? []) as readonly Record<string, unknown>[];
   const uniquePaths = [...(new Set((obsRows.map(((r) => String((r.path ?? ""))))).filter(Boolean)))];
   if ((uniquePaths.length > 0) && (session.mode === "writer")) {
-    {
-      const updates = uniquePaths.map(((p) => ["code/file_hash", q(p), q(hashRepoFile(repoRoot, p))]));
-      yield* session.commit(["fact", ...(updates)]);
-    }
+    const updates = uniquePaths.map(((p) => ["code/file_hash", q(p), q(hashRepoFile(repoRoot, p))]));
+    yield* session.commit(["fact", ...(updates)]);
   }
   const staleRes = yield* session.evalReadOnly(["query", ["work/stale_observation", "?agent", "?path", "?observed_hash", "?current_hash"]]);
   const staleRows = (staleRes.value ?? []) as readonly Record<
@@ -537,13 +439,9 @@ export const callRepoTool = (session: LionRuntimeSession, name: string, args: Re
 export const exportRepoOssie = (session: LionRuntimeSession, outputDir?: string): OssieBundle => {
   const bundle = exportOssieBundle(session.database, { "includeInferredFks": true, "modelName": "Lion Unified Project Database & Agent Ontology" });
   if (outputDir !== undefined) {
-    {
-      mkdirSync(outputDir, { "recursive": true });
-      for (const file of OSSIE_EXPORT_FILES) {
-        {
-          writeFileSync(join(outputDir, file), bundle[file], "utf8");
-        }
-      }
+    mkdirSync(outputDir, { "recursive": true });
+    for (const file of OSSIE_EXPORT_FILES) {
+      writeFileSync(join(outputDir, file), bundle[file], "utf8");
     }
   }
   return bundle;
@@ -552,36 +450,29 @@ export const exportRepoOssie = (session: LionRuntimeSession, outputDir?: string)
 const detectDirtyRepoFiles = (repoRoot: string): string[] => {
   const res = spawnSync("git", ["status", "--porcelain"], { "cwd": repoRoot, "encoding": "utf8", "env": cleanGitEnv() });
   if (res.status !== 0) {
-    {
-      return [];
-    }
+    return [];
   }
   return ((res.stdout.split("\n")).map(((line) => (line.slice(3)).trim()))).filter(((p) => p.length > 0));
 };
 
 export const runProjectPrimeCli = async (args: ProjectPrimeCliOptions): Promise<void> => {
   if (args.unknownFlags.length > 0) {
-    {
-      console.error(`Unknown option(s): ${args.unknownFlags.join(", ")}`);
-      console.error(PRIME_USAGE);
-      process.exit(2);
-    }
+    console.error(`Unknown option(s): ${args.unknownFlags.join(", ")}`);
+    console.error(PRIME_USAGE);
+    process.exit(2);
   }
   if (args.help) {
-    {
-      process.stdout.write(PRIME_USAGE);
-      return;
-    }
+    process.stdout.write(PRIME_USAGE);
+    return;
   }
   return await Effect.runPromise(Effect.gen(function* () {
   let sqliteStore: SqliteObjectStore | undefined;
   let writeLockPath: string | undefined = undefined;
   let heldWriteLock: boolean = false;
   try {
-    {
-      const isWorkerEnv = ((process.env.LION_WORKER_ID ?? "")).length > 0;
-      const storePath = (args.ephemeral === true) || (isWorkerEnv && (args.storePath === undefined)) ? undefined : resolveSharedProjectDbPath(REPOSITORY, args.storePath);
-      const mcpOptions = storePath === undefined ? {  } : (yield* Effect.gen(function* () {
+    const isWorkerEnv = ((process.env.LION_WORKER_ID ?? "")).length > 0;
+    const storePath = (args.ephemeral === true) || (isWorkerEnv && (args.storePath === undefined)) ? undefined : resolveSharedProjectDbPath(REPOSITORY, args.storePath);
+    const mcpOptions = storePath === undefined ? {  } : (yield* Effect.gen(function* () {
   assertSafeProjectDbWritePath(storePath, false, REPOSITORY);
   mkdirSync(dirname(storePath), { "recursive": true });
   writeLockPath = `${storePath}.write.lock`;
@@ -590,15 +481,15 @@ export const runProjectPrimeCli = async (args: ProjectPrimeCliOptions): Promise<
   const journal = yield* openObjectStoreJournal(sqliteStore, "project-db/");
   return { "compactEvery": clampCompactEvery(false, 20), "objectStoreJournal": journal, "spillThreshold": clampSpillThreshold(false, 5000), "store": journal };
 }));
-      const targetFiles = args.files.length > 0 ? args.files : detectDirtyRepoFiles(REPOSITORY);
-      const session = yield* openRepoBrain({ "fast": args.fast, "hashPaths": targetFiles, mcpOptions, "repoRoot": REPOSITORY });
-      const countRel = (rel: string) => (session.database.facts.get(rel))?.size ?? 0;
-      const preflight = yield* queryWorkPreflight(session, targetFiles);
-      const staleObservations = yield* queryStaleObservations(session, REPOSITORY);
-      const snapRows = ((yield* session.evalReadOnly(["query", ["code/snapshot", q("head"), "?tree_sha", "?schema_version", "?_"]]))).value as readonly Record<string, unknown>[];
-      const memoryGuardrails = yield* Effect.catch(Effect.tryPromise((() => selectPromptGuardrailsForTask(session.database, targetFiles.join(" "), 4))), (() => Effect.succeed(([] as readonly PromptMemoryGuardrailItem[]))));
-      const summary = { "counts": { "docGuidelines": countRel("doc/guideline"), "docPages": countRel("doc/page"), "histDecisions": countRel("hist/decision"), "histNotes": countRel("hist/note"), "histRules": countRel("hist/rule"), "impNotes": countRel("imp/note"), "polFriction": countRel("pol/friction"), "polInvariants": countRel("pol/invariant_file"), "resCandidates": countRel("res/candidate"), "resSources": countRel("res/source"), "specTargets": countRel("code/spec_target") }, "fast": args.fast, memoryGuardrails, preflight, "revision": session.revision, "snapshot": (snapRows[0] ?? null), staleObservations, "storePath": (storePath ?? "ephemeral"), targetFiles };
-      const queryStats = shouldCollectQueryStats((args.stats === true)) ? (yield* Effect.gen(function* () {
+    const targetFiles = args.files.length > 0 ? args.files : detectDirtyRepoFiles(REPOSITORY);
+    const session = yield* openRepoBrain({ "fast": args.fast, "hashPaths": targetFiles, mcpOptions, "repoRoot": REPOSITORY });
+    const countRel = (rel: string) => (session.database.facts.get(rel))?.size ?? 0;
+    const preflight = yield* queryWorkPreflight(session, targetFiles);
+    const staleObservations = yield* queryStaleObservations(session, REPOSITORY);
+    const snapRows = ((yield* session.evalReadOnly(["query", ["code/snapshot", q("head"), "?tree_sha", "?schema_version", "?_"]]))).value as readonly Record<string, unknown>[];
+    const memoryGuardrails = yield* Effect.catch(Effect.tryPromise((() => selectPromptGuardrailsForTask(session.database, targetFiles.join(" "), 4))), (() => Effect.succeed(([] as readonly PromptMemoryGuardrailItem[]))));
+    const summary = { "counts": { "docGuidelines": countRel("doc/guideline"), "docPages": countRel("doc/page"), "histDecisions": countRel("hist/decision"), "histNotes": countRel("hist/note"), "histRules": countRel("hist/rule"), "impNotes": countRel("imp/note"), "polFriction": countRel("pol/friction"), "polInvariants": countRel("pol/invariant_file"), "resCandidates": countRel("res/candidate"), "resSources": countRel("res/source"), "specTargets": countRel("code/spec_target") }, "fast": args.fast, memoryGuardrails, preflight, "revision": session.revision, "snapshot": (snapRows[0] ?? null), staleObservations, "storePath": (storePath ?? "ephemeral"), targetFiles };
+    const queryStats = shouldCollectQueryStats((args.stats === true)) ? (yield* Effect.gen(function* () {
   const diags = [] as QueryStatsDiagnostic[];
   const slowMs = args.slowThresholdMs ?? 25;
   const snapStat = yield* (runQueryWithOptionalStats(session.database, ["code/snapshot", q("head"), "?tree_sha", "?schema_version", "?_"], { "environment": session.environment, "label": "project-db:code/snapshot", "slowThresholdMs": slowMs, "stats": true })).pipe(Effect.orElseSucceed((() => ({ "diagnostic": undefined, "rows": [] }))));
@@ -610,36 +501,29 @@ export const runProjectPrimeCli = async (args: ProjectPrimeCliOptions): Promise<
     diags.push(obsStat.diagnostic);
   }
   for (const pfPath of targetFiles.slice(0, 8)) {
-    {
-      const pfStat = yield* (runQueryWithOptionalStats(session.database, ["work/preflight", q(pfPath), "?kind", "?ref", "?detail"], { "environment": session.environment, "label": `project-db:work/preflight(${pfPath})`, "slowThresholdMs": slowMs, "stats": true })).pipe(Effect.orElseSucceed((() => ({ "diagnostic": undefined, "rows": [] }))));
-      if (pfStat.diagnostic !== undefined) {
-        diags.push(pfStat.diagnostic);
-      }
+    const pfStat = yield* (runQueryWithOptionalStats(session.database, ["work/preflight", q(pfPath), "?kind", "?ref", "?detail"], { "environment": session.environment, "label": `project-db:work/preflight(${pfPath})`, "slowThresholdMs": slowMs, "stats": true })).pipe(Effect.orElseSucceed((() => ({ "diagnostic": undefined, "rows": [] }))));
+    if (pfStat.diagnostic !== undefined) {
+      diags.push(pfStat.diagnostic);
     }
   }
   return diags;
 })) : undefined;
-      if (args.ossieDir !== undefined) {
-        exportAndVerifyProjectOssie(session, args.ossieDir);
-      }
-      if (args.json) {
-        {
-          const jsonSummary = queryStats === undefined ? summary : Object.assign({  }, summary, { queryStats });
-          process.stdout.write(`${JSON.stringify(jsonSummary, null, 2)}\n`);
-          return;
-        }
-      }
-      process.stdout.write(formatProjectPrimeHuman(summary));
-      if (queryStats !== undefined) {
-        process.stdout.write(`\n${formatQueryStatsDiagnostics(queryStats, false)}`);
-      }
+    if (args.ossieDir !== undefined) {
+      exportAndVerifyProjectOssie(session, args.ossieDir);
+    }
+    if (args.json) {
+      const jsonSummary = queryStats === undefined ? summary : Object.assign({  }, summary, { queryStats });
+      process.stdout.write(`${JSON.stringify(jsonSummary, null, 2)}\n`);
+      return;
+    }
+    process.stdout.write(formatProjectPrimeHuman(summary));
+    if (queryStats !== undefined) {
+      process.stdout.write(`\n${formatQueryStatsDiagnostics(queryStats, false)}`);
     }
   } finally {
-    {
-      sqliteStore?.close();
-      if (heldWriteLock && (writeLockPath !== undefined)) {
-        releasePidLockFile(writeLockPath);
-      }
+    sqliteStore?.close();
+    if (heldWriteLock && (writeLockPath !== undefined)) {
+      releasePidLockFile(writeLockPath);
     }
   }
 }));
@@ -698,15 +582,13 @@ export const acquireSharedWriteLock = async (lockPath: string, staleMs: number =
         return false;
       }
       if (action === "reclaim_stale") {
-        {
-          try {
-            unlinkSync(lockPath);
-          } catch (uErr) {
-            undefined;
-          }
-          attempt += 1;
-          continue;
+        try {
+          unlinkSync(lockPath);
+        } catch (uErr) {
+          undefined;
         }
+        attempt += 1;
+        continue;
       }
       if (action === "wait") {
         await new Promise(((r) => setTimeout(r, computeWriteLockWaitMs(attempt, Math.floor((Math.random() * 50))))));
@@ -768,11 +650,9 @@ export const clearAgentObservations = (session: LionRuntimeSession, agentId: str
   const obsRes = yield* session.evalReadOnly(["query", ["work/observation", q(agentId), "?path", "?obs", "?epoch"]]);
   const obsRows = (obsRes.value ?? []) as readonly Record<string, unknown>[];
   if ((obsRows.length > 0) && (session.mode === "writer")) {
-    {
-      const retracts = obsRows.map(((r) => ["retract", ["work/observation", q(agentId), q(String((r.path ?? ""))), q(String((r.obs ?? ""))), ((typeof r.epoch) === "string" ? q((r.epoch as string)) : (r.epoch ?? 1))]]));
-      yield* session.commit(["begin", ...(retracts)]);
-      return retracts.length;
-    }
+    const retracts = obsRows.map(((r) => ["retract", ["work/observation", q(agentId), q(String((r.path ?? ""))), q(String((r.obs ?? ""))), ((typeof r.epoch) === "string" ? q((r.epoch as string)) : (r.epoch ?? 1))]]));
+    yield* session.commit(["begin", ...(retracts)]);
+    return retracts.length;
   }
   return 0;
 });

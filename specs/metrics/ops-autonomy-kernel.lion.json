@@ -29,14 +29,43 @@
       "name": "clampOpsPageSize",
       "export": true,
       "doc": "Clamps a Mission Control table page size into [5, 100], defaulting non-positive inputs to 20.",
-      "params": [["rawSize", "number"]],
+      "params": [
+        [
+          "rawSize",
+          "number"
+        ]
+      ],
       "returns": "number",
       "body": [
         "cond",
-        [["number/lessThanOrEqualTo", "rawSize", 0], 20],
-        [["number/lessThan", "rawSize", 5], 5],
-        [["number/greaterThan", "rawSize", 100], 100],
-        ["else", "rawSize"]
+        [
+          [
+            "number/lessThanOrEqualTo",
+            "rawSize",
+            0
+          ],
+          20
+        ],
+        [
+          [
+            "number/lessThan",
+            "rawSize",
+            5
+          ],
+          5
+        ],
+        [
+          [
+            "number/greaterThan",
+            "rawSize",
+            100
+          ],
+          100
+        ],
+        [
+          "else",
+          "rawSize"
+        ]
       ]
     },
     {
@@ -44,17 +73,55 @@
       "export": true,
       "doc": "Computes total pages (>= 1) for a collection of totalItems with clamped pageSize.",
       "params": [
-        ["totalItems", "number"],
-        ["rawPageSize", "number"]
+        [
+          "totalItems",
+          "number"
+        ],
+        [
+          "rawPageSize",
+          "number"
+        ]
       ],
       "returns": "number",
       "body": [
         "begin",
-        ["define", "size", ["clampOpsPageSize", "rawPageSize"]],
+        [
+          "define",
+          "size",
+          [
+            "clampOpsPageSize",
+            "rawPageSize"
+          ]
+        ],
         [
           "cond",
-          [["number/lessThanOrEqualTo", "totalItems", 0], 1],
-          ["else", ["number/floor", ["number/divide", ["number/add", ["number/subtract", "totalItems", 1], "size"], "size"]]]
+          [
+            [
+              "number/lessThanOrEqualTo",
+              "totalItems",
+              0
+            ],
+            1
+          ],
+          [
+            "else",
+            [
+              "number/floor",
+              [
+                "number/divide",
+                [
+                  "number/add",
+                  [
+                    "number/subtract",
+                    "totalItems",
+                    1
+                  ],
+                  "size"
+                ],
+                "size"
+              ]
+            ]
+          ]
         ]
       ]
     },
@@ -63,18 +130,59 @@
       "export": true,
       "doc": "Clamps a 1-based page number into [1, max(1, totalPages)].",
       "params": [
-        ["rawPage", "number"],
-        ["totalPages", "number"]
+        [
+          "rawPage",
+          "number"
+        ],
+        [
+          "totalPages",
+          "number"
+        ]
       ],
       "returns": "number",
       "body": [
         "begin",
-        ["define", "maxPage", ["cond", [["number/lessThan", "totalPages", 1], 1], ["else", "totalPages"]]],
+        [
+          "define",
+          "maxPage",
+          [
+            "cond",
+            [
+              [
+                "number/lessThan",
+                "totalPages",
+                1
+              ],
+              1
+            ],
+            [
+              "else",
+              "totalPages"
+            ]
+          ]
+        ],
         [
           "cond",
-          [["number/lessThan", "rawPage", 1], 1],
-          [["number/greaterThan", "rawPage", "maxPage"], "maxPage"],
-          ["else", "rawPage"]
+          [
+            [
+              "number/lessThan",
+              "rawPage",
+              1
+            ],
+            1
+          ],
+          [
+            [
+              "number/greaterThan",
+              "rawPage",
+              "maxPage"
+            ],
+            "maxPage"
+          ],
+          [
+            "else",
+            "rawPage"
+          ]
         ]
       ]
     },
@@ -83,17 +191,57 @@
       "export": true,
       "doc": "Computes 0-based inclusive slice start index for a paginated collection.",
       "params": [
-        ["rawPage", "number"],
-        ["rawPageSize", "number"],
-        ["totalItems", "number"]
+        [
+          "rawPage",
+          "number"
+        ],
+        [
+          "rawPageSize",
+          "number"
+        ],
+        [
+          "totalItems",
+          "number"
+        ]
       ],
       "returns": "number",
       "body": [
         "begin",
-        ["define", "size", ["clampOpsPageSize", "rawPageSize"]],
-        ["define", "totalPages", ["computeOpsTotalPages", "totalItems", "size"]],
-        ["define", "page", ["clampOpsPage", "rawPage", "totalPages"]],
-        ["number/multiply", ["number/subtract", "page", 1], "size"]
+        [
+          "define",
+          "size",
+          [
+            "clampOpsPageSize",
+            "rawPageSize"
+          ]
+        ],
+        [
+          "define",
+          "totalPages",
+          [
+            "computeOpsTotalPages",
+            "totalItems",
+            "size"
+          ]
+        ],
+        [
+          "define",
+          "page",
+          [
+            "clampOpsPage",
+            "rawPage",
+            "totalPages"
+          ]
+        ],
+        [
+          "number/multiply",
+          [
+            "number/subtract",
+            "page",
+            1
+          ],
+          "size"
+        ]
       ]
     },
     {
@@ -101,18 +249,83 @@
       "export": true,
       "doc": "Computes 0-based exclusive slice end index bounded by max(0, totalItems).",
       "params": [
-        ["rawPage", "number"],
-        ["rawPageSize", "number"],
-        ["totalItems", "number"]
+        [
+          "rawPage",
+          "number"
+        ],
+        [
+          "rawPageSize",
+          "number"
+        ],
+        [
+          "totalItems",
+          "number"
+        ]
       ],
       "returns": "number",
       "body": [
         "begin",
-        ["define", "safeTotal", ["cond", [["number/lessThan", "totalItems", 0], 0], ["else", "totalItems"]]],
-        ["define", "size", ["clampOpsPageSize", "rawPageSize"]],
-        ["define", "start", ["computeOpsPageStart", "rawPage", "size", "safeTotal"]],
-        ["define", "cand", ["number/add", "start", "size"]],
-        ["cond", [["number/greaterThan", "cand", "safeTotal"], "safeTotal"], ["else", "cand"]]
+        [
+          "define",
+          "safeTotal",
+          [
+            "cond",
+            [
+              [
+                "number/lessThan",
+                "totalItems",
+                0
+              ],
+              0
+            ],
+            [
+              "else",
+              "totalItems"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "size",
+          [
+            "clampOpsPageSize",
+            "rawPageSize"
+          ]
+        ],
+        [
+          "define",
+          "start",
+          [
+            "computeOpsPageStart",
+            "rawPage",
+            "size",
+            "safeTotal"
+          ]
+        ],
+        [
+          "define",
+          "cand",
+          [
+            "number/add",
+            "start",
+            "size"
+          ]
+        ],
+        [
+          "cond",
+          [
+            [
+              "number/greaterThan",
+              "cand",
+              "safeTotal"
+            ],
+            "safeTotal"
+          ],
+          [
+            "else",
+            "cand"
+          ]
+        ]
       ]
     },
     {
@@ -120,17 +333,40 @@
       "export": true,
       "doc": "Clamps a measured percentage score into [0, 100] and scales it by its non-negative autonomy dimension weight.",
       "params": [
-        ["pct", "number"],
-        ["weight", "number"]
+        [
+          "pct",
+          "number"
+        ],
+        [
+          "weight",
+          "number"
+        ]
       ],
       "returns": "number",
       "body": [
         "number/multiply",
         [
           "cond",
-          [["number/lessThan", "pct", 0], 0],
-          [["number/greaterThan", "pct", 100], 100],
-          ["else", "pct"]
+          [
+            [
+              "number/lessThan",
+              "pct",
+              0
+            ],
+            0
+          ],
+          [
+            [
+              "number/greaterThan",
+              "pct",
+              100
+            ],
+            100
+          ],
+          [
+            "else",
+            "pct"
+          ]
         ],
         "weight"
       ]
@@ -140,10 +376,22 @@
       "export": true,
       "doc": "Computes Lion's honest Aligned Autonomy Index in [0, 100] (35% intent alignment, 30% first-pass QA, 20% autonomy execution rate, 15% zero-prompt post-landing closure), returning -1 whenever any dimension is unmeasured (< 0).",
       "params": [
-        ["intentAlignmentPct", "number"],
-        ["firstPassQaPct", "number"],
-        ["autonomyRatePct", "number"],
-        ["zeroPromptClosurePct", "number"]
+        [
+          "intentAlignmentPct",
+          "number"
+        ],
+        [
+          "firstPassQaPct",
+          "number"
+        ],
+        [
+          "autonomyRatePct",
+          "number"
+        ],
+        [
+          "zeroPromptClosurePct",
+          "number"
+        ]
       ],
       "returns": "number",
       "body": [
@@ -151,10 +399,26 @@
         [
           [
             "or",
-            ["number/lessThan", "intentAlignmentPct", 0],
-            ["number/lessThan", "firstPassQaPct", 0],
-            ["number/lessThan", "autonomyRatePct", 0],
-            ["number/lessThan", "zeroPromptClosurePct", 0]
+            [
+              "number/lessThan",
+              "intentAlignmentPct",
+              0
+            ],
+            [
+              "number/lessThan",
+              "firstPassQaPct",
+              0
+            ],
+            [
+              "number/lessThan",
+              "autonomyRatePct",
+              0
+            ],
+            [
+              "number/lessThan",
+              "zeroPromptClosurePct",
+              0
+            ]
           ],
           -1
         ],
@@ -166,10 +430,26 @@
               "number/divide",
               [
                 "number/add",
-                ["weightedAutonomyTerm", "intentAlignmentPct", 35],
-                ["weightedAutonomyTerm", "firstPassQaPct", 30],
-                ["weightedAutonomyTerm", "autonomyRatePct", 20],
-                ["weightedAutonomyTerm", "zeroPromptClosurePct", 15]
+                [
+                  "weightedAutonomyTerm",
+                  "intentAlignmentPct",
+                  35
+                ],
+                [
+                  "weightedAutonomyTerm",
+                  "firstPassQaPct",
+                  30
+                ],
+                [
+                  "weightedAutonomyTerm",
+                  "autonomyRatePct",
+                  20
+                ],
+                [
+                  "weightedAutonomyTerm",
+                  "zeroPromptClosurePct",
+                  15
+                ]
               ],
               100
             ]
@@ -182,70 +462,334 @@
       "export": true,
       "doc": "Returns true iff a work/task provenance record has a valid origin kind, non-empty origin ref, non-empty enqueuedBy actor, and non-empty rationale.",
       "params": [
-        ["validOriginKind", "boolean"],
-        ["hasOriginRef", "boolean"],
-        ["hasEnqueuedBy", "boolean"],
-        ["hasRationale", "boolean"]
+        [
+          "validOriginKind",
+          "boolean"
+        ],
+        [
+          "hasOriginRef",
+          "boolean"
+        ],
+        [
+          "hasEnqueuedBy",
+          "boolean"
+        ],
+        [
+          "hasRationale",
+          "boolean"
+        ]
       ],
       "returns": "boolean",
-      "body": ["and", "validOriginKind", "hasOriginRef", "hasEnqueuedBy", "hasRationale"]
+      "body": [
+        "and",
+        "validOriginKind",
+        "hasOriginRef",
+        "hasEnqueuedBy",
+        "hasRationale"
+      ]
     },
     {
       "name": "canSpawnPostLandingTask",
       "export": true,
       "doc": "Loop-free post-landing closure gate: strictly permits automatic cleanup, wire-up, or QA capture tasks iff the landed parent task is NOT itself a derived post-landing task (depth <= 1) and the deterministic idempotency key does not already exist.",
       "params": [
-        ["isDerivedParent", "boolean"],
-        ["alreadyExists", "boolean"]
+        [
+          "isDerivedParent",
+          "boolean"
+        ],
+        [
+          "alreadyExists",
+          "boolean"
+        ]
       ],
       "returns": "boolean",
-      "body": ["and", ["not", "isDerivedParent"], ["not", "alreadyExists"]]
+      "body": [
+        "and",
+        [
+          "not",
+          "isDerivedParent"
+        ],
+        [
+          "not",
+          "alreadyExists"
+        ]
+      ]
     },
     {
       "name": "shouldTriggerQaFixTask",
       "export": true,
       "doc": "Returns true iff automated Playwright QA failed (!passed) and no fix task already exists for that task+commit.",
       "params": [
-        ["passed", "boolean"],
-        ["fixAlreadyExists", "boolean"]
+        [
+          "passed",
+          "boolean"
+        ],
+        [
+          "fixAlreadyExists",
+          "boolean"
+        ]
       ],
       "returns": "boolean",
-      "body": ["and", ["not", "passed"], ["not", "fixAlreadyExists"]]
+      "body": [
+        "and",
+        [
+          "not",
+          "passed"
+        ],
+        [
+          "not",
+          "fixAlreadyExists"
+        ]
+      ]
+    },
+    {
+      "name": "computeFirstPassQaPct",
+      "export": true,
+      "doc": "Computes honest First-Pass Live QA Acceptance percentage in [0, 100] from per-task first QA review outcomes (distinct from worker lease claim epoch), returning -1 when no tasks have been reviewed.",
+      "params": [
+        [
+          "firstPassAlignedTasks",
+          "number"
+        ],
+        [
+          "reviewedTaskCount",
+          "number"
+        ]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [
+          [
+            "number/lessThanOrEqualTo",
+            "reviewedTaskCount",
+            0
+          ],
+          -1
+        ],
+        [
+          "else",
+          [
+            "number/floor",
+            [
+              "number/divide",
+              [
+                "number/multiply",
+                [
+                  "cond",
+                  [
+                    [
+                      "number/lessThan",
+                      "firstPassAlignedTasks",
+                      0
+                    ],
+                    0
+                  ],
+                  [
+                    [
+                      "number/greaterThan",
+                      "firstPassAlignedTasks",
+                      "reviewedTaskCount"
+                    ],
+                    "reviewedTaskCount"
+                  ],
+                  [
+                    "else",
+                    "firstPassAlignedTasks"
+                  ]
+                ],
+                100
+              ],
+              "reviewedTaskCount"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldBackfillTaskProvenance",
+      "export": true,
+      "doc": "Zero-click provenance backfill gate: triggers iff a task has a valid taskId and lacks complete work/task_provenance.",
+      "params": [
+        [
+          "hasCompleteProvenance",
+          "boolean"
+        ],
+        [
+          "hasTaskId",
+          "boolean"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        [
+          "not",
+          "hasCompleteProvenance"
+        ],
+        "hasTaskId"
+      ]
     },
     {
       "name": "stripFrictionEventPrefix",
       "export": true,
       "doc": "Strips known deterministic work/friction_event ID prefixes (fr-quarantine-, fr-bounce-, fr-reopen-, fr-proc-, stale-, fr-) and returns empty string for unlinked custom IDs.",
-      "params": [["eventId", "string"]],
+      "params": [
+        [
+          "eventId",
+          "string"
+        ]
+      ],
       "returns": "string",
       "body": [
         "cond",
-        [["string/startsWith", "eventId", ["quote", "fr-quarantine-"]], ["string/slice", "eventId", 14]],
-        [["string/startsWith", "eventId", ["quote", "fr-bounce-"]], ["string/slice", "eventId", 10]],
-        [["string/startsWith", "eventId", ["quote", "fr-reopen-"]], ["string/slice", "eventId", 10]],
-        [["string/startsWith", "eventId", ["quote", "fr-proc-"]], ["string/slice", "eventId", 8]],
-        [["string/startsWith", "eventId", ["quote", "stale-"]], ["string/slice", "eventId", 6]],
-        [["string/startsWith", "eventId", ["quote", "fr-"]], ["string/slice", "eventId", 3]],
-        ["else", ["quote", ""]]
+        [
+          [
+            "string/startsWith",
+            "eventId",
+            [
+              "quote",
+              "fr-quarantine-"
+            ]
+          ],
+          [
+            "string/slice",
+            "eventId",
+            14
+          ]
+        ],
+        [
+          [
+            "string/startsWith",
+            "eventId",
+            [
+              "quote",
+              "fr-bounce-"
+            ]
+          ],
+          [
+            "string/slice",
+            "eventId",
+            10
+          ]
+        ],
+        [
+          [
+            "string/startsWith",
+            "eventId",
+            [
+              "quote",
+              "fr-reopen-"
+            ]
+          ],
+          [
+            "string/slice",
+            "eventId",
+            10
+          ]
+        ],
+        [
+          [
+            "string/startsWith",
+            "eventId",
+            [
+              "quote",
+              "fr-proc-"
+            ]
+          ],
+          [
+            "string/slice",
+            "eventId",
+            8
+          ]
+        ],
+        [
+          [
+            "string/startsWith",
+            "eventId",
+            [
+              "quote",
+              "stale-"
+            ]
+          ],
+          [
+            "string/slice",
+            "eventId",
+            6
+          ]
+        ],
+        [
+          [
+            "string/startsWith",
+            "eventId",
+            [
+              "quote",
+              "fr-"
+            ]
+          ],
+          [
+            "string/slice",
+            "eventId",
+            3
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            ""
+          ]
+        ]
       ]
     },
     {
       "name": "isDigitString",
       "export": true,
       "doc": "Returns true iff s is a non-empty ASCII decimal digit string.",
-      "params": [["s", "string"]],
+      "params": [
+        [
+          "s",
+          "string"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "and",
-        ["number/greaterThan", ["string/length", "s"], 0],
+        [
+          "number/greaterThan",
+          [
+            "string/length",
+            "s"
+          ],
+          0
+        ],
         [
           "=",
           [
             "array/length",
             [
               "array/filter",
-              ["string/chars", "s"],
-              ["lambda", ["ch"], ["not", ["string/includes", ["quote", "0123456789"], "ch"]]]
+              [
+                "string/chars",
+                "s"
+              ],
+              [
+                "lambda",
+                [
+                  "ch"
+                ],
+                [
+                  "not",
+                  [
+                    "string/includes",
+                    [
+                      "quote",
+                      "0123456789"
+                    ],
+                    "ch"
+                  ]
+                ]
+              ]
             ]
           ],
           0
@@ -256,35 +800,132 @@
       "name": "parseFrictionEventTaskId",
       "export": true,
       "doc": "Extracts the owning taskId from deterministic work/friction_event IDs of the form <prefix><taskId>-e<epoch>, returning empty string for unlinked IDs.",
-      "params": [["eventId", "string"]],
+      "params": [
+        [
+          "eventId",
+          "string"
+        ]
+      ],
       "returns": "string",
       "body": [
         "begin",
-        ["define", "body", ["stripFrictionEventPrefix", "eventId"]],
+        [
+          "define",
+          "body",
+          [
+            "stripFrictionEventPrefix",
+            "eventId"
+          ]
+        ],
         [
           "cond",
-          [["=", ["string/length", "body"], 0], ["quote", ""]],
+          [
+            [
+              "=",
+              [
+                "string/length",
+                "body"
+              ],
+              0
+            ],
+            [
+              "quote",
+              ""
+            ]
+          ],
           [
             "else",
             [
               "begin",
-              ["define", "parts", ["string/split", "body", ["quote", "-e"]]],
-              ["define", "n", ["array/length", "parts"]],
+              [
+                "define",
+                "parts",
+                [
+                  "string/split",
+                  "body",
+                  [
+                    "quote",
+                    "-e"
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "n",
+                [
+                  "array/length",
+                  "parts"
+                ]
+              ],
               [
                 "cond",
-                [["number/lessThan", "n", 2], ["quote", ""]],
+                [
+                  [
+                    "number/lessThan",
+                    "n",
+                    2
+                  ],
+                  [
+                    "quote",
+                    ""
+                  ]
+                ],
                 [
                   "else",
                   [
                     "begin",
-                    ["define", "tail", ["string/join", ["array/slice", "parts", ["number/subtract", "n", 1]], ["quote", ""]]],
+                    [
+                      "define",
+                      "tail",
+                      [
+                        "string/join",
+                        [
+                          "array/slice",
+                          "parts",
+                          [
+                            "number/subtract",
+                            "n",
+                            1
+                          ]
+                        ],
+                        [
+                          "quote",
+                          ""
+                        ]
+                      ]
+                    ],
                     [
                       "cond",
                       [
-                        ["isDigitString", "tail"],
-                        ["string/join", ["array/slice", "parts", 0, ["number/subtract", "n", 1]], ["quote", "-e"]]
+                        [
+                          "isDigitString",
+                          "tail"
+                        ],
+                        [
+                          "string/join",
+                          [
+                            "array/slice",
+                            "parts",
+                            0,
+                            [
+                              "number/subtract",
+                              "n",
+                              1
+                            ]
+                          ],
+                          [
+                            "quote",
+                            "-e"
+                          ]
+                        ]
                       ],
-                      ["else", ["quote", ""]]
+                      [
+                        "else",
+                        [
+                          "quote",
+                          ""
+                        ]
+                      ]
                     ]
                   ]
                 ]
@@ -298,32 +939,116 @@
       "name": "parseFrictionEventEpochStr",
       "export": true,
       "doc": "Extracts the trailing numeric epoch string from deterministic <prefix><taskId>-e<epoch> friction event IDs, returning empty string when absent.",
-      "params": [["eventId", "string"]],
+      "params": [
+        [
+          "eventId",
+          "string"
+        ]
+      ],
       "returns": "string",
       "body": [
         "begin",
-        ["define", "body", ["stripFrictionEventPrefix", "eventId"]],
+        [
+          "define",
+          "body",
+          [
+            "stripFrictionEventPrefix",
+            "eventId"
+          ]
+        ],
         [
           "cond",
-          [["=", ["string/length", "body"], 0], ["quote", ""]],
+          [
+            [
+              "=",
+              [
+                "string/length",
+                "body"
+              ],
+              0
+            ],
+            [
+              "quote",
+              ""
+            ]
+          ],
           [
             "else",
             [
               "begin",
-              ["define", "parts", ["string/split", "body", ["quote", "-e"]]],
-              ["define", "n", ["array/length", "parts"]],
+              [
+                "define",
+                "parts",
+                [
+                  "string/split",
+                  "body",
+                  [
+                    "quote",
+                    "-e"
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "n",
+                [
+                  "array/length",
+                  "parts"
+                ]
+              ],
               [
                 "cond",
-                [["number/lessThan", "n", 2], ["quote", ""]],
+                [
+                  [
+                    "number/lessThan",
+                    "n",
+                    2
+                  ],
+                  [
+                    "quote",
+                    ""
+                  ]
+                ],
                 [
                   "else",
                   [
                     "begin",
-                    ["define", "tail", ["string/join", ["array/slice", "parts", ["number/subtract", "n", 1]], ["quote", ""]]],
+                    [
+                      "define",
+                      "tail",
+                      [
+                        "string/join",
+                        [
+                          "array/slice",
+                          "parts",
+                          [
+                            "number/subtract",
+                            "n",
+                            1
+                          ]
+                        ],
+                        [
+                          "quote",
+                          ""
+                        ]
+                      ]
+                    ],
                     [
                       "cond",
-                      [["isDigitString", "tail"], "tail"],
-                      ["else", ["quote", ""]]
+                      [
+                        [
+                          "isDigitString",
+                          "tail"
+                        ],
+                        "tail"
+                      ],
+                      [
+                        "else",
+                        [
+                          "quote",
+                          ""
+                        ]
+                      ]
                     ]
                   ]
                 ]
@@ -337,14 +1062,47 @@
       "name": "isFailureAttemptFrictionCategory",
       "export": true,
       "doc": "Returns true iff a friction event category belongs to a single failed task-attempt group (task-reopened, task-retrying, worker-failure, procedure-missing).",
-      "params": [["category", "string"]],
+      "params": [
+        [
+          "category",
+          "string"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "or",
-        ["=", "category", ["quote", "task-reopened"]],
-        ["=", "category", ["quote", "task-retrying"]],
-        ["=", "category", ["quote", "worker-failure"]],
-        ["=", "category", ["quote", "procedure-missing"]]
+        [
+          "=",
+          "category",
+          [
+            "quote",
+            "task-reopened"
+          ]
+        ],
+        [
+          "=",
+          "category",
+          [
+            "quote",
+            "task-retrying"
+          ]
+        ],
+        [
+          "=",
+          "category",
+          [
+            "quote",
+            "worker-failure"
+          ]
+        ],
+        [
+          "=",
+          "category",
+          [
+            "quote",
+            "procedure-missing"
+          ]
+        ]
       ]
     },
     {
@@ -352,19 +1110,62 @@
       "export": true,
       "doc": "Honest active agent friction gate: excludes non-agent sources, resolved done tasks, and retired task-quarantined events whose task is no longer quarantined, while preserving all open, claimed, merging, awaiting_qa, quarantined, and unlinked agent friction events.",
       "params": [
-        ["source", "string"],
-        ["category", "string"],
-        ["taskStatus", "string"]
+        [
+          "source",
+          "string"
+        ],
+        [
+          "category",
+          "string"
+        ],
+        [
+          "taskStatus",
+          "string"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "and",
-        ["=", "source", ["quote", "agent"]],
-        ["not", ["=", "taskStatus", ["quote", "done"]]],
+        [
+          "=",
+          "source",
+          [
+            "quote",
+            "agent"
+          ]
+        ],
+        [
+          "not",
+          [
+            "=",
+            "taskStatus",
+            [
+              "quote",
+              "done"
+            ]
+          ]
+        ],
         [
           "or",
-          ["not", ["=", "category", ["quote", "task-quarantined"]]],
-          ["=", "taskStatus", ["quote", "quarantined"]]
+          [
+            "not",
+            [
+              "=",
+              "category",
+              [
+                "quote",
+                "task-quarantined"
+              ]
+            ]
+          ],
+          [
+            "=",
+            "taskStatus",
+            [
+              "quote",
+              "quarantined"
+            ]
+          ]
         ]
       ]
     },
@@ -373,26 +1174,78 @@
       "export": true,
       "doc": "Canonical deduplication key for active agent friction events: collapses duplicate reopen + worker-failure/procedure-missing records for the same (taskId, epoch) into one canonical key while keeping bounces, stale-observation, and distinct epochs separate.",
       "params": [
-        ["eventId", "string"],
-        ["category", "string"]
+        [
+          "eventId",
+          "string"
+        ],
+        [
+          "category",
+          "string"
+        ]
       ],
       "returns": "string",
       "body": [
         "begin",
-        ["define", "taskId", ["parseFrictionEventTaskId", "eventId"]],
-        ["define", "ep", ["parseFrictionEventEpochStr", "eventId"]],
+        [
+          "define",
+          "taskId",
+          [
+            "parseFrictionEventTaskId",
+            "eventId"
+          ]
+        ],
+        [
+          "define",
+          "ep",
+          [
+            "parseFrictionEventEpochStr",
+            "eventId"
+          ]
+        ],
         [
           "cond",
           [
             [
               "and",
-              ["isFailureAttemptFrictionCategory", "category"],
-              ["number/greaterThan", ["string/length", "taskId"], 0],
-              ["number/greaterThan", ["string/length", "ep"], 0]
+              [
+                "isFailureAttemptFrictionCategory",
+                "category"
+              ],
+              [
+                "number/greaterThan",
+                [
+                  "string/length",
+                  "taskId"
+                ],
+                0
+              ],
+              [
+                "number/greaterThan",
+                [
+                  "string/length",
+                  "ep"
+                ],
+                0
+              ]
             ],
-            ["string/concat", ["quote", "fail:"], "taskId", ["quote", ":e"], "ep"]
+            [
+              "string/concat",
+              [
+                "quote",
+                "fail:"
+              ],
+              "taskId",
+              [
+                "quote",
+                ":e"
+              ],
+              "ep"
+            ]
           ],
-          ["else", "eventId"]
+          [
+            "else",
+            "eventId"
+          ]
         ]
       ]
     }
@@ -404,11 +1257,30 @@
         "not",
         [
           "exists",
-          [["?s", "value/integer?"]],
+          [
+            [
+              "?s",
+              "value/integer?"
+            ]
+          ],
           [
             "or",
-            ["number/lessThan", ["clampOpsPageSize", "?s"], 5],
-            ["number/greaterThan", ["clampOpsPageSize", "?s"], 100]
+            [
+              "number/lessThan",
+              [
+                "clampOpsPageSize",
+                "?s"
+              ],
+              5
+            ],
+            [
+              "number/greaterThan",
+              [
+                "clampOpsPageSize",
+                "?s"
+              ],
+              100
+            ]
           ]
         ]
       ]
@@ -419,14 +1291,43 @@
         "not",
         [
           "exists",
-          [["?p", "value/integer?"], ["?tp", "value/integer?"]],
+          [
+            [
+              "?p",
+              "value/integer?"
+            ],
+            [
+              "?tp",
+              "value/integer?"
+            ]
+          ],
           [
             "or",
-            ["number/lessThan", ["clampOpsPage", "?p", "?tp"], 1],
+            [
+              "number/lessThan",
+              [
+                "clampOpsPage",
+                "?p",
+                "?tp"
+              ],
+              1
+            ],
             [
               "and",
-              ["number/greaterThanOrEqualTo", "?tp", 1],
-              ["number/greaterThan", ["clampOpsPage", "?p", "?tp"], "?tp"]
+              [
+                "number/greaterThanOrEqualTo",
+                "?tp",
+                1
+              ],
+              [
+                "number/greaterThan",
+                [
+                  "clampOpsPage",
+                  "?p",
+                  "?tp"
+                ],
+                "?tp"
+              ]
             ]
           ]
         ]
@@ -440,12 +1341,41 @@
           "not",
           [
             "exists",
-            [["?n", "value/integer?"]],
+            [
+              [
+                "?n",
+                "value/integer?"
+              ]
+            ],
             [
               "or",
-              ["number/lessThan", ["computeOpsTotalPages", "?n", 5], 1],
-              ["number/lessThan", ["computeOpsTotalPages", "?n", 20], 1],
-              ["number/lessThan", ["computeOpsTotalPages", "?n", 100], 1]
+              [
+                "number/lessThan",
+                [
+                  "computeOpsTotalPages",
+                  "?n",
+                  5
+                ],
+                1
+              ],
+              [
+                "number/lessThan",
+                [
+                  "computeOpsTotalPages",
+                  "?n",
+                  20
+                ],
+                1
+              ],
+              [
+                "number/lessThan",
+                [
+                  "computeOpsTotalPages",
+                  "?n",
+                  100
+                ],
+                1
+              ]
             ]
           ]
         ],
@@ -453,8 +1383,24 @@
           "not",
           [
             "exists",
-            [["?s", "value/integer?"]],
-            ["not", ["=", ["computeOpsTotalPages", 0, "?s"], 1]]
+            [
+              [
+                "?s",
+                "value/integer?"
+              ]
+            ],
+            [
+              "not",
+              [
+                "=",
+                [
+                  "computeOpsTotalPages",
+                  0,
+                  "?s"
+                ],
+                1
+              ]
+            ]
           ]
         ]
       ]
@@ -465,17 +1411,63 @@
         "not",
         [
           "exists",
-          [["?a", "value/integer?"], ["?b", "value/integer?"], ["?c", "value/integer?"], ["?d", "value/integer?"]],
+          [
+            [
+              "?a",
+              "value/integer?"
+            ],
+            [
+              "?b",
+              "value/integer?"
+            ],
+            [
+              "?c",
+              "value/integer?"
+            ],
+            [
+              "?d",
+              "value/integer?"
+            ]
+          ],
           [
             "and",
             [
               "or",
-              ["number/lessThan", "?a", 0],
-              ["number/lessThan", "?b", 0],
-              ["number/lessThan", "?c", 0],
-              ["number/lessThan", "?d", 0]
+              [
+                "number/lessThan",
+                "?a",
+                0
+              ],
+              [
+                "number/lessThan",
+                "?b",
+                0
+              ],
+              [
+                "number/lessThan",
+                "?c",
+                0
+              ],
+              [
+                "number/lessThan",
+                "?d",
+                0
+              ]
             ],
-            ["not", ["=", ["computeAlignedAutonomyIndexPct", "?a", "?b", "?c", "?d"], -1]]
+            [
+              "not",
+              [
+                "=",
+                [
+                  "computeAlignedAutonomyIndexPct",
+                  "?a",
+                  "?b",
+                  "?c",
+                  "?d"
+                ],
+                -1
+              ]
+            ]
           ]
         ]
       ]
@@ -486,17 +1478,70 @@
         "not",
         [
           "exists",
-          [["?a", "value/integer?"], ["?b", "value/integer?"], ["?c", "value/integer?"], ["?d", "value/integer?"]],
+          [
+            [
+              "?a",
+              "value/integer?"
+            ],
+            [
+              "?b",
+              "value/integer?"
+            ],
+            [
+              "?c",
+              "value/integer?"
+            ],
+            [
+              "?d",
+              "value/integer?"
+            ]
+          ],
           [
             "and",
-            ["number/greaterThanOrEqualTo", "?a", 0],
-            ["number/greaterThanOrEqualTo", "?b", 0],
-            ["number/greaterThanOrEqualTo", "?c", 0],
-            ["number/greaterThanOrEqualTo", "?d", 0],
+            [
+              "number/greaterThanOrEqualTo",
+              "?a",
+              0
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "?b",
+              0
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "?c",
+              0
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "?d",
+              0
+            ],
             [
               "or",
-              ["number/lessThan", ["computeAlignedAutonomyIndexPct", "?a", "?b", "?c", "?d"], 0],
-              ["number/greaterThan", ["computeAlignedAutonomyIndexPct", "?a", "?b", "?c", "?d"], 100]
+              [
+                "number/lessThan",
+                [
+                  "computeAlignedAutonomyIndexPct",
+                  "?a",
+                  "?b",
+                  "?c",
+                  "?d"
+                ],
+                0
+              ],
+              [
+                "number/greaterThan",
+                [
+                  "computeAlignedAutonomyIndexPct",
+                  "?a",
+                  "?b",
+                  "?c",
+                  "?d"
+                ],
+                100
+              ]
             ]
           ]
         ]
@@ -508,18 +1553,61 @@
         "not",
         [
           "exists",
-          [["?a", "value/integer?"], ["?b", "value/integer?"], ["?c", "value/integer?"], ["?d", "value/integer?"]],
+          [
+            [
+              "?a",
+              "value/integer?"
+            ],
+            [
+              "?b",
+              "value/integer?"
+            ],
+            [
+              "?c",
+              "value/integer?"
+            ],
+            [
+              "?d",
+              "value/integer?"
+            ]
+          ],
           [
             "not",
             [
               "=",
-              ["=", ["computeAlignedAutonomyIndexPct", "?a", "?b", "?c", "?d"], 100],
+              [
+                "=",
+                [
+                  "computeAlignedAutonomyIndexPct",
+                  "?a",
+                  "?b",
+                  "?c",
+                  "?d"
+                ],
+                100
+              ],
               [
                 "and",
-                ["number/greaterThanOrEqualTo", "?a", 100],
-                ["number/greaterThanOrEqualTo", "?b", 100],
-                ["number/greaterThanOrEqualTo", "?c", 100],
-                ["number/greaterThanOrEqualTo", "?d", 100]
+                [
+                  "number/greaterThanOrEqualTo",
+                  "?a",
+                  100
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  "?b",
+                  100
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  "?c",
+                  100
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  "?d",
+                  100
+                ]
               ]
             ]
           ]
@@ -532,11 +1620,28 @@
         "not",
         [
           "exists",
-          [["?derived", "value/boolean?"], ["?exists", "value/boolean?"]],
+          [
+            [
+              "?derived",
+              "value/boolean?"
+            ],
+            [
+              "?exists",
+              "value/boolean?"
+            ]
+          ],
           [
             "and",
-            ["or", "?derived", "?exists"],
-            ["canSpawnPostLandingTask", "?derived", "?exists"]
+            [
+              "or",
+              "?derived",
+              "?exists"
+            ],
+            [
+              "canSpawnPostLandingTask",
+              "?derived",
+              "?exists"
+            ]
           ]
         ]
       ]
@@ -547,13 +1652,301 @@
         "not",
         [
           "exists",
-          [["?passed", "value/boolean?"], ["?exists", "value/boolean?"]],
+          [
+            [
+              "?passed",
+              "value/boolean?"
+            ],
+            [
+              "?exists",
+              "value/boolean?"
+            ]
+          ],
           [
             "not",
             [
               "=",
-              ["shouldTriggerQaFixTask", "?passed", "?exists"],
-              ["and", ["not", "?passed"], ["not", "?exists"]]
+              [
+                "shouldTriggerQaFixTask",
+                "?passed",
+                "?exists"
+              ],
+              [
+                "and",
+                [
+                  "not",
+                  "?passed"
+                ],
+                [
+                  "not",
+                  "?exists"
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "computeFirstPassQaPct is honest (-1) when unmeasured and strictly bounded in [0, 100] across positive review counts",
+      "goal": [
+        "and",
+        [
+          "not",
+          [
+            "exists",
+            [
+              [
+                "?a",
+                "value/integer?"
+              ],
+              [
+                "?n",
+                "value/integer?"
+              ]
+            ],
+            [
+              "and",
+              [
+                "number/lessThanOrEqualTo",
+                "?n",
+                0
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "computeFirstPassQaPct",
+                    "?a",
+                    "?n"
+                  ],
+                  -1
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "exists",
+            [
+              [
+                "?a",
+                "value/integer?"
+              ]
+            ],
+            [
+              "or",
+              [
+                "number/lessThan",
+                [
+                  "computeFirstPassQaPct",
+                  "?a",
+                  1
+                ],
+                0
+              ],
+              [
+                "number/greaterThan",
+                [
+                  "computeFirstPassQaPct",
+                  "?a",
+                  1
+                ],
+                100
+              ],
+              [
+                "number/lessThan",
+                [
+                  "computeFirstPassQaPct",
+                  "?a",
+                  10
+                ],
+                0
+              ],
+              [
+                "number/greaterThan",
+                [
+                  "computeFirstPassQaPct",
+                  "?a",
+                  10
+                ],
+                100
+              ],
+              [
+                "number/lessThan",
+                [
+                  "computeFirstPassQaPct",
+                  "?a",
+                  17
+                ],
+                0
+              ],
+              [
+                "number/greaterThan",
+                [
+                  "computeFirstPassQaPct",
+                  "?a",
+                  17
+                ],
+                100
+              ],
+              [
+                "number/lessThan",
+                [
+                  "computeFirstPassQaPct",
+                  "?a",
+                  100
+                ],
+                0
+              ],
+              [
+                "number/greaterThan",
+                [
+                  "computeFirstPassQaPct",
+                  "?a",
+                  100
+                ],
+                100
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "computeFirstPassQaPct reaches 100 iff firstPassAlignedTasks >= reviewedTaskCount across positive review counts",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            [
+              "?a",
+              "value/integer?"
+            ]
+          ],
+          [
+            "or",
+            [
+              "not",
+              [
+                "=",
+                [
+                  "=",
+                  [
+                    "computeFirstPassQaPct",
+                    "?a",
+                    1
+                  ],
+                  100
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  "?a",
+                  1
+                ]
+              ]
+            ],
+            [
+              "not",
+              [
+                "=",
+                [
+                  "=",
+                  [
+                    "computeFirstPassQaPct",
+                    "?a",
+                    10
+                  ],
+                  100
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  "?a",
+                  10
+                ]
+              ]
+            ],
+            [
+              "not",
+              [
+                "=",
+                [
+                  "=",
+                  [
+                    "computeFirstPassQaPct",
+                    "?a",
+                    17
+                  ],
+                  100
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  "?a",
+                  17
+                ]
+              ]
+            ],
+            [
+              "not",
+              [
+                "=",
+                [
+                  "=",
+                  [
+                    "computeFirstPassQaPct",
+                    "?a",
+                    100
+                  ],
+                  100
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  "?a",
+                  100
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldBackfillTaskProvenance triggers iff task has valid id and lacks complete provenance",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            [
+              "?hasProv",
+              "value/boolean?"
+            ],
+            [
+              "?hasId",
+              "value/boolean?"
+            ]
+          ],
+          [
+            "not",
+            [
+              "=",
+              [
+                "shouldBackfillTaskProvenance",
+                "?hasProv",
+                "?hasId"
+              ],
+              [
+                "and",
+                [
+                  "not",
+                  "?hasProv"
+                ],
+                "?hasId"
+              ]
             ]
           ]
         ]
@@ -563,45 +1956,301 @@
       "name": "isActiveAgentFrictionEvent excludes non-agent, done tasks, and retired quarantine rows while keeping active agent friction",
       "goal": [
         "and",
-        ["=", ["isActiveAgentFrictionEvent", ["quote", "human"], ["quote", "worker-failure"], ["quote", "open"]], false],
-        ["=", ["isActiveAgentFrictionEvent", ["quote", "agent"], ["quote", "worker-bounce"], ["quote", "done"]], false],
-        ["=", ["isActiveAgentFrictionEvent", ["quote", "agent"], ["quote", "stale-observation"], ["quote", "done"]], false],
-        ["=", ["isActiveAgentFrictionEvent", ["quote", "agent"], ["quote", "task-quarantined"], ["quote", "open"]], false],
-        ["=", ["isActiveAgentFrictionEvent", ["quote", "agent"], ["quote", "task-quarantined"], ["quote", "quarantined"]], true],
-        ["=", ["isActiveAgentFrictionEvent", ["quote", "agent"], ["quote", "worker-failure"], ["quote", "open"]], true],
-        ["=", ["isActiveAgentFrictionEvent", ["quote", "agent"], ["quote", "worker-failure"], ["quote", "claimed"]], true],
-        ["=", ["isActiveAgentFrictionEvent", ["quote", "agent"], ["quote", "stale-observation"], ["quote", ""]], true]
+        [
+          "=",
+          [
+            "isActiveAgentFrictionEvent",
+            [
+              "quote",
+              "human"
+            ],
+            [
+              "quote",
+              "worker-failure"
+            ],
+            [
+              "quote",
+              "open"
+            ]
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "isActiveAgentFrictionEvent",
+            [
+              "quote",
+              "agent"
+            ],
+            [
+              "quote",
+              "worker-bounce"
+            ],
+            [
+              "quote",
+              "done"
+            ]
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "isActiveAgentFrictionEvent",
+            [
+              "quote",
+              "agent"
+            ],
+            [
+              "quote",
+              "stale-observation"
+            ],
+            [
+              "quote",
+              "done"
+            ]
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "isActiveAgentFrictionEvent",
+            [
+              "quote",
+              "agent"
+            ],
+            [
+              "quote",
+              "task-quarantined"
+            ],
+            [
+              "quote",
+              "open"
+            ]
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "isActiveAgentFrictionEvent",
+            [
+              "quote",
+              "agent"
+            ],
+            [
+              "quote",
+              "task-quarantined"
+            ],
+            [
+              "quote",
+              "quarantined"
+            ]
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isActiveAgentFrictionEvent",
+            [
+              "quote",
+              "agent"
+            ],
+            [
+              "quote",
+              "worker-failure"
+            ],
+            [
+              "quote",
+              "open"
+            ]
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isActiveAgentFrictionEvent",
+            [
+              "quote",
+              "agent"
+            ],
+            [
+              "quote",
+              "worker-failure"
+            ],
+            [
+              "quote",
+              "claimed"
+            ]
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isActiveAgentFrictionEvent",
+            [
+              "quote",
+              "agent"
+            ],
+            [
+              "quote",
+              "stale-observation"
+            ],
+            [
+              "quote",
+              ""
+            ]
+          ],
+          true
+        ]
       ]
     },
     {
       "name": "parseFrictionEventTaskId and frictionEventDedupKey parse nested -e task IDs and collapse duplicate failure pairs",
       "goal": [
         "and",
-        ["=", ["parseFrictionEventTaskId", ["quote", "fr-bounce-res-eval-e2e-e2"]], ["quote", "res-eval-e2e"]],
-        ["=", ["parseFrictionEventTaskId", ["quote", "stale-wave1-abc-e1"]], ["quote", "wave1-abc"]],
-        ["=", ["parseFrictionEventTaskId", ["quote", "fr-seed-1"]], ["quote", ""]],
         [
           "=",
-          ["frictionEventDedupKey", ["quote", "fr-reopen-task-a-e2"], ["quote", "task-retrying"]],
-          ["frictionEventDedupKey", ["quote", "fr-task-a-e2"], ["quote", "worker-failure"]]
+          [
+            "parseFrictionEventTaskId",
+            [
+              "quote",
+              "fr-bounce-res-eval-e2e-e2"
+            ]
+          ],
+          [
+            "quote",
+            "res-eval-e2e"
+          ]
         ],
         [
           "=",
-          ["frictionEventDedupKey", ["quote", "fr-reopen-task-a-e2"], ["quote", "task-reopened"]],
-          ["frictionEventDedupKey", ["quote", "fr-task-a-e2"], ["quote", "procedure-missing"]]
+          [
+            "parseFrictionEventTaskId",
+            [
+              "quote",
+              "stale-wave1-abc-e1"
+            ]
+          ],
+          [
+            "quote",
+            "wave1-abc"
+          ]
+        ],
+        [
+          "=",
+          [
+            "parseFrictionEventTaskId",
+            [
+              "quote",
+              "fr-seed-1"
+            ]
+          ],
+          [
+            "quote",
+            ""
+          ]
+        ],
+        [
+          "=",
+          [
+            "frictionEventDedupKey",
+            [
+              "quote",
+              "fr-reopen-task-a-e2"
+            ],
+            [
+              "quote",
+              "task-retrying"
+            ]
+          ],
+          [
+            "frictionEventDedupKey",
+            [
+              "quote",
+              "fr-task-a-e2"
+            ],
+            [
+              "quote",
+              "worker-failure"
+            ]
+          ]
+        ],
+        [
+          "=",
+          [
+            "frictionEventDedupKey",
+            [
+              "quote",
+              "fr-reopen-task-a-e2"
+            ],
+            [
+              "quote",
+              "task-reopened"
+            ]
+          ],
+          [
+            "frictionEventDedupKey",
+            [
+              "quote",
+              "fr-task-a-e2"
+            ],
+            [
+              "quote",
+              "procedure-missing"
+            ]
+          ]
         ],
         [
           "not",
           [
             "=",
-            ["frictionEventDedupKey", ["quote", "fr-task-a-e1"], ["quote", "worker-failure"]],
-            ["frictionEventDedupKey", ["quote", "fr-task-a-e2"], ["quote", "worker-failure"]]
+            [
+              "frictionEventDedupKey",
+              [
+                "quote",
+                "fr-task-a-e1"
+              ],
+              [
+                "quote",
+                "worker-failure"
+              ]
+            ],
+            [
+              "frictionEventDedupKey",
+              [
+                "quote",
+                "fr-task-a-e2"
+              ],
+              [
+                "quote",
+                "worker-failure"
+              ]
+            ]
           ]
         ],
         [
           "=",
-          ["frictionEventDedupKey", ["quote", "fr-bounce-task-a-e2"], ["quote", "worker-bounce"]],
-          ["quote", "fr-bounce-task-a-e2"]
+          [
+            "frictionEventDedupKey",
+            [
+              "quote",
+              "fr-bounce-task-a-e2"
+            ],
+            [
+              "quote",
+              "worker-bounce"
+            ]
+          ],
+          [
+            "quote",
+            "fr-bounce-task-a-e2"
+          ]
         ]
       ]
     }

@@ -4,26 +4,73 @@
   "tier": "compiled-module",
   "description": "Autonomous bridge querying Lion's live research model (to_build, stage, builds_on, caveat, mitigation, live_lion_has) and promoting examined adoption candidates into Lion's shared SQLite WAL CALM work queue.",
   "imports": [
-    { "from": "node:child_process", "names": ["spawn", "spawnSync"] },
-    { "from": "node:fs", "names": ["existsSync"] },
-    { "from": "node:path", "names": ["join"] },
-    { "from": "./git-env.ts", "names": ["gitEnvForCwd"] },
-    { "from": "./queue-cli.ts", "names": ["openSharedQueueSession", "queryQueueStatus"] },
+    {
+      "from": "node:child_process",
+      "names": [
+        "spawn",
+        "spawnSync"
+      ]
+    },
+    {
+      "from": "node:fs",
+      "names": [
+        "existsSync"
+      ]
+    },
+    {
+      "from": "node:path",
+      "names": [
+        "join"
+      ]
+    },
+    {
+      "from": "./git-env.ts",
+      "names": [
+        "gitEnvForCwd"
+      ]
+    },
+    {
+      "from": "./queue-cli.ts",
+      "names": [
+        "openSharedQueueSession",
+        "queryQueueStatus"
+      ]
+    },
     {
       "from": "./research-promote-kernel.ts",
-      "names": ["buildPromotionTaskTitle", "deriveTaskIdForCandidate", "inferCandidateMagnitude", "isCandidatePromotable", "isSemanticallyDuplicateTask", "shouldSelectRoadmapCandidate"]
+      "names": [
+        "buildPromotionTaskTitle",
+        "deriveTaskIdForCandidate",
+        "inferCandidateMagnitude",
+        "isCandidatePromotable",
+        "isSemanticallyDuplicateTask",
+        "shouldSelectRoadmapCandidate"
+      ]
     },
     {
       "from": "./research-self-review.ts",
-      "names": ["countSharedTokens", "tokenizeTaskTitle"]
+      "names": [
+        "countSharedTokens",
+        "tokenizeTaskTitle"
+      ]
     },
-    { "from": "./sources.ts", "names": ["REPOSITORY"] },
-    { "from": "./work-queue.ts", "names": ["enqueueWorkTask"] }
+    {
+      "from": "./sources.ts",
+      "names": [
+        "REPOSITORY"
+      ]
+    },
+    {
+      "from": "./work-queue.ts",
+      "names": [
+        "enqueueWorkTask"
+      ]
+    }
   ],
   "interfaces": {
     "RoadmapCandidateItem": "{\n  readonly blockedByCandidates: readonly string[];\n  readonly candidateId: string;\n  readonly caveats: readonly string[];\n  readonly isUnexamined: boolean;\n  readonly liveProbeIds: readonly string[];\n  readonly magnitude: \"S\" | \"M\" | \"L\";\n  readonly mitigations: readonly string[];\n  readonly runId: string;\n  readonly stage: number;\n  readonly taskId: string;\n  readonly title: string;\n  readonly verdict: string;\n}",
     "ResearchRoadmapReport": "{\n  readonly items: readonly RoadmapCandidateItem[];\n  readonly modelPath: string;\n  readonly runFilter: string | undefined;\n  readonly totalOpen: number;\n}",
-    "PromoteCandidatesOptions": "{\n  readonly allStage1?: boolean;\n  readonly candidateIds?: readonly string[];\n  readonly dryRun?: boolean;\n  readonly repoRoot?: string;\n  readonly runId?: string | undefined;\n  readonly storePath?: string | undefined;\n}",
+    "PromoteCandidatesOptions": "{\n  readonly allStage1?: boolean;\n  readonly candidateIds?: readonly string[];\n  readonly dryRun?: boolean;\n  readonly repoRoot?: string;\n  readonly roadmap?: ResearchRoadmapReport | undefined;\n  readonly runId?: string | undefined;\n  readonly storePath?: string | undefined;\n}",
     "PromotedTaskSummary": "{\n  readonly blockedBy: readonly string[];\n  readonly candidateId: string;\n  readonly magnitude: \"S\" | \"M\" | \"L\";\n  readonly runId: string;\n  readonly status: \"enqueued\" | \"planned_dry_run\" | \"skipped_already_queued\" | \"skipped_duplicate\" | \"skipped_unexamined\";\n  readonly taskId: string;\n  readonly title: string;\n}",
     "PromoteCandidatesReport": "{\n  readonly dryRun: boolean;\n  readonly enqueuedCount: number;\n  readonly results: readonly PromotedTaskSummary[];\n  readonly skippedCount: number;\n  readonly storePath: string;\n}"
   },
@@ -33,17 +80,326 @@
       "type": "string",
       "value": [
         ".call",
-        ["global", "JSON"],
+        [
+          "global",
+          "JSON"
+        ],
         "stringify",
         {
-          "caveats": ["array/make", ["quote", "find"], { "candidate": ["quote", "?c"], "concern": ["quote", "?k"] }, ["array/make", ["quote", "caveat"], ["quote", "?c"], ["quote", "?k"], ["quote", "?_"]]],
-          "deps": ["array/make", ["quote", "find"], { "candidate": ["quote", "?c"], "dep": ["quote", "?d"] }, ["array/make", ["quote", "builds_on"], ["quote", "?c"], ["quote", "?d"], ["quote", "?_"]]],
-          "mitigations": ["array/make", ["quote", "find"], { "concern": ["quote", "?k"], "text": ["quote", "?m"] }, ["array/make", ["quote", "mitigation"], ["quote", "?k"], ["quote", "?m"]]],
-          "offers": ["array/make", ["quote", "find"], { "candidate": ["quote", "?c"], "feature": ["quote", "?f"] }, ["array/make", ["quote", "offers"], ["quote", "?c"], ["quote", "?f"]]],
-          "open": ["array/make", ["quote", "find"], { "candidate": ["quote", "?c"], "run": ["quote", "?r"], "title": ["quote", "?t"], "verdict": ["quote", "?v"] }, ["array/make", ["quote", "and"], ["array/make", ["quote", "to_build"], ["quote", "?c"]], ["array/make", ["quote", "weighed_in"], ["quote", "?c"], ["quote", "?r"]], ["array/make", ["quote", "candidate"], ["quote", "?c"], ["quote", "?t"]], ["array/make", ["quote", "verdict"], ["quote", "?c"], ["quote", "?v"]]]],
-          "probes": ["array/make", ["quote", "find"], { "feature": ["quote", "?f"], "probeId": ["quote", "?p"] }, ["array/make", ["quote", "live_lion_has"], ["quote", "?f"], ["quote", "?_h"], ["quote", "?p"]]],
-          "stages": ["array/make", ["quote", "find"], { "candidate": ["quote", "?c"], "stage": ["quote", "?s"] }, ["array/make", ["quote", "stage"], ["quote", "?c"], ["quote", "?s"]]],
-          "unexamined": ["array/make", ["quote", "find"], ["quote", "?c"], ["array/make", ["quote", "unexamined_adoption"], ["quote", "?c"]]]
+          "caveats": [
+            "array/make",
+            [
+              "quote",
+              "find"
+            ],
+            {
+              "candidate": [
+                "quote",
+                "?c"
+              ],
+              "concern": [
+                "quote",
+                "?k"
+              ]
+            },
+            [
+              "array/make",
+              [
+                "quote",
+                "caveat"
+              ],
+              [
+                "quote",
+                "?c"
+              ],
+              [
+                "quote",
+                "?k"
+              ],
+              [
+                "quote",
+                "?_"
+              ]
+            ]
+          ],
+          "deps": [
+            "array/make",
+            [
+              "quote",
+              "find"
+            ],
+            {
+              "candidate": [
+                "quote",
+                "?c"
+              ],
+              "dep": [
+                "quote",
+                "?d"
+              ]
+            },
+            [
+              "array/make",
+              [
+                "quote",
+                "builds_on"
+              ],
+              [
+                "quote",
+                "?c"
+              ],
+              [
+                "quote",
+                "?d"
+              ],
+              [
+                "quote",
+                "?_"
+              ]
+            ]
+          ],
+          "mitigations": [
+            "array/make",
+            [
+              "quote",
+              "find"
+            ],
+            {
+              "concern": [
+                "quote",
+                "?k"
+              ],
+              "text": [
+                "quote",
+                "?m"
+              ]
+            },
+            [
+              "array/make",
+              [
+                "quote",
+                "mitigation"
+              ],
+              [
+                "quote",
+                "?k"
+              ],
+              [
+                "quote",
+                "?m"
+              ]
+            ]
+          ],
+          "offers": [
+            "array/make",
+            [
+              "quote",
+              "find"
+            ],
+            {
+              "candidate": [
+                "quote",
+                "?c"
+              ],
+              "feature": [
+                "quote",
+                "?f"
+              ]
+            },
+            [
+              "array/make",
+              [
+                "quote",
+                "offers"
+              ],
+              [
+                "quote",
+                "?c"
+              ],
+              [
+                "quote",
+                "?f"
+              ]
+            ]
+          ],
+          "open": [
+            "array/make",
+            [
+              "quote",
+              "find"
+            ],
+            {
+              "candidate": [
+                "quote",
+                "?c"
+              ],
+              "run": [
+                "quote",
+                "?r"
+              ],
+              "title": [
+                "quote",
+                "?t"
+              ],
+              "verdict": [
+                "quote",
+                "?v"
+              ]
+            },
+            [
+              "array/make",
+              [
+                "quote",
+                "and"
+              ],
+              [
+                "array/make",
+                [
+                  "quote",
+                  "to_build"
+                ],
+                [
+                  "quote",
+                  "?c"
+                ]
+              ],
+              [
+                "array/make",
+                [
+                  "quote",
+                  "weighed_in"
+                ],
+                [
+                  "quote",
+                  "?c"
+                ],
+                [
+                  "quote",
+                  "?r"
+                ]
+              ],
+              [
+                "array/make",
+                [
+                  "quote",
+                  "candidate"
+                ],
+                [
+                  "quote",
+                  "?c"
+                ],
+                [
+                  "quote",
+                  "?t"
+                ]
+              ],
+              [
+                "array/make",
+                [
+                  "quote",
+                  "verdict"
+                ],
+                [
+                  "quote",
+                  "?c"
+                ],
+                [
+                  "quote",
+                  "?v"
+                ]
+              ]
+            ]
+          ],
+          "probes": [
+            "array/make",
+            [
+              "quote",
+              "find"
+            ],
+            {
+              "feature": [
+                "quote",
+                "?f"
+              ],
+              "probeId": [
+                "quote",
+                "?p"
+              ]
+            },
+            [
+              "array/make",
+              [
+                "quote",
+                "live_lion_has"
+              ],
+              [
+                "quote",
+                "?f"
+              ],
+              [
+                "quote",
+                "?_h"
+              ],
+              [
+                "quote",
+                "?p"
+              ]
+            ]
+          ],
+          "stages": [
+            "array/make",
+            [
+              "quote",
+              "find"
+            ],
+            {
+              "candidate": [
+                "quote",
+                "?c"
+              ],
+              "stage": [
+                "quote",
+                "?s"
+              ]
+            },
+            [
+              "array/make",
+              [
+                "quote",
+                "stage"
+              ],
+              [
+                "quote",
+                "?c"
+              ],
+              [
+                "quote",
+                "?s"
+              ]
+            ]
+          ],
+          "unexamined": [
+            "array/make",
+            [
+              "quote",
+              "find"
+            ],
+            [
+              "quote",
+              "?c"
+            ],
+            [
+              "array/make",
+              [
+                "quote",
+                "unexamined_adoption"
+              ],
+              [
+                "quote",
+                "?c"
+              ]
+            ]
+          ]
         }
       ]
     }
@@ -53,10 +409,22 @@
       "name": "spawnCaptureAsync",
       "export": false,
       "params": [
-        ["cmd", "string"],
-        ["args", "readonly string[]"],
-        ["cwd", "string"],
-        ["env", "NodeJS.ProcessEnv"]
+        [
+          "cmd",
+          "string"
+        ],
+        [
+          "args",
+          "readonly string[]"
+        ],
+        [
+          "cwd",
+          "string"
+        ],
+        [
+          "env",
+          "NodeJS.ProcessEnv"
+        ]
       ],
       "returns": "Promise<{ readonly status: number; readonly stderr: string; readonly stdout: string }>",
       "runtimeOnly": true,
@@ -65,16 +433,274 @@
         "Promise",
         [
           "lambda",
-          ["resolve"],
+          [
+            "resolve"
+          ],
           [
             "begin",
-            ["define", "child", ["spawn", "cmd", ["array/make", ["spread", "args"]], { "cwd": "cwd", "env": "env", "stdio": ["array/make", ["quote", "ignore"], ["quote", "pipe"], ["quote", "pipe"]] }]],
-            ["define", "outChunks", ["as", ["array/make"], "string[]"]],
-            ["define", "errChunks", ["as", ["array/make"], "string[]"]],
-            ["if", ["!=", [".", "child", "stdout"], ["null"]], ["block", [".call", [".", "child", "stdout"], "setEncoding", ["quote", "utf8"]], [".call", [".", "child", "stdout"], "on", ["quote", "data"], ["lambda", ["c"], [".call", "outChunks", "push", ["ts/call", ["global", "String"], "c"]]]]]],
-            ["if", ["!=", [".", "child", "stderr"], ["null"]], ["block", [".call", [".", "child", "stderr"], "setEncoding", ["quote", "utf8"]], [".call", [".", "child", "stderr"], "on", ["quote", "data"], ["lambda", ["c"], [".call", "errChunks", "push", ["ts/call", ["global", "String"], "c"]]]]]],
-            [".call", "child", "on", ["quote", "error"], ["lambda", ["err"], ["ts/call", "resolve", { "status": 1, "stderr": ["ts/call", ["global", "String"], "err"], "stdout": [".call", "outChunks", "join", ["quote", ""]] }]]],
-            [".call", "child", "on", ["quote", "close"], ["lambda", ["code"], ["ts/call", "resolve", { "status": ["??", "code", 1], "stderr": [".call", "errChunks", "join", ["quote", ""]], "stdout": [".call", "outChunks", "join", ["quote", ""]] }]]]
+            [
+              "define",
+              "child",
+              [
+                "spawn",
+                "cmd",
+                [
+                  "array/make",
+                  [
+                    "spread",
+                    "args"
+                  ]
+                ],
+                {
+                  "cwd": "cwd",
+                  "env": "env",
+                  "stdio": [
+                    "array/make",
+                    [
+                      "quote",
+                      "ignore"
+                    ],
+                    [
+                      "quote",
+                      "pipe"
+                    ],
+                    [
+                      "quote",
+                      "pipe"
+                    ]
+                  ]
+                }
+              ]
+            ],
+            [
+              "define",
+              "outChunks",
+              [
+                "as",
+                [
+                  "array/make"
+                ],
+                "string[]"
+              ]
+            ],
+            [
+              "define",
+              "errChunks",
+              [
+                "as",
+                [
+                  "array/make"
+                ],
+                "string[]"
+              ]
+            ],
+            [
+              "if",
+              [
+                "!=",
+                [
+                  ".",
+                  "child",
+                  "stdout"
+                ],
+                [
+                  "null"
+                ]
+              ],
+              [
+                "block",
+                [
+                  ".call",
+                  [
+                    ".",
+                    "child",
+                    "stdout"
+                  ],
+                  "setEncoding",
+                  [
+                    "quote",
+                    "utf8"
+                  ]
+                ],
+                [
+                  ".call",
+                  [
+                    ".",
+                    "child",
+                    "stdout"
+                  ],
+                  "on",
+                  [
+                    "quote",
+                    "data"
+                  ],
+                  [
+                    "lambda",
+                    [
+                      "c"
+                    ],
+                    [
+                      ".call",
+                      "outChunks",
+                      "push",
+                      [
+                        "ts/call",
+                        [
+                          "global",
+                          "String"
+                        ],
+                        "c"
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "!=",
+                [
+                  ".",
+                  "child",
+                  "stderr"
+                ],
+                [
+                  "null"
+                ]
+              ],
+              [
+                "block",
+                [
+                  ".call",
+                  [
+                    ".",
+                    "child",
+                    "stderr"
+                  ],
+                  "setEncoding",
+                  [
+                    "quote",
+                    "utf8"
+                  ]
+                ],
+                [
+                  ".call",
+                  [
+                    ".",
+                    "child",
+                    "stderr"
+                  ],
+                  "on",
+                  [
+                    "quote",
+                    "data"
+                  ],
+                  [
+                    "lambda",
+                    [
+                      "c"
+                    ],
+                    [
+                      ".call",
+                      "errChunks",
+                      "push",
+                      [
+                        "ts/call",
+                        [
+                          "global",
+                          "String"
+                        ],
+                        "c"
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              ".call",
+              "child",
+              "on",
+              [
+                "quote",
+                "error"
+              ],
+              [
+                "lambda",
+                [
+                  "err"
+                ],
+                [
+                  "ts/call",
+                  "resolve",
+                  {
+                    "status": 1,
+                    "stderr": [
+                      "ts/call",
+                      [
+                        "global",
+                        "String"
+                      ],
+                      "err"
+                    ],
+                    "stdout": [
+                      ".call",
+                      "outChunks",
+                      "join",
+                      [
+                        "quote",
+                        ""
+                      ]
+                    ]
+                  }
+                ]
+              ]
+            ],
+            [
+              ".call",
+              "child",
+              "on",
+              [
+                "quote",
+                "close"
+              ],
+              [
+                "lambda",
+                [
+                  "code"
+                ],
+                [
+                  "ts/call",
+                  "resolve",
+                  {
+                    "status": [
+                      "??",
+                      "code",
+                      1
+                    ],
+                    "stderr": [
+                      ".call",
+                      "errChunks",
+                      "join",
+                      [
+                        "quote",
+                        ""
+                      ]
+                    ],
+                    "stdout": [
+                      ".call",
+                      "outChunks",
+                      "join",
+                      [
+                        "quote",
+                        ""
+                      ]
+                    ]
+                  }
+                ]
+              ]
+            ]
           ]
         ]
       ]
@@ -83,9 +709,18 @@
       "name": "parseRawRoadmapReport",
       "export": false,
       "params": [
-        ["rawStdout", "string"],
-        ["modelPath", "string"],
-        ["runFilter", "string | undefined"]
+        [
+          "rawStdout",
+          "string"
+        ],
+        [
+          "modelPath",
+          "string"
+        ],
+        [
+          "runFilter",
+          "string | undefined"
+        ]
       ],
       "returns": "ResearchRoadmapReport",
       "runtimeOnly": true,
@@ -96,107 +731,673 @@
           "raw",
           [
             "as",
-            [".call", ["global", "JSON"], "parse", "rawStdout"],
+            [
+              ".call",
+              [
+                "global",
+                "JSON"
+              ],
+              "parse",
+              "rawStdout"
+            ],
             "{ readonly caveats: readonly { readonly candidate: string; readonly concern: string }[]; readonly deps: readonly { readonly candidate: string; readonly dep: string }[]; readonly mitigations: readonly { readonly concern: string; readonly text: string }[]; readonly offers: readonly { readonly candidate: string; readonly feature: string }[]; readonly open: readonly { readonly candidate: string; readonly run: string; readonly title: string; readonly verdict: string }[]; readonly probes: readonly { readonly feature: string; readonly probeId: string }[]; readonly stages: readonly { readonly candidate: string; readonly stage: number }[]; readonly unexamined: readonly string[] }"
           ]
         ],
-        ["define", "stageMap", ["new", "Map<string, number>"]],
-        ["for-of", "s", [".", "raw", "stages"], [".call", "stageMap", "set", [".", "s", "candidate"], [".", "s", "stage"]]],
-        ["define", "depMap", ["new", "Map<string, string[]>"]],
+        [
+          "define",
+          "stageMap",
+          [
+            "new",
+            "Map<string, number>"
+          ]
+        ],
+        [
+          "for-of",
+          "s",
+          [
+            ".",
+            "raw",
+            "stages"
+          ],
+          [
+            ".call",
+            "stageMap",
+            "set",
+            [
+              ".",
+              "s",
+              "candidate"
+            ],
+            [
+              ".",
+              "s",
+              "stage"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "depMap",
+          [
+            "new",
+            "Map<string, string[]>"
+          ]
+        ],
         [
           "for-of",
           "d",
-          [".", "raw", "deps"],
+          [
+            ".",
+            "raw",
+            "deps"
+          ],
           [
             "block",
-            ["define", "arr", ["or", [".call", "depMap", "get", [".", "d", "candidate"]], ["array/make"]]],
-            ["if", ["not", [".call", "arr", "includes", [".", "d", "dep"]]], [".call", "arr", "push", [".", "d", "dep"]]],
-            [".call", "depMap", "set", [".", "d", "candidate"], "arr"]
+            [
+              "define",
+              "arr",
+              [
+                "or",
+                [
+                  ".call",
+                  "depMap",
+                  "get",
+                  [
+                    ".",
+                    "d",
+                    "candidate"
+                  ]
+                ],
+                [
+                  "array/make"
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "not",
+                [
+                  ".call",
+                  "arr",
+                  "includes",
+                  [
+                    ".",
+                    "d",
+                    "dep"
+                  ]
+                ]
+              ],
+              [
+                ".call",
+                "arr",
+                "push",
+                [
+                  ".",
+                  "d",
+                  "dep"
+                ]
+              ]
+            ],
+            [
+              ".call",
+              "depMap",
+              "set",
+              [
+                ".",
+                "d",
+                "candidate"
+              ],
+              "arr"
+            ]
           ]
         ],
-        ["define", "mitMap", ["new", "Map<string, string>"]],
-        ["for-of", "m", [".", "raw", "mitigations"], [".call", "mitMap", "set", [".", "m", "concern"], [".", "m", "text"]]],
-        ["define", "cavMap", ["new", "Map<string, string[]>"]],
+        [
+          "define",
+          "mitMap",
+          [
+            "new",
+            "Map<string, string>"
+          ]
+        ],
+        [
+          "for-of",
+          "m",
+          [
+            ".",
+            "raw",
+            "mitigations"
+          ],
+          [
+            ".call",
+            "mitMap",
+            "set",
+            [
+              ".",
+              "m",
+              "concern"
+            ],
+            [
+              ".",
+              "m",
+              "text"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "cavMap",
+          [
+            "new",
+            "Map<string, string[]>"
+          ]
+        ],
         [
           "for-of",
           "cv",
-          [".", "raw", "caveats"],
+          [
+            ".",
+            "raw",
+            "caveats"
+          ],
           [
             "block",
-            ["define", "arr", ["or", [".call", "cavMap", "get", [".", "cv", "candidate"]], ["array/make"]]],
-            ["if", ["not", [".call", "arr", "includes", [".", "cv", "concern"]]], [".call", "arr", "push", [".", "cv", "concern"]]],
-            [".call", "cavMap", "set", [".", "cv", "candidate"], "arr"]
+            [
+              "define",
+              "arr",
+              [
+                "or",
+                [
+                  ".call",
+                  "cavMap",
+                  "get",
+                  [
+                    ".",
+                    "cv",
+                    "candidate"
+                  ]
+                ],
+                [
+                  "array/make"
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "not",
+                [
+                  ".call",
+                  "arr",
+                  "includes",
+                  [
+                    ".",
+                    "cv",
+                    "concern"
+                  ]
+                ]
+              ],
+              [
+                ".call",
+                "arr",
+                "push",
+                [
+                  ".",
+                  "cv",
+                  "concern"
+                ]
+              ]
+            ],
+            [
+              ".call",
+              "cavMap",
+              "set",
+              [
+                ".",
+                "cv",
+                "candidate"
+              ],
+              "arr"
+            ]
           ]
         ],
-        ["define", "probeByFeat", ["new", "Map<string, string[]>"]],
+        [
+          "define",
+          "probeByFeat",
+          [
+            "new",
+            "Map<string, string[]>"
+          ]
+        ],
         [
           "for-of",
           "pr",
-          [".", "raw", "probes"],
+          [
+            ".",
+            "raw",
+            "probes"
+          ],
           [
             "block",
-            ["define", "arr", ["or", [".call", "probeByFeat", "get", [".", "pr", "feature"]], ["array/make"]]],
-            ["if", ["not", [".call", "arr", "includes", [".", "pr", "probeId"]]], [".call", "arr", "push", [".", "pr", "probeId"]]],
-            [".call", "probeByFeat", "set", [".", "pr", "feature"], "arr"]
+            [
+              "define",
+              "arr",
+              [
+                "or",
+                [
+                  ".call",
+                  "probeByFeat",
+                  "get",
+                  [
+                    ".",
+                    "pr",
+                    "feature"
+                  ]
+                ],
+                [
+                  "array/make"
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "not",
+                [
+                  ".call",
+                  "arr",
+                  "includes",
+                  [
+                    ".",
+                    "pr",
+                    "probeId"
+                  ]
+                ]
+              ],
+              [
+                ".call",
+                "arr",
+                "push",
+                [
+                  ".",
+                  "pr",
+                  "probeId"
+                ]
+              ]
+            ],
+            [
+              ".call",
+              "probeByFeat",
+              "set",
+              [
+                ".",
+                "pr",
+                "feature"
+              ],
+              "arr"
+            ]
           ]
         ],
-        ["define", "probeByCand", ["new", "Map<string, string[]>"]],
+        [
+          "define",
+          "probeByCand",
+          [
+            "new",
+            "Map<string, string[]>"
+          ]
+        ],
         [
           "for-of",
           "ofRow",
-          [".", "raw", "offers"],
+          [
+            ".",
+            "raw",
+            "offers"
+          ],
           [
             "block",
-            ["define", "pids", ["or", [".call", "probeByFeat", "get", [".", "ofRow", "feature"]], ["array/make"]]],
-            ["define", "arr", ["or", [".call", "probeByCand", "get", [".", "ofRow", "candidate"]], ["array/make"]]],
-            ["for-of", "pid", "pids", ["if", ["not", [".call", "arr", "includes", "pid"]], [".call", "arr", "push", "pid"]]],
-            [".call", "probeByCand", "set", [".", "ofRow", "candidate"], "arr"]
+            [
+              "define",
+              "pids",
+              [
+                "or",
+                [
+                  ".call",
+                  "probeByFeat",
+                  "get",
+                  [
+                    ".",
+                    "ofRow",
+                    "feature"
+                  ]
+                ],
+                [
+                  "array/make"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "arr",
+              [
+                "or",
+                [
+                  ".call",
+                  "probeByCand",
+                  "get",
+                  [
+                    ".",
+                    "ofRow",
+                    "candidate"
+                  ]
+                ],
+                [
+                  "array/make"
+                ]
+              ]
+            ],
+            [
+              "for-of",
+              "pid",
+              "pids",
+              [
+                "if",
+                [
+                  "not",
+                  [
+                    ".call",
+                    "arr",
+                    "includes",
+                    "pid"
+                  ]
+                ],
+                [
+                  ".call",
+                  "arr",
+                  "push",
+                  "pid"
+                ]
+              ]
+            ],
+            [
+              ".call",
+              "probeByCand",
+              "set",
+              [
+                ".",
+                "ofRow",
+                "candidate"
+              ],
+              "arr"
+            ]
           ]
         ],
-        ["define", "unexaminedSet", ["new", "Set<string>", [".", "raw", "unexamined"]]],
-        ["define", "seenCand", ["new", "Set<string>"]],
-        ["define", "items", ["as", ["array/make"], "RoadmapCandidateItem[]"]],
+        [
+          "define",
+          "unexaminedSet",
+          [
+            "new",
+            "Set<string>",
+            [
+              ".",
+              "raw",
+              "unexamined"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "seenCand",
+          [
+            "new",
+            "Set<string>"
+          ]
+        ],
+        [
+          "define",
+          "items",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "RoadmapCandidateItem[]"
+          ]
+        ],
         [
           "for-of",
           "row",
-          [".", "raw", "open"],
+          [
+            ".",
+            "raw",
+            "open"
+          ],
           [
             "block",
-            ["if", ["and", "runFilter", ["!=", [".", "row", "run"], "runFilter"]], ["continue"]],
-            ["if", [".call", "seenCand", "has", [".", "row", "candidate"]], ["continue"]],
-            [".call", "seenCand", "add", [".", "row", "candidate"]],
-            ["define", "st", ["or", [".call", "stageMap", "get", [".", "row", "candidate"]], 1]],
-            ["define", "deps", ["or", [".call", "depMap", "get", [".", "row", "candidate"]], ["array/make"]]],
-            ["define", "cavs", ["or", [".call", "cavMap", "get", [".", "row", "candidate"]], ["array/make"]]],
-            ["define", "mits", ["as", ["array/make"], "string[]"]],
+            [
+              "if",
+              [
+                "and",
+                "runFilter",
+                [
+                  "!=",
+                  [
+                    ".",
+                    "row",
+                    "run"
+                  ],
+                  "runFilter"
+                ]
+              ],
+              [
+                "continue"
+              ]
+            ],
+            [
+              "if",
+              [
+                ".call",
+                "seenCand",
+                "has",
+                [
+                  ".",
+                  "row",
+                  "candidate"
+                ]
+              ],
+              [
+                "continue"
+              ]
+            ],
+            [
+              ".call",
+              "seenCand",
+              "add",
+              [
+                ".",
+                "row",
+                "candidate"
+              ]
+            ],
+            [
+              "define",
+              "st",
+              [
+                "or",
+                [
+                  ".call",
+                  "stageMap",
+                  "get",
+                  [
+                    ".",
+                    "row",
+                    "candidate"
+                  ]
+                ],
+                1
+              ]
+            ],
+            [
+              "define",
+              "deps",
+              [
+                "or",
+                [
+                  ".call",
+                  "depMap",
+                  "get",
+                  [
+                    ".",
+                    "row",
+                    "candidate"
+                  ]
+                ],
+                [
+                  "array/make"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "cavs",
+              [
+                "or",
+                [
+                  ".call",
+                  "cavMap",
+                  "get",
+                  [
+                    ".",
+                    "row",
+                    "candidate"
+                  ]
+                ],
+                [
+                  "array/make"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "mits",
+              [
+                "as",
+                [
+                  "array/make"
+                ],
+                "string[]"
+              ]
+            ],
             [
               "for-of",
               "k",
               "cavs",
               [
                 "block",
-                ["define", "mt", [".call", "mitMap", "get", "k"]],
-                ["if", "mt", [".call", "mits", "push", "mt"]]
+                [
+                  "define",
+                  "mt",
+                  [
+                    ".call",
+                    "mitMap",
+                    "get",
+                    "k"
+                  ]
+                ],
+                [
+                  "if",
+                  "mt",
+                  [
+                    ".call",
+                    "mits",
+                    "push",
+                    "mt"
+                  ]
+                ]
               ]
             ],
-            ["define", "lids", ["or", [".call", "probeByCand", "get", [".", "row", "candidate"]], ["array/make"]]],
+            [
+              "define",
+              "lids",
+              [
+                "or",
+                [
+                  ".call",
+                  "probeByCand",
+                  "get",
+                  [
+                    ".",
+                    "row",
+                    "candidate"
+                  ]
+                ],
+                [
+                  "array/make"
+                ]
+              ]
+            ],
             [
               ".call",
               "items",
               "push",
               {
                 "blockedByCandidates": "deps",
-                "candidateId": [".", "row", "candidate"],
+                "candidateId": [
+                  ".",
+                  "row",
+                  "candidate"
+                ],
                 "caveats": "cavs",
-                "isUnexamined": [".call", "unexaminedSet", "has", [".", "row", "candidate"]],
+                "isUnexamined": [
+                  ".call",
+                  "unexaminedSet",
+                  "has",
+                  [
+                    ".",
+                    "row",
+                    "candidate"
+                  ]
+                ],
                 "liveProbeIds": "lids",
-                "magnitude": ["inferCandidateMagnitude", "st", [".", "deps", "length"], [".", "cavs", "length"]],
+                "magnitude": [
+                  "inferCandidateMagnitude",
+                  "st",
+                  [
+                    ".",
+                    "deps",
+                    "length"
+                  ],
+                  [
+                    ".",
+                    "cavs",
+                    "length"
+                  ]
+                ],
                 "mitigations": "mits",
-                "runId": [".", "row", "run"],
+                "runId": [
+                  ".",
+                  "row",
+                  "run"
+                ],
                 "stage": "st",
-                "taskId": ["deriveTaskIdForCandidate", [".", "row", "candidate"]],
-                "title": [".", "row", "title"],
-                "verdict": [".", "row", "verdict"]
+                "taskId": [
+                  "deriveTaskIdForCandidate",
+                  [
+                    ".",
+                    "row",
+                    "candidate"
+                  ]
+                ],
+                "title": [
+                  ".",
+                  "row",
+                  "title"
+                ],
+                "verdict": [
+                  ".",
+                  "row",
+                  "verdict"
+                ]
               }
             ]
           ]
@@ -207,15 +1408,114 @@
           "sort",
           [
             "lambda",
-            [["a", "RoadmapCandidateItem"], ["b", "RoadmapCandidateItem"]],
+            [
+              [
+                "a",
+                "RoadmapCandidateItem"
+              ],
+              [
+                "b",
+                "RoadmapCandidateItem"
+              ]
+            ],
             [
               "cond",
-              [["!=", [".", "a", "stage"], [".", "b", "stage"]], ["number/subtract", [".", "a", "stage"], [".", "b", "stage"]]],
-              [["string/lessThan", [".", "a", "runId"], [".", "b", "runId"]], -1],
-              [["string/greaterThan", [".", "a", "runId"], [".", "b", "runId"]], 1],
-              [["string/lessThan", [".", "a", "candidateId"], [".", "b", "candidateId"]], -1],
-              [["string/greaterThan", [".", "a", "candidateId"], [".", "b", "candidateId"]], 1],
-              ["else", 0]
+              [
+                [
+                  "!=",
+                  [
+                    ".",
+                    "a",
+                    "stage"
+                  ],
+                  [
+                    ".",
+                    "b",
+                    "stage"
+                  ]
+                ],
+                [
+                  "number/subtract",
+                  [
+                    ".",
+                    "a",
+                    "stage"
+                  ],
+                  [
+                    ".",
+                    "b",
+                    "stage"
+                  ]
+                ]
+              ],
+              [
+                [
+                  "string/lessThan",
+                  [
+                    ".",
+                    "a",
+                    "runId"
+                  ],
+                  [
+                    ".",
+                    "b",
+                    "runId"
+                  ]
+                ],
+                -1
+              ],
+              [
+                [
+                  "string/greaterThan",
+                  [
+                    ".",
+                    "a",
+                    "runId"
+                  ],
+                  [
+                    ".",
+                    "b",
+                    "runId"
+                  ]
+                ],
+                1
+              ],
+              [
+                [
+                  "string/lessThan",
+                  [
+                    ".",
+                    "a",
+                    "candidateId"
+                  ],
+                  [
+                    ".",
+                    "b",
+                    "candidateId"
+                  ]
+                ],
+                -1
+              ],
+              [
+                [
+                  "string/greaterThan",
+                  [
+                    ".",
+                    "a",
+                    "candidateId"
+                  ],
+                  [
+                    ".",
+                    "b",
+                    "candidateId"
+                  ]
+                ],
+                1
+              ],
+              [
+                "else",
+                0
+              ]
             ]
           ]
         ],
@@ -225,7 +1525,11 @@
             "items": "items",
             "modelPath": "modelPath",
             "runFilter": "runFilter",
-            "totalOpen": [".", "items", "length"]
+            "totalOpen": [
+              ".",
+              "items",
+              "length"
+            ]
           }
         ]
       ]
@@ -235,23 +1539,265 @@
       "export": true,
       "doc": "Replays (using SHA-256 cache) and queries Lion's live research model for all open to_build adoption items with stage, builds_on prerequisites, caveats, mitigations, and live probe IDs.",
       "params": [
-        ["repoRoot", "string = REPOSITORY"],
-        ["runFilter", "string | undefined = undefined"]
+        [
+          "repoRoot",
+          "string = REPOSITORY"
+        ],
+        [
+          "runFilter",
+          "string | undefined = undefined"
+        ]
       ],
       "returns": "ResearchRoadmapReport",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "researchDir", ["ts/call", "join", "repoRoot", ["quote", "research"]]],
-        ["define", "modelPath", ["ts/call", "join", "researchDir", ["quote", "model.json"]]],
-        ["define", "replayScript", ["ts/call", "join", "repoRoot", ["quote", "skills/lion-research/scripts/replay.mjs"]]],
-        ["define", "cliBin", ["ts/call", "join", "repoRoot", ["quote", "packages/cli/dist/bin.mjs"]]],
-        ["if", ["not", ["ts/call", "existsSync", "cliBin"]], ["throw", ["new", "Error", ["template", ["quote", "Missing built Lion CLI at "], "cliBin", ["quote", ". Run bun run build first."]]]]],
-        ["define", "replayRes", ["ts/call", "spawnSync", ["quote", "node"], ["array/make", "replayScript"], { "cwd": "researchDir", "encoding": ["quote", "utf8"], "env": ["gitEnvForCwd", "repoRoot"] }]],
-        ["if", ["!=", [".", "replayRes", "status"], 0], ["throw", ["new", "Error", ["template", ["quote", "research replay failed: "], ["or", [".", "replayRes", "stderr"], [".", "replayRes", "stdout"], ["quote", "unknown error"]]]]]],
-        ["define", "queryRes", ["ts/call", "spawnSync", ["quote", "bun"], ["array/make", "cliBin", ["quote", "-e"], "ROADMAP_QUERY_JSON", ["quote", "--database"], "modelPath"], { "cwd": "repoRoot", "encoding": ["quote", "utf8"], "env": ["gitEnvForCwd", "repoRoot"], "maxBuffer": 67108864 }]],
-        ["if", ["!=", [".", "queryRes", "status"], 0], ["throw", ["new", "Error", ["template", ["quote", "research roadmap query failed: "], ["or", [".", "queryRes", "stderr"], [".", "queryRes", "stdout"], ["quote", "unknown error"]]]]]],
-        ["return", ["parseRawRoadmapReport", [".", "queryRes", "stdout"], "modelPath", "runFilter"]]
+        [
+          "define",
+          "researchDir",
+          [
+            "ts/call",
+            "join",
+            "repoRoot",
+            [
+              "quote",
+              "research"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "modelPath",
+          [
+            "ts/call",
+            "join",
+            "researchDir",
+            [
+              "quote",
+              "model.json"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "replayScript",
+          [
+            "ts/call",
+            "join",
+            "repoRoot",
+            [
+              "quote",
+              "skills/lion-research/scripts/replay.mjs"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "cliBin",
+          [
+            "ts/call",
+            "join",
+            "repoRoot",
+            [
+              "quote",
+              "packages/cli/dist/bin.mjs"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              "ts/call",
+              "existsSync",
+              "cliBin"
+            ]
+          ],
+          [
+            "throw",
+            [
+              "new",
+              "Error",
+              [
+                "template",
+                [
+                  "quote",
+                  "Missing built Lion CLI at "
+                ],
+                "cliBin",
+                [
+                  "quote",
+                  ". Run bun run build first."
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "replayRes",
+          [
+            "ts/call",
+            "spawnSync",
+            [
+              "quote",
+              "node"
+            ],
+            [
+              "array/make",
+              "replayScript"
+            ],
+            {
+              "cwd": "researchDir",
+              "encoding": [
+                "quote",
+                "utf8"
+              ],
+              "env": [
+                "gitEnvForCwd",
+                "repoRoot"
+              ]
+            }
+          ]
+        ],
+        [
+          "if",
+          [
+            "!=",
+            [
+              ".",
+              "replayRes",
+              "status"
+            ],
+            0
+          ],
+          [
+            "throw",
+            [
+              "new",
+              "Error",
+              [
+                "template",
+                [
+                  "quote",
+                  "research replay failed: "
+                ],
+                [
+                  "or",
+                  [
+                    ".",
+                    "replayRes",
+                    "stderr"
+                  ],
+                  [
+                    ".",
+                    "replayRes",
+                    "stdout"
+                  ],
+                  [
+                    "quote",
+                    "unknown error"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "queryRes",
+          [
+            "ts/call",
+            "spawnSync",
+            [
+              "quote",
+              "bun"
+            ],
+            [
+              "array/make",
+              "cliBin",
+              [
+                "quote",
+                "-e"
+              ],
+              "ROADMAP_QUERY_JSON",
+              [
+                "quote",
+                "--database"
+              ],
+              "modelPath"
+            ],
+            {
+              "cwd": "repoRoot",
+              "encoding": [
+                "quote",
+                "utf8"
+              ],
+              "env": [
+                "gitEnvForCwd",
+                "repoRoot"
+              ],
+              "maxBuffer": 67108864
+            }
+          ]
+        ],
+        [
+          "if",
+          [
+            "!=",
+            [
+              ".",
+              "queryRes",
+              "status"
+            ],
+            0
+          ],
+          [
+            "throw",
+            [
+              "new",
+              "Error",
+              [
+                "template",
+                [
+                  "quote",
+                  "research roadmap query failed: "
+                ],
+                [
+                  "or",
+                  [
+                    ".",
+                    "queryRes",
+                    "stderr"
+                  ],
+                  [
+                    ".",
+                    "queryRes",
+                    "stdout"
+                  ],
+                  [
+                    "quote",
+                    "unknown error"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "parseRawRoadmapReport",
+            [
+              ".",
+              "queryRes",
+              "stdout"
+            ],
+            "modelPath",
+            "runFilter"
+          ]
+        ]
       ]
     },
     {
@@ -260,24 +1806,258 @@
       "async": true,
       "doc": "Non-blocking async variant of loadResearchRoadmap using child_process.spawn so Mission Control HTTP/SSE handlers never block the event loop during cold research model replay.",
       "params": [
-        ["repoRoot", "string = REPOSITORY"],
-        ["runFilter", "string | undefined = undefined"]
+        [
+          "repoRoot",
+          "string = REPOSITORY"
+        ],
+        [
+          "runFilter",
+          "string | undefined = undefined"
+        ]
       ],
       "returns": "Promise<ResearchRoadmapReport>",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "researchDir", ["ts/call", "join", "repoRoot", ["quote", "research"]]],
-        ["define", "modelPath", ["ts/call", "join", "researchDir", ["quote", "model.json"]]],
-        ["define", "replayScript", ["ts/call", "join", "repoRoot", ["quote", "skills/lion-research/scripts/replay.mjs"]]],
-        ["define", "cliBin", ["ts/call", "join", "repoRoot", ["quote", "packages/cli/dist/bin.mjs"]]],
-        ["if", ["not", ["ts/call", "existsSync", "cliBin"]], ["throw", ["new", "Error", ["template", ["quote", "Missing built Lion CLI at "], "cliBin", ["quote", ". Run bun run build first."]]]]],
-        ["define", "env", ["gitEnvForCwd", "repoRoot"]],
-        ["define", "replayRes", ["ts/await", ["spawnCaptureAsync", ["quote", "node"], ["array/make", "replayScript"], "researchDir", "env"]]],
-        ["if", ["!=", [".", "replayRes", "status"], 0], ["throw", ["new", "Error", ["template", ["quote", "research replay failed: "], ["or", [".", "replayRes", "stderr"], [".", "replayRes", "stdout"], ["quote", "unknown error"]]]]]],
-        ["define", "queryRes", ["ts/await", ["spawnCaptureAsync", ["quote", "bun"], ["array/make", "cliBin", ["quote", "-e"], "ROADMAP_QUERY_JSON", ["quote", "--database"], "modelPath"], "repoRoot", "env"]]],
-        ["if", ["!=", [".", "queryRes", "status"], 0], ["throw", ["new", "Error", ["template", ["quote", "research roadmap query failed: "], ["or", [".", "queryRes", "stderr"], [".", "queryRes", "stdout"], ["quote", "unknown error"]]]]]],
-        ["return", ["parseRawRoadmapReport", [".", "queryRes", "stdout"], "modelPath", "runFilter"]]
+        [
+          "define",
+          "researchDir",
+          [
+            "ts/call",
+            "join",
+            "repoRoot",
+            [
+              "quote",
+              "research"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "modelPath",
+          [
+            "ts/call",
+            "join",
+            "researchDir",
+            [
+              "quote",
+              "model.json"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "replayScript",
+          [
+            "ts/call",
+            "join",
+            "repoRoot",
+            [
+              "quote",
+              "skills/lion-research/scripts/replay.mjs"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "cliBin",
+          [
+            "ts/call",
+            "join",
+            "repoRoot",
+            [
+              "quote",
+              "packages/cli/dist/bin.mjs"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              "ts/call",
+              "existsSync",
+              "cliBin"
+            ]
+          ],
+          [
+            "throw",
+            [
+              "new",
+              "Error",
+              [
+                "template",
+                [
+                  "quote",
+                  "Missing built Lion CLI at "
+                ],
+                "cliBin",
+                [
+                  "quote",
+                  ". Run bun run build first."
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "env",
+          [
+            "gitEnvForCwd",
+            "repoRoot"
+          ]
+        ],
+        [
+          "define",
+          "replayRes",
+          [
+            "ts/await",
+            [
+              "spawnCaptureAsync",
+              [
+                "quote",
+                "node"
+              ],
+              [
+                "array/make",
+                "replayScript"
+              ],
+              "researchDir",
+              "env"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "!=",
+            [
+              ".",
+              "replayRes",
+              "status"
+            ],
+            0
+          ],
+          [
+            "throw",
+            [
+              "new",
+              "Error",
+              [
+                "template",
+                [
+                  "quote",
+                  "research replay failed: "
+                ],
+                [
+                  "or",
+                  [
+                    ".",
+                    "replayRes",
+                    "stderr"
+                  ],
+                  [
+                    ".",
+                    "replayRes",
+                    "stdout"
+                  ],
+                  [
+                    "quote",
+                    "unknown error"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "queryRes",
+          [
+            "ts/await",
+            [
+              "spawnCaptureAsync",
+              [
+                "quote",
+                "bun"
+              ],
+              [
+                "array/make",
+                "cliBin",
+                [
+                  "quote",
+                  "-e"
+                ],
+                "ROADMAP_QUERY_JSON",
+                [
+                  "quote",
+                  "--database"
+                ],
+                "modelPath"
+              ],
+              "repoRoot",
+              "env"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "!=",
+            [
+              ".",
+              "queryRes",
+              "status"
+            ],
+            0
+          ],
+          [
+            "throw",
+            [
+              "new",
+              "Error",
+              [
+                "template",
+                [
+                  "quote",
+                  "research roadmap query failed: "
+                ],
+                [
+                  "or",
+                  [
+                    ".",
+                    "queryRes",
+                    "stderr"
+                  ],
+                  [
+                    ".",
+                    "queryRes",
+                    "stdout"
+                  ],
+                  [
+                    "quote",
+                    "unknown error"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "parseRawRoadmapReport",
+            [
+              ".",
+              "queryRes",
+              "stdout"
+            ],
+            "modelPath",
+            "runFilter"
+          ]
+        ]
       ]
     },
     {
@@ -285,103 +2065,709 @@
       "export": true,
       "async": true,
       "doc": "Promotes examined research roadmap items into Lion's shared SQLite WAL CALM work queue (work/task) with builds_on -> blockedBy wiring and fail-closed unexamined-adoption checks. Defaults to all examined Stage-1 candidates when no explicit filter is passed.",
-      "params": [["options", "PromoteCandidatesOptions"]],
+      "params": [
+        [
+          "options",
+          "PromoteCandidatesOptions"
+        ]
+      ],
       "returns": "Promise<PromoteCandidatesReport>",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "repoRoot", ["or", [".", "options", "repoRoot"], "REPOSITORY"]],
-        ["define", "dryRun", ["=", [".", "options", "dryRun"], true]],
-        ["define", "wantCandidates", ["or", [".", "options", "candidateIds"], ["array/make"]]],
-        ["define", "allStage1", ["=", [".", "options", "allStage1"], true]],
-        ["define", "hasRunFilter", ["and", ["!=", [".", "options", "runId"], ["undefined"]], ["number/greaterThan", [".", [".", "options", "runId"], "length"], 0]]],
-        ["define", "hasCandidateFilter", ["number/greaterThan", [".", "wantCandidates", "length"], 0]],
-        ["define", "roadmap", ["loadResearchRoadmap", "repoRoot", [".", "options", "runId"]]],
-        ["define", "selected", ["as", ["array/make"], "RoadmapCandidateItem[]"]],
+        [
+          "define",
+          "repoRoot",
+          [
+            "or",
+            [
+              ".",
+              "options",
+              "repoRoot"
+            ],
+            "REPOSITORY"
+          ]
+        ],
+        [
+          "define",
+          "dryRun",
+          [
+            "=",
+            [
+              ".",
+              "options",
+              "dryRun"
+            ],
+            true
+          ]
+        ],
+        [
+          "define",
+          "wantCandidates",
+          [
+            "or",
+            [
+              ".",
+              "options",
+              "candidateIds"
+            ],
+            [
+              "array/make"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "allStage1",
+          [
+            "=",
+            [
+              ".",
+              "options",
+              "allStage1"
+            ],
+            true
+          ]
+        ],
+        [
+          "define",
+          "hasRunFilter",
+          [
+            "and",
+            [
+              "!=",
+              [
+                ".",
+                "options",
+                "runId"
+              ],
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "number/greaterThan",
+              [
+                ".",
+                [
+                  ".",
+                  "options",
+                  "runId"
+                ],
+                "length"
+              ],
+              0
+            ]
+          ]
+        ],
+        [
+          "define",
+          "hasCandidateFilter",
+          [
+            "number/greaterThan",
+            [
+              ".",
+              "wantCandidates",
+              "length"
+            ],
+            0
+          ]
+        ],
+        [
+          "define",
+          "roadmap",
+          [
+            "??",
+            [
+              ".",
+              "options",
+              "roadmap"
+            ],
+            [
+              "loadResearchRoadmap",
+              "repoRoot",
+              [
+                ".",
+                "options",
+                "runId"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "selected",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "RoadmapCandidateItem[]"
+          ]
+        ],
         [
           "for-of",
           "item",
-          [".", "roadmap", "items"],
+          [
+            ".",
+            "roadmap",
+            "items"
+          ],
           [
             "block",
-            ["define", "matchesCandidateFilter", ["and", "hasCandidateFilter", [".call", "wantCandidates", "includes", [".", "item", "candidateId"]]]],
-            ["if", ["not", ["shouldSelectRoadmapCandidate", [".", "item", "stage"], "allStage1", "hasRunFilter", "hasCandidateFilter", "matchesCandidateFilter"]], ["continue"]],
-            [".call", "selected", "push", "item"]
+            [
+              "if",
+              [
+                "and",
+                "hasRunFilter",
+                [
+                  "!=",
+                  [
+                    ".",
+                    "item",
+                    "runId"
+                  ],
+                  [
+                    ".",
+                    "options",
+                    "runId"
+                  ]
+                ]
+              ],
+              [
+                "continue"
+              ]
+            ],
+            [
+              "define",
+              "matchesCandidateFilter",
+              [
+                "and",
+                "hasCandidateFilter",
+                [
+                  ".call",
+                  "wantCandidates",
+                  "includes",
+                  [
+                    ".",
+                    "item",
+                    "candidateId"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "not",
+                [
+                  "shouldSelectRoadmapCandidate",
+                  [
+                    ".",
+                    "item",
+                    "stage"
+                  ],
+                  "allStage1",
+                  "hasRunFilter",
+                  "hasCandidateFilter",
+                  "matchesCandidateFilter"
+                ]
+              ],
+              [
+                "continue"
+              ]
+            ],
+            [
+              ".call",
+              "selected",
+              "push",
+              "item"
+            ]
           ]
         ],
-        ["define", "handle", ["ts/await", ["openSharedQueueSession", "repoRoot", [".", "options", "storePath"], { "readOnly": "dryRun" }]]],
+        [
+          "define",
+          "handle",
+          [
+            "ts/await",
+            [
+              "openSharedQueueSession",
+              "repoRoot",
+              [
+                ".",
+                "options",
+                "storePath"
+              ],
+              {
+                "readOnly": "dryRun"
+              }
+            ]
+          ]
+        ],
         [
           "try",
           [
             "block",
-            ["define", "status", ["ts/await", ["queryQueueStatus", [".", "handle", "session"], [".", "handle", "storePath"]]]],
-            ["define", "existingIds", ["new", "Set<string>"]],
-            ["define", "existingTokenSets", ["as", ["array/make"], "ReadonlySet<string>[]"]],
+            [
+              "define",
+              "status",
+              [
+                "ts/await",
+                [
+                  "queryQueueStatus",
+                  [
+                    ".",
+                    "handle",
+                    "session"
+                  ],
+                  [
+                    ".",
+                    "handle",
+                    "storePath"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "existingIds",
+              [
+                "new",
+                "Set<string>"
+              ]
+            ],
+            [
+              "define",
+              "existingTokenSets",
+              [
+                "as",
+                [
+                  "array/make"
+                ],
+                "ReadonlySet<string>[]"
+              ]
+            ],
             [
               "for-of",
               "t",
-              [".", "status", "tasks"],
+              [
+                ".",
+                "status",
+                "tasks"
+              ],
               [
                 "block",
-                ["define", "tid", ["index", "t", ["quote", "id"]]],
-                ["if", ["=", ["typeof", "tid"], ["quote", "string"]], [".call", "existingIds", "add", "tid"]],
-                ["define", "ttitle", ["index", "t", ["quote", "title"]]],
-                ["if", ["=", ["typeof", "ttitle"], ["quote", "string"]], [".call", "existingTokenSets", "push", ["tokenizeTaskTitle", "ttitle"]]]
+                [
+                  "define",
+                  "tid",
+                  [
+                    "index",
+                    "t",
+                    [
+                      "quote",
+                      "id"
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "=",
+                    [
+                      "typeof",
+                      "tid"
+                    ],
+                    [
+                      "quote",
+                      "string"
+                    ]
+                  ],
+                  [
+                    ".call",
+                    "existingIds",
+                    "add",
+                    "tid"
+                  ]
+                ],
+                [
+                  "define",
+                  "ttitle",
+                  [
+                    "index",
+                    "t",
+                    [
+                      "quote",
+                      "title"
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "=",
+                    [
+                      "typeof",
+                      "ttitle"
+                    ],
+                    [
+                      "quote",
+                      "string"
+                    ]
+                  ],
+                  [
+                    ".call",
+                    "existingTokenSets",
+                    "push",
+                    [
+                      "tokenizeTaskTitle",
+                      "ttitle"
+                    ]
+                  ]
+                ]
               ]
             ],
-            ["define", "selectedCandSet", ["new", "Set<string>", [".call", "selected", "map", ["lambda", [["x", "RoadmapCandidateItem"]], [".", "x", "candidateId"]]]]],
-            ["define", "results", ["as", ["array/make"], "PromotedTaskSummary[]"]],
-            ["let", "enqueuedCount", 0],
-            ["let", "skippedCount", 0],
+            [
+              "define",
+              "selectedCandSet",
+              [
+                "new",
+                "Set<string>",
+                [
+                  ".call",
+                  "selected",
+                  "map",
+                  [
+                    "lambda",
+                    [
+                      [
+                        "x",
+                        "RoadmapCandidateItem"
+                      ]
+                    ],
+                    [
+                      ".",
+                      "x",
+                      "candidateId"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "results",
+              [
+                "as",
+                [
+                  "array/make"
+                ],
+                "PromotedTaskSummary[]"
+              ]
+            ],
+            [
+              "let",
+              "enqueuedCount",
+              0
+            ],
+            [
+              "let",
+              "skippedCount",
+              0
+            ],
             [
               "for-of",
               "item",
               "selected",
               [
                 "block",
-                ["define", "already", [".call", "existingIds", "has", [".", "item", "taskId"]]],
-                ["define", "taskTitle", ["buildPromotionTaskTitle", [".", "item", "runId"], [".", "item", "candidateId"], [".", "item", "title"], [".", [".", "item", "caveats"], "length"], [".", [".", "item", "liveProbeIds"], "length"]]],
-                ["define", "blockedBy", ["as", ["array/make"], "string[]"]],
+                [
+                  "define",
+                  "already",
+                  [
+                    ".call",
+                    "existingIds",
+                    "has",
+                    [
+                      ".",
+                      "item",
+                      "taskId"
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "taskTitle",
+                  [
+                    "buildPromotionTaskTitle",
+                    [
+                      ".",
+                      "item",
+                      "runId"
+                    ],
+                    [
+                      ".",
+                      "item",
+                      "candidateId"
+                    ],
+                    [
+                      ".",
+                      "item",
+                      "title"
+                    ],
+                    [
+                      ".",
+                      [
+                        ".",
+                        "item",
+                        "caveats"
+                      ],
+                      "length"
+                    ],
+                    [
+                      ".",
+                      [
+                        ".",
+                        "item",
+                        "liveProbeIds"
+                      ],
+                      "length"
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "blockedBy",
+                  [
+                    "as",
+                    [
+                      "array/make"
+                    ],
+                    "string[]"
+                  ]
+                ],
                 [
                   "for-of",
                   "depCand",
-                  [".", "item", "blockedByCandidates"],
+                  [
+                    ".",
+                    "item",
+                    "blockedByCandidates"
+                  ],
                   [
                     "block",
-                    ["define", "depTaskId", ["deriveTaskIdForCandidate", "depCand"]],
-                    ["if", ["or", [".call", "existingIds", "has", "depTaskId"], [".call", "selectedCandSet", "has", "depCand"]], [".call", "blockedBy", "push", "depTaskId"]]
+                    [
+                      "define",
+                      "depTaskId",
+                      [
+                        "deriveTaskIdForCandidate",
+                        "depCand"
+                      ]
+                    ],
+                    [
+                      "if",
+                      [
+                        "or",
+                        [
+                          ".call",
+                          "existingIds",
+                          "has",
+                          "depTaskId"
+                        ],
+                        [
+                          ".call",
+                          "selectedCandSet",
+                          "has",
+                          "depCand"
+                        ]
+                      ],
+                      [
+                        ".call",
+                        "blockedBy",
+                        "push",
+                        "depTaskId"
+                      ]
+                    ]
                   ]
                 ],
                 [
                   "if",
-                  [".", "item", "isUnexamined"],
+                  [
+                    ".",
+                    "item",
+                    "isUnexamined"
+                  ],
                   [
                     "block",
-                    ["set!", "skippedCount", ["number/add", "skippedCount", 1]],
-                    [".call", "results", "push", { "blockedBy": "blockedBy", "candidateId": [".", "item", "candidateId"], "magnitude": [".", "item", "magnitude"], "runId": [".", "item", "runId"], "status": ["quote", "skipped_unexamined"], "taskId": [".", "item", "taskId"], "title": "taskTitle" }],
-                    ["continue"]
+                    [
+                      "set!",
+                      "skippedCount",
+                      [
+                        "number/add",
+                        "skippedCount",
+                        1
+                      ]
+                    ],
+                    [
+                      ".call",
+                      "results",
+                      "push",
+                      {
+                        "blockedBy": "blockedBy",
+                        "candidateId": [
+                          ".",
+                          "item",
+                          "candidateId"
+                        ],
+                        "magnitude": [
+                          ".",
+                          "item",
+                          "magnitude"
+                        ],
+                        "runId": [
+                          ".",
+                          "item",
+                          "runId"
+                        ],
+                        "status": [
+                          "quote",
+                          "skipped_unexamined"
+                        ],
+                        "taskId": [
+                          ".",
+                          "item",
+                          "taskId"
+                        ],
+                        "title": "taskTitle"
+                      }
+                    ],
+                    [
+                      "continue"
+                    ]
                   ]
                 ],
                 [
                   "if",
-                  ["not", ["isCandidatePromotable", [".", "item", "verdict"], true, "already", [".", "item", "isUnexamined"]]],
+                  [
+                    "not",
+                    [
+                      "isCandidatePromotable",
+                      [
+                        ".",
+                        "item",
+                        "verdict"
+                      ],
+                      true,
+                      "already",
+                      [
+                        ".",
+                        "item",
+                        "isUnexamined"
+                      ]
+                    ]
+                  ],
                   [
                     "block",
-                    ["set!", "skippedCount", ["number/add", "skippedCount", 1]],
-                    [".call", "results", "push", { "blockedBy": "blockedBy", "candidateId": [".", "item", "candidateId"], "magnitude": [".", "item", "magnitude"], "runId": [".", "item", "runId"], "status": ["quote", "skipped_already_queued"], "taskId": [".", "item", "taskId"], "title": "taskTitle" }],
-                    ["continue"]
+                    [
+                      "set!",
+                      "skippedCount",
+                      [
+                        "number/add",
+                        "skippedCount",
+                        1
+                      ]
+                    ],
+                    [
+                      ".call",
+                      "results",
+                      "push",
+                      {
+                        "blockedBy": "blockedBy",
+                        "candidateId": [
+                          ".",
+                          "item",
+                          "candidateId"
+                        ],
+                        "magnitude": [
+                          ".",
+                          "item",
+                          "magnitude"
+                        ],
+                        "runId": [
+                          ".",
+                          "item",
+                          "runId"
+                        ],
+                        "status": [
+                          "quote",
+                          "skipped_already_queued"
+                        ],
+                        "taskId": [
+                          ".",
+                          "item",
+                          "taskId"
+                        ],
+                        "title": "taskTitle"
+                      }
+                    ],
+                    [
+                      "continue"
+                    ]
                   ]
                 ],
-                ["define", "candTokens", ["tokenizeTaskTitle", [".", "item", "title"]]],
-                ["let", "semanticDup", false, "boolean"],
+                [
+                  "define",
+                  "candTokens",
+                  [
+                    "tokenizeTaskTitle",
+                    [
+                      ".",
+                      "item",
+                      "title"
+                    ]
+                  ]
+                ],
+                [
+                  "let",
+                  "semanticDup",
+                  false,
+                  "boolean"
+                ],
                 [
                   "for-of",
                   "exToks",
                   "existingTokenSets",
                   [
                     "if",
-                    ["isSemanticallyDuplicateTask", ["countSharedTokens", "candTokens", "exToks"], [".", "candTokens", "size"], [".", "exToks", "size"], 650],
-                    ["block", ["set!", "semanticDup", true], ["break"]]
+                    [
+                      "isSemanticallyDuplicateTask",
+                      [
+                        "countSharedTokens",
+                        "candTokens",
+                        "exToks"
+                      ],
+                      [
+                        ".",
+                        "candTokens",
+                        "size"
+                      ],
+                      [
+                        ".",
+                        "exToks",
+                        "size"
+                      ],
+                      650
+                    ],
+                    [
+                      "block",
+                      [
+                        "set!",
+                        "semanticDup",
+                        true
+                      ],
+                      [
+                        "break"
+                      ]
+                    ]
                   ]
                 ],
                 [
@@ -389,9 +2775,51 @@
                   "semanticDup",
                   [
                     "block",
-                    ["set!", "skippedCount", ["number/add", "skippedCount", 1]],
-                    [".call", "results", "push", { "blockedBy": "blockedBy", "candidateId": [".", "item", "candidateId"], "magnitude": [".", "item", "magnitude"], "runId": [".", "item", "runId"], "status": ["quote", "skipped_duplicate"], "taskId": [".", "item", "taskId"], "title": "taskTitle" }],
-                    ["continue"]
+                    [
+                      "set!",
+                      "skippedCount",
+                      [
+                        "number/add",
+                        "skippedCount",
+                        1
+                      ]
+                    ],
+                    [
+                      ".call",
+                      "results",
+                      "push",
+                      {
+                        "blockedBy": "blockedBy",
+                        "candidateId": [
+                          ".",
+                          "item",
+                          "candidateId"
+                        ],
+                        "magnitude": [
+                          ".",
+                          "item",
+                          "magnitude"
+                        ],
+                        "runId": [
+                          ".",
+                          "item",
+                          "runId"
+                        ],
+                        "status": [
+                          "quote",
+                          "skipped_duplicate"
+                        ],
+                        "taskId": [
+                          ".",
+                          "item",
+                          "taskId"
+                        ],
+                        "title": "taskTitle"
+                      }
+                    ],
+                    [
+                      "continue"
+                    ]
                   ]
                 ],
                 [
@@ -399,18 +2827,210 @@
                   "dryRun",
                   [
                     "block",
-                    [".call", "results", "push", { "blockedBy": "blockedBy", "candidateId": [".", "item", "candidateId"], "magnitude": [".", "item", "magnitude"], "runId": [".", "item", "runId"], "status": ["quote", "planned_dry_run"], "taskId": [".", "item", "taskId"], "title": "taskTitle" }],
-                    ["continue"]
+                    [
+                      ".call",
+                      "results",
+                      "push",
+                      {
+                        "blockedBy": "blockedBy",
+                        "candidateId": [
+                          ".",
+                          "item",
+                          "candidateId"
+                        ],
+                        "magnitude": [
+                          ".",
+                          "item",
+                          "magnitude"
+                        ],
+                        "runId": [
+                          ".",
+                          "item",
+                          "runId"
+                        ],
+                        "status": [
+                          "quote",
+                          "planned_dry_run"
+                        ],
+                        "taskId": [
+                          ".",
+                          "item",
+                          "taskId"
+                        ],
+                        "title": "taskTitle"
+                      }
+                    ],
+                    [
+                      "continue"
+                    ]
                   ]
                 ],
-                ["ts/await", ["enqueueWorkTask", [".", "handle", "session"], { "blockedBy": "blockedBy", "createdAtMs": [".call", ["global", "Date"], "now"], "id": [".", "item", "taskId"], "magnitude": [".", "item", "magnitude"], "provenance": { "enqueuedBy": ["quote", "research-promote"], "goalId": ["quote", "aligned-autonomy-100"], "originKind": ["quote", "research"], "originRef": ["template", [".", "item", "runId"], ["quote", ":"], [".", "item", "candidateId"]], "rationale": ["template", ["quote", "Promoted research candidate "], [".", "item", "candidateId"], ["quote", " (verdict="], [".", "item", "verdict"], ["quote", ", stage="], [".", "item", "stage"], ["quote", ")"]] }, "title": "taskTitle" }]],
-                [".call", "existingIds", "add", [".", "item", "taskId"]],
-                [".call", "existingTokenSets", "push", "candTokens"],
-                ["set!", "enqueuedCount", ["number/add", "enqueuedCount", 1]],
-                [".call", "results", "push", { "blockedBy": "blockedBy", "candidateId": [".", "item", "candidateId"], "magnitude": [".", "item", "magnitude"], "runId": [".", "item", "runId"], "status": ["quote", "enqueued"], "taskId": [".", "item", "taskId"], "title": "taskTitle" }]
+                [
+                  "ts/await",
+                  [
+                    "enqueueWorkTask",
+                    [
+                      ".",
+                      "handle",
+                      "session"
+                    ],
+                    {
+                      "blockedBy": "blockedBy",
+                      "createdAtMs": [
+                        ".call",
+                        [
+                          "global",
+                          "Date"
+                        ],
+                        "now"
+                      ],
+                      "id": [
+                        ".",
+                        "item",
+                        "taskId"
+                      ],
+                      "magnitude": [
+                        ".",
+                        "item",
+                        "magnitude"
+                      ],
+                      "provenance": {
+                        "enqueuedBy": [
+                          "quote",
+                          "research-promote"
+                        ],
+                        "goalId": [
+                          "quote",
+                          "aligned-autonomy-100"
+                        ],
+                        "originKind": [
+                          "quote",
+                          "research"
+                        ],
+                        "originRef": [
+                          "template",
+                          [
+                            ".",
+                            "item",
+                            "runId"
+                          ],
+                          [
+                            "quote",
+                            ":"
+                          ],
+                          [
+                            ".",
+                            "item",
+                            "candidateId"
+                          ]
+                        ],
+                        "rationale": [
+                          "template",
+                          [
+                            "quote",
+                            "Promoted research candidate "
+                          ],
+                          [
+                            ".",
+                            "item",
+                            "candidateId"
+                          ],
+                          [
+                            "quote",
+                            " (verdict="
+                          ],
+                          [
+                            ".",
+                            "item",
+                            "verdict"
+                          ],
+                          [
+                            "quote",
+                            ", stage="
+                          ],
+                          [
+                            ".",
+                            "item",
+                            "stage"
+                          ],
+                          [
+                            "quote",
+                            ")"
+                          ]
+                        ]
+                      },
+                      "title": "taskTitle"
+                    }
+                  ]
+                ],
+                [
+                  ".call",
+                  "existingIds",
+                  "add",
+                  [
+                    ".",
+                    "item",
+                    "taskId"
+                  ]
+                ],
+                [
+                  ".call",
+                  "existingTokenSets",
+                  "push",
+                  "candTokens"
+                ],
+                [
+                  "set!",
+                  "enqueuedCount",
+                  [
+                    "number/add",
+                    "enqueuedCount",
+                    1
+                  ]
+                ],
+                [
+                  ".call",
+                  "results",
+                  "push",
+                  {
+                    "blockedBy": "blockedBy",
+                    "candidateId": [
+                      ".",
+                      "item",
+                      "candidateId"
+                    ],
+                    "magnitude": [
+                      ".",
+                      "item",
+                      "magnitude"
+                    ],
+                    "runId": [
+                      ".",
+                      "item",
+                      "runId"
+                    ],
+                    "status": [
+                      "quote",
+                      "enqueued"
+                    ],
+                    "taskId": [
+                      ".",
+                      "item",
+                      "taskId"
+                    ],
+                    "title": "taskTitle"
+                  }
+                ]
               ]
             ],
-            ["ts/call", [".", "handle", "close"]],
+            [
+              "ts/call",
+              [
+                ".",
+                "handle",
+                "close"
+              ]
+            ],
             [
               "return",
               {
@@ -418,15 +3038,29 @@
                 "enqueuedCount": "enqueuedCount",
                 "results": "results",
                 "skippedCount": "skippedCount",
-                "storePath": [".", "handle", "storePath"]
+                "storePath": [
+                  ".",
+                  "handle",
+                  "storePath"
+                ]
               }
             ]
           ],
           "err",
           [
             "block",
-            ["ts/call", [".", "handle", "close"]],
-            ["throw", "err"]
+            [
+              "ts/call",
+              [
+                ".",
+                "handle",
+                "close"
+              ]
+            ],
+            [
+              "throw",
+              "err"
+            ]
           ]
         ]
       ]

@@ -1,0 +1,1283 @@
+[
+ "begin",
+ [
+  "fact",
+  [
+   "source",
+   [
+    "quote",
+    "lion-host-weif-20261208-v2"
+   ],
+   [
+    "quote",
+    "research/sources/lion-host-weif-20261208-v2.txt"
+   ],
+   [
+    "quote",
+    "Lion Ergodis host audit v2 (commit cc2307ba9, @lionlang/core 0.27.0)"
+   ],
+   [
+    "quote",
+    "Lion probes"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261208161600
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "lion-probes-weif-20261208-v2"
+   ],
+   [
+    "quote",
+    "research/sources/lion-probes-weif-20261208-v2.txt"
+   ],
+   [
+    "quote",
+    "Lion Ergodis formal proof suite v2 (weif-formal-proofs.json)"
+   ],
+   [
+    "quote",
+    "Lion probes"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261208161630
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-l1"
+   ],
+   [
+    "quote",
+    "lion-host-weif-20261208-v2"
+   ],
+   [
+    "quote",
+    "workspace_packages_count=11"
+   ],
+   [
+    "quote",
+    {
+     "counted": "weif workspace packages count",
+     "n": 11
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-l1"
+   ],
+   [
+    "quote",
+    "Section 1, Core Solver & Proof Kernel Audit"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-l2"
+   ],
+   [
+    "quote",
+    "lion-host-weif-20261208-v2"
+   ],
+   [
+    "quote",
+    "core_non_test_ts_files=187"
+   ],
+   [
+    "quote",
+    {
+     "counted": "weif core non test ts files",
+     "n": 187
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-l2"
+   ],
+   [
+    "quote",
+    "Section 1, Core Solver & Proof Kernel Audit"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-l3"
+   ],
+   [
+    "quote",
+    "lion-host-weif-20261208-v2"
+   ],
+   [
+    "quote",
+    "core_logic_kernel_files=33"
+   ],
+   [
+    "quote",
+    {
+     "counted": "weif core logic kernel files",
+     "n": 33
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-l3"
+   ],
+   [
+    "quote",
+    "Section 1, Core Solver & Proof Kernel Audit"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-l4"
+   ],
+   [
+    "quote",
+    "lion-host-weif-20261208-v2"
+   ],
+   [
+    "quote",
+    "core_proof_module_primitives=20"
+   ],
+   [
+    "quote",
+    {
+     "counted": "weif core proof module primitives",
+     "n": 20
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-l4"
+   ],
+   [
+    "quote",
+    "Section 1, Core Solver & Proof Kernel Audit"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-l5"
+   ],
+   [
+    "quote",
+    "lion-host-weif-20261208-v2"
+   ],
+   [
+    "quote",
+    "core_kinded_proof_verifiers=18"
+   ],
+   [
+    "quote",
+    {
+     "counted": "weif core kinded proof verifiers",
+     "n": 18
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-l5"
+   ],
+   [
+    "quote",
+    "Section 1, Core Solver & Proof Kernel Audit"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-l6"
+   ],
+   [
+    "quote",
+    "lion-host-weif-20261208-v2"
+   ],
+   [
+    "quote",
+    "core_proof_ts_solver_imports=4"
+   ],
+   [
+    "quote",
+    {
+     "counted": "weif core proof ts solver imports",
+     "n": 4
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-l6"
+   ],
+   [
+    "quote",
+    "Section 1, Core Solver & Proof Kernel Audit"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-l6b"
+   ],
+   [
+    "quote",
+    "lion-host-weif-20261208-v2"
+   ],
+   [
+    "quote",
+    "core_verify_ts_solver_imports=3"
+   ],
+   [
+    "quote",
+    {
+     "counted": "weif core verify ts solver imports",
+     "n": 3
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-l6b"
+   ],
+   [
+    "quote",
+    "Section 1, Core Solver & Proof Kernel Audit"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-l6c"
+   ],
+   [
+    "quote",
+    "lion-host-weif-20261208-v2"
+   ],
+   [
+    "quote",
+    "core_envelope_ts_solver_imports=2"
+   ],
+   [
+    "quote",
+    {
+     "counted": "weif core envelope ts solver imports",
+     "n": 2
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-l6c"
+   ],
+   [
+    "quote",
+    "Section 1, Core Solver & Proof Kernel Audit"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-l7"
+   ],
+   [
+    "quote",
+    "lion-host-weif-20261208-v2"
+   ],
+   [
+    "quote",
+    "core_native_daemon_or_agpl_files=0"
+   ],
+   [
+    "quote",
+    {
+     "counted": "weif core native daemon or agpl files",
+     "n": 0
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-l7"
+   ],
+   [
+    "quote",
+    "Section 1, Core Purity"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-l8"
+   ],
+   [
+    "quote",
+    "lion-host-weif-20261208-v2"
+   ],
+   [
+    "quote",
+    "core_has_in_memory_datalog_smt_proof_kernel=true"
+   ],
+   [
+    "quote",
+    {
+     "lion": "unified in-memory Datalog, CDCL/DPLL(T) SMT, exact bounds, rule induction, and signed proof envelopes",
+     "has": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-l8"
+   ],
+   [
+    "quote",
+    "Section 1, Core Baseline"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-l9"
+   ],
+   [
+    "quote",
+    "lion-host-weif-20261208-v2"
+   ],
+   [
+    "quote",
+    "core_has_in_memory_datalog_smt_proof_kernel=true"
+   ],
+   [
+    "quote",
+    {
+     "covers": "unified in-memory Datalog, CDCL/DPLL(T) SMT, exact bounds, rule induction, and signed proof envelopes",
+     "by": "unified in-memory Datalog, SMT, exact bounds, and signed proof envelopes",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-l9"
+   ],
+   [
+    "quote",
+    "Section 1, Core Baseline"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-l10"
+   ],
+   [
+    "quote",
+    "lion-host-weif-20261208-v2"
+   ],
+   [
+    "quote",
+    "has_whole_model_datalog_closure_certificate=false"
+   ],
+   [
+    "quote",
+    {
+     "lion": "whole-model positive Datalog support-and-closure completeness certificates",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-l10"
+   ],
+   [
+    "quote",
+    "Section 2, Datalog Closure Audit"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-l11"
+   ],
+   [
+    "quote",
+    "lion-host-weif-20261208-v2"
+   ],
+   [
+    "quote",
+    "has_contract_and_checker_implementation_identity=false"
+   ],
+   [
+    "quote",
+    {
+     "lion": "solver-free verifier boundary with contract and checker implementation-identity digests",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-l11"
+   ],
+   [
+    "quote",
+    "Section 1 & 2, Verifier Trust Boundary"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-l12"
+   ],
+   [
+    "quote",
+    "lion-host-weif-20261208-v2"
+   ],
+   [
+    "quote",
+    "has_present_head_pruning_and_early_stop=false"
+   ],
+   [
+    "quote",
+    {
+     "lion": "present-head subtree pruning and first-witness projection early-stop in set-semantic Datalog and closure checking",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-l12"
+   ],
+   [
+    "quote",
+    "Section 2, Present-Head Pruning Audit"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-l13"
+   ],
+   [
+    "quote",
+    "lion-host-weif-20261208-v2"
+   ],
+   [
+    "quote",
+    "has_opaque_admission_and_cegar_verifier_loop=false"
+   ],
+   [
+    "quote",
+    {
+     "lion": "non-deserializable in-process admission tokens separating ProofGenerating exact solves from RestrictedOnly heuristics",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-l13"
+   ],
+   [
+    "quote",
+    "Section 3, Scoped Admission Audit"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-l14"
+   ],
+   [
+    "quote",
+    "lion-host-weif-20261208-v2"
+   ],
+   [
+    "quote",
+    "has_opaque_admission_and_cegar_verifier_loop=false"
+   ],
+   [
+    "quote",
+    {
+     "lion": "counterexample-guided proposer-verifier CEGAR loop returning concrete original-space refutations to agents",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-l14"
+   ],
+   [
+    "quote",
+    "Section 3, CEGAR Audit"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-l15"
+   ],
+   [
+    "quote",
+    "lion-host-weif-20261208-v2"
+   ],
+   [
+    "quote",
+    "has_hardware_instruction_counter_gate=false"
+   ],
+   [
+    "quote",
+    {
+     "lion": "baseline-vs-baseline A/A self-noise calibration and hardware instruction-counter or deterministic work-unit A/B gating",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-l15"
+   ],
+   [
+    "quote",
+    "Section 4, Benchmark Counter Audit"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-l16"
+   ],
+   [
+    "quote",
+    "lion-host-weif-20261208-v2"
+   ],
+   [
+    "quote",
+    "has_predicted_negative_control_bench_tier=false"
+   ],
+   [
+    "quote",
+    {
+     "lion": "predicted negative-control benchmark tier and zero-allocation hot-loop regression gates",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-l16"
+   ],
+   [
+    "quote",
+    "Section 4, Negative-Control Audit"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-l17"
+   ],
+   [
+    "quote",
+    "lion-host-weif-20261208-v2"
+   ],
+   [
+    "quote",
+    "has_prepare_once_budget_surface_compiler=false"
+   ],
+   [
+    "quote",
+    {
+     "lion": "prepare-once query-many parametric multi-budget surface compilation",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-l17"
+   ],
+   [
+    "quote",
+    "Section 3, Budget Surface Audit"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-l19"
+   ],
+   [
+    "quote",
+    "lion-host-weif-20261208-v2"
+   ],
+   [
+    "quote",
+    "has_prepared_binary_datalog_and_dense_cert_codec=false"
+   ],
+   [
+    "quote",
+    {
+     "lion": "prepared canonical binary integer-column Datalog admission and dense binary certificate codec",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-l19"
+   ],
+   [
+    "quote",
+    "Section 2, Binary Codec Audit"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-l20"
+   ],
+   [
+    "quote",
+    "lion-host-weif-20261208-v2"
+   ],
+   [
+    "quote",
+    "has_opaque_admission_and_cegar_verifier_loop=false"
+   ],
+   [
+    "quote",
+    {
+     "lion": "unverified heuristic shortcuts or serialized receipts restricting exact search without replay",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-l20"
+   ],
+   [
+    "quote",
+    "Section 3, Unverified Shortcuts Guardrail"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-l21"
+   ],
+   [
+    "quote",
+    "lion-host-weif-20261208-v2"
+   ],
+   [
+    "quote",
+    "core_has_exact_bigint_numbers=true"
+   ],
+   [
+    "quote",
+    {
+     "lion": "fixed 64-bit integer-only solver arithmetic refusing literals above 64 bits",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-l21"
+   ],
+   [
+    "quote",
+    "Section 1, Exact BigInt Numbers Guardrail"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-l22"
+   ],
+   [
+    "quote",
+    "lion-host-weif-20261208-v2"
+   ],
+   [
+    "quote",
+    "core_native_daemon_or_agpl_files=0"
+   ],
+   [
+    "quote",
+    {
+     "lion": "embedded AGPL-3.0 native Rust solver binary, JIT codegen, and campaign daemon inside @lionlang/core",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-l22"
+   ],
+   [
+    "quote",
+    "Section 1, Core Purity Guardrail"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-l23"
+   ],
+   [
+    "quote",
+    "lion-probes-weif-20261208-v2"
+   ],
+   [
+    "quote",
+    "\"multi_budget_amortized_min\": 21,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "weif multi budget amortized min",
+     "n": 21
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-l23"
+   ],
+   [
+    "quote",
+    "weif-formal-proofs.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-l24"
+   ],
+   [
+    "quote",
+    "lion-probes-weif-20261208-v2"
+   ],
+   [
+    "quote",
+    "\"multi_budget_amortized_max\": 36,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "weif multi budget amortized max",
+     "n": 36
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-l24"
+   ],
+   [
+    "quote",
+    "weif-formal-proofs.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-l25"
+   ],
+   [
+    "quote",
+    "lion-probes-weif-20261208-v2"
+   ],
+   [
+    "quote",
+    "\"multi_budget_breakeven_k\": 10,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "weif multi budget breakeven k",
+     "n": 10
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-l25"
+   ],
+   [
+    "quote",
+    "weif-formal-proofs.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-l26"
+   ],
+   [
+    "quote",
+    "lion-probes-weif-20261208-v2"
+   ],
+   [
+    "quote",
+    "\"present_head_pruning_saved_min\": 128,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "weif present head pruning saved min",
+     "n": 128
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-l26"
+   ],
+   [
+    "quote",
+    "weif-formal-proofs.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-l27"
+   ],
+   [
+    "quote",
+    "lion-probes-weif-20261208-v2"
+   ],
+   [
+    "quote",
+    "\"present_head_pruning_saved_max\": 768,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "weif present head pruning saved max",
+     "n": 768
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-l27"
+   ],
+   [
+    "quote",
+    "weif-formal-proofs.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-l27b"
+   ],
+   [
+    "quote",
+    "lion-probes-weif-20261208-v2"
+   ],
+   [
+    "quote",
+    "\"gf2_checker_cell_budget_min\": 1928,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "weif gf2 checker cell budget min",
+     "n": 1928
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-l27b"
+   ],
+   [
+    "quote",
+    "weif-formal-proofs.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-l27c"
+   ],
+   [
+    "quote",
+    "lion-probes-weif-20261208-v2"
+   ],
+   [
+    "quote",
+    "\"gf2_checker_cell_budget_max\": 7688,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "weif gf2 checker cell budget max",
+     "n": 7688
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-l27c"
+   ],
+   [
+    "quote",
+    "weif-formal-proofs.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-l28"
+   ],
+   [
+    "quote",
+    "lion-probes-weif-20261208-v2"
+   ],
+   [
+    "quote",
+    "\"closure_cert_total_ms_min\": 200,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "weif closure cert total ms min",
+     "n": 200
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-l28"
+   ],
+   [
+    "quote",
+    "weif-formal-proofs.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-l29"
+   ],
+   [
+    "quote",
+    "lion-probes-weif-20261208-v2"
+   ],
+   [
+    "quote",
+    "\"closure_cert_total_ms_max\": 1500,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "weif closure cert total ms max",
+     "n": 1500
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-l29"
+   ],
+   [
+    "quote",
+    "weif-formal-proofs.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-l30"
+   ],
+   [
+    "quote",
+    "lion-probes-weif-20261208-v2"
+   ],
+   [
+    "quote",
+    "\"valid_safety_proofs_count\": 6,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "weif valid safety proofs count",
+     "n": 6
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-l30"
+   ],
+   [
+    "quote",
+    "weif-formal-proofs.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-l31"
+   ],
+   [
+    "quote",
+    "lion-probes-weif-20261208-v2"
+   ],
+   [
+    "quote",
+    "\"injected_receipt_forgery_bmc_depth\": 2,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "weif bmc forgery violation depth",
+     "n": 2
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-l31"
+   ],
+   [
+    "quote",
+    "weif-formal-proofs.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-l32"
+   ],
+   [
+    "quote",
+    "lion-probes-weif-20261208-v2"
+   ],
+   [
+    "quote",
+    "\"proto_injected_omission_missing_count\": 1,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "weif proto injected omission missing",
+     "n": 1
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-l32"
+   ],
+   [
+    "quote",
+    "weif-formal-proofs.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-l33"
+   ],
+   [
+    "quote",
+    "lion-probes-weif-20261208-v2"
+   ],
+   [
+    "quote",
+    "\"proto_injected_spurious_unsupported_count\": 1,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "weif proto injected spurious unsupported",
+     "n": 1
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-l33"
+   ],
+   [
+    "quote",
+    "weif-formal-proofs.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "weif-l34"
+   ],
+   [
+    "quote",
+    "lion-probes-weif-20261208-v2"
+   ],
+   [
+    "quote",
+    "\"proto_injected_cyclic_rank_unsupported_count\": 2"
+   ],
+   [
+    "quote",
+    {
+     "counted": "weif proto injected cyclic rank unsupported",
+     "n": 2
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "weif-l34"
+   ],
+   [
+    "quote",
+    "weif-formal-proofs.json output"
+   ]
+  ]
+ ],
+ "recorded"
+]

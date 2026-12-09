@@ -100,17 +100,13 @@ export const allocateSlotsByProgress = (workers: readonly FleetWorkerSummary[], 
   let remaining = Math.max(0, (slotCap - used));
   const order = (allocs.map(((a: { readonly allocatedSlots: number; readonly weight: number; readonly workerId: string }, idx: number) => ({ idx, "weight": a.weight, "workerId": a.workerId })))).sort(((a: { readonly idx: number; readonly weight: number; readonly workerId: string }, b: { readonly idx: number; readonly weight: number; readonly workerId: string }) => b.weight !== a.weight ? (b.weight - a.weight) : a.workerId.localeCompare(b.workerId)));
   for (const entry of order) {
-    {
-      if (remaining <= 0) {
-        break;
-      }
-      const cur = allocs[entry.idx];
-      if (cur !== undefined) {
-        {
-          allocs[entry.idx] = { "allocatedSlots": (cur.allocatedSlots + 1), "targetPath": cur.targetPath, "weight": cur.weight, "workerId": cur.workerId };
-          remaining -= 1;
-        }
-      }
+    if (remaining <= 0) {
+      break;
+    }
+    const cur = allocs[entry.idx];
+    if (cur !== undefined) {
+      allocs[entry.idx] = { "allocatedSlots": (cur.allocatedSlots + 1), "targetPath": cur.targetPath, "weight": cur.weight, "workerId": cur.workerId };
+      remaining -= 1;
     }
   }
   return allocs;
@@ -125,24 +121,20 @@ export const buildWorkerBriefing = (workerId: string, fleet: readonly FleetWorke
   let bestSourceId: string | undefined;
   let bestSourceGain = selfGain;
   for (const w of fleet) {
-    {
-      const stalled = shouldTerminateStalledWorker(w.roundsWithoutConfirmedGain, maxStallRounds, 0, 0);
-      if ((w.confirmedGainBps > 0) && !(stalled)) {
-        if (!(winningTargets.includes(w.targetPath))) {
-          winningTargets.push(w.targetPath);
-        }
+    const stalled = shouldTerminateStalledWorker(w.roundsWithoutConfirmedGain, maxStallRounds, 0, 0);
+    if ((w.confirmedGainBps > 0) && !(stalled)) {
+      if (!(winningTargets.includes(w.targetPath))) {
+        winningTargets.push(w.targetPath);
       }
-      if (stalled && (w.confirmedGainBps <= 0)) {
-        if (!(avoidTargets.includes(w.targetPath))) {
-          avoidTargets.push(w.targetPath);
-        }
+    }
+    if (stalled && (w.confirmedGainBps <= 0)) {
+      if (!(avoidTargets.includes(w.targetPath))) {
+        avoidTargets.push(w.targetPath);
       }
-      if ((w.workerId !== workerId) && canAcceptTransferState(w.confirmedGainBps, bestSourceGain, true)) {
-        {
-          bestSourceGain = w.confirmedGainBps;
-          bestSourceId = w.workerId;
-        }
-      }
+    }
+    if ((w.workerId !== workerId) && canAcceptTransferState(w.confirmedGainBps, bestSourceGain, true)) {
+      bestSourceGain = w.confirmedGainBps;
+      bestSourceId = w.workerId;
     }
   }
   const winText = winningTargets.length > 0 ? winningTargets.join(", ") : "none yet";
@@ -161,11 +153,9 @@ export const combineConfirmedWorkerPatches = (patches: readonly ConfirmedPatchIn
   const fileSet = new Set<string>();
   let totalGain = 0;
   for (const p of confirmed) {
-    {
-      totalGain += p.confirmedGainBps;
-      for (const f of p.filesTouched) {
-        fileSet.add(f);
-      }
+    totalGain += p.confirmedGainBps;
+    for (const f of p.filesTouched) {
+      fileSet.add(f);
     }
   }
   const promoted = canPromoteCombinedPatch(verification.trueEvalConfirmed, verification.testsPassed, verification.bisectClean, verification.semanticConflictFree);
@@ -192,16 +182,12 @@ export const planBottomUpFleetRound = (workers: readonly FleetWorkerSummary[], o
   const activeWorkers = [] as FleetWorkerSummary[];
   const deduplicatedWorkerIds = [] as string[];
   for (const w of sortedSurvivors) {
-    {
-      const curCount = targetCounts.get(w.targetPath) ?? 0;
-      if (shouldDeduplicateTarget(curCount, maxPerTarget)) {
-        deduplicatedWorkerIds.push(w.workerId);
-      } else {
-        {
-          targetCounts.set(w.targetPath, (curCount + 1));
-          activeWorkers.push(w);
-        }
-      }
+    const curCount = targetCounts.get(w.targetPath) ?? 0;
+    if (shouldDeduplicateTarget(curCount, maxPerTarget)) {
+      deduplicatedWorkerIds.push(w.workerId);
+    } else {
+      targetCounts.set(w.targetPath, (curCount + 1));
+      activeWorkers.push(w);
     }
   }
   const slotAllocations = allocateSlotsByProgress(activeWorkers, options.totalComputeSlots, maxStall);
