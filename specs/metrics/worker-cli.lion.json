@@ -6030,7 +6030,15 @@
               "wipSaved": "wipSaved",
               "agentLatency": "agentLatency",
               "cacheHitPct": "cacheHitPct",
-              "contrastiveDistillEligible": "contrastiveDistillEligible"
+              "contrastiveDistillEligible": "contrastiveDistillEligible",
+              "finishedAt": [
+                ".call",
+                [
+                  "new",
+                  "Date"
+                ],
+                "toISOString"
+              ]
             }
           ]
         ],
