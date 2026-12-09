@@ -16,7 +16,7 @@ import type { AgentBoardAdapter } from "./board.ts";
 import { createSqliteSharedBoard, resolveDefaultBoardDbPath } from "./board-sqlite.ts";
 import { type AgentHook, type AtifTrajectoryExport, type BudgetPoolSnapshot, createBudgetPool, type HookContext } from "./governance.ts";
 import { computeBlockedToolsForFork } from "./meta-optimize.ts";
-import { AGY_DEFAULT_MODEL_ID, AGY_NEON_PRICING_PER_MILLION, CLAUDE_CODE_PRICING_PER_MILLION, createAgyModelAdapter, createFireworksModelAdapter, createSubqModelAdapter, DEFAULT_AGENT_SYSTEM_PROMPT, SUBQ_DEFAULT_COMPACT_THRESHOLD, SUBQ_DEFAULT_CONTEXT_LIMIT, SUBQ_SAVANT_PRICING_PER_MILLION } from "./models.ts";
+import { AGY_DEFAULT_MODEL_ID, AGY_NEON_PRICING_PER_MILLION, CLAUDE_CODE_PRICING_PER_MILLION, createAgyModelAdapter, createFireworksModelAdapter, createLmStudioModelAdapter, createSubqModelAdapter, DEFAULT_AGENT_SYSTEM_PROMPT, LMSTUDIO_PRICING_PER_MILLION, SUBQ_DEFAULT_COMPACT_THRESHOLD, SUBQ_DEFAULT_CONTEXT_LIMIT, SUBQ_SAVANT_PRICING_PER_MILLION } from "./models.ts";
 import { type AgentAutoCompactMode, type AgentModelPricing, type AgentPhaseLatency, createAgentHost, createEmptyPhaseLatency, createNodeShellAdapter, createNodeWorkspace, type ModelAdapter, type ShellAdapter, type WorkspaceAdapter } from "./runtime.ts";
 import { resolveAgentProviderChoice } from "./claude-code.ts";
 
@@ -41,7 +41,7 @@ export interface LionAgentWorktreeTaskOptions {
   readonly onLogChunk?: ((stream: "stderr" | "stdout", chunk: string) => void) | undefined;
   readonly pricingPerMillionTokens?: AgentModelPricing | undefined;
   readonly prompt: string;
-  readonly provider?: "agy" | "claude" | "fireworks" | "subq" | undefined;
+  readonly provider?: "agy" | "claude" | "fireworks" | "lmstudio" | "subq" | undefined;
   readonly quarantined?: boolean | undefined;
   readonly seedMemoryForms?: readonly unknown[] | undefined;
   readonly shell?: ShellAdapter | undefined;
@@ -106,6 +106,9 @@ const resolveDogfoodModelAdapter = (options: LionAgentWorktreeTaskOptions): { re
   }
   if (prov === "fireworks") {
     return { "model": createFireworksModelAdapter({ "enableShellExec": options.enableShellExec !== false, ...((options.modelId !== undefined ? { "modelId": options.modelId } : {  })), ...((options.systemPrompt !== undefined ? { "systemPrompt": options.systemPrompt } : {  })) }), "pricing": options.pricingPerMillionTokens };
+  }
+  if (prov === "lmstudio") {
+    return { "model": createLmStudioModelAdapter({ "enableShellExec": options.enableShellExec !== false, ...((options.modelId !== undefined ? { "modelId": options.modelId } : {  })), ...((options.systemPrompt !== undefined ? { "systemPrompt": options.systemPrompt } : {  })) }), "pricing": options.pricingPerMillionTokens ?? LMSTUDIO_PRICING_PER_MILLION };
   }
   const isClaude = prov === "claude";
   return { "model": createAgyModelAdapter({ ...((options.agyBin !== undefined ? { "agyBin": options.agyBin } : {  })), ...((isClaude ? { "backend": "claude" } : {  })), "cwd": options.cwd, ...((options.effort !== undefined ? { "effort": options.effort } : {  })), "enableShellExec": options.enableShellExec !== false, "modelId": options.modelId ?? AGY_DEFAULT_MODEL_ID, ...((options.onLogChunk !== undefined ? { "onLogChunk": options.onLogChunk } : {  })), ...((options.systemPrompt !== undefined ? { "systemPrompt": options.systemPrompt } : {  })), "timeoutMs": options.timeoutMs ?? 0 }), "pricing": (options.pricingPerMillionTokens ?? (isClaude ? CLAUDE_CODE_PRICING_PER_MILLION : AGY_NEON_PRICING_PER_MILLION)) };

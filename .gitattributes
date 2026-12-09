@@ -98,6 +98,7 @@ packages/agent/src/guardrail-utility-kernel.ts merge=lion-generated
 packages/agent/src/harness-permissions-kernel.ts merge=lion-generated
 packages/agent/src/headless.ts merge=lion-generated
 packages/agent/src/lib.ts merge=lion-generated
+packages/agent/src/lmstudio.ts merge=lion-generated
 packages/agent/src/meta-optimize.ts merge=lion-generated
 packages/agent/src/model-helpers.ts merge=lion-generated
 packages/agent/src/models.ts merge=lion-generated

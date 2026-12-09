@@ -59,7 +59,9 @@
         "DEFAULT_AGENT_SYSTEM_PROMPT",
         "SUBQ_DEFAULT_COMPACT_THRESHOLD",
         "SUBQ_DEFAULT_CONTEXT_LIMIT",
-        "SUBQ_SAVANT_PRICING_PER_MILLION"
+        "SUBQ_SAVANT_PRICING_PER_MILLION",
+        "createLmStudioModelAdapter",
+        "LMSTUDIO_PRICING_PER_MILLION"
       ]
     },
     {
@@ -87,7 +89,7 @@
     }
   ],
   "interfaces": {
-    "LionAgentWorktreeTaskOptions": "{\n  readonly agentId?: string | undefined;\n  readonly agyBin?: string | undefined;\n  readonly allowedTools?: readonly string[] | undefined;\n  readonly autoCompactMode?: AgentAutoCompactMode | undefined;\n  readonly blockedTools?: readonly string[] | undefined;\n  readonly board?: AgentBoardAdapter | undefined;\n  readonly boardStorePath?: string | undefined;\n  readonly compactThreshold?: number | undefined;\n  readonly contextLimit?: number | undefined;\n  readonly contextWindow?: number | undefined;\n  readonly cwd: string;\n  readonly effort?: string | undefined;\n  readonly enableShellExec?: boolean | undefined;\n  readonly maxBudgetUsd?: number | undefined;\n  readonly maxTurns?: number | undefined;\n  readonly modelAdapter?: ModelAdapter | undefined;\n  readonly modelId?: string | undefined;\n  readonly onLogChunk?: ((stream: \"stderr\" | \"stdout\", chunk: string) => void) | undefined;\n  readonly pricingPerMillionTokens?: AgentModelPricing | undefined;\n  readonly prompt: string;\n  readonly provider?: \"agy\" | \"claude\" | \"fireworks\" | \"subq\" | undefined;\n  readonly quarantined?: boolean | undefined;\n  readonly seedMemoryForms?: readonly unknown[] | undefined;\n  readonly shell?: ShellAdapter | undefined;\n  readonly systemPrompt?: string | undefined;\n  readonly timeoutMs?: number | undefined;\n  readonly workspace?: WorkspaceAdapter | undefined;\n}",
+    "LionAgentWorktreeTaskOptions": "{\n  readonly agentId?: string | undefined;\n  readonly agyBin?: string | undefined;\n  readonly allowedTools?: readonly string[] | undefined;\n  readonly autoCompactMode?: AgentAutoCompactMode | undefined;\n  readonly blockedTools?: readonly string[] | undefined;\n  readonly board?: AgentBoardAdapter | undefined;\n  readonly boardStorePath?: string | undefined;\n  readonly compactThreshold?: number | undefined;\n  readonly contextLimit?: number | undefined;\n  readonly contextWindow?: number | undefined;\n  readonly cwd: string;\n  readonly effort?: string | undefined;\n  readonly enableShellExec?: boolean | undefined;\n  readonly maxBudgetUsd?: number | undefined;\n  readonly maxTurns?: number | undefined;\n  readonly modelAdapter?: ModelAdapter | undefined;\n  readonly modelId?: string | undefined;\n  readonly onLogChunk?: ((stream: \"stderr\" | \"stdout\", chunk: string) => void) | undefined;\n  readonly pricingPerMillionTokens?: AgentModelPricing | undefined;\n  readonly prompt: string;\n  readonly provider?: \"agy\" | \"claude\" | \"fireworks\" | \"lmstudio\" | \"subq\" | undefined;\n  readonly quarantined?: boolean | undefined;\n  readonly seedMemoryForms?: readonly unknown[] | undefined;\n  readonly shell?: ShellAdapter | undefined;\n  readonly systemPrompt?: string | undefined;\n  readonly timeoutMs?: number | undefined;\n  readonly workspace?: WorkspaceAdapter | undefined;\n}",
     "LionAgentWorktreeTaskResult": "{\n  readonly atif: AtifTrajectoryExport;\n  readonly budgetSnapshot: BudgetPoolSnapshot;\n  readonly costUsd: number;\n  readonly error?: string | undefined;\n  readonly finalText: string;\n  readonly latency: AgentPhaseLatency;\n  readonly ok: boolean;\n  readonly tokens: number;\n  readonly toolCalls: readonly string[];\n  readonly turns: number;\n}"
   },
   "functions": [
@@ -599,6 +601,134 @@
                   "pricingPerMillionTokens"
                 ]
               }
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "prov",
+            [
+              "quote",
+              "lmstudio"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "object/spread",
+                [
+                  "kv",
+                  "model",
+                  [
+                    "createLmStudioModelAdapter",
+                    [
+                      "object/spread",
+                      [
+                        "kv",
+                        "enableShellExec",
+                        [
+                          "!=",
+                          [
+                            ".",
+                            "options",
+                            "enableShellExec"
+                          ],
+                          false
+                        ]
+                      ],
+                      [
+                        "...",
+                        [
+                          "cond",
+                          [
+                            [
+                              "!=",
+                              [
+                                ".",
+                                "options",
+                                "modelId"
+                              ],
+                              [
+                                "global",
+                                "undefined"
+                              ]
+                            ],
+                            [
+                              "object/spread",
+                              [
+                                "kv",
+                                "modelId",
+                                [
+                                  ".",
+                                  "options",
+                                  "modelId"
+                                ]
+                              ]
+                            ]
+                          ],
+                          [
+                            "else",
+                            {}
+                          ]
+                        ]
+                      ],
+                      [
+                        "...",
+                        [
+                          "cond",
+                          [
+                            [
+                              "!=",
+                              [
+                                ".",
+                                "options",
+                                "systemPrompt"
+                              ],
+                              [
+                                "global",
+                                "undefined"
+                              ]
+                            ],
+                            [
+                              "object/spread",
+                              [
+                                "kv",
+                                "systemPrompt",
+                                [
+                                  ".",
+                                  "options",
+                                  "systemPrompt"
+                                ]
+                              ]
+                            ]
+                          ],
+                          [
+                            "else",
+                            {}
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "kv",
+                  "pricing",
+                  [
+                    "??",
+                    [
+                      ".",
+                      "options",
+                      "pricingPerMillionTokens"
+                    ],
+                    "LMSTUDIO_PRICING_PER_MILLION"
+                  ]
+                ]
+              ]
             ]
           ]
         ],

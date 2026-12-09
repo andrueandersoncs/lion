@@ -1,0 +1,31 @@
+{
+  "claims": [
+    {
+      "quote": "Add first-class local LM Studio OpenAI-compatible inference support (--provider lmstudio, default qwen/qwen4-35b-a3b) to @lionlang/agent and Mission Control",
+      "says": {
+        "area": "metrics",
+        "because": "LM Studio qwen/qwen4-35b-a3b emits Qwen XML tool_call blocks with underscore tool names, so first-class parsing plus 32K compaction and $0 local pricing makes local Lion Agent inference reliable.",
+        "chose": "first-class-lmstudio-adapter-with-qwen-xml-and-native-tools",
+        "decision": "agent-lmstudio-provider",
+        "over": [
+          "generic-openai-sdk-only"
+        ]
+      }
+    },
+    {
+      "commits": [
+        "f3da0465f"
+      ],
+      "quote": "Add first-class local LM Studio OpenAI-compatible inference support (--provider lmstudio, default qwen/qwen4-35b-a3b) to @lionlang/agent and Mission Control",
+      "says": {
+        "area": "metrics",
+        "behavior": "agent-lmstudio-local-provider",
+        "is": "supported"
+      }
+    }
+  ],
+  "consequences": "Lion Agent and Mission Control workers can execute local zero-cost inference on LM Studio (qwen/qwen4-35b-a3b, 32K context profile) with Qwen XML and native OpenAI tool_calls parsing and underscore-to-hyphen tool normalization.",
+  "context": "Testing Qwen4-35B-A3B (MLX 4-bit, 32K) in LM Studio showed 24-51 tok/s local execution but required Qwen XML <tool_call> parsing and underscore-to-hyphen tool name normalization.",
+  "decision": "Add first-class local LM Studio OpenAI-compatible inference support (--provider lmstudio, default qwen/qwen4-35b-a3b) to @lionlang/agent and Mission Control.",
+  "title": "First-class LM Studio local inference provider (--provider lmstudio) for Lion Agent"
+}

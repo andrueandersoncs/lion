@@ -8,13 +8,14 @@
 import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { isLmStudioModelId } from "./lmstudio.ts";
 
 export interface ClaudeCodeModelSelection {
   readonly cliModel: string;
   readonly effort: string | undefined;
 }
 
-export type AgentModelProviderChoice = "agy" | "claude" | "fireworks" | "subq";
+export type AgentModelProviderChoice = "agy" | "claude" | "fireworks" | "lmstudio" | "subq";
 
 export const CLAUDE_CODE_DEFAULT_MODEL_ID: string = "claude-opus-high";
 
@@ -31,7 +32,7 @@ export const isClaudeModelId = (modelId: string | undefined): boolean =>
 /** Single provider-routing rule shared by every Lion agent entry point: an explicit provider wins, a claude* model id selects Claude Code, then SUBQ/Fireworks API keys, else local agy. */
 export const resolveAgentProviderChoice = (explicit: string | undefined, modelId: string | undefined, hasSubqKey: boolean, hasFireworksKey: boolean): AgentModelProviderChoice => {
   const norm = (((explicit ?? "")).trim()).toLowerCase();
-  if ((((norm === "agy") || (norm === "claude")) || (norm === "fireworks")) || (norm === "subq")) {
+  if ((((norm === "agy") || (norm === "claude")) || (norm === "fireworks")) || ((norm === "subq") || (norm === "lmstudio"))) {
     return norm;
   }
   if (norm === "subquadratic") {
@@ -39,6 +40,9 @@ export const resolveAgentProviderChoice = (explicit: string | undefined, modelId
   }
   if (isClaudeModelId(modelId)) {
     return "claude";
+  }
+  if (isLmStudioModelId(modelId)) {
+    return "lmstudio";
   }
   if (hasSubqKey) {
     return "subq";
