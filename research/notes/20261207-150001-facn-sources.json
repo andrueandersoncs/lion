@@ -108,7 +108,7 @@
       "id": "facn-s3",
       "source": "facn-fatedb-rfd16-projections",
       "where": "Triggering at watermark",
-      "quote": "Zero write-path overhead: `transact` latency and throughput stay decoupled from slow or broken sinks.",
+      "quote": "**Zero write-path overhead:** `transact` latency and throughput stay decoupled from slow or broken sinks.",
       "says": {
         "adopted": "watermark-gated durable log projections with chunk-safe cursors, DLQ, generation-fenced replay, and R2 entity tombstones",
         "in": "FateDB"
@@ -151,7 +151,7 @@
       "id": "facn-s7",
       "source": "facn-fatedb-rfd16-projections",
       "where": "Alternatives",
-      "quote": "Reading incremental changes from R2 index segments: misses retracted facts whenever full compaction (`run.start === 0`) drops them before a paused or lagging projection catches up.",
+      "quote": "**Reading incremental changes from R2 index segments:** misses retracted facts whenever full compaction (`run.start === 0`) drops them before a paused or lagging projection catches up.",
       "says": {
         "covers": "facn-c-projection-lag-and-storage-amp",
         "by": "watermark-gated durable log projections with chunk-safe cursors, DLQ, generation-fenced replay, and R2 entity tombstones",
@@ -173,7 +173,7 @@
       "id": "facn-s9",
       "source": "facn-fatedb-paper",
       "where": "Section 4 Consistency and Causal Semantics",
-      "quote": "queryMany evaluates up to 32 Datalog queries against one shared (watermark, tail, SegmentFlight) view, guaranteeing cross-query snapshot consistency and deduplicating concurrent R2 header and block fetches.",
+      "quote": "queryMany evaluates up to 32 Datalog queries against one shared (watermark, tail, SegmentFlight) view, guar- anteeing cross-query snapshot consistency and deduplicating concurrent R2 header and block fetches.",
       "says": {
         "covers": "single-snapshot batched queryMany endpoint and causal ReadToken join-semilattice propagation with strict SWR bypass",
         "by": "Web Fetch API edge server adapter with single-snapshot queryMany batching, causal ReadToken join-semilattice, and plain Result RPC",
@@ -216,7 +216,7 @@
       "id": "facn-s13",
       "source": "facn-fatedb-paper",
       "where": "Section 7 Methodology and Threats to Validity",
-      "quote": "Read latencies reflect warm steady-state traffic hitting isolate LRUs and the data-center Workers Cache API; cold-cache R2 misses incur additional object-store round-trip latency",
+      "quote": "Read latencies reflect warm steady-state traffic hit- ting isolate LRUs and the data-center Workers Cache API; cold-cache R2 misses incur additional object- store round-trip latency",
       "says": {
         "covers": "facn-c-batch-query-fanout-and-swr-staleness",
         "by": "Web Fetch API edge server adapter with single-snapshot queryMany batching, causal ReadToken join-semilattice, and plain Result RPC",
@@ -227,7 +227,7 @@
       "id": "facn-s14",
       "source": "facn-fatedb-paper",
       "where": "Table 3 Auth, Telemetry & MCP",
-      "quote": "Explicit per-graph denial precedence over wildcard \"*\" grants in both data paths and telemetry queries; same-origin CSRF enforcement on Console mutations; monotonic Access JWKS cache under concurrent key rotation;",
+      "quote": "Explicit per-graph denial precedence over wildcard \"*\" grants in both data paths and telemetry queries; same-origin CSRF enforce- ment on Console mutations; monotonic Access JWKS cache under concurrent key rotation;",
       "says": {
         "covers": "explicit per-tenant and per-graph deny overrides taking precedence over wildcard grants in ApiKeyRegistry",
         "by": "explicit per-graph deny-over-wildcard grant precedence paired with OAuth 2.1 RFC8414/PKCE and rotating JWKS MCP authorization",
@@ -377,7 +377,7 @@
       "id": "facn-s28",
       "source": "facn-fatedb-paper",
       "where": "Section 3 Projections, Telemetry, Console, and MCP",
-      "quote": "An optional Cloudflare Access-protected hostname serves the built-in Console SPA (enforcing same-origin CSRF checks on state-changing routes)",
+      "quote": "An optional Cloudflare Access- protected hostname serves the built-in Console SPA (enforcing same-origin CSRF checks on state- changing routes)",
       "says": {
         "covers": "facn-c-console-csrf-and-telemetry-overhead",
         "by": "embedded self-hosted server console SPA with interactive Datalog playground, projections dashboard, and p50/p95/p99 latency observability",
@@ -432,7 +432,7 @@
       "id": "facn-s33",
       "source": "facn-fatedb-paper",
       "where": "Table 3 Auth, Telemetry & MCP",
-      "quote": "MCP sandbox timeout rejection isolation, non-JSON output safety, and bounded result/log size enforcement.",
+      "quote": "MCP sandbox timeout rejec- tion isolation, non-JSON output safety, and bounded result/log size enforcement.",
       "says": {
         "covers": "facn-c-js-code-mcp-bypasses-json-static-analysis",
         "by": "code-first MCP endpoint executing agent-authored JavaScript inside a Dynamic Worker isolate",
@@ -443,7 +443,7 @@
       "id": "facn-s34",
       "source": "facn-fatedb-paper",
       "where": "Section 3 Projections, Telemetry, Console, and MCP",
-      "quote": "a stateless code-first MCP endpoint (/mcp) executing agent-supplied JavaScript inside a network-isolated Dynamic Worker",
+      "quote": "a stateless code-first MCP endpoint (/mcp) executing agent-supplied JavaScript in- side a network-isolated Dynamic Worker",
       "says": {
         "disables": "JSON grammar-constrained decoding, lion_check autofix, and proof/valid? certificates",
         "by": "code-first MCP endpoint executing agent-authored JavaScript inside a Dynamic Worker isolate",
@@ -498,7 +498,7 @@
       "id": "facn-s39",
       "source": "facn-fatedb-paper",
       "where": "Section 1 Introduction",
-      "quote": "a self-hosted, single-command-deployable graph database built natively on Cloudflare Workers, Durable Objects (DOs), R2 object storage, and the Workers Cache API (caches.default).",
+      "quote": "a self-hosted, single-command- deployable graph database built natively on Cloudflare Workers, Durable Objects (DOs), R2 object stor- age, and the Workers Cache API (caches.default).",
       "says": {
         "covers": "evaluates entirely in memory",
         "by": "direct Cloudflare Workers, Durable Objects, R2, and Workers Cache API runtime coupling inside @lionlang/core",
@@ -509,7 +509,7 @@
       "id": "facn-s40",
       "source": "facn-fatedb-llms",
       "where": "Section 04 Headline metrics",
-      "quote": "Peak graph writes: `99,052 writes/s` — `30–34 ms` median write latency across parallel partitions (`91 ms` p99 at 8,000 writes/s).",
+      "quote": "**Peak graph writes:** `99,052 writes/s` — `30–34 ms` median write latency across parallel partitions (`91 ms` p99 at 8,000 writes/s).",
       "says": {
         "result": "five-Durable-Object elastic HLC partition sharding with Jump Consistent Hashing era-fencing and binary shard splitting",
         "measure": "peak graph writes per second across 200 partitions",
@@ -521,7 +521,7 @@
       "id": "facn-s41",
       "source": "facn-fatedb-llms",
       "where": "Section 04 Query latency vs throughput",
-      "quote": "Median Datalog query: `6–7 ms` — flat from `250` to `8,000 queries/s` on a 1.56M-fact graph with 0 errors.",
+      "quote": "**Median Datalog query:** `6–7 ms` — flat from `250` to `8,000 queries/s` on a 1.56M-fact graph with 0 errors.",
       "says": {
         "result": "Web Fetch API edge server adapter with single-snapshot queryMany batching, causal ReadToken join-semilattice, and plain Result RPC",
         "measure": "flat median query throughput ceiling (queries/s) on 1.56M facts",

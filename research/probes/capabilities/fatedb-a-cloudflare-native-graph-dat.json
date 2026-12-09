@@ -244,7 +244,8 @@
     "program": [
       "begin",
       ["define", "mFiles", ["repo/files", "packages/metrics/src/*trace-conformance*.ts"]],
-      ["number/greaterThan", ["array/length", "mFiles"], 0]
+      ["define", "cFiles", ["repo/files", "packages/cli/src/**/*trace-conformance*.test.ts"]],
+      ["number/greaterThan", ["number/add", ["array/length", "mFiles"], ["array/length", "cFiles"]], 0]
     ]
   },
   {

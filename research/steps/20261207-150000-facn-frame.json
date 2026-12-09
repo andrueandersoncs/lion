@@ -247,27 +247,27 @@
     [
       "mitigation",
       "facn-c-projection-lag-and-storage-amp",
-      "Keep projections opt-in per tenant/graph in @lionlang/cli, enforce bounded retry/DLQ caps and monotonic watermark/deliveryId deduplication, and trigger strictly at published checkpoints off the commit hot path"
+      "Keep projections opt-in per tenant/graph in @lionlang/cli, enforce bounded retry/DLQ caps, dual generation + stop guards across async sink awaits, monotonic watermark/deliveryId deduplication, and trigger strictly at published checkpoints off the commit hot path"
     ],
     [
       "mitigation",
       "facn-c-batch-query-fanout-and-swr-staleness",
-      "Cap queryMany batches at 32 queries under shared ExecutionLimits tuple budgets and enforce kernel-proved strict SWR cache bypass whenever cached watermark < token.w"
+      "Cap /v1/eval-batch (queryMany) at 32 queries under shared ExecutionLimits tuple budgets, forward consistency/minRevision/maxStalenessMs from LionClient.eval, forbid allowFallback regression below token.minRevision in causal ReadToken mode, and enforce strict SWR cache bypass whenever cached watermark < token.w"
     ],
     [
       "mitigation",
       "facn-c-oauth-third-party-token-chaining",
-      "Keep static SHA-256 ApiKeyRegistry as the zero-dependency default, make OAuth 2.1 / JWKS opt-in over HTTPS/localhost redirect URIs with monotonic JWKS cache rotation, and validate third-party token status before honoring MCP tokens"
+      "Keep static SHA-256 ApiKeyRegistry as the zero-dependency default, enforce monotonic deniedTenants inheritance inside validateDelegation plus read/write MCP method scope separation, make OAuth 2.1 / JWKS opt-in over HTTPS/localhost redirect URIs with monotonic JWKS cache rotation, and validate third-party token status before honoring MCP tokens"
     ],
     [
       "mitigation",
       "facn-c-core-spine-spec-budget-growth",
-      "Restrict @lionlang/core changes to a <=80-LOC verified kernel helper extending existing SpineRunMeta alongside bloom/zoneMaps (specs/spine.lion.json + specs/prolly.lion.json already total 14,179 lines), keep tag counts opt-in on flushed runs, and verify 0xFFFF monotonicity with proof/prove"
+      "Restrict @lionlang/core changes to a <=80-LOC verified kernel helper in specs/spine-kernel.lion.json wired into specs/spine.lion.json (specs/spine.lion.json + specs/prolly.lion.json already total 14,179 lines), deduplicate per-run Z-set weights before recording tag counts (Nodup soundness precondition), keep tag counts opt-in on flushed runs, and verify 0xFFFF monotonicity with proof/prove"
     ],
     [
       "mitigation",
       "facn-c-spec-to-code-projection-maintenance",
-      "Scope mandatory bug-model and trace-conformance checks to distributed/protocol specs (journal, tenants, merge-queue, projections) and reuse existing proof/bmc negative checks alongside Lion's spec-extracted kernels"
+      "Reuse core's existing runtime-conformance.test.ts (5 prop tests on LsmSpine, JournaledDatabase, QuorumNode) and defer core proof/trace partial-observation extensions to everystate's partial-trace-conformance; scope this adoption to a policy/invariants/ mandatory bug-model rule (extending spec-proof-trust.json) plus CLI distributed trace-conformance projectors (TenantHost, server, projections)"
     ],
     [
       "mitigation",
@@ -319,7 +319,7 @@
     [
       "assumption",
       "facn-a-core-stays-pure-with-all-proofs-valid",
-      "All 5 FateDB safety, SMT SWR-bypass, HLC causality, tagsOf pigeonhole, and projection generation-fencing proofs verify in Lion's kernel while @lionlang/core has 0 Cloudflare runtime I/O files"
+      "All 7 FateDB non-trivial safety, delegated-deny, SMT SWR-bypass, HLC stamp+semilattice, 3-layer tagsOf pigeonhole, UTF-16 Wave-4 Bug #21 hiBound monotonicity, projection generation+stop fencing, and live Datalog soundness proofs verify in Lion's kernel while @lionlang/core has 0 Cloudflare runtime I/O files"
     ],
 
     [
@@ -350,23 +350,23 @@
       "expects",
       "facn-a-core-stays-pure-with-all-proofs-valid",
       { "counted": "facn valid safety and invariant proofs count" },
-      5
+      7
     ],
 
     [
       "obligation",
       "facn-ob-host-edge-and-projection-audit",
-      "Empirically audit Lion's core storage, CLI HTTP/MCP server, admission grants, LSM/Prolly specs, and policy invariants at HEAD to verify existing edge-storage primitives (0 Cloudflare runtime files in @lionlang/core, 187 core TS files, 18 MCP protocol tools, 64 policy invariants) alongside live gaps in durable projections/DLQ, Web Fetch handler, batched queryMany, explicit-deny/OAuth 2.1, header-only tagsOf, console/metrics, and bug-model policy"
+      "Empirically audit Lion's core storage, spec-extracted CLI HTTP/MCP server (specs/cli/server.lion.json), admission grants & delegation, LSM/Prolly specs, core runtime-conformance tests, and policy invariants at HEAD to verify existing edge-storage primitives (0 Cloudflare runtime files in @lionlang/core, 187 core TS files, 19 MCP protocol tools + REX_MCP_TOOLS, 73 policy invariants, 5 core runtime-conformance prop tests) alongside live gaps in durable projections/DLQ, Web Fetch handler, batched queryMany, LionClient consistency forwarding, explicit-deny/delegation inheritance/OAuth 2.1, header-only tagsOf, console/metrics, CLI trace conformance, and mandatory bug-model policy"
     ],
     [
       "obligation",
       "facn-ob-throughput-rtt-and-index-bounds",
-      "Prove with kernel-checked proof/bounds (proof/valid? = true) exact single-snapshot queryMany RTT savings [1, 31] for q in [2, 32], dual EAV/AVE vs 6-order SPO saved index entries [400, 40000] k-entries, and exact integer DO partition floor [100, 512] required to sustain 99,052 writes/s under Cloudflare's 1,000 req/s single-DO soft limit"
+      "Prove with kernel-checked proof/bounds (proof/valid? = true) exact single-snapshot queryMany RTT savings [1, 31] for q in [2, 32], dual EAV/AVE vs 6-order SPO saved index entries [400, 40000] k-entries, exact integer DO partition floor [100, 512] required to sustain 99,052 writes/s under Cloudflare's 1,000 req/s single-DO soft limit, and SWR staleness window ratio [1, 300] under MAX_STALENESS_MS=300000"
     ],
     [
       "obligation",
       "facn-ob-safety-fencing-and-bug-model-proofs",
-      "Prove all 5 kernel-verified safety, SMT SWR-bypass, HLC causality, tagsOf pigeonhole, and projection generation-fencing inductive invariant proofs pass proof/valid? = true, verify proof/bmc catches an injected unfenced zombie-delivery bug at depth 2, and execute pure-Lion Datalog prototypes for tagsOf classification and explicit-deny-over-wildcard grants"
+      "Prove all 7 non-trivial kernel-verified safety, delegated-deny, unbounded-integer SMT SWR-bypass, HLC stamp+semilattice, 3-layer tagsOf pigeonhole, UTF-16 Wave-4 Bug #21 hiBound monotonicity, 6-var projection generation+stop fencing invariant+actionProperty, and live Datalog proofs pass proof/valid? = true, verify negative SAT/counterexample witnesses plus proof/bmc catches of both unfenced zombie-delivery and stop-clobber bugs at depth 3, and execute pure-Lion Datalog prototypes for tagsOf classification and inherited explicit-deny grants"
     ],
     [
       "obligation",
@@ -377,8 +377,8 @@
     [
       "comprehensiveness_proof",
       "fatedb-a-cloudflare-native-graph-dat",
-      30,
-      30,
+      32,
+      32,
       "research/probes/facn-comprehensiveness-proof.json"
     ]
   ],
@@ -389,11 +389,14 @@
       "closed_obligation",
       "facn-ob-host-edge-and-projection-audit",
       "proved",
-      "Live host audit at commit 1eafe20d (@lionlang/core 0.27.0) confirms 0 Cloudflare runtime I/O files across 187 core TS modules, DurableObjectObjectStore, S3/R2 SigV4, TenantHost hibernation, ReadReplica consistency, 18 MCP protocol tools, and 64 policy invariants, while exposing live gaps in durable watermark projections/DLQ, Web Fetch handler export, queryMany batching, explicit-deny/OAuth 2.1, header-only tagsOf (specs/spine + specs/prolly = 14,179 lines), embedded console/metrics, and mandatory bug-model policy"
+      "Live host audit at commit b846afbb1 (@lionlang/core 0.27.0) confirms 0 Cloudflare runtime I/O files across 187 core TS modules, DurableObjectObjectStore, S3/R2 SigV4, TenantHost hibernation, ReadReplica minRevision+maxStalenessMs checks, 19 MCP protocol tools (+ REX_MCP_TOOLS), 73 policy invariants (including spec-proof-trust.json), and 5 existing core runtime-conformance prop tests, while exposing live gaps in durable watermark projections/DLQ, spec-extracted server.lion.json (8,913 lines) Web Fetch handler export, queryMany batching, LionClient.eval consistency forwarding & ReadToken fallback guards, explicit-deny/delegation inheritance/MCP scope separation/OAuth 2.1, header-only tagsOf (specs/spine + specs/prolly = 14,179 lines; specs/spine-kernel = 1,041 lines), embedded console/metrics, 0 CLI trace-conformance test files, and mandatory bug-model policy"
     ],
     ["stated", { "counted": "facn core cloudflare runtime io files" }, 0],
     ["stated", { "counted": "facn specs spine and prolly total lines" }, "?lines"],
     ["number/greaterThanOrEqualTo", "?lines", 10000],
+    ["stated", { "counted": "facn policy invariant files" }, 73],
+    ["stated", { "counted": "facn core runtime conformance prop tests" }, 5],
+    ["stated", { "counted": "facn cli trace conformance test files" }, 0],
     ["stated", { "lion has": "pure ObjectStore and DurableObjectStorageLike interface with S3/R2 SigV4, TenantHost hibernation, and SWMR ReadReplica consistency" }, true],
     ["stated", { "lion has": "watermark-gated durable projections with chunk-safe log cursors, exponential retries, dead-letter queue, and replay/backfill controls" }, false],
     ["stated", { "lion has": "Web Fetch API Request/Response handler export for serverless edge runtimes alongside node:http" }, false],
@@ -405,14 +408,16 @@
       "closed_obligation",
       "facn-ob-throughput-rtt-and-index-bounds",
       "bounded",
-      "Kernel-checked proof/bounds (proof/valid? = true) certify queryMany saves [1, 31] edge RTTs across [2, 32] queries per snapshot, dual EAV/AVE vs 6-order SPO eliminates [400, 40000] k-index entries across [100, 10000] k-facts (3x reduction), and sustaining 99,052 writes/s under Cloudflare's 1,000 req/s single-DO soft limit requires [100, 512] partitions"
+      "Kernel-checked proof/bounds (proof/valid? = true) certify queryMany saves [1, 31] edge RTTs across [2, 32] queries per snapshot, dual EAV/AVE vs 6-order SPO eliminates [400, 40000] k-index entries across [100, 10000] k-facts (3x reduction), sustaining 99,052 writes/s under Cloudflare's 1,000 req/s single-DO soft limit requires [100, 512] partitions, and MAX_STALENESS_MS=300000 spans [1, 300] strict 1s refresh windows"
     ],
     ["stated", { "counted": "facn query many rtt saved min" }, 1],
     ["stated", { "counted": "facn query many rtt saved max" }, 31],
     ["stated", { "counted": "facn two vs six saved kentries min" }, 400],
     ["stated", { "counted": "facn two vs six saved kentries max" }, 40000],
     ["stated", { "counted": "facn min do partitions for 99052 wps" }, 100],
-    ["stated", { "counted": "facn max do partitions cap" }, 512]
+    ["stated", { "counted": "facn max do partitions cap" }, 512],
+    ["stated", { "counted": "facn swr staleness window ratio min" }, 1],
+    ["stated", { "counted": "facn swr staleness window ratio max" }, 300]
   ],
   [
     "rule",
@@ -420,11 +425,12 @@
       "closed_obligation",
       "facn-ob-safety-fencing-and-bug-model-proofs",
       "proved",
-      "All 5 kernel safety/SMT/invariant proofs (explicit_deny_over_wildcard_safety, swr_cache_token_monotonicity_smt, hlc_read_token_causality_prove, header_tags_of_pigeonhole_soundness, projection_generation_fencing_invariant) pass proof/valid? = true; proof/bmc catches the injected unfenced zombie-delivery bug at depth 2; and pure-Lion Datalog prototypes classify media:title=active, media:legacy=inactive, media:draft=open and allow only catalog while denying secrets"
+      "All 7 non-trivial kernel safety/SMT/invariant/Datalog proofs (explicit_deny_and_delegation_safety, swr_cache_token_monotonicity_smt, hlc_stamp_and_semilattice_prove, header_tags_of_pigeonhole_soundness, utf16_hibound_monotonicity_prove, projection_generation_fencing_invariant, datalog_deny_and_tags_of_soundness) pass proof/valid? = true; negative SAT/counterexample checks catch unprotected SWR regression and Wave-4 Bug #21 UTF-16 reversal; proof/bmc catches both unfenced zombie-delivery and stop-clobber bugs at depth 3; and pure-Lion Datalog prototypes classify media:title=active, media:legacy=inactive, media:draft=open and allow only catalog for both console and delegated console_child"
     ],
-    ["stated", { "counted": "facn valid safety and invariant proofs count" }, 5],
-    ["stated", { "counted": "facn zombie bug bmc depth" }, 2],
-    ["stated", { "counted": "facn comprehensiveness universe total" }, 30]
+    ["stated", { "counted": "facn valid safety and invariant proofs count" }, 7],
+    ["stated", { "counted": "facn zombie bug bmc depth" }, 3],
+    ["stated", { "counted": "facn stop clobber bug bmc depth" }, 3],
+    ["stated", { "counted": "facn comprehensiveness universe total" }, 32]
   ],
   [
     "rule",

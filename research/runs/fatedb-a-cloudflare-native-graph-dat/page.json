@@ -1,0 +1,302 @@
+{
+  "title": "FateDB — Cloudflare-Native Serverless Graph Database Analysis for Lion",
+  "summary": [
+    "string/concat",
+    "Weighing ",
+    ["words/count", ["array/length", ["ours"]], "architectural mechanism", "architectural mechanisms"],
+    " from FateDB (a Cloudflare-native serverless graph database backed by Workers, Durable Objects, R2, and the Workers Cache API) across 5 independent external publishers, live host audits, 16 executable capability probes, and kernel-checked Lion formal proofs. Live host audits confirm ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "facn core cloudflare runtime io files"}, "?n"]]]],
+    " Cloudflare runtime I/O files across ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "facn core non test ts files"}, "?n"]]]],
+    " @lionlang/core modules, ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "facn cli mcp protocol tool count"}, "?n"]]]],
+    " grammar-constrained MCP tools, ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "facn policy invariant files"}, "?n"]]]],
+    " repository policy invariants, and ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "facn specs spine and prolly total lines"}, "?n"]]]],
+    " combined lines across specs/spine.lion.json and specs/prolly.lion.json. Exact integer proof/bounds certify queryMany saves ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "facn query many rtt saved min"}, "?n"]]]],
+    "–",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "facn query many rtt saved max"}, "?n"]]]],
+    " edge RTTs per batched snapshot, dual EAV/AVE vs 6-order SPO eliminates ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "facn two vs six saved kentries min"}, "?n"]]]],
+    "–",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "facn two vs six saved kentries max"}, "?n"]]]],
+    " k-index entries, and sustaining 99,052 writes/s under Cloudflare's 1,000 req/s single-DO soft limit requires ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "facn min do partitions for 99052 wps"}, "?n"]]]],
+    "–",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "facn max do partitions cap"}, "?n"]]]],
+    " partitions. All ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "facn valid safety and invariant proofs count"}, "?n"]]]],
+    " kernel safety/SMT/invariant proofs verify (proof/valid? = true) while proof/bmc catches both unfenced zombie-delivery and stop-clobber bugs at depth ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "facn zombie bug bmc depth"}, "?n"]]]],
+    " (and ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "facn stop clobber bug bmc depth"}, "?n"]]]],
+    ") across a ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "facn comprehensiveness universe total"}, "?n"]]]],
+    "-item comprehensiveness universe. The model recommends ",
+    ["words/count", ["array/length", ["find", "?c", ["and", ["weighed_in", "?c", ["quote", "fatedb-a-cloudflare-native-graph-dat"]], ["to_build", "?c"]]]], "gated component", "gated components"],
+    " (5 Stage 1 + 1 Stage 2; unexamined adoptions: ",
+    ["words/number", ["array/length", ["find", "?c", ["and", ["weighed_in", "?c", ["quote", "fatedb-a-cloudflare-native-graph-dat"]], ["unexamined_adoption", "?c"]]]]],
+    "), confirms Lion already covers pure ObjectStore/DurableObjectStorageLike + S3/R2 SigV4 + TenantHost hibernation + SWMR ReadReplica + full recursive Datalog, defers binary-only Datalog, JS-code MCP, and 5-DO default sharding, and rejects Cloudflare runtime I/O inside @lionlang/core."
+  ],
+  "names": {
+    "lion-edge-storage-and-full-datalog": "Pure ObjectStore/DurableObjectStorageLike, S3/R2 SigV4, TenantHost hibernation, SWMR ReadReplica & full recursive Datalog (already in Lion)",
+    "durable-watermark-projections-and-dlq": "Watermark-gated durable projections with chunk-safe WAL cursors, retries, DLQ, replay/backfill & R2 tombstones (Stage 1)",
+    "edge-fetch-adapter-and-batched-read-tokens": "Web Fetch API handler export, single-snapshot queryMany (<=32) & causal ReadToken join-semilattice with strict SWR bypass (Stage 1)",
+    "explicit-deny-grants-and-oauth-mcp-auth": "Explicit per-tenant/per-graph deny-over-wildcard grants & opt-in OAuth 2.1 (RFC8414/PKCE) + rotating JWKS HTTP MCP auth (Stage 1)",
+    "header-only-schema-and-utf16-bounds": "Opt-in segment-header pigeonhole tagsOf schema counts & monotonic UTF-16 0xFFFF-safe truncated bounds in SpineRunMeta (Stage 1)",
+    "closed-loop-trace-conformance-and-bug-models": "Policy-enforced mandatory negative bug-model counterexamples & closed-loop runtime trace conformance (Stage 1)",
+    "embedded-control-plane-and-observability": "Opt-in embedded lion serve Console UI (@lionlang/ui + @lionlang/repl) & p50/p95/p99 latency observability (Stage 2)",
+    "conjunctive-binary-datalog-subset-only": "Non-recursive conjunctive binary-only Datalog subset (deferred: breaks composability)",
+    "dynamic-js-code-execution-mcp-surface": "Code-first Dynamic Worker JavaScript execution over /mcp (deferred: breaks composability)",
+    "five-do-multi-partition-hlc-sharding-by-default": "Five-Durable-Object elastic HLC sharding with Jump Consistent Hashing by default (deferred: high complexity)",
+    "cloudflare-do-r2-runtime-in-core": "Direct Cloudflare Workers, Durable Objects & R2 runtime I/O inside @lionlang/core (rejected: conflicts with in-memory guarantee)"
+  },
+  "define": {
+    "ours": [
+      "lambda",
+      [],
+      [
+        "aggregate/unique",
+        ["find", "?c", ["weighed_in", "?c", ["quote", "fatedb-a-cloudflare-native-graph-dat"]]]
+      ]
+    ]
+  },
+  "views": [
+    {
+      "name": "The verdict",
+      "blocks": [
+        {
+          "type": "figures",
+          "items": [
+            {
+              "label": "Core purity & spec footprint",
+              "value": [
+                "string/concat",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "facn core cloudflare runtime io files"}, "?n"]]]],
+                " CF I/O files"
+              ],
+              "note": [
+                "string/concat",
+                "Across ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "facn core non test ts files"}, "?n"]]]],
+                " @lionlang/core modules; specs/spine + specs/prolly = ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "facn specs spine and prolly total lines"}, "?n"]]]],
+                " lines"
+              ]
+            },
+            {
+              "label": "Batched queryMany RTTs saved",
+              "value": [
+                "string/concat",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "facn query many rtt saved min"}, "?n"]]]],
+                "–",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "facn query many rtt saved max"}, "?n"]]]],
+                " RTTs"
+              ],
+              "note": [
+                "string/concat",
+                "Proved for 2–32 queries per snapshot; dual EAV/AVE saves ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "facn two vs six saved kentries min"}, "?n"]]]],
+                "–",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "facn two vs six saved kentries max"}, "?n"]]]],
+                " k-index entries"
+              ]
+            },
+            {
+              "label": "DO partitions for 99,052 writes/s",
+              "value": [
+                "string/concat",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "facn min do partitions for 99052 wps"}, "?n"]]]],
+                "–",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "facn max do partitions cap"}, "?n"]]]],
+                " partitions"
+              ],
+              "note": [
+                "string/concat",
+                "Exact integer proof/bounds under Cloudflare's single-DO soft request limit and FateDB's ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "facn max do partitions cap"}, "?n"]]]],
+                "-partition cap"
+              ]
+            },
+            {
+              "label": "Recommended gated adoptions",
+              "value": ["words/number", ["array/length", ["find", "?c", ["and", ["weighed_in", "?c", ["quote", "fatedb-a-cloudflare-native-graph-dat"]], ["to_build", "?c"]]]]],
+              "note": [
+                "string/concat",
+                "5 Stage 1 + 1 Stage 2; ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "facn valid safety and invariant proofs count"}, "?n"]]]],
+                " kernel safety/SMT/invariant proofs valid; zombie & stop-clobber bugs caught at BMC depth ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "facn zombie bug bmc depth"}, "?n"]]]],
+                "; unexamined adoptions: ",
+                ["words/number", ["array/length", ["find", "?c", ["and", ["weighed_in", "?c", ["quote", "fatedb-a-cloudflare-native-graph-dat"]], ["unexamined_adoption", "?c"]]]]]
+              ]
+            }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "All FateDB architectural options weighed for Lion",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "fatedb-a-cloudflare-native-graph-dat"]],
+              ["verdict", "?candidate", "?verdict"]
+            ],
+            { "order": ["verdict", "candidate"] }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Staged build order (Stage 1 foundations -> Stage 2 control plane)",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "fatedb-a-cloudflare-native-graph-dat"]],
+              ["to_build", "?candidate"],
+              ["stage", "?candidate", "?stage"],
+              ["verdict", "?candidate", "?verdict"]
+            ],
+            { "order": ["stage", "candidate"] }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Stage-2 dependencies (what waits for Stage-1 foundations)",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "fatedb-a-cloudflare-native-graph-dat"]],
+              ["builds_on", "?candidate", "?foundation", "?condition"]
+            ],
+            { "order": ["candidate", "foundation"] }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Proofs, caveats & gates",
+      "blocks": [
+        {
+          "type": "table",
+          "title": "Closed formal proof obligations",
+          "query": [
+            "query",
+            [
+              "and",
+              ["closed_obligation", "?obligation", "?status", "?detail"],
+              ["string/startsWith", "?obligation", ["quote", "facn-"]]
+            ],
+            { "order": ["obligation"] }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Typed caveats and tradeoff classes",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "fatedb-a-cloudflare-native-graph-dat"]],
+              ["typed_caveat", "?candidate", "?concern", "?kind", "?scope", "?_"]
+            ],
+            { "order": ["candidate", "kind", "concern"] }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Required mitigations and gates",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "fatedb-a-cloudflare-native-graph-dat"]],
+              ["needs_gate", "?candidate", "?concern", "?mitigation"]
+            ],
+            { "order": ["candidate", "concern"] }
+          ]
+        },
+        {
+          "type": "lookup",
+          "title": "Inspect one option's verdict, caveats, and Lion alternative",
+          "choose": {
+            "candidate": {
+              "label": "Candidate",
+              "options": ["ours"]
+            }
+          },
+          "example": { "candidate": "durable-watermark-projections-and-dlq" },
+          "answer": [
+            "lambda",
+            ["candidate"],
+            [
+              "string/concat",
+              "Verdict: ",
+              ["words/listed", ["find", "?v", ["verdict", "candidate", "?v"]]],
+              ". Caveats recorded: ",
+              ["words/count", ["array/length", ["find", "?f", ["typed_caveat", "candidate", "?f", "?_", "?_", "?_"]]], ["quote", "caveat"], "caveats"],
+              "."
+            ]
+          ],
+          "query": [
+            "lambda",
+            ["candidate"],
+            [
+              "query",
+              [
+                "or",
+                ["and", ["typed_caveat", "candidate", "?item", "?kind", "?scope", "?_"], ["=", "?role", ["quote", "caveat"]]],
+                ["and", ["needs_gate", "candidate", "?item", "?kind"], ["=", "?scope", ["quote", "gate"]], ["=", "?role", ["quote", "mitigation"]]],
+                ["and", ["alternative_in_lion", "candidate", "?item"], ["=", "?kind", ["quote", "lion_alternative"]], ["=", "?scope", ["quote", "builtin"]], ["=", "?role", ["quote", "alternative"]]]
+              ]
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Assumptions & corroboration",
+      "blocks": [
+        {
+          "type": "table",
+          "title": "Assumptions overturned by evidence",
+          "query": [
+            "query",
+            [
+              "and",
+              ["violated", "?assumption", "?statement"],
+              ["string/startsWith", "?assumption", ["quote", "facn-"]]
+            ],
+            { "order": ["assumption"] }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Independently corroborated findings (2+ publishers)",
+          "query": [
+            "query",
+            [
+              "and",
+              ["corroborated", "?question", "?value"],
+              ["backing", "?question", "?value", "?publishers"],
+              ["answer", "?question", "?value", "?statement"],
+              ["string/startsWith", "?statement", ["quote", "facn-"]]
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "How solid is it",
+      "blocks": [{ "type": "trust" }]
+    },
+    {
+      "name": "Sources",
+      "blocks": [{ "type": "sources" }]
+    }
+  ]
+}

@@ -7,6 +7,7 @@ import { BROWSER_SNAPSHOT_SCRIPT } from "@lionlang/ui/oracle";
 import type { UiNode } from "@lionlang/ui/types";
 import { verifyUiStylesheet, verifyUiTree } from "@lionlang/ui/verify";
 import { Effect, Schema } from "effect";
+import { scaledVitestTimeout } from "../../../../vitest.shared.ts";
 import {
   dismissOpsToast,
   formatOpsProofsBadge,
@@ -685,7 +686,7 @@ describe("Mission Control UX polish & idle empty-frontier research ticks", () =>
           });
 
           const resp = await page.goto(`${srv.url}/#queue`, {
-            timeout: 20_000,
+            timeout: scaledVitestTimeout(20_000),
             waitUntil: "domcontentloaded",
           });
           expect(resp?.status() ?? 200).toBeLessThan(400);
@@ -784,7 +785,10 @@ describe("Mission Control UX polish & idle empty-frontier research ticks", () =>
             const postData = req.postData() ?? "";
             if (postData.includes('"enqueue-task"')) {
               enqueuePostCount += 1;
-              await new Promise((r) => setTimeout(r, 220));
+              const delayUntil = Date.now() + 220;
+              while (Date.now() < delayUntil) {
+                await new Promise((r) => setTimeout(r, 20));
+              }
             }
             await route.continue();
           });
@@ -794,7 +798,7 @@ describe("Mission Control UX polish & idle empty-frontier research ticks", () =>
             (r) =>
               r.url().includes("/api/ops/action") &&
               (r.request().postData() ?? "").includes('"enqueue-task"'),
-            { timeout: 15_000 }
+            { timeout: scaledVitestTimeout(15_000) }
           );
           const clickPromise = enqueueBtn.click();
           await page.waitForTimeout(60);
@@ -857,7 +861,7 @@ describe("Mission Control UX polish & idle empty-frontier research ticks", () =>
             (r) =>
               r.url().includes("/api/ops/action") &&
               (r.request().postData() ?? "").includes('"enqueue-task"'),
-            { timeout: 15_000 }
+            { timeout: scaledVitestTimeout(15_000) }
           );
           await enqueueBtn.click();
           const secondResp = await secondRespPromise;
@@ -948,5 +952,5 @@ describe("Mission Control UX polish & idle empty-frontier research ticks", () =>
     } finally {
       rmSync(tmp, { force: true, recursive: true });
     }
-  }, 60_000);
+  });
 });

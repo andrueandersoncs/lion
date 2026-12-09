@@ -9,6 +9,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
+import { scaledVitestTimeout } from "../../../../vitest.shared.ts";
 import { startOpsServer } from "../ops-server.ts";
 import {
   captureQaVideoForTask,
@@ -34,13 +35,14 @@ const waitForMcpServerUrl = (
   new Promise((resolveUrl, rejectUrl) => {
     let stdoutBuf = "";
     let stderrBuf = "";
+    const mcpListenTimeoutMs = scaledVitestTimeout(15_000);
     const timer = setTimeout(() => {
       rejectUrl(
         new Error(
           `Timed out waiting for mcp:repo HTTP server (stdout=${stdoutBuf}, stderr=${stderrBuf})`
         )
       );
-    }, 15_000);
+    }, mcpListenTimeoutMs);
     child.stdout?.on("data", (chunk: unknown) => {
       stdoutBuf += String(chunk);
       const match = MCP_LISTEN_RE.exec(stdoutBuf);
@@ -356,5 +358,5 @@ describe("reactive-journal live UI/CLI QA walkthrough and scenario validation", 
     } finally {
       rmSync(tmp, { force: true, recursive: true });
     }
-  }, 60_000);
+  });
 });

@@ -1,0 +1,54 @@
+# Lion FateDB host audit (commit b846afbb1, @lionlang/core 0.27.0)
+
+1. BASELINE CORE PURITY & EDGE STORAGE PRIMITIVES
+core_non_test_ts_files=187
+core_cloudflare_runtime_io_files=0
+core_node_http_import_files=0
+core_package_json_has_cf_deps=false
+core_has_durable_object_store_interface=true
+cli_has_s3_r2_sigv4_store=true
+core_has_read_replica_consistency=true
+core_read_replica_checks_min_revision_with_staleness=true
+core_read_replica_allow_fallback_can_regress_min_revision=true
+core_has_lsm_spine_bloom_and_numeric_zones=true
+cli_has_tenant_host_lru_and_hibernation=true
+
+2. REACTIVE PROJECTIONS, EDGE FETCH ADAPTER & READ TOKENS
+server_has_sse_watch=true
+cli_has_durable_watermark_projections_and_dlq=false
+server_uses_node_http=true
+server_is_spec_extracted=true
+specs_cli_server_lines=8913
+server_exports_web_fetch_handler=false
+server_has_batched_eval_many=false
+cli_client_eval_forwards_consistency_options=false
+client_has_causal_read_token_propagation=false
+
+3. GRANTS, MCP AUTH, HEADER SCHEMA & OBSERVABILITY
+admission_has_api_key_allowlist_and_delegation=true
+admission_has_explicit_deny_over_wildcard=false
+server_mcp_requires_unconditional_write_scope=true
+server_has_loopback_csrf_admission=true
+server_has_oauth21_metadata_or_jwks_auth=false
+spine_is_spec_extracted=true
+spine_has_header_only_tag_counts=false
+spine_has_utf16_truncated_string_bounds=false
+specs_spine_lines=4635
+specs_spine_kernel_lines=1041
+specs_prolly_lines=9544
+specs_spine_and_prolly_total_lines=14179
+server_has_embedded_console_ui_route=false
+server_has_latency_percentile_observability_route=false
+cli_mcp_protocol_tool_count=19
+cli_mcp_includes_facts_since_written=true
+cli_mcp_spreads_rex_tools=true
+
+4. FORMAL VERIFICATION, TRACE CONFORMANCE & POLICY SURFACE
+specs_lion_json_files=762
+policy_invariant_files=73
+policy_has_spec_proof_trust_invariant=true
+policy_enforces_mandatory_bug_model_per_spec=false
+core_has_runtime_trace_conformance_tests=true
+core_runtime_conformance_prop_tests=5
+core_has_protocol_bmc_verification_tests=true
+cli_trace_conformance_test_files=0

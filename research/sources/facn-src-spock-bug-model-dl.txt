@@ -1,0 +1,13 @@
+% Every Spock spec in `specs/` must include at least one failing bug model (`expect = ...`).
+%
+% A spec whose invariants or properties are never tripped by a counterexample model cannot prove they detect regressions.
+
+has_bug_model(File) :-
+  spock:file(File),
+  spock:node(SetNode, "model_set", _, _, _),
+  spock:parent(KeyNode, SetNode, _, _),
+  spock:text(KeyNode, "expect").
+
+spock:file(File),
+startsWith(File, "specs/"),
+!has_bug_model(File)

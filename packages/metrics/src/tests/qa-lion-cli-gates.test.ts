@@ -265,7 +265,6 @@ describe("QA verification for lion-cli-gates-time-quantity-and-sensitivity (f7e2
           await srv.close();
           rmSync(tmp, { force: true, recursive: true });
         }
-      }),
-    30_000
+      })
   );
 });

@@ -13,6 +13,7 @@ import {
 } from "@lionlang/cli/runtime";
 import { BROWSER_SNAPSHOT_SCRIPT } from "@lionlang/ui/oracle";
 import { Effect, Schema } from "effect";
+import { scaledVitestTimeout } from "../../../../vitest.shared.ts";
 import { runRecordIterationCli } from "../../record-iteration.ts";
 import { startOpsServer } from "../ops-server.ts";
 import { collectOpsSnapshot } from "../ops-snapshot.ts";
@@ -562,7 +563,7 @@ describe("Post-session slowest-aspect auto-queueing (AGENTS.md Goal #14)", () =>
           });
 
           const resp = await page.goto(`${srv.url}/?tab=overview`, {
-            timeout: 20_000,
+            timeout: scaledVitestTimeout(20_000),
             waitUntil: "domcontentloaded",
           });
           expect(resp?.status() ?? 200).toBeLessThan(400);
@@ -602,5 +603,5 @@ describe("Post-session slowest-aspect auto-queueing (AGENTS.md Goal #14)", () =>
     } finally {
       rmSync(tmp, { force: true, recursive: true });
     }
-  }, 60_000);
+  });
 });

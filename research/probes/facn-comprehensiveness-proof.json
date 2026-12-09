@@ -110,6 +110,8 @@
     ["lion_host_module", "packages/cli/src/admission.ts"],
     ["lion_host_module", "packages/cli/src/tenants.ts"],
     ["lion_host_module", "packages/cli/src/mcp.ts"],
+    ["lion_host_module", "packages/core/src/logic/tests/runtime-conformance.test.ts"],
+    ["lion_host_module", "specs/spine-kernel.lion.json"],
 
     ["host_audit", "packages/core/src/logic/object-store.ts", "already_covered", "lion-edge-storage-and-full-datalog"],
     ["host_audit", "packages/core/src/logic/journal.ts", "already_covered", "lion-edge-storage-and-full-datalog"],
@@ -121,6 +123,8 @@
     ["host_audit", "packages/cli/src/admission.ts", "gap_candidate", "explicit-deny-grants-and-oauth-mcp-auth"],
     ["host_audit", "packages/cli/src/tenants.ts", "already_covered", "lion-edge-storage-and-full-datalog"],
     ["host_audit", "packages/cli/src/mcp.ts", "gap_candidate", "explicit-deny-grants-and-oauth-mcp-auth"],
+    ["host_audit", "packages/core/src/logic/tests/runtime-conformance.test.ts", "already_covered_core", "closed-loop-trace-conformance-and-bug-models"],
+    ["host_audit", "specs/spine-kernel.lion.json", "gap_candidate", "header-only-schema-and-utf16-bounds"],
 
     ["external_publisher", "Leandro Ostera (FateDB)"],
     ["external_publisher", "Cloudflare"],
