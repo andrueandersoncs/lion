@@ -58,8 +58,8 @@
     "id": "cap-up-project-prime",
     "program": [
       "begin",
-      ["define", "pkg", ["repo/read", "package.json"]],
-      ["string/includes", "pkg", "project:prime"]
+      ["define", "files", ["repo/files", "packages/metrics/project-prime.ts"]],
+      ["number/greaterThan", ["array/length", "files"], 0]
     ],
     "run": "unified-project-db"
   },

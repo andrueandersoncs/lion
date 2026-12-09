@@ -82,7 +82,7 @@ describe("agent-runner (agy stream-json) and bun run worker parallel pool", () =
       expect(hb).toBeLessThan(ttlMs);
 
       expect(resolveRunnerKind("agy")).toBe("agy");
-      expect(resolveRunnerKind("claude")).toBe("agy");
+      expect(resolveRunnerKind("claude")).toBe("lion");
       expect(resolveRunnerKind("cmd")).toBe("cmd");
       expect(resolveRunnerKind(undefined)).toBe("lion");
       expect(resolveRunnerKind("unknown")).toBe("lion");
@@ -646,7 +646,6 @@ describe("agent-runner (agy stream-json) and bun run worker parallel pool", () =
             String(taskCount),
             "--once",
             "--no-drain-merge-queue",
-            "--no-strict-procedure",
           ]);
           expect(parsed.unknownFlags).toEqual([]);
           expect(parsed.concurrency).toBe(taskCount);

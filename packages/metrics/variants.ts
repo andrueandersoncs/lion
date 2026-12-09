@@ -13,6 +13,7 @@ import { CORE, REPOSITORY } from "./src/sources.ts";
 import { programsOf } from "./src/variants.ts";
 
 const main = Effect.gen(function* () {
+  const cliArgs = runMetricsCli({ "knownFlags": ["json"], "name": "variants" }, process.argv.slice(2));
   yield* load(join(REPOSITORY, CORE));
   const __d1 = (yield* Effect.promise((() => import(join(REPOSITORY, CORE, "analysis/lint.ts"))))) as {
     lint: (
@@ -27,12 +28,9 @@ const main = Effect.gen(function* () {
   return Effect.map(lint(program), ((linted) => linted.map(((each) => ({ ...(each), where })))));
 }));
   const warned = found.flat();
-  const cliArgs = runMetricsCli({ "knownFlags": ["json"], "name": "variants" }, process.argv.slice(2));
   if (cliArgs.flag("json")) {
-    {
-      console.log(JSON.stringify({ "programs": programs.length, warned }, null, 2));
-      return;
-    }
+    console.log(JSON.stringify({ "programs": programs.length, warned }, null, 2));
+    return;
   }
   return console.log(([`Lints asked of ${programs.length} programs`, `known mistakes found, programs: ${warned.length}`, ...(warned.map(((each) => `  ${each.where} at ${each.at}: ${each.warning}`)))]).join("\n"));
 });

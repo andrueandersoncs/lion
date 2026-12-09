@@ -55,15 +55,13 @@ export const mergeMarkerLinesThreeWay = (baseLines: readonly string[] | undefine
   const all = new Set([...((baseLines ?? [])), ...(oursLines), ...(theirsLines)]);
   const kept = [] as string[];
   for (const line of all) {
-    {
-      const inBase = baseSet.has(line);
-      const inOurs = oursSet.has(line);
-      const inTheirs = theirsSet.has(line);
-      const deletedByOurs = inBase && !(inOurs);
-      const deletedByTheirs = inBase && !(inTheirs);
-      if ((inOurs && inTheirs) || (inOurs && !(deletedByTheirs)) || (inTheirs && !(deletedByOurs))) {
-        kept.push(line);
-      }
+    const inBase = baseSet.has(line);
+    const inOurs = oursSet.has(line);
+    const inTheirs = theirsSet.has(line);
+    const deletedByOurs = inBase && !(inOurs);
+    const deletedByTheirs = inBase && !(inTheirs);
+    if ((inOurs && inTheirs) || (inOurs && !(deletedByTheirs)) || (inTheirs && !(deletedByOurs))) {
+      kept.push(line);
     }
   }
   kept.sort(((a, b) => a.localeCompare(b)));

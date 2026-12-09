@@ -6,29 +6,34 @@
  */
 
 import { randomBytes } from "node:crypto";
-import { existsSync, unlinkSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { join } from "node:path";
 import type { UiNode } from "@lionlang/ui/types";
-import { isLoopbackHost, LOOPBACK_HTTP_HEADERS_TIMEOUT_MS, LOOPBACK_HTTP_KEEPALIVE_TIMEOUT_MS, LOOPBACK_HTTP_MAX_CONNECTIONS, LOOPBACK_HTTP_REQUEST_TIMEOUT_MS } from "@lionlang/cli/runtime";
+import { applyLoopbackHttpTimeouts, FairSemaphore, isLoopbackHost, listenHttpServer } from "@lionlang/cli/runtime";
+import { clampOpsAdmissionConcurrency, clampOpsAdmissionQueueDepth } from "./reactive-journal-kernel.ts";
 import { createOsc7501Reporter, type OscStreamWriter, shouldEnableRexSupervision } from "@lionlang/rex";
 import { applyOpsAutonomyAction, computeCodeFingerprint, evaluateOpsHotReloadTick, loadOrPreserveOpsToken, OPS_WATCHED_PATHS, restoreOpsBootAutonomy, savePersistedOpsAutonomy, syncOpsRoadmapIfChanged } from "./hot-reload.ts";
 import { gitExec, isExternalMergeQueueLockActive, reconcileMergeQueueInRepo } from "./merge-queue-cli.ts";
 import { dispatchOpsBoardAction } from "./ops-board.ts";
+import { maybeLaunchOpsAsyncVerify } from "./ops-async-verify.ts";
 import { formatOpsCompactDbMessage, formatOpsSelfEvalToast, type OpsConductorStatus, type OpsSelfEvalEntry, readOpsConductorStatus, releaseOpsConductorLease, runOpsScheduledCompaction, runOpsSelfEvalCycle, shouldLaunchOpsAutoCompaction, shouldLaunchOpsScheduledSelfEval, tryAcquireOrRenewOpsConductor } from "./ops-conductor.ts";
-import { buildOpsJazEvalArgs, clampOpsPort, computeAutoDrainRetryCooldownMs, computeAutoDrainSlots, DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES, HOT_RELOAD_EXIT_CODE, isAllowedOpsAction, normalizeOpsJazEvalSuite, shouldAdvanceWorkClock, shouldAutoDrainWorkers, shouldAutoLandMergeQueue, shouldPauseConductorSpawnsForHotReload, shouldRunConductorAutonomy, shouldSpawnOpsJazEval, shouldTriggerScheduledResearch, shouldTripAutoDrainCircuitBreaker } from "./ops-kernel.ts";
+import { buildOpsJazEvalArgs, clampAutoWorkerCount, clampOpsPort, computeAutoDrainRetryCooldownMs, computeAutoDrainSlotsForMaxParallelism, DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES, HOT_RELOAD_EXIT_CODE, isAllowedOpsAction, MAX_AUTO_WORKER_CONCURRENCY, MAX_OPS_TOAST_STACK, normalizeOpsJazEvalSuite, pruneExpiredOpsToasts, pushOpsToast, shouldAdvanceWorkClock, shouldAutoDrainWorkersAtMaxParallelism, shouldAutoLandMergeQueue, shouldPauseConductorSpawnsForHotReload, shouldRunConductorAutonomy, shouldSpawnOpsJazEval, shouldTriggerScheduledResearch, shouldTripAutoDrainCircuitBreaker } from "./ops-kernel.ts";
 import { collectOpsSnapshot, type OpsSnapshot } from "./ops-snapshot.ts";
 import { archiveWorkerRunReportFiles, broadcastOpsSseClients, buildOpsAutoDrainCmdArgs, buildOpsDashboardUi, buildOpsMergeQueueArgs, buildOpsResearchSpawnSpec, buildOpsWorkerCmdArgs, computeDirtyOpsSseTabs, computeOpsTabFingerprint, createDefaultOpsUiState, evaluateOpsRequestAdmission, handleOpsMergeItemAction, handleOpsTeamworkAction, normalizeOpsTabValue, type OpsProofCheckResult, type OpsUiState, persistOpsTokenFile, runOpsFormalVerificationAsync, sendOpsAdmissionRejection, sendOpsJson as sendJson, tryServeOpsStaticGet } from "./ops-ui.ts";
-import { applyOpsUiLocalAction, applyOpsWorkerExitCircuitBreaker, autoIntegratePendingResearchBranches, buildOpsAutoLandSpawnArgs, handleOpsAlignmentAction, handleOpsHttpApiRoute, type ManagedProcRecord, prepareOpsRetryRun, reconcileOpsAutonomousMemoriesOnStore, runOpsBranchAction, runOpsQueueAndInboxActions, spawnOpsManagedProcess, stopManagedOpsProcess } from "./ops-server-helpers.ts";
+import { applyOpsManagedExitCircuitBreaker, applyOpsUiLocalAction, autoIntegratePendingResearchBranches, buildOpsAutoLandSpawnArgs, computePendingStartupWorkerSlots, handleOpsAlignmentAction, handleOpsHttpApiRoute, type ManagedProcRecord, prepareOpsRetryRun, reconcileOpsAutonomousMemoriesOnStore, runOpsBranchAction, runOpsQueueAndInboxActions, shutdownOpsServerResources, spawnOpsManagedProcess, stopManagedOpsProcess } from "./ops-server-helpers.ts";
 import { handleOpsAutonomyAction } from "./ops-autonomy-data.ts";
-import { resolveEffectiveAutoDrainFailures, shouldAutoDispatchInboxResearch } from "./ops-zero-click-autonomy.ts";
+import { computeOpsMergeLandCooldownMs, evaluateOpsResearchDispatchGate, resolveEffectiveAutoDrainFailures, shouldAutoDispatchInboxResearch } from "./ops-zero-click-autonomy.ts";
 import { openSharedQueueSession, type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
 import { isInboxLeadPendingResearch } from "./research-autonomy-kernel.ts";
 import { planOpsScheduledResearchAction } from "./research-watchdog.ts";
 import { loadResearchRoadmapAsync, type RoadmapCandidateItem } from "./research-promote.ts";
 import { REPOSITORY } from "./sources.ts";
 import { advanceWorkClock } from "./work-queue.ts";
-import { curateOpsProposalOnSession, demoteOpsGuardrailOnSession } from "./worker-memory-loop.ts";
+import { curateOpsProposalOnSession, demoteOpsGuardrailOnSession, selectPromptGuardrailsForTask } from "./worker-memory-loop.ts";
+import { createDatalogRpcHost, type LocalDatalogRpcHost, publishDatalogRpcEndpoint, registerInProcessDatalogHost, unpublishDatalogRpcEndpoint, unregisterInProcessDatalogHost } from "./datalog-rpc.ts";
+import { countAttachedRunningProcs, reconcileDetachedProcsTick, resolveDetachedProcsStatePath, restoreDetachedProcsState } from "./ops-detached-procs.ts";
+import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 
 export interface OpsServerOptions {
   readonly authToken?: string | undefined;
@@ -96,16 +101,39 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   let passiveMirrorMode: boolean = options.passiveMirror === true;
   let selfEvalInFlight: boolean = false;
   let compactInFlight: boolean = false;
+  let researchIntegrateInFlight: boolean = false;
   let lastReconcileAtMs: number = 0;
   let lastClockedExpiredSig: string = "";
   let lastClockAdvanceMs: number = 0;
   let lastBgTickAtMs: number = 0;
-  let logBroadcastTimer: ReturnType<typeof setTimeout> | undefined = undefined;
   const storePath = options.storePath;
   let conductorStatus: OpsConductorStatus = readOpsConductorStatus(repoRoot, storePath);
   const pollMs = options.pollIntervalMs ?? 2500;
   const opsOperatorToken = (randomBytes(16)).toString("hex");
-  let replicaHandle: SharedQueueSessionHandle = await openSharedQueueSession(repoRoot, storePath, { "readOnly": true });
+  const resolvedStorePath = resolveSharedProjectDbPath(repoRoot, storePath);
+  let datalogRpcHost: LocalDatalogRpcHost | undefined = undefined;
+  let detachedStatePath: string = "";
+  const bootConductorCheck = passiveMirrorMode ? conductorStatus : tryAcquireOrRenewOpsConductor(repoRoot, storePath, process.pid, requestedPort, false);
+  conductorStatus = bootConductorCheck;
+  const activateDatalogRpcHost = async (portNum: number, tokenStr: string) => {
+  if (resolvedStorePath === ":memory:") {
+    return;
+  }
+  if (datalogRpcHost === undefined) {
+    const createdHost = await createDatalogRpcHost({ "openDirectWriter": (async () => await openSharedQueueSession(repoRoot, storePath, { "forceDirect": true, "readOnly": false })), "selectGuardrails": selectPromptGuardrailsForTask, "storePath": resolvedStorePath });
+    datalogRpcHost = createdHost;
+    registerInProcessDatalogHost(resolvedStorePath, createdHost);
+  }
+  if ((portNum > 0) && (tokenStr.length > 0)) {
+    publishDatalogRpcEndpoint(resolvedStorePath, { "pid": process.pid, "port": portNum, "startedAtMs": Date.now(), "storePath": resolvedStorePath, "token": tokenStr, "url": `http://${host}:${portNum}` });
+  }
+};
+  if (shouldRunConductorAutonomy(conductorStatus.isConductor, passiveMirrorMode) && (resolvedStorePath !== ":memory:")) {
+    await activateDatalogRpcHost(0, "");
+  }
+  const bootRpcHost = datalogRpcHost as LocalDatalogRpcHost | undefined;
+  let replicaHandle: SharedQueueSessionHandle = bootRpcHost !== undefined ? { "close": (() => undefined), "session": bootRpcHost.getSession(), "storePath": resolvedStorePath } : (await openSharedQueueSession(repoRoot, storePath, { "forceDirect": true, "readOnly": true }));
+  const activeSessionHandle = () => datalogRpcHost !== undefined ? { "close": (() => undefined), "session": datalogRpcHost.getSession(), "storePath": resolvedStorePath } : replicaHandle;
   let pollInFlight: boolean = false;
   let uiState: OpsUiState = createDefaultOpsUiState();
   let rev: number = 1;
@@ -118,6 +146,9 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   const osc7501 = createOsc7501Reporter({ "app": "lion-ops", "disabled": !(rexEnabled), ...((options.rexOscStream === undefined ? {  } : { "stream": options.rexOscStream })) });
   const snapshotProcs = () => procs.map(((p: ManagedProcRecord) => ({ "command": p.command, "exitCode": p.exitCode, "id": p.id, "kind": p.kind, "logLines": p.logLines.slice(), "pid": p.pid, "startedAt": p.startedAt, "status": p.status })));
   const buildCurrentSnapshot = async () => {
+  if (datalogRpcHost !== undefined) {
+    return { ...((await collectOpsSnapshot({ cachedRoadmap, "handle": activeSessionHandle(), "processes": snapshotProcs(), repoRoot, storePath }))), "conductor": conductorStatus };
+  }
   try {
     return { ...((await collectOpsSnapshot({ cachedRoadmap, "handle": replicaHandle, "processes": snapshotProcs(), repoRoot, storePath }))), "conductor": conductorStatus };
   } catch (syncErr) {
@@ -126,7 +157,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
     } catch (closeErr) {
       undefined;
     }
-    replicaHandle = await openSharedQueueSession(repoRoot, storePath, { "readOnly": true });
+    replicaHandle = await openSharedQueueSession(repoRoot, storePath, { "forceDirect": true, "readOnly": true });
     return { ...((await collectOpsSnapshot({ cachedRoadmap, "handle": replicaHandle, "processes": snapshotProcs(), repoRoot, storePath }))), "conductor": conductorStatus };
   }
 };
@@ -146,15 +177,22 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   let cachedRoadmapMtime: number = -1;
   let roadmapInitStarted: boolean = false;
   let toastSetAtMs: number = 0;
+  let toastSeq: number = 0;
+  const pushToast = (msg: string, tone: "error" | "ok" | "warn") => {
+  const nowMs = Date.now();
+  toastSetAtMs = nowMs;
+  toastSeq += 1;
+  const nextToasts = pushOpsToast((uiState.toasts ?? []), { "createdAtMs": nowMs, "id": `t-${toastSeq}`, "message": msg, tone }, MAX_OPS_TOAST_STACK);
+  const head = nextToasts[0];
+  uiState = { ...(uiState), "toast": head !== undefined ? { "message": head.message, "tone": head.tone } : undefined, "toasts": nextToasts };
+};
   const syncRoadmapIfChanged = async () => {
   const res = await syncOpsRoadmapIfChanged(repoRoot, cachedRoadmapMtime, roadmapInitStarted, uiState.roadmapLoading);
   roadmapInitStarted = res.initStarted;
   if (res.changed) {
-    {
-      cachedRoadmap = res.items ?? [];
-      cachedRoadmapMtime = res.mtime;
-      uiState = { ...(uiState), "roadmapLoading": false };
-    }
+    cachedRoadmap = res.items ?? [];
+    cachedRoadmapMtime = res.mtime;
+    uiState = { ...(uiState), "roadmapLoading": false };
   }
   return res.changed;
 };
@@ -173,25 +211,30 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   }
   return broadcastOpsSseClients(sseClients, rev, targetTab, renderForTab, (responseTab === undefined ? dirtyTabs : undefined));
 };
-  const spawnManaged = (kind: ManagedProcRecord["kind"], args: readonly string[]) => spawnOpsManagedProcess({ "broadcastUi": (() => broadcastUi()), buildCurrentSnapshot, "getLatestSnap": (() => latestSnap), "onProcessExit": ((rec: ManagedProcRecord, elapsedMs: number) => {
-  const cb = applyOpsWorkerExitCircuitBreaker(uiState.autonomy, rec, elapsedMs);
-  uiState = { ...(uiState), "autonomy": cb.autonomy, "toast": cb.toast ?? uiState.toast };
+  const spawnManaged = (kind: ManagedProcRecord["kind"], args: readonly string[], requestedSlots: number | undefined = undefined) => spawnOpsManagedProcess({ "broadcastUi": (() => broadcastUi()), buildCurrentSnapshot, "getLatestSnap": (() => latestSnap), "onProcessExit": ((rec: ManagedProcRecord, elapsedMs: number) => {
+  const cb = applyOpsManagedExitCircuitBreaker(uiState.autonomy, rec, elapsedMs, Date.now());
+  uiState = { ...(uiState), "autonomy": cb.autonomy };
+  if (cb.toast !== undefined) {
+    pushToast(cb.toast.message, cb.toast.tone);
+  }
 }), "nextProcId": ((k: ManagedProcRecord["kind"]) => {
   procSeq += 1;
   return `${k}-${procSeq}`;
 }), procs, repoRoot, "reportSubagent": ((id: string, st: "completed" | "error" | "inferring", lbl: string) => osc7501.reportSubagent(id, st, lbl)), "setLatestSnap": ((s: OpsSnapshot) => {
   latestSnap = s;
-}), snapshotProcs, sseClients }, kind, args);
+}), snapshotProcs, sseClients }, kind, args, requestedSlots);
   const startSelfEval = (withToast: boolean) => {
   selfEvalInFlight = true;
   return (((runOpsSelfEvalCycle(repoRoot, storePath)).then((async (ev: OpsSelfEvalEntry) => {
   if (!(closed)) {
-    {
-      const nextAuto = { ...(uiState.autonomy), "lastSelfEvalAtMs": Date.now(), "lastSelfEvalHeadSha": ev.headSha };
-      uiState = withToast ? { ...(uiState), "autonomy": nextAuto, "toast": formatOpsSelfEvalToast(ev) } : { ...(uiState), "autonomy": nextAuto };
-      latestSnap = await buildCurrentSnapshot();
-      broadcastUi();
+    const nextAuto = { ...(uiState.autonomy), "lastSelfEvalAtMs": Date.now(), "lastSelfEvalHeadSha": ev.headSha };
+    uiState = { ...(uiState), "autonomy": nextAuto };
+    if (withToast) {
+      const seToast = formatOpsSelfEvalToast(ev);
+      pushToast(seToast.message, seToast.tone);
     }
+    latestSnap = await buildCurrentSnapshot();
+    broadcastUi();
   }
 }))).catch((() => undefined))).finally((() => {
   selfEvalInFlight = false;
@@ -214,6 +257,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
     passiveMirrorMode = false;
     conductorStatus = tryAcquireOrRenewOpsConductor(repoRoot, storePath, process.pid, boundPort, true);
     latestSnap = { ...(latestSnap), "conductor": conductorStatus };
+    await activateDatalogRpcHost(boundPort, authToken);
     return "Acquired active Mission Control conductor lease";
   }
   if (type === "run-jaz-eval") {
@@ -239,17 +283,13 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
     }
     compactInFlight = true;
     try {
-      {
-        const cRes = await runOpsScheduledCompaction(repoRoot, storePath);
-        latestSnap = await buildCurrentSnapshot();
-        compactInFlight = false;
-        return formatOpsCompactDbMessage(cRes);
-      }
+      const cRes = await runOpsScheduledCompaction(repoRoot, storePath);
+      latestSnap = await buildCurrentSnapshot();
+      compactInFlight = false;
+      return formatOpsCompactDbMessage(cRes);
     } catch (cErr) {
-      {
-        compactInFlight = false;
-        throw cErr;
-      }
+      compactInFlight = false;
+      throw cErr;
     }
   }
   {
@@ -275,7 +315,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   }
   if (type === "retry-run") {
     const rr = await prepareOpsRetryRun(repoRoot, storePath, action);
-    const proc = spawnManaged("worker", buildOpsAutoDrainCmdArgs(uiState.drafts, 1, storePath));
+    const proc = spawnManaged("worker", buildOpsAutoDrainCmdArgs(uiState.drafts, 1, storePath, uiState.autonomy.autoLandBranches, `worker-w${procSeq + 1}`));
     uiState = { ...(uiState), "activeTab": "workers", "selectedProcessId": proc.id, "selectedRunId": uiState.selectedRunId === rr.rid ? undefined : uiState.selectedRunId };
     latestSnap = await buildCurrentSnapshot();
     return `Archived ${rr.rid} and started retry worker for ${rr.tid}`;
@@ -290,59 +330,51 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
     return "Refreshed live Mission Control snapshot";
   }
   if (type === "refresh-roadmap") {
-    {
-      if (uiState.roadmapLoading) {
-        return "Adoption roadmap refresh is already running in the background...";
-      }
-      uiState = { ...(uiState), "roadmapLoading": true };
-      ((loadResearchRoadmapAsync(repoRoot)).then((async (rm: { readonly items: readonly RoadmapCandidateItem[] }) => {
+    if (uiState.roadmapLoading) {
+      return "Adoption roadmap refresh is already running in the background...";
+    }
+    uiState = { ...(uiState), "roadmapLoading": true };
+    ((loadResearchRoadmapAsync(repoRoot)).then((async (rm: { readonly items: readonly RoadmapCandidateItem[] }) => {
   cachedRoadmap = rm.items;
   latestSnap = await buildCurrentSnapshot();
-  uiState = { ...(uiState), "roadmapLoading": false, "toast": { "message": `Loaded ${rm.items.length} open to_build research candidates`, "tone": "ok" } };
+  uiState = { ...(uiState), "roadmapLoading": false };
+  pushToast(`Loaded ${rm.items.length} open to_build research candidates`, "ok");
   return broadcastUi();
 }))).catch(((rmErr: unknown) => {
-  uiState = { ...(uiState), "roadmapLoading": false, "toast": { "message": `Roadmap refresh failed: ${rmErr instanceof Error ? rmErr.message : String(rmErr)}`, "tone": "error" } };
+  uiState = { ...(uiState), "roadmapLoading": false };
+  pushToast(`Roadmap refresh failed: ${rmErr instanceof Error ? rmErr.message : String(rmErr)}`, "error");
   return broadcastUi();
 }));
-      return "Loading adoption roadmap from research/model.json in background...";
-    }
+    return "Loading adoption roadmap from research/model.json in background...";
   }
   const qiRes = await runOpsQueueAndInboxActions({ "drafts": uiState.drafts, repoRoot, storePath }, type, action);
   if (qiRes !== undefined) {
-    {
-      if (qiRes.drafts !== undefined) {
-        uiState = { ...(uiState), "drafts": qiRes.drafts };
-      }
-      latestSnap = await buildCurrentSnapshot();
-      return qiRes.message;
+    if (qiRes.drafts !== undefined) {
+      uiState = { ...(uiState), "drafts": qiRes.drafts };
     }
+    latestSnap = await buildCurrentSnapshot();
+    return qiRes.message;
   }
   if (type === "verify-models") {
-    {
-      proofChecks = await runOpsFormalVerificationAsync(repoRoot, (action["force"] === true));
-      const okCnt = (proofChecks.filter(((pr: OpsProofCheckResult) => pr.holds && pr.valid))).length;
-      return `Verified ${okCnt}/${proofChecks.length} Lion formal proofs & TLA+ checks`;
-    }
+    proofChecks = await runOpsFormalVerificationAsync(repoRoot, (action["force"] === true));
+    const okCnt = (proofChecks.filter(((pr: OpsProofCheckResult) => pr.holds && pr.valid))).length;
+    return `Verified ${okCnt}/${proofChecks.length} Lion formal proofs & TLA+ checks`;
   }
   if (type === "start-worker") {
-    {
-      const d = uiState.drafts;
-      const cmdArgs = buildOpsWorkerCmdArgs(d, d.workerConcurrency, storePath);
-      if (options.rex === true) {
-        cmdArgs.push("--rex");
-      }
-      const proc = spawnManaged("worker", cmdArgs);
-      uiState = { ...(uiState), "activeTab": "workers", "selectedProcessId": proc.id };
-      latestSnap = await buildCurrentSnapshot();
-      return `Started ${proc.id} (PID ${proc.pid ?? "?"})`;
+    const d = uiState.drafts;
+    const cmdArgs = buildOpsWorkerCmdArgs(d, d.workerConcurrency, storePath);
+    if (options.rex === true) {
+      cmdArgs.push("--rex");
     }
+    const proc = spawnManaged("worker", cmdArgs);
+    uiState = { ...(uiState), "activeTab": "workers", "selectedProcessId": proc.id };
+    latestSnap = await buildCurrentSnapshot();
+    return `Started ${proc.id} (PID ${proc.pid ?? "?"})`;
   }
   const branchMsg = await runOpsBranchAction(repoRoot, storePath, type, action);
   if (branchMsg !== undefined) {
-    {
-      latestSnap = await buildCurrentSnapshot();
-      return branchMsg;
-    }
+    latestSnap = await buildCurrentSnapshot();
+    return branchMsg;
   }
   const resSpec = buildOpsResearchSpawnSpec(type, uiState.drafts, action, storePath);
   if (resSpec !== undefined) {
@@ -352,111 +384,96 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
     return `Started ${resSpec.label} (${proc.id})`;
   }
   if ((type === "run-merge-queue") || (type === "auto-resolve-branch")) {
-    {
-      const mqArgs = buildOpsMergeQueueArgs(type, action, storePath, uiState.autonomy.autoPushMain);
-      const proc = spawnManaged("merge-queue", mqArgs);
-      uiState = { ...(uiState), "selectedProcessId": proc.id };
-      latestSnap = await buildCurrentSnapshot();
-      return type === "auto-resolve-branch" ? `Started auto-resolve merge cycle (${proc.id})` : `Started merge-queue cycle (${proc.id})`;
-    }
+    const mqArgs = buildOpsMergeQueueArgs(type, action, storePath, uiState.autonomy.autoPushMain);
+    const proc = spawnManaged("merge-queue", mqArgs);
+    uiState = { ...(uiState), "selectedProcessId": proc.id };
+    latestSnap = await buildCurrentSnapshot();
+    return type === "auto-resolve-branch" ? `Started auto-resolve merge cycle (${proc.id})` : `Started merge-queue cycle (${proc.id})`;
   }
   if ((type === "requeue-merge-item") || (type === "dismiss-merge-item")) {
-    {
-      const msg = await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await handleOpsMergeItemAction(h.session, repoRoot, type, action)));
-      latestSnap = await buildCurrentSnapshot();
-      return msg;
-    }
+    const msg = await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await handleOpsMergeItemAction(h.session, repoRoot, type, action)));
+    latestSnap = await buildCurrentSnapshot();
+    return msg;
   }
   if (type === "stop-process") {
-    {
-      const msg = stopManagedOpsProcess(procs, action);
-      latestSnap = await buildCurrentSnapshot();
-      return msg;
-    }
+    const msg = stopManagedOpsProcess(procs, action);
+    latestSnap = await buildCurrentSnapshot();
+    return msg;
   }
   if ((type === "approve-proposal") || (type === "reject-proposal")) {
-    {
-      const dec = type === "approve-proposal" ? "approved" : "rejected";
-      const msg = await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await curateOpsProposalOnSession(h.session, opsOperatorToken, dec, action)));
-      latestSnap = await buildCurrentSnapshot();
-      return msg;
-    }
+    const dec = type === "approve-proposal" ? "approved" : "rejected";
+    const msg = await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await curateOpsProposalOnSession(h.session, opsOperatorToken, dec, action)));
+    latestSnap = await buildCurrentSnapshot();
+    return msg;
   }
   if (type === "demote-guardrail") {
-    {
-      const msg = await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await demoteOpsGuardrailOnSession(h.session, action)));
-      latestSnap = await buildCurrentSnapshot();
-      return msg;
-    }
+    const msg = await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await demoteOpsGuardrailOnSession(h.session, action)));
+    latestSnap = await buildCurrentSnapshot();
+    return msg;
   }
   const alRes = await handleOpsAlignmentAction(repoRoot, storePath, type, action, uiState.drafts);
   if (alRes !== undefined) {
-    {
-      if (alRes.drafts !== undefined) {
-        uiState = { ...(uiState), "drafts": alRes.drafts };
-      }
-      if (type !== "select-qa-item") {
-        latestSnap = await buildCurrentSnapshot();
-      }
-      return alRes.message;
+    if (alRes.drafts !== undefined) {
+      uiState = { ...(uiState), "drafts": alRes.drafts };
     }
+    if (type !== "select-qa-item") {
+      latestSnap = await buildCurrentSnapshot();
+    }
+    return alRes.message;
   }
   if ((type === "approve-brief") || (type === "approve-child") || (type === "deny-child") || (type === "post-board")) {
-    {
-      const msg = await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await handleOpsTeamworkAction(h.session, type, action, uiState.drafts)));
-      if (type === "post-board") {
-        uiState = { ...(uiState), "drafts": { ...(uiState.drafts), "boardDraftBody": "" } };
-      }
-      latestSnap = await buildCurrentSnapshot();
-      return msg;
+    const msg = await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await handleOpsTeamworkAction(h.session, type, action, uiState.drafts)));
+    if (type === "post-board") {
+      uiState = { ...(uiState), "drafts": { ...(uiState.drafts), "boardDraftBody": "" } };
     }
+    latestSnap = await buildCurrentSnapshot();
+    return msg;
   }
   return type.startsWith("board-") ? (await dispatchOpsBoardAction({ action, "applyState": ((next: OpsUiState) => {
   uiState = next;
 }), "refresh": (async () => {
   latestSnap = await buildCurrentSnapshot();
-}), replicaHandle, repoRoot, storePath, uiState })) : "OK";
+}), "replicaHandle": activeSessionHandle(), repoRoot, storePath, uiState })) : "OK";
 };
   const localShellJs = join(repoRoot, "packages/ui/dist/live-shell.js");
   const shellJsPath = existsSync(localShellJs) ? localShellJs : join(REPOSITORY, "packages/ui/dist/live-shell.js");
   const localUiCss = join(repoRoot, "packages/ui/src/styles.css");
   const uiCssPath = existsSync(localUiCss) ? localUiCss : join(REPOSITORY, "packages/ui/src/styles.css");
+  const admissionSemaphore = new FairSemaphore({ "maxConcurrent": clampOpsAdmissionConcurrency(16), "maxQueueDepth": clampOpsAdmissionQueueDepth(64) });
   const server = createServer((async (req: IncomingMessage, res: ServerResponse) => {
   try {
-    {
-      const rawUrl = req.url ?? "/";
-      const pathOnly = (rawUrl.split("?"))[0] ?? "/";
-      const reqMethod = req.method ?? "GET";
-      const adm = evaluateOpsRequestAdmission(req, boundPort, authToken, corsOrigins, rawUrl, pathOnly, reqMethod);
-      const corsHeaderOrigin = adm.corsHeaderOrigin;
-      if (adm.verdict !== "admit") {
-        {
-          sendOpsAdmissionRejection(res, adm.verdict, adm.isDocRoot, tokenFilePath);
-          return;
-        }
-      }
-      if (reqMethod === "OPTIONS") {
-        {
-          sendJson(res, 204, { "ok": true }, corsHeaderOrigin);
-          return;
-        }
-      }
-      if ((reqMethod === "GET") && tryServeOpsStaticGet(res, pathOnly, repoRoot, shellJsPath, uiCssPath, corsHeaderOrigin, authToken)) {
-        return;
-      }
+    const rawUrl = req.url ?? "/";
+    const pathOnly = (rawUrl.split("?"))[0] ?? "/";
+    const reqMethod = req.method ?? "GET";
+    const admission = evaluateOpsRequestAdmission(req, boundPort, authToken, corsOrigins, rawUrl, pathOnly, reqMethod);
+    const corsHeaderOrigin = admission.corsHeaderOrigin;
+    if (admission.verdict !== "admit") {
+      sendOpsAdmissionRejection(res, admission.verdict, admission.isDocRoot, tokenFilePath);
+      return;
+    }
+    if (reqMethod === "OPTIONS") {
+      sendJson(res, 204, { "ok": true }, corsHeaderOrigin);
+      return;
+    }
+    if ((datalogRpcHost !== undefined) && pathOnly.startsWith("/api/datalog/")) {
+      await datalogRpcHost.handleHttpRequest(req, res, pathOnly, reqMethod, corsHeaderOrigin);
+      return;
+    }
+    if ((reqMethod === "GET") && tryServeOpsStaticGet(res, pathOnly, repoRoot, shellJsPath, uiCssPath, corsHeaderOrigin, authToken)) {
+      return;
+    }
+    const releaseAdmission = reqMethod === "POST" ? (await admissionSemaphore.acquire("ops")) : undefined;
+    try {
       await handleOpsHttpApiRoute({ broadcastUi, buildCurrentSnapshot, "getRev": (() => rev), "getUiState": (() => uiState), handleAction, renderForTab, repoRoot, "setLatestSnap": ((s: OpsSnapshot) => {
   latestSnap = s;
-}), "setToast": ((m: string, t: "error" | "ok") => {
-  toastSetAtMs = Date.now();
-  uiState = { ...(uiState), "toast": { "message": m, "tone": t } };
-}), sseClients, storePath }, req, res, rawUrl, pathOnly, reqMethod, corsHeaderOrigin);
+}), "setToast": ((m: string, t: "error" | "ok") => pushToast(m, t)), sseClients, storePath }, req, res, rawUrl, pathOnly, reqMethod, corsHeaderOrigin);
+    } finally {
+      (releaseAdmission)?.();
     }
   } catch (reqErr) {
-    {
-      const reqErrMsg = reqErr instanceof Error ? reqErr.message : String(reqErr);
-      const reqErrStatus = reqErrMsg.includes("256 KB") ? 413 : 500;
-      sendJson(res, reqErrStatus, { "error": reqErrMsg }, undefined);
-    }
+    const reqErrMsg = reqErr instanceof Error ? reqErr.message : String(reqErr);
+    const reqErrStatus = reqErrMsg.includes("256 KB") ? 413 : 500;
+    sendJson(res, reqErrStatus, { "error": reqErrMsg }, undefined);
   }
 }));
   let lastScoutAttemptMs: number = 0;
@@ -466,10 +483,10 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   const bd = latestSnap.budget;
   const nowMs = Date.now();
   const elapsedMs = autoCfg.lastTriggeredAtMs === 0 ? (autoCfg.researchIntervalMin * 60_000) : (nowMs - autoCfg.lastTriggeredAtMs);
-  if ((autoCfg.researchIntervalMin <= 0) || !((shouldTriggerScheduledResearch(autoCfg.researchIntervalMin, runningResearch, bd.spentTodayCents, bd.dailyCapCents, bd.spentWeekCents, bd.weeklyCapCents, elapsedMs) || shouldAutoDispatchInboxResearch((latestSnap.inboxItems.filter(((i) => isInboxLeadPendingResearch((i.status ?? ""), (((i.branchName ?? "")).length > 0), (((i.runId ?? "")).length > 0))))).length, runningResearch, bd.spentTodayCents, bd.dailyCapCents, bd.spentWeekCents, bd.weeklyCapCents)))) {
+  if ((autoCfg.researchIntervalMin <= 0) || !(evaluateOpsResearchDispatchGate(autoCfg, (bd.allowance ?? "allow"), nowMs)) || !((shouldTriggerScheduledResearch(autoCfg.researchIntervalMin, runningResearch, bd.spentTodayCents, bd.dailyCapCents, bd.spentWeekCents, bd.weeklyCapCents, elapsedMs) || shouldAutoDispatchInboxResearch((latestSnap.inboxItems.filter(((i) => isInboxLeadPendingResearch((i.status ?? ""), (((i.branchName ?? "")).length > 0), (((i.runId ?? "")).length > 0))))).length, runningResearch, bd.spentTodayCents, bd.dailyCapCents, bd.spentWeekCents, bd.weeklyCapCents)))) {
     return false;
   }
-  const plan = planOpsScheduledResearchAction({ "budget": bd, "inboxItems": latestSnap.inboxItems, nowMs, repoRoot, "researchModel": uiState.drafts.researchModel, "researchRunner": uiState.drafts.researchRunner, runningResearch, storePath, "uncoveredNiches": latestSnap.frontier.uncoveredNiches });
+  const plan = planOpsScheduledResearchAction({ "budget": bd, "inboxItems": latestSnap.inboxItems, nowMs, repoRoot, "researchModel": uiState.drafts.researchModel, "researchRunner": "lion", runningResearch, storePath, "uncoveredNiches": latestSnap.frontier.uncoveredNiches });
   if ((plan.kind === "none") || ((plan.kind === "scout") && ((nowMs - lastScoutAttemptMs) < 300_000))) {
     return false;
   }
@@ -489,19 +506,19 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   const claimableCount = latestSnap.claimableCount;
   const runningWorkers = (procs.filter(((p: ManagedProcRecord) => (p.status === "running") && (p.kind === "worker")))).length;
   const aliveWorkers = (((latestSnap.liveWorkers ?? [])).filter(((w: OpsSnapshot["liveWorkers"][number]) => w.alive))).length;
-  const rawConc = Number(uiState.drafts.workerConcurrency);
-  const targetConc = Number.isFinite(rawConc) && (rawConc > 0) ? Math.floor(rawConc) : 1;
+  const targetConc = clampAutoWorkerCount((Number.isFinite(Number(uiState.drafts.workerConcurrency)) && (Number(uiState.drafts.workerConcurrency) > 0) ? Math.floor(Number(uiState.drafts.workerConcurrency)) : MAX_AUTO_WORKER_CONCURRENCY));
   const nowMs = Date.now();
-  const cooldownMs = computeAutoDrainRetryCooldownMs(30_000, (autoCfg.autoDrainFastFailures ?? 0), 120_000);
+  const pendingStartup = computePendingStartupWorkerSlots(procs, (latestSnap.liveWorkers ?? []), nowMs);
+  const cooldownMs = computeAutoDrainRetryCooldownMs(15_000, (autoCfg.autoDrainFastFailures ?? 0), 120_000);
   const elapsedMs = autoCfg.lastAutoDrainAtMs === 0 ? cooldownMs : (nowMs - autoCfg.lastAutoDrainAtMs);
-  if (!(shouldAutoDrainWorkers(autoCfg.autoDrainWorkers, claimableCount, runningWorkers, aliveWorkers, targetConc, elapsedMs, cooldownMs))) {
+  if (!(shouldAutoDrainWorkersAtMaxParallelism(autoCfg.autoDrainWorkers, claimableCount, runningWorkers, aliveWorkers, pendingStartup, targetConc, elapsedMs, cooldownMs))) {
     return false;
   }
-  const slots = computeAutoDrainSlots(claimableCount, aliveWorkers, targetConc);
+  const slots = computeAutoDrainSlotsForMaxParallelism(claimableCount, aliveWorkers, pendingStartup, targetConc);
   if (slots <= 0) {
     return false;
   }
-  spawnManaged("worker", buildOpsAutoDrainCmdArgs(uiState.drafts, slots, storePath));
+  spawnManaged("worker", buildOpsAutoDrainCmdArgs(uiState.drafts, slots, storePath, autoCfg.autoLandBranches, `worker-w${procSeq + 1}`), slots);
   uiState = { ...(uiState), "autonomy": { ...(autoCfg), "lastAutoDrainAtMs": nowMs } };
   return true;
 };
@@ -514,9 +531,9 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   const queuedCount = (latestSnap.mergeItems.filter(((m: OpsSnapshot["mergeItems"][number]) => m.status === "queued"))).length;
   const runningMerge = (procs.filter(((p: ManagedProcRecord) => (p.status === "running") && (p.kind === "merge-queue")))).length + (isExternalMergeQueueLockActive(repoRoot, storePath) ? 1 : 0);
   const nowMs = Date.now();
-  const cooldownMs = 30_000;
+  const cooldownMs = computeOpsMergeLandCooldownMs(autoCfg, nowMs);
   const elapsedMs = autoCfg.lastAutoLandAtMs === 0 ? cooldownMs : (nowMs - autoCfg.lastAutoLandAtMs);
-  if (!(shouldAutoLandMergeQueue(autoCfg.autoLandBranches, queuedCount, runningMerge, elapsedMs, cooldownMs))) {
+  if ((cooldownMs < 0) || !(shouldAutoLandMergeQueue(autoCfg.autoLandBranches, queuedCount, runningMerge, elapsedMs, cooldownMs))) {
     return false;
   }
   spawnManaged("merge-queue", mqArgs);
@@ -525,23 +542,31 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
 };
   const runBackgroundTick = async () => {
   let uiDirty: boolean = false;
-  if ((uiState.toast !== undefined) && (toastSetAtMs > 0) && ((Date.now() - toastSetAtMs) >= 10_000)) {
-    {
-      toastSetAtMs = 0;
-      uiState = { ...(uiState), "toast": undefined };
+  const toastNowMs = Date.now();
+  const curToasts = uiState.toasts ?? [];
+  if (curToasts.length > 0) {
+    const freshToasts = pruneExpiredOpsToasts(curToasts, toastNowMs, 10_000);
+    if (freshToasts.length !== curToasts.length) {
+      const headToast = freshToasts[0];
+      if (freshToasts.length === 0) {
+        toastSetAtMs = 0;
+      }
+      uiState = { ...(uiState), "toast": headToast !== undefined ? { "message": headToast.message, "tone": headToast.tone } : undefined, "toasts": freshToasts };
       uiDirty = true;
     }
+  } else if ((uiState.toast !== undefined) && (toastSetAtMs > 0) && ((toastNowMs - toastSetAtMs) >= 10_000)) {
+    toastSetAtMs = 0;
+    uiState = { ...(uiState), "toast": undefined };
+    uiDirty = true;
   }
   const tickNowMs = Date.now();
   lastBgTickAtMs = tickNowMs;
   const expiredSig = ((latestSnap.tasks.filter(((t) => t.hasExpiredLease))).map(((t) => t.id))).join(",");
   if (shouldAdvanceWorkClock((expiredSig.length > 0), (tickNowMs - lastClockAdvanceMs), 30_000, (lastClockAdvanceMs > 0), (expiredSig !== lastClockedExpiredSig))) {
     try {
-      {
-        await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await advanceWorkClock(h.session, tickNowMs)));
-        lastClockedExpiredSig = expiredSig;
-        lastClockAdvanceMs = tickNowMs;
-      }
+      await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await advanceWorkClock(h.session, tickNowMs)));
+      lastClockedExpiredSig = expiredSig;
+      lastClockAdvanceMs = tickNowMs;
     } catch (expErr) {
       undefined;
     }
@@ -551,10 +576,8 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   }
   ((runOpsFormalVerificationAsync(repoRoot, false)).then(((checks: readonly OpsProofCheckResult[]) => {
   if (!(closed) && (checks !== proofChecks)) {
-    {
-      proofChecks = checks;
-      broadcastUi();
-    }
+    proofChecks = checks;
+    broadcastUi();
   }
 }))).catch((() => undefined));
   if (await syncRoadmapIfChanged()) {
@@ -562,7 +585,10 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   }
   conductorStatus = passiveMirrorMode ? readOpsConductorStatus(repoRoot, storePath) : tryAcquireOrRenewOpsConductor(repoRoot, storePath, process.pid, boundPort, false);
   const isActiveConductor = shouldRunConductorAutonomy(conductorStatus.isConductor, passiveMirrorMode);
-  const runningProcs = (procs.filter(((p: ManagedProcRecord) => p.status === "running"))).length;
+  if (reconcileDetachedProcsTick(procs)) {
+    uiDirty = true;
+  }
+  const runningProcs = countAttachedRunningProcs(procs);
   const hrCheck = evaluateOpsHotReloadTick(repoRoot, bootFingerprint, bootHeadSha, runningProcs, uiState.autonomy.autoUpgradeOnCodeChange, (options.exitOnHotReload === true));
   if (hrCheck.shouldReload) {
     if (stateFilePath.length > 0) {
@@ -577,40 +603,52 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   }
   const pauseSpawnsForHotReload = shouldPauseConductorSpawnsForHotReload(hrCheck.codeChanged, uiState.autonomy.autoUpgradeOnCodeChange, (options.exitOnHotReload === true));
   if (pauseSpawnsForHotReload) {
-    uiState = { ...(uiState), "toast": { "message": `Code upgrade ready — draining ${runningProcs} active run(s) before seamless reload`, "tone": "warn" } };
+    pushToast(`Code upgrade ready — draining ${runningProcs} active run(s) before seamless reload`, "warn");
     uiDirty = true;
   }
   if (isActiveConductor && !(pauseSpawnsForHotReload)) {
-    if (((tickNowMs - lastReconcileAtMs) >= 30_000) && !(procs.some(((p: ManagedProcRecord) => (p.status === "running") && (p.kind === "merge-queue"))))) {
-      lastReconcileAtMs = tickNowMs;
-      try {
-        await reconcileMergeQueueInRepo(repoRoot, storePath, "main");
-      } catch (recErr) {
-        undefined;
-      }
-    }
-    if (await reconcileOpsAutonomousMemoriesOnStore(repoRoot, storePath, latestSnap)) {
-      uiDirty = true;
-    }
     if (maybeTriggerScheduledResearch()) {
       uiDirty = true;
     }
     if (maybeAutoDrainWorkers()) {
       uiDirty = true;
     }
-    if (await autoIntegratePendingResearchBranches(repoRoot, storePath, latestSnap, uiState.autonomy.autoLandBranches)) {
-      {
-        latestSnap = await buildCurrentSnapshot();
-        uiDirty = true;
-      }
-    }
     if (maybeAutoLandMergeQueue()) {
       uiDirty = true;
     }
+    if (!(researchIntegrateInFlight)) {
+      researchIntegrateInFlight = true;
+      ((((async () => {
+  let bgChanged: boolean = false;
+  if (((tickNowMs - lastReconcileAtMs) >= 30_000) && !(procs.some(((p: ManagedProcRecord) => (p.status === "running") && (p.kind === "merge-queue"))))) {
+    lastReconcileAtMs = tickNowMs;
+    try {
+      await reconcileMergeQueueInRepo(repoRoot, storePath, "main");
+    } catch (recErr) {
+      undefined;
+    }
+  }
+  if (await reconcileOpsAutonomousMemoriesOnStore(repoRoot, storePath, latestSnap)) {
+    bgChanged = true;
+  }
+  if (await autoIntegratePendingResearchBranches(repoRoot, storePath, latestSnap, uiState.autonomy.autoLandBranches)) {
+    bgChanged = true;
+  }
+  if (bgChanged && !(closed)) {
+    latestSnap = await buildCurrentSnapshot();
+    broadcastUi(undefined, true);
+  }
+}))()).catch((() => undefined))).finally((() => {
+  researchIntegrateInFlight = false;
+}));
+    }
+    maybeLaunchOpsAsyncVerify({ broadcastUi, buildCurrentSnapshot, "intervalMin": uiState.autonomy.asyncVerifyIntervalMin, "isClosed": (() => closed), pushToast, repoRoot, "setLatestSnap": ((s: OpsSnapshot) => {
+  latestSnap = s;
+}), storePath, tickNowMs });
     if (shouldLaunchOpsScheduledSelfEval(repoRoot, uiState.autonomy.selfEvalIntervalMin, uiState.autonomy.lastSelfEvalAtMs, uiState.autonomy.lastSelfEvalHeadSha, tickNowMs, selfEvalInFlight)) {
       startSelfEval(false);
     }
-    if (shouldLaunchOpsAutoCompaction(repoRoot, storePath, replicaHandle.session.revision, ((procs.filter(((p: ManagedProcRecord) => (p.status === "running") && (p.kind === "merge-queue")))).length + (isExternalMergeQueueLockActive(repoRoot, storePath) ? 1 : 0)), tickNowMs, compactInFlight)) {
+    if (shouldLaunchOpsAutoCompaction(repoRoot, storePath, ((activeSessionHandle()).session).revision, ((procs.filter(((p: ManagedProcRecord) => (p.status === "running") && (p.kind === "merge-queue")))).length + (isExternalMergeQueueLockActive(repoRoot, storePath) ? 1 : 0)), tickNowMs, compactInFlight)) {
       compactInFlight = true;
       (((runOpsScheduledCompaction(repoRoot, storePath)).then((async () => {
   if (!(closed)) {
@@ -628,33 +666,23 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
 };
   const initialBgTimer = pollMs > 0 ? setTimeout((() => {
   if (!(pollInFlight)) {
-    {
-      pollInFlight = true;
-      ((runBackgroundTick()).catch((() => undefined))).finally((() => {
+    pollInFlight = true;
+    ((runBackgroundTick()).catch((() => undefined))).finally((() => {
   pollInFlight = false;
 }));
-    }
   }
 }), 50) : undefined;
   const pollTimer = pollMs > 0 ? setInterval((() => {
   const idleOk = (sseClients.size > 0) || ((Date.now() - lastBgTickAtMs) >= 10_000);
   if (idleOk && ((sseClients.size > 0) || uiState.autonomy.autoDrainWorkers || uiState.autonomy.autoLandBranches || (uiState.autonomy.researchIntervalMin > 0) || uiState.autonomy.autoUpgradeOnCodeChange) && !(pollInFlight)) {
-    {
-      pollInFlight = true;
-      ((runBackgroundTick()).catch((() => undefined))).finally((() => {
+    pollInFlight = true;
+    ((runBackgroundTick()).catch((() => undefined))).finally((() => {
   pollInFlight = false;
 }));
-    }
   }
 }), pollMs) : undefined;
-  server.headersTimeout = LOOPBACK_HTTP_HEADERS_TIMEOUT_MS;
-  server.requestTimeout = LOOPBACK_HTTP_REQUEST_TIMEOUT_MS;
-  server.keepAliveTimeout = LOOPBACK_HTTP_KEEPALIVE_TIMEOUT_MS;
-  server.maxConnections = LOOPBACK_HTTP_MAX_CONNECTIONS;
-  await new Promise(((resolve, reject) => {
-  server.once("error", reject);
-  return server.listen(requestedPort, host, (() => resolve(undefined)));
-}));
+  applyLoopbackHttpTimeouts(server);
+  await listenHttpServer(server, requestedPort, host);
   const addr = server.address();
   const actualPort = (addr !== null) && ((typeof addr) === "object") ? addr.port : requestedPort;
   boundPort = actualPort;
@@ -666,6 +694,15 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
     authToken = loadOrPreserveOpsToken(tokenFilePath, authToken);
   }
   persistOpsTokenFile(tokenFilePath, authToken);
+  {
+    detachedStatePath = resolveDetachedProcsStatePath(repoRoot, actualPort);
+    for (const adoptedProc of restoreDetachedProcsState(detachedStatePath)) {
+      procs.push(adoptedProc);
+    }
+    if (shouldRunConductorAutonomy(conductorStatus.isConductor, passiveMirrorMode)) {
+      await activateDatalogRpcHost(actualPort, authToken);
+    }
+  }
   const bootRestored = restoreOpsBootAutonomy(repoRoot, actualPort, (options.preserveToken === true), options.statePath, uiState, options);
   stateFilePath = bootRestored.stateFilePath;
   uiState = bootRestored.uiState;
@@ -678,69 +715,30 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   if (pollMs > 0) {
     ((runOpsFormalVerificationAsync(repoRoot, false)).then(((checks: readonly OpsProofCheckResult[]) => {
   if (!(closed)) {
-    {
-      proofChecks = checks;
-      broadcastUi();
-    }
+    proofChecks = checks;
+    broadcastUi();
   }
 }))).catch((() => undefined));
   }
   if (!(closed) && ((options.includeInitialRoadmap === true) || existsSync(join(repoRoot, "research/model.json")) || existsSync(join(repoRoot, "research/steps")))) {
     ((syncRoadmapIfChanged()).then((async (changed: boolean) => {
   if (!(closed) && changed) {
-    {
-      latestSnap = await buildCurrentSnapshot();
-      broadcastUi();
-    }
+    latestSnap = await buildCurrentSnapshot();
+    broadcastUi();
   }
 }))).catch((() => undefined));
   }
 }), 10) : undefined;
   const closeServerInternal = async () => {
   closed = true;
+  unpublishDatalogRpcEndpoint(resolvedStorePath, process.pid);
+  if (datalogRpcHost !== undefined) {
+    unregisterInProcessDatalogHost(resolvedStorePath, datalogRpcHost);
+  }
   if (!(passiveMirrorMode)) {
     releaseOpsConductorLease(repoRoot, storePath, process.pid);
   }
-  if (warmupTimer !== undefined) {
-    clearTimeout(warmupTimer);
-  }
-  if (logBroadcastTimer !== undefined) {
-    clearTimeout(logBroadcastTimer);
-  }
-  if (initialBgTimer !== undefined) {
-    clearTimeout(initialBgTimer);
-  }
-  if (pollTimer !== undefined) {
-    clearInterval(pollTimer);
-  }
-  for (const p of procs) {
-    if (p.child !== null) {
-      p.child.kill("SIGTERM");
-    }
-  }
-  for (const c of sseClients.keys()) {
-    try {
-      c.end();
-    } catch (endErr) {
-      undefined;
-    }
-  }
-  sseClients.clear();
-  osc7501.clearAll();
-  try {
-    replicaHandle.close();
-  } catch (repCloseErr) {
-    undefined;
-  }
-  try {
-    if (!(preserveTokenOnClose) && existsSync(tokenFilePath)) {
-      unlinkSync(tokenFilePath);
-    }
-  } catch (tokUnlinkErr) {
-    undefined;
-  }
-  server.closeAllConnections();
-  await new Promise<void>(((resolve: () => void) => server.close((() => resolve()))));
+  await shutdownOpsServerResources({ "clearOsc7501": (() => osc7501.clearAll()), "closeReplica": (() => datalogRpcHost !== undefined ? datalogRpcHost.close() : replicaHandle.close()), "detachedProcsStatePath": detachedStatePath, pollTimer, preserveTokenOnClose, procs, server, sseClients, "timers": [warmupTimer, initialBgTimer], tokenFilePath });
   return;
 };
   closeServerRef = closeServerInternal;

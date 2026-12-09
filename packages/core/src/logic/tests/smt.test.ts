@@ -14,6 +14,7 @@ import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
 import { run } from "@/evaluation/evaluate";
 import { verifyProof } from "@/logic/proof";
+import { isPureInterpretedSmtExpr } from "@/logic/smt";
 import { stdlib } from "@/modules";
 
 const smallPosArb = Arbitrary.schema(
@@ -697,5 +698,599 @@ describe("proof/smt (native DPLL(T) SMT solver)", () => {
         expect(verifyProof(infeas)).toBe(true);
       }),
     { arbitrary: { runs: 10 } }
+  );
+
+  it.effect.prop(
+    "handles 14..22 simultaneous linear disequalities lazily past the 2^12=4096 eager case-split cliff with kernel-verified dpll-t certificates",
+    {
+      count: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ minimum: 14, maximum: 22 }))
+      ),
+      forbidden: nonNegArb,
+    },
+    ({ count, forbidden }) =>
+      Effect.gen(function* () {
+        const vars: Record<string, string> = {};
+        const neqs: unknown[] = [];
+        for (let i = 1; i <= count; i += 1) {
+          const v = `x${i}`;
+          vars[v] = "int";
+          neqs.push(["!=", v, forbidden]);
+        }
+
+        // SAT case: all x_i != forbidden, with x1 pinned to forbidden + 1
+        const satRes = (yield* run(
+          [
+            "proof/smt",
+            {
+              formula: ["quote", ["and", ...neqs, ["=", "x1", forbidden + 1]]],
+              vars,
+            },
+          ],
+          stdlib
+        )) as {
+          readonly model?: Readonly<Record<string, number>>;
+          readonly satisfiable: boolean;
+        };
+        expect(satRes.satisfiable).toBe(true);
+        expect(satRes.model?.x1).toBe(forbidden + 1);
+        for (let i = 1; i <= count; i += 1) {
+          expect(satRes.model?.[`x${i}`]).not.toBe(forbidden);
+        }
+
+        // UNSAT case: all x_i != forbidden AND x_mid = forbidden
+        const mid = `x${Math.floor(count / 2)}`;
+        const unsatRes = (yield* run(
+          [
+            "proof/smt",
+            {
+              formula: ["quote", ["and", ...neqs, ["=", mid, forbidden]]],
+              vars,
+            },
+          ],
+          stdlib
+        )) as {
+          readonly proof?: Record<string, unknown>;
+          readonly proved?: boolean;
+          readonly satisfiable: boolean;
+        };
+        expect(unsatRes.satisfiable).toBe(false);
+        expect(unsatRes.proved).toBe(true);
+        expect(verifyProof(unsatRes.proof)).toBe(true);
+      }),
+    { arbitrary: { runs: 8 } }
+  );
+
+  it.effect.prop(
+    "discharges unsplit 10-var 8-action TLA+ safety invariants CDCL-first and preserves custom-schema soundness",
+    {
+      cap: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 4 }))
+      ),
+      initMem: smallPosArb,
+    },
+    ({ cap, initMem }) =>
+      Effect.gen(function* () {
+        const invRes = (yield* run(
+          [
+            "proof/invariant",
+            {
+              init: [
+                "lambda",
+                ["s"],
+                [
+                  "and",
+                  ["=", ["object/get", "s", "git1"], 1],
+                  ["=", ["object/get", "s", "git2"], 2],
+                  ["=", ["object/get", "s", "idx1"], 1],
+                  ["=", ["object/get", "s", "idx2"], 2],
+                  ["=", ["object/get", "s", "gitMem"], initMem],
+                  ["=", ["object/get", "s", "stagedMem"], 0],
+                  ["=", ["object/get", "s", "lockOwner"], 0],
+                  ["=", ["object/get", "s", "lockEpoch"], 1],
+                  ["=", ["object/get", "s", "proofBranch"], 0],
+                  ["=", ["object/get", "s", "proofVerified"], 0],
+                ],
+              ],
+              invariant: [
+                "lambda",
+                ["s"],
+                [
+                  "and",
+                  [
+                    "number/greaterThanOrEqualTo",
+                    ["object/get", "s", "git1"],
+                    1,
+                  ],
+                  [
+                    "number/greaterThanOrEqualTo",
+                    ["object/get", "s", "git2"],
+                    1,
+                  ],
+                  [
+                    "or",
+                    ["=", ["object/get", "s", "idx1"], 0],
+                    [
+                      "=",
+                      ["object/get", "s", "idx1"],
+                      ["object/get", "s", "git1"],
+                    ],
+                  ],
+                  [
+                    "or",
+                    ["=", ["object/get", "s", "idx2"], 0],
+                    [
+                      "=",
+                      ["object/get", "s", "idx2"],
+                      ["object/get", "s", "git2"],
+                    ],
+                  ],
+                  [
+                    "number/greaterThanOrEqualTo",
+                    ["object/get", "s", "gitMem"],
+                    initMem,
+                  ],
+                  [
+                    "number/greaterThanOrEqualTo",
+                    ["object/get", "s", "stagedMem"],
+                    0,
+                  ],
+                  [
+                    "number/lessThanOrEqualTo",
+                    ["object/get", "s", "stagedMem"],
+                    cap,
+                  ],
+                  [
+                    "number/greaterThanOrEqualTo",
+                    ["object/get", "s", "lockOwner"],
+                    0,
+                  ],
+                  [
+                    "number/lessThanOrEqualTo",
+                    ["object/get", "s", "lockOwner"],
+                    2,
+                  ],
+                  [
+                    "number/greaterThanOrEqualTo",
+                    ["object/get", "s", "lockEpoch"],
+                    1,
+                  ],
+                  [
+                    "or",
+                    ["=", ["object/get", "s", "proofVerified"], 0],
+                    [
+                      "=",
+                      ["object/get", "s", "proofBranch"],
+                      ["object/get", "s", "git1"],
+                    ],
+                  ],
+                ],
+              ],
+              next: [
+                "lambda",
+                ["s", "s2"],
+                [
+                  "or",
+                  [
+                    "and",
+                    [
+                      "=",
+                      ["object/get", "s2", "git1"],
+                      ["number/add", ["object/get", "s", "git1"], 1],
+                    ],
+                    ["=", ["object/get", "s2", "idx1"], 0],
+                    [
+                      "=",
+                      ["object/get", "s2", "git2"],
+                      ["object/get", "s", "git2"],
+                    ],
+                    [
+                      "=",
+                      ["object/get", "s2", "idx2"],
+                      ["object/get", "s", "idx2"],
+                    ],
+                    [
+                      "=",
+                      ["object/get", "s2", "gitMem"],
+                      ["object/get", "s", "gitMem"],
+                    ],
+                    [
+                      "=",
+                      ["object/get", "s2", "stagedMem"],
+                      ["object/get", "s", "stagedMem"],
+                    ],
+                    [
+                      "=",
+                      ["object/get", "s2", "lockOwner"],
+                      ["object/get", "s", "lockOwner"],
+                    ],
+                    [
+                      "=",
+                      ["object/get", "s2", "lockEpoch"],
+                      ["object/get", "s", "lockEpoch"],
+                    ],
+                    ["=", ["object/get", "s2", "proofBranch"], 0],
+                    ["=", ["object/get", "s2", "proofVerified"], 0],
+                  ],
+                  [
+                    "and",
+                    [
+                      "=",
+                      ["object/get", "s2", "git1"],
+                      ["object/get", "s", "git1"],
+                    ],
+                    ["=", ["object/get", "s2", "idx1"], 0],
+                    [
+                      "=",
+                      ["object/get", "s2", "git2"],
+                      ["object/get", "s", "git2"],
+                    ],
+                    ["=", ["object/get", "s2", "idx2"], 0],
+                    [
+                      "=",
+                      ["object/get", "s2", "gitMem"],
+                      ["object/get", "s", "gitMem"],
+                    ],
+                    [
+                      "=",
+                      ["object/get", "s2", "stagedMem"],
+                      ["object/get", "s", "stagedMem"],
+                    ],
+                    [
+                      "=",
+                      ["object/get", "s2", "lockOwner"],
+                      ["object/get", "s", "lockOwner"],
+                    ],
+                    [
+                      "=",
+                      ["object/get", "s2", "lockEpoch"],
+                      ["object/get", "s", "lockEpoch"],
+                    ],
+                    [
+                      "=",
+                      ["object/get", "s2", "proofBranch"],
+                      ["object/get", "s", "proofBranch"],
+                    ],
+                    [
+                      "=",
+                      ["object/get", "s2", "proofVerified"],
+                      ["object/get", "s", "proofVerified"],
+                    ],
+                  ],
+                  [
+                    "and",
+                    ["=", ["object/get", "s", "lockOwner"], 0],
+                    ["=", ["object/get", "s2", "lockOwner"], 1],
+                    [
+                      "=",
+                      ["object/get", "s2", "lockEpoch"],
+                      ["number/add", ["object/get", "s", "lockEpoch"], 1],
+                    ],
+                    [
+                      "=",
+                      ["object/get", "s2", "git1"],
+                      ["object/get", "s", "git1"],
+                    ],
+                    [
+                      "=",
+                      ["object/get", "s2", "idx1"],
+                      ["object/get", "s", "idx1"],
+                    ],
+                    [
+                      "=",
+                      ["object/get", "s2", "git2"],
+                      ["object/get", "s", "git2"],
+                    ],
+                    [
+                      "=",
+                      ["object/get", "s2", "idx2"],
+                      ["object/get", "s", "idx2"],
+                    ],
+                    [
+                      "=",
+                      ["object/get", "s2", "gitMem"],
+                      ["object/get", "s", "gitMem"],
+                    ],
+                    [
+                      "=",
+                      ["object/get", "s2", "stagedMem"],
+                      ["object/get", "s", "stagedMem"],
+                    ],
+                    [
+                      "=",
+                      ["object/get", "s2", "proofBranch"],
+                      ["object/get", "s", "proofBranch"],
+                    ],
+                    [
+                      "=",
+                      ["object/get", "s2", "proofVerified"],
+                      ["object/get", "s", "proofVerified"],
+                    ],
+                  ],
+                  [
+                    "and",
+                    ["number/lessThan", ["object/get", "s", "stagedMem"], cap],
+                    [
+                      "=",
+                      ["object/get", "s2", "stagedMem"],
+                      ["number/add", ["object/get", "s", "stagedMem"], 1],
+                    ],
+                    [
+                      "=",
+                      ["object/get", "s2", "gitMem"],
+                      ["object/get", "s", "gitMem"],
+                    ],
+                    [
+                      "=",
+                      ["object/get", "s2", "git1"],
+                      ["object/get", "s", "git1"],
+                    ],
+                    [
+                      "=",
+                      ["object/get", "s2", "idx1"],
+                      ["object/get", "s", "idx1"],
+                    ],
+                    [
+                      "=",
+                      ["object/get", "s2", "git2"],
+                      ["object/get", "s", "git2"],
+                    ],
+                    [
+                      "=",
+                      ["object/get", "s2", "idx2"],
+                      ["object/get", "s", "idx2"],
+                    ],
+                    [
+                      "=",
+                      ["object/get", "s2", "lockOwner"],
+                      ["object/get", "s", "lockOwner"],
+                    ],
+                    [
+                      "=",
+                      ["object/get", "s2", "lockEpoch"],
+                      ["object/get", "s", "lockEpoch"],
+                    ],
+                    [
+                      "=",
+                      ["object/get", "s2", "proofBranch"],
+                      ["object/get", "s", "proofBranch"],
+                    ],
+                    [
+                      "=",
+                      ["object/get", "s2", "proofVerified"],
+                      ["object/get", "s", "proofVerified"],
+                    ],
+                  ],
+                  [
+                    "and",
+                    ["number/greaterThan", ["object/get", "s", "stagedMem"], 0],
+                    [
+                      "=",
+                      ["object/get", "s2", "stagedMem"],
+                      ["number/subtract", ["object/get", "s", "stagedMem"], 1],
+                    ],
+                    [
+                      "=",
+                      ["object/get", "s2", "gitMem"],
+                      ["number/add", ["object/get", "s", "gitMem"], 1],
+                    ],
+                    [
+                      "=",
+                      ["object/get", "s2", "git1"],
+                      ["object/get", "s", "git1"],
+                    ],
+                    [
+                      "=",
+                      ["object/get", "s2", "idx1"],
+                      ["object/get", "s", "idx1"],
+                    ],
+                    [
+                      "=",
+                      ["object/get", "s2", "git2"],
+                      ["object/get", "s", "git2"],
+                    ],
+                    [
+                      "=",
+                      ["object/get", "s2", "idx2"],
+                      ["object/get", "s", "idx2"],
+                    ],
+                    [
+                      "=",
+                      ["object/get", "s2", "lockOwner"],
+                      ["object/get", "s", "lockOwner"],
+                    ],
+                    [
+                      "=",
+                      ["object/get", "s2", "lockEpoch"],
+                      ["object/get", "s", "lockEpoch"],
+                    ],
+                    [
+                      "=",
+                      ["object/get", "s2", "proofBranch"],
+                      ["object/get", "s", "proofBranch"],
+                    ],
+                    [
+                      "=",
+                      ["object/get", "s2", "proofVerified"],
+                      ["object/get", "s", "proofVerified"],
+                    ],
+                  ],
+                  [
+                    "and",
+                    [
+                      "=",
+                      ["object/get", "s2", "proofBranch"],
+                      ["object/get", "s", "git1"],
+                    ],
+                    ["=", ["object/get", "s2", "proofVerified"], 1],
+                    [
+                      "=",
+                      ["object/get", "s2", "git1"],
+                      ["object/get", "s", "git1"],
+                    ],
+                    [
+                      "=",
+                      ["object/get", "s2", "idx1"],
+                      ["object/get", "s", "idx1"],
+                    ],
+                    [
+                      "=",
+                      ["object/get", "s2", "git2"],
+                      ["object/get", "s", "git2"],
+                    ],
+                    [
+                      "=",
+                      ["object/get", "s2", "idx2"],
+                      ["object/get", "s", "idx2"],
+                    ],
+                    [
+                      "=",
+                      ["object/get", "s2", "gitMem"],
+                      ["object/get", "s", "gitMem"],
+                    ],
+                    [
+                      "=",
+                      ["object/get", "s2", "stagedMem"],
+                      ["object/get", "s", "stagedMem"],
+                    ],
+                    [
+                      "=",
+                      ["object/get", "s2", "lockOwner"],
+                      ["object/get", "s", "lockOwner"],
+                    ],
+                    [
+                      "=",
+                      ["object/get", "s2", "lockEpoch"],
+                      ["object/get", "s", "lockEpoch"],
+                    ],
+                  ],
+                ],
+              ],
+              vars: {
+                git1: "value/integer?",
+                git2: "value/integer?",
+                gitMem: "value/integer?",
+                idx1: "value/integer?",
+                idx2: "value/integer?",
+                lockEpoch: "value/integer?",
+                lockOwner: "value/integer?",
+                proofBranch: "value/integer?",
+                proofVerified: "value/integer?",
+                stagedMem: "value/integer?",
+              },
+            },
+          ],
+          stdlib
+        )) as { readonly proved: boolean };
+        expect(invRes.proved).toBe(true);
+        expect(verifyProof(invRes)).toBe(true);
+
+        // Refined custom schema: SAT must NOT bypass the refined schema guard
+        const refinedRes = (yield* run(
+          [
+            "begin",
+            [
+              "schema",
+              "PosInt",
+              [
+                "schema/allOf",
+                "value/integer?",
+                [
+                  "lambda",
+                  ["v"],
+                  ["number/greaterThanOrEqualTo", "v", initMem],
+                ],
+              ],
+            ],
+            [
+              "proof/invariant",
+              {
+                init: [
+                  "lambda",
+                  ["s"],
+                  ["=", ["object/get", "s", "x"], initMem],
+                ],
+                invariant: [
+                  "lambda",
+                  ["s"],
+                  [
+                    "number/greaterThanOrEqualTo",
+                    ["object/get", "s", "x"],
+                    initMem,
+                  ],
+                ],
+                next: [
+                  "lambda",
+                  ["s", "s2"],
+                  ["=", ["object/get", "s2", "x"], ["object/get", "s", "x"]],
+                ],
+                vars: { x: "PosInt" },
+              },
+            ],
+          ],
+          stdlib
+        )) as { readonly proved: boolean };
+        expect(refinedRes.proved).toBe(true);
+        expect(verifyProof(refinedRes)).toBe(true);
+      }),
+    { arbitrary: { runs: 4 } }
+  );
+
+  it.effect.prop(
+    "encodes boolean formula equality/disequality natively as iff/xor and enforces strict sort purity",
+    { k: smallPosArb },
+    ({ k }) =>
+      Effect.gen(function* () {
+        // Boolean biconditional equality: (= (= flag 1) (and (= held 1) (> pid k)))
+        // Negating it under flag=1, held=1, pid=k+1 MUST be UNSAT with valid dpll-t proof
+        const bicondUnsat = (yield* run(
+          [
+            "proof/smt",
+            {
+              formula: [
+                "quote",
+                [
+                  "and",
+                  ["=", "flag", 1],
+                  ["=", "held", 1],
+                  ["=", "pid", k + 1],
+                  [
+                    "not",
+                    [
+                      "=",
+                      ["=", "flag", 1],
+                      ["and", ["=", "held", 1], [">", "pid", k]],
+                    ],
+                  ],
+                ],
+              ],
+              vars: { flag: "integer", held: "integer", pid: "integer" },
+            },
+          ],
+          stdlib
+        )) as {
+          readonly proof?: Record<string, unknown>;
+          readonly proved?: boolean;
+          readonly satisfiable: boolean;
+        };
+        expect(bicondUnsat.satisfiable).toBe(false);
+        expect(bicondUnsat.proved).toBe(true);
+        expect(verifyProof(bicondUnsat.proof)).toBe(true);
+
+        // Strict linear-sort purity checks
+        expect(
+          isPureInterpretedSmtExpr([
+            "=",
+            ["=", "flag", 1],
+            ["and", ["=", "held", 1], [">", "pid", k]],
+          ])
+        ).toBe(true);
+        expect(isPureInterpretedSmtExpr(["=", ["*", "x", "y"], k])).toBe(false);
+        expect(isPureInterpretedSmtExpr(["=", ["=", "x", 1], 1])).toBe(false);
+        expect(
+          isPureInterpretedSmtExpr(["=", "x", ["if", [">", "y", 0], "y", 0]])
+        ).toBe(false);
+      }),
+    { arbitrary: { runs: 6 } }
   );
 });

@@ -4,26 +4,151 @@
     "case": "stage9-cleanup-replay-concurrency-and-agent-modularity",
     "program": [
       "begin",
-      ["define", "wc", ["repo/read", ["quote", "packages/metrics/src/worker-cli.ts"]]],
-      ["define", "os", ["array/length", ["string/split", ["repo/read", ["quote", "packages/metrics/src/ops-server.ts"]], ["quote", "\n"]]]],
-      ["define", "rt", ["array/length", ["string/split", ["repo/read", ["quote", "packages/agent/src/runtime.ts"]], ["quote", "\n"]]]],
-      ["define", "tm", ["array/length", ["string/split", ["repo/read", ["quote", "packages/agent/src/trace-memory.ts"]], ["quote", "\n"]]]],
-      ["define", "rcFiles", ["repo/files", ["quote", "packages/metrics/src/tests/replay-concurrency.test.ts"]]],
+      [
+        "define",
+        "wc",
+        [
+          "repo/read",
+          [
+            "quote",
+            "packages/metrics/src/worker-cli.ts"
+          ]
+        ]
+      ],
+      [
+        "define",
+        "os",
+        [
+          "array/length",
+          [
+            "string/split",
+            [
+              "repo/read",
+              [
+                "quote",
+                "packages/metrics/src/ops-server.ts"
+              ]
+            ],
+            [
+              "quote",
+              "\n"
+            ]
+          ]
+        ]
+      ],
+      [
+        "define",
+        "rt",
+        [
+          "array/length",
+          [
+            "string/split",
+            [
+              "repo/read",
+              [
+                "quote",
+                "packages/agent/src/runtime.ts"
+              ]
+            ],
+            [
+              "quote",
+              "\n"
+            ]
+          ]
+        ]
+      ],
+      [
+        "define",
+        "tm",
+        [
+          "array/length",
+          [
+            "string/split",
+            [
+              "repo/read",
+              [
+                "quote",
+                "packages/agent/src/trace-memory.ts"
+              ]
+            ],
+            [
+              "quote",
+              "\n"
+            ]
+          ]
+        ]
+      ],
+      [
+        "define",
+        "rcFiles",
+        [
+          "repo/files",
+          [
+            "quote",
+            "packages/metrics/src/tests/replay-concurrency.test.ts"
+          ]
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["boolean/not", ["string/includes", "wc", ["quote", "(default: agy;"]]],
-            ["string/includes", "wc", ["quote", "(default: lion;"]],
-            ["number/lessThan", "os", 750],
-            ["number/lessThan", "rt", 1400],
-            ["number/lessThan", "tm", 900],
-            ["number/greaterThan", ["array/length", "rcFiles"], 0]
+            [
+              "boolean/not",
+              [
+                "string/includes",
+                "wc",
+                [
+                  "quote",
+                  "(default: agy;"
+                ]
+              ]
+            ],
+            [
+              "string/includes",
+              "wc",
+              [
+                "quote",
+                "(default: lion;"
+              ]
+            ],
+            [
+              "number/lessThan",
+              "os",
+              750
+            ],
+            [
+              "number/lessThan",
+              "rt",
+              1400
+            ],
+            [
+              "number/lessThan",
+              "tm",
+              900
+            ],
+            [
+              "number/greaterThan",
+              [
+                "array/length",
+                "rcFiles"
+              ],
+              0
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -32,24 +157,136 @@
     "case": "agent-verified-readonly-shell-batching-and-line-sliced-reads",
     "program": [
       "begin",
-      ["define", "tbk", ["repo/read", ["quote", "specs/agent/tool-batch-kernel.lion.json"]]],
-      ["define", "rt", ["repo/read", ["quote", "packages/agent/src/runtime.ts"]]],
-      ["define", "rtoolsFiles", ["repo/files", ["quote", "packages/agent/src/runtime-tools.ts"]]],
-      ["define", "rtools", ["cond", [["number/greaterThan", ["array/length", "rtoolsFiles"], 0], ["repo/read", ["quote", "packages/agent/src/runtime-tools.ts"]]], ["else", "rt"]]],
-      ["define", "md", ["repo/read", ["quote", "packages/agent/src/models.ts"]]],
+      [
+        "define",
+        "tbk",
+        [
+          "repo/read",
+          [
+            "quote",
+            "specs/agent/tool-batch-kernel.lion.json"
+          ]
+        ]
+      ],
+      [
+        "define",
+        "rt",
+        [
+          "repo/read",
+          [
+            "quote",
+            "packages/agent/src/runtime.ts"
+          ]
+        ]
+      ],
+      [
+        "define",
+        "rtoolsFiles",
+        [
+          "repo/files",
+          [
+            "quote",
+            "packages/agent/src/runtime-tools.ts"
+          ]
+        ]
+      ],
+      [
+        "define",
+        "rtools",
+        [
+          "cond",
+          [
+            [
+              "number/greaterThan",
+              [
+                "array/length",
+                "rtoolsFiles"
+              ],
+              0
+            ],
+            [
+              "repo/read",
+              [
+                "quote",
+                "packages/agent/src/runtime-tools.ts"
+              ]
+            ]
+          ],
+          [
+            "else",
+            "rt"
+          ]
+        ]
+      ],
+      [
+        "define",
+        "md",
+        [
+          "repo/read",
+          [
+            "quote",
+            "packages/agent/src/models.ts"
+          ]
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["repo/includes-tokens?", "tbk", ["quote", ["isReadOnlyShellCommand", "isReadOnlyParallelAct"]]],
-            ["string/includes", "rt", ["quote", "isReadOnlyParallelAct"]],
-            ["repo/includes-tokens?", "rtools", ["quote", ["startLine", "endLine", "contextLines", "maxBytes"]]],
-            ["string/includes", "md", ["quote", "startLine"]]
+            [
+              "repo/includes-tokens?",
+              "tbk",
+              [
+                "quote",
+                [
+                  "isReadOnlyShellCommand",
+                  "isReadOnlyParallelAct"
+                ]
+              ]
+            ],
+            [
+              "string/includes",
+              "rt",
+              [
+                "quote",
+                "isReadOnlyParallelAct"
+              ]
+            ],
+            [
+              "repo/includes-tokens?",
+              "rtools",
+              [
+                "quote",
+                [
+                  "startLine",
+                  "endLine",
+                  "contextLines",
+                  "maxBytes"
+                ]
+              ]
+            ],
+            [
+              "string/includes",
+              "md",
+              [
+                "quote",
+                "startLine"
+              ]
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -58,21 +295,97 @@
     "case": "agent-per-phase-latency-telemetry-and-jaz-eval",
     "program": [
       "begin",
-      ["define", "rt", ["repo/read", ["quote", "packages/agent/src/runtime.ts"]]],
-      ["define", "df", ["repo/read", ["quote", "packages/agent/src/dogfood-runner.ts"]]],
-      ["define", "je", ["repo/read", ["quote", "packages/metrics/src/jaz-eval.ts"]]],
+      [
+        "define",
+        "rt",
+        [
+          "repo/read",
+          [
+            "quote",
+            "packages/agent/src/runtime.ts"
+          ]
+        ]
+      ],
+      [
+        "define",
+        "df",
+        [
+          "repo/read",
+          [
+            "quote",
+            "packages/agent/src/dogfood-runner.ts"
+          ]
+        ]
+      ],
+      [
+        "define",
+        "je",
+        [
+          "repo/read",
+          [
+            "quote",
+            "packages/metrics/src/jaz-eval.ts"
+          ]
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["repo/includes-tokens?", "rt", ["quote", ["modelMs", "toolMs", "reconcileMs", "parallelReadWaves", "parallelReadCalls"]]],
-            ["repo/includes-tokens?", "df", ["quote", ["modelMs", "toolMs", "reconcileMs", "parallelReadWaves"]]],
-            ["repo/includes-tokens?", "je", ["quote", ["modelMs", "toolMs", "reconcileMs", "cacheHitPct"]]]
+            [
+              "repo/includes-tokens?",
+              "rt",
+              [
+                "quote",
+                [
+                  "modelMs",
+                  "toolMs",
+                  "reconcileMs",
+                  "parallelReadWaves",
+                  "parallelReadCalls"
+                ]
+              ]
+            ],
+            [
+              "repo/includes-tokens?",
+              "df",
+              [
+                "quote",
+                [
+                  "modelMs",
+                  "toolMs",
+                  "reconcileMs",
+                  "parallelReadWaves"
+                ]
+              ]
+            ],
+            [
+              "repo/includes-tokens?",
+              "je",
+              [
+                "quote",
+                [
+                  "modelMs",
+                  "toolMs",
+                  "reconcileMs",
+                  "cacheHitPct"
+                ]
+              ]
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -81,22 +394,108 @@
     "case": "agent-guardrail-utility-decay-and-contrastive-distillation",
     "program": [
       "begin",
-      ["define", "gkFiles", ["repo/files", ["quote", "specs/agent/guardrail-utility-kernel.lion.json"]]],
-      ["define", "wml", ["repo/read", ["quote", "packages/metrics/src/worker-memory-loop.ts"]]],
-      ["define", "wc", ["repo/read", ["quote", "packages/metrics/src/worker-cli.ts"]]],
+      [
+        "define",
+        "gkFiles",
+        [
+          "repo/files",
+          [
+            "quote",
+            "specs/agent/guardrail-utility-kernel.lion.json"
+          ]
+        ]
+      ],
+      [
+        "define",
+        "wml",
+        [
+          "repo/read",
+          [
+            "quote",
+            "packages/metrics/src/worker-memory-loop.ts"
+          ]
+        ]
+      ],
+      [
+        "define",
+        "wc",
+        [
+          "repo/read",
+          [
+            "quote",
+            "packages/metrics/src/worker-cli.ts"
+          ]
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["number/greaterThan", ["array/length", "gkFiles"], 0],
-            ["repo/includes-tokens?", ["repo/read", ["quote", "specs/agent/guardrail-utility-kernel.lion.json"]], ["quote", ["computeGuardrailUtilityPermille", "classifyGuardrailHealth", "shouldAutoFlagDemotion", "shouldDistillContrastiveBounce"]]],
-            ["repo/includes-tokens?", "wml", ["quote", ["contrastive_repair", "proc/guardrail_outcome", "computeGuardrailUtilityPermille", "classifyGuardrailHealth"]]],
-            ["repo/includes-tokens?", "wc", ["quote", ["shouldDistillContrastiveBounce", "proc/guardrail_outcome"]]]
+            [
+              "number/greaterThan",
+              [
+                "array/length",
+                "gkFiles"
+              ],
+              0
+            ],
+            [
+              "repo/includes-tokens?",
+              [
+                "repo/read",
+                [
+                  "quote",
+                  "specs/agent/guardrail-utility-kernel.lion.json"
+                ]
+              ],
+              [
+                "quote",
+                [
+                  "computeGuardrailUtilityPermille",
+                  "classifyGuardrailHealth",
+                  "shouldAutoFlagDemotion",
+                  "shouldDistillContrastiveBounce"
+                ]
+              ]
+            ],
+            [
+              "repo/includes-tokens?",
+              "wml",
+              [
+                "quote",
+                [
+                  "contrastive_repair",
+                  "proc/guardrail_outcome",
+                  "computeGuardrailUtilityPermille",
+                  "classifyGuardrailHealth"
+                ]
+              ]
+            ],
+            [
+              "repo/includes-tokens?",
+              "wc",
+              [
+                "quote",
+                [
+                  "shouldDistillContrastiveBounce",
+                  "proc/guardrail_outcome"
+                ]
+              ]
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -105,25 +504,173 @@
     "case": "ops-live-latency-guardrail-decay-ui-and-tla-proofs",
     "program": [
       "begin",
-      ["define", "ok", ["repo/read", ["quote", "packages/metrics/src/ops-kernel.ts"]]],
-      ["define", "os", ["repo/read", ["quote", "packages/metrics/src/ops-server.ts"]]],
-      ["define", "app", ["repo/read", ["quote", "packages/metrics/ops/app.lion.json"]]],
-      ["define", "fs", ["repo/read", ["quote", "packages/metrics/ops/formal-spec.lion.json"]]],
-      ["define", "tla", ["repo/read", ["quote", "packages/metrics/ops/tla-model.lion.json"]]],
+      [
+        "define",
+        "ok",
+        [
+          "repo/read",
+          [
+            "quote",
+            "packages/metrics/src/ops-kernel.ts"
+          ]
+        ]
+      ],
+      [
+        "define",
+        "os",
+        [
+          "repo/read",
+          [
+            "quote",
+            "packages/metrics/src/ops-server.ts"
+          ]
+        ]
+      ],
+      [
+        "define",
+        "app",
+        [
+          "string/concat",
+          [
+            "repo/read",
+            [
+              "quote",
+              "packages/metrics/ops/app.lion.json"
+            ]
+          ],
+          [
+            "repo/read",
+            [
+              "quote",
+              "packages/metrics/ops/tabs/board.lion.json"
+            ]
+          ],
+          [
+            "repo/read",
+            [
+              "quote",
+              "packages/metrics/ops/tabs/overview.lion.json"
+            ]
+          ],
+          [
+            "repo/read",
+            [
+              "quote",
+              "packages/metrics/ops/tabs/proofs.lion.json"
+            ]
+          ],
+          [
+            "repo/read",
+            [
+              "quote",
+              "packages/metrics/ops/tabs/queue.lion.json"
+            ]
+          ],
+          [
+            "repo/read",
+            [
+              "quote",
+              "packages/metrics/ops/tabs/researchers.lion.json"
+            ]
+          ],
+          [
+            "repo/read",
+            [
+              "quote",
+              "packages/metrics/ops/tabs/workers.lion.json"
+            ]
+          ]
+        ]
+      ],
+      [
+        "define",
+        "fs",
+        [
+          "repo/read",
+          [
+            "quote",
+            "packages/metrics/ops/formal-spec.lion.json"
+          ]
+        ]
+      ],
+      [
+        "define",
+        "tla",
+        [
+          "repo/read",
+          [
+            "quote",
+            "packages/metrics/ops/tla-model.lion.json"
+          ]
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "ok", ["quote", "demote-guardrail"]],
-            ["string/includes", "os", ["quote", "demote-guardrail"]],
-            ["repo/includes-tokens?", "app", ["quote", ["Agent Latency & Cache Efficiency", "Active Guardrail Utility & Auto-Decay", "demote-guardrail"]]],
-            ["string/includes", "fs", ["quote", "guardrail_utility_decay_sound"]],
-            ["repo/includes-tokens?", "tla", ["quote", ["guardrail_decay_safety", "guardrail_premature_demotion_bug_caught", "guardrail_decay_liveness", "guardrail_decay_refinement"]]]
+            [
+              "string/includes",
+              "ok",
+              [
+                "quote",
+                "demote-guardrail"
+              ]
+            ],
+            [
+              "string/includes",
+              "os",
+              [
+                "quote",
+                "demote-guardrail"
+              ]
+            ],
+            [
+              "repo/includes-tokens?",
+              "app",
+              [
+                "quote",
+                [
+                  "Agent Latency & Cache Efficiency",
+                  "Active Guardrail Utility & Auto-Decay",
+                  "demote-guardrail"
+                ]
+              ]
+            ],
+            [
+              "string/includes",
+              "fs",
+              [
+                "quote",
+                "guardrail_utility_decay_sound"
+              ]
+            ],
+            [
+              "repo/includes-tokens?",
+              "tla",
+              [
+                "quote",
+                [
+                  "guardrail_decay_safety",
+                  "guardrail_premature_demotion_bug_caught",
+                  "guardrail_decay_liveness",
+                  "guardrail_decay_refinement"
+                ]
+              ]
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -132,20 +679,67 @@
     "case": "metrics-stage9-mutation-anchors",
     "program": [
       "begin",
-      ["define", "mut", ["repo/read", ["quote", "packages/metrics/src/mutations.ts"]]],
+      [
+        "define",
+        "mut",
+        [
+          "repo/read",
+          [
+            "quote",
+            "packages/metrics/src/mutations.ts"
+          ]
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "mut", ["quote", "agent-tool-batch-kernel: isReadOnlyShellCommand allows piped shell command"]],
-            ["string/includes", "mut", ["quote", "agent-guardrail-utility-kernel: shouldAutoFlagDemotion demotes below min sample count"]],
-            ["string/includes", "mut", ["quote", "agent-guardrail-utility-kernel: shouldDistillContrastiveBounce distills unverified failure"]],
-            ["string/includes", "mut", ["quote", "metrics-ops-kernel: ALLOWED_OPS_ACTIONS drops demote-guardrail"]]
+            [
+              "string/includes",
+              "mut",
+              [
+                "quote",
+                "agent-tool-batch-kernel: isReadOnlyShellCommand allows piped shell command"
+              ]
+            ],
+            [
+              "string/includes",
+              "mut",
+              [
+                "quote",
+                "agent-guardrail-utility-kernel: shouldAutoFlagDemotion demotes below min sample count"
+              ]
+            ],
+            [
+              "string/includes",
+              "mut",
+              [
+                "quote",
+                "agent-guardrail-utility-kernel: shouldDistillContrastiveBounce distills unverified failure"
+              ]
+            ],
+            [
+              "string/includes",
+              "mut",
+              [
+                "quote",
+                "metrics-ops-kernel: ALLOWED_OPS_ACTIONS drops demote-guardrail"
+              ]
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   }

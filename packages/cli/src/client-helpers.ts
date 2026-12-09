@@ -78,14 +78,12 @@ export const splitSseBuffer = (input: string): SseBufferSplit => {
   let rest = input;
   let boundary = rest.indexOf("\n\n");
   while (boundary >= 0) {
-    {
-      const block = (rest.slice(0, boundary)).trim();
-      rest = rest.slice((boundary + 2));
-      if (block !== "") {
-        (blocks).push(block);
-      }
-      boundary = rest.indexOf("\n\n");
+    const block = (rest.slice(0, boundary)).trim();
+    rest = rest.slice((boundary + 2));
+    if (block !== "") {
+      (blocks).push(block);
     }
+    boundary = rest.indexOf("\n\n");
   }
   return { blocks, rest };
 };

@@ -19,7 +19,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=b3836f0bd0">
+    <link rel="stylesheet" href="styles.css?v=5c05eb7a99">
     <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns=&#39;http://www.w3.org/2000/svg&#39; viewBox=&#39;0 0 100 100&#39;&gt;&lt;text y=&#39;.9em&#39; font-size=&#39;90&#39;&gt;🦁&lt;/text&gt;&lt;/svg&gt;">
     <style>
 
@@ -62,8 +62,8 @@
     .updates-empty { padding: 1.5rem; text-align: center; color: var(--muted); border: 1px dashed var(--border); border-radius: 12px; }
 
     </style>
-    <script type="module" src="script.js?v=b3836f0bd0"></script>
-    <script type="module" src="updates.js?v=b3836f0bd0"></script>
+    <script type="module" src="script.js?v=5c05eb7a99"></script>
+    <script type="module" src="updates.js?v=5c05eb7a99"></script>
   </head>
   <body class="updates-page">
     <!-- Generated from docs-model/blog/, research/runs/, improvement/notes/, and history/releases/ by `bun run docs`. Do not edit by hand. -->
@@ -105,12 +105,12 @@
     </header>
     <section class="updates-kpis" aria-label="Summary counts">
       <div class="updates-kpi">
-        <div class="updates-kpi-val">107</div>
+        <div class="updates-kpi-val">124</div>
         <div class="updates-kpi-lbl">Engineering Blog Posts</div>
         <a class="updates-kpi-sub" href="blog.html">Full blog index →</a>
       </div>
       <div class="updates-kpi">
-        <div class="updates-kpi-val">48</div>
+        <div class="updates-kpi-val">52</div>
         <div class="updates-kpi-lbl">Verified Research Runs</div>
         <a class="updates-kpi-sub" href="research.html">Interactive explorer →</a>
       </div>
@@ -145,15 +145,145 @@
     </details>
     <div class="updates-controls">
       <div class="updates-tabs" role="group" aria-label="Filter updates by category">
-        <button type="button" class="updates-tab is-active" data-updates-filter="all" aria-pressed="true">All (208)</button>
-        <button type="button" class="updates-tab" data-updates-filter="blog" aria-pressed="false">Blog (107)</button>
-        <button type="button" class="updates-tab" data-updates-filter="research" aria-pressed="false">Research (48)</button>
+        <button type="button" class="updates-tab is-active" data-updates-filter="all" aria-pressed="true">All (229)</button>
+        <button type="button" class="updates-tab" data-updates-filter="blog" aria-pressed="false">Blog (124)</button>
+        <button type="button" class="updates-tab" data-updates-filter="research" aria-pressed="false">Research (52)</button>
         <button type="button" class="updates-tab" data-updates-filter="improvement" aria-pressed="false">Improvement</button>
         <button type="button" class="updates-tab" data-updates-filter="changelog" aria-pressed="false">Changelog (33)</button>
       </div>
       <input id="updates-search" class="updates-search" type="search" placeholder="Filter updates by title, tag, or topic..." aria-label="Filter updates">
     </div>
     <div id="updates-feed" class="updates-feed">
+      <a class="update-card" href="research.html#run=birep-bb865b2799d3f86d55fde62d7911af" data-kind="research" data-search="Evaluating `birep/LLM_UI_SMELLS.md` for Lion: Structural Anti-Slop Verification, WCAG Telemetry Governance, and Progressive-Disclosure UI Skills Subject:** [`birep/bb865b2799d3f86d55fde62d7911afbb`](https://gist.github.com/birep/bb865b2799d3f86d55fde62d7911afbb) (`LLM_UI_SMELLS.md` &amp; 27 public community comments) research/runs/birep-bb865b2799d3f86d55fde62d7911af research birep-bb865b2799d3f86d55fde62d7911af research">
+        <div class="update-card-top">
+          <span class="update-kind update-kind-research">Research</span>
+          <span>2026-12-08</span>
+          <span>·</span>
+          <span>research/runs/birep-bb865b2799d3f86d55fde62d7911af</span>
+        </div>
+        <h2 class="update-title">Evaluating `birep/LLM_UI_SMELLS.md` for Lion: Structural Anti-Slop Verification, WCAG Telemetry Governance, and Progressive-Disclosure UI Skills</h2>
+        <p class="update-summary">Subject:** [`birep/bb865b2799d3f86d55fde62d7911afbb`](https://gist.github.com/birep/bb865b2799d3f86d55fde62d7911afbb) (`LLM_UI_SMELLS.md` &amp; 27 public community comments)</p>
+      </a>
+      <a class="update-card" href="blog/worker-worktree-and-json-fence-parser-safety.html" data-kind="blog" data-search="Eliminating Mid-Flight Worker Worktree Pruning &amp; Embedded Markdown Fence Corruption Fixes the two structural bugs behind 40 of 61 failed autonomous worker runs: (1) hardens temp-worktree hygiene with live OS owner-PID files inside linked git admin dirs, fail-closed dirty w… workers · mission-control · worktrees workers mission-control worktrees agent-runtime formal-verification tla+ blog">
+        <div class="update-card-top">
+          <span class="update-kind update-kind-blog">Blog</span>
+          <span>2026-12-08</span>
+          <span>·</span>
+          <span>workers · mission-control · worktrees</span>
+        </div>
+        <h2 class="update-title">Eliminating Mid-Flight Worker Worktree Pruning &amp; Embedded Markdown Fence Corruption</h2>
+        <p class="update-summary">Fixes the two structural bugs behind 40 of 61 failed autonomous worker runs: (1) hardens temp-worktree hygiene with live OS owner-PID files inside linked git admin dirs, fail-closed dirty w…</p>
+      </a>
+      <a class="update-card" href="blog/uncapped-autonomous-research.html" data-kind="blog" data-search="Removing Daily and Weekly Deep-Dive Caps from Lion Mission Control Deletes legacy daily/weekly deep-dive run caps (dailyDeepDiveCap, weeklyDeepDiveCap, clampDailyDeepDiveCap) across research/charter.json, verified research kernels, Mission Control UI, form… mission-control · autonomous-research · formal-verification mission-control autonomous-research formal-verification tla+ zero-click blog">
+        <div class="update-card-top">
+          <span class="update-kind update-kind-blog">Blog</span>
+          <span>2026-12-08</span>
+          <span>·</span>
+          <span>mission-control · autonomous-research · formal-verification</span>
+        </div>
+        <h2 class="update-title">Removing Daily and Weekly Deep-Dive Caps from Lion Mission Control</h2>
+        <p class="update-summary">Deletes legacy daily/weekly deep-dive run caps (dailyDeepDiveCap, weeklyDeepDiveCap, clampDailyDeepDiveCap) across research/charter.json, verified research kernels, Mission Control UI, form…</p>
+      </a>
+      <a class="update-card" href="blog/single-writer-lion-datalog-rpc-and-zero-starvation-hot-reload.html" data-kind="blog" data-search="Single-Writer Lion Datalog RPC &amp; Zero-Starvation Detached Hot-Reload Eliminates raw SQLite shadow work-queue tables outright by hosting one hot in-memory JournaledDatabase inside Mission Control&#39;s active Conductor over authenticated loopback RPC (/api/datalo… datalog · mission-control · autonomy datalog mission-control autonomy hot-reload formal-verification tla+ blog">
+        <div class="update-card-top">
+          <span class="update-kind update-kind-blog">Blog</span>
+          <span>2026-12-08</span>
+          <span>·</span>
+          <span>datalog · mission-control · autonomy</span>
+        </div>
+        <h2 class="update-title">Single-Writer Lion Datalog RPC &amp; Zero-Starvation Detached Hot-Reload</h2>
+        <p class="update-summary">Eliminates raw SQLite shadow work-queue tables outright by hosting one hot in-memory JournaledDatabase inside Mission Control&#39;s active Conductor over authenticated loopback RPC (/api/datalo…</p>
+      </a>
+      <a class="update-card" href="blog/session-velocity-and-structural-ast-patching.html" data-kind="blog" data-search="5x Faster AI Sessions: Zero-Echo AST Patching, 38ms Hooks, Scoped Probe Caches &amp; Sharded Mission Control Eliminates the 5 structural bottlenecks that slowed Lion agent sessions to 30+ minutes: scoped history probe dist-cache invalidation (94–99.8% hit rate on non-core edits), a kernel-verified… performance · dx · ast-patching performance dx ast-patching hooks mission-control formal-verification tla+ blog">
+        <div class="update-card-top">
+          <span class="update-kind update-kind-blog">Blog</span>
+          <span>2026-12-08</span>
+          <span>·</span>
+          <span>performance · dx · ast-patching</span>
+        </div>
+        <h2 class="update-title">5x Faster AI Sessions: Zero-Echo AST Patching, 38ms Hooks, Scoped Probe Caches &amp; Sharded Mission Control</h2>
+        <p class="update-summary">Eliminates the 5 structural bottlenecks that slowed Lion agent sessions to 30+ minutes: scoped history probe dist-cache invalidation (94–99.8% hit rate on non-core edits), a kernel-verified…</p>
+      </a>
+      <a class="update-card" href="blog/mission-control-max-parallelism-lion-runner.html" data-kind="blog" data-search="Max-Parallelism Lion Agent Workers &amp; Zero Dead Config Knobs in Mission Control Removes 7 useless worker/research configuration controls from Lion Mission Control (concurrency, runner, timeout, strict/verify/auto-merge toggles), eliminates the hidden 300s LLM turn time… mission-control · workers · lion-agent mission-control workers lion-agent parallelism formal-verification tla+ blog">
+        <div class="update-card-top">
+          <span class="update-kind update-kind-blog">Blog</span>
+          <span>2026-12-08</span>
+          <span>·</span>
+          <span>mission-control · workers · lion-agent</span>
+        </div>
+        <h2 class="update-title">Max-Parallelism Lion Agent Workers &amp; Zero Dead Config Knobs in Mission Control</h2>
+        <p class="update-summary">Removes 7 useless worker/research configuration controls from Lion Mission Control (concurrency, runner, timeout, strict/verify/auto-merge toggles), eliminates the hidden 300s LLM turn time…</p>
+      </a>
+      <a class="update-card" href="blog/lazy-disequality-dpll-t-and-cdcl-first-proofs.html" data-kind="blog" data-search="Lazy Certified Disequality Splitting &amp; CDCL-First Proof Discharge in Lion Eliminates the 2^k exponential disequality wall in Lion&#39;s native DPLL(T) SMT solver via lazy Farkas-certified trichotomy lemmas (zero new trusted certificate kinds), adds a convex-first fas… smt · dpll-t · tla+ smt dpll-t tla+ formal-verification proofs performance blog">
+        <div class="update-card-top">
+          <span class="update-kind update-kind-blog">Blog</span>
+          <span>2026-12-08</span>
+          <span>·</span>
+          <span>smt · dpll-t · tla+</span>
+        </div>
+        <h2 class="update-title">Lazy Certified Disequality Splitting &amp; CDCL-First Proof Discharge in Lion</h2>
+        <p class="update-summary">Eliminates the 2^k exponential disequality wall in Lion&#39;s native DPLL(T) SMT solver via lazy Farkas-certified trichotomy lemmas (zero new trusted certificate kinds), adds a convex-first fas…</p>
+      </a>
+      <a class="update-card" href="blog/infinite-agent-retry-loop.html" data-kind="blog" data-search="Eliminating Terminal Agent Failure States: Continuous WIP-Resuming Retries Across Research, Workers, and Merge Queue Deletes terminal failed and quarantined failure sinks across Lion&#39;s Research, Worker, and Merge Queue autonomous loops, replacing finite retry cutoffs with progress-aware in-run repair wave… autonomy · mission-control · research autonomy mission-control research workers merge-queue formal-verification tla+ blog">
+        <div class="update-card-top">
+          <span class="update-kind update-kind-blog">Blog</span>
+          <span>2026-12-08</span>
+          <span>·</span>
+          <span>autonomy · mission-control · research</span>
+        </div>
+        <h2 class="update-title">Eliminating Terminal Agent Failure States: Continuous WIP-Resuming Retries Across Research, Workers, and Merge Queue</h2>
+        <p class="update-summary">Deletes terminal failed and quarantined failure sinks across Lion&#39;s Research, Worker, and Merge Queue autonomous loops, replacing finite retry cutoffs with progress-aware in-run repair wave…</p>
+      </a>
+      <a class="update-card" href="blog/first-principles-fast-worker-queue.html" data-kind="blog" data-search="Sub-Millisecond Operational Work Queue &amp; Isolated OS Worker Slots: First-Principles Autonomous Fleet Reset Replaces serialized 117MB ObjectStore journal replays behind .write.lock with native SQLite WAL operational queue tables (lion_work_tasks, lion_work_leases, lion_work_merge_items), defaults… autonomy · mission-control · velocity autonomy mission-control velocity sqlite formal-verification tla+ blog">
+        <div class="update-card-top">
+          <span class="update-kind update-kind-blog">Blog</span>
+          <span>2026-12-08</span>
+          <span>·</span>
+          <span>autonomy · mission-control · velocity</span>
+        </div>
+        <h2 class="update-title">Sub-Millisecond Operational Work Queue &amp; Isolated OS Worker Slots: First-Principles Autonomous Fleet Reset</h2>
+        <p class="update-summary">Replaces serialized 117MB ObjectStore journal replays behind .write.lock with native SQLite WAL operational queue tables (lion_work_tasks, lion_work_leases, lion_work_merge_items), defaults…</p>
+      </a>
+      <a class="update-card" href="blog/dogfood-structural-lion-editing-merge-and-skills-cli.html" data-kind="blog" data-search="Dogfooding Lion&#39;s 12 Structural AST Editing, Semantic merge-file, Offline Docs, and Skill CLI Commands Wiring workspace-confined lion-view/lion-edit/lion-rename/lion-refs/lion-find/lion-holes/lion-move/lion-doc tools directly into @lionlang/agent, routing pure Lion JSON git merges through li… dogfooding · structural-editing · ast dogfooding structural-editing ast merge-file agent skills formal-verification tla-plus blog">
+        <div class="update-card-top">
+          <span class="update-kind update-kind-blog">Blog</span>
+          <span>2026-12-08</span>
+          <span>·</span>
+          <span>dogfooding · structural-editing · ast</span>
+        </div>
+        <h2 class="update-title">Dogfooding Lion&#39;s 12 Structural AST Editing, Semantic merge-file, Offline Docs, and Skill CLI Commands</h2>
+        <p class="update-summary">Wiring workspace-confined lion-view/lion-edit/lion-rename/lion-refs/lion-find/lion-holes/lion-move/lion-doc tools directly into @lionlang/agent, routing pure Lion JSON git merges through li…</p>
+      </a>
+      <a class="update-card" href="blog/continuous-zero-loss-consolidation.html" data-kind="blog" data-search="Continuous Zero-Loss Consolidation: Hill-Climbing Whole-Repo Power Density (P/C) Introduces Lion&#39;s Continuous Zero-Loss Consolidation Engine (bun run consolidate): measures whole-repo Power Density (verified capabilities over MDL/cognitive/dead-surface/UI-duplication/sc… consolidation · power-density · mission-control consolidation power-density mission-control formal-verification tla+ zero-click blog">
+        <div class="update-card-top">
+          <span class="update-kind update-kind-blog">Blog</span>
+          <span>2026-12-08</span>
+          <span>·</span>
+          <span>consolidation · power-density · mission-control</span>
+        </div>
+        <h2 class="update-title">Continuous Zero-Loss Consolidation: Hill-Climbing Whole-Repo Power Density (P/C)</h2>
+        <p class="update-summary">Introduces Lion&#39;s Continuous Zero-Loss Consolidation Engine (bun run consolidate): measures whole-repo Power Density (verified capabilities over MDL/cognitive/dead-surface/UI-duplication/sc…</p>
+      </a>
+      <a class="update-card" href="blog/command-surface-parsimony.html" data-kind="blog" data-search="Command Surface Parsimony: Proving 100% Explicit-Need CLI &amp; Script Hygiene in Mission Control Audits every package.json script, @lionlang/cli command, hook, and doc against git provenance and Mission Control autonomy — cutting root scripts 51-&gt;16 (-69%), workspace scripts 85-&gt;44 (-4… command-surface · parsimony · cli command-surface parsimony cli mission-control formal-verification tla+ blog">
+        <div class="update-card-top">
+          <span class="update-kind update-kind-blog">Blog</span>
+          <span>2026-12-08</span>
+          <span>·</span>
+          <span>command-surface · parsimony · cli</span>
+        </div>
+        <h2 class="update-title">Command Surface Parsimony: Proving 100% Explicit-Need CLI &amp; Script Hygiene in Mission Control</h2>
+        <p class="update-summary">Audits every package.json script, @lionlang/cli command, hook, and doc against git provenance and Mission Control autonomy — cutting root scripts 51-&gt;16 (-69%), workspace scripts 85-&gt;44 (-4…</p>
+      </a>
+      <a class="update-card" href="blog/asynchronous-verification-zero-git-hooks.html" data-kind="blog" data-search="Zero Git Hooks &amp; Asynchronous Continuous Verification: Decoupling Full-Repo Verification from Individual Agent Sessions Permanently deletes Husky and all blocking git hooks so individual coding sessions and workers run only targeted verification in seconds, while Mission Control&#39;s active Conductor continuous… autonomy · mission-control · velocity autonomy mission-control velocity async-verification formal-verification tla+ blog">
+        <div class="update-card-top">
+          <span class="update-kind update-kind-blog">Blog</span>
+          <span>2026-12-08</span>
+          <span>·</span>
+          <span>autonomy · mission-control · velocity</span>
+        </div>
+        <h2 class="update-title">Zero Git Hooks &amp; Asynchronous Continuous Verification: Decoupling Full-Repo Verification from Individual Agent Sessions</h2>
+        <p class="update-summary">Permanently deletes Husky and all blocking git hooks so individual coding sessions and workers run only targeted verification in seconds, while Mission Control&#39;s active Conductor continuous…</p>
+      </a>
       <a class="update-card" href="blog/zero-click-autonomous-mission-control.html" data-kind="blog" data-search="Zero-Click Autonomous Mission Control: Eliminating All 22 Operational-Chore Button Classes Removes all 34 manual operational-chore buttons across 22 action classes from Lion Mission Control, automates every remaining operational loop inside a formally verified zero-click Conducto… mission-control · zero-click · autonomy mission-control zero-click autonomy formal-verification tla+ velocity blog">
         <div class="update-card-top">
           <span class="update-kind update-kind-blog">Blog</span>
@@ -194,6 +324,26 @@
         <h2 class="update-title">Eliminating Silent Unbound-Identifier Stringification Across All 688 Lion Specs</h2>
         <p class="update-summary">A stray untracked packages/metrics/logPath file led to two real silent-stringification bugs (worker-cli logging to literal &quot;logPath&quot; and ops-conductor calling no-op clearTimeout(&quot;timer&quot;) be…</p>
       </a>
+      <a class="update-card" href="blog/reactive-journal-temporal-db-and-shared-server.html" data-kind="blog" data-search="Dogfooding Lion&#39;s Reactive Journal, Temporal db/pull &amp; db/since, Role ACLs, DiskCachedObjectStore, and Shared HTTP Admission Server How Lion wired live projectDbPermissionsForRole ACLs, persistent SWMR ReadReplica + syncReplica() + watchQuery reactivity, native db/pull and db/since temporal queries, bounded compactEvery… dogfooding · datomic · reactive dogfooding datomic reactive storage security formal-verification tla-plus blog">
+        <div class="update-card-top">
+          <span class="update-kind update-kind-blog">Blog</span>
+          <span>2026-12-07</span>
+          <span>·</span>
+          <span>dogfooding · datomic · reactive</span>
+        </div>
+        <h2 class="update-title">Dogfooding Lion&#39;s Reactive Journal, Temporal db/pull &amp; db/since, Role ACLs, DiskCachedObjectStore, and Shared HTTP Admission Server</h2>
+        <p class="update-summary">How Lion wired live projectDbPermissionsForRole ACLs, persistent SWMR ReadReplica + syncReplica() + watchQuery reactivity, native db/pull and db/since temporal queries, bounded compactEvery…</p>
+      </a>
+      <a class="update-card" href="blog/ops-queue-layout-launch-ux-and-idle-research-exit.html" data-kind="blog" data-search="Polishing Mission Control Operator UX and Idle Empty-Frontier Research Ticks Eliminates seven Mission Control operator papercuts in pure Lion — collapsing and capping the #queue Dependency Graph above Enqueue Task, elevating open select menus above sticky layers wit… mission-control · ux · live-shell mission-control ux live-shell research-runner formal-verification tla+ blog">
+        <div class="update-card-top">
+          <span class="update-kind update-kind-blog">Blog</span>
+          <span>2026-12-07</span>
+          <span>·</span>
+          <span>mission-control · ux · live-shell</span>
+        </div>
+        <h2 class="update-title">Polishing Mission Control Operator UX and Idle Empty-Frontier Research Ticks</h2>
+        <p class="update-summary">Eliminates seven Mission Control operator papercuts in pure Lion — collapsing and capping the #queue Dependency Graph above Enqueue Task, elevating open select menus above sticky layers wit…</p>
+      </a>
       <a class="update-card" href="blog/ops-qa-gate-classification-parity.html" data-kind="blog" data-search="Unifying Pre-Land QA Gate Previews and Post-Land Merge-Queue Classification Eliminates badge-vs-settlement divergence in Lion Mission Control by unifying #queue QA Gate previews and post-land merge-queue awaiting_qa classification onto one formally verified path ke… mission-control · qa · merge-queue mission-control qa merge-queue formal-verification tla+ dogfooding blog">
         <div class="update-card-top">
           <span class="update-kind update-kind-blog">Blog</span>
@@ -213,6 +363,16 @@
         </div>
         <h2 class="update-title">Streaming Merge-Queue Gate Progress and Deduplicating Active-Gate Worker Heartbeats</h2>
         <p class="update-summary">Eliminating silent merge-queue validation stalls and repetitive worker heartbeat flooding in Mission Control&#39;s 80-line Managed Process Logs ring buffer via formally proved Lion gate pipelin…</p>
+      </a>
+      <a class="update-card" href="blog/mission-control-research-loop-resilience.html" data-kind="blog" data-search="Eliminating Mission Control&#39;s 2.5-Second Research Failing Loop with Formal Allowance Parity &amp; Half-Open Recovery How Lion structurally eliminated four interlocking failure classes behind Mission Control&#39;s research spawn storm: unified scheduler-executor allowance parity, self-recovering half-open yiel… mission-control · research · circuit-breaker mission-control research circuit-breaker formal-verification tla-plus zero-click-autonomy blog">
+        <div class="update-card-top">
+          <span class="update-kind update-kind-blog">Blog</span>
+          <span>2026-12-07</span>
+          <span>·</span>
+          <span>mission-control · research · circuit-breaker</span>
+        </div>
+        <h2 class="update-title">Eliminating Mission Control&#39;s 2.5-Second Research Failing Loop with Formal Allowance Parity &amp; Half-Open Recovery</h2>
+        <p class="update-summary">How Lion structurally eliminated four interlocking failure classes behind Mission Control&#39;s research spawn storm: unified scheduler-executor allowance parity, self-recovering half-open yiel…</p>
       </a>
       <a class="update-card" href="blog/mission-control-autonomy-and-core-typed-holes.html" data-kind="blog" data-search="Core Typed-Hole Evaluation, Agent-First App Defaults, and Closed-Loop Mission Control Autonomy Lifts typed-hole live incomplete evaluation into @lionlang/core across every Lion app, consolidates lionlang.dev navigation into a unified paginated Updates view, fixes silently disabled de… typed-holes · mission-control · autonomy typed-holes mission-control autonomy formal-verification tla+ dogfooding blog">
         <div class="update-card-top">
@@ -273,6 +433,26 @@
         </div>
         <h2 class="update-title">Dogfooding Native db/search BM25/Fuzzy and Persistent @lionlang/cli/vector-ann Across the Lion Monorepo</h2>
         <p class="update-summary">How Lion replaced naive substring scans across Project DB MCP, docs.html, changelog.html, research.html, explorer.html, @lionlang/ui palette, @lionlang/repl AST search, and research-scout c…</p>
+      </a>
+      <a class="update-card" href="blog/dogfood-proof-envelopes-constrained-schema-and-ingest.html" data-kind="blog" data-search="Dogfooding Ed25519 ProofEnvelopes, lion check-certificate, Constrained JSON Schema Decoding, and Typed lion ingest/ossie Wiring ephemeral/env-keyed Ed25519 ProofEnvelope attestations and lion check-certificate into release, policy, and quality, opt-in Draft 2020-12 lionProgramJsonSchema constrained decoding i… dogfooding · proof-envelope · ed25519 dogfooding proof-envelope ed25519 json-schema ingest ossie formal-verification tla-plus blog">
+        <div class="update-card-top">
+          <span class="update-kind update-kind-blog">Blog</span>
+          <span>2026-12-07</span>
+          <span>·</span>
+          <span>dogfooding · proof-envelope · ed25519</span>
+        </div>
+        <h2 class="update-title">Dogfooding Ed25519 ProofEnvelopes, lion check-certificate, Constrained JSON Schema Decoding, and Typed lion ingest/ossie</h2>
+        <p class="update-summary">Wiring ephemeral/env-keyed Ed25519 ProofEnvelope attestations and lion check-certificate into release, policy, and quality, opt-in Draft 2020-12 lionProgramJsonSchema constrained decoding i…</p>
+      </a>
+      <a class="update-card" href="blog/dogfood-profiler-query-stats-and-autofix.html" data-kind="blog" data-search="Dogfooding Lion&#39;s Evaluator Profiler, Query Stats Diagnostics, and Verified RFC 6902 Autofix Wiring opt-in profileEvaluation into bench and scale, query(..., { stats: true }) slow-query diagnostics across Project DB, history, and research, and dry-run + lion-check verified RFC 6902… dogfooding · profiler · query-stats dogfooding profiler query-stats autofix formal-verification tla-plus blog">
+        <div class="update-card-top">
+          <span class="update-kind update-kind-blog">Blog</span>
+          <span>2026-12-07</span>
+          <span>·</span>
+          <span>dogfooding · profiler · query-stats</span>
+        </div>
+        <h2 class="update-title">Dogfooding Lion&#39;s Evaluator Profiler, Query Stats Diagnostics, and Verified RFC 6902 Autofix</h2>
+        <p class="update-summary">Wiring opt-in profileEvaluation into bench and scale, query(..., { stats: true }) slow-query diagnostics across Project DB, history, and research, and dry-run + lion-check verified RFC 6902…</p>
       </a>
       <a class="update-card" href="blog/decompose-mixed-host-monoliths-and-arch-policy.html" data-kind="blog" data-search="Decomposing Outer Host Monoliths into Verified Lion Kernels and Enforcing .lion/model.json Datalog Rules in Policy We decomposed outer mixed host monoliths into formally verified Lion kernels and standalone formal/TLA+ suites (lifting LOC extraction above 87% across 664 generated modules while shrinking… architecture · datalog · dogfooding architecture datalog dogfooding formal-verification tla+ blog">
         <div class="update-card-top">
@@ -1474,6 +1654,26 @@
         <h2 class="update-title">What Can Lion Learn and Adopt from AlexNot (Case &amp; Danger, 2026)?</h2>
         <p class="update-summary">Primary sources inspected:**</p>
       </a>
+      <a class="update-card" href="research.html#run=what-ergodis-is-for-ergodis" data-kind="research" data-search="What Ergodis Is For: Structure-Compiling Solvers, Independent Verification &amp; CEGAR for Lion Subject:** [What Ergodis is for · Ergodis](https://tavisrudd.github.io/ergodis/) (`tavisrudd/ergodis` v0.1.0, Rust 1.95.0, AGPL-3.0 / commercial) research/runs/what-ergodis-is-for-ergodis research what-ergodis-is-for-ergodis research">
+        <div class="update-card-top">
+          <span class="update-kind update-kind-research">Research</span>
+          <span>2026-12-01</span>
+          <span>·</span>
+          <span>research/runs/what-ergodis-is-for-ergodis</span>
+        </div>
+        <h2 class="update-title">What Ergodis Is For: Structure-Compiling Solvers, Independent Verification &amp; CEGAR for Lion</h2>
+        <p class="update-summary">Subject:** [What Ergodis is for · Ergodis](https://tavisrudd.github.io/ergodis/) (`tavisrudd/ergodis` v0.1.0, Rust 1.95.0, AGPL-3.0 / commercial)</p>
+      </a>
+      <a class="update-card" href="research.html#run=research-lead" data-kind="research" data-search="A Second Look at Overloading (System O) for Lion Adopt System O&#39;s core design insight in Lion as a staged, zero-special-form architecture (`3` Stage-1 foundations + `1` Stage-2 specialization pass; `0` new `@lionlang/core` special forms):… research/runs/research-lead research research-lead research">
+        <div class="update-card-top">
+          <span class="update-kind update-kind-research">Research</span>
+          <span>2026-12-01</span>
+          <span>·</span>
+          <span>research/runs/research-lead</span>
+        </div>
+        <h2 class="update-title">A Second Look at Overloading (System O) for Lion</h2>
+        <p class="update-summary">Adopt System O&#39;s core design insight in Lion as a staged, zero-special-form architecture (`3` Stage-1 foundations + `1` Stage-2 specialization pass; `0` new `@lionlang/core` special forms):…</p>
+      </a>
       <a class="update-card" href="research.html#run=moldable-ux" data-kind="research" data-search="Moldable Contextual Views, Dynamic Documents &amp; Typed Holes for Lion (`L5 ux_pattern` Pilot) Adopt moldable contextual inspector views (`@lionlang/ui` / `@lionlang/repl`) and gradual-enrichment dynamic documents (`@lionlang/repl`) as strictly outer-package `L5 ux_pattern` enhanceme… research/runs/moldable-ux research moldable-ux research">
         <div class="update-card-top">
           <span class="update-kind update-kind-research">Research</span>
@@ -1833,6 +2033,16 @@
         </div>
         <h2 class="update-title">Laws of Physics and Kolmogorov Complexity: Architectural Synthesis for Lion</h2>
         <p class="update-summary">Run:** `laws-of-physics-and-kolmogorov-complexity` (prefix `lpkc`, domain `ai_agents_neurosymbolic`, level `paradigm`, commit `e85ae343`)</p>
+      </a>
+      <a class="update-card" href="research.html#run=user-intent-trace-audit" data-kind="research" data-search="User-Intent Trace Audit: Antigravity Agent Traces vs Live Lion Codebase This report models the user&#39;s grounded engineering intent across all **210** Antigravity brain directories (**66** Lion primary conversations, **105** Lion subagent conversations, **2** non… research/runs/user-intent-trace-audit research user-intent-trace-audit research">
+        <div class="update-card-top">
+          <span class="update-kind update-kind-research">Research</span>
+          <span>2026-11-26</span>
+          <span>·</span>
+          <span>research/runs/user-intent-trace-audit</span>
+        </div>
+        <h2 class="update-title">User-Intent Trace Audit: Antigravity Agent Traces vs Live Lion Codebase</h2>
+        <p class="update-summary">This report models the user&#39;s grounded engineering intent across all **210** Antigravity brain directories (**66** Lion primary conversations, **105** Lion subagent conversations, **2** non…</p>
       </a>
       <a class="update-card" href="research.html#run=scaling" data-kind="research" data-search="Scaling Lion: Storage, Concurrency, Multi-Writer Sync, and Multi-Tenant Hosting Run `scaling`, 2026-11-26, steps `61-sc-frame` to `64-sc-distributed`. The interactive explorer page is `explorer.html` beside this file; build it with `build-explorer.mjs` as `research/REA… research/runs/scaling research scaling research">
         <div class="update-card-top">
@@ -2237,7 +2447,7 @@
     </div>
     <p id="updates-empty" class="updates-empty" hidden>No updates match the current filter.</p>
     <div class="updates-pager" aria-label="Pagination">
-      <span id="updates-page-status">Showing 208 updates</span>
+      <span id="updates-page-status">Showing 229 updates</span>
       <div class="updates-pager-btns">
         <button id="updates-prev" class="updates-btn" type="button">← Previous</button>
         <button id="updates-next" class="updates-btn" type="button">Next →</button>

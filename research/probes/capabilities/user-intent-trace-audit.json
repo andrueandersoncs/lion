@@ -1,0 +1,173 @@
+[
+  {
+    "feature": "zero backwards-compatibility shims, grandfathered export/ceiling/friction registries, dead ops/worker flags, unused LEGACY_UTC_SHIMS, and legacy set-prop!/set-index! aliases",
+    "id": "cap-uit-zero-compat-legacy-elimination",
+    "program": [
+      "begin",
+      ["define", "ux", ["repo/read", "policy/invariants/unused-kernel-exports.json"]],
+      ["define", "replay", ["repo/read", "skills/lion-research/scripts/replay.mjs"]],
+      ["define", "ops", ["repo/read", "packages/metrics/ops.ts"]],
+      [
+        "and",
+        ["not", ["string/includes", "ux", ["quote", "grandfathered_unused_kernel_export"]]],
+        ["not", ["string/includes", "replay", ["quote", "LEGACY_UTC_SHIMS"]]],
+        ["not", ["string/includes", "ops", ["quote", "with-roadmap"]]],
+        ["not", ["string/includes", "ops", ["quote", "\"autonomy\""]]]
+      ]
+    ],
+    "run": "user-intent-trace-audit"
+  },
+  {
+    "feature": "strict Lion Agent and agy-only internal worker and eval runner resolution rejecting legacy claude runner fallbacks",
+    "id": "cap-uit-remove-legacy-claude-runner-paths",
+    "program": [
+      "begin",
+      ["define", "ar", ["repo/read", "packages/metrics/src/agent-runner.ts"]],
+      ["define", "pe", ["repo/read", "specs/metrics/proc-eval-engine.lion.json"]],
+      [
+        "and",
+        ["not", ["string/includes", "ar", ["quote", "\"claude\""]]],
+        ["not", ["string/includes", "pe", ["quote", "agy|claude|cmd"]]]
+      ]
+    ],
+    "run": "user-intent-trace-audit"
+  },
+  {
+    "feature": "self-healing autonomy loop with non-git runtime research inbox, HTTP-served Playwright QA video capture, mq-auto task completion reconciliation, and crash-retry dist rebuild",
+    "id": "cap-uit-autonomy-loop-self-healing-closure",
+    "program": [
+      "begin",
+      ["define", "qa", ["repo/read", "packages/metrics/src/qa-video-capture.ts"]],
+      ["define", "wq", ["repo/read", "packages/metrics/src/work-queue.ts"]],
+      ["define", "hr", ["repo/read", "packages/metrics/src/hot-reload.ts"]],
+      [
+        "and",
+        ["not", ["string/includes", "qa", ["quote", "file://${"]]],
+        ["string/includes", "wq", ["quote", "mq-auto-"]],
+        ["string/includes", "hr", ["quote", "ensureFreshBuiltPackagesForHotReload"]]
+      ]
+    ],
+    "run": "user-intent-trace-audit"
+  },
+  {
+    "feature": "parsimonious single-entry Mission Control CLI surface without duplicate root scripts and zero manual HITL proposal, brief, or child-task approval buttons in ops UI",
+    "id": "cap-uit-zero-hitl-ops-ui-and-command-parsimony",
+    "program": [
+      "begin",
+      ["define", "app", ["repo/read", "packages/metrics/ops/app.lion.json"]],
+      ["define", "pkg", ["repo/read", "package.json"]],
+      [
+        "and",
+        ["not", ["string/includes", "app", ["quote", "approve-proposal"]]],
+        ["not", ["string/includes", "app", ["quote", "approve-child"]]],
+        ["not", ["string/includes", "app", ["quote", "approve-brief"]]],
+        ["not", ["string/includes", "pkg", ["quote", "\"bwc\""]]],
+        ["not", ["string/includes", "pkg", ["quote", "\"scaling\""]]]
+      ]
+    ],
+    "run": "user-intent-trace-audit"
+  },
+  {
+    "feature": "autonomous Conductor trace-memory distillation loop indexing Antigravity and Lion Agent transcripts into persistent memory and user-intent drift audits",
+    "id": "cap-uit-autonomous-trace-memory-distillation",
+    "program": [
+      "begin",
+      ["define", "zc", ["repo/read", "packages/metrics/src/ops-zero-click-autonomy.ts"]],
+      [
+        "or",
+        ["string/includes", "zc", ["quote", "distillTrace"]],
+        ["string/includes", "zc", ["quote", "traceMemory"]]
+      ]
+    ],
+    "run": "user-intent-trace-audit"
+  },
+  {
+    "feature": "auto-generated capability-atlas.json synced from live repo counts and complete live-probe plus caveat coverage across all 64 open research roadmap candidates",
+    "id": "cap-uit-live-docs-atlas-and-roadmap-truthfulness",
+    "program": [
+      "begin",
+      ["define", "atlas", ["repo/read", "packages/examples/capability-atlas.json"]],
+      [
+        "and",
+        ["not", ["string/includes", "atlas", ["quote", "11 blog posts"]]],
+        ["not", ["string/includes", "atlas", ["quote", "457 history notes"]]],
+        ["not", ["string/includes", "atlas", ["quote", "branch_isolated_hitl"]]],
+        ["not", ["string/includes", "atlas", ["quote", "agy/claude/cmd workers"]]]
+      ]
+    ],
+    "run": "user-intent-trace-audit"
+  },
+  {
+    "feature": "unified CDCL DPLL(T) core proof engine reducing 31 fragmented logic solver files and decomposed host monoliths raising monorepo spec extraction toward the 96.67% ceiling",
+    "id": "cap-uit-core-solver-unification-and-monolith-extraction",
+    "program": [
+      "begin",
+      ["define", "logicFiles", ["repo/files", "packages/core/src/logic"]],
+      ["number/lessThanOrEqualTo", ["array/length", "logicFiles"], 20]
+    ],
+    "run": "user-intent-trace-audit"
+  },
+  {
+    "feature": "automated policy invariant gate enforcing zero backwards-compatibility shims, zero legacy claude runner acceptance, zero file:// QA URLs, and live capability-atlas freshness",
+    "id": "cap-uit-continuous-intent-alignment-policy-gate",
+    "program": [
+      "begin",
+      ["define", "invFiles", ["repo/files", "policy/invariants"]],
+      ["array/includes?", "invFiles", ["quote", "policy/invariants/zero-backwards-compatibility.json"]]
+    ],
+    "run": "user-intent-trace-audit"
+  },
+  {
+    "feature": "aligned core language, landing page, charter auto-land without USD caps, max-parallelism Lion Agent defaults, and Rex Wave 5 streaming/federation baseline",
+    "id": "cap-uit-verified-aligned-user-intent-pillars",
+    "program": [
+      "begin",
+      ["define", "charter", ["repo/read", "research/charter.json"]],
+      ["define", "idx", ["repo/read", "docs/index.html"]],
+      ["define", "ops", ["repo/read", "packages/metrics/ops.ts"]],
+      ["define", "rexFiles", ["repo/files", "packages/rex/src"]],
+      ["define", "coreEval", ["repo/files", "packages/core/src/evaluation"]],
+      [
+        "and",
+        ["string/includes", "charter", ["quote", "branch_isolated_auto_land"]],
+        ["string/includes", "idx", ["quote", "Updates"]],
+        ["string/includes", "idx", ["quote", "npx skills add"]],
+        ["string/includes", "ops", ["quote", "MAX_AUTO_WORKER_CONCURRENCY"]],
+        ["array/includes?", "rexFiles", ["quote", "packages/rex/src/pty-stream-kernel.ts"]],
+        ["array/includes?", "rexFiles", ["quote", "packages/rex/src/federation-kernel.ts"]],
+        ["array/includes?", "coreEval", ["quote", "packages/core/src/evaluation/incomplete.ts"]]
+      ]
+    ],
+    "run": "user-intent-trace-audit"
+  },
+  {
+    "feature": "retained deprecated CLI flags, unused UTC shims, and dual-path property mutation aliases",
+    "id": "cap-uit-guardrail-backwards-compat-shims",
+    "program": [
+      "begin",
+      ["define", "agents", ["repo/read", "AGENTS.md"]],
+      ["string/includes", "agents", ["quote", "ALLOW_BACKWARDS_COMPATIBILITY_SHIMS"]]
+    ],
+    "run": "user-intent-trace-audit"
+  },
+  {
+    "feature": "unversioned static keyword extraction from raw Antigravity turns without chronological reversal resolution",
+    "id": "cap-uit-guardrail-flat-trace-bag",
+    "program": [
+      "begin",
+      ["define", "zc", ["repo/read", "packages/metrics/src/ops-zero-click-autonomy.ts"]],
+      ["string/includes", "zc", ["quote", "ALLOW_FLAT_UNVERSIONED_TRACE_BAG"]]
+    ],
+    "run": "user-intent-trace-audit"
+  },
+  {
+    "feature": "in-core filesystem transcript scanning and external git/Playwright intent drift checks inside @lionlang/core",
+    "id": "cap-uit-guardrail-in-core-trace-scanner",
+    "program": [
+      "begin",
+      ["define", "coreFiles", ["repo/files", "packages/core/src"]],
+      ["array/includes?", "coreFiles", ["quote", "packages/core/src/antigravity-trace-scanner.ts"]]
+    ],
+    "run": "user-intent-trace-audit"
+  }
+]

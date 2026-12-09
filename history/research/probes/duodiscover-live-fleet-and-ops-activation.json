@@ -4,32 +4,139 @@
     "case": "duodiscover-live-fleet-and-ops-ready",
     "program": [
       "begin",
-      ["define", "wfl", ["repo/files", "specs/metrics/worker-fleet-live.lion.json"]],
-      ["define", "wc", ["repo/read", "packages/metrics/src/worker-cli.ts"]],
-      ["define", "os", ["repo/read", "packages/metrics/src/ops-snapshot.ts"]],
-      ["define", "app", ["repo/read", "packages/metrics/ops/app.lion.json"]],
-      ["define", "pe", ["repo/read", "packages/metrics/src/proc-eval.ts"]],
-      ["define", "uiv", ["repo/read", "packages/ui/src/verify.ts"]],
-      ["define", "uicss", ["repo/read", "packages/ui/src/styles.css"]],
-      ["define", "coreY", ["repo/files", "packages/core/src/*yardstick*.ts"]],
+      [
+        "define",
+        "wfl",
+        [
+          "repo/files",
+          "specs/metrics/worker-fleet-live.lion.json"
+        ]
+      ],
+      [
+        "define",
+        "wc",
+        [
+          "repo/read",
+          "packages/metrics/src/worker-cli.ts"
+        ]
+      ],
+      [
+        "define",
+        "os",
+        [
+          "repo/read",
+          "packages/metrics/src/ops-snapshot.ts"
+        ]
+      ],
+      [
+        "define",
+        "app",
+        [
+          "repo/read",
+          "packages/metrics/ops/tabs/workers.lion.json"
+        ]
+      ],
+      [
+        "define",
+        "pe",
+        [
+          "repo/read",
+          "packages/metrics/src/proc-eval.ts"
+        ]
+      ],
+      [
+        "define",
+        "uiv",
+        [
+          "repo/read-closure",
+          "packages/ui/src/verify.ts"
+        ]
+      ],
+      [
+        "define",
+        "uicss",
+        [
+          "repo/read",
+          "packages/ui/src/styles.css"
+        ]
+      ],
+      [
+        "define",
+        "coreY",
+        [
+          "repo/files",
+          "packages/core/src/*yardstick*.ts"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["number/greaterThan", ["array/length", "wfl"], 0],
-            ["string/includes", "wc", "recordLiveFleetWaveSnapshot"],
-            ["string/includes", "wc", "loadLiveFleetBriefingSection"],
-            ["string/includes", "os", "readLiveFleetSnapshot"],
-            ["string/includes", "app", "ops-fleet-card"],
-            ["string/includes", "pe", "yardstick"],
-            ["string/includes", "uiv", "css/shrinkable-overflow-scroll-box"],
-            ["string/includes", "uicss", "flex-shrink: 0;"],
-            ["=", ["array/length", "coreY"], 0]
+            [
+              "number/greaterThan",
+              [
+                "array/length",
+                "wfl"
+              ],
+              0
+            ],
+            [
+              "string/includes",
+              "wc",
+              "recordLiveFleetWaveSnapshot"
+            ],
+            [
+              "string/includes",
+              "wc",
+              "loadLiveFleetBriefingSection"
+            ],
+            [
+              "string/includes",
+              "os",
+              "readLiveFleetSnapshot"
+            ],
+            [
+              "string/includes",
+              "app",
+              "ops-fleet-card"
+            ],
+            [
+              "string/includes",
+              "pe",
+              "yardstick"
+            ],
+            [
+              "string/includes",
+              "uiv",
+              "css/shrinkable-overflow-scroll-box"
+            ],
+            [
+              "string/includes",
+              "uicss",
+              "flex-shrink: 0;"
+            ],
+            [
+              "=",
+              [
+                "array/length",
+                "coreY"
+              ],
+              0
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -38,19 +145,50 @@
     "case": "ui-overflow-x-flex-shrink-collapse",
     "program": [
       "begin",
-      ["define", "uiv", ["repo/read", "packages/ui/src/verify.ts"]],
-      ["define", "uicss", ["repo/read", "packages/ui/src/styles.css"]],
+      [
+        "define",
+        "uiv",
+        [
+          "repo/read-closure",
+          "packages/ui/src/verify.ts"
+        ]
+      ],
+      [
+        "define",
+        "uicss",
+        [
+          "repo/read",
+          "packages/ui/src/styles.css"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "uiv", "css/shrinkable-overflow-scroll-box"],
-            ["string/includes", "uicss", "flex-shrink: 0;"]
+            [
+              "string/includes",
+              "uiv",
+              "css/shrinkable-overflow-scroll-box"
+            ],
+            [
+              "string/includes",
+              "uicss",
+              "flex-shrink: 0;"
+            ]
           ],
-          ["quote", "fixed"]
+          [
+            "quote",
+            "fixed"
+          ]
         ],
-        ["else", ["quote", "broken"]]
+        [
+          "else",
+          [
+            "quote",
+            "broken"
+          ]
+        ]
       ]
     ]
   }

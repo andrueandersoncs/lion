@@ -20,22 +20,18 @@ export const RETIRED_UTC_MACRO_FILES: readonly string[] = ["skills/lion-research
 const collectFmtGapAtoms = (repoRoot: string): readonly unknown[] => {
   const atoms = [] as unknown[];
   for (const rel of POLICY_CANONICAL_FMT_FILES) {
-    {
-      const abs = join(repoRoot, rel);
-      if (!(existsSync(abs))) {
-        continue;
+    const abs = join(repoRoot, rel);
+    if (!(existsSync(abs))) {
+      continue;
+    }
+    try {
+      const raw = readFileSync(abs, "utf8");
+      const canon = formatCanonicalLionJson(JSON.parse(raw));
+      if (raw !== canon) {
+        atoms.push(["lion_cli_gate_gap", "fmt", ["quote", rel], ["quote", "not canonically formatted"]]);
       }
-      try {
-        {
-          const raw = readFileSync(abs, "utf8");
-          const canon = formatCanonicalLionJson(JSON.parse(raw));
-          if (raw !== canon) {
-            atoms.push(["lion_cli_gate_gap", "fmt", ["quote", rel], ["quote", "not canonically formatted"]]);
-          }
-        }
-      } catch (err) {
-        atoms.push(["lion_cli_gate_gap", "fmt", ["quote", rel], ["quote", (err instanceof Error ? err.message : String(err))]]);
-      }
+    } catch (err) {
+      atoms.push(["lion_cli_gate_gap", "fmt", ["quote", rel], ["quote", (err instanceof Error ? err.message : String(err))]]);
     }
   }
   return atoms;
@@ -46,22 +42,18 @@ const collectCheckGapAtoms = (repoRoot: string): readonly unknown[] => {
   const atoms = [] as unknown[];
   const targets = [".lion/model.json", "packages/history/src/plan-rules.json", "policy/invariants/lion-cli-gates.json", "packages/metrics/ops/proofs/lion-cli-gates.formal.lion.json", "packages/metrics/ops/proofs/lion-cli-gates.tla.lion.json"];
   for (const rel of targets) {
-    {
-      const abs = join(repoRoot, rel);
-      if (!(existsSync(abs))) {
-        continue;
+    const abs = join(repoRoot, rel);
+    if (!(existsSync(abs))) {
+      continue;
+    }
+    try {
+      const warnings = Effect.runSync(lint(JSON.parse(readFileSync(abs, "utf8"))));
+      const firstWarn = warnings[0];
+      if (firstWarn !== undefined) {
+        atoms.push(["lion_cli_gate_gap", "check", ["quote", rel], ["quote", `${firstWarn.at}: ${firstWarn.warning}`]]);
       }
-      try {
-        {
-          const warnings = Effect.runSync(lint(JSON.parse(readFileSync(abs, "utf8"))));
-          const firstWarn = warnings[0];
-          if (firstWarn !== undefined) {
-            atoms.push(["lion_cli_gate_gap", "check", ["quote", rel], ["quote", `${firstWarn.at}: ${firstWarn.warning}`]]);
-          }
-        }
-      } catch (err) {
-        atoms.push(["lion_cli_gate_gap", "check", ["quote", rel], ["quote", (err instanceof Error ? err.message : String(err))]]);
-      }
+    } catch (err) {
+      atoms.push(["lion_cli_gate_gap", "check", ["quote", rel], ["quote", (err instanceof Error ? err.message : String(err))]]);
     }
   }
   return atoms;
@@ -72,12 +64,10 @@ export const collectLionCliGatesAtoms = (repoRoot: string): readonly unknown[] =
   const atoms = [...(collectFmtGapAtoms(repoRoot)), ...(collectCheckGapAtoms(repoRoot))] as unknown[];
   const pkgPath = join(repoRoot, "package.json");
   if (existsSync(pkgPath)) {
-    {
-      const pkgText = readFileSync(pkgPath, "utf8");
-      for (const tok of ["lion fmt", "lion verify", "lion:gates"]) {
-        if (!(pkgText.includes(tok))) {
-          atoms.push(["lion_cli_gate_gap", "script", ["quote", tok], ["quote", "missing from root package.json scripts"]]);
-        }
+    const pkgText = readFileSync(pkgPath, "utf8");
+    for (const tok of ["\"policy\"", "\"extract\""]) {
+      if (!(pkgText.includes(tok))) {
+        atoms.push(["lion_cli_gate_gap", "script", ["quote", tok], ["quote", "missing from root package.json scripts"]]);
       }
     }
   }

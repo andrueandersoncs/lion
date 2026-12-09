@@ -1,0 +1,318 @@
+[
+  "begin",
+  [
+    "define",
+    "p_cc_safety",
+    [
+      "proof/invariant",
+      {
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "caps"], 28],
+            ["=", ["object/get", "s", "capFloor"], 28],
+            ["=", ["object/get", "s", "complexity"], 100],
+            ["=", ["object/get", "s", "ratchet"], 100],
+            ["=", ["object/get", "s", "humanClicks"], 0]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "humanClicks"], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "caps"], ["object/get", "s", "capFloor"]],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "complexity"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "complexity"], ["object/get", "s", "ratchet"]],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "ratchet"], 100]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s2", "capFloor"], ["object/get", "s", "capFloor"]],
+              ["=", ["object/get", "s2", "humanClicks"], 0],
+              ["number/greaterThanOrEqualTo", ["object/get", "s2", "caps"], ["object/get", "s", "caps"]],
+              ["number/greaterThanOrEqualTo", ["object/get", "s2", "complexity"], 0],
+              ["number/lessThan", ["object/get", "s2", "complexity"], ["object/get", "s", "complexity"]],
+              ["=", ["object/get", "s2", "ratchet"], ["object/get", "s2", "complexity"]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s2", "capFloor"], ["object/get", "s", "capFloor"]],
+              ["=", ["object/get", "s2", "humanClicks"], 0],
+              ["=", ["object/get", "s2", "caps"], ["object/get", "s", "caps"]],
+              ["=", ["object/get", "s2", "complexity"], ["object/get", "s", "complexity"]],
+              ["=", ["object/get", "s2", "ratchet"], ["object/get", "s", "ratchet"]]
+            ]
+          ]
+        ],
+        "vars": {
+          "capFloor": "value/integer?",
+          "caps": "value/integer?",
+          "complexity": "value/integer?",
+          "humanClicks": "value/integer?",
+          "ratchet": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "p_buggy_cap_drop_bmc",
+    [
+      "proof/bmc",
+      {
+        "bound": 3,
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "caps"], 28],
+            ["=", ["object/get", "s", "floor"], 28],
+            ["=", ["object/get", "s", "complexity"], 100]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "and",
+            ["=", ["object/get", "s2", "floor"], ["object/get", "s", "floor"]],
+            ["=", ["object/get", "s2", "caps"], ["number/subtract", ["object/get", "s", "caps"], 1]],
+            ["=", ["object/get", "s2", "complexity"], ["number/subtract", ["object/get", "s", "complexity"], 20]]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          ["number/greaterThanOrEqualTo", ["object/get", "s", "caps"], ["object/get", "s", "floor"]]
+        ],
+        "vars": {
+          "caps": "value/integer?",
+          "complexity": "value/integer?",
+          "floor": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "p_buggy_smuggling_bmc",
+    [
+      "proof/bmc",
+      {
+        "bound": 3,
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "targetC"], 50],
+            ["=", ["object/get", "s", "otherC"], 50],
+            ["=", ["object/get", "s", "kept"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "and",
+            ["=", ["object/get", "s", "kept"], 0],
+            ["=", ["object/get", "s2", "targetC"], 30],
+            ["=", ["object/get", "s2", "otherC"], 80],
+            ["=", ["object/get", "s2", "kept"], 1]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          [
+            "or",
+            ["=", ["object/get", "s", "kept"], 0],
+            ["number/lessThan", ["number/add", ["object/get", "s", "targetC"], ["object/get", "s", "otherC"]], 100]
+          ]
+        ],
+        "vars": {
+          "kept": "value/integer?",
+          "otherC": "value/integer?",
+          "targetC": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "p_buggy_ratchet_oscillation_bmc",
+    [
+      "proof/bmc",
+      {
+        "bound": 3,
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "complexity"], 80],
+            ["=", ["object/get", "s", "ratchet"], 100]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "and",
+            ["=", ["object/get", "s2", "ratchet"], ["object/get", "s", "ratchet"]],
+            ["=", ["object/get", "s2", "complexity"], 95]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          ["number/lessThanOrEqualTo", ["object/get", "s", "complexity"], 80]
+        ],
+        "vars": {
+          "complexity": "value/integer?",
+          "ratchet": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "cc_step",
+    [
+      "lambda",
+      ["s", "action"],
+      [
+        "cond",
+        [["=", "action", ["quote", "stutter"]], "s"],
+        [
+          ["and", ["=", "action", ["quote", "mine_opportunity"]], ["=", ["object/get", "s", "stage"], 0]],
+          { "stage": 1 }
+        ],
+        [
+          ["and", ["=", "action", ["quote", "auto_queue_consolidation"]], ["=", ["object/get", "s", "stage"], 1]],
+          { "stage": 2 }
+        ],
+        [
+          ["and", ["=", "action", ["quote", "verify_zero_loss_pareto"]], ["=", ["object/get", "s", "stage"], 2]],
+          { "stage": 3 }
+        ],
+        [
+          ["and", ["=", "action", ["quote", "land_and_tighten_ratchet"]], ["=", ["object/get", "s", "stage"], 3]],
+          { "stage": 4 }
+        ],
+        ["else", null]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_cc_liveness",
+    [
+      "proof/liveness",
+      {
+        "actions": ["array/make", ["quote", "stutter"], ["quote", "mine_opportunity"], ["quote", "auto_queue_consolidation"], ["quote", "verify_zero_loss_pareto"], ["quote", "land_and_tighten_ratchet"]],
+        "init": ["array/make", { "stage": 0 }],
+        "p": ["lambda", ["s"], ["=", ["object/get", "s", "stage"], 0]],
+        "q": ["lambda", ["s"], ["=", ["object/get", "s", "stage"], 4]],
+        "step": "cc_step",
+        "wf": ["array/make", ["quote", "mine_opportunity"], ["quote", "auto_queue_consolidation"], ["quote", "verify_zero_loss_pareto"], ["quote", "land_and_tighten_ratchet"]]
+      }
+    ]
+  ],
+  [
+    "define",
+    "p_cc_refines",
+    [
+      "proof/refines",
+      {
+        "abstract": {
+          "init": [
+            "lambda",
+            ["a"],
+            ["and", ["=", ["object/get", "a", "done"], 0], ["=", ["object/get", "a", "zeroLoss"], 1]]
+          ],
+          "step": [
+            "lambda",
+            ["a", "a2"],
+            [
+              "and",
+              ["=", ["object/get", "a", "zeroLoss"], 1],
+              ["=", ["object/get", "a2", "zeroLoss"], 1],
+              ["or", ["=", ["object/get", "a2", "done"], ["object/get", "a", "done"]], ["and", ["=", ["object/get", "a", "done"], 0], ["=", ["object/get", "a2", "done"], 1]]]
+            ]
+          ]
+        },
+        "concrete": {
+          "actions": ["array/make", ["quote", "stutter"], ["quote", "mine_opportunity"], ["quote", "auto_queue_consolidation"], ["quote", "verify_zero_loss_pareto"], ["quote", "land_and_tighten_ratchet"]],
+          "init": ["array/make", { "stage": 0 }],
+          "step": "cc_step"
+        },
+        "map": [
+          "lambda",
+          ["c"],
+          {
+            "done": ["cond", [["=", ["object/get", "c", "stage"], 4], 1], ["else", 0]],
+            "zeroLoss": 1
+          }
+        ],
+        "maxStates": 32
+      }
+    ]
+  ],
+  [
+    "array/make",
+    {
+      "detail": ["quote", "TLA+ safety invariant: zero human clicks, capabilities never drop below floor, complexity never exceeds shrink-only ratchet."],
+      "holds": ["object/get", "p_cc_safety", "proved"],
+      "kind": ["quote", "proof/invariant"],
+      "name": ["quote", "tla:consolidation_safety"],
+      "valid": ["proof/valid?", "p_cc_safety"]
+    },
+    {
+      "detail": ["quote", "Negative BMC counterexample catches a buggy consolidator that drops a capability to lower complexity."],
+      "holds": ["boolean/not", ["object/get", "p_buggy_cap_drop_bmc", "proved"]],
+      "kind": ["quote", "TLA+ proof/bmc (neg)"],
+      "name": ["quote", "tla:buggy_capability_drop_caught"],
+      "valid": ["number/greaterThan", ["array/length", ["object/get", "p_buggy_cap_drop_bmc", "trace", ["array/make"]]], 0]
+    },
+    {
+      "detail": ["quote", "Negative BMC counterexample catches complexity smuggling where target complexity falls while total complexity grows."],
+      "holds": ["boolean/not", ["object/get", "p_buggy_smuggling_bmc", "proved"]],
+      "kind": ["quote", "TLA+ proof/bmc (neg)"],
+      "name": ["quote", "tla:buggy_complexity_smuggling_caught"],
+      "valid": ["number/greaterThan", ["array/length", ["object/get", "p_buggy_smuggling_bmc", "trace", ["array/make"]]], 0]
+    },
+    {
+      "detail": ["quote", "Negative BMC counterexample catches ratchet oscillation when a kept consolidation fails to tighten its ceiling."],
+      "holds": ["boolean/not", ["object/get", "p_buggy_ratchet_oscillation_bmc", "proved"]],
+      "kind": ["quote", "TLA+ proof/bmc (neg)"],
+      "name": ["quote", "tla:buggy_ratchet_oscillation_caught"],
+      "valid": ["number/greaterThan", ["array/length", ["object/get", "p_buggy_ratchet_oscillation_bmc", "trace", ["array/make"]]], 0]
+    },
+    {
+      "detail": ["quote", "TLA+ weak-fairness liveness: every mined redundancy opportunity eventually queues, verifies zero-loss Pareto refinement, lands, and ratchets."],
+      "holds": ["object/get", "p_cc_liveness", "holds"],
+      "kind": ["quote", "proof/liveness"],
+      "name": ["quote", "tla:consolidation_liveness"],
+      "valid": ["proof/valid?", "p_cc_liveness"]
+    },
+    {
+      "detail": ["quote", "TLA+ refinement: concrete 4-stage consolidation pipeline refines the abstract monotonic zero-loss Power-Density specification."],
+      "holds": ["object/get", "p_cc_refines", "refines"],
+      "kind": ["quote", "proof/refines"],
+      "name": ["quote", "tla:consolidation_refines"],
+      "valid": ["proof/valid?", "p_cc_refines"]
+    }
+  ]
+]

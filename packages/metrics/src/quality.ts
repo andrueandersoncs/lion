@@ -17,6 +17,9 @@ import { analyzeAuxiliaryImplementations, type AuxiliaryAnalysis, listNonTestPac
 import { consistencyRatio, redundancyRatio, unifiedHealthScore } from "./quality-metrics-kernel.ts";
 import { table } from "./report.ts";
 import { CORE, inWorkingTree, REPOSITORY } from "./sources.ts";
+import { LogicDatabase } from "@lionlang/core/logic/database";
+import { createProofEnvelope, type SigningKeyPair } from "@lionlang/core/logic/envelope";
+import { buildAttestationCertEntry, createAndVerifyAttestationBundle, type SignedAttestationBundle, writeAndCheckAttestationBundle, type WrittenAttestationFiles } from "./proof-envelope-attestation.ts";
 import { messagesIn } from "./vocabulary.ts";
 
 export interface ProofObligationResult {
@@ -105,6 +108,7 @@ export interface QualityReport {
 }
 
 export interface QualityCliOptions {
+  readonly attestDir?: string | undefined;
   readonly json: boolean;
   readonly proof: boolean;
   readonly top: number;
@@ -118,16 +122,12 @@ const countValidJsonFiles = (repoRoot: string, relPaths: readonly string[]): num
   let valid: number = 0;
   for (const rp of relPaths) {
     try {
-      {
-        const parsed = JSON.parse(readFileSync(join(repoRoot, rp), "utf8"));
-        if ((parsed !== null) && ((typeof parsed) === "object")) {
-          valid += 1;
-        }
+      const parsed = JSON.parse(readFileSync(join(repoRoot, rp), "utf8"));
+      if ((parsed !== null) && ((typeof parsed) === "object")) {
+        valid += 1;
       }
     } catch (err) {
-      {
 
-      }
     }
   }
   return valid;
@@ -267,16 +267,14 @@ export const formatQualityReport = (report: QualityReport, top = 5, showProofDet
   const cov = report.proof.coverage;
   const lines: string[] = [`Lion 6-Cell Quality Scorecard (Unified Pareto Health: ${pct(report.unifiedHealth)})`, table(cellRows), "", "18 Metrics across 6 cells, 12 artifact layers, and all discovered packages & implementations:", table(metricRows), "", "Grounded Whole-Repo Coverage Inventory (derived in Lion from live filesystem):", `  repository files accounted for: ${cov.totalAnalyzedFiles} analyzed + ${cov.totalNonCodeFiles} justified non-code = ${cov.totalRepoFiles} / ${cov.totalRepoFiles} (unaccounted: ${report.proof.unaccountedRepoFiles.length})`, `  implementation files analyzed:  ${cov.totalImplFiles} / ${cov.totalImplFiles} across TS, JS/MJS, Python, Lion specs & JSON models (unchecked: ${report.proof.uncheckedImplFiles.length}, illegally excluded: ${report.proof.illegallyExcludedImpls.length})`, `  workspace packages checked:     ${cov.analyzedPackages} / ${cov.totalPackages} (unchecked: ${report.proof.uncheckedPackages.length})`, `  top-level directories covered:  ${cov.coveredTopDirs} / ${cov.totalTopDirs} (unchecked: ${report.proof.uncheckedTopDirs.length})`, `  Lion specs & core symbols:      ${cov.totalSpecs} specs (unchecked: ${report.proof.uncheckedSpecs.length}), ${cov.totalLangSymbols} core language symbols (unchecked: ${report.proof.uncheckedLangSymbols.length})`, "", "Lion Formal Proof (zero-solver proof/valid?):", `  comprehensiveness: ${pr.comprehensiveness.holds ? "PROVED & VALID" : "FAILED"} (${pr.comprehensiveness.obligations.length} obligations)`, `  completeness:      ${pr.completeness.holds ? "PROVED & VALID" : "FAILED"} (${pr.completeness.obligations.length} obligations)`, `  correctness:       ${pr.correctness.holds ? "PROVED & VALID" : "FAILED"} (${pr.correctness.obligations.length} obligations)`];
   if (showProofDetails) {
-    {
-      for (const ob of pr.comprehensiveness.obligations) {
-        lines.push(`    [comprehensiveness] ${ob.name}: proved=${ob.proved} valid=${ob.valid}`);
-      }
-      for (const ob of pr.completeness.obligations) {
-        lines.push(`    [completeness]      ${ob.name}: proved=${ob.proved} valid=${ob.valid}`);
-      }
-      for (const ob of pr.correctness.obligations) {
-        lines.push(`    [correctness]       ${ob.name}: proved=${ob.proved} valid=${ob.valid}`);
-      }
+    for (const ob of pr.comprehensiveness.obligations) {
+      lines.push(`    [comprehensiveness] ${ob.name}: proved=${ob.proved} valid=${ob.valid}`);
+    }
+    for (const ob of pr.completeness.obligations) {
+      lines.push(`    [completeness]      ${ob.name}: proved=${ob.proved} valid=${ob.valid}`);
+    }
+    for (const ob of pr.correctness.obligations) {
+      lines.push(`    [correctness]       ${ob.name}: proved=${ob.proved} valid=${ob.valid}`);
     }
   }
   lines.push("", `Top hotspots (limit ${top}):`);
@@ -312,4 +310,27 @@ export const runQualityCli = async (options: QualityCliOptions): Promise<void> =
   if (!((pr.comprehensiveness.holds && pr.completeness.holds && pr.correctness.holds))) {
     process.exitCode = 1;
   }
+  if (options.attestDir !== undefined) {
+    const att = await Effect.runPromise(createQualityProofEnvelope(report, { "writeDir": options.attestDir }));
+    if (!(att.bundle.ok)) {
+      process.exitCode = 1;
+    }
+  }
+};
+
+/** Creates and verifies a signed Ed25519 ProofEnvelope and lion check-certificate release certificate over the 6-cell QualityReport using ephemeral or env signing keys. */
+export const createQualityProofEnvelope = (report: QualityReport, options: { readonly issuer?: string; readonly keyPair?: SigningKeyPair; readonly writeDir?: string } = {  }): Effect.Effect<{ readonly bundle: SignedAttestationBundle; readonly written?: WrittenAttestationFiles }, unknown> => {
+  return Effect.gen(function* () {
+  const db = new LogicDatabase();
+  const pr = report.proof.proofs;
+  const allHolds = pr.comprehensiveness.holds && pr.completeness.holds && pr.correctness.holds;
+  const summary = { "allProofsHold": allHolds, "metricCount": report.metrics.length, "unifiedHealth": report.unifiedHealth };
+  const entry = yield* buildAttestationCertEntry("quality-6-cell-proof", summary, (allHolds ? "proven" : "failed"));
+  const previewEnvelope = yield* createProofEnvelope({ "database": db, "issuer": (options.issuer ?? "lion-quality"), "query": ["quality_6_cell"], "result": summary });
+  const bundle = yield* createAndVerifyAttestationBundle({ "artifactPayload": summary, "database": db, "entries": [entry], "issuer": options.issuer ?? "lion-quality", ...(options.keyPair !== undefined ? { "keyPair": options.keyPair } : {}), "kind": "quality", "meta": { "previewHash": previewEnvelope.payloadHash }, "query": ["quality_6_cell"], "result": summary });
+  if (options.writeDir !== undefined) {
+    return { bundle, "written": writeAndCheckAttestationBundle(options.writeDir, "quality-attestation", bundle) };
+  }
+  return { bundle };
+});
 };

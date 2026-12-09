@@ -5093,6 +5093,28 @@
                   [
                     [
                       "quote",
+                      "lion-patch"
+                    ]
+                  ],
+                  [
+                    "return",
+                    [
+                      "executeLionPatchWorkspaceTool",
+                      [
+                        ".",
+                        "options",
+                        "workspace"
+                      ],
+                      "args",
+                      "capAndSpillOutput"
+                    ]
+                  ]
+                ],
+                [
+                  "case",
+                  [
+                    [
+                      "quote",
                       "write-file"
                     ]
                   ],
@@ -5648,6 +5670,214 @@
                           ]
                         ]
                       ]
+                    ]
+                  ]
+                ],
+                [
+                  "case",
+                  [
+                    [
+                      "quote",
+                      "lion-view"
+                    ]
+                  ],
+                  [
+                    "return",
+                    [
+                      "runStructuralAstTool",
+                      [
+                        "quote",
+                        "lion-view"
+                      ],
+                      [
+                        ".",
+                        "options",
+                        "workspace"
+                      ],
+                      "args",
+                      "capAndSpillOutput"
+                    ]
+                  ]
+                ],
+                [
+                  "case",
+                  [
+                    [
+                      "quote",
+                      "lion-edit"
+                    ]
+                  ],
+                  [
+                    "return",
+                    [
+                      "runStructuralAstTool",
+                      [
+                        "quote",
+                        "lion-edit"
+                      ],
+                      [
+                        ".",
+                        "options",
+                        "workspace"
+                      ],
+                      "args",
+                      "capAndSpillOutput"
+                    ]
+                  ]
+                ],
+                [
+                  "case",
+                  [
+                    [
+                      "quote",
+                      "lion-rename"
+                    ]
+                  ],
+                  [
+                    "return",
+                    [
+                      "runStructuralAstTool",
+                      [
+                        "quote",
+                        "lion-rename"
+                      ],
+                      [
+                        ".",
+                        "options",
+                        "workspace"
+                      ],
+                      "args",
+                      "capAndSpillOutput"
+                    ]
+                  ]
+                ],
+                [
+                  "case",
+                  [
+                    [
+                      "quote",
+                      "lion-refs"
+                    ]
+                  ],
+                  [
+                    "return",
+                    [
+                      "runStructuralAstTool",
+                      [
+                        "quote",
+                        "lion-refs"
+                      ],
+                      [
+                        ".",
+                        "options",
+                        "workspace"
+                      ],
+                      "args",
+                      "capAndSpillOutput"
+                    ]
+                  ]
+                ],
+                [
+                  "case",
+                  [
+                    [
+                      "quote",
+                      "lion-find"
+                    ]
+                  ],
+                  [
+                    "return",
+                    [
+                      "runStructuralAstTool",
+                      [
+                        "quote",
+                        "lion-find"
+                      ],
+                      [
+                        ".",
+                        "options",
+                        "workspace"
+                      ],
+                      "args",
+                      "capAndSpillOutput"
+                    ]
+                  ]
+                ],
+                [
+                  "case",
+                  [
+                    [
+                      "quote",
+                      "lion-holes"
+                    ]
+                  ],
+                  [
+                    "return",
+                    [
+                      "runStructuralAstTool",
+                      [
+                        "quote",
+                        "lion-holes"
+                      ],
+                      [
+                        ".",
+                        "options",
+                        "workspace"
+                      ],
+                      "args",
+                      "capAndSpillOutput"
+                    ]
+                  ]
+                ],
+                [
+                  "case",
+                  [
+                    [
+                      "quote",
+                      "lion-move"
+                    ]
+                  ],
+                  [
+                    "return",
+                    [
+                      "runStructuralAstTool",
+                      [
+                        "quote",
+                        "lion-move"
+                      ],
+                      [
+                        ".",
+                        "options",
+                        "workspace"
+                      ],
+                      "args",
+                      "capAndSpillOutput"
+                    ]
+                  ]
+                ],
+                [
+                  "case",
+                  [
+                    [
+                      "quote",
+                      "lion-doc"
+                    ]
+                  ],
+                  [
+                    "return",
+                    [
+                      "runStructuralAstTool",
+                      [
+                        "quote",
+                        "lion-doc"
+                      ],
+                      [
+                        ".",
+                        "options",
+                        "workspace"
+                      ],
+                      "args",
+                      "capAndSpillOutput"
                     ]
                   ]
                 ],
@@ -14194,6 +14424,12 @@
       ]
     },
     {
+      "from": "./structural-ast-tools.ts",
+      "names": [
+        "runStructuralAstTool"
+      ]
+    },
+    {
       "from": "effect",
       "names": [
         "Effect",
@@ -14225,6 +14461,7 @@
       "names": [
         "computeEpochMemory",
         "enrichContextMessages",
+        "executeLionPatchWorkspaceTool",
         "omitUndefined",
         "parseJsonIfString",
         "tryParseJsonValue"

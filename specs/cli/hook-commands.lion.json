@@ -6,90 +6,135 @@
   "imports": [
     {
       "from": "effect",
-      "names": ["Console", "Effect", "Option"]
+      "names": [
+        "Console",
+        "Effect",
+        "Option"
+      ]
     },
     {
       "from": "effect/cli",
-      "names": ["Argument", "Command", "Flag"]
+      "names": [
+        "Argument",
+        "Command",
+        "Flag"
+      ]
     },
     {
       "from": "./ast-commands.ts",
-      "names": ["toUserError"]
+      "names": [
+        "toUserError"
+      ]
     },
     {
       "from": "./hook-install.ts",
       "fromSpec": "specs/cli/hook-install.lion.json",
-      "names": ["ALL_HOOK_HOSTS", "checkHooks", "installHooks", "uninstallHooks"]
+      "names": [
+        "ALL_HOOK_HOSTS",
+        "checkHooks",
+        "installHooks",
+        "uninstallHooks"
+      ]
     },
     {
       "from": "./hook-kernel.ts",
       "fromSpec": "specs/cli/hook-kernel.lion.json",
-      "names": ["isValidHookEvent", "isValidHookHost"],
-      "typeNames": ["HookEvent", "HookHost"]
+      "names": [
+        "isValidHookEvent",
+        "isValidHookHost"
+      ],
+      "typeNames": [
+        "HookEvent",
+        "HookHost"
+      ]
     },
     {
       "from": "./hook-runner.ts",
       "fromSpec": "specs/cli/hook-runner.lion.json",
-      "names": ["runContributors"],
-      "typeNames": ["HookPayload"]
+      "names": [
+        "parseHookPayloadSafe",
+        "readOptionalStdinText",
+        "runContributors"
+      ]
     }
   ],
   "functions": [
     {
-      "name": "readOptionalStdinText",
-      "export": false,
-      "async": true,
-      "params": [],
-      "returns": "Promise<string>",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        ["if", [".", [".", ["global", "process"], "stdin"], "isTTY"], ["return", ["quote", ""]]],
-        ["define", "chunks", ["as", ["array/make"], "Buffer[]"]],
-        [
-          "for-await",
-          "chunk",
-          [".", ["global", "process"], "stdin"],
-          [".call", "chunks", "push", ["cond", [["=", ["typeof", "chunk"], ["quote", "string"]], [".call", ["global", "Buffer"], "from", "chunk"]], ["else", "chunk"]]]
-        ],
-        ["return", [".call", [".call", ["global", "Buffer"], "concat", "chunks"], "toString", ["quote", "utf8"]]]
-      ]
-    },
-    {
-      "name": "parseHookPayloadSafe",
-      "export": false,
-      "params": [["raw", "string"]],
-      "returns": "HookPayload",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        ["define", "trimmed", ["string/trim", "raw"]],
-        ["if", ["=", [".", "trimmed", "length"], 0], ["return", {}]],
-        [
-          "try",
-          [
-            "begin",
-            ["define", "parsed", ["object/json-parse", "trimmed"]],
-            ["if", ["and", ["=", ["typeof", "parsed"], ["quote", "object"]], ["!=", "parsed", null], ["not", [".call", ["global", "Array"], "isArray", "parsed"]]], ["return", ["as", "parsed", "HookPayload"]]],
-            ["return", {}]
-          ],
-          "err",
-          ["return", {}]
-        ]
-      ]
-    },
-    {
       "name": "resolveHostFilter",
       "export": false,
-      "params": [["hostArg", "string"]],
+      "params": [
+        [
+          "hostArg",
+          "string"
+        ]
+      ],
       "returns": "readonly HookHost[]",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "norm", ["string/toLowerCase", ["string/trim", "hostArg"]]],
-        ["if", ["=", "norm", ["quote", "all"]], ["return", "ALL_HOOK_HOSTS"]],
-        ["if", ["isValidHookHost", "norm"], ["return", ["array/make", ["as", "norm", "HookHost"]]]],
-        ["throw", ["new", "Error", ["template", ["quote", "Unsupported hook host: "], "hostArg", ["quote", " (expected all, claude, codex, or antigravity)"]]]]
+        [
+          "define",
+          "norm",
+          [
+            "string/toLowerCase",
+            [
+              "string/trim",
+              "hostArg"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "norm",
+            [
+              "quote",
+              "all"
+            ]
+          ],
+          [
+            "return",
+            "ALL_HOOK_HOSTS"
+          ]
+        ],
+        [
+          "if",
+          [
+            "isValidHookHost",
+            "norm"
+          ],
+          [
+            "return",
+            [
+              "array/make",
+              [
+                "as",
+                "norm",
+                "HookHost"
+              ]
+            ]
+          ]
+        ],
+        [
+          "throw",
+          [
+            "new",
+            "Error",
+            [
+              "template",
+              [
+                "quote",
+                "Unsupported hook host: "
+              ],
+              "hostArg",
+              [
+                "quote",
+                " (expected all, claude, codex, or antigravity)"
+              ]
+            ]
+          ]
+        ]
       ]
     }
   ],
@@ -101,9 +146,30 @@
       "runtimeOnly": true,
       "value": [
         ".call",
-        [".call", "Argument", "String", ["quote", "event"]],
+        [
+          ".call",
+          "Argument",
+          "String",
+          [
+            "quote",
+            "event"
+          ]
+        ],
         "pipe",
-        [".call", "Argument", "withDescription", ["quote", "Lifecycle hook event (SessionStart, PreInvocation, PreToolUse, PostToolUse, Stop, SubagentStop)"]]
+        [
+          ".call",
+          "Argument",
+          "withDescription",
+          [
+            "quote",
+            "Lifecycle hook event (SessionStart, PreInvocation, PreToolUse, PostToolUse, Stop, SubagentStop)"
+          ]
+        ],
+        [
+          ".",
+          "Argument",
+          "optional"
+        ]
       ]
     },
     {
@@ -113,10 +179,34 @@
       "runtimeOnly": true,
       "value": [
         ".call",
-        [".call", "Flag", "String", ["quote", "host"]],
+        [
+          ".call",
+          "Flag",
+          "String",
+          [
+            "quote",
+            "host"
+          ]
+        ],
         "pipe",
-        [".call", "Flag", "withDescription", ["quote", "Agent host adapter (claude, codex, or antigravity)"]],
-        [".call", "Flag", "withDefault", ["quote", "claude"]]
+        [
+          ".call",
+          "Flag",
+          "withDescription",
+          [
+            "quote",
+            "Agent host adapter (claude, codex, or antigravity)"
+          ]
+        ],
+        [
+          ".call",
+          "Flag",
+          "withDefault",
+          [
+            "quote",
+            "claude"
+          ]
+        ]
       ]
     },
     {
@@ -126,10 +216,30 @@
       "runtimeOnly": true,
       "value": [
         ".call",
-        [".call", "Flag", "String", ["quote", "cwd"]],
+        [
+          ".call",
+          "Flag",
+          "String",
+          [
+            "quote",
+            "cwd"
+          ]
+        ],
         "pipe",
-        [".call", "Flag", "withDescription", ["quote", "Repository working directory"]],
-        [".", "Flag", "optional"]
+        [
+          ".call",
+          "Flag",
+          "withDescription",
+          [
+            "quote",
+            "Repository working directory"
+          ]
+        ],
+        [
+          ".",
+          "Flag",
+          "optional"
+        ]
       ]
     },
     {
@@ -139,10 +249,30 @@
       "runtimeOnly": true,
       "value": [
         ".call",
-        [".call", "Flag", "String", ["quote", "session-id"]],
+        [
+          ".call",
+          "Flag",
+          "String",
+          [
+            "quote",
+            "session-id"
+          ]
+        ],
         "pipe",
-        [".call", "Flag", "withDescription", ["quote", "Optional session identifier for once-per-session deduplication and Antigravity spooling"]],
-        [".", "Flag", "optional"]
+        [
+          ".call",
+          "Flag",
+          "withDescription",
+          [
+            "quote",
+            "Optional session identifier for once-per-session deduplication and Antigravity spooling"
+          ]
+        ],
+        [
+          ".",
+          "Flag",
+          "optional"
+        ]
       ]
     },
     {
@@ -152,10 +282,30 @@
       "runtimeOnly": true,
       "value": [
         ".call",
-        [".call", "Flag", "String", ["quote", "payload"]],
+        [
+          ".call",
+          "Flag",
+          "String",
+          [
+            "quote",
+            "payload"
+          ]
+        ],
         "pipe",
-        [".call", "Flag", "withDescription", ["quote", "Optional inline JSON hook payload (defaults to reading stdin when piped)"]],
-        [".", "Flag", "optional"]
+        [
+          ".call",
+          "Flag",
+          "withDescription",
+          [
+            "quote",
+            "Optional inline JSON hook payload (defaults to reading stdin when piped)"
+          ]
+        ],
+        [
+          ".",
+          "Flag",
+          "optional"
+        ]
       ]
     },
     {
@@ -165,98 +315,30 @@
       "runtimeOnly": true,
       "value": [
         ".call",
-        [".call", "Flag", "Int", ["quote", "deadline-ms"]],
-        "pipe",
-        [".call", "Flag", "withDescription", ["quote", "Optional execution deadline override in milliseconds"]],
-        [".", "Flag", "optional"]
-      ]
-    },
-    {
-      "name": "hookCommand",
-      "export": true,
-      "afterFunctions": true,
-      "runtimeOnly": true,
-      "value": [
-        ".call",
         [
           ".call",
-          "Command",
-          "make",
-          ["quote", "hook"],
-          {
-            "cwd": "hookCwdFlag",
-            "deadlineMs": "hookDeadlineFlag",
-            "event": "hookEventArg",
-            "host": "hookHostFlag",
-            "payload": "hookPayloadFlag",
-            "sessionId": "hookSessionFlag"
-          },
+          "Flag",
+          "Int",
           [
-            "lambda",
-            ["args"],
-            [
-              ".call",
-              [
-                "effect/gen",
-                ["define", "rawEvent", [".", "args", "event"]],
-                ["if", ["not", ["isValidHookEvent", "rawEvent"]], ["return", ["yield*", [".call", "Effect", "fail", ["new", "Error", ["template", ["quote", "Unsupported hook event: "], "rawEvent"]]]]]],
-                ["define", "rawHost", ["string/toLowerCase", ["string/trim", [".", "args", "host"]]]],
-                ["if", ["not", ["isValidHookHost", "rawHost"]], ["return", ["yield*", [".call", "Effect", "fail", ["new", "Error", ["template", ["quote", "Unsupported hook host: "], [".", "args", "host"]]]]]]],
-                ["define", "inlinePayload", [".call", "Option", "getOrUndefined", [".", "args", "payload"]]],
-                ["define", "rawPayloadText", ["cond", [["not", ["value/undefined?", "inlinePayload"]], "inlinePayload"], ["else", ["yield*", [".call", "Effect", "tryPromise", { "catch": "toUserError", "try": ["lambda", [], ["readOptionalStdinText"]] }]]]]],
-                ["define", "payload", ["parseHookPayloadSafe", "rawPayloadText"]],
-                ["define", "cwd", ["??", [".call", "Option", "getOrUndefined", [".", "args", "cwd"]], ["??", [".", "payload", "cwd"], [".call", ["global", "process"], "cwd"]]]],
-                ["define", "sessionId", [".call", "Option", "getOrUndefined", [".", "args", "sessionId"]]],
-                ["define", "deadlineMs", [".call", "Option", "getOrUndefined", [".", "args", "deadlineMs"]]],
-                [
-                  "define",
-                  "result",
-                  [
-                    "yield*",
-                    [
-                      ".call",
-                      "Effect",
-                      "tryPromise",
-                      {
-                        "catch": "toUserError",
-                        "try": [
-                          "lambda",
-                          [],
-                          [
-                            "runContributors",
-                            [
-                              "object/spread",
-                              ["prop", "cwd", "cwd"],
-                              ["prop", "event", ["as", "rawEvent", "HookEvent"]],
-                              ["prop", "host", ["as", "rawHost", "HookHost"]],
-                              ["prop", "payload", "payload"],
-                              ["when", ["not", ["value/undefined?", "sessionId"]], "sessionId", "sessionId"],
-                              ["when", ["not", ["value/undefined?", "deadlineMs"]], "deadlineMs", "deadlineMs"]
-                            ]
-                          ]
-                        ]
-                      }
-                    ]
-                  ]
-                ],
-                [
-                  "if",
-                  ["=", [".", "result", "exitCode"], 2],
-                  [
-                    "begin",
-                    ["set-prop!", ["global", "process"], "exitCode", 2],
-                    ["yield*", [".call", "Console", "error", [".call", [".", "result", "refusalReasons"], "join", ["quote", "; "]]]]
-                  ]
-                ],
-                ["return", ["yield*", [".call", "Console", "log", [".call", ["global", "JSON"], "stringify", [".", "result", "hostOutput"]]]]]
-              ],
-              "pipe",
-              [".call", "Effect", "mapError", "toUserError"]
-            ]
+            "quote",
+            "deadline-ms"
           ]
         ],
         "pipe",
-        [".call", "Command", "withDescription", ["quote", "Run composable multi-host Lion agent hooks (SessionStart, PreInvocation, PreToolUse, PostToolUse, Stop, SubagentStop) with per-contributor isolation, deduplication, Antigravity spooling, and fail-closed SubagentStop exit-2 refusal"]]
+        [
+          ".call",
+          "Flag",
+          "withDescription",
+          [
+            "quote",
+            "Optional execution deadline override in milliseconds"
+          ]
+        ],
+        [
+          ".",
+          "Flag",
+          "optional"
+        ]
       ]
     },
     {
@@ -266,10 +348,34 @@
       "runtimeOnly": true,
       "value": [
         ".call",
-        [".call", "Flag", "String", ["quote", "host"]],
+        [
+          ".call",
+          "Flag",
+          "String",
+          [
+            "quote",
+            "host"
+          ]
+        ],
         "pipe",
-        [".call", "Flag", "withDescription", ["quote", "Target agent host (all, claude, codex, or antigravity)"]],
-        [".call", "Flag", "withDefault", ["quote", "all"]]
+        [
+          ".call",
+          "Flag",
+          "withDescription",
+          [
+            "quote",
+            "Target agent host (all, claude, codex, or antigravity)"
+          ]
+        ],
+        [
+          ".call",
+          "Flag",
+          "withDefault",
+          [
+            "quote",
+            "all"
+          ]
+        ]
       ]
     },
     {
@@ -279,10 +385,30 @@
       "runtimeOnly": true,
       "value": [
         ".call",
-        [".call", "Flag", "String", ["quote", "command"]],
+        [
+          ".call",
+          "Flag",
+          "String",
+          [
+            "quote",
+            "command"
+          ]
+        ],
         "pipe",
-        [".call", "Flag", "withDescription", ["quote", "Override CLI command prefix written into hook configs"]],
-        [".", "Flag", "optional"]
+        [
+          ".call",
+          "Flag",
+          "withDescription",
+          [
+            "quote",
+            "Override CLI command prefix written into hook configs"
+          ]
+        ],
+        [
+          ".",
+          "Flag",
+          "optional"
+        ]
       ]
     },
     {
@@ -292,10 +418,31 @@
       "runtimeOnly": true,
       "value": [
         ".call",
-        [".call", "Flag", "Boolean", ["quote", "dry-run"]],
+        [
+          ".call",
+          "Flag",
+          "Boolean",
+          [
+            "quote",
+            "dry-run"
+          ]
+        ],
         "pipe",
-        [".call", "Flag", "withDescription", ["quote", "Preview config updates without writing to disk"]],
-        [".call", "Flag", "withDefault", false]
+        [
+          ".call",
+          "Flag",
+          "withDescription",
+          [
+            "quote",
+            "Preview config updates without writing to disk"
+          ]
+        ],
+        [
+          ".call",
+          "Flag",
+          "withDefault",
+          false
+        ]
       ]
     },
     {
@@ -309,7 +456,10 @@
           ".call",
           "Command",
           "make",
-          ["quote", "install"],
+          [
+            "quote",
+            "install"
+          ],
           {
             "command": "hooksCommandPrefixFlag",
             "cwd": "hookCwdFlag",
@@ -318,14 +468,79 @@
           },
           [
             "lambda",
-            ["args"],
+            [
+              "args"
+            ],
             [
               ".call",
               [
                 "effect/gen",
-                ["define", "hosts", ["yield*", [".call", "Effect", "try", { "catch": "toUserError", "try": ["lambda", [], ["resolveHostFilter", [".", "args", "host"]]] }]]],
-                ["define", "cwd", ["??", [".call", "Option", "getOrUndefined", [".", "args", "cwd"]], [".call", ["global", "process"], "cwd"]]],
-                ["define", "commandPrefix", [".call", "Option", "getOrUndefined", [".", "args", "command"]]],
+                [
+                  "define",
+                  "hosts",
+                  [
+                    "yield*",
+                    [
+                      ".call",
+                      "Effect",
+                      "try",
+                      {
+                        "catch": "toUserError",
+                        "try": [
+                          "lambda",
+                          [],
+                          [
+                            "resolveHostFilter",
+                            [
+                              ".",
+                              "args",
+                              "host"
+                            ]
+                          ]
+                        ]
+                      }
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "cwd",
+                  [
+                    "??",
+                    [
+                      ".call",
+                      "Option",
+                      "getOrUndefined",
+                      [
+                        ".",
+                        "args",
+                        "cwd"
+                      ]
+                    ],
+                    [
+                      ".call",
+                      [
+                        "global",
+                        "process"
+                      ],
+                      "cwd"
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "commandPrefix",
+                  [
+                    ".call",
+                    "Option",
+                    "getOrUndefined",
+                    [
+                      ".",
+                      "args",
+                      "command"
+                    ]
+                  ]
+                ],
                 [
                   "define",
                   "res",
@@ -344,10 +559,37 @@
                             "installHooks",
                             [
                               "object/spread",
-                              ["prop", "cwd", "cwd"],
-                              ["prop", "dryRun", [".", "args", "dryRun"]],
-                              ["prop", "hosts", "hosts"],
-                              ["when", ["not", ["value/undefined?", "commandPrefix"]], "commandPrefix", "commandPrefix"]
+                              [
+                                "prop",
+                                "cwd",
+                                "cwd"
+                              ],
+                              [
+                                "prop",
+                                "dryRun",
+                                [
+                                  ".",
+                                  "args",
+                                  "dryRun"
+                                ]
+                              ],
+                              [
+                                "prop",
+                                "hosts",
+                                "hosts"
+                              ],
+                              [
+                                "when",
+                                [
+                                  "not",
+                                  [
+                                    "value/undefined?",
+                                    "commandPrefix"
+                                  ]
+                                ],
+                                "commandPrefix",
+                                "commandPrefix"
+                              ]
                             ]
                           ]
                         ]
@@ -355,15 +597,49 @@
                     ]
                   ]
                 ],
-                ["return", ["yield*", [".call", "Console", "log", [".call", ["global", "JSON"], "stringify", "res", null, 2]]]]
+                [
+                  "return",
+                  [
+                    "yield*",
+                    [
+                      ".call",
+                      "Console",
+                      "log",
+                      [
+                        ".call",
+                        [
+                          "global",
+                          "JSON"
+                        ],
+                        "stringify",
+                        "res",
+                        null,
+                        2
+                      ]
+                    ]
+                  ]
+                ]
               ],
               "pipe",
-              [".call", "Effect", "mapError", "toUserError"]
+              [
+                ".call",
+                "Effect",
+                "mapError",
+                "toUserError"
+              ]
             ]
           ]
         ],
         "pipe",
-        [".call", "Command", "withDescription", ["quote", "Install Lion hooks into Claude Code, Codex, and/or Antigravity configs with ownership-safe merging"]]
+        [
+          ".call",
+          "Command",
+          "withDescription",
+          [
+            "quote",
+            "Install Lion hooks into Claude Code, Codex, and/or Antigravity configs with ownership-safe merging"
+          ]
+        ]
       ]
     },
     {
@@ -377,7 +653,10 @@
           ".call",
           "Command",
           "make",
-          ["quote", "check"],
+          [
+            "quote",
+            "check"
+          ],
           {
             "command": "hooksCommandPrefixFlag",
             "cwd": "hookCwdFlag",
@@ -385,14 +664,79 @@
           },
           [
             "lambda",
-            ["args"],
+            [
+              "args"
+            ],
             [
               ".call",
               [
                 "effect/gen",
-                ["define", "hosts", ["yield*", [".call", "Effect", "try", { "catch": "toUserError", "try": ["lambda", [], ["resolveHostFilter", [".", "args", "host"]]] }]]],
-                ["define", "cwd", ["??", [".call", "Option", "getOrUndefined", [".", "args", "cwd"]], [".call", ["global", "process"], "cwd"]]],
-                ["define", "commandPrefix", [".call", "Option", "getOrUndefined", [".", "args", "command"]]],
+                [
+                  "define",
+                  "hosts",
+                  [
+                    "yield*",
+                    [
+                      ".call",
+                      "Effect",
+                      "try",
+                      {
+                        "catch": "toUserError",
+                        "try": [
+                          "lambda",
+                          [],
+                          [
+                            "resolveHostFilter",
+                            [
+                              ".",
+                              "args",
+                              "host"
+                            ]
+                          ]
+                        ]
+                      }
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "cwd",
+                  [
+                    "??",
+                    [
+                      ".call",
+                      "Option",
+                      "getOrUndefined",
+                      [
+                        ".",
+                        "args",
+                        "cwd"
+                      ]
+                    ],
+                    [
+                      ".call",
+                      [
+                        "global",
+                        "process"
+                      ],
+                      "cwd"
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "commandPrefix",
+                  [
+                    ".call",
+                    "Option",
+                    "getOrUndefined",
+                    [
+                      ".",
+                      "args",
+                      "command"
+                    ]
+                  ]
+                ],
                 [
                   "define",
                   "res",
@@ -411,9 +755,28 @@
                             "checkHooks",
                             [
                               "object/spread",
-                              ["prop", "cwd", "cwd"],
-                              ["prop", "hosts", "hosts"],
-                              ["when", ["not", ["value/undefined?", "commandPrefix"]], "commandPrefix", "commandPrefix"]
+                              [
+                                "prop",
+                                "cwd",
+                                "cwd"
+                              ],
+                              [
+                                "prop",
+                                "hosts",
+                                "hosts"
+                              ],
+                              [
+                                "when",
+                                [
+                                  "not",
+                                  [
+                                    "value/undefined?",
+                                    "commandPrefix"
+                                  ]
+                                ],
+                                "commandPrefix",
+                                "commandPrefix"
+                              ]
                             ]
                           ]
                         ]
@@ -421,16 +784,76 @@
                     ]
                   ]
                 ],
-                ["yield*", [".call", "Console", "log", [".call", ["global", "JSON"], "stringify", "res", null, 2]]],
-                ["if", ["not", [".", "res", "inSync"]], ["return", ["yield*", [".call", "Effect", "fail", ["new", "Error", ["quote", "Hook configurations have drifted from expected Lion hook definitions."]]]]]]
+                [
+                  "yield*",
+                  [
+                    ".call",
+                    "Console",
+                    "log",
+                    [
+                      ".call",
+                      [
+                        "global",
+                        "JSON"
+                      ],
+                      "stringify",
+                      "res",
+                      null,
+                      2
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "not",
+                    [
+                      ".",
+                      "res",
+                      "inSync"
+                    ]
+                  ],
+                  [
+                    "return",
+                    [
+                      "yield*",
+                      [
+                        ".call",
+                        "Effect",
+                        "fail",
+                        [
+                          "new",
+                          "Error",
+                          [
+                            "quote",
+                            "Hook configurations have drifted from expected Lion hook definitions."
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
               ],
               "pipe",
-              [".call", "Effect", "mapError", "toUserError"]
+              [
+                ".call",
+                "Effect",
+                "mapError",
+                "toUserError"
+              ]
             ]
           ]
         ],
         "pipe",
-        [".call", "Command", "withDescription", ["quote", "Verify Claude Code, Codex, and/or Antigravity hook configs match expected Lion hook entries without drift"]]
+        [
+          ".call",
+          "Command",
+          "withDescription",
+          [
+            "quote",
+            "Verify Claude Code, Codex, and/or Antigravity hook configs match expected Lion hook entries without drift"
+          ]
+        ]
       ]
     },
     {
@@ -444,7 +867,10 @@
           ".call",
           "Command",
           "make",
-          ["quote", "uninstall"],
+          [
+            "quote",
+            "uninstall"
+          ],
           {
             "cwd": "hookCwdFlag",
             "dryRun": "hooksDryRunFlag",
@@ -452,36 +878,602 @@
           },
           [
             "lambda",
-            ["args"],
+            [
+              "args"
+            ],
             [
               ".call",
               [
                 "effect/gen",
-                ["define", "hosts", ["yield*", [".call", "Effect", "try", { "catch": "toUserError", "try": ["lambda", [], ["resolveHostFilter", [".", "args", "host"]]] }]]],
-                ["define", "cwd", ["??", [".call", "Option", "getOrUndefined", [".", "args", "cwd"]], [".call", ["global", "process"], "cwd"]]],
-                ["define", "res", ["yield*", [".call", "Effect", "try", { "catch": "toUserError", "try": ["lambda", [], ["uninstallHooks", { "cwd": "cwd", "dryRun": [".", "args", "dryRun"], "hosts": "hosts" }]] }]]],
-                ["return", ["yield*", [".call", "Console", "log", [".call", ["global", "JSON"], "stringify", "res", null, 2]]]]
+                [
+                  "define",
+                  "hosts",
+                  [
+                    "yield*",
+                    [
+                      ".call",
+                      "Effect",
+                      "try",
+                      {
+                        "catch": "toUserError",
+                        "try": [
+                          "lambda",
+                          [],
+                          [
+                            "resolveHostFilter",
+                            [
+                              ".",
+                              "args",
+                              "host"
+                            ]
+                          ]
+                        ]
+                      }
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "cwd",
+                  [
+                    "??",
+                    [
+                      ".call",
+                      "Option",
+                      "getOrUndefined",
+                      [
+                        ".",
+                        "args",
+                        "cwd"
+                      ]
+                    ],
+                    [
+                      ".call",
+                      [
+                        "global",
+                        "process"
+                      ],
+                      "cwd"
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "res",
+                  [
+                    "yield*",
+                    [
+                      ".call",
+                      "Effect",
+                      "try",
+                      {
+                        "catch": "toUserError",
+                        "try": [
+                          "lambda",
+                          [],
+                          [
+                            "uninstallHooks",
+                            {
+                              "cwd": "cwd",
+                              "dryRun": [
+                                ".",
+                                "args",
+                                "dryRun"
+                              ],
+                              "hosts": "hosts"
+                            }
+                          ]
+                        ]
+                      }
+                    ]
+                  ]
+                ],
+                [
+                  "return",
+                  [
+                    "yield*",
+                    [
+                      ".call",
+                      "Console",
+                      "log",
+                      [
+                        ".call",
+                        [
+                          "global",
+                          "JSON"
+                        ],
+                        "stringify",
+                        "res",
+                        null,
+                        2
+                      ]
+                    ]
+                  ]
+                ]
               ],
               "pipe",
-              [".call", "Effect", "mapError", "toUserError"]
+              [
+                ".call",
+                "Effect",
+                "mapError",
+                "toUserError"
+              ]
             ]
           ]
         ],
         "pipe",
-        [".call", "Command", "withDescription", ["quote", "Remove ONLY Lion-owned hook entries from Claude Code, Codex, and/or Antigravity configs while preserving user hooks"]]
+        [
+          ".call",
+          "Command",
+          "withDescription",
+          [
+            "quote",
+            "Remove ONLY Lion-owned hook entries from Claude Code, Codex, and/or Antigravity configs while preserving user hooks"
+          ]
+        ]
       ]
     },
     {
-      "name": "hooksCommand",
+      "name": "hookCommand",
       "export": true,
       "afterFunctions": true,
       "runtimeOnly": true,
       "value": [
         ".call",
-        [".call", "Command", "make", ["quote", "hooks"]],
+        [
+          ".call",
+          "Command",
+          "make",
+          [
+            "quote",
+            "hook"
+          ],
+          {
+            "cwd": "hookCwdFlag",
+            "deadlineMs": "hookDeadlineFlag",
+            "event": "hookEventArg",
+            "host": "hookHostFlag",
+            "payload": "hookPayloadFlag",
+            "sessionId": "hookSessionFlag"
+          },
+          [
+            "lambda",
+            [
+              "args"
+            ],
+            [
+              ".call",
+              [
+                "effect/gen",
+                [
+                  "define",
+                  "rawEventOpt",
+                  [
+                    ".call",
+                    "Option",
+                    "getOrUndefined",
+                    [
+                      ".",
+                      "args",
+                      "event"
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "value/undefined?",
+                    "rawEventOpt"
+                  ],
+                  [
+                    "return",
+                    [
+                      "yield*",
+                      [
+                        ".call",
+                        "Effect",
+                        "fail",
+                        [
+                          "new",
+                          "Error",
+                          [
+                            "quote",
+                            "Specify a hook event (SessionStart, PreInvocation, PreToolUse, PostToolUse, Stop, SubagentStop) or subcommand (install, check, uninstall)"
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "rawEvent",
+                  "rawEventOpt"
+                ],
+                [
+                  "if",
+                  [
+                    "not",
+                    [
+                      "isValidHookEvent",
+                      "rawEvent"
+                    ]
+                  ],
+                  [
+                    "return",
+                    [
+                      "yield*",
+                      [
+                        ".call",
+                        "Effect",
+                        "fail",
+                        [
+                          "new",
+                          "Error",
+                          [
+                            "template",
+                            [
+                              "quote",
+                              "Unsupported hook event: "
+                            ],
+                            "rawEvent"
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "rawHost",
+                  [
+                    "string/toLowerCase",
+                    [
+                      "string/trim",
+                      [
+                        ".",
+                        "args",
+                        "host"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "not",
+                    [
+                      "isValidHookHost",
+                      "rawHost"
+                    ]
+                  ],
+                  [
+                    "return",
+                    [
+                      "yield*",
+                      [
+                        ".call",
+                        "Effect",
+                        "fail",
+                        [
+                          "new",
+                          "Error",
+                          [
+                            "template",
+                            [
+                              "quote",
+                              "Unsupported hook host: "
+                            ],
+                            [
+                              ".",
+                              "args",
+                              "host"
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "inlinePayload",
+                  [
+                    ".call",
+                    "Option",
+                    "getOrUndefined",
+                    [
+                      ".",
+                      "args",
+                      "payload"
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "rawPayloadText",
+                  [
+                    "cond",
+                    [
+                      [
+                        "not",
+                        [
+                          "value/undefined?",
+                          "inlinePayload"
+                        ]
+                      ],
+                      "inlinePayload"
+                    ],
+                    [
+                      "else",
+                      [
+                        "yield*",
+                        [
+                          ".call",
+                          "Effect",
+                          "tryPromise",
+                          {
+                            "catch": "toUserError",
+                            "try": [
+                              "lambda",
+                              [],
+                              [
+                                "readOptionalStdinText"
+                              ]
+                            ]
+                          }
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "payload",
+                  [
+                    "parseHookPayloadSafe",
+                    "rawPayloadText"
+                  ]
+                ],
+                [
+                  "define",
+                  "cwd",
+                  [
+                    "??",
+                    [
+                      ".call",
+                      "Option",
+                      "getOrUndefined",
+                      [
+                        ".",
+                        "args",
+                        "cwd"
+                      ]
+                    ],
+                    [
+                      "??",
+                      [
+                        ".",
+                        "payload",
+                        "cwd"
+                      ],
+                      [
+                        ".call",
+                        [
+                          "global",
+                          "process"
+                        ],
+                        "cwd"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "sessionId",
+                  [
+                    ".call",
+                    "Option",
+                    "getOrUndefined",
+                    [
+                      ".",
+                      "args",
+                      "sessionId"
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "deadlineMs",
+                  [
+                    ".call",
+                    "Option",
+                    "getOrUndefined",
+                    [
+                      ".",
+                      "args",
+                      "deadlineMs"
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "result",
+                  [
+                    "yield*",
+                    [
+                      ".call",
+                      "Effect",
+                      "tryPromise",
+                      {
+                        "catch": "toUserError",
+                        "try": [
+                          "lambda",
+                          [],
+                          [
+                            "runContributors",
+                            [
+                              "object/spread",
+                              [
+                                "prop",
+                                "cwd",
+                                "cwd"
+                              ],
+                              [
+                                "prop",
+                                "event",
+                                [
+                                  "as",
+                                  "rawEvent",
+                                  "HookEvent"
+                                ]
+                              ],
+                              [
+                                "prop",
+                                "host",
+                                [
+                                  "as",
+                                  "rawHost",
+                                  "HookHost"
+                                ]
+                              ],
+                              [
+                                "prop",
+                                "payload",
+                                "payload"
+                              ],
+                              [
+                                "when",
+                                [
+                                  "not",
+                                  [
+                                    "value/undefined?",
+                                    "sessionId"
+                                  ]
+                                ],
+                                "sessionId",
+                                "sessionId"
+                              ],
+                              [
+                                "when",
+                                [
+                                  "not",
+                                  [
+                                    "value/undefined?",
+                                    "deadlineMs"
+                                  ]
+                                ],
+                                "deadlineMs",
+                                "deadlineMs"
+                              ]
+                            ]
+                          ]
+                        ]
+                      }
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "=",
+                    [
+                      ".",
+                      "result",
+                      "exitCode"
+                    ],
+                    2
+                  ],
+                  [
+                    "begin",
+                    [
+                      "set-prop!",
+                      [
+                        "global",
+                        "process"
+                      ],
+                      "exitCode",
+                      2
+                    ],
+                    [
+                      "yield*",
+                      [
+                        ".call",
+                        "Console",
+                        "error",
+                        [
+                          ".call",
+                          [
+                            ".",
+                            "result",
+                            "refusalReasons"
+                          ],
+                          "join",
+                          [
+                            "quote",
+                            "; "
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "return",
+                  [
+                    "yield*",
+                    [
+                      ".call",
+                      "Console",
+                      "log",
+                      [
+                        ".call",
+                        [
+                          "global",
+                          "JSON"
+                        ],
+                        "stringify",
+                        [
+                          ".",
+                          "result",
+                          "hostOutput"
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              "pipe",
+              [
+                ".call",
+                "Effect",
+                "mapError",
+                "toUserError"
+              ]
+            ]
+          ]
+        ],
         "pipe",
-        [".call", "Command", "withSubcommands", ["array/make", "hooksInstallSubcommand", "hooksCheckSubcommand", "hooksUninstallSubcommand"]],
-        [".call", "Command", "withDescription", ["quote", "Manage ownership-safe Lion agent hooks across Claude Code, Codex, and Antigravity (install, check, uninstall)"]]
+        [
+          ".call",
+          "Command",
+          "withSubcommands",
+          [
+            "array/make",
+            "hooksInstallSubcommand",
+            "hooksCheckSubcommand",
+            "hooksUninstallSubcommand"
+          ]
+        ],
+        [
+          ".call",
+          "Command",
+          "withDescription",
+          [
+            "quote",
+            "Run or manage composable multi-host Lion agent hooks (hook <event> | hook install|check|uninstall)"
+          ]
+        ]
       ]
     }
   ]

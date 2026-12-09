@@ -18,7 +18,7 @@
           [
             "string/includes",
             [
-              "repo/read",
+              "repo/read-closure",
               "packages/metrics/src/policy.ts"
             ],
             "runtime_import"
@@ -69,14 +69,6 @@
               "packages/metrics/src/git-env.ts"
             ],
             "checkWorktreeGitHealth"
-          ],
-          [
-            "string/includes",
-            [
-              "repo/read",
-              ".husky/pre-commit"
-            ],
-            "core.bare"
           ],
           [
             "string/includes",

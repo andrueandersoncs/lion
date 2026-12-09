@@ -7,6 +7,7 @@
  * - [prove] clauseKey is permutation-invariant for pair clauses (proved: true, proof/valid?: true)
  * - [prove] checkAxiomMembership accepts declared axioms and rejects forged axioms (proved: true, proof/valid?: true)
  * - [prove] checkArrayAtomBinding and checkAdtAtomBinding accept matching clause atoms and reject forged clauses (proved: true, proof/valid?: true)
+ * - [prove] isDisequalityConstraint and isLinearDisequalityViolated classify != and zero residual exactly (proved: true, proof/valid?: true)
  */
 
 import { isPlainObject, ownGet, sameValue } from "@/logic/terms";
@@ -67,3 +68,11 @@ export const checkAdtAtomBinding = (clause: readonly number[], cert: Record<stri
   return Array.isArray(atom) && sameValue((((atom as unknown as readonly unknown[])).at(1) ?? null), cLhs) && sameValue((((atom as unknown as readonly unknown[])).at(2) ?? null), cRhs);
 }));
 };
+
+/** Returns true iff a linear constraint relation is a non-convex disequality (`!=`) that should be split lazily in DPLL(T). */
+export const isDisequalityConstraint = (relation: string): boolean =>
+  relation === "!=";
+
+/** Returns true iff a candidate convex model evaluates `lhs - rhs` to exact zero (`evalSign === 0`), violating `lhs != rhs`. */
+export const isLinearDisequalityViolated = (evalSign: number): boolean =>
+  evalSign === 0;

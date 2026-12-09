@@ -4,28 +4,140 @@
     "case": "github-repo-hydration-and-tree-prefetch",
     "program": [
       "begin",
-      ["define", "qk", ["repo/read", ["quote", "packages/metrics/src/research-quality-kernel.ts"]]],
-      ["define", "re", ["repo/read", ["quote", "packages/metrics/src/research-execute.ts"]]],
-      ["define", "rr", ["repo/read", ["quote", "packages/metrics/src/research-runner.ts"]]],
-      ["define", "ar", ["repo/read", ["quote", "packages/metrics/src/agent-runner.ts"]]],
+      [
+        "define",
+        "qk",
+        [
+          "repo/read",
+          [
+            "quote",
+            "packages/metrics/src/research-quality-kernel.ts"
+          ]
+        ]
+      ],
+      [
+        "define",
+        "re",
+        [
+          "repo/read",
+          [
+            "quote",
+            "packages/metrics/src/research-execute.ts"
+          ]
+        ]
+      ],
+      [
+        "define",
+        "rr",
+        [
+          "repo/read",
+          [
+            "quote",
+            "packages/metrics/src/research-runner.ts"
+          ]
+        ]
+      ],
+      [
+        "define",
+        "ar",
+        [
+          "repo/read",
+          [
+            "quote",
+            "packages/metrics/src/agent-runner.ts"
+          ]
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "qk", ["quote", "export const extractGitHubRepoFromUrl"]],
-            ["string/includes", "qk", ["quote", "export const cleanSourceTitle"]],
-            ["string/includes", "re", ["quote", "extractGitHubRepoFromUrl"]],
-            ["string/includes", "re", ["quote", "-repo-tree"]],
-            ["string/includes", "re", ["quote", "-repo-readme"]],
-            ["string/includes", "re", ["quote", "failing gates:"]],
-            ["string/includes", "rr", ["quote", "picked[\"notes\"] ?? picked[\"note\"]) ?? \"\""]],
-            ["string/includes", "ar", ["quote", "tool_info"]],
-            ["string/includes", "ar", ["quote", "hintClean"]]
+            [
+              "string/includes",
+              "qk",
+              [
+                "quote",
+                "export const extractGitHubRepoFromUrl"
+              ]
+            ],
+            [
+              "string/includes",
+              "qk",
+              [
+                "quote",
+                "export const cleanSourceTitle"
+              ]
+            ],
+            [
+              "string/includes",
+              "re",
+              [
+                "quote",
+                "extractGitHubRepoFromUrl"
+              ]
+            ],
+            [
+              "string/includes",
+              "re",
+              [
+                "quote",
+                "-repo-tree"
+              ]
+            ],
+            [
+              "string/includes",
+              "re",
+              [
+                "quote",
+                "-repo-readme"
+              ]
+            ],
+            [
+              "string/includes",
+              "re",
+              [
+                "quote",
+                "failing gates:"
+              ]
+            ],
+            [
+              "string/includes",
+              "rr",
+              [
+                "quote",
+                "picked[\"notes\"] ?? picked[\"note\"]) ?? \"\""
+              ]
+            ],
+            [
+              "string/includes",
+              "ar",
+              [
+                "quote",
+                "tool_info"
+              ]
+            ],
+            [
+              "string/includes",
+              "ar",
+              [
+                "quote",
+                "hintClean"
+              ]
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -34,31 +146,177 @@
     "case": "ops-nonblocking-proofs-roadmap-and-report-inspector",
     "program": [
       "begin",
-      ["define", "ou", ["repo/read", ["quote", "packages/metrics/src/ops-ui.ts"]]],
-      ["define", "os", ["repo/read", ["quote", "packages/metrics/src/ops-server.ts"]]],
-      ["define", "ls", ["repo/read", ["quote", "packages/ui/src/live-shell.ts"]]],
-      ["define", "lu", ["repo/read", ["quote", "packages/ui/src/lower-ui.ts"]]],
-      ["define", "ap", ["repo/read", ["quote", "packages/metrics/ops/app.lion.json"]]],
+      [
+        "define",
+        "ou",
+        [
+          "repo/read",
+          [
+            "quote",
+            "packages/metrics/src/ops-ui.ts"
+          ]
+        ]
+      ],
+      [
+        "define",
+        "os",
+        [
+          "repo/read",
+          [
+            "quote",
+            "packages/metrics/src/ops-server.ts"
+          ]
+        ]
+      ],
+      [
+        "define",
+        "ls",
+        [
+          "repo/read",
+          [
+            "quote",
+            "packages/ui/src/live-shell.ts"
+          ]
+        ]
+      ],
+      [
+        "define",
+        "lu",
+        [
+          "repo/read",
+          [
+            "quote",
+            "packages/ui/src/lower-ui.ts"
+          ]
+        ]
+      ],
+      [
+        "define",
+        "ap",
+        [
+          "string/concat",
+          [
+            "repo/read",
+            [
+              "quote",
+              "packages/metrics/ops/app.lion.json"
+            ]
+          ],
+          [
+            "repo/read",
+            [
+              "quote",
+              "packages/metrics/ops/tabs/researchers.lion.json"
+            ]
+          ]
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "ou", ["quote", "export const runOpsFormalVerificationAsync"]],
-            ["string/includes", "os", ["quote", "runOpsFormalVerificationAsync"]],
-            ["string/includes", "os", ["quote", "roadmapInitStarted"]],
-            ["string/includes", "os", ["quote", "\"processes\": snapshotProcs()"]],
-            ["string/includes", "ls", ["quote", "scrollTo"]],
-            ["string/includes", "ls", ["quote", "scrollTop"]],
-            ["string/includes", "lu", ["quote", "\"uiKey\": keyOf(node), \"uiKind\": \"code\""]],
-            ["string/includes", "ap", ["quote", "64000"]],
-            ["string/includes", "ap", ["quote", "format_domain"]],
-            ["string/includes", "ap", ["quote", "Audit required"]],
-            ["string/includes", "ap", ["quote", "Open GitHub Repo"]]
+            [
+              "string/includes",
+              "ou",
+              [
+                "quote",
+                "export const runOpsFormalVerificationAsync"
+              ]
+            ],
+            [
+              "string/includes",
+              "os",
+              [
+                "quote",
+                "runOpsFormalVerificationAsync"
+              ]
+            ],
+            [
+              "string/includes",
+              "os",
+              [
+                "quote",
+                "roadmapInitStarted"
+              ]
+            ],
+            [
+              "string/includes",
+              "os",
+              [
+                "quote",
+                "\"processes\": snapshotProcs()"
+              ]
+            ],
+            [
+              "string/includes",
+              "ls",
+              [
+                "quote",
+                "scrollTo"
+              ]
+            ],
+            [
+              "string/includes",
+              "ls",
+              [
+                "quote",
+                "scrollTop"
+              ]
+            ],
+            [
+              "string/includes",
+              "lu",
+              [
+                "quote",
+                "\"uiKey\": keyOf(node), \"uiKind\": \"code\""
+              ]
+            ],
+            [
+              "string/includes",
+              "ap",
+              [
+                "quote",
+                "64000"
+              ]
+            ],
+            [
+              "string/includes",
+              "ap",
+              [
+                "quote",
+                "format_domain"
+              ]
+            ],
+            [
+              "string/includes",
+              "ap",
+              [
+                "quote",
+                "ops-research-runs-card"
+              ]
+            ],
+            [
+              "string/includes",
+              "ap",
+              [
+                "quote",
+                "Open GitHub Repo"
+              ]
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -67,25 +325,116 @@
     "case": "ibelick-skills-research-landed",
     "program": [
       "begin",
-      ["define", "files", ["repo/files", ["quote", "research/runs/ibelick-skills"]]],
-      ["define", "capFiles", ["repo/files", ["quote", "research/probes/capabilities"]]],
-      ["define", "report", ["repo/read", ["quote", "research/runs/ibelick-skills/report.md"]]],
-      ["define", "proof", ["repo/read", ["quote", "research/probes/is-comprehensiveness-proof.json"]]],
+      [
+        "define",
+        "files",
+        [
+          "repo/files",
+          [
+            "quote",
+            "research/runs/ibelick-skills"
+          ]
+        ]
+      ],
+      [
+        "define",
+        "capFiles",
+        [
+          "repo/files",
+          [
+            "quote",
+            "research/probes/capabilities"
+          ]
+        ]
+      ],
+      [
+        "define",
+        "report",
+        [
+          "repo/read",
+          [
+            "quote",
+            "research/runs/ibelick-skills/report.md"
+          ]
+        ]
+      ],
+      [
+        "define",
+        "proof",
+        [
+          "repo/read",
+          [
+            "quote",
+            "research/probes/is-comprehensiveness-proof.json"
+          ]
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["array/includes?", "files", ["quote", "research/runs/ibelick-skills/report.md"]],
-            ["array/includes?", "files", ["quote", "research/runs/ibelick-skills/page.json"]],
-            ["array/includes?", "capFiles", ["quote", "research/probes/capabilities/ibelick-skills.json"]],
-            ["string/includes", "report", ["quote", "lion-rex-canvas"]],
-            ["string/includes", "report", ["quote", "loopback-server-defense-in-depth"]],
-            ["string/includes", "proof", ["quote", "proof/prove"]]
+            [
+              "array/includes?",
+              "files",
+              [
+                "quote",
+                "research/runs/ibelick-skills/report.md"
+              ]
+            ],
+            [
+              "array/includes?",
+              "files",
+              [
+                "quote",
+                "research/runs/ibelick-skills/page.json"
+              ]
+            ],
+            [
+              "array/includes?",
+              "capFiles",
+              [
+                "quote",
+                "research/probes/capabilities/ibelick-skills.json"
+              ]
+            ],
+            [
+              "string/includes",
+              "report",
+              [
+                "quote",
+                "lion-rex-canvas"
+              ]
+            ],
+            [
+              "string/includes",
+              "report",
+              [
+                "quote",
+                "loopback-server-defense-in-depth"
+              ]
+            ],
+            [
+              "string/includes",
+              "proof",
+              [
+                "quote",
+                "proof/prove"
+              ]
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   }

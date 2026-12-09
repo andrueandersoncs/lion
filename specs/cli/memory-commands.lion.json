@@ -37,6 +37,10 @@
       "names": ["toUserError"]
     },
     {
+      "from": "./runtime-commands.ts",
+      "names": ["traceIngestCommand"]
+    },
+    {
       "from": "./mcp-memory-tools.ts",
       "names": [
         "auditMemorySurface",
@@ -399,8 +403,8 @@
         ".call",
         [".call", "Command", "make", ["quote", "memory"]],
         "pipe",
-        [".call", "Command", "withSubcommands", ["array/make", "memoryDistillCommand", "memoryConsolidateCommand", "memoryQueryCommand", "memoryAuditCommand", "memoryCompileCommand"]],
-        [".call", "Command", "withDescription", ["quote", "Distill, consolidate, query, audit, and compile agent execution trace memories"]]
+        [".call", "Command", "withSubcommands", ["array/make", "traceIngestCommand", "memoryDistillCommand", "memoryConsolidateCommand", "memoryQueryCommand", "memoryAuditCommand", "memoryCompileCommand"]],
+        [".call", "Command", "withDescription", ["quote", "Ingest, distill, consolidate, query, audit, and compile agent execution trace memories"]]
       ]
     }
   ],

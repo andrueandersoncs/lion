@@ -33,7 +33,6 @@
       ["define", "ar", ["repo/files", "packages/metrics/src/agent-runner.ts"]],
       ["define", "wc", ["repo/files", "packages/metrics/src/worker-cli.ts"]],
       ["define", "we", ["repo/files", "packages/metrics/worker.ts"]],
-      ["define", "pkg", ["repo/read", "package.json"]],
       [
         "cond",
         [
@@ -41,8 +40,7 @@
             "and",
             ["number/greaterThan", ["array/length", "ar"], 0],
             ["number/greaterThan", ["array/length", "wc"], 0],
-            ["number/greaterThan", ["array/length", "we"], 0],
-            ["string/includes", "pkg", "\"worker\""]
+            ["number/greaterThan", ["array/length", "we"], 0]
           ],
           ["quote", "enforced"]
         ],
@@ -88,8 +86,8 @@
         [
           [
             "and",
-            ["string/includes", "a", "bun run worker"],
-            ["string/includes", "op", "bun run worker"],
+            ["string/includes", "a", "packages/metrics/worker.ts"],
+            ["string/includes", "op", "worker"],
             ["string/includes", "op", "--ephemeral"],
             ["number/lessThanOrEqualTo", ["array/length", ["string/split", "a", "\n"]], 201],
             ["number/lessThanOrEqualTo", ["array/length", ["string/split", "c", "\n"]], 201]
@@ -105,8 +103,8 @@
     "kind": "tool",
     "program": [
       "begin",
-      ["define", "pkg", ["repo/read", "package.json"]],
-      ["string/includes", "pkg", "\"worker\""]
+      ["define", "f", ["repo/files", "packages/metrics/worker.ts"]],
+      ["number/greaterThan", ["array/length", "f"], 0]
     ]
   }
 ]

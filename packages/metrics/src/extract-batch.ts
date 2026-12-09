@@ -35,20 +35,16 @@ export interface BootstrapRefreshResult {
   readonly target: string;
 }
 
-export const COMPILER_FILES: ReadonlySet<string> = new Set(["specs/lion-compiler.lion.json", "specs/metrics/spec-expr-refs.lion.json", "specs/metrics/spec-grammar-helpers.lion.json", "specs/metrics/spec-grammar-rules.lion.json", "specs/metrics/spec-unused-symbols-kernel.lion.json", "specs/metrics/spec-unused-symbols.lion.json", "specs/metrics/spec-unresolved-constant-kernel.lion.json", "specs/metrics/spec-unresolved-constants.lion.json", "packages/metrics/src/code.ts", "packages/metrics/src/extract-ts-barrel.ts", "packages/metrics/src/extract-ts-core.ts", "packages/metrics/src/extract-ts.ts", "packages/metrics/src/lion-compiler.ts", "packages/metrics/src/lion.ts", "packages/metrics/src/spec-expr-refs.ts", "packages/metrics/src/spec-grammar-helpers.ts", "packages/metrics/src/spec-grammar-rules.ts", "packages/metrics/src/spec-unused-symbols-kernel.ts", "packages/metrics/src/spec-unused-symbols.ts", "packages/metrics/src/spec-unresolved-constant-kernel.ts", "packages/metrics/src/spec-unresolved-constants.ts"]);
+export const COMPILER_FILES: ReadonlySet<string> = new Set(["specs/lion-compiler.lion.json", "specs/metrics/spec-expr-refs.lion.json", "specs/metrics/spec-grammar-helpers.lion.json", "specs/metrics/spec-grammar-rules.lion.json", "specs/metrics/spec-unused-symbols-kernel.lion.json", "specs/metrics/spec-unused-symbols.lion.json", "specs/metrics/spec-unresolved-constant-kernel.lion.json", "specs/metrics/spec-unresolved-constants.lion.json", "packages/metrics/src/code.ts", "packages/metrics/src/extract-ts-barrel.ts", "packages/metrics/src/extract-ts-core.ts", "packages/metrics/src/extract-ts-stmts.ts", "packages/metrics/src/extract-ts.ts", "packages/metrics/src/lion-compiler.ts", "packages/metrics/src/lion.ts", "packages/metrics/src/spec-expr-refs.ts", "packages/metrics/src/spec-grammar-helpers.ts", "packages/metrics/src/spec-grammar-rules.ts", "packages/metrics/src/spec-unused-symbols-kernel.ts", "packages/metrics/src/spec-unused-symbols.ts", "packages/metrics/src/spec-unresolved-constant-kernel.ts", "packages/metrics/src/spec-unresolved-constants.ts"]);
 
 export const listSpecFiles = (repoRoot: string): readonly string[] =>
   listSpecFilesRecursive(repoRoot);
 
 const gitLinesSafe = (repoRoot: string, args: readonly string[]): string[] => {
   try {
-    {
-      return (((execFileSync("git", args, { "cwd": repoRoot, "encoding": "utf8", "env": gitEnvForCwd(repoRoot) })).split("\n")).map(((s) => s.trim()))).filter(((s) => s.length > 0));
-    }
+    return (((execFileSync("git", args, { "cwd": repoRoot, "encoding": "utf8", "env": gitEnvForCwd(repoRoot) })).split("\n")).map(((s) => s.trim()))).filter(((s) => s.length > 0));
   } catch (_err) {
-    {
-      return [];
-    }
+    return [];
   }
 };
 
@@ -58,15 +54,11 @@ const gitChangedFiles = (repoRoot: string): Set<string> =>
 const detectLiveMergeSets = (repoRoot: string): MergeFileSets | undefined => {
   const mergeHead = (gitLinesSafe(repoRoot, ["rev-parse", "--verify", "-q", "MERGE_HEAD"]))[0];
   if ((mergeHead === undefined) || (mergeHead.length === 0)) {
-    {
-      return undefined;
-    }
+    return undefined;
   }
   const mergeBase = (gitLinesSafe(repoRoot, ["merge-base", "HEAD", mergeHead]))[0];
   if ((mergeBase === undefined) || (mergeBase.length === 0)) {
-    {
-      return undefined;
-    }
+    return undefined;
   }
   return classifyMergeFiles({ "headToWt": gitLinesSafe(repoRoot, ["diff", "--name-only", "HEAD"]), "mergeBaseToHead": gitLinesSafe(repoRoot, ["diff", "--name-only", mergeBase, "HEAD"]), "mergeBaseToMergeHead": gitLinesSafe(repoRoot, ["diff", "--name-only", mergeBase, mergeHead]), "mergeHeadToWt": gitLinesSafe(repoRoot, ["diff", "--name-only", mergeHead]), "untracked": gitLinesSafe(repoRoot, ["ls-files", "--others", "--exclude-standard"]) });
 };
@@ -77,41 +69,29 @@ const indexSpecGraph = (repoRoot: string, allSpecs: readonly string[]) => {
   const dependents = new Map<string, string[]>();
   const loaded = loadSpecEntries(repoRoot, allSpecs);
   for (const __item0 of loaded) {
-    {
-      const relPath = __item0.relPath;
-      const spec = __item0.spec;
-      targetToSpec.set(spec.target, relPath);
-      moduleToSpec.set(spec.module, relPath);
-    }
+    const relPath = __item0.relPath;
+    const spec = __item0.spec;
+    targetToSpec.set(spec.target, relPath);
+    moduleToSpec.set(spec.module, relPath);
   }
   const addEdge = (from: string, to: string) => {
   const list = dependents.get(from) ?? [];
   if (!(list.includes(to))) {
-    {
-      list.push(to);
-      dependents.set(from, list);
-    }
+    list.push(to);
+    dependents.set(from, list);
   }
 };
   for (const __item1 of loaded) {
-    {
-      const relPath = __item1.relPath;
-      const spec = __item1.spec;
-      for (const imp of spec.imports ?? []) {
-        {
-          if (imp.fromSpec !== undefined) {
-            {
-              addEdge(imp.fromSpec, relPath);
-            }
-          }
-        }
+    const relPath = __item1.relPath;
+    const spec = __item1.spec;
+    for (const imp of spec.imports ?? []) {
+      if (imp.fromSpec !== undefined) {
+        addEdge(imp.fromSpec, relPath);
       }
-      for (const reg of spec.registerIn ?? []) {
-        {
-          const barrelRel = moduleToSpec.get(reg.barrel) ?? reg.barrel;
-          addEdge(relPath, barrelRel);
-        }
-      }
+    }
+    for (const reg of spec.registerIn ?? []) {
+      const barrelRel = moduleToSpec.get(reg.barrel) ?? reg.barrel;
+      addEdge(relPath, barrelRel);
     }
   }
   return { dependents, targetToSpec };
@@ -120,18 +100,12 @@ const indexSpecGraph = (repoRoot: string, allSpecs: readonly string[]) => {
 const specsTouchedByFiles = (files: readonly string[], targetToSpec: ReadonlyMap<string, string>): string[] => {
   const specs = new Set<string>();
   for (const file of files) {
-    {
-      if (file.startsWith("specs/") && file.endsWith(".lion.json")) {
-        {
-          specs.add(file);
-        }
-      }
-      const specForTarget = targetToSpec.get(file);
-      if (specForTarget !== undefined) {
-        {
-          specs.add(specForTarget);
-        }
-      }
+    if (file.startsWith("specs/") && file.endsWith(".lion.json")) {
+      specs.add(file);
+    }
+    const specForTarget = targetToSpec.get(file);
+    if (specForTarget !== undefined) {
+      specs.add(specForTarget);
     }
   }
   return [...(specs)];
@@ -142,25 +116,17 @@ const expandSpecDependents = (seedSpecs: readonly string[], dependents: Readonly
   const queue = [] as string[];
   const add = (relSpec: string) => {
   if (!(selected.has(relSpec))) {
-    {
-      selected.add(relSpec);
-      queue.push(relSpec);
-    }
+    selected.add(relSpec);
+    queue.push(relSpec);
   }
 };
   for (const spec of seedSpecs) {
-    {
-      add(spec);
-    }
+    add(spec);
   }
   while (queue.length > 0) {
-    {
-      const current = queue.shift();
-      for (const dep of current === undefined ? [] : (dependents.get(current) ?? [])) {
-        {
-          add(dep);
-        }
-      }
+    const current = queue.shift();
+    for (const dep of current === undefined ? [] : (dependents.get(current) ?? [])) {
+      add(dep);
     }
   }
   return selected;
@@ -175,9 +141,7 @@ export const selectMergeSpecFiles = (input: {
 }): string[] => {
   const compiler = input.compilerFiles ?? COMPILER_FILES;
   if (input.sets.conflict.some(((f) => compiler.has(f)))) {
-    {
-      return [...(input.allRelSpecs)];
-    }
+    return [...(input.allRelSpecs)];
   }
   const headSpecs = specsTouchedByFiles(input.sets.head, input.targetToSpec);
   const otherSpecs = specsTouchedByFiles(input.sets.other, input.targetToSpec);
@@ -185,41 +149,25 @@ export const selectMergeSpecFiles = (input: {
   const otherCompiler = input.sets.other.some(((f) => compiler.has(f)));
   const seeds = new Set<string>(specsTouchedByFiles(input.sets.conflict, input.targetToSpec));
   if (headCompiler) {
-    {
-      for (const spec of otherSpecs) {
-        {
-          seeds.add(spec);
-        }
-      }
+    for (const spec of otherSpecs) {
+      seeds.add(spec);
     }
   }
   if (otherCompiler) {
-    {
-      for (const spec of headSpecs) {
-        {
-          seeds.add(spec);
-        }
-      }
+    for (const spec of headSpecs) {
+      seeds.add(spec);
     }
   }
   if ((headSpecs.length > 0) && (otherSpecs.length > 0)) {
-    {
-      for (const spec of headSpecs) {
-        {
-          seeds.add(spec);
-        }
-      }
-      for (const spec of otherSpecs) {
-        {
-          seeds.add(spec);
-        }
-      }
+    for (const spec of headSpecs) {
+      seeds.add(spec);
+    }
+    for (const spec of otherSpecs) {
+      seeds.add(spec);
     }
   }
   if (seeds.size === 0) {
-    {
-      return [];
-    }
+    return [];
   }
   const selected = expandSpecDependents([...(seeds)], input.dependents);
   return input.allRelSpecs.filter(((rel) => selected.has(rel)));
@@ -232,17 +180,13 @@ export const listChangedSpecFiles = (repoRoot: string): readonly string[] => {
   const targetToSpec = __d2.targetToSpec;
   const mergeSets = detectLiveMergeSets(repoRoot);
   if (mergeSets !== undefined) {
-    {
-      const allRelSpecs = allSpecs.map(((abs) => (relative(repoRoot, abs)).replaceAll("\\", "/")));
-      const selected = new Set(selectMergeSpecFiles({ allRelSpecs, dependents, "sets": mergeSets, targetToSpec }));
-      return allSpecs.filter(((abs) => selected.has((relative(repoRoot, abs)).replaceAll("\\", "/"))));
-    }
+    const allRelSpecs = allSpecs.map(((abs) => (relative(repoRoot, abs)).replaceAll("\\", "/")));
+    const selected = new Set(selectMergeSpecFiles({ allRelSpecs, dependents, "sets": mergeSets, targetToSpec }));
+    return allSpecs.filter(((abs) => selected.has((relative(repoRoot, abs)).replaceAll("\\", "/"))));
   }
   const changedFiles = gitChangedFiles(repoRoot);
   if (([...(changedFiles)]).some(((f) => COMPILER_FILES.has(f)))) {
-    {
-      return allSpecs;
-    }
+    return allSpecs;
   }
   const seeds = specsTouchedByFiles([...(changedFiles)], targetToSpec);
   const selected = expandSpecDependents(seeds, dependents);
@@ -253,15 +197,11 @@ const applyExtractedOutput = (repoRoot: string, target: string, code: string, ch
   const targetAbs = join(repoRoot, target);
   const existing = existsSync(targetAbs) ? readFileSync(targetAbs, "utf8") : "";
   if (existing === code) {
-    {
-      return;
-    }
+    return;
   }
   if (!(checkOnly)) {
-    {
-      writeFileAtomic(targetAbs, code, "utf8");
-      return;
-    }
+    writeFileAtomic(targetAbs, code, "utf8");
+    return;
   }
   drift.push(target);
 };
@@ -279,42 +219,28 @@ export const runAllExtractions = (lion: Lion, repoRoot: string, checkOnly: boole
   const allLoaded = loadSpecEntries(repoRoot, allDiscovered);
   const files = specFiles ?? allDiscovered;
   for (const absPath of files) {
-    {
-      const relPath = (relative(repoRoot, absPath)).replaceAll("\\", "/");
-      const rawSpec = JSON.parse(readFileSync(absPath, "utf8")) as LionModuleSpec;
-      const spec = hydrateBarrelSpec(rawSpec, relPath, allLoaded);
-      const res = yield* verifyAndExtractSpec(lion, spec, relPath, repoRoot);
-      results.push(res);
-      if (res.ok && (res.code !== undefined)) {
-        {
-          if (checkOnly) {
-            {
-              applyExtractedOutput(repoRoot, spec.target, res.code, true, drift);
-            }
-          } else {
-            {
-              pendingWrites.push({ "code": res.code, "target": spec.target });
-            }
-          }
-        }
+    const relPath = (relative(repoRoot, absPath)).replaceAll("\\", "/");
+    const rawSpec = JSON.parse(readFileSync(absPath, "utf8")) as LionModuleSpec;
+    const spec = hydrateBarrelSpec(rawSpec, relPath, allLoaded);
+    const res = yield* verifyAndExtractSpec(lion, spec, relPath, repoRoot);
+    results.push(res);
+    if (res.ok && (res.code !== undefined)) {
+      if (checkOnly) {
+        applyExtractedOutput(repoRoot, spec.target, res.code, true, drift);
+      } else {
+        pendingWrites.push({ "code": res.code, "target": spec.target });
       }
     }
   }
   const allOk = results.every(((r) => r.ok));
   if (!(checkOnly) && allOk) {
-    {
-      for (const write of pendingWrites) {
-        {
-          applyExtractedOutput(repoRoot, write.target, write.code, false, drift);
-        }
-      }
+    for (const write of pendingWrites) {
+      applyExtractedOutput(repoRoot, write.target, write.code, false, drift);
     }
   }
   if (allOk && (specFiles === undefined)) {
-    {
-      const manifestRes = syncSpecTargetManifest(repoRoot, checkOnly);
-      drift.push(...(manifestRes.drift));
-    }
+    const manifestRes = syncSpecTargetManifest(repoRoot, checkOnly);
+    drift.push(...(manifestRes.drift));
   }
   return { drift, "ok": (allOk && (drift.length === 0)), results };
 });
@@ -326,17 +252,13 @@ export const refreshStage1CompilerForBootstrap = (lion: Lion, repoRoot: string, 
   const spec = JSON.parse(readFileSync(absPath, "utf8")) as LionModuleSpec;
   const res = yield* verifyAndExtractSpec(lion, spec, relPath, repoRoot, { "useStage0": true });
   if (!(res.ok) || (res.code === undefined)) {
-    {
-      return { ...((res.diagnostics === undefined ? {  } : { "diagnostics": res.diagnostics })), "ok": false, "refreshed": false, "target": spec.target };
-    }
+    return { ...((res.diagnostics === undefined ? {  } : { "diagnostics": res.diagnostics })), "ok": false, "refreshed": false, "target": spec.target };
   }
   const targetAbs = join(repoRoot, spec.target);
   const existing = existsSync(targetAbs) ? readFileSync(targetAbs, "utf8") : "";
   if (needsBootstrapCompilerRefresh((existing === res.code), checkOnly)) {
-    {
-      applyExtractedOutput(repoRoot, spec.target, res.code, false, []);
-      return { "ok": true, "refreshed": true, "target": spec.target };
-    }
+    applyExtractedOutput(repoRoot, spec.target, res.code, false, []);
+    return { "ok": true, "refreshed": true, "target": spec.target };
   }
   return { "ok": true, "refreshed": false, "target": spec.target };
 });
@@ -351,32 +273,24 @@ export const verifyBootstrapFixedPoint = (lion: Lion, repoRoot: string): Effect.
   const files = listSpecFiles(repoRoot);
   const allLoaded = loadSpecEntries(repoRoot, files);
   for (const __item4 of allLoaded) {
-    {
-      const relPath = __item4.relPath;
-      const rawSpec = __item4.spec;
-      const spec = hydrateBarrelSpec(rawSpec, relPath, allLoaded);
-      const res = yield* verifyAndExtractSpec(lion, spec, relPath, repoRoot);
-      if (!(res.ok) || (res.code === undefined)) {
-        {
-          mismatchedSpecs.push(`${relPath} (verification failed)`);
-          continue;
-        }
-      }
-      theoremCount += res.theorems.length;
-      const stage0Code = normalizeTrailingNewline(emitStage0Raw(spec, relPath, res.theorems));
-      if (res.code !== stage0Code) {
-        {
-          mismatchedSpecs.push(relPath);
-        }
-      }
-      if (relPath === "specs/lion-compiler.lion.json") {
-        {
-          const stage1OnDisk = readFileSync(join(repoRoot, spec.target), "utf8");
-          stage1Bytes = Buffer.byteLength(stage1OnDisk, "utf8");
-          stage2Bytes = Buffer.byteLength(res.code, "utf8");
-          selfFixedPoint = stage1OnDisk === res.code;
-        }
-      }
+    const relPath = __item4.relPath;
+    const rawSpec = __item4.spec;
+    const spec = hydrateBarrelSpec(rawSpec, relPath, allLoaded);
+    const res = yield* verifyAndExtractSpec(lion, spec, relPath, repoRoot);
+    if (!(res.ok) || (res.code === undefined)) {
+      mismatchedSpecs.push(`${relPath} (verification failed)`);
+      continue;
+    }
+    theoremCount += res.theorems.length;
+    const stage0Code = normalizeTrailingNewline(emitStage0Raw(spec, relPath, res.theorems));
+    if (res.code !== stage0Code) {
+      mismatchedSpecs.push(relPath);
+    }
+    if (relPath === "specs/lion-compiler.lion.json") {
+      const stage1OnDisk = readFileSync(join(repoRoot, spec.target), "utf8");
+      stage1Bytes = Buffer.byteLength(stage1OnDisk, "utf8");
+      stage2Bytes = Buffer.byteLength(res.code, "utf8");
+      selfFixedPoint = stage1OnDisk === res.code;
     }
   }
   const allSpecsMatchStage0 = mismatchedSpecs.length === 0;

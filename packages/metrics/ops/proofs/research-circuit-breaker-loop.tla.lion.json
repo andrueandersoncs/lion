@@ -1,0 +1,264 @@
+[
+  "begin",
+  [
+    "define",
+    "p_res_loop_inv",
+    [
+      "proof/invariant",
+      {
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "yieldBlocked"], 1],
+            ["=", ["object/get", "s", "cooldownDone"], 0],
+            ["=", ["object/get", "s", "fastFails"], 0],
+            ["=", ["object/get", "s", "tripped"], 0],
+            ["=", ["object/get", "s", "wastedSpawns"], 0]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "yieldBlocked"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "yieldBlocked"], 1],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "cooldownDone"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "cooldownDone"], 1],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "fastFails"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "fastFails"], 3],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "tripped"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "tripped"], 1],
+            ["=", ["object/get", "s", "wastedSpawns"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s", "yieldBlocked"], 1],
+              ["=", ["object/get", "s", "cooldownDone"], 0],
+              ["=", ["object/get", "s2", "yieldBlocked"], 1],
+              ["=", ["object/get", "s2", "cooldownDone"], 1],
+              ["=", ["object/get", "s2", "fastFails"], ["object/get", "s", "fastFails"]],
+              ["=", ["object/get", "s2", "tripped"], ["object/get", "s", "tripped"]],
+              ["=", ["object/get", "s2", "wastedSpawns"], ["object/get", "s", "wastedSpawns"]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "yieldBlocked"], 1],
+              ["=", ["object/get", "s", "cooldownDone"], 1],
+              ["=", ["object/get", "s", "tripped"], 0],
+              ["=", ["object/get", "s2", "yieldBlocked"], 0],
+              ["=", ["object/get", "s2", "cooldownDone"], 0],
+              ["=", ["object/get", "s2", "fastFails"], 0],
+              ["=", ["object/get", "s2", "tripped"], 0],
+              ["=", ["object/get", "s2", "wastedSpawns"], ["object/get", "s", "wastedSpawns"]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "yieldBlocked"], 0],
+              ["=", ["object/get", "s", "tripped"], 0],
+              ["number/lessThan", ["object/get", "s", "fastFails"], 2],
+              ["=", ["object/get", "s2", "yieldBlocked"], 0],
+              ["=", ["object/get", "s2", "cooldownDone"], 0],
+              ["=", ["object/get", "s2", "fastFails"], ["number/add", ["object/get", "s", "fastFails"], 1]],
+              ["=", ["object/get", "s2", "tripped"], 0],
+              ["=", ["object/get", "s2", "wastedSpawns"], ["object/get", "s", "wastedSpawns"]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "yieldBlocked"], 0],
+              ["=", ["object/get", "s", "tripped"], 0],
+              ["=", ["object/get", "s", "fastFails"], 2],
+              ["=", ["object/get", "s2", "yieldBlocked"], 0],
+              ["=", ["object/get", "s2", "cooldownDone"], 0],
+              ["=", ["object/get", "s2", "fastFails"], 3],
+              ["=", ["object/get", "s2", "tripped"], 1],
+              ["=", ["object/get", "s2", "wastedSpawns"], ["object/get", "s", "wastedSpawns"]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "tripped"], 1],
+              ["=", ["object/get", "s2", "yieldBlocked"], ["object/get", "s", "yieldBlocked"]],
+              ["=", ["object/get", "s2", "cooldownDone"], ["object/get", "s", "cooldownDone"]],
+              ["=", ["object/get", "s2", "fastFails"], 0],
+              ["=", ["object/get", "s2", "tripped"], 0],
+              ["=", ["object/get", "s2", "wastedSpawns"], ["object/get", "s", "wastedSpawns"]]
+            ]
+          ]
+        ],
+        "vars": {
+          "cooldownDone": "value/integer?",
+          "fastFails": "value/integer?",
+          "tripped": "value/integer?",
+          "wastedSpawns": "value/integer?",
+          "yieldBlocked": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "p_buggy_split_brain_loop_bmc",
+    [
+      "proof/bmc",
+      {
+        "bound": 5,
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "inboxPending"], 1],
+            ["=", ["object/get", "s", "yieldBlocked"], 1],
+            ["=", ["object/get", "s", "wastedSpawns"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "and",
+            ["=", ["object/get", "s", "inboxPending"], 1],
+            ["=", ["object/get", "s", "yieldBlocked"], 1],
+            ["=", ["object/get", "s2", "inboxPending"], 1],
+            ["=", ["object/get", "s2", "yieldBlocked"], 1],
+            ["=", ["object/get", "s2", "wastedSpawns"], ["number/add", ["object/get", "s", "wastedSpawns"], 1]]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          ["number/lessThanOrEqualTo", ["object/get", "s", "wastedSpawns"], 3]
+        ],
+        "vars": {
+          "inboxPending": "value/integer?",
+          "wastedSpawns": "value/integer?",
+          "yieldBlocked": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "loop_step",
+    [
+      "lambda",
+      ["s", "action"],
+      [
+        "cond",
+        [["=", "action", ["quote", "stutter"]], "s"],
+        [
+          ["and", ["=", "action", ["quote", "cooldown_elapse"]], ["=", ["object/get", "s", "stage"], 0]],
+          { "stage": 1 }
+        ],
+        [
+          ["and", ["=", "action", ["quote", "half_open_probe_promote"]], ["=", ["object/get", "s", "stage"], 1]],
+          { "stage": 2 }
+        ],
+        ["else", null]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_res_loop_liveness",
+    [
+      "proof/liveness",
+      {
+        "actions": ["array/make", ["quote", "stutter"], ["quote", "cooldown_elapse"], ["quote", "half_open_probe_promote"]],
+        "init": ["array/make", { "stage": 0 }],
+        "p": ["lambda", ["s"], ["=", ["object/get", "s", "stage"], 0]],
+        "q": ["lambda", ["s"], ["=", ["object/get", "s", "stage"], 2]],
+        "step": "loop_step",
+        "wf": ["array/make", ["quote", "cooldown_elapse"], ["quote", "half_open_probe_promote"]]
+      }
+    ]
+  ],
+  [
+    "define",
+    "loop_concrete_step",
+    [
+      "lambda",
+      ["s", "action"],
+      [
+        "cond",
+        [["=", "action", ["quote", "stutter"]], "s"],
+        [
+          ["and", ["=", "action", ["quote", "wait_cooldown"]], ["=", ["object/get", "s", "yieldBlocked"], 1], ["=", ["object/get", "s", "cooldownDone"], 0], ["=", ["object/get", "s", "recovered"], 0]],
+          { "cooldownDone": 1, "recovered": 0, "yieldBlocked": 1 }
+        ],
+        [
+          ["and", ["=", "action", ["quote", "probe_and_promote"]], ["=", ["object/get", "s", "yieldBlocked"], 1], ["=", ["object/get", "s", "cooldownDone"], 1], ["=", ["object/get", "s", "recovered"], 0]],
+          { "cooldownDone": 0, "recovered": 1, "yieldBlocked": 0 }
+        ],
+        ["else", null]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_res_loop_refines",
+    [
+      "proof/refines",
+      {
+        "abstract": {
+          "init": ["lambda", ["a"], ["=", ["object/get", "a", "recovered"], 0]],
+          "step": [
+            "lambda",
+            ["a", "a2"],
+            [
+              "or",
+              ["=", ["object/get", "a2", "recovered"], ["object/get", "a", "recovered"]],
+              ["and", ["=", ["object/get", "a", "recovered"], 0], ["=", ["object/get", "a2", "recovered"], 1]]
+            ]
+          ]
+        },
+        "concrete": {
+          "actions": ["array/make", ["quote", "stutter"], ["quote", "wait_cooldown"], ["quote", "probe_and_promote"]],
+          "init": ["array/make", { "cooldownDone": 0, "recovered": 0, "yieldBlocked": 1 }],
+          "step": "loop_concrete_step"
+        },
+        "map": ["lambda", ["s"], { "recovered": ["object/get", "s", "recovered"] }],
+        "maxStates": 32
+      }
+    ]
+  ],
+  [
+    "array/make",
+    {
+      "detail": ["quote", "Unified research loop safety invariant: 0 wasted spawns while yield breaker cooling down, fast-crash streak strictly bounded in [0, 3], clean auto-recovery"],
+      "holds": ["object/get", "p_res_loop_inv", "proved"],
+      "kind": ["quote", "proof/invariant"],
+      "name": ["quote", "tla:research_loop_breaker_invariant"],
+      "valid": ["proof/valid?", "p_res_loop_inv"]
+    },
+    {
+      "detail": ["quote", "Injected-bug negative BMC catches the legacy split-brain 2.5s spawn loop (wastedSpawns >= 4 while yieldBlocked = 1 and inboxPending = 1)"],
+      "holds": ["boolean/not", ["object/get", "p_buggy_split_brain_loop_bmc", "proved"]],
+      "kind": ["quote", "TLA+ proof/bmc (neg)"],
+      "name": ["quote", "tla:research_split_brain_loop_counterexample"],
+      "valid": ["number/greaterThan", ["array/length", ["object/get", "p_buggy_split_brain_loop_bmc", "trace", ["array/make"]]], 0]
+    },
+    {
+      "detail": ["quote", "Under weak fairness a tripped yield circuit breaker cools down, executes a half-open probe, and self-recovers without permanent deadlock"],
+      "holds": ["object/get", "p_res_loop_liveness", "holds"],
+      "kind": ["quote", "proof/liveness"],
+      "name": ["quote", "tla:research_yield_breaker_liveness"],
+      "valid": ["proof/valid?", "p_res_loop_liveness"]
+    },
+    {
+      "detail": ["quote", "Concrete cooldown + half-open probe recovery state machine refines abstract monotonic recovery specification"],
+      "holds": ["object/get", "p_res_loop_refines", "refines"],
+      "kind": ["quote", "proof/refines"],
+      "name": ["quote", "tla:research_loop_breaker_refines"],
+      "valid": ["proof/valid?", "p_res_loop_refines"]
+    }
+  ]
+]

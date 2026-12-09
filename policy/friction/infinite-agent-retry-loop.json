@@ -1,0 +1,15 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "friction_lesson",
+      "infinite-agent-retry-loop",
+      "human",
+      "Human operator caught live Mission Control research leads terminating permanently as failed (6/12, 9/12, 11/12) after a single repair pass and worker/merge tasks terminating as quarantined after 3 attempts, throwing away WIP checkpoints instead of continuously retrying, researching, fixing, and resuming until green",
+      "promoted",
+      "history/notes/infinite-agent-retry-loop.json",
+      "policy:infinite-agent-retry-loop"
+    ]
+  ]
+]

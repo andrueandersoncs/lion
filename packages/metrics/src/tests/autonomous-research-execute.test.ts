@@ -145,9 +145,15 @@ describe("Autonomous Research Execution Engine & Verified Quality Kernel", () =>
         expect(sc.passedCount).toBe(12);
         expect(sc.failingGates).toEqual([]);
         expect(sc.badgeTone).toBe("ok");
-        expect(selectResearchRunDecision(sc.passedAll, repairAttempted)).toBe(
-          "commit_staged"
-        );
+        expect(
+          selectResearchRunDecision(
+            sc.passedAll,
+            sc.passedCount,
+            repairAttempted ? sc.passedCount : 0,
+            repairAttempted ? 2 : 0,
+            2
+          )
+        ).toBe("commit_staged");
         expect(
           canAutoLandResearchBranch(
             true,
@@ -159,9 +165,15 @@ describe("Autonomous Research Execution Engine & Verified Quality Kernel", () =>
         expect(sc.passedAll).toBe(false);
         expect(sc.passedCount).toBe(11);
         expect(sc.failingGates).toHaveLength(1);
-        expect(selectResearchRunDecision(sc.passedAll, repairAttempted)).toBe(
-          repairAttempted ? "save_wip_fail" : "run_repair"
-        );
+        expect(
+          selectResearchRunDecision(
+            sc.passedAll,
+            sc.passedCount,
+            repairAttempted ? sc.passedCount : 0,
+            repairAttempted ? 2 : 0,
+            2
+          )
+        ).toBe(repairAttempted ? "rotate_retrying" : "run_repair");
         expect(
           canAutoLandResearchBranch(
             true,

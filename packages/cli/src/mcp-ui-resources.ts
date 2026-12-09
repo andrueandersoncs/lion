@@ -49,23 +49,19 @@ export interface McpUiScopedEdge {
 export const collectDatabaseDomains = (db: LogicDatabase): readonly string[] => {
   const domains = new Set<string>();
   for (const relEntry of Array.from(db.relations.entries())) {
-    {
-      const relName = relEntry[0];
-      const schema = relEntry[1];
-      const cols = schema.columns;
-      const domIdx = cols.indexOf("domain");
-      const rows = db.facts.get(relName);
-      if (rows === undefined) {
-        continue;
-      }
-      if (domIdx >= 0) {
-        for (const tuple of Array.from(rows.values())) {
-          {
-            const val = tuple[domIdx];
-            if (((typeof val) === "string") && (val.length > 0)) {
-              domains.add(val);
-            }
-          }
+    const relName = relEntry[0];
+    const schema = relEntry[1];
+    const cols = schema.columns;
+    const domIdx = cols.indexOf("domain");
+    const rows = db.facts.get(relName);
+    if (rows === undefined) {
+      continue;
+    }
+    if (domIdx >= 0) {
+      for (const tuple of Array.from(rows.values())) {
+        const val = tuple[domIdx];
+        if (((typeof val) === "string") && (val.length > 0)) {
+          domains.add(val);
         }
       }
     }
@@ -77,28 +73,24 @@ export const collectDatabaseDomains = (db: LogicDatabase): readonly string[] => 
 export const collectEntityDomains = (db: LogicDatabase): ReadonlyMap<string, string> => {
   const entityDomain = new Map<string, string>();
   for (const relEntry of Array.from(db.relations.entries())) {
-    {
-      const relName = relEntry[0];
-      const schema = relEntry[1];
-      const cols = schema.columns;
-      const domIdx = cols.indexOf("domain");
-      if (domIdx < 0) {
-        continue;
-      }
-      const idIdxRaw = cols.indexOf("id");
-      const idIdx = idIdxRaw >= 0 ? idIdxRaw : (cols.indexOf("name") >= 0 ? cols.indexOf("name") : 0);
-      const rows = db.facts.get(relName);
-      if (rows === undefined) {
-        continue;
-      }
-      for (const tuple of Array.from(rows.values())) {
-        {
-          const eid = tuple[idIdx];
-          const dom = tuple[domIdx];
-          if (((typeof eid) === "string") && ((typeof dom) === "string")) {
-            entityDomain.set(eid, dom);
-          }
-        }
+    const relName = relEntry[0];
+    const schema = relEntry[1];
+    const cols = schema.columns;
+    const domIdx = cols.indexOf("domain");
+    if (domIdx < 0) {
+      continue;
+    }
+    const idIdxRaw = cols.indexOf("id");
+    const idIdx = idIdxRaw >= 0 ? idIdxRaw : (cols.indexOf("name") >= 0 ? cols.indexOf("name") : 0);
+    const rows = db.facts.get(relName);
+    if (rows === undefined) {
+      continue;
+    }
+    for (const tuple of Array.from(rows.values())) {
+      const eid = tuple[idIdx];
+      const dom = tuple[domIdx];
+      if (((typeof eid) === "string") && ((typeof dom) === "string")) {
+        entityDomain.set(eid, dom);
       }
     }
   }
@@ -120,20 +112,18 @@ export const wrapProgramWithDomainScope = (db: LogicDatabase, program: unknown, 
   allowedIds.sort();
   const branches = [] as unknown[];
   for (const relEntry of Array.from(db.relations.entries())) {
-    {
-      const relName = relEntry[0];
-      const cols = relEntry[1].columns;
-      const domIdx = cols.indexOf("domain");
-      const svcIdx = cols.indexOf("service");
-      const fromIdx = cols.indexOf("from");
-      const toIdx = cols.indexOf("to");
-      if (domIdx >= 0) {
-        branches.push([["=", "rel", ["quote", relName]], ["=", ["array/at", "t", domIdx], ["quote", scopeDomain]]]);
-      } else if (svcIdx >= 0) {
-        branches.push([["=", "rel", ["quote", relName]], ["array/includes?", ["quote", allowedIds], ["array/at", "t", svcIdx]]]);
-      } else if ((fromIdx >= 0) && (toIdx >= 0)) {
-        branches.push([["=", "rel", ["quote", relName]], ["or", ["array/includes?", ["quote", allowedIds], ["array/at", "t", fromIdx]], ["array/includes?", ["quote", allowedIds], ["array/at", "t", toIdx]]]]);
-      }
+    const relName = relEntry[0];
+    const cols = relEntry[1].columns;
+    const domIdx = cols.indexOf("domain");
+    const svcIdx = cols.indexOf("service");
+    const fromIdx = cols.indexOf("from");
+    const toIdx = cols.indexOf("to");
+    if (domIdx >= 0) {
+      branches.push([["=", "rel", ["quote", relName]], ["=", ["array/at", "t", domIdx], ["quote", scopeDomain]]]);
+    } else if (svcIdx >= 0) {
+      branches.push([["=", "rel", ["quote", relName]], ["array/includes?", ["quote", allowedIds], ["array/at", "t", svcIdx]]]);
+    } else if ((fromIdx >= 0) && (toIdx >= 0)) {
+      branches.push([["=", "rel", ["quote", relName]], ["or", ["array/includes?", ["quote", allowedIds], ["array/at", "t", fromIdx]], ["array/includes?", ["quote", allowedIds], ["array/at", "t", toIdx]]]]);
     }
   }
   branches.push(["else", true]);
@@ -162,47 +152,41 @@ export const buildScopedArchSnapshot = (db: LogicDatabase, scopeDomain: string):
   const nodes = new Map<string, McpUiScopedNode>();
   const edges = [] as McpUiScopedEdge[];
   for (const entry of Array.from(entityDomain.entries())) {
-    {
-      const eid = entry[0];
-      const dom = entry[1];
-      if (isScopedNodeVisible(dom, scopeDomain)) {
-        nodes.set(eid, { "domain": dom, "group": dom, "id": eid, "label": eid, "metric": dom, "subtitle": "service", "tone": "accent" });
-      }
+    const eid = entry[0];
+    const dom = entry[1];
+    if (isScopedNodeVisible(dom, scopeDomain)) {
+      nodes.set(eid, { "domain": dom, "group": dom, "id": eid, "label": eid, "metric": dom, "subtitle": "service", "tone": "accent" });
     }
   }
   for (const relEntry of Array.from(db.relations.entries())) {
-    {
-      const relName = relEntry[0];
-      const cols = relEntry[1].columns;
-      const fromIdx = cols.indexOf("from");
-      const toIdx = cols.indexOf("to");
-      if ((fromIdx < 0) || (toIdx < 0)) {
+    const relName = relEntry[0];
+    const cols = relEntry[1].columns;
+    const fromIdx = cols.indexOf("from");
+    const toIdx = cols.indexOf("to");
+    if ((fromIdx < 0) || (toIdx < 0)) {
+      continue;
+    }
+    const rows = db.facts.get(relName);
+    if (rows === undefined) {
+      continue;
+    }
+    for (const tuple of Array.from(rows.values())) {
+      const src = String((tuple[fromIdx] ?? ""));
+      const tgt = String((tuple[toIdx] ?? ""));
+      const srcDom = entityDomain.get(src) ?? "external";
+      const tgtDom = entityDomain.get(tgt) ?? "external";
+      if (!(isScopedEdgeAllowed(srcDom, tgtDom, scopeDomain))) {
         continue;
       }
-      const rows = db.facts.get(relName);
-      if (rows === undefined) {
-        continue;
+      const decision = classifyScopedEdge(srcDom, tgtDom, scopeDomain);
+      const isBoundary = decision === "allow_boundary_stub";
+      if (!(nodes.has(src))) {
+        nodes.set(src, { "boundaryStub": isBoundary, "domain": srcDom, "group": (isBoundary ? "boundary-stub" : srcDom), "id": src, "label": src, "metric": (isBoundary ? "boundary" : srcDom), "subtitle": (isBoundary ? "read-only boundary stub" : "channel"), "tone": (isBoundary ? "muted" : "ok") });
       }
-      for (const tuple of Array.from(rows.values())) {
-        {
-          const src = String((tuple[fromIdx] ?? ""));
-          const tgt = String((tuple[toIdx] ?? ""));
-          const srcDom = entityDomain.get(src) ?? "external";
-          const tgtDom = entityDomain.get(tgt) ?? "external";
-          if (!(isScopedEdgeAllowed(srcDom, tgtDom, scopeDomain))) {
-            continue;
-          }
-          const decision = classifyScopedEdge(srcDom, tgtDom, scopeDomain);
-          const isBoundary = decision === "allow_boundary_stub";
-          if (!(nodes.has(src))) {
-            nodes.set(src, { "boundaryStub": isBoundary, "domain": srcDom, "group": (isBoundary ? "boundary-stub" : srcDom), "id": src, "label": src, "metric": (isBoundary ? "boundary" : srcDom), "subtitle": (isBoundary ? "read-only boundary stub" : "channel"), "tone": (isBoundary ? "muted" : "ok") });
-          }
-          if (!(nodes.has(tgt))) {
-            nodes.set(tgt, { "boundaryStub": isBoundary, "domain": tgtDom, "group": (isBoundary ? "boundary-stub" : tgtDom), "id": tgt, "label": tgt, "metric": (isBoundary ? "boundary" : tgtDom), "subtitle": (isBoundary ? "read-only boundary stub" : "channel"), "tone": (isBoundary ? "muted" : "ok") });
-          }
-          edges.push({ "boundary": isBoundary, "from": src, "label": relName, "to": tgt, "tone": (isBoundary ? "warn" : "ok") });
-        }
+      if (!(nodes.has(tgt))) {
+        nodes.set(tgt, { "boundaryStub": isBoundary, "domain": tgtDom, "group": (isBoundary ? "boundary-stub" : tgtDom), "id": tgt, "label": tgt, "metric": (isBoundary ? "boundary" : tgtDom), "subtitle": (isBoundary ? "read-only boundary stub" : "channel"), "tone": (isBoundary ? "muted" : "ok") });
       }
+      edges.push({ "boundary": isBoundary, "from": src, "label": relName, "to": tgt, "tone": (isBoundary ? "warn" : "ok") });
     }
   }
   return { edges, "nodes": Array.from(nodes.values()), scopeDomain };

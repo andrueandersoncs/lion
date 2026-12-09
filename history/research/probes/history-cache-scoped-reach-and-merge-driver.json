@@ -55,7 +55,6 @@
       ["define", "hasAttrs", ["array/includes?", ["repo/files", ".gitattributes"], ".gitattributes"]],
       ["define", "hasDriver", ["array/includes?", ["repo/files", "packages/metrics/merge-generated.ts"], "packages/metrics/merge-generated.ts"]],
       ["define", "pkg", ["repo/read", "package.json"]],
-      ["define", "huskyFiles", ["repo/files", ".husky"]],
       [
         "cond",
         [
@@ -63,9 +62,7 @@
             "and",
             "hasAttrs",
             "hasDriver",
-            ["string/includes", "pkg", "merge-generated.ts --install"],
-            ["array/includes?", "huskyFiles", ".husky/post-merge"],
-            ["array/includes?", "huskyFiles", ".husky/post-rewrite"]
+            ["string/includes", "pkg", "merge-generated.ts --install"]
           ],
           ["quote", "installed-and-wired"]
         ],

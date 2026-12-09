@@ -2,7 +2,7 @@
   "module": "metrics-policy-generated-artifacts-sync",
   "target": "packages/metrics/src/policy/generated-artifacts-sync.ts",
   "tier": "compiled-module",
-  "description": "Modular policy extension verifying that .gitattributes, biome.jsonc, .husky/pre-commit, and generated docs/ outputs stay synchronized with policy/generated-artifacts.json.",
+  "description": "Modular policy extension verifying that .gitattributes, biome.jsonc, and generated docs/ outputs stay synchronized with policy/generated-artifacts.json.",
   "imports": [
     {
       "from": "../generated-artifacts-manifest.ts",
@@ -48,7 +48,7 @@
     {
       "name": "collectGeneratedArtifactsSyncAtoms",
       "export": true,
-      "doc": "Collects generated_artifact_drift Datalog facts auditing policy/generated-artifacts.json against .gitattributes, biome.jsonc, .husky/pre-commit, and docs/.",
+      "doc": "Collects generated_artifact_drift Datalog facts auditing policy/generated-artifacts.json against .gitattributes, biome.jsonc, and docs/.",
       "params": [
         [
           "repoRoot",

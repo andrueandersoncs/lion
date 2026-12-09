@@ -64,23 +64,17 @@ import {
   sessionPrompt,
   skillNameOf,
   spentOf,
-  unknownOptions,
 } from "./src/skill-eval.ts";
 import { REPOSITORY } from "./src/sources.ts";
 
 const OPTIONS = ["budget", "from", "grade", "model", "runner", "runs"];
-const unknown = unknownOptions(process.argv.slice(2), [...OPTIONS, "bare"]);
-if (unknown.length > 0) {
-  console.error(`There is no option ${unknown.join(", ")}.`);
-  process.exit(1);
-}
 const args = readArguments(process.argv.slice(2), OPTIONS);
 assertKnownFlags("skill-eval", args, ["bare"]);
 const [skill, name] = args.rest;
 const bare = args.flag("bare");
 if (skill === undefined || name === undefined) {
   console.error(
-    "Usage: bun run skill-eval <skill> <case> [--runs n] [--from folder | --bare] [--runner claude|lion-agent|lion|agy|cmd] [--model m] [--budget usd] [--grade run]"
+    "Usage: bun run packages/metrics/skill-eval.ts <skill> <case> [--runs n] [--from folder | --bare] [--runner lion|lion-agent|agy|cmd] [--model m] [--budget usd] [--grade run]"
   );
   process.exit(1);
 }

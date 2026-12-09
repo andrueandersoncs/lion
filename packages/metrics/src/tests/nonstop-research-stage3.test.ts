@@ -222,12 +222,12 @@ describe("Stage-3 nonstop research polish", () => {
               dateCompact,
               ledgerPath,
               repoRoot: REPOSITORY,
-              requestedSlots: 2,
+              requestedSlots: 5,
             });
             expect(cycle.ledgerPath).toBe(ledgerPath);
             if (mode === "subscription_uncapped") {
               expect(cycle.allowance).toBe("allow");
-              expect(cycle.slotsCap).toBe(2);
+              expect(cycle.slotsCap).toBe(5);
             } else {
               expect(cycle.slotsCap).toBe(0);
               expect(cycle.plannedRuns).toHaveLength(0);

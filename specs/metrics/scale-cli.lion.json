@@ -1352,6 +1352,36 @@
       ],
       "returns": "",
       "runtimeOnly": true
+    },
+    {
+      "body": [
+        "effect/gen",
+        ["define", "database", ["new", "LogicDatabase", ["cond", [["=", [".", "workload", "goalDirected"], false], { "goalDirected": false }], ["else", {}]]]],
+        ["define", "setup", [".call", "workload", "setup", "n"]],
+        ["define", "timed", [".call", "workload", "timed", "n"]],
+        ["define", "setupProf", ["yield*", [".call", ["profileEvaluation", "setup", { "database": "database", "name": [".", "workload", "name"] }], "pipe", [".call", "Effect", "orElseSucceed", ["lambda", [], ["undefined"]]]]]],
+        ["if", ["=", "setupProf", ["undefined"]], ["return", ["undefined"]]],
+        ["let", "lastProf", "setupProf", "EvaluationProfileSummary"],
+        [
+          "for-of",
+          "prog",
+          "timed",
+          [
+            "block",
+            ["define", "stepProf", ["yield*", [".call", ["profileEvaluation", "prog", { "database": "database", "name": [".", "workload", "name"] }], "pipe", [".call", "Effect", "orElseSucceed", ["lambda", [], ["undefined"]]]]]],
+            ["if", ["not", ["=", "stepProf", ["undefined"]]], ["set!", "lastProf", "stepProf"]]
+          ]
+        ],
+        ["return", "lastProf"]
+      ],
+      "export": false,
+      "name": "profileWorkloadAtSize",
+      "params": [
+        ["workload", "Workload"],
+        ["n", "number"]
+      ],
+      "returns": "Effect.Effect<EvaluationProfileSummary | undefined>",
+      "runtimeOnly": true
     }
   ],
   "module": "metrics-scale",
@@ -1359,6 +1389,12 @@
   "theorems": [],
   "tier": "compiled-module",
   "imports": [
+    {
+      "from": "@lionlang/core/logic/database",
+      "names": [
+        "LogicDatabase"
+      ]
+    },
     {
       "from": "node:child_process",
       "names": [
@@ -1378,6 +1414,15 @@
       ]
     },
     {
+      "from": "./src/benchmarks.ts",
+      "names": [
+        "profileEvaluation"
+      ],
+      "typeNames": [
+        "EvaluationProfileSummary"
+      ]
+    },
+    {
       "from": "./src/checkout.ts",
       "names": [
         "withCheckout"
@@ -1389,6 +1434,12 @@
         "evaluate",
         "load",
         "newDatabase"
+      ]
+    },
+    {
+      "from": "./src/profiler-autofix-kernel.ts",
+      "names": [
+        "shouldCollectEvaluationProfile"
       ]
     },
     {
@@ -1769,6 +1820,27 @@
           ]
         ],
         [
+          "define",
+          "profiles",
+          [
+            "cond",
+            [
+              ["shouldCollectEvaluationProfile", [".call", "args", "flag", ["quote", "profile"]]],
+              [
+                "yield*",
+                [
+                  ".call",
+                  "Effect",
+                  "forEach",
+                  "chosen",
+                  ["lambda", ["w"], ["profileWorkloadAtSize", "w", ["??", ["index", "sizes", 0], 1000]]]
+                ]
+              ]
+            ],
+            ["else", ["undefined"]]
+          ]
+        ],
+        [
           "if",
           [".call", "args", "flag", ["quote", "json"]],
           [
@@ -1818,10 +1890,51 @@
               ]
             ],
             [
+              "define",
+              "jsonPayload",
+              [
+                "cond",
+                [["=", "profiles", ["undefined"]], { "faster": "faster", "limit": 1.15, "workloads": "workloads" }],
+                [
+                  "else",
+                  {
+                    "faster": "faster",
+                    "limit": 1.15,
+                    "profiles": [
+                      ".call",
+                      "profiles",
+                      "map",
+                      [
+                        "lambda",
+                        ["p"],
+                        [
+                          "cond",
+                          [["=", "p", ["undefined"]], ["null"]],
+                          [
+                            "else",
+                            {
+                              "durationMs": [".", "p", "durationMs"],
+                              "name": [".", "p", "name"],
+                              "recursiveStrata": [".", "p", "recursiveStrata"],
+                              "ruleCount": [".", "p", "ruleCount"],
+                              "steps": [".", "p", "steps"],
+                              "totalBaseFacts": [".", "p", "totalBaseFacts"],
+                              "totalDerivedRows": [".", "p", "totalDerivedRows"]
+                            }
+                          ]
+                        ]
+                      ]
+                    ],
+                    "workloads": "workloads"
+                  }
+                ]
+              ]
+            ],
+            [
               ".call",
               ["global", "console"],
               "log",
-              [".call", ["global", "JSON"], "stringify", { "faster": "faster", "limit": 1.15, "workloads": "workloads" }, ["null"], 2]
+              [".call", ["global", "JSON"], "stringify", "jsonPayload", ["null"], 2]
             ],
             ["return"]
           ]
@@ -2094,6 +2207,62 @@
               "\n"
             ]
           ]
+        ],
+        [
+          "if",
+          ["not", ["=", "profiles", ["undefined"]]],
+          [
+            "block",
+            [".call", ["global", "console"], "log", ["template", ["quote", "\nEvaluation profile (--profile at n="], ["??", ["index", "sizes", 0], 1000], ["quote", "):"]]],
+            [
+              ".call",
+              ["global", "console"],
+              "log",
+              [
+                "table",
+                [
+                  "array/make",
+                  ["array/make", ["quote", "workload"], ["quote", "steps"], ["quote", "baseFacts"], ["quote", "derived"], ["quote", "rules"], ["quote", "recStrata"]],
+                  [
+                    "spread",
+                    [
+                      ".call",
+                      "profiles",
+                      "map",
+                      [
+                        "lambda",
+                        ["prof", "idx"],
+                        [
+                          "begin",
+                          ["define", "wItem", ["index", "chosen", "idx"]],
+                          ["define", "wName", ["cond", [["=", "wItem", ["undefined"]], ["quote", ""]], ["else", [".", "wItem", "name"]]]],
+                          [
+                            "return",
+                            [
+                              "cond",
+                              [["=", "prof", ["undefined"]], ["array/make", "wName", ["quote", "fails"], ["quote", ""], ["quote", ""], ["quote", ""], ["quote", ""]]],
+                              [
+                                "else",
+                                [
+                                  "array/make",
+                                  "wName",
+                                  ["ts/call", ["global", "String"], [".", "prof", "steps"]],
+                                  ["ts/call", ["global", "String"], [".", "prof", "totalBaseFacts"]],
+                                  ["ts/call", ["global", "String"], [".", "prof", "totalDerivedRows"]],
+                                  ["ts/call", ["global", "String"], [".", "prof", "ruleCount"]],
+                                  ["ts/call", ["global", "String"], [".", "prof", "recursiveStrata"]]
+                                ]
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
         ]
       ],
       "afterFunctions": true
@@ -2126,6 +2295,10 @@
         [
           "quote",
           "json"
+        ],
+        [
+          "quote",
+          "profile"
         ]
       ]
     ],

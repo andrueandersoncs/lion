@@ -11,23 +11,30 @@ import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { assertQuarantinedToolBoundary, runQuarantinedAgent } from "@lionlang/agent/headless";
 import type { ModelAdapter } from "@lionlang/agent/runtime";
+import { run } from "@lionlang/core/evaluation/evaluate";
+import { LogicDatabase } from "@lionlang/core/logic/database";
+import { stdlib } from "@lionlang/core/modules";
+import { Effect } from "effect";
+import { shouldCollectQueryStats } from "./profiler-autofix-kernel.ts";
+import { formatQueryStatsDiagnostics, type QueryStatsDiagnostic, runQueryWithOptionalStats } from "./query-stats-diagnostics.ts";
 import { type AgentRunnerKind, resolveRunnerKind } from "./agent-runner.ts";
 import { gitEnvForCwd } from "./git-env.ts";
 import { assertKnownFlags, readArguments, table } from "./report.ts";
-import { isInboxLeadPendingResearch } from "./research-autonomy-kernel.ts";
-import { DEFAULT_RESEARCH_MODEL, executeAutonomousResearchLead, parseRelatedUrlsText } from "./research-execute.ts";
+import { DEFAULT_RESEARCH_MODEL, executeAutonomousResearchLead, parseRelatedUrlsText, pickNextEligibleInboxLead, sortEligibleInboxLeads } from "./research-execute.ts";
 import { computeExploreQuota, computeFrontierPriority, isExplorationCandidate, nicheKey, selectFrontierBatch } from "./research-frontier-kernel.ts";
 import { defaultResearchLedgerPath, isoWeekKeyFromDateCompact, loadResearchLedger, readResearchLedgerSnapshot, recordResearchLedgerEntry } from "./research-ledger.ts";
 import { loadResearchRoadmap, promoteRoadmapCandidatesToQueue } from "./research-promote.ts";
 import { collectDemandPullSignals, type DemandPullReport } from "./research-pull.ts";
-import { assertBranchIsolatedSafety, clampDailyDeepDiveCap, evaluateRunnerCycleAllowance, formatAutoBranchName } from "./research-runner-kernel.ts";
+import { assertBranchIsolatedSafety, classifyEmptyResearchTick, computeCharterYieldCooldownMs, evaluateRunnerCycleAllowance, formatAutoBranchName, resolveEffectiveResearchAllowance, resolvePlannedResearchSlots } from "./research-runner-kernel.ts";
 import { harvestDiscoveryChannels, loadFrontierLocalData, type ScoutLead } from "./research-scout.ts";
 import { classifyTriageOutcome, evaluateAntiSlopGate } from "./research-triage-kernel.ts";
 import { computeLevelIsolatedScore } from "./research-yield-kernel.ts";
 import { collectResearchYieldReport, type ResearchYieldReport } from "./research-yield.ts";
 import { REPOSITORY } from "./sources.ts";
+import { type AgentModelProvider, buildConstrainedLionProgramSchema, type ConstrainedLionProgramSchemaResult } from "@lionlang/agent/models";
 
 export interface ResearchCharterBudget {
+  readonly circuitBreakerCooldownMin?: number | undefined;
   readonly circuitBreakerMinPromotions: number;
   readonly circuitBreakerWindow: number;
   readonly dailyMaxCents?: number | undefined;
@@ -39,11 +46,9 @@ export interface ResearchCharterBudget {
 
 export interface ResearchCharterSchedule {
   readonly branchPrefix: string;
-  readonly dailyDeepDiveCap: number;
   readonly digestDir: string;
   readonly mergeCommand: string;
   readonly minExplorePct: number;
-  readonly weeklyDeepDiveCap: number;
 }
 
 export interface ResearchCharterLevelPool {
@@ -127,11 +132,13 @@ export interface StageBranchResult {
 
 export interface QuarantinedResearchExtractOptions {
   readonly allowedTools?: readonly string[] | undefined;
+  readonly constrainedLionSchema?: boolean | undefined;
   readonly modelAdapter?: ModelAdapter | undefined;
   readonly modelId?: string | undefined;
   readonly nonce?: string | undefined;
   readonly policyViolations?: number | undefined;
   readonly primarySourceCount?: number | undefined;
+  readonly provider?: AgentModelProvider | undefined;
   readonly reportProseOk?: boolean | undefined;
   readonly repoRoot?: string | undefined;
   readonly sourceId: string;
@@ -145,6 +152,7 @@ export interface QuarantinedResearchExtractOptions {
 export interface QuarantinedResearchExtractResult {
   readonly acceptedClaims: readonly Record<string, unknown>[];
   readonly antiSlopDecision: "discard_branch" | "stage_branch";
+  readonly constrainedSchema?: ConstrainedLionProgramSchemaResult | undefined;
   readonly envelopeNonce: string;
   readonly ok: boolean;
   readonly quarantined: true;
@@ -163,6 +171,7 @@ export interface RunnerCliOptions {
   readonly channels: readonly string[];
   readonly checkGitStaleness: boolean;
   readonly command: "digest" | "execute" | "ledger" | "plan" | "promote" | "pull" | "quarantined-extract" | "record" | "roadmap" | "stage" | "yield";
+  readonly constrainedSchema?: boolean | undefined;
   readonly costCents: number;
   readonly deepReview: boolean;
   readonly domain: string | undefined;
@@ -183,16 +192,18 @@ export interface RunnerCliOptions {
   readonly runId: string | undefined;
   readonly runner: AgentRunnerKind | undefined;
   readonly slots: number;
+  readonly slowThresholdMs?: number | undefined;
   readonly spentTodayCents: number | undefined;
   readonly spentWeekCents: number | undefined;
+  readonly stats?: boolean | undefined;
   readonly storePath: string | undefined;
   readonly url: string | undefined;
   readonly writeDigest: string | undefined;
 }
 
-export const RUNNER_VALUE_OPTIONS: readonly string[] = ["branch", "cadence", "candidate", "channel", "channels", "cost-cents", "domain", "id", "lead-id", "ledger", "level", "limit", "model", "notes", "outcome", "print-timeout", "related", "reviewer-model", "run", "runner", "slots", "spent-today-cents", "spent-week-cents", "store", "url", "write-digest"];
+export const RUNNER_VALUE_OPTIONS: readonly string[] = ["branch", "cadence", "candidate", "channel", "channels", "cost-cents", "domain", "id", "lead-id", "ledger", "level", "limit", "model", "notes", "outcome", "print-timeout", "related", "reviewer-model", "run", "runner", "slots", "slow-ms", "spent-today-cents", "spent-week-cents", "store", "url", "write-digest"];
 
-export const RUNNER_KNOWN_FLAGS: readonly string[] = ["all-stage1", "branch", "cadence", "candidate", "channel", "channels", "cost-cents", "deep-review", "domain", "dry-run", "id", "json", "lead-id", "ledger", "level", "limit", "model", "no-auto-land", "no-deep-review", "no-git-stale", "notes", "outcome", "print-timeout", "promoted", "related", "reviewer-model", "run", "runner", "slots", "spent-today-cents", "spent-week-cents", "store", "url", "write-digest"];
+export const RUNNER_KNOWN_FLAGS: readonly string[] = ["all-stage1", "branch", "cadence", "candidate", "channel", "channels", "constrained-schema", "cost-cents", "deep-review", "domain", "dry-run", "id", "json", "lead-id", "ledger", "level", "limit", "model", "no-auto-land", "no-deep-review", "no-git-stale", "notes", "outcome", "print-timeout", "promoted", "related", "reviewer-model", "run", "runner", "slots", "slow-ms", "spent-today-cents", "spent-week-cents", "stats", "store", "url", "write-digest"];
 
 export const SLUG_SANITIZE_RE: RegExp = new RegExp("[^a-z0-9-]+", "g");
 
@@ -244,6 +255,7 @@ export const parseRunnerArgs = (argv: readonly string[]): RunnerCliOptions => {
   const candOpt = args.option("candidate");
   const candidateIds = candOpt ? ((candOpt.split(",")).map(((s: string) => s.trim()))).filter(((s: string) => s.length > 0)) : [];
   const slotsOpt = args.option("slots");
+  const slowMsOpt = args.option("slow-ms");
   const limitOpt = args.option("limit");
   const costOpt = args.option("cost-cents");
   const spentTodayOpt = args.option("spent-today-cents");
@@ -251,7 +263,7 @@ export const parseRunnerArgs = (argv: readonly string[]): RunnerCliOptions => {
   const runnerOpt = args.option("runner");
   const relOpt = args.option("related");
   const relatedUrls = relOpt ? parseRelatedUrlsText(relOpt) : [];
-  return { "allStage1": args.flag("all-stage1"), "autoLand": !(args.flag("no-auto-land")), "branchName": args.option("branch"), "cadence": (rawCadence as "daily" | "weekly"), candidateIds, "channel": args.option("channel"), channels, "checkGitStaleness": !(args.flag("no-git-stale")), "command": (rawCmd as "digest" | "execute" | "ledger" | "plan" | "promote" | "pull" | "quarantined-extract" | "record" | "roadmap" | "stage" | "yield"), "costCents": (costOpt ? Number(costOpt) : 0), "deepReview": !(args.flag("no-deep-review")), "domain": args.option("domain"), "dryRun": args.flag("dry-run"), "id": args.option("id"), "json": args.flag("json"), "leadId": args.option("lead-id"), "ledgerPath": args.option("ledger"), "level": args.option("level"), "limit": (limitOpt ? Number(limitOpt) : 10), "model": args.option("model"), "notes": args.option("notes"), "outcome": args.option("outcome"), "printTimeout": args.option("print-timeout"), "promoted": args.flag("promoted"), relatedUrls, "reviewerModel": args.option("reviewer-model"), "runId": args.option("run"), "runner": (runnerOpt ? resolveRunnerKind(runnerOpt) : undefined), "slots": (slotsOpt ? Number(slotsOpt) : 3), "spentTodayCents": (spentTodayOpt ? Number(spentTodayOpt) : undefined), "spentWeekCents": (spentWeekOpt ? Number(spentWeekOpt) : undefined), "storePath": args.option("store"), "url": args.option("url"), "writeDigest": args.option("write-digest") };
+  return { "allStage1": args.flag("all-stage1"), "autoLand": !(args.flag("no-auto-land")), "branchName": args.option("branch"), "cadence": (rawCadence as "daily" | "weekly"), candidateIds, "channel": args.option("channel"), channels, "checkGitStaleness": !(args.flag("no-git-stale")), "command": (rawCmd as "digest" | "execute" | "ledger" | "plan" | "promote" | "pull" | "quarantined-extract" | "record" | "roadmap" | "stage" | "yield"), "constrainedSchema": args.flag("constrained-schema"), "costCents": (costOpt ? Number(costOpt) : 0), "deepReview": !(args.flag("no-deep-review")), "domain": args.option("domain"), "dryRun": args.flag("dry-run"), "id": args.option("id"), "json": args.flag("json"), "leadId": args.option("lead-id"), "ledgerPath": args.option("ledger"), "level": args.option("level"), "limit": (limitOpt ? Number(limitOpt) : 10), "model": args.option("model"), "notes": args.option("notes"), "outcome": args.option("outcome"), "printTimeout": args.option("print-timeout"), "promoted": args.flag("promoted"), relatedUrls, "reviewerModel": args.option("reviewer-model"), "runId": args.option("run"), "runner": (runnerOpt ? resolveRunnerKind(runnerOpt) : undefined), "slots": (slotsOpt ? Number(slotsOpt) : 3), "slowThresholdMs": (slowMsOpt ? Number(slowMsOpt) : undefined), "spentTodayCents": (spentTodayOpt ? Number(spentTodayOpt) : undefined), "spentWeekCents": (spentWeekOpt ? Number(spentWeekOpt) : undefined), "stats": args.flag("stats"), "storePath": args.option("store"), "url": args.option("url"), "writeDigest": args.option("write-digest") };
 };
 
 /** Plans a branch-isolated nonstop research cycle combining charter constraints, MAP-Elites frontier leads, Lion demand-pull health signals, and per-level isolated yield calibration. */
@@ -269,36 +281,33 @@ export const planScheduledResearchCycle = async (options: ScheduledCycleOptions 
   const spentToday = options.spentTodayCents !== undefined ? options.spentTodayCents : ledgerSnap.spentTodayCents;
   const spentWeek = options.spentWeekCents !== undefined ? options.spentWeekCents : ledgerSnap.spentWeekCents;
   const recentPromotions = options.recentPromotions !== undefined ? options.recentPromotions : ledgerSnap.recentPromotions;
-  const allowance = evaluateRunnerCycleAllowance((charter.budget.tier2DeepDiveCostCents ?? 0), (charter.budget.perRunMaxCents ?? 0), spentToday, (charter.budget.dailyMaxCents ?? 0), spentWeek, (charter.budget.weeklyMaxCents ?? 0), recentPromotions, charter.budget.circuitBreakerWindow, charter.budget.circuitBreakerMinPromotions);
+  const rawAllowance = evaluateRunnerCycleAllowance((charter.budget.tier2DeepDiveCostCents ?? 0), (charter.budget.perRunMaxCents ?? 0), spentToday, (charter.budget.dailyMaxCents ?? 0), spentWeek, (charter.budget.weeklyMaxCents ?? 0), recentPromotions, charter.budget.circuitBreakerWindow, charter.budget.circuitBreakerMinPromotions);
+  const yieldCooldownMs = computeCharterYieldCooldownMs((charter.budget.circuitBreakerCooldownMin ?? -1));
+  const effectiveLastEntryAtMs = options.recentPromotions !== undefined ? 0 : ledgerSnap.lastEntryAtMs;
+  const allowance = resolveEffectiveResearchAllowance(rawAllowance, effectiveLastEntryAtMs, Date.now(), yieldCooldownMs);
   const budgetOk = allowance === "allow";
-  const requestedSlots = options.requestedSlots || (cadence === "weekly" ? charter.schedule.weeklyDeepDiveCap : charter.schedule.dailyDeepDiveCap);
-  const slotsCap = !(budgetOk) ? 0 : (cadence === "daily" ? clampDailyDeepDiveCap(requestedSlots, charter.schedule.dailyDeepDiveCap, budgetOk) : Math.max(0, Math.min(Math.floor(requestedSlots), charter.schedule.weeklyDeepDiveCap)));
+  const requestedSlots = options.requestedSlots ?? (cadence === "weekly" ? 10 : 3);
+  const slotsCap = resolvePlannedResearchSlots(requestedSlots, budgetOk);
   const combined = local.leads.slice() as ScoutLead[];
   if (charter.channels.demandPullEnabled) {
-    {
-      for (const p of pullReport.leads) {
-        combined.push({ "channel": p.channel, "domain": p.domain, "id": p.id, "isInbox": false, "level": p.level, "leverageScore": p.leverageScore, "noveltyScore": p.noveltyScore, "outOfModelMass": p.outOfModelMass, "published": dateCompact, "summary": p.detail, "title": p.title, "url": p.url });
-      }
+    for (const p of pullReport.leads) {
+      combined.push({ "channel": p.channel, "domain": p.domain, "id": p.id, "isInbox": false, "level": p.level, "leverageScore": p.leverageScore, "noveltyScore": p.noveltyScore, "outOfModelMass": p.outOfModelMass, "published": dateCompact, "summary": p.detail, "title": p.title, "url": p.url });
     }
   }
   if (options.includeLiveHarvest) {
-    {
-      const harvest = await harvestDiscoveryChannels({ "channels": (options.channels && (options.channels.length > 0) ? options.channels : charter.channels.enabled), "dryRun": (options.dryRun === true), "limitPerChannel": (options.limitPerChannel || charter.channels.limitPerChannel), repoRoot });
-      for (const h of harvest.leads) {
-        combined.push(h);
-      }
+    const harvest = await harvestDiscoveryChannels({ "channels": (options.channels && (options.channels.length > 0) ? options.channels : charter.channels.enabled), "dryRun": (options.dryRun === true), "limitPerChannel": (options.limitPerChannel || charter.channels.limitPerChannel), repoRoot });
+    for (const h of harvest.leads) {
+      combined.push(h);
     }
   }
   const seenIds = new Set<string>();
   const uniqueLeads = [] as ScoutLead[];
   for (const lead of combined) {
-    {
-      if (seenIds.has(lead.id)) {
-        continue;
-      }
-      seenIds.add(lead.id);
-      uniqueLeads.push(lead);
+    if (seenIds.has(lead.id)) {
+      continue;
     }
+    seenIds.add(lead.id);
+    uniqueLeads.push(lead);
   }
   const exploreQuota = computeExploreQuota(slotsCap, charter.schedule.minExplorePct);
   const selectedIds = selectFrontierBatch(uniqueLeads, explored, slotsCap, charter.schedule.minExplorePct);
@@ -308,24 +317,22 @@ export const planScheduledResearchCycle = async (options: ScheduledCycleOptions 
   }
   const plannedRuns = [] as PlannedResearchRun[];
   for (const sid of selectedIds) {
-    {
-      const lead = byId.get(sid);
-      if (lead === undefined) {
-        continue;
-      }
-      const uncovered = !(explored.includes(nicheKey(lead.domain, lead.level)));
-      const isExplore = isExplorationCandidate(lead, explored);
-      const basePriority = computeFrontierPriority(lead.isInbox, uncovered, lead.noveltyScore, lead.leverageScore, lead.outOfModelMass);
-      const domWeight = charter.domainWeights[lead.domain] || 1;
-      const weightedBase = Math.round((basePriority * domWeight));
-      const lvlYield = yieldReport.levelYieldMap[lead.level] || 5000;
-      const calibrated = computeLevelIsolatedScore(weightedBase, lvlYield, uncovered);
-      const branch = formatAutoBranchName(dateCompact, sanitizeSlug(lead.id));
-      if (!(assertBranchIsolatedSafety(branch, charter.allowAutoMergeToMain))) {
-        throw new Error(`Unsafe target branch rejected: ${branch}`);
-      }
-      plannedRuns.push({ "branchName": branch, "calibratedPriority": calibrated, "channel": lead.channel, "domain": lead.domain, "id": lead.id, "isExploration": isExplore, "level": lead.level, "outcome": classifyTriageOutcome("pass_to_tier1", lead.noveltyScore, lead.leverageScore, uncovered, lead.outOfModelMass, lead.isInbox), "title": lead.title, "url": lead.url });
+    const lead = byId.get(sid);
+    if (lead === undefined) {
+      continue;
     }
+    const uncovered = !(explored.includes(nicheKey(lead.domain, lead.level)));
+    const isExplore = isExplorationCandidate(lead, explored);
+    const basePriority = computeFrontierPriority(lead.isInbox, uncovered, lead.noveltyScore, lead.leverageScore, lead.outOfModelMass);
+    const domWeight = charter.domainWeights[lead.domain] || 1;
+    const weightedBase = Math.round((basePriority * domWeight));
+    const lvlYield = yieldReport.levelYieldMap[lead.level] || 5000;
+    const calibrated = computeLevelIsolatedScore(weightedBase, lvlYield, uncovered);
+    const branch = formatAutoBranchName(dateCompact, sanitizeSlug(lead.id));
+    if (!(assertBranchIsolatedSafety(branch, charter.allowAutoMergeToMain))) {
+      throw new Error(`Unsafe target branch rejected: ${branch}`);
+    }
+    plannedRuns.push({ "branchName": branch, "calibratedPriority": calibrated, "channel": lead.channel, "domain": lead.domain, "id": lead.id, "isExploration": isExplore, "level": lead.level, "outcome": classifyTriageOutcome("pass_to_tier1", lead.noveltyScore, lead.leverageScore, uncovered, lead.outOfModelMass, lead.isInbox), "title": lead.title, "url": lead.url });
   }
   plannedRuns.sort(((a: PlannedResearchRun, b: PlannedResearchRun) => {
   if (a.calibratedPriority !== b.calibratedPriority) {
@@ -357,16 +364,14 @@ const parseQuarantinedClaimsJson = (rawReply: string): readonly Record<string, u
   const lastBrace = trimmed.lastIndexOf("}");
   const slice = (firstBrace >= 0) && (lastBrace > firstBrace) && ((firstBracket < 0) || (firstBrace < firstBracket)) ? trimmed.slice(firstBrace, (lastBrace + 1)) : ((firstBracket >= 0) && (lastBracket > firstBracket) ? trimmed.slice(firstBracket, (lastBracket + 1)) : trimmed);
   try {
-    {
-      const parsed = JSON.parse(slice);
-      if (Array.isArray(parsed)) {
-        return parsed as readonly Record<string, unknown>[];
-      }
-      if (((typeof parsed) === "object") && (parsed !== null) && Array.isArray(((parsed as Record<string, unknown>)).claims)) {
-        return ((parsed as Record<string, unknown>)).claims as readonly Record<string, unknown>[];
-      }
-      return [];
+    const parsed = JSON.parse(slice);
+    if (Array.isArray(parsed)) {
+      return parsed as readonly Record<string, unknown>[];
     }
+    if (((typeof parsed) === "object") && (parsed !== null) && Array.isArray(((parsed as Record<string, unknown>)).claims)) {
+      return ((parsed as Record<string, unknown>)).claims as readonly Record<string, unknown>[];
+    }
+    return [];
   } catch (parseErr) {
     return [];
   }
@@ -376,6 +381,7 @@ const parseQuarantinedClaimsJson = (rawReply: string): readonly Record<string, u
 export const runQuarantinedResearchExtraction = async (options: QuarantinedResearchExtractOptions): Promise<QuarantinedResearchExtractResult> => {
   const requestedTools = options.allowedTools ?? [];
   assertQuarantinedToolBoundary(requestedTools);
+  const constrainedSchema = buildConstrainedLionProgramSchema({ "enabled": (options.constrainedLionSchema === true), "mode": "query", "provider": (options.provider ?? "agy") });
   const root = options.repoRoot ?? REPOSITORY;
   const readerPath = join(root, "skills/lion-research/scripts/quarantined-reader.mjs");
   const readerMod = (await import((pathToFileURL(readerPath)).href)) as { readonly assertQuarantinedCapabilities: (tools?: readonly string[]) => { readonly grantedCount: number; readonly ok: boolean }; readonly spotlightUntrustedText: (sourceId: string, url: string, text: string, nonce?: string) => { readonly envelope: string; readonly nonce: string; readonly policy: string }; readonly validateQuarantinedClaims: (claims: readonly Record<string, unknown>[], sourcesDir: string) => { readonly accepted: readonly Record<string, unknown>[]; readonly ok: boolean; readonly rejected: readonly { readonly id: string; readonly reason: string }[] } };
@@ -387,7 +393,7 @@ export const runQuarantinedResearchExtraction = async (options: QuarantinedResea
   const validation = readerMod.validateQuarantinedClaims(extracted, options.sourcesDir);
   const quotesVerified = agentRes.ok && (agentRes.toolCalls.length === 0) && validation.ok && (validation.accepted.length > 0);
   const antiSlopDecision = evaluateAntiSlopGate(quotesVerified, (options.unquotedCount ?? 0), (options.reportProseOk ?? true), (options.policyViolations ?? 0), (options.unexaminedAdoptions ?? 0), (options.primarySourceCount ?? 1));
-  return { "acceptedClaims": validation.accepted, antiSlopDecision, "envelopeNonce": spotlighted.nonce, "ok": (antiSlopDecision === "stage_branch"), "quarantined": true, "rawReply": agentRes.finalText, "rejectedClaims": validation.rejected, "toolCalls": agentRes.toolCalls };
+  return { "acceptedClaims": validation.accepted, antiSlopDecision, constrainedSchema, "envelopeNonce": spotlighted.nonce, "ok": (antiSlopDecision === "stage_branch"), "quarantined": true, "rawReply": agentRes.finalText, "rejectedClaims": validation.rejected, "toolCalls": agentRes.toolCalls };
 };
 
 /** @deprecated Legacy digest-only branch staging helper kept for backward compatibility. Prefer `bun run research-runner execute [--no-auto-land]` (or `executeAutonomousResearchLead` with `autoLand: false`), which enforces all 12 quality gates and auto-lands passing runs onto `main`. */
@@ -418,7 +424,7 @@ export const renderRankedDigestMarkdown = (result: ScheduledCycleResult): string
   lines.push(`# Lion Nonstop Research Digest (${result.cadence} — ${result.dateCompact})`);
   lines.push("");
   lines.push(`- **Governance:** \`${result.charter.mode}\` (\`allowAutoMergeToMain = ${result.charter.allowAutoMergeToMain ? "true`; 12/12-gate verified branches auto-land via `" : "false`; manual `"}${result.charter.schedule.mergeCommand}\` required)`);
-  lines.push(`- **Allowance & Circuit Breaker:** \`${result.allowance}\` (subscription mode: uncapped USD; daily run cap: ${result.charter.schedule.dailyDeepDiveCap}, weekly run cap: ${result.charter.schedule.weeklyDeepDiveCap})`);
+  lines.push(`- **Allowance & Circuit Breaker:** \`${result.allowance}\` (uncapped: zero USD or daily/weekly deep-dive caps; yield circuit breaker active)`);
   lines.push(`- **Scheduled Deep Dives:** ${result.plannedRuns.length} planned (cap: ${result.slotsCap}, explore quota >= ${result.exploreQuota})`);
   lines.push("");
   lines.push("## Ranked Deep-Dive Queue (Branch-Isolated)");
@@ -456,212 +462,203 @@ export const formatNoPlannedResearchLeadError = (allowance: string, spentTodayCe
   return allowance !== "allow" ? `Research cycle skipped by charter allowance (${allowance}): spentToday=${spentTodayCents}c, spentWeek=${spentWeekCents}c, slotsCap=${slotsCap}.` : "No eligible research lead found in inbox or frontier.";
 };
 
+/** Runs an opt-in Lion query(..., { stats: true }) diagnostic over live research roadmap rows to surface slow-query latency and Cartesian-join warnings. */
+export const collectResearchRoadmapQueryStats = (items: readonly { readonly candidateId: string; readonly magnitude: string; readonly runId: string; readonly stage: number }[], slowThresholdMs = 25): QueryStatsDiagnostic | undefined => {
+  const db = new LogicDatabase();
+  const facts = items.map(((it) => ["res_roadmap", it.stage, ["quote", it.runId], ["quote", it.candidateId], ["quote", it.magnitude]]));
+  const setupProgram = ["begin", ["relation", "res_roadmap", ["stage", "run_id", "candidate_id", "magnitude"]], ...((facts.length > 0 ? [["fact", ...(facts)]] : []))];
+  Effect.runSync(run((setupProgram as never), stdlib, { "database": db }));
+  const res = Effect.runSync(runQueryWithOptionalStats(db, ["res_roadmap", "?stage", "?run", "?cand", "?mag"], { "label": "research:roadmap", slowThresholdMs, "stats": true }));
+  return res.diagnostic;
+};
+
 /** Executes bun run research-runner (plan | digest | pull | yield | stage). */
 export const runResearchRunnerCli = async (options: RunnerCliOptions): Promise<void> => {
   if (options.command === "pull") {
-    {
-      const pull = collectDemandPullSignals({ "checkGitStaleness": options.checkGitStaleness, "repoRoot": REPOSITORY });
-      if (options.json) {
-        {
-          console.log(JSON.stringify(pull, null, 2));
-          return;
-        }
-      }
-      console.log(`Lion Demand-Pull Health Signals (${pull.leads.length} leads):`);
-      console.log(table([["ID", "Kind", "Domain", "Level", "Priority", "Title"], ...(pull.leads.map(((r: typeof pull.leads[number]) => [r.id, r.signalKind, r.domain, r.level, String(r.priority), r.title])))]));
+    const pull = collectDemandPullSignals({ "checkGitStaleness": options.checkGitStaleness, "repoRoot": REPOSITORY });
+    if (options.json) {
+      console.log(JSON.stringify(pull, null, 2));
       return;
     }
+    console.log(`Lion Demand-Pull Health Signals (${pull.leads.length} leads):`);
+    console.log(table([["ID", "Kind", "Domain", "Level", "Priority", "Title"], ...(pull.leads.map(((r: typeof pull.leads[number]) => [r.id, r.signalKind, r.domain, r.level, String(r.priority), r.title])))]));
+    return;
   }
   if (options.command === "yield") {
-    {
-      const y = collectResearchYieldReport(REPOSITORY);
-      if (options.json) {
-        {
-          console.log(JSON.stringify(y, null, 2));
-          return;
-        }
-      }
-      console.log(`Per-Level Isolated Yield Calibration (${y.totalRunsTracked} tracked runs):`);
-      console.log(table([["Level", "Evaluated", "Adopted", "Shipped", "Laplace Yield (bps)"], ...(y.byLevel.map(((r: typeof y.byLevel[number]) => [r.level, String(r.totalEvaluated), String(r.totalAdopted), String(r.totalShipped), String(r.laplaceYieldBps)])))]));
+    const y = collectResearchYieldReport(REPOSITORY);
+    if (options.json) {
+      console.log(JSON.stringify(y, null, 2));
       return;
     }
+    console.log(`Per-Level Isolated Yield Calibration (${y.totalRunsTracked} tracked runs):`);
+    console.log(table([["Level", "Evaluated", "Adopted", "Shipped", "Laplace Yield (bps)"], ...(y.byLevel.map(((r: typeof y.byLevel[number]) => [r.level, String(r.totalEvaluated), String(r.totalAdopted), String(r.totalShipped), String(r.laplaceYieldBps)])))]));
+    return;
   }
   if (options.command === "roadmap") {
-    {
-      const rm = loadResearchRoadmap(REPOSITORY, options.runId);
-      if (options.json) {
-        {
-          console.log(JSON.stringify(rm, null, 2));
-          return;
-        }
-      }
-      console.log(`Lion Research Adoption Roadmap (${rm.totalOpen} open to_build candidates):`);
-      console.log(table([["Stage", "Run", "Candidate", "Mag", "Caveats", "Probes", "Task ID"], ...(rm.items.map(((r: typeof rm.items[number]) => [String(r.stage), r.runId, r.candidateId, r.magnitude, String(r.caveats.length), String(r.liveProbeIds.length), r.taskId])))]));
+    const rm = loadResearchRoadmap(REPOSITORY, options.runId);
+    const qDiag = shouldCollectQueryStats((options.stats === true)) ? collectResearchRoadmapQueryStats(rm.items, (options.slowThresholdMs ?? 25)) : undefined;
+    if (options.json) {
+      const payload = qDiag === undefined ? rm : Object.assign({  }, rm, { "queryStats": [qDiag] });
+      console.log(JSON.stringify(payload, null, 2));
       return;
     }
+    console.log(`Lion Research Adoption Roadmap (${rm.totalOpen} open to_build candidates):`);
+    console.log(table([["Stage", "Run", "Candidate", "Mag", "Caveats", "Probes", "Task ID"], ...(rm.items.map(((r: typeof rm.items[number]) => [String(r.stage), r.runId, r.candidateId, r.magnitude, String(r.caveats.length), String(r.liveProbeIds.length), r.taskId])))]));
+    if (qDiag !== undefined) {
+      process.stdout.write(`\n${formatQueryStatsDiagnostics([qDiag], false)}`);
+    }
+    return;
   }
   if (options.command === "promote") {
-    {
-      const pr = await promoteRoadmapCandidatesToQueue({ "allStage1": options.allStage1, "candidateIds": options.candidateIds, "dryRun": options.dryRun, "repoRoot": REPOSITORY, "runId": options.runId, "storePath": options.storePath });
-      if (options.json) {
-        {
-          console.log(JSON.stringify(pr, null, 2));
-          return;
-        }
-      }
-      console.log(`Promoted ${pr.enqueuedCount} research candidate(s) into CALM work queue (skipped ${pr.skippedCount}, dryRun=${pr.dryRun}) at ${pr.storePath}`);
-      console.log(table([["Task ID", "Run", "Mag", "Blocked By", "Status"], ...(pr.results.map(((r: typeof pr.results[number]) => [r.taskId, r.runId, r.magnitude, r.blockedBy.join(","), r.status])))]));
+    const pr = await promoteRoadmapCandidatesToQueue({ "allStage1": options.allStage1, "candidateIds": options.candidateIds, "dryRun": options.dryRun, "repoRoot": REPOSITORY, "runId": options.runId, "storePath": options.storePath });
+    if (options.json) {
+      console.log(JSON.stringify(pr, null, 2));
       return;
     }
+    console.log(`Promoted ${pr.enqueuedCount} research candidate(s) into CALM work queue (skipped ${pr.skippedCount}, dryRun=${pr.dryRun}) at ${pr.storePath}`);
+    console.log(table([["Task ID", "Run", "Mag", "Blocked By", "Status"], ...(pr.results.map(((r: typeof pr.results[number]) => [r.taskId, r.runId, r.magnitude, r.blockedBy.join(","), r.status])))]));
+    return;
   }
   if (options.command === "ledger") {
-    {
-      const lp = options.ledgerPath || defaultResearchLedgerPath(REPOSITORY);
-      const entries = loadResearchLedger(lp);
-      const snap = readResearchLedgerSnapshot(lp, todayCompactUtc(), 3);
-      if (options.json) {
-        {
-          console.log(JSON.stringify(snap, null, 2));
-          return;
-        }
-      }
-      console.log(`Research Ledger (${entries.length} entries) — today: ${snap.spentTodayCents}c, week (${snap.weekKey}): ${snap.spentWeekCents}c, recent promotions: [${snap.recentPromotions.join(",")}]`);
+    const lp = options.ledgerPath || defaultResearchLedgerPath(REPOSITORY);
+    const entries = loadResearchLedger(lp);
+    const snap = readResearchLedgerSnapshot(lp, todayCompactUtc(), 3);
+    if (options.json) {
+      console.log(JSON.stringify(snap, null, 2));
       return;
     }
+    console.log(`Research Ledger (${entries.length} entries) — today: ${snap.spentTodayCents}c, week (${snap.weekKey}): ${snap.spentWeekCents}c, recent promotions: [${snap.recentPromotions.join(",")}]`);
+    return;
   }
   if (options.command === "record") {
-    {
-      const lp = options.ledgerPath || defaultResearchLedgerPath(REPOSITORY);
-      const dc = todayCompactUtc();
-      const ridOpt = options.id;
-      if ((ridOpt === undefined) || (ridOpt.length === 0)) {
-        throw new Error("research-runner record requires --id <lead-id>");
-      }
-      const rid = ridOpt;
-      const updated = recordResearchLedgerEntry(lp, { "branchName": (options.branchName || ""), "channel": (options.channel || "manual"), "costCents": options.costCents, "dateCompact": dc, "domain": (options.domain || "pl_compilers"), "id": rid, "level": (options.level || "system"), "outcome": (options.outcome || (options.promoted ? "promote_to_deep_dive" : "discard_branch")), "promoted": options.promoted, "weekKey": isoWeekKeyFromDateCompact(dc) });
-      console.log(JSON.stringify({ "entries": updated.length, "ledgerPath": lp, "recordedId": rid }, null, 2));
-      return;
+    const lp = options.ledgerPath || defaultResearchLedgerPath(REPOSITORY);
+    const dc = todayCompactUtc();
+    const ridOpt = options.id;
+    if ((ridOpt === undefined) || (ridOpt.length === 0)) {
+      throw new Error("research-runner record requires --id <lead-id>");
     }
+    const rid = ridOpt;
+    const updated = recordResearchLedgerEntry(lp, { "branchName": (options.branchName || ""), "channel": (options.channel || "manual"), "costCents": options.costCents, "dateCompact": dc, "domain": (options.domain || "pl_compilers"), "id": rid, "level": (options.level || "system"), "outcome": (options.outcome || (options.promoted ? "promote_to_deep_dive" : "discard_branch")), "promoted": options.promoted, "weekKey": isoWeekKeyFromDateCompact(dc) });
+    console.log(JSON.stringify({ "entries": updated.length, "ledgerPath": lp, "recordedId": rid }, null, 2));
+    return;
   }
   if (options.command === "quarantined-extract") {
-    {
-      const sid = options.id ?? "";
-      if (sid.length === 0) {
-        throw new Error("research-runner quarantined-extract requires --id <source-id>");
-      }
-      const sourcesDir = options.storePath || join(REPOSITORY, "research/sources");
-      const sourceFile = join(sourcesDir, `${sid}.txt`);
-      if (!(existsSync(sourceFile))) {
-        throw new Error(`Missing saved source file for quarantined extraction: ${sourceFile}`);
-      }
-      const qRes = await runQuarantinedResearchExtraction({ "modelId": options.model, "repoRoot": REPOSITORY, "sourceId": sid, sourcesDir, "sourceText": readFileSync(sourceFile, "utf8"), "url": (options.url ?? `file://${sourceFile}`) });
-      if (!(qRes.ok)) {
-        process.exitCode = 1;
-      }
-      console.log(JSON.stringify(qRes, null, 2));
-      return;
+    const sid = options.id ?? "";
+    if (sid.length === 0) {
+      throw new Error("research-runner quarantined-extract requires --id <source-id>");
     }
+    const sourcesDir = options.storePath || join(REPOSITORY, "research/sources");
+    const sourceFile = join(sourcesDir, `${sid}.txt`);
+    if (!(existsSync(sourceFile))) {
+      throw new Error(`Missing saved source file for quarantined extraction: ${sourceFile}`);
+    }
+    const qRes = await runQuarantinedResearchExtraction({ "constrainedLionSchema": (options.constrainedSchema === true), "modelId": options.model, "repoRoot": REPOSITORY, "sourceId": sid, sourcesDir, "sourceText": readFileSync(sourceFile, "utf8"), "url": (options.url ?? `file://${sourceFile}`) });
+    if (!(qRes.ok)) {
+      process.exitCode = 1;
+    }
+    console.log(JSON.stringify(qRes, null, 2));
+    return;
   }
   if (options.command === "execute") {
-    {
-      const charter = loadResearchCharter(REPOSITORY);
-      const dc = todayCompactUtc();
-      let targetUrl: string = options.url ?? "";
-      let targetLeadId: string = options.leadId ?? "";
-      let targetTitle: string = "";
-      let targetDomain: string | undefined = options.domain;
-      let targetLevel: string | undefined = options.level;
-      let targetNotes: string = options.notes ?? "";
-      let targetRelated: readonly string[] = options.relatedUrls;
-      const inboxPath = join(REPOSITORY, "research/inbox.json");
-      if ((targetUrl.length === 0) && existsSync(inboxPath)) {
-        try {
-          {
-            const rawInbox = JSON.parse(readFileSync(inboxPath, "utf8")) as { readonly items?: readonly Record<string, unknown>[] };
-            const inboxItems = rawInbox.items ?? [];
-            const picked = targetLeadId.length > 0 ? inboxItems.find(((it: Record<string, unknown>) => String((it["id"] ?? "")) === targetLeadId)) : inboxItems.find(((it: Record<string, unknown>) => isInboxLeadPendingResearch(String((it["status"] ?? "")), ((String((it["branchName"] ?? ""))).length > 0), ((String((it["runId"] ?? ""))).length > 0))));
-            if (picked !== undefined) {
-              {
-                targetUrl = String((picked["url"] ?? ""));
-                targetLeadId = String((picked["id"] ?? "inbox-lead"));
-                targetTitle = String((picked["title"] ?? ""));
-                if (targetDomain === undefined) {
-                  targetDomain = String((picked["domain"] ?? ""));
-                }
-                if (targetLevel === undefined) {
-                  targetLevel = String((picked["level"] ?? ""));
-                }
-                if (targetNotes.length === 0) {
-                  targetNotes = String(((picked["notes"] ?? picked["note"]) ?? ""));
-                }
-                if ((targetRelated.length === 0) && Array.isArray(picked["relatedUrls"])) {
-                  targetRelated = ((picked["relatedUrls"] as unknown[])).map(((x: unknown) => String(x)));
-                }
-              }
-            }
-          }
-        } catch (inboxReadErr) {
-          undefined;
-        }
-      }
-      if (targetUrl.length === 0) {
-        {
-          const planned = await planScheduledResearchCycle({ "cadence": options.cadence, "checkGitStaleness": options.checkGitStaleness, "ledgerPath": options.ledgerPath, "repoRoot": REPOSITORY, "requestedSlots": 1 });
-          const top = planned.plannedRuns[0];
-          if (top === undefined) {
-            throw new Error(formatNoPlannedResearchLeadError(planned.allowance, planned.spentTodayCents, planned.spentWeekCents, planned.slotsCap));
-          }
-          targetUrl = top.url;
-          targetLeadId = top.id;
-          targetTitle = top.title;
+    const charter = loadResearchCharter(REPOSITORY);
+    const dc = todayCompactUtc();
+    let targetUrl: string = options.url ?? "";
+    let targetLeadId: string = options.leadId ?? "";
+    let targetTitle: string = "";
+    let targetDomain: string | undefined = options.domain;
+    let targetLevel: string | undefined = options.level;
+    let targetNotes: string = options.notes ?? "";
+    let targetRelated: readonly string[] = options.relatedUrls;
+    let targetExistingBranch: string = "";
+    let targetRetryCount: number = 0;
+    const inboxPath = join(REPOSITORY, "research/inbox.json");
+    if ((targetUrl.length === 0) && existsSync(inboxPath)) {
+      try {
+        const rawInbox = JSON.parse(readFileSync(inboxPath, "utf8")) as { readonly items?: readonly Record<string, unknown>[] };
+        const inboxItems = rawInbox.items ?? [];
+        const picked = targetLeadId.length > 0 ? inboxItems.find(((it: Record<string, unknown>) => String((it["id"] ?? "")) === targetLeadId)) : (pickNextEligibleInboxLead(inboxItems) ?? (sortEligibleInboxLeads(inboxItems))[0]);
+        if (picked !== undefined) {
+          targetExistingBranch = String((picked["branchName"] ?? ""));
+          targetRetryCount = Number((picked["retryCount"] ?? 0));
+          targetUrl = String((picked["url"] ?? ""));
+          targetLeadId = String((picked["id"] ?? "inbox-lead"));
+          targetTitle = String((picked["title"] ?? ""));
           if (targetDomain === undefined) {
-            targetDomain = top.domain;
+            targetDomain = String((picked["domain"] ?? ""));
           }
           if (targetLevel === undefined) {
-            targetLevel = top.level;
+            targetLevel = String((picked["level"] ?? ""));
+          }
+          if (targetNotes.length === 0) {
+            targetNotes = String(((picked["notes"] ?? picked["note"]) ?? ""));
+          }
+          if ((targetRelated.length === 0) && Array.isArray(picked["relatedUrls"])) {
+            targetRelated = ((picked["relatedUrls"] as unknown[])).map(((x: unknown) => String(x)));
           }
         }
+      } catch (inboxReadErr) {
+        undefined;
       }
-      if (targetLeadId.length === 0) {
-        targetLeadId = `url-${dc}`;
-      }
-      const execRep = await executeAutonomousResearchLead({ "autoLand": options.autoLand, charter, "dateCompact": dc, "deepReview": options.deepReview, "domain": targetDomain, "dryRun": options.dryRun, "leadId": targetLeadId, "ledgerPath": options.ledgerPath, "level": targetLevel, "model": (options.model ?? DEFAULT_RESEARCH_MODEL), "notes": targetNotes, "printTimeout": options.printTimeout, "relatedUrls": targetRelated, "repoRoot": REPOSITORY, "reviewerModel": options.reviewerModel, "runner": options.runner, "storePath": options.storePath, "title": targetTitle, "url": targetUrl });
-      if (!(execRep.ok)) {
-        process.exitCode = 1;
-      }
-      if (options.json) {
-        console.log(JSON.stringify(execRep, null, 2));
-      } else {
-        console.log(`Autonomous research run ${execRep.slug} (${execRep.branchName}): ok=${execRep.ok} phase=${execRep.phase ?? "unknown"} gates=${execRep.audit.scorecard.passedCount}/${execRep.audit.scorecard.totalCount}${execRep.merged ? ` | merged: ${((execRep.mergedSha ?? "main")).slice(0, 8)}` : ` | merge: ${execRep.mergeCommand}`}`);
-      }
-      return;
     }
+    if (targetUrl.length === 0) {
+      const planned = await planScheduledResearchCycle({ "cadence": options.cadence, "checkGitStaleness": options.checkGitStaleness, "ledgerPath": options.ledgerPath, "repoRoot": REPOSITORY, "requestedSlots": 1 });
+      const top = planned.plannedRuns[0];
+      if (top === undefined) {
+        const tickClass = classifyEmptyResearchTick(planned.allowance, planned.plannedRuns.length);
+        const emptyMsg = formatNoPlannedResearchLeadError(planned.allowance, planned.spentTodayCents, planned.spentWeekCents, planned.slotsCap);
+        if (tickClass !== "idle_exit_ok") {
+          throw new Error(emptyMsg);
+        }
+        if (options.json) {
+          console.log(JSON.stringify({ "allowance": planned.allowance, "idle": true, "message": emptyMsg, "ok": true, "plannedRuns": 0, "skipped": true }, null, 2));
+        } else {
+          console.log(`Research tick idle (exit 0): ${emptyMsg}`);
+        }
+        return;
+      }
+      targetUrl = top.url;
+      targetLeadId = top.id;
+      targetTitle = top.title;
+      if (targetDomain === undefined) {
+        targetDomain = top.domain;
+      }
+      if (targetLevel === undefined) {
+        targetLevel = top.level;
+      }
+    }
+    if (targetLeadId.length === 0) {
+      targetLeadId = `url-${dc}`;
+    }
+    const execRep = await executeAutonomousResearchLead({ "autoLand": options.autoLand, charter, "dateCompact": dc, "deepReview": options.deepReview, "domain": targetDomain, "dryRun": options.dryRun, "existingBranchName": targetExistingBranch, "leadId": targetLeadId, "ledgerPath": options.ledgerPath, "level": targetLevel, "model": (options.model ?? DEFAULT_RESEARCH_MODEL), "notes": targetNotes, "printTimeout": options.printTimeout, "relatedUrls": targetRelated, "repoRoot": REPOSITORY, "retryCount": targetRetryCount, "reviewerModel": options.reviewerModel, "runner": options.runner, "storePath": options.storePath, "title": targetTitle, "url": targetUrl });
+    if (!(execRep.ok) && (execRep.phase !== "retrying")) {
+      process.exitCode = 1;
+    }
+    if (options.json) {
+      console.log(JSON.stringify(execRep, null, 2));
+    } else {
+      console.log(`Autonomous research run ${execRep.slug} (${execRep.branchName}): ok=${execRep.ok} phase=${execRep.phase ?? "unknown"} gates=${execRep.audit.scorecard.passedCount}/${execRep.audit.scorecard.totalCount}${execRep.merged ? ` | merged: ${((execRep.mergedSha ?? "main")).slice(0, 8)}` : ` | merge: ${execRep.mergeCommand}`}`);
+    }
+    return;
   }
   const result = await planScheduledResearchCycle({ "cadence": options.cadence, "channels": options.channels, "checkGitStaleness": options.checkGitStaleness, "dryRun": options.dryRun, "includeLiveHarvest": (options.channels.length > 0), "ledgerPath": options.ledgerPath, "limitPerChannel": options.limit, "repoRoot": REPOSITORY, "requestedSlots": options.slots, "spentTodayCents": options.spentTodayCents, "spentWeekCents": options.spentWeekCents });
   const digest = renderRankedDigestMarkdown(result);
   if (options.writeDigest) {
-    {
-      mkdirSync(dirname(options.writeDigest), { "recursive": true });
-      writeFileSync(options.writeDigest, digest, "utf8");
-    }
+    mkdirSync(dirname(options.writeDigest), { "recursive": true });
+    writeFileSync(options.writeDigest, digest, "utf8");
   }
   if (options.command === "stage") {
-    {
-      console.warn("[deprecated] `research-runner stage` only writes a digest stub; prefer `bun run research-runner execute [--no-auto-land]`.");
-      const first = result.plannedRuns[0];
-      if (first === undefined) {
-        throw new Error("No planned deep-dive runs available to stage.");
-      }
-      const staged = stageIsolatedResearchBranch(REPOSITORY, first.branchName, digest, result.charter, options.dryRun);
-      console.log(JSON.stringify(staged, null, 2));
-      return;
+    console.warn("[deprecated] `research-runner stage` only writes a digest stub; prefer `bun run research-runner execute [--no-auto-land]`.");
+    const first = result.plannedRuns[0];
+    if (first === undefined) {
+      throw new Error("No planned deep-dive runs available to stage.");
     }
+    const staged = stageIsolatedResearchBranch(REPOSITORY, first.branchName, digest, result.charter, options.dryRun);
+    console.log(JSON.stringify(staged, null, 2));
+    return;
   }
   if (options.json) {
-    {
-      console.log(JSON.stringify(result, null, 2));
-      return;
-    }
+    console.log(JSON.stringify(result, null, 2));
+    return;
   }
   console.log(digest);
 };

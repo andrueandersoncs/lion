@@ -928,11 +928,9 @@ export const describeSchema = (schema: unknown): SchemaDescriptor => {
   }
   const built = buildOf(schema);
   if (built !== undefined) {
-    {
-      const fnName = nameOf(built.by);
-      if (fnName !== undefined) {
-        return { "args": built.args, "by": built.by, "kind": "combinator", "name": fnName };
-      }
+    const fnName = nameOf(built.by);
+    if (fnName !== undefined) {
+      return { "args": built.args, "by": built.by, "kind": "combinator", "name": fnName };
     }
   }
   if ((typeof schema) === "function") {
@@ -1199,10 +1197,8 @@ export class BinaryHeap<T> {
     const top = items[0];
     const last = items.pop();
     if ((items.length > 0) && (last !== undefined)) {
-      {
-        items[0] = last;
-        this.siftDown(0);
-      }
+      items[0] = last;
+      this.siftDown(0);
     }
     return top;
   }

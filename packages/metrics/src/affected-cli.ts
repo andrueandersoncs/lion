@@ -71,34 +71,22 @@ export const PRECOMMIT_DOCS_CHECK = "packages/site-runtime: sh -c bun run build-
 export const expandSpecTargets = (files: readonly string[]): string[] => {
   const expanded = new Set(files);
   for (const file of files) {
-    {
-      if (!((file.startsWith("specs/") && file.endsWith(".lion.json")))) {
-        {
-          continue;
-        }
-      }
-      const full = join(REPOSITORY, file);
-      if (!(existsSync(full))) {
-        {
-          continue;
-        }
-      }
-      try {
-        {
-          const parsed = JSON.parse(readFileSync(full, "utf8")) as {
+    if (!((file.startsWith("specs/") && file.endsWith(".lion.json")))) {
+      continue;
+    }
+    const full = join(REPOSITORY, file);
+    if (!(existsSync(full))) {
+      continue;
+    }
+    try {
+      const parsed = JSON.parse(readFileSync(full, "utf8")) as {
         readonly target?: unknown;
       };
-          if (((typeof parsed.target) === "string") && (parsed.target.length > 0)) {
-            {
-              expanded.add(parsed.target);
-            }
-          }
-        }
-      } catch (_err) {
-        {
-
-        }
+      if (((typeof parsed.target) === "string") && (parsed.target.length > 0)) {
+        expanded.add(parsed.target);
       }
+    } catch (_err) {
+
     }
   }
   return [...(expanded)];
@@ -118,18 +106,12 @@ const onDisk = (path: string): string | undefined =>
 const scopedRootsOf = (files: readonly string[], packages: readonly string[], before: string, after?: string): (readonly [string, readonly string[]])[] => {
   const out = [] as (readonly [string, readonly string[]])[];
   for (const file of files) {
-    {
-      if (((file !== "package.json") && (file !== "turbo.json")) && (file !== "bun.lock")) {
-        {
-          continue;
-        }
-      }
-      const result = classifyScopedRootChange(file, shown(before, file), (after === undefined ? onDisk(file) : shown(after, file)), packages);
-      if (result.scoped) {
-        {
-          out.push([file, result.packages]);
-        }
-      }
+    if (((file !== "package.json") && (file !== "turbo.json")) && (file !== "bun.lock")) {
+      continue;
+    }
+    const result = classifyScopedRootChange(file, shown(before, file), (after === undefined ? onDisk(file) : shown(after, file)), packages);
+    if (result.scoped) {
+      out.push([file, result.packages]);
     }
   }
   return out;
@@ -139,18 +121,12 @@ const byFunction = (id: string, files: readonly string[], before: string, after?
   const functions = [] as [string, string][];
   const whole = [] as string[];
   for (const file of files) {
-    {
-      const diff = (spawnSync("git", ["diff", "-U0", before, ...((after === undefined ? [] : [after])), "--", file], { "cwd": REPOSITORY, "encoding": "utf8", "maxBuffer": ((64 * 1024) * 1024) })).stdout;
-      const touched = touchedBy(file, shown(before, file), (after === undefined ? onDisk(file) : shown(after, file)), hunksOf(diff));
-      if (touched === "whole") {
-        {
-          whole.push(file);
-        }
-      } else {
-        {
-          functions.push(...(touched.map(((name) => [file, name] as [string, string]))));
-        }
-      }
+    const diff = (spawnSync("git", ["diff", "-U0", before, ...((after === undefined ? [] : [after])), "--", file], { "cwd": REPOSITORY, "encoding": "utf8", "maxBuffer": ((64 * 1024) * 1024) })).stdout;
+    const touched = touchedBy(file, shown(before, file), (after === undefined ? onDisk(file) : shown(after, file)), hunksOf(diff));
+    if (touched === "whole") {
+      whole.push(file);
+    } else {
+      functions.push(...(touched.map(((name) => [file, name] as [string, string]))));
     }
   }
   const scopedRoot = scopedRootsOf(files, packages, before, after);
@@ -162,9 +138,7 @@ const changeOf = (id: string, files: readonly string[], before: string, map: Rea
   const scopedNewFiles = resolveNewFilesOnDisk ?? (after === undefined) ? resolveScopedNewFileConsumers(REPOSITORY, files, map) : [];
   const newFileField = scopedNewFiles.length === 0 ? {  } : { scopedNewFiles };
   if (useFunctions) {
-    {
-      return { ...(byFunction(id, files, before, after, packages)), ...(newFileField) };
-    }
+    return { ...(byFunction(id, files, before, after, packages)), ...(newFileField) };
   }
   const scopedRoot = scopedRootsOf(files, packages, before, after);
   return { files, id, ...(newFileField), ...((scopedRoot.length === 0 ? {  } : { scopedRoot })) };
@@ -174,9 +148,7 @@ const mutationFunctions = (mutation: Mutation): readonly string[] | "whole" => {
   const text = shown("HEAD", mutation.file);
   const at = text?.indexOf(mutation.find) ?? -1;
   if ((text === undefined) || (at === -1)) {
-    {
-      return "whole";
-    }
+    return "whole";
   }
   const start = ((text.slice(0, at)).split("\n")).length;
   const count = (mutation.find.split("\n")).length;
@@ -213,28 +185,20 @@ const runPickedCommand = async (input: {
   const check = `${folder}: ${([program, ...(words)]).join(" ")}`;
   const cacheKey = canonicalCheckKey(folder, program, words);
   if (cachedPasses.has(cacheKey) || cachedPasses.has(check)) {
-    {
-      console.log((buffered ? formatParallelProgress("cached", { check, "index": cmdIndex, "total": totalCommands, tree }) : `CACHED (${tree.slice(0, 7)}): ${check}`));
-      return { "timing": { "cached": true, check, "passed": true, "seconds": 0 } };
-    }
+    console.log((buffered ? formatParallelProgress("cached", { check, "index": cmdIndex, "total": totalCommands, tree }) : `CACHED (${tree.slice(0, 7)}): ${check}`));
+    return { "timing": { "cached": true, check, "passed": true, "seconds": 0 } };
   }
   if (buffered) {
-    {
-      console.log(formatParallelProgress("start", { check, "index": cmdIndex, "total": totalCommands }));
-    }
+    console.log(formatParallelProgress("start", { check, "index": cmdIndex, "total": totalCommands }));
   }
   const started = performance.now();
   const ran = await spawnAsync(program, words, join(REPOSITORY, folder), buffered, extraEnv);
   const elapsed = Math.round(((performance.now() - started) / 100)) / 10;
   const passed = ran.status === 0;
   if (buffered) {
-    {
-      console.log(formatParallelProgress("done", { check, "index": cmdIndex, passed, "seconds": elapsed, "total": totalCommands }));
-      if (ran.output.length > 0) {
-        {
-          process.stdout.write(`\n--- ${check} ---\n${ran.output}`);
-        }
-      }
+    console.log(formatParallelProgress("done", { check, "index": cmdIndex, passed, "seconds": elapsed, "total": totalCommands }));
+    if (ran.output.length > 0) {
+      process.stdout.write(`\n--- ${check} ---\n${ran.output}`);
     }
   }
   logCheck({ "check": cacheKey, passed, "seconds": elapsed, tree });
@@ -244,9 +208,7 @@ const runPickedCommand = async (input: {
 export const preVerifiedChecksForTree = (tree: string, env: Readonly<Record<string, string | undefined>> = process.env): ReadonlySet<string> => {
   const passed = new Set<string>();
   if (((tree.length > 0) && (tree !== "unknown")) && (env.LION_DOCS_CHECKED_TREE === tree)) {
-    {
-      passed.add(PRECOMMIT_DOCS_CHECK);
-    }
+    passed.add(PRECOMMIT_DOCS_CHECK);
   }
   return passed;
 };
@@ -254,32 +216,22 @@ export const preVerifiedChecksForTree = (tree: string, env: Readonly<Record<stri
 const collectCachedPasses = (tree: string, noCache: boolean): Set<string> => {
   const cachedPasses = new Set<string>();
   if (noCache || (tree === "unknown")) {
-    {
-      return cachedPasses;
-    }
+    return cachedPasses;
   }
   if (isCleanAgainstIndex()) {
-    {
-      for (const check of readPassedChecksForTree(tree)) {
-        {
-          cachedPasses.add(check);
-        }
-      }
+    for (const check of readPassedChecksForTree(tree)) {
+      cachedPasses.add(check);
     }
   }
   for (const check of preVerifiedChecksForTree(tree)) {
-    {
-      cachedPasses.add(check);
-    }
+    cachedPasses.add(check);
   }
   return cachedPasses;
 };
 
 const runNormalPicked = async (normal: readonly Reached[], cachedPasses: ReadonlySet<string>, tree: string, noCache = false, extraInputsByTest?: ReadonlyMap<string, readonly string[]>): Promise<PickedCommandResult[]> => {
   if (normal.length === 0) {
-    {
-      return [];
-    }
+    return [];
   }
   const closureDisabled = noCache || (process.env.LION_AFFECTED_NO_CACHE === "1");
   const closureCachedKeys = closureDisabled ? new Set<string>() : readClosurePassCache(REPOSITORY);
@@ -287,28 +239,20 @@ const runNormalPicked = async (normal: readonly Reached[], cachedPasses: Readonl
   const partition = partitionPackageTestsByClosureCache(REPOSITORY, normal, closureCachedKeys, hashMemo, closureDisabled, extraInputsByTest);
   const closureCachedResults = [] as PickedCommandResult[];
   if (partition.cached.length > 0) {
-    {
-      const cachedByPkg = new Map<string, number>();
-      for (const item of partition.cached) {
-        {
-          cachedByPkg.set(item.package, ((cachedByPkg.get(item.package) ?? 0) + 1));
-        }
-      }
-      for (const pkg of ([...(cachedByPkg.keys())]).sort()) {
-        {
-          const count = cachedByPkg.get(pkg) ?? 0;
-          closureCachedResults.push({ "timing": { "cached": true, "check": `${pkg}: ${count} test file(s) (closure cache)`, "passed": true, "seconds": 0 } });
-        }
-      }
-      const vitestTotal = (normal.filter(((t) => !(t.test.includes(": "))))).length;
-      const remainingVitest = uncachedTestCount(vitestTotal, partition.cached.length);
-      console.log(`Closure cache: ${partition.cached.length} of ${vitestTotal} Vitest test file(s) unchanged and already verified (${remainingVitest} remaining).`);
+    const cachedByPkg = new Map<string, number>();
+    for (const item of partition.cached) {
+      cachedByPkg.set(item.package, ((cachedByPkg.get(item.package) ?? 0) + 1));
     }
+    for (const pkg of ([...(cachedByPkg.keys())]).sort()) {
+      const count = cachedByPkg.get(pkg) ?? 0;
+      closureCachedResults.push({ "timing": { "cached": true, "check": `${pkg}: ${count} test file(s) (closure cache)`, "passed": true, "seconds": 0 } });
+    }
+    const vitestTotal = (normal.filter(((t) => !(t.test.includes(": "))))).length;
+    const remainingVitest = uncachedTestCount(vitestTotal, partition.cached.length);
+    console.log(`Closure cache: ${partition.cached.length} of ${vitestTotal} Vitest test file(s) unchanged and already verified (${remainingVitest} remaining).`);
   }
   if (shouldSkipVitestSpawn(normal.length, partition.cached.length)) {
-    {
-      return closureCachedResults;
-    }
+    return closureCachedResults;
   }
   const uncachedTests = partition.uncached;
   const slotDir = resolveComputeSlotDir(((reachMapStatus(REPOSITORY)).shared)?.path, REPOSITORY);
@@ -322,41 +266,29 @@ const runNormalPicked = async (normal: readonly Reached[], cachedPasses: Readonl
   const totalCommands = plans.reduce(((sum, plan) => sum + plan.commands.length), 0);
   const buffered = concurrency > 1;
   if (buffered) {
-    {
-      const workerNote = maxWorkers === undefined ? "" : ` (--maxWorkers=${maxWorkers})`;
-      console.log(`Running ${plans.length} affected packages (${totalCommands} commands) with concurrency ${concurrency}${workerNote}...`);
-    }
+    const workerNote = maxWorkers === undefined ? "" : ` (--maxWorkers=${maxWorkers})`;
+    console.log(`Running ${plans.length} affected packages (${totalCommands} commands) with concurrency ${concurrency}${workerNote}...`);
   }
   let commandCursor = 0;
   const results = await runWithConcurrency(plans, concurrency, (async (plan) => {
   const groupResults = [] as PickedCommandResult[];
   for (const __item1 of plan.commands) {
-    {
-      const program = __item1[0];
-      const words = __item1.slice(1);
-      commandCursor += 1;
-      const cmdResult = await runPickedCommand({ buffered, cachedPasses, "cmdIndex": commandCursor, ...((extraEnv === undefined ? {  } : { extraEnv })), "folder": plan.folder, program, totalCommands, tree, words });
-      groupResults.push(cmdResult);
-      if (((cmdResult.timing.passed && !(closureDisabled)) && (program === "bunx")) && (words[0] === "vitest")) {
-        {
-          const passedKeys = [] as string[];
-          for (const t of uncachedTests) {
-            {
-              if ((t.package === plan.folder) && !(t.test.includes(": "))) {
-                {
-                  const digest = partition.digestsByTest.get(t.test);
-                  if (digest !== undefined) {
-                    {
-                      passedKeys.push(closurePassCacheKey(t.test, digest));
-                    }
-                  }
-                }
-              }
-            }
+    const program = __item1[0];
+    const words = __item1.slice(1);
+    commandCursor += 1;
+    const cmdResult = await runPickedCommand({ buffered, cachedPasses, "cmdIndex": commandCursor, ...((extraEnv === undefined ? {  } : { extraEnv })), "folder": plan.folder, program, totalCommands, tree, words });
+    groupResults.push(cmdResult);
+    if (((cmdResult.timing.passed && !(closureDisabled)) && (program === "bunx")) && (words[0] === "vitest")) {
+      const passedKeys = [] as string[];
+      for (const t of uncachedTests) {
+        if ((t.package === plan.folder) && !(t.test.includes(": "))) {
+          const digest = partition.digestsByTest.get(t.test);
+          if (digest !== undefined) {
+            passedKeys.push(closurePassCacheKey(t.test, digest));
           }
-          recordClosurePassEntries(REPOSITORY, passedKeys);
         }
       }
+      recordClosurePassEntries(REPOSITORY, passedKeys);
     }
   }
   return groupResults;
@@ -376,17 +308,13 @@ const runPicked = async (tests: readonly Reached[], noCache = false, extraInputs
   const toAutoTrace = __d2.toAutoTrace;
   const results = await runNormalPicked(normal, cachedPasses, tree, noCache, extraInputsByTest);
   if ((toAutoTrace.length > 0) && (raw !== undefined)) {
-    {
-      results.push(runAutoTracePicked(toAutoTrace, raw));
-    }
+    results.push(runAutoTracePicked(toAutoTrace, raw));
   }
   const allTimings = results.map(((r) => r.timing));
   const allFailed = (results.map(((r) => r.failure))).filter(((f) => f !== undefined));
   const totalSeconds = Math.round(((performance.now() - wallStarted) / 100)) / 10;
   if (allTimings.length > 0) {
-    {
-      console.log(formatAffectedTimingSummary(allTimings, totalSeconds));
-    }
+    console.log(formatAffectedTimingSummary(allTimings, totalSeconds));
   }
   printFailureSummary(allFailed);
   process.exitCode = allFailed.length === 0 ? 0 : 1;
@@ -396,23 +324,17 @@ const nowSpine = async (options: AffectedCliOptions) => {
   const ref = options.against ?? "HEAD";
   const files = changedSince(ref);
   if (files.length === 0) {
-    {
-      console.log(`Nothing changed since ${ref}.`);
-      return;
-    }
+    console.log(`Nothing changed since ${ref}.`);
+    return;
   }
   const rawMap = readRawMap();
   let index = await Effect.runPromise(loadSpilledReachIndex(SPINE_DIR));
   if ((rawMap !== undefined) && !(isSpilledIndexFresh(index, rawMap))) {
-    {
-      index = await Effect.runPromise(saveSpilledReachIndex(rawMap, SPINE_DIR));
-    }
+    index = await Effect.runPromise(saveSpilledReachIndex(rawMap, SPINE_DIR));
   } else if (index === undefined) {
-    {
-      console.error("There is no reach map or spine index. Make one with: bun run affected --map");
-      process.exitCode = 1;
-      return;
-    }
+    console.error("There is no reach map or spine index. Make one with: bun run affected --map");
+    process.exitCode = 1;
+    return;
   }
   const hasFunctions = index.spilledRelations.includes("reached_fn");
   const change = hasFunctions ? byFunction("now", files, ref) : { files, "id": "now" };
@@ -423,18 +345,14 @@ const nowSpine = async (options: AffectedCliOptions) => {
   const pickedSeconds = result.tests.reduce(((sum, t) => sum + ((metaMap.get(t))?.seconds ?? 0)), 0);
   console.log(`${files.length} files changed since ${ref}. On-disk LsmSpine semi-join pushdown (hydratedSpines: ${result.hydratedSpines}, spilled: ${index.spilledRelations.join(", ")}) reached ${result.tests.length} of ${totalCount} test files, ${Math.round(pickedSeconds)} of ${Math.round(totalSeconds)} s.`);
   for (const test of result.tests) {
-    {
-      console.log(`  ${test}`);
-    }
+    console.log(`  ${test}`);
   }
   if (options.run) {
-    {
-      const pickedReached = result.tests.map(((test) => {
+    const pickedReached = result.tests.map(((test) => {
   const m = metaMap.get(test);
   return { "package": (m?.package ?? packageFolder(test)), "packages": [], "reaches": [], "repository": false, "seconds": (m?.seconds ?? 0), test };
 }));
-      await runPicked(pickedReached, (options.noCache ?? false));
-    }
+    await runPicked(pickedReached, (options.noCache ?? false));
   }
 };
 
@@ -442,9 +360,7 @@ const detectLiveMerge = (): | { readonly mergeBase: string; readonly mergeHead: 
   | undefined => {
   const headCheck = spawnSync("git", ["rev-parse", "--verify", "-q", "MERGE_HEAD"], { "cwd": REPOSITORY, "encoding": "utf8" });
   if (headCheck.status !== 0) {
-    {
-      return undefined;
-    }
+    return undefined;
   }
   const mergeHead = headCheck.stdout.trim();
   const baseCheck = spawnSync("git", ["merge-base", "HEAD", mergeHead], { "cwd": REPOSITORY, "encoding": "utf8" });
@@ -489,27 +405,21 @@ const now = async (__p0: AffectedContext, options: AffectedCliOptions) => {
   let header: string;
   let scopedNewFiles = [] as (readonly [string, readonly string[]])[];
   if (liveMerge === undefined) {
-    {
-      const files = changedSince(ref);
-      change = changeOf("now", files, ref, map, byFunctions);
-      if (change.files.length === 0) {
-        {
-          console.log(`Nothing changed since ${ref}.`);
-          return;
-        }
-      }
-      picked = await ask([change]);
-      scopedNewFiles = [...((change.scopedNewFiles ?? []))];
-      header = `${change.files.length} files changed since ${ref}.`;
+    const files = changedSince(ref);
+    change = changeOf("now", files, ref, map, byFunctions);
+    if (change.files.length === 0) {
+      console.log(`Nothing changed since ${ref}.`);
+      return;
     }
+    picked = await ask([change]);
+    scopedNewFiles = [...((change.scopedNewFiles ?? []))];
+    header = `${change.files.length} files changed since ${ref}.`;
   } else {
-    {
-      const merge = buildMergeChanges(map, byFunctions, liveMerge.mergeBase, liveMerge.mergeHead);
-      change = merge.conflictChange;
-      picked = await ask(merge.changes, false, [merge.spec]);
-      scopedNewFiles = merge.changes.flatMap(((c) => [...((c.scopedNewFiles ?? []))]));
-      header = `Merge commit (HEAD + ${liveMerge.mergeHead.slice(0, 7)}): ${merge.counts.conflict} conflict/edited, ${merge.counts.head} HEAD-branch, ${merge.counts.other} MERGE_HEAD-branch files.`;
-    }
+    const merge = buildMergeChanges(map, byFunctions, liveMerge.mergeBase, liveMerge.mergeHead);
+    change = merge.conflictChange;
+    picked = await ask(merge.changes, false, [merge.spec]);
+    scopedNewFiles = merge.changes.flatMap(((c) => [...((c.scopedNewFiles ?? []))]));
+    header = `Merge commit (HEAD + ${liveMerge.mergeHead.slice(0, 7)}): ${merge.counts.conflict} conflict/edited, ${merge.counts.head} HEAD-branch, ${merge.counts.other} MERGE_HEAD-branch files.`;
   }
   const tests = ((picked.tests.now ?? [])).flatMap(((t) => byTest.get(t) ?? []));
   console.log(`${header} They reach ${tests.length} of ${map.tests.length} test files and checks, ${Math.round(seconds(tests))} of ${Math.round(seconds(map.tests))} s, and ${((picked.mutations.now ?? [])).length} of ${checked.length} mutations.`);
@@ -519,33 +429,23 @@ const now = async (__p0: AffectedContext, options: AffectedCliOptions) => {
   const scopedByFile = new Map((change.scopedRoot ?? []));
   const reachOf = (file: string) => {
   if (([...(packages)]).some(((p) => file.startsWith(`${p}/`)))) {
-    {
-      return "its package's tests run";
-    }
+    return "its package's tests run";
   }
   const scopedPackages = scopedByFile.get(file);
   if (scopedPackages !== undefined) {
-    {
-      return scopedPackages.length === 0 ? "only the tests that run git reach it" : `scoped tests in ${scopedPackages.join(", ")} run`;
-    }
+    return scopedPackages.length === 0 ? "only the tests that run git reach it" : `scoped tests in ${scopedPackages.join(", ")} run`;
   }
   return isRuntimeRootFile(file) ? "every test runs" : "only the tests that run git reach it";
 };
   for (const file of picked.unmapped.now ?? []) {
-    {
-      console.log(`  no test reached ${file}, so ${reachOf(file)}`);
-    }
+    console.log(`  no test reached ${file}, so ${reachOf(file)}`);
   }
   for (const test of tests) {
-    {
-      console.log(`  ${test.test}`);
-    }
+    console.log(`  ${test.test}`);
   }
   if (options.run) {
-    {
-      const extraInputs = collectExtraClosureInputs(tests, (picked.unmapped.now ?? []), scopedNewFiles);
-      await runPicked(tests, (options.noCache ?? false), extraInputs);
-    }
+    const extraInputs = collectExtraClosureInputs(tests, (picked.unmapped.now ?? []), scopedNewFiles);
+    await runPicked(tests, (options.noCache ?? false), extraInputs);
   }
 };
 
@@ -561,43 +461,27 @@ export const formatReachMapHealth = (raw: Pick<ReachMap, "tests">, diskTests: re
   const stragglers = findTestStragglers(raw);
   const isolation = findReachIsolationViolations(raw);
   if (unmapped.length === 0) {
-    {
-      lines.push("Unmapped disk tests: 0");
-    }
+    lines.push("Unmapped disk tests: 0");
   } else {
-    {
-      lines.push(`Unmapped disk tests (${unmapped.length}, currently run as repository=true on every commit):`);
-      for (const test of unmapped) {
-        {
-          lines.push(`  - ${test}`);
-        }
-      }
-      lines.push(`  fix: bun run affected --map --unmapped (or: bun run affected --map --only ${unmapped.join(",")})`);
+    lines.push(`Unmapped disk tests (${unmapped.length}, currently run as repository=true on every commit):`);
+    for (const test of unmapped) {
+      lines.push(`  - ${test}`);
     }
+    lines.push(`  fix: bun run affected --map --unmapped (or: bun run affected --map --only ${unmapped.join(",")})`);
   }
   if (stragglers.length === 0) {
-    {
-      lines.push("Test stragglers: 0");
-    }
+    lines.push("Test stragglers: 0");
   } else {
-    {
-      lines.push(`Test stragglers (${stragglers.length}):`);
-      for (const item of stragglers) {
-        {
-          const pct = Math.round((item.share * 100));
-          lines.push(`  - ${item.test}: ${Math.round(item.seconds)}s (${pct}% of ${item.package}, ${item.reasons.join("+")})`);
-        }
-      }
+    lines.push(`Test stragglers (${stragglers.length}):`);
+    for (const item of stragglers) {
+      const pct = Math.round((item.share * 100));
+      lines.push(`  - ${item.test}: ${Math.round(item.seconds)}s (${pct}% of ${item.package}, ${item.reasons.join("+")})`);
     }
   }
   if (isolation.length > 0) {
-    {
-      lines.push(`Reach isolation violations (${isolation.length}):`);
-      for (const v of isolation) {
-        {
-          lines.push(`  - ${v.test} -> ${v.reached}`);
-        }
-      }
+    lines.push(`Reach isolation violations (${isolation.length}):`);
+    for (const v of isolation) {
+      lines.push(`  - ${v.test} -> ${v.reached}`);
     }
   }
   return lines;
@@ -606,57 +490,39 @@ export const formatReachMapHealth = (raw: Pick<ReachMap, "tests">, diskTests: re
 const handleStatusOrStragglers = (options: AffectedCliOptions): void => {
   const status = reachMapStatus();
   if (options.status) {
-    {
-      for (const line of formatReachMapStatus(status)) {
-        {
-          console.log(line);
-        }
-      }
+    for (const line of formatReachMapStatus(status)) {
+      console.log(line);
     }
   }
   const raw = readRawMap();
   if (raw !== undefined) {
-    {
-      for (const line of formatReachMapHealth(raw, testFiles())) {
-        {
-          console.log(line);
-        }
-      }
+    for (const line of formatReachMapHealth(raw, testFiles())) {
+      console.log(line);
     }
   } else if (options.stragglers) {
-    {
-      console.error("There is no reach map. Make one with: bun run affected --map");
-      process.exitCode = 1;
-      return;
-    }
+    console.error("There is no reach map. Make one with: bun run affected --map");
+    process.exitCode = 1;
+    return;
   }
   if (status.active === "none") {
-    {
-      process.exitCode = 1;
-    }
+    process.exitCode = 1;
   }
 };
 
 export const validateAffectedArgs = (options: AffectedCliOptions): string | undefined => {
   if ((options.unknownFlags?.length ?? 0) > 0) {
-    {
-      return `Unknown flag(s) for affected: ${(((options.unknownFlags ?? [])).map(((f) => `--${f}`))).join(", ")}`;
-    }
+    return `Unknown flag(s) for affected: ${(((options.unknownFlags ?? [])).map(((f) => `--${f}`))).join(", ")}`;
   }
   if ((options.unexpectedArgs?.length ?? 0) > 0) {
-    {
-      return `Unexpected positional argument(s) for affected: ${((options.unexpectedArgs ?? [])).join(", ")} (pass test targets after --only)`;
-    }
+    return `Unexpected positional argument(s) for affected: ${((options.unexpectedArgs ?? [])).join(", ")} (pass test targets after --only)`;
   }
   return undefined;
 };
 
 const resolveScopedMutations = (options: AffectedCliOptions): readonly Mutation[] => {
   if (options.check && options.changedPackages) {
-    {
-      const scopedFiles = changedFilesForPackageScope(options.against, { changedSince, "classifyLiveMerge": readLiveMergeSets, detectLiveMerge, expandSpecTargets, "mergeBaseMain": (() => (git("merge-base", "main", "HEAD"))[0] || "HEAD") });
-      return (planCheckMutations(MUTATIONS, new Map(), scopedFiles)).active;
-    }
+    const scopedFiles = changedFilesForPackageScope(options.against, { changedSince, "classifyLiveMerge": readLiveMergeSets, detectLiveMerge, expandSpecTargets, "mergeBaseMain": (() => (git("merge-base", "main", "HEAD"))[0] || "HEAD") });
+    return (planCheckMutations(MUTATIONS, new Map(), scopedFiles)).active;
   }
   return selectCheckMutations(options, MUTATIONS, (() => changedSince((options.against ?? "HEAD"))));
 };
@@ -665,70 +531,50 @@ export const runAffectedCli = async (options: AffectedCliOptions): Promise<void>
   assertWorktreeGitHealthy(REPOSITORY);
   const argError = validateAffectedArgs(options);
   if (argError !== undefined) {
-    {
-      console.error(argError);
+    console.error(argError);
+    process.exitCode = 1;
+    return;
+  }
+  if (options.status || options.stragglers) {
+    handleStatusOrStragglers(options);
+    return;
+  }
+  if (options.map) {
+    if (options.unmapped) {
+      await refreshMapUnmapped(options);
+      return;
+    }
+    if (options.only !== undefined) {
+      await refreshMapOnly(options, options.only, SPINE_DIR);
+      return;
+    }
+    if (options.untraced) {
+      await refreshMapUntraced(options, SPINE_DIR);
+      return;
+    }
+    if (options.changed) {
+      await refreshMapChanged(options, modeDeps());
+      return;
+    }
+    const map = mapReach(REPOSITORY, console.log, { "resume": options.resume });
+    if ("refused" in map) {
+      console.error(`\n${map.refused}`);
       process.exitCode = 1;
       return;
     }
-  }
-  if (options.status || options.stragglers) {
-    {
-      handleStatusOrStragglers(options);
-      return;
-    }
-  }
-  if (options.map) {
-    {
-      if (options.unmapped) {
-        {
-          await refreshMapUnmapped(options);
-          return;
-        }
-      }
-      if (options.only !== undefined) {
-        {
-          await refreshMapOnly(options, options.only, SPINE_DIR);
-          return;
-        }
-      }
-      if (options.untraced) {
-        {
-          await refreshMapUntraced(options, SPINE_DIR);
-          return;
-        }
-      }
-      if (options.changed) {
-        {
-          await refreshMapChanged(options, modeDeps());
-          return;
-        }
-      }
-      const map = mapReach(REPOSITORY, console.log, { "resume": options.resume });
-      if ("refused" in map) {
-        {
-          console.error(`\n${map.refused}`);
-          process.exitCode = 1;
-          return;
-        }
-      }
-      const spineNote = await maybePersistSpine(map, options.spine, SPINE_DIR);
-      console.log(`\nMapped ${map.tests.length} test files and checks at ${map.commit.slice(0, 7)}: ${Math.round(seconds(map.tests))} s in all (${spineNote}).`);
-      return;
-    }
+    const spineNote = await maybePersistSpine(map, options.spine, SPINE_DIR);
+    console.log(`\nMapped ${map.tests.length} test files and checks at ${map.commit.slice(0, 7)}: ${Math.round(seconds(map.tests))} s in all (${spineNote}).`);
+    return;
   }
   if (options.spine) {
-    {
-      await nowSpine(options);
-      return;
-    }
+    await nowSpine(options);
+    return;
   }
   const map = readMap();
   if (map === undefined) {
-    {
-      console.error("There is no reach map. Make one with: bun run affected --map");
-      process.exitCode = 1;
-      return;
-    }
+    console.error("There is no reach map. Make one with: bun run affected --map");
+    process.exitCode = 1;
+    return;
   }
   const byFunctions = map.tests.some(((t) => t.functions !== undefined));
   const lion = await Effect.runPromise(load(join(REPOSITORY, CORE)));
@@ -736,16 +582,10 @@ export const runAffectedCli = async (options: AffectedCliOptions): Promise<void>
   const checked = (filterMutationsForCheckScope(scopedMutations, undefined)).map(((mutation) => byFunctions ? { ...(checkedOf(mutation)), "functions": mutationFunctions(mutation) } : checkedOf(mutation)));
   const context = { "ask": ((changes: readonly Change[], asMutations: boolean = false, merges: readonly MergeSpec[] = []) => Effect.runPromise(pick(lion, map, changes, checked, (asMutations ? checked : []), { "predicts": rulePredictions(REPOSITORY), "reads": probeReads(REPOSITORY) }, merges))), byFunctions, "byTest": new Map(map.tests.map(((t) => [t.test, t]))), checked, map };
   if (options.check) {
-    {
-      await runCheckMode(context, scopedMutations);
-    }
+    await runCheckMode(context, scopedMutations);
   } else if (options.replay === undefined) {
-    {
-      await now(context, options);
-    }
+    await now(context, options);
   } else {
-    {
-      await runReplayMode(context, options.replay, modeDeps());
-    }
+    await runReplayMode(context, options.replay, modeDeps());
   }
 };

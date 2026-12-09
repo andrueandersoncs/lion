@@ -1,0 +1,15 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "friction_lesson",
+      "mission-control-research-loop-resilience",
+      "agent",
+      "Split-brain Mission Control research scheduling vs executor yield circuit breaker, permanently latching breaker without half-open cooldown, missing fast-crash backoff on non-worker managed loops, and stderr ?? stdout swallowing check-report.mjs stdout diagnostics caused infinite 2.5s research failure storms",
+      "promoted",
+      "history/notes/mission-control-research-loop-resilience.json",
+      "policy:research-loop-resilience"
+    ]
+  ]
+]

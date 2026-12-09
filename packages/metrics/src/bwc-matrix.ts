@@ -104,16 +104,14 @@ export const checkBwcFixtureHygiene = (fixtures: readonly BwcFixture[], currentM
     errors.push("No BWC fixtures found; expected at least one minor-release fixture.");
   }
   for (const fixture of fixtures) {
-    {
-      const minor = fixture.minor;
-      if (!(Number.isInteger(minor)) || (minor < 0) || (minor > currentMinor)) {
-        errors.push(`Fixture ${fixture.version} has invalid minor version ${minor} for current minor ${currentMinor}.`);
-      }
-      if (seenMinors.has(minor)) {
-        errors.push(`Duplicate BWC fixture for minor release 0.${minor} (freeze at most one golden fixture per minor release).`);
-      }
-      seenMinors.add(minor);
+    const minor = fixture.minor;
+    if (!(Number.isInteger(minor)) || (minor < 0) || (minor > currentMinor)) {
+      errors.push(`Fixture ${fixture.version} has invalid minor version ${minor} for current minor ${currentMinor}.`);
     }
+    if (seenMinors.has(minor)) {
+      errors.push(`Duplicate BWC fixture for minor release 0.${minor} (freeze at most one golden fixture per minor release).`);
+    }
+    seenMinors.add(minor);
   }
   return errors;
 };
@@ -257,39 +255,31 @@ export const verifyBwcFixture = (fixture: BwcFixture, currentMinor: number, maxM
   const errors = [] as string[];
   let checkedCases = 0;
   for (const wc of fixture.wireCases) {
-    {
-      checkedCases += 1;
-      const err = yield* verifyWireCase(wc);
-      if (err !== undefined) {
-        errors.push(err);
-      }
+    checkedCases += 1;
+    const err = yield* verifyWireCase(wc);
+    if (err !== undefined) {
+      errors.push(err);
     }
   }
   for (const dc of fixture.wireDagCases) {
-    {
-      checkedCases += 1;
-      const err = yield* verifyWireDagCase(dc);
-      if (err !== undefined) {
-        errors.push(err);
-      }
+    checkedCases += 1;
+    const err = yield* verifyWireDagCase(dc);
+    if (err !== undefined) {
+      errors.push(err);
     }
   }
   for (const sc of fixture.snapshotCases) {
-    {
-      checkedCases += 1;
-      const err = yield* verifySnapshotCase(sc, maxMs);
-      if (err !== undefined) {
-        errors.push(err);
-      }
+    checkedCases += 1;
+    const err = yield* verifySnapshotCase(sc, maxMs);
+    if (err !== undefined) {
+      errors.push(err);
     }
   }
   for (const pc of fixture.prollyCases) {
-    {
-      checkedCases += 1;
-      const err = yield* verifyProllyCase(pc);
-      if (err !== undefined) {
-        errors.push(err);
-      }
+    checkedCases += 1;
+    const err = yield* verifyProllyCase(pc);
+    if (err !== undefined) {
+      errors.push(err);
     }
   }
   const allPassed = errors.length === 0;
@@ -303,10 +293,8 @@ const loadBwcFixturesAsync = async (fixturesDir: string | undefined): Promise<re
   const files = (entries.filter(((name) => name.startsWith("bwc-v") && name.endsWith(".json")))).sort();
   const out = [] as BwcFixture[];
   for (const file of files) {
-    {
-      const raw = await readFile(join(dir, file), "utf8");
-      out.push((JSON.parse(raw) as BwcFixture));
-    }
+    const raw = await readFile(join(dir, file), "utf8");
+    out.push((JSON.parse(raw) as BwcFixture));
   }
   return out;
 };
@@ -327,11 +315,9 @@ export const runBwcMatrix = (options: BwcMatrixOptions | undefined): Effect.Effe
   const fixtureResults = [] as BwcFixtureResult[];
   let totalCases = 0;
   for (const fixture of fixtures) {
-    {
-      const res = yield* verifyBwcFixture(fixture, currentMinor, maxMs);
-      totalCases += res.checkedCases;
-      fixtureResults.push(res);
-    }
+    const res = yield* verifyBwcFixture(fixture, currentMinor, maxMs);
+    totalCases += res.checkedCases;
+    fixtureResults.push(res);
   }
   const corruptionChecksPassed = yield* verifyCorruptionRejection();
   const allCompatible = fixtureResults.every(((r) => r.compatible));
@@ -346,11 +332,9 @@ export const formatBwcMatrixReport = (report: BwcMatrixReport): string => {
     lines.push(`  [hygiene] ${err}`);
   }
   for (const res of report.fixtureResults) {
-    {
-      lines.push(`  v${res.version}: ${res.compatible ? "ok" : "FAIL"} (${res.checkedCases} cases)`);
-      for (const err of res.errors) {
-        lines.push(`    - ${err}`);
-      }
+    lines.push(`  v${res.version}: ${res.compatible ? "ok" : "FAIL"} (${res.checkedCases} cases)`);
+    for (const err of res.errors) {
+      lines.push(`    - ${err}`);
     }
   }
   return lines.join("\n");

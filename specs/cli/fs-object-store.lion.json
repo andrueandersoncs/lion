@@ -1,0 +1,489 @@
+{
+  "module": "cli-fs-object-store",
+  "target": "packages/cli/src/fs-object-store.ts",
+  "tier": "compiled-module",
+  "description": "Local filesystem ObjectStore adapter using atomic wx (O_CREAT | O_EXCL) creation for putIfNotExists CAS, temp-file rename for put, and verified byte-range clamping from storage-kernel.",
+  "imports": [
+    {
+      "from": "node:crypto",
+      "names": ["randomUUID"]
+    },
+    {
+      "from": "node:fs",
+      "typeNames": ["Dirent"]
+    },
+    {
+      "from": "node:fs/promises",
+      "names": ["mkdir", "open", "readdir", "readFile", "rename", "stat", "unlink", "writeFile"]
+    },
+    {
+      "from": "node:path",
+      "names": ["dirname", "join", "relative", "resolve", "sep"]
+    },
+    {
+      "from": "@lionlang/core/errors/evaluation",
+      "names": ["ConflictError", "LogicError"]
+    },
+    {
+      "from": "@lionlang/core/logic/object-store",
+      "names": ["sliceByteRange"],
+      "typeNames": ["ObjectStore"]
+    },
+    {
+      "from": "effect",
+      "names": ["Effect"]
+    },
+    {
+      "from": "./s3-object-store.ts",
+      "fromSpec": "specs/cli/s3-object-store.lion.json",
+      "names": ["errorCode", "normalizeObjectKey", "toLogicError"]
+    },
+    {
+      "from": "./storage-kernel.ts",
+      "fromSpec": "specs/cli/storage-kernel.lion.json",
+      "names": ["clampByteRangeEnd", "clampByteRangeStart"]
+    }
+  ],
+  "constants": [],
+  "functions": [
+    {
+      "name": "walkFiles",
+      "export": false,
+      "async": true,
+      "params": [
+        ["dir", "string"],
+        ["root", "string"],
+        ["out", "string[]"]
+      ],
+      "returns": "Promise<void>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["let", "entries", ["as", ["array/make"], "readonly Dirent[]"]],
+        [
+          "try",
+          ["set!", "entries", ["ts/await", ["readdir", "dir", { "withFileTypes": true }]]],
+          "error",
+          [
+            "block",
+            ["if", ["=", ["errorCode", "error"], ["quote", "ENOENT"]], ["return"]],
+            ["throw", "error"]
+          ]
+        ],
+        [
+          "for-of",
+          "entry",
+          "entries",
+          [
+            "block",
+            ["define", "full", ["join", "dir", [".", "entry", "name"]]],
+            [
+              "if",
+              [".call", "entry", "isDirectory"],
+              ["ts/await", ["walkFiles", "full", "root", "out"]],
+              [
+                "if",
+                ["and", [".call", "entry", "isFile"], ["not", [".call", [".", "entry", "name"], "endsWith", ["quote", ".tmp"]]]],
+                [
+                  "block",
+                  ["define", "rel", [".call", [".call", ["relative", "root", "full"], "split", "sep"], "join", ["quote", "/"]]],
+                  ["array/push!", "out", "rel"]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    }
+  ],
+  "classes": [
+    {
+      "name": "FsObjectStore",
+      "doc": "Local filesystem `ObjectStore` using atomic `wx` (`O_CREAT | O_EXCL`) creation for `putIfNotExists` CAS and temp-file rename for `put`.",
+      "implements": "ObjectStore",
+      "fields": [
+        { "name": "rootDir", "modifiers": "readonly", "type": "string" }
+      ],
+      "methods": [
+        {
+          "kind": "constructor",
+          "name": "constructor",
+          "params": [["rootDir", "string"]],
+          "runtimeOnly": true,
+          "body": [
+            "begin",
+            ["set-prop!", "this", "rootDir", ["resolve", "rootDir"]]
+          ]
+        },
+        {
+          "name": "resolvePath",
+          "modifiers": "private",
+          "params": [["key", "string"]],
+          "returns": "string",
+          "runtimeOnly": true,
+          "body": [
+            "begin",
+            ["define", "normalized", ["normalizeObjectKey", "key"]],
+            ["define", "full", ["resolve", [".", "this", "rootDir"], "normalized"]],
+            [
+              "if",
+              [
+                "and",
+                ["not", ["=", "full", [".", "this", "rootDir"]]],
+                ["not", [".call", "full", "startsWith", ["template", [".", "this", "rootDir"], "sep"]]]
+              ],
+              ["throw", ["new", "Error", ["template", ["quote", "Object key \""], "key", ["quote", "\" escapes root directory."]]]]
+            ],
+            ["return", "full"]
+          ]
+        },
+        {
+          "name": "get",
+          "params": [["path", "string"]],
+          "returns": "Effect.Effect<Uint8Array | undefined, LogicError>",
+          "runtimeOnly": true,
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                ".call",
+                "Effect",
+                "tryPromise",
+                {
+                  "catch": ["lambda", [["error", "unknown"]], ["toLogicError", ["template", ["quote", "FsObjectStore.get(\""], "path", ["quote", "\")"]], "error"]],
+                  "try": [
+                    "ts/async-lambda",
+                    [],
+                    [
+                      "begin",
+                      [
+                        "try",
+                        [
+                          "block",
+                          ["define", "buf", ["ts/await", ["readFile", [".call", "this", "resolvePath", "path"]]]],
+                          ["return", ["new", "Uint8Array", [".", "buf", "buffer"], [".", "buf", "byteOffset"], [".", "buf", "byteLength"]]]
+                        ],
+                        "error",
+                        [
+                          "block",
+                          ["if", ["=", ["errorCode", "error"], ["quote", "ENOENT"]], ["return", ["undefined"]]],
+                          ["throw", "error"]
+                        ]
+                      ]
+                    ]
+                  ]
+                }
+              ]
+            ]
+          ]
+        },
+        {
+          "name": "getRange",
+          "params": [
+            ["path", "string"],
+            ["start", "number"],
+            ["end?", "number"]
+          ],
+          "returns": "Effect.Effect<Uint8Array | undefined, LogicError>",
+          "runtimeOnly": true,
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                "effect/gen-self",
+                "this",
+                ["yield*", ["sliceByteRange", ["new", "Uint8Array", 0], "start", "end"]],
+                [
+                  "return",
+                  [
+                    "yield*",
+                    [
+                      ".call",
+                      "Effect",
+                      "tryPromise",
+                      {
+                        "catch": ["lambda", [["error", "unknown"]], ["toLogicError", ["template", ["quote", "FsObjectStore.getRange(\""], "path", ["quote", "\")"]], "error"]],
+                        "try": [
+                          "ts/async-lambda",
+                          [],
+                          [
+                            "begin",
+                            ["let", "fh", ["as", ["undefined"], "Awaited<ReturnType<typeof open>> | undefined"]],
+                            [
+                              "try",
+                              ["set!", "fh", ["ts/await", ["open", [".call", "this", "resolvePath", "path"], ["quote", "r"]]]],
+                              "error",
+                              [
+                                "block",
+                                ["if", ["=", ["errorCode", "error"], ["quote", "ENOENT"]], ["return", ["undefined"]]],
+                                ["throw", "error"]
+                              ]
+                            ],
+                            [
+                              "try-finally",
+                              [
+                                "block",
+                                ["define", "info", ["ts/await", [".call", "fh", "stat"]]],
+                                ["define", "size", [".", "info", "size"]],
+                                [
+                                  "define",
+                                  "lo",
+                                  [
+                                    "cond",
+                                    [
+                                      ["and", ["number/lessThan", "start", 0], ["=", [".call", ["global", "Math"], "trunc", "start"], 0]],
+                                      "size"
+                                    ],
+                                    [
+                                      "else",
+                                      [
+                                        "clampByteRangeStart",
+                                        "size",
+                                        [
+                                          "cond",
+                                          [["number/lessThan", "start", 0], [".call", ["global", "Math"], "trunc", "start"]],
+                                          ["else", [".call", ["global", "Math"], "floor", "start"]]
+                                        ]
+                                      ]
+                                    ]
+                                  ]
+                                ],
+                                [
+                                  "define",
+                                  "hi",
+                                  [
+                                    "clampByteRangeEnd",
+                                    "size",
+                                    "lo",
+                                    ["not", ["=", "end", ["undefined"]]],
+                                    [
+                                      "cond",
+                                      [["=", "end", ["undefined"]], "size"],
+                                      ["else", [".call", ["global", "Math"], "floor", "end"]]
+                                    ]
+                                  ]
+                                ],
+                                ["if", ["number/lessThanOrEqualTo", "hi", "lo"], ["return", ["new", "Uint8Array", 0]]],
+                                ["define", "buf", [".call", ["global", "Buffer"], "alloc", ["number/subtract", "hi", "lo"]]],
+                                ["define", "readRes", ["ts/await", [".call", "fh", "read", "buf", 0, ["number/subtract", "hi", "lo"], "lo"]]],
+                                ["return", ["new", "Uint8Array", [".", "buf", "buffer"], [".", "buf", "byteOffset"], [".", "readRes", "bytesRead"]]]
+                              ],
+                              ["block", ["ts/await", [".call", "fh", "close"]]]
+                            ]
+                          ]
+                        ]
+                      }
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "name": "put",
+          "params": [
+            ["path", "string"],
+            ["data", "Uint8Array"]
+          ],
+          "returns": "Effect.Effect<void, LogicError>",
+          "runtimeOnly": true,
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                ".call",
+                "Effect",
+                "tryPromise",
+                {
+                  "catch": ["lambda", [["error", "unknown"]], ["toLogicError", ["template", ["quote", "FsObjectStore.put(\""], "path", ["quote", "\")"]], "error"]],
+                  "try": [
+                    "ts/async-lambda",
+                    [],
+                    [
+                      "begin",
+                      ["define", "target", [".call", "this", "resolvePath", "path"]],
+                      ["define", "parent", ["dirname", "target"]],
+                      ["ts/await", ["mkdir", "parent", { "recursive": true }]],
+                      ["define", "tmp", ["template", "target", ["quote", "."], ["randomUUID"], ["quote", ".tmp"]]],
+                      ["ts/await", ["writeFile", "tmp", "data"]],
+                      ["ts/await", ["rename", "tmp", "target"]]
+                    ]
+                  ]
+                }
+              ]
+            ]
+          ]
+        },
+        {
+          "name": "putIfNotExists",
+          "params": [
+            ["path", "string"],
+            ["data", "Uint8Array"]
+          ],
+          "returns": "Effect.Effect<void, ConflictError | LogicError>",
+          "runtimeOnly": true,
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                ".call",
+                "Effect",
+                "tryPromise",
+                {
+                  "catch": [
+                    "lambda",
+                    [["error", "unknown"]],
+                    [
+                      "begin",
+                      [
+                        "if",
+                        ["=", ["errorCode", "error"], ["quote", "EEXIST"]],
+                        [
+                          "return",
+                          [
+                            "new",
+                            "ConflictError",
+                            {
+                              "actual": 1,
+                              "expected": 0,
+                              "message": ["template", ["quote", "Object \""], "path", ["quote", "\" already exists (CAS failed)."]]
+                            }
+                          ]
+                        ]
+                      ],
+                      ["return", ["toLogicError", ["template", ["quote", "FsObjectStore.putIfNotExists(\""], "path", ["quote", "\")"]], "error"]]
+                    ]
+                  ],
+                  "try": [
+                    "ts/async-lambda",
+                    [],
+                    [
+                      "begin",
+                      ["define", "target", [".call", "this", "resolvePath", "path"]],
+                      ["ts/await", ["mkdir", ["dirname", "target"], { "recursive": true }]],
+                      ["ts/await", ["writeFile", "target", "data", { "flag": ["quote", "wx"] }]]
+                    ]
+                  ]
+                }
+              ]
+            ]
+          ]
+        },
+        {
+          "name": "list",
+          "params": [["prefix", "string"]],
+          "returns": "Effect.Effect<readonly string[], LogicError>",
+          "runtimeOnly": true,
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                ".call",
+                "Effect",
+                "tryPromise",
+                {
+                  "catch": ["lambda", [["error", "unknown"]], ["toLogicError", ["template", ["quote", "FsObjectStore.list(\""], "prefix", ["quote", "\")"]], "error"]],
+                  "try": [
+                    "ts/async-lambda",
+                    [],
+                    [
+                      "begin",
+                      ["define", "normalized", ["normalizeObjectKey", "prefix"]],
+                      ["define", "results", ["as", ["array/make"], "string[]"]],
+                      ["ts/await", ["walkFiles", [".", "this", "rootDir"], [".", "this", "rootDir"], "results"]],
+                      ["return", [".call", [".call", "results", "filter", ["lambda", ["key"], [".call", "key", "startsWith", "normalized"]]], "sort"]]
+                    ]
+                  ]
+                }
+              ]
+            ]
+          ]
+        },
+        {
+          "name": "delete",
+          "params": [["path", "string"]],
+          "returns": "Effect.Effect<void, LogicError>",
+          "runtimeOnly": true,
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                ".call",
+                "Effect",
+                "tryPromise",
+                {
+                  "catch": ["lambda", [["error", "unknown"]], ["toLogicError", ["template", ["quote", "FsObjectStore.delete(\""], "path", ["quote", "\")"]], "error"]],
+                  "try": [
+                    "ts/async-lambda",
+                    [],
+                    [
+                      "begin",
+                      [
+                        "try",
+                        ["ts/await", ["unlink", [".call", "this", "resolvePath", "path"]]],
+                        "error",
+                        [
+                          "block",
+                          ["if", ["not", ["=", ["errorCode", "error"], ["quote", "ENOENT"]]], ["throw", "error"]]
+                        ]
+                      ]
+                    ]
+                  ]
+                }
+              ]
+            ]
+          ]
+        },
+        {
+          "name": "stat",
+          "params": [["path", "string"]],
+          "returns": "Effect.Effect<{ readonly modifiedAtMs: number; readonly size: number } | undefined, LogicError>",
+          "runtimeOnly": true,
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                ".call",
+                "Effect",
+                "tryPromise",
+                {
+                  "catch": ["lambda", [["error", "unknown"]], ["toLogicError", ["template", ["quote", "FsObjectStore.stat(\""], "path", ["quote", "\")"]], "error"]],
+                  "try": [
+                    "ts/async-lambda",
+                    [],
+                    [
+                      "begin",
+                      [
+                        "try",
+                        [
+                          "block",
+                          ["define", "info", ["ts/await", ["stat", [".call", "this", "resolvePath", "path"]]]],
+                          ["return", { "modifiedAtMs": [".", "info", "mtimeMs"], "size": [".", "info", "size"] }]
+                        ],
+                        "error",
+                        [
+                          "block",
+                          ["if", ["=", ["errorCode", "error"], ["quote", "ENOENT"]], ["return", ["undefined"]]],
+                          ["throw", "error"]
+                        ]
+                      ]
+                    ]
+                  ]
+                }
+              ]
+            ]
+          ]
+        }
+      ]
+    }
+  ],
+  "theorems": []
+}

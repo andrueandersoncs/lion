@@ -1,0 +1,244 @@
+[
+  "begin",
+  [
+    "define",
+    "p_swmr_replica_safety_inv",
+    [
+      "proof/invariant",
+      {
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "writerRev"], 0],
+            ["=", ["object/get", "s", "replicaRev"], 0],
+            ["=", ["object/get", "s", "activePost"], 0]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "writerRev"], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "replicaRev"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "replicaRev"], ["object/get", "s", "writerRev"]],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "activePost"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "activePost"], 16]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s2", "writerRev"], ["number/add", ["object/get", "s", "writerRev"], 1]],
+              ["=", ["object/get", "s2", "replicaRev"], ["object/get", "s", "replicaRev"]],
+              ["=", ["object/get", "s2", "activePost"], ["object/get", "s", "activePost"]]
+            ],
+            [
+              "and",
+              ["number/lessThan", ["object/get", "s", "replicaRev"], ["object/get", "s", "writerRev"]],
+              ["=", ["object/get", "s2", "writerRev"], ["object/get", "s", "writerRev"]],
+              ["=", ["object/get", "s2", "replicaRev"], ["object/get", "s", "writerRev"]],
+              ["=", ["object/get", "s2", "activePost"], ["object/get", "s", "activePost"]]
+            ],
+            [
+              "and",
+              ["number/lessThan", ["object/get", "s", "activePost"], 16],
+              ["=", ["object/get", "s2", "writerRev"], ["object/get", "s", "writerRev"]],
+              ["=", ["object/get", "s2", "replicaRev"], ["object/get", "s", "replicaRev"]],
+              ["=", ["object/get", "s2", "activePost"], ["number/add", ["object/get", "s", "activePost"], 1]]
+            ],
+            [
+              "and",
+              ["number/greaterThan", ["object/get", "s", "activePost"], 0],
+              ["=", ["object/get", "s2", "writerRev"], ["object/get", "s", "writerRev"]],
+              ["=", ["object/get", "s2", "replicaRev"], ["object/get", "s", "replicaRev"]],
+              ["=", ["object/get", "s2", "activePost"], ["number/subtract", ["object/get", "s", "activePost"], 1]]
+            ]
+          ]
+        ],
+        "vars": {
+          "activePost": "value/integer?",
+          "replicaRev": "value/integer?",
+          "writerRev": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "p_buggy_replica_ahead_bmc",
+    [
+      "proof/bmc",
+      {
+        "bound": 3,
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "writerRev"], 1],
+            ["=", ["object/get", "s", "replicaRev"], 1]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "and",
+            ["=", ["object/get", "s2", "writerRev"], ["object/get", "s", "writerRev"]],
+            ["=", ["object/get", "s2", "replicaRev"], ["number/add", ["object/get", "s", "replicaRev"], 1]]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          ["number/lessThanOrEqualTo", ["object/get", "s", "replicaRev"], ["object/get", "s", "writerRev"]]
+        ],
+        "vars": {
+          "replicaRev": "value/integer?",
+          "writerRev": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "replica_sync_liveness_step",
+    [
+      "lambda",
+      ["s", "action"],
+      [
+        "cond",
+        [["=", "action", ["quote", "stutter"]], "s"],
+        [
+          ["and", ["=", "action", ["quote", "sync_replica"]], ["number/lessThan", ["object/get", "s", "replicaRev"], ["object/get", "s", "writerRev"]]],
+          { "replicaRev": ["object/get", "s", "writerRev"], "writerRev": ["object/get", "s", "writerRev"] }
+        ],
+        ["else", null]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_replica_catchup_liveness",
+    [
+      "proof/liveness",
+      {
+        "actions": ["array/make", ["quote", "stutter"], ["quote", "sync_replica"]],
+        "init": ["array/make", { "replicaRev": 0, "writerRev": 2 }],
+        "p": ["lambda", ["s"], ["number/lessThan", ["object/get", "s", "replicaRev"], ["object/get", "s", "writerRev"]]],
+        "q": ["lambda", ["s"], ["=", ["object/get", "s", "replicaRev"], ["object/get", "s", "writerRev"]]],
+        "step": "replica_sync_liveness_step",
+        "wf": ["array/make", ["quote", "sync_replica"]]
+      }
+    ]
+  ],
+  [
+    "define",
+    "replica_concrete_step",
+    [
+      "lambda",
+      ["s", "action"],
+      [
+        "cond",
+        [["=", "action", ["quote", "stutter"]], "s"],
+        [
+          ["and", ["=", "action", ["quote", "commit"]], ["number/lessThan", ["object/get", "s", "writerRev"], 3]],
+          { "active": ["object/get", "s", "active"], "replicaRev": ["object/get", "s", "replicaRev"], "writerRev": ["number/add", ["object/get", "s", "writerRev"], 1] }
+        ],
+        [
+          ["and", ["=", "action", ["quote", "sync"]], ["number/lessThan", ["object/get", "s", "replicaRev"], ["object/get", "s", "writerRev"]]],
+          { "active": ["object/get", "s", "active"], "replicaRev": ["object/get", "s", "writerRev"], "writerRev": ["object/get", "s", "writerRev"] }
+        ],
+        [
+          ["and", ["=", "action", ["quote", "admit"]], ["number/lessThan", ["object/get", "s", "active"], 2]],
+          { "active": ["number/add", ["object/get", "s", "active"], 1], "replicaRev": ["object/get", "s", "replicaRev"], "writerRev": ["object/get", "s", "writerRev"] }
+        ],
+        [
+          ["and", ["=", "action", ["quote", "release"]], ["number/greaterThan", ["object/get", "s", "active"], 0]],
+          { "active": ["number/subtract", ["object/get", "s", "active"], 1], "replicaRev": ["object/get", "s", "replicaRev"], "writerRev": ["object/get", "s", "writerRev"] }
+        ],
+        ["else", null]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_replica_admission_refines",
+    [
+      "proof/refines",
+      {
+        "abstract": {
+          "init": ["lambda", ["a"], ["=", ["object/get", "a", "safe"], 1]],
+          "step": [
+            "lambda",
+            ["a", "a2"],
+            ["and", ["=", ["object/get", "a", "safe"], 1], ["=", ["object/get", "a2", "safe"], 1]]
+          ]
+        },
+        "concrete": {
+          "actions": ["array/make", ["quote", "stutter"], ["quote", "commit"], ["quote", "sync"], ["quote", "admit"], ["quote", "release"]],
+          "init": ["array/make", { "active": 0, "replicaRev": 0, "writerRev": 0 }],
+          "step": "replica_concrete_step"
+        },
+        "map": [
+          "lambda",
+          ["s"],
+          {
+            "safe": [
+              "cond",
+              [
+                [
+                  "and",
+                  ["number/lessThanOrEqualTo", ["object/get", "s", "replicaRev"], ["object/get", "s", "writerRev"]],
+                  ["number/greaterThanOrEqualTo", ["object/get", "s", "active"], 0],
+                  ["number/lessThanOrEqualTo", ["object/get", "s", "active"], 2]
+                ],
+                1
+              ],
+              ["else", 0]
+            ]
+          }
+        ],
+        "maxStates": 64
+      }
+    ]
+  ],
+  [
+    "array/make",
+    {
+      "detail": ["quote", "Inductive SWMR safety: replicaRev <= writerRev and 0 <= activePost <= 16 across all commits, syncReplica, and FairSemaphore transitions"],
+      "holds": ["object/get", "p_swmr_replica_safety_inv", "proved"],
+      "kind": ["quote", "proof/invariant"],
+      "name": ["quote", "tla:swmr_replica_and_admission_safety"],
+      "valid": ["proof/valid?", "p_swmr_replica_safety_inv"]
+    },
+    {
+      "detail": ["quote", "Injected-bug negative BMC catches an unsynchronized replica mutating its own revision ahead of writerRev"],
+      "holds": ["boolean/not", ["object/get", "p_buggy_replica_ahead_bmc", "proved"]],
+      "kind": ["quote", "TLA+ proof/bmc (neg)"],
+      "name": ["quote", "tla:buggy_replica_mutates_wal_counterexample"],
+      "valid": ["number/greaterThan", ["array/length", ["object/get", "p_buggy_replica_ahead_bmc", "trace", ["array/make"]]], 0]
+    },
+    {
+      "detail": ["quote", "Under weak fairness on sync_replica, any lagging ReadReplica eventually converges to replicaRev == writerRev"],
+      "holds": ["object/get", "p_replica_catchup_liveness", "holds"],
+      "kind": ["quote", "proof/liveness"],
+      "name": ["quote", "tla:read_replica_catchup_liveness"],
+      "valid": ["proof/valid?", "p_replica_catchup_liveness"]
+    },
+    {
+      "detail": ["quote", "Concrete writer-commit / replica-sync / FairSemaphore-admit protocol refines safe abstract SWMR admission spec"],
+      "holds": ["object/get", "p_replica_admission_refines", "refines"],
+      "kind": ["quote", "proof/refines"],
+      "name": ["quote", "tla:swmr_replica_admission_refines"],
+      "valid": ["proof/valid?", "p_replica_admission_refines"]
+    }
+  ]
+]

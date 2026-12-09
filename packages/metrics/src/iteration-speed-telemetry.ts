@@ -142,90 +142,84 @@ export const summarizeIterationSpeed = (records: readonly CoordIterationTimingRe
   let trendSum: number = 0;
   let trendLoopCount: number = 0;
   for (const lk of ITERATION_LOOP_KINDS) {
-    {
-      const slaMs = slaMsForIterationLoop(lk);
-      const loopTotalRows = (records.filter(((r) => (r.loopKind === lk) && (r.phase === "total")))).sort(((a, b) => a.recordedAtMs - b.recordedAtMs));
-      const effectiveRows = loopTotalRows.length > 0 ? loopTotalRows : (records.filter(((r) => r.loopKind === lk))).sort(((a, b) => a.recordedAtMs - b.recordedAtMs));
-      const n = effectiveRows.length;
-      const allDurs = effectiveRows.map(((r) => r.durationMs));
-      const p50Ms = computePercentileMs(allDurs, 50);
-      const p90Ms = computePercentileMs(allDurs, 90);
-      const winSize = Math.min(10, Math.floor((n / 2)));
-      const recentSlice = winSize >= 2 ? allDurs.slice((n - winSize)) : allDurs;
-      const priorSlice = winSize >= 2 ? allDurs.slice((n - (winSize * 2)), (n - winSize)) : [];
-      const recentP50 = computePercentileMs(recentSlice, 50);
-      const priorP50 = computePercentileMs(priorSlice, 50);
-      const trendDeltaPct = (n >= 4) && (priorP50 > 0) ? computeIterationTrendDeltaPct(recentP50, priorP50) : 0;
-      const trendCode = classifyIterationTrendCode(n, trendDeltaPct);
-      const trendStatus = trendLabelFromCode(trendCode);
-      const scorePct = scoreLatencyAgainstSlaPct((recentP50 >= 0 ? recentP50 : p50Ms), slaMs);
-      const okCount = (effectiveRows.filter(((r) => r.ok))).length;
-      const passRatePct = n > 0 ? Math.round(((okCount * 100) / n)) : 100;
-      const lastRow = n > 0 ? effectiveRows[(n - 1)] : undefined;
-      const latestMs = lastRow !== undefined ? lastRow.durationMs : -1;
-      const latestRecordedAtMs = lastRow !== undefined ? lastRow.recordedAtMs : 0;
-      if (scorePct >= 0) {
-        measuredLoopCount += 1;
-        loopP50Map.set(lk, (recentP50 > 0 ? recentP50 : p50Ms));
-        if (lk === "pre_commit") {
-          preCommitScore = scorePct;
-        }
-        if (lk === "merge_queue") {
-          mergeQueueScore = scorePct;
-        }
-        if (lk === "worker_task") {
-          workerScore = scorePct;
-        }
-        if (lk === "inner_loop") {
-          innerLoopScore = scorePct;
-        }
-        if (shouldTriggerSpeedRegressionTask(trendCode, (recentP50 >= 0 ? recentP50 : p50Ms), slaMs, false)) {
-          regressionTriggered = true;
-        }
+    const slaMs = slaMsForIterationLoop(lk);
+    const loopTotalRows = (records.filter(((r) => (r.loopKind === lk) && (r.phase === "total")))).sort(((a, b) => a.recordedAtMs - b.recordedAtMs));
+    const effectiveRows = loopTotalRows.length > 0 ? loopTotalRows : (records.filter(((r) => r.loopKind === lk))).sort(((a, b) => a.recordedAtMs - b.recordedAtMs));
+    const n = effectiveRows.length;
+    const allDurs = effectiveRows.map(((r) => r.durationMs));
+    const p50Ms = computePercentileMs(allDurs, 50);
+    const p90Ms = computePercentileMs(allDurs, 90);
+    const winSize = Math.min(10, Math.floor((n / 2)));
+    const recentSlice = winSize >= 2 ? allDurs.slice((n - winSize)) : allDurs;
+    const priorSlice = winSize >= 2 ? allDurs.slice((n - (winSize * 2)), (n - winSize)) : [];
+    const recentP50 = computePercentileMs(recentSlice, 50);
+    const priorP50 = computePercentileMs(priorSlice, 50);
+    const trendDeltaPct = (n >= 4) && (priorP50 > 0) ? computeIterationTrendDeltaPct(recentP50, priorP50) : 0;
+    const trendCode = classifyIterationTrendCode(n, trendDeltaPct);
+    const trendStatus = trendLabelFromCode(trendCode);
+    const scorePct = scoreLatencyAgainstSlaPct((recentP50 >= 0 ? recentP50 : p50Ms), slaMs);
+    const okCount = (effectiveRows.filter(((r) => r.ok))).length;
+    const passRatePct = n > 0 ? Math.round(((okCount * 100) / n)) : 100;
+    const lastRow = n > 0 ? effectiveRows[(n - 1)] : undefined;
+    const latestMs = lastRow !== undefined ? lastRow.durationMs : -1;
+    const latestRecordedAtMs = lastRow !== undefined ? lastRow.recordedAtMs : 0;
+    if (scorePct >= 0) {
+      measuredLoopCount += 1;
+      loopP50Map.set(lk, (recentP50 > 0 ? recentP50 : p50Ms));
+      if (lk === "pre_commit") {
+        preCommitScore = scorePct;
       }
-      if (n >= 4) {
-        trendSum += trendDeltaPct;
-        trendLoopCount += 1;
+      if (lk === "merge_queue") {
+        mergeQueueScore = scorePct;
       }
-      loops.push({ "label": loopLabelForKind(lk), latestMs, latestRecordedAtMs, "loopKind": lk, "p50Ms": (recentP50 >= 0 ? recentP50 : p50Ms), p90Ms, passRatePct, "priorP50Ms": priorP50, "sampleCount": n, scorePct, slaMs, trendCode, trendDeltaPct, trendStatus });
+      if (lk === "worker_task") {
+        workerScore = scorePct;
+      }
+      if (lk === "inner_loop") {
+        innerLoopScore = scorePct;
+      }
+      if (shouldTriggerSpeedRegressionTask(trendCode, (recentP50 >= 0 ? recentP50 : p50Ms), slaMs, false)) {
+        regressionTriggered = true;
+      }
     }
+    if (n >= 4) {
+      trendSum += trendDeltaPct;
+      trendLoopCount += 1;
+    }
+    loops.push({ "label": loopLabelForKind(lk), latestMs, latestRecordedAtMs, "loopKind": lk, "p50Ms": (recentP50 >= 0 ? recentP50 : p50Ms), p90Ms, passRatePct, "priorP50Ms": priorP50, "sampleCount": n, scorePct, slaMs, trendCode, trendDeltaPct, trendStatus });
   }
   const speedIndexPct = computeIterationSpeedIndexPct(preCommitScore, mergeQueueScore, workerScore, innerLoopScore);
   const overallTrendDeltaPct = trendLoopCount > 0 ? Math.round((trendSum / trendLoopCount)) : 0;
   const overallTrend = trendLabelFromCode(classifyIterationTrendCode((trendLoopCount > 0 ? 4 : 0), overallTrendDeltaPct));
   const phaseGroups = new Map<string, CoordIterationTimingRecord[]>();
   for (const rec of records) {
-    {
-      if (rec.phase === "total") {
-        continue;
-      }
-      const key = `${rec.loopKind}:${rec.phase}`;
-      const bucket = phaseGroups.get(key) as CoordIterationTimingRecord[] | undefined;
-      if (bucket === undefined) {
-        phaseGroups.set(key, [rec]);
-      } else {
-        bucket.push(rec);
-      }
+    if (rec.phase === "total") {
+      continue;
+    }
+    const key = `${rec.loopKind}:${rec.phase}`;
+    const bucket = phaseGroups.get(key) as CoordIterationTimingRecord[] | undefined;
+    if (bucket === undefined) {
+      phaseGroups.set(key, [rec]);
+    } else {
+      bucket.push(rec);
     }
   }
   const bottlenecks = [] as OpsIterationBottleneck[];
   for (const entry of Array.from(phaseGroups.entries())) {
-    {
-      const key = entry[0] as string;
-      const rows = entry[1] as CoordIterationTimingRecord[];
-      const first = rows[0];
-      if (first === undefined) {
-        continue;
-      }
-      const durs = rows.map(((r) => r.durationMs));
-      const p50Ms = computePercentileMs(durs, 50);
-      const p90Ms = computePercentileMs(durs, 90);
-      const loopTotal = (loopP50Map.get(first.loopKind) ?? p50Ms) as number;
-      const sharePct = computePhaseSharePct(p50Ms, loopTotal);
-      const newest = (rows.slice()).sort(((a, b) => b.recordedAtMs - a.recordedAtMs));
-      const latestRow = newest[0];
-      bottlenecks.push({ "id": key, "latestMs": (latestRow?.durationMs ?? p50Ms), "latestRecordedAtMs": (latestRow?.recordedAtMs ?? 0), "loopKind": first.loopKind, "loopSharePct": sharePct, p50Ms, p90Ms, "phase": first.phase, "sampleCount": rows.length });
+    const key = entry[0] as string;
+    const rows = entry[1] as CoordIterationTimingRecord[];
+    const first = rows[0];
+    if (first === undefined) {
+      continue;
     }
+    const durs = rows.map(((r) => r.durationMs));
+    const p50Ms = computePercentileMs(durs, 50);
+    const p90Ms = computePercentileMs(durs, 90);
+    const loopTotal = (loopP50Map.get(first.loopKind) ?? p50Ms) as number;
+    const sharePct = computePhaseSharePct(p50Ms, loopTotal);
+    const newest = (rows.slice()).sort(((a, b) => b.recordedAtMs - a.recordedAtMs));
+    const latestRow = newest[0];
+    bottlenecks.push({ "id": key, "latestMs": (latestRow?.durationMs ?? p50Ms), "latestRecordedAtMs": (latestRow?.recordedAtMs ?? 0), "loopKind": first.loopKind, "loopSharePct": sharePct, p50Ms, p90Ms, "phase": first.phase, "sampleCount": rows.length });
   }
   bottlenecks.sort(((a, b) => b.p50Ms !== a.p50Ms ? (b.p50Ms - a.p50Ms) : a.id.localeCompare(b.id)));
   const recentRuns = ((records.filter(((r) => (r.phase === "total") || (r.loopKind === "inner_loop")))).sort(((a, b) => b.recordedAtMs - a.recordedAtMs))).slice(0, 100);

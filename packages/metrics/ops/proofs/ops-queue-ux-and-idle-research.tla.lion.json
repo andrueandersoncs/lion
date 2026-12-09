@@ -1,0 +1,286 @@
+[
+  "begin",
+  [
+    "define",
+    "p_ops_ux_protocol_safety_inv",
+    [
+      "proof/invariant",
+      {
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "toastCount"], 0],
+            ["=", ["object/get", "s", "inFlight"], 0],
+            ["=", ["object/get", "s", "btnDisabled"], 0],
+            ["=", ["object/get", "s", "proofsCount"], 0],
+            ["=", ["object/get", "s", "warming"], 1]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "toastCount"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "toastCount"], 4],
+            ["=", ["object/get", "s", "inFlight"], ["object/get", "s", "btnDisabled"]],
+            [
+              "or",
+              ["and", ["=", ["object/get", "s", "proofsCount"], 0], ["=", ["object/get", "s", "warming"], 1]],
+              ["and", ["number/greaterThan", ["object/get", "s", "proofsCount"], 0], ["=", ["object/get", "s", "warming"], 0]]
+            ]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s", "inFlight"], 0],
+              ["=", ["object/get", "s2", "inFlight"], 1],
+              ["=", ["object/get", "s2", "btnDisabled"], 1],
+              ["=", ["object/get", "s2", "toastCount"], ["object/get", "s", "toastCount"]],
+              ["=", ["object/get", "s2", "proofsCount"], ["object/get", "s", "proofsCount"]],
+              ["=", ["object/get", "s2", "warming"], ["object/get", "s", "warming"]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "inFlight"], 1],
+              ["=", ["object/get", "s2", "inFlight"], 0],
+              ["=", ["object/get", "s2", "btnDisabled"], 0],
+              [
+                "or",
+                [
+                  "and",
+                  ["number/lessThan", ["object/get", "s", "toastCount"], 4],
+                  ["=", ["object/get", "s2", "toastCount"], ["number/add", ["object/get", "s", "toastCount"], 1]]
+                ],
+                [
+                  "and",
+                  ["=", ["object/get", "s", "toastCount"], 4],
+                  ["=", ["object/get", "s2", "toastCount"], 4]
+                ]
+              ],
+              ["=", ["object/get", "s2", "proofsCount"], ["object/get", "s", "proofsCount"]],
+              ["=", ["object/get", "s2", "warming"], ["object/get", "s", "warming"]]
+            ],
+            [
+              "and",
+              ["number/greaterThan", ["object/get", "s", "toastCount"], 0],
+              ["=", ["object/get", "s2", "toastCount"], ["number/subtract", ["object/get", "s", "toastCount"], 1]],
+              ["=", ["object/get", "s2", "inFlight"], ["object/get", "s", "inFlight"]],
+              ["=", ["object/get", "s2", "btnDisabled"], ["object/get", "s", "btnDisabled"]],
+              ["=", ["object/get", "s2", "proofsCount"], ["object/get", "s", "proofsCount"]],
+              ["=", ["object/get", "s2", "warming"], ["object/get", "s", "warming"]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "proofsCount"], 0],
+              ["=", ["object/get", "s2", "proofsCount"], 1],
+              ["=", ["object/get", "s2", "warming"], 0],
+              ["=", ["object/get", "s2", "toastCount"], ["object/get", "s", "toastCount"]],
+              ["=", ["object/get", "s2", "inFlight"], ["object/get", "s", "inFlight"]],
+              ["=", ["object/get", "s2", "btnDisabled"], ["object/get", "s", "btnDisabled"]]
+            ]
+          ]
+        ],
+        "vars": {
+          "btnDisabled": "value/integer?",
+          "inFlight": "value/integer?",
+          "proofsCount": "value/integer?",
+          "toastCount": "value/integer?",
+          "warming": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "p_buggy_enabled_run_inflight_bmc",
+    [
+      "proof/bmc",
+      {
+        "bound": 3,
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "inFlight"], 0],
+            ["=", ["object/get", "s", "btnDisabled"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "and",
+            ["=", ["object/get", "s", "inFlight"], 0],
+            ["=", ["object/get", "s2", "inFlight"], 1],
+            ["=", ["object/get", "s2", "btnDisabled"], 0]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          [
+            "or",
+            ["=", ["object/get", "s", "inFlight"], 0],
+            ["=", ["object/get", "s", "btnDisabled"], 1]
+          ]
+        ],
+        "vars": {
+          "btnDisabled": "value/integer?",
+          "inFlight": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "ops_ux_liveness_step",
+    [
+      "lambda",
+      ["s", "action"],
+      [
+        "cond",
+        [["=", "action", ["quote", "stutter"]], "s"],
+        [
+          ["and", ["=", "action", ["quote", "settle_launch"]], ["=", ["object/get", "s", "inFlight"], 1]],
+          { "inFlight": 0, "warming": ["object/get", "s", "warming"] }
+        ],
+        [
+          ["and", ["=", "action", ["quote", "finish_warmup"]], ["=", ["object/get", "s", "warming"], 1]],
+          { "inFlight": ["object/get", "s", "inFlight"], "warming": 0 }
+        ],
+        ["else", null]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_ops_ux_launch_and_warmup_liveness",
+    [
+      "proof/liveness",
+      {
+        "actions": ["array/make", ["quote", "stutter"], ["quote", "settle_launch"], ["quote", "finish_warmup"]],
+        "init": ["array/make", { "inFlight": 1, "warming": 1 }],
+        "p": ["lambda", ["s"], ["and", ["=", ["object/get", "s", "inFlight"], 1], ["=", ["object/get", "s", "warming"], 1]]],
+        "q": ["lambda", ["s"], ["and", ["=", ["object/get", "s", "inFlight"], 0], ["=", ["object/get", "s", "warming"], 0]]],
+        "step": "ops_ux_liveness_step",
+        "wf": ["array/make", ["quote", "settle_launch"], ["quote", "finish_warmup"]]
+      }
+    ]
+  ],
+  [
+    "define",
+    "ops_ux_concrete_step",
+    [
+      "lambda",
+      ["s", "action"],
+      [
+        "cond",
+        [["=", "action", ["quote", "stutter"]], "s"],
+        [
+          ["and", ["=", "action", ["quote", "click_run"]], ["=", ["object/get", "s", "inFlight"], 0]],
+          { "btnDisabled": 1, "inFlight": 1, "toastCount": ["object/get", "s", "toastCount"], "warming": ["object/get", "s", "warming"] }
+        ],
+        [
+          ["and", ["=", "action", ["quote", "settle_run"]], ["=", ["object/get", "s", "inFlight"], 1]],
+          {
+            "btnDisabled": 0,
+            "inFlight": 0,
+            "toastCount": ["cond", [["number/lessThan", ["object/get", "s", "toastCount"], 4], ["number/add", ["object/get", "s", "toastCount"], 1]], ["else", 4]],
+            "warming": ["object/get", "s", "warming"]
+          }
+        ],
+        [
+          ["and", ["=", "action", ["quote", "dismiss_toast"]], ["number/greaterThan", ["object/get", "s", "toastCount"], 0]],
+          { "btnDisabled": ["object/get", "s", "btnDisabled"], "inFlight": ["object/get", "s", "inFlight"], "toastCount": ["number/subtract", ["object/get", "s", "toastCount"], 1], "warming": ["object/get", "s", "warming"] }
+        ],
+        [
+          ["and", ["=", "action", ["quote", "finish_warmup"]], ["=", ["object/get", "s", "warming"], 1]],
+          { "btnDisabled": ["object/get", "s", "btnDisabled"], "inFlight": ["object/get", "s", "inFlight"], "toastCount": ["object/get", "s", "toastCount"], "warming": 0 }
+        ],
+        ["else", null]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_ops_ux_refines",
+    [
+      "proof/refines",
+      {
+        "abstract": {
+          "init": ["lambda", ["a"], ["=", ["object/get", "a", "uxHonest"], 1]],
+          "step": [
+            "lambda",
+            ["a", "a2"],
+            ["and", ["=", ["object/get", "a", "uxHonest"], 1], ["=", ["object/get", "a2", "uxHonest"], 1]]
+          ]
+        },
+        "concrete": {
+          "actions": ["array/make", ["quote", "stutter"], ["quote", "click_run"], ["quote", "settle_run"], ["quote", "dismiss_toast"], ["quote", "finish_warmup"]],
+          "init": ["array/make", { "btnDisabled": 0, "inFlight": 0, "toastCount": 0, "warming": 1 }],
+          "step": "ops_ux_concrete_step"
+        },
+        "map": [
+          "lambda",
+          ["s"],
+          {
+            "uxHonest": [
+              "cond",
+              [
+                [
+                  "and",
+                  ["number/greaterThanOrEqualTo", ["object/get", "s", "toastCount"], 0],
+                  ["number/lessThanOrEqualTo", ["object/get", "s", "toastCount"], 4],
+                  ["=", ["object/get", "s", "inFlight"], ["object/get", "s", "btnDisabled"]]
+                ],
+                1
+              ],
+              ["else", 0]
+            ]
+          }
+        ],
+        "maxStates": 64
+      }
+    ]
+  ],
+  [
+    "array/make",
+    {
+      "detail": ["quote", "Inductive safety: toastCount in [0, 4], buttonDisabled == inFlight, and Proofs warming == (proofsCount == 0)"],
+      "holds": ["object/get", "p_ops_ux_protocol_safety_inv", "proved"],
+      "kind": ["quote", "proof/invariant"],
+      "name": ["quote", "tla:ops_ux_launch_toast_warming_safety"],
+      "valid": ["proof/valid?", "p_ops_ux_protocol_safety_inv"]
+    },
+    {
+      "detail": ["quote", "Injected-bug negative BMC catches an enabled Run button during in-flight action launch"],
+      "holds": ["boolean/not", ["object/get", "p_buggy_enabled_run_inflight_bmc", "proved"]],
+      "kind": ["quote", "TLA+ proof/bmc (neg)"],
+      "name": ["quote", "tla:buggy_enabled_run_inflight_counterexample"],
+      "valid": ["number/greaterThan", ["array/length", ["object/get", "p_buggy_enabled_run_inflight_bmc", "trace", ["array/make"]]], 0]
+    },
+    {
+      "detail": ["quote", "Under weak fairness every in-flight button launch settles and startup Proofs Warming transitions to verified counts"],
+      "holds": ["object/get", "p_ops_ux_launch_and_warmup_liveness", "holds"],
+      "kind": ["quote", "proof/liveness"],
+      "name": ["quote", "tla:ops_ux_launch_and_warmup_liveness"],
+      "valid": ["proof/valid?", "p_ops_ux_launch_and_warmup_liveness"]
+    },
+    {
+      "detail": ["quote", "Concrete click-run/settle/dismiss-toast/warmup UX protocol refines the abstract honest-UX specification"],
+      "holds": ["object/get", "p_ops_ux_refines", "refines"],
+      "kind": ["quote", "proof/refines"],
+      "name": ["quote", "tla:ops_ux_protocol_refines"],
+      "valid": ["proof/valid?", "p_ops_ux_refines"]
+    }
+  ]
+]

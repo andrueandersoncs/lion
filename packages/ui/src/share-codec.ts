@@ -60,15 +60,13 @@ export const validSharePayloadWords = (x: unknown): boolean => {
   }
   if (isRecord(x)) {
     for (const entry of Object.entries(x)) {
-      {
-        const k = entry[0];
-        const v = entry[1];
-        if (((k === "kind") || (k === "presence") || (k === "ch")) && ((typeof v) === "string") && !(isValidShareWord(k, v))) {
-          return false;
-        }
-        if (!(validSharePayloadWords(v))) {
-          return false;
-        }
+      const k = entry[0];
+      const v = entry[1];
+      if (((k === "kind") || (k === "presence") || (k === "ch")) && ((typeof v) === "string") && !(isValidShareWord(k, v))) {
+        return false;
+      }
+      if (!(validSharePayloadWords(v))) {
+        return false;
       }
     }
   }

@@ -3,180 +3,306 @@
   [
     "relation",
     "config",
-    ["key", "value"],
+    [
+      "key",
+      "value"
+    ],
     {
       "certified": true,
       "description": "Agent harness configuration values (e.g. compact_threshold, max_tool_steps)",
-      "key": ["key"]
+      "key": [
+        "key"
+      ]
     }
   ],
   [
     "relation",
     "policy_blocked_prefix",
-    ["prefix"],
+    [
+      "prefix"
+    ],
     {
       "certified": true,
       "description": "Path fragments forbidden for workspace file tools",
-      "key": ["prefix"]
+      "key": [
+        "prefix"
+      ]
     }
   ],
   [
     "relation",
     "policy_blocked_command",
-    ["fragment"],
+    [
+      "fragment"
+    ],
     {
       "certified": true,
       "description": "Command fragments forbidden for opt-in shell-exec commands",
-      "key": ["fragment"]
+      "key": [
+        "fragment"
+      ]
     }
   ],
   [
     "relation",
     "context_omit",
-    ["seq", "reason"],
+    [
+      "seq",
+      "reason"
+    ],
     {
       "certified": true,
       "description": "Declaratively omits a message sequence from the active prompt view while preserving immutable L2 history",
-      "key": ["seq"]
+      "key": [
+        "seq"
+      ]
     }
   ],
   [
     "relation",
     "context_replace",
-    ["seq", "summary", "tokens"],
+    [
+      "seq",
+      "summary",
+      "tokens"
+    ],
     {
       "certified": true,
       "description": "Declaratively replaces a message sequence's active prompt view with a concise summary while preserving immutable L2 history",
-      "key": ["seq"]
+      "key": [
+        "seq"
+      ]
     }
   ],
   [
     "relation",
     "overflow_compaction_requested",
-    ["up_to"],
+    [
+      "up_to"
+    ],
     {
       "certified": true,
       "description": "Explicit overflow or model-requested compaction trigger used when auto_compact_mode is overflow_only",
-      "key": ["up_to"]
+      "key": [
+        "up_to"
+      ]
     }
   ],
   [
     "relation",
     "tool_output_spill",
-    ["id", "tool", "total_chars", "content"],
+    [
+      "id",
+      "tool",
+      "total_chars",
+      "content"
+    ],
     {
       "certified": true,
       "description": "Bounded addressable spill store for full tool outputs truncated in the middle from the active transcript",
-      "fulltext": ["content"],
-      "key": ["id"]
+      "fulltext": [
+        "content"
+      ],
+      "key": [
+        "id"
+      ]
     }
   ],
   [
     "relation",
     "system_prompt",
-    ["epoch", "content"],
+    [
+      "epoch",
+      "content"
+    ],
     {
       "certified": true,
       "description": "Immutable epoch-keyed static system prompt readable programmatically via lion-eval for verbatim subagent handoff without mutating byte-0 KV cache prefixes",
-      "key": ["epoch"]
+      "key": [
+        "epoch"
+      ]
     }
   ],
   [
     "relation",
     "tool_schema",
-    ["name", "description", "parameters_json"],
+    [
+      "name",
+      "description",
+      "parameters_json"
+    ],
     {
       "certified": true,
       "description": "Active agent tool catalog and JSON schema metadata readable programmatically via lion-eval",
-      "key": ["name"]
+      "key": [
+        "name"
+      ]
     }
   ],
   [
     "relation",
     "subagent_run",
-    ["id", "parent_seq", "depth", "status", "model", "summary", "trajectory_json"],
+    [
+      "id",
+      "parent_seq",
+      "depth",
+      "status",
+      "model",
+      "summary",
+      "trajectory_json"
+    ],
     {
       "certified": true,
       "description": "Durable record of spawned CoW subagent executions with bounded summary and lossless trajectory slice JSON",
-      "fulltext": ["summary"],
-      "key": ["id"]
+      "fulltext": [
+        "summary"
+      ],
+      "key": [
+        "id"
+      ]
     }
   ],
   [
     "relation",
     "message",
-    ["seq", "role", "content", "tokens"],
+    [
+      "seq",
+      "role",
+      "content",
+      "tokens"
+    ],
     {
       "certified": true,
       "description": "Append-only conversation log for the agent thread",
-      "fulltext": ["content"],
-      "key": ["seq"],
-      "synonyms": ["msg", "turn", "history"]
+      "fulltext": [
+        "content"
+      ],
+      "key": [
+        "seq"
+      ],
+      "synonyms": [
+        "msg",
+        "turn",
+        "history"
+      ]
     }
   ],
   [
     "relation",
     "session",
-    ["id", "started_at", "ended_at", "turn_count", "summary"],
+    [
+      "id",
+      "started_at",
+      "ended_at",
+      "turn_count",
+      "summary"
+    ],
     {
       "certified": true,
       "description": "Archived prior agent session metadata",
-      "key": ["id"],
-      "synonyms": ["archive", "thread"]
+      "key": [
+        "id"
+      ],
+      "synonyms": [
+        "archive",
+        "thread"
+      ]
     }
   ],
   [
     "relation",
     "session_message",
-    ["session_id", "seq", "role", "content", "tokens"],
+    [
+      "session_id",
+      "seq",
+      "role",
+      "content",
+      "tokens"
+    ],
     {
       "certified": true,
       "description": "Immutable message log archived from a prior agent session",
-      "fulltext": ["content"],
-      "key": ["session_id", "seq"],
+      "fulltext": [
+        "content"
+      ],
+      "key": [
+        "session_id",
+        "seq"
+      ],
       "references": {
-        "session_id": ["session", "id"]
+        "session_id": [
+          "session",
+          "id"
+        ]
       }
     }
   ],
   [
     "relation",
     "compaction",
-    ["seq", "covered_up_to", "summary", "tokens"],
+    [
+      "seq",
+      "covered_up_to",
+      "summary",
+      "tokens"
+    ],
     {
       "certified": true,
       "description": "Durable context compaction checkpoint summarizing messages up to covered_up_to",
-      "key": ["seq"]
+      "key": [
+        "seq"
+      ]
     }
   ],
   [
     "relation",
     "tool_request",
-    ["id", "turn_seq", "tool", "args"],
+    [
+      "id",
+      "turn_seq",
+      "tool",
+      "args"
+    ],
     {
       "certified": true,
       "description": "Tool invocation requested by an assistant inference turn",
-      "key": ["id"]
+      "key": [
+        "id"
+      ]
     }
   ],
   [
     "relation",
     "tool_result",
-    ["call_id", "seq", "tool", "status", "content"],
+    [
+      "call_id",
+      "seq",
+      "tool",
+      "status",
+      "content"
+    ],
     {
       "certified": true,
       "description": "Structured tool execution or policy-denial result paired by call_id",
-      "key": ["call_id"]
+      "key": [
+        "call_id"
+      ]
     }
   ],
   [
     "relation",
     "reasoning_trace",
-    ["turn_seq", "format", "trace"],
+    [
+      "turn_seq",
+      "format",
+      "trace"
+    ],
     {
       "certified": true,
       "description": "Opaque or plaintext reasoning trace attached to an assistant inference turn",
-      "key": ["turn_seq"]
+      "key": [
+        "turn_seq"
+      ]
     }
   ],
   [
@@ -193,39 +319,63 @@
     {
       "certified": true,
       "description": "Durable API token usage telemetry per model invocation",
-      "key": ["act_id"]
+      "key": [
+        "act_id"
+      ]
     }
   ],
   [
     "relation",
     "act_done",
-    ["id", "result"],
+    [
+      "id",
+      "result"
+    ],
     {
       "certified": true,
       "description": "Completed host act recorded idempotently in the durable journal",
-      "key": ["id"]
+      "key": [
+        "id"
+      ]
     }
   ],
   [
     "relation",
     "act_failed",
-    ["id", "error"],
+    [
+      "id",
+      "error"
+    ],
     {
       "certified": true,
       "description": "Failed host act recorded idempotently in the durable journal",
-      "key": ["id"]
+      "key": [
+        "id"
+      ]
     }
   ],
   [
     "relation",
     "agent_note",
-    ["id", "topic", "content"],
+    [
+      "id",
+      "topic",
+      "content"
+    ],
     {
       "certified": true,
       "description": "Structured note recorded by the Lion agent during a session",
-      "fulltext": ["content"],
-      "key": ["id"],
-      "synonyms": ["note", "fact", "memory"]
+      "fulltext": [
+        "content"
+      ],
+      "key": [
+        "id"
+      ],
+      "synonyms": [
+        "note",
+        "fact",
+        "memory"
+      ]
     }
   ],
   [
@@ -243,154 +393,268 @@
     {
       "certified": true,
       "description": "Curated always-loaded L0 working-memory entry with explicit provenance, usage counters, and optional sequence TTL",
-      "fulltext": ["content"],
-      "key": ["id"],
-      "synonyms": ["l0", "cache", "working_memory"]
+      "fulltext": [
+        "content"
+      ],
+      "key": [
+        "id"
+      ],
+      "synonyms": [
+        "l0",
+        "cache",
+        "working_memory"
+      ]
     }
   ],
   [
     "relation",
     "supersedes_l0",
-    ["newer_id", "older_id"],
+    [
+      "newer_id",
+      "older_id"
+    ],
     {
       "certified": true,
       "description": "Marks a newer L0 memory entry as superseding an older one",
       "references": {
-        "newer_id": ["l0_entry", "id"],
-        "older_id": ["l0_entry", "id"]
+        "newer_id": [
+          "l0_entry",
+          "id"
+        ],
+        "older_id": [
+          "l0_entry",
+          "id"
+        ]
       }
     }
   ],
   [
     "relation",
     "agent_decision",
-    ["id", "topic", "choice"],
+    [
+      "id",
+      "topic",
+      "choice"
+    ],
     {
       "certified": true,
       "description": "Design or tool choice recorded by the Lion agent",
-      "key": ["id"],
-      "synonyms": ["decision", "choice"]
+      "key": [
+        "id"
+      ],
+      "synonyms": [
+        "decision",
+        "choice"
+      ]
     }
   ],
   [
     "relation",
     "supersedes",
-    ["newer_id", "older_id"],
+    [
+      "newer_id",
+      "older_id"
+    ],
     {
       "certified": true,
       "description": "Marks a newer agent decision as superseding an older one",
       "references": {
-        "newer_id": ["agent_decision", "id"],
-        "older_id": ["agent_decision", "id"]
+        "newer_id": [
+          "agent_decision",
+          "id"
+        ],
+        "older_id": [
+          "agent_decision",
+          "id"
+        ]
       }
     }
   ],
   [
     "relation",
     "active_decision",
-    ["id", "topic", "choice"],
+    [
+      "id",
+      "topic",
+      "choice"
+    ],
     {
       "certified": true,
       "description": "Agent decisions currently in force (not superseded)",
       "references": {
-        "id": ["agent_decision", "id"]
+        "id": [
+          "agent_decision",
+          "id"
+        ]
       }
     }
   ],
   [
     "rule",
-    ["active_decision", "?id", "?topic", "?choice"],
-    ["agent_decision", "?id", "?topic", "?choice"],
-    ["not", ["supersedes", "?_", "?id"]]
+    [
+      "active_decision",
+      "?id",
+      "?topic",
+      "?choice"
+    ],
+    [
+      "agent_decision",
+      "?id",
+      "?topic",
+      "?choice"
+    ],
+    [
+      "not",
+      [
+        "supersedes",
+        "?_",
+        "?id"
+      ]
+    ]
   ],
   [
     "relation",
     "control_paused",
-    ["reason"],
+    [
+      "reason"
+    ],
     {
       "certified": true,
       "description": "Declarative pause gate suppressing all want_act proposals until retracted",
-      "key": ["reason"]
+      "key": [
+        "reason"
+      ]
     }
   ],
   [
     "relation",
     "approval_mode",
-    ["mode"],
+    [
+      "mode"
+    ],
     {
       "certified": true,
       "description": "Optional human-in-the-loop approval mode (all or mutating); absent means automatic execution",
-      "key": ["mode"]
+      "key": [
+        "mode"
+      ]
     }
   ],
   [
     "relation",
     "mutating_tool",
-    ["tool"],
+    [
+      "tool"
+    ],
     {
       "certified": true,
       "description": "Tools considered mutating when approval_mode is mutating",
-      "key": ["tool"]
+      "key": [
+        "tool"
+      ]
     }
   ],
   [
     "relation",
     "policy_blocked_tool",
-    ["tool"],
+    [
+      "tool"
+    ],
     {
       "certified": true,
       "description": "Tools declaratively blocked by host or per-subagent least-privilege capability policy",
-      "key": ["tool"]
+      "key": [
+        "tool"
+      ]
     }
   ],
   [
     "relation",
     "policy_shell_substitution_token",
-    ["token"],
+    [
+      "token"
+    ],
     {
       "certified": true,
       "description": "Shell command-substitution or config-injection tokens that fail closed to unsafe_tool_request unless matched by an exact permission_allow rule",
-      "key": ["token"]
+      "key": [
+        "token"
+      ]
     }
   ],
   [
     "relation",
     "permission_deny",
-    ["tool", "match_mode", "pattern", "reason"],
+    [
+      "tool",
+      "match_mode",
+      "pattern",
+      "reason"
+    ],
     {
       "certified": true,
       "description": "Host-only target-rule deny policy (highest precedence: Deny > Ask > Allow; match_mode in any|exact|prefix|contains)",
-      "key": ["tool", "match_mode", "pattern"]
+      "key": [
+        "tool",
+        "match_mode",
+        "pattern"
+      ]
     }
   ],
   [
     "relation",
     "permission_ask",
-    ["tool", "match_mode", "pattern", "reason"],
+    [
+      "tool",
+      "match_mode",
+      "pattern",
+      "reason"
+    ],
     {
       "certified": true,
       "description": "Host-only target-rule approval-required policy (middle precedence: Deny > Ask > Allow; match_mode in any|exact|prefix|contains)",
-      "key": ["tool", "match_mode", "pattern"]
+      "key": [
+        "tool",
+        "match_mode",
+        "pattern"
+      ]
     }
   ],
   [
     "relation",
     "permission_allow",
-    ["tool", "match_mode", "pattern"],
+    [
+      "tool",
+      "match_mode",
+      "pattern"
+    ],
     {
       "certified": true,
       "description": "Host-only target-rule allow policy (lowest precedence: Deny > Ask > Allow; exact mode is required to permit shell-substitution tokens)",
-      "key": ["tool", "match_mode", "pattern"]
+      "key": [
+        "tool",
+        "match_mode",
+        "pattern"
+      ]
     }
   ],
   [
     "relation",
     "child_pending_approval",
-    ["child_run_id", "call_id", "tool", "args", "status"],
+    [
+      "child_run_id",
+      "call_id",
+      "tool",
+      "args",
+      "status"
+    ],
     {
       "certified": true,
       "description": "Host-only bubbled pending approval from a forked child subagent awaiting human decision on the parent host",
-      "key": ["child_run_id", "call_id"]
+      "key": [
+        "child_run_id",
+        "call_id"
+      ]
     }
   ],
   [
@@ -406,33 +670,52 @@
     {
       "certified": true,
       "description": "Certified provenance record of promoted metaOptimize self-improvement runs",
-      "key": ["run_id"]
+      "key": [
+        "run_id"
+      ]
     }
   ],
   [
     "relation",
     "approval_decision",
-    ["call_id", "action", "note"],
+    [
+      "call_id",
+      "action",
+      "note"
+    ],
     {
       "certified": true,
       "description": "Human-in-the-loop decision (approve, edit, skip) recorded for a pending tool request",
-      "key": ["call_id"]
+      "key": [
+        "call_id"
+      ]
     }
   ],
   [
     "relation",
     "held_action",
-    ["call_id", "reason"],
+    [
+      "call_id",
+      "reason"
+    ],
     {
       "certified": true,
       "description": "Tool calls held, skipped, or redirected by human control so they do not burn turn budgets as failures",
-      "key": ["call_id"]
+      "key": [
+        "call_id"
+      ]
     }
   ],
   [
     "relation",
     "codelet_fact",
-    ["turn_seq", "codelet", "priority", "topic", "content"],
+    [
+      "turn_seq",
+      "codelet",
+      "priority",
+      "topic",
+      "content"
+    ],
     {
       "certified": true,
       "description": "Deterministic pure-Lion Global Workspace codelet derivations available to inference in priority order"
@@ -441,156 +724,507 @@
   [
     "relation",
     "codelet_reflex",
-    ["id", "kind", "pattern", "priority"],
+    [
+      "id",
+      "kind",
+      "pattern",
+      "priority"
+    ],
     {
       "certified": true,
       "description": "Opt-in effectful reflex codelets (such as System-1 Jev classifiers) triggered on matching user turns before inference",
-      "key": ["id"]
+      "key": [
+        "id"
+      ]
     }
   ],
   [
     "relation",
     "codelet_reflex_disabled",
-    ["id", "reason"],
+    [
+      "id",
+      "reason"
+    ],
     {
       "certified": true,
       "description": "Explicitly disabled or policy-blocked reflex codelets",
-      "key": ["id"]
+      "key": [
+        "id"
+      ]
     }
   ],
-  ["relation", "codelet_reflex_blocked", ["id", "reason"]],
   [
-    "rule",
-    ["codelet_reflex_blocked", "?id", "?reason"],
-    ["codelet_reflex_disabled", "?id", "?reason"]
+    "relation",
+    "codelet_reflex_blocked",
+    [
+      "id",
+      "reason"
+    ]
   ],
   [
     "rule",
     [
       "codelet_reflex_blocked",
       "?id",
-      ["string/concat", "Blocked reflex kind policy: ", "?prefix"]
+      "?reason"
     ],
-    ["codelet_reflex", "?id", "?kind", "?_", "?_"],
-    ["policy_blocked_prefix", "?prefix"],
-    ["string/includes", "?kind", "?prefix"]
-  ],
-  [
-    "fact",
-    ["config", "auto_compact_mode", "threshold"],
-    ["config", "compact_threshold", 4000],
-    ["config", "max_tool_steps", 8],
-    ["policy_blocked_prefix", ".."],
-    ["policy_blocked_prefix", ".git/"],
-    ["policy_blocked_prefix", "/etc/"],
-    ["policy_blocked_command", "auth.json"],
-    ["policy_blocked_command", "/etc/shadow"],
-    ["policy_blocked_command", "printenv"],
-    ["policy_shell_substitution_token", "$("],
-    ["policy_shell_substitution_token", "`"],
-    ["policy_shell_substitution_token", "<("],
-    ["policy_shell_substitution_token", ">("],
-    ["policy_shell_substitution_token", "git -c "],
-    ["policy_shell_substitution_token", "git --config-env"],
-    ["policy_shell_substitution_token", "eval "],
-    ["mutating_tool", "edit-file"],
-    ["mutating_tool", "write-file"],
-    ["mutating_tool", "shell-exec"],
-    ["mutating_tool", "memory-commit"],
-    ["mutating_tool", "context-curate"]
-  ],
-  ["relation", "compaction_max", ["cutoff"]],
-  [
-    "rule",
-    ["compaction_max", ["aggregate/max", "?up_to"]],
-    ["compaction", "?_", "?up_to", "?_", "?_"]
-  ],
-  ["relation", "compaction_cutoff", ["cutoff"]],
-  [
-    "rule",
-    ["compaction_cutoff", 0],
-    ["not", ["compaction", "?_", "?_", "?_", "?_"]]
-  ],
-  ["rule", ["compaction_cutoff", "?c"], ["compaction_max", "?c"]],
-  ["relation", "active_message", ["seq", "role", "content", "tokens"]],
-  [
-    "rule",
-    ["active_message", "?seq", "?role", "?content", "?tokens"],
-    ["message", "?seq", "?role", "?content", "?tokens"],
-    ["compaction_cutoff", "?cut"],
-    ["number/greaterThan", "?seq", "?cut"],
-    ["not", ["context_omit", "?seq", "?_"]],
-    ["not", ["context_replace", "?seq", "?_", "?_"]]
+    [
+      "codelet_reflex_disabled",
+      "?id",
+      "?reason"
+    ]
   ],
   [
     "rule",
-    ["active_message", "?seq", "?role", "?summary", "?new_tokens"],
-    ["message", "?seq", "?role", "?_", "?_"],
-    ["compaction_cutoff", "?cut"],
-    ["number/greaterThan", "?seq", "?cut"],
-    ["not", ["context_omit", "?seq", "?_"]],
-    ["context_replace", "?seq", "?summary", "?new_tokens"]
+    [
+      "codelet_reflex_blocked",
+      "?id",
+      [
+        "string/concat",
+        "Blocked reflex kind policy: ",
+        "?prefix"
+      ]
+    ],
+    [
+      "codelet_reflex",
+      "?id",
+      "?kind",
+      "?_",
+      "?_"
+    ],
+    [
+      "policy_blocked_prefix",
+      "?prefix"
+    ],
+    [
+      "string/includes",
+      "?kind",
+      "?prefix"
+    ]
   ],
-  ["relation", "dangling_curated_tool", ["id"]],
+  [
+    "relation",
+    "compaction_max",
+    [
+      "cutoff"
+    ]
+  ],
   [
     "rule",
-    ["dangling_curated_tool", "?id"],
-    ["tool_request", "?id", "?tseq", "?_", "?_"],
-    ["tool_result", "?id", "?rseq", "?_", "?_", "?_"],
-    ["active_message", "?tseq", "?_", "?_", "?_"],
-    ["context_omit", "?rseq", "?_"]
+    [
+      "compaction_max",
+      [
+        "aggregate/max",
+        "?up_to"
+      ]
+    ],
+    [
+      "compaction",
+      "?_",
+      "?up_to",
+      "?_",
+      "?_"
+    ]
+  ],
+  [
+    "relation",
+    "compaction_cutoff",
+    [
+      "cutoff"
+    ]
   ],
   [
     "rule",
-    ["dangling_curated_tool", "?id"],
-    ["tool_request", "?id", "?tseq", "?_", "?_"],
-    ["tool_result", "?id", "?rseq", "?_", "?_", "?_"],
-    ["active_message", "?rseq", "?_", "?_", "?_"],
-    ["context_omit", "?tseq", "?_"]
+    [
+      "compaction_cutoff",
+      0
+    ],
+    [
+      "not",
+      [
+        "compaction",
+        "?_",
+        "?_",
+        "?_",
+        "?_"
+      ]
+    ]
   ],
-  ["relation", "active_reasoning_trace", ["turn_seq", "format", "trace"]],
   [
     "rule",
-    ["active_reasoning_trace", "?turn_seq", "?format", "?trace"],
-    ["reasoning_trace", "?turn_seq", "?format", "?trace"],
-    ["compaction_cutoff", "?cut"],
-    ["number/greaterThan", "?turn_seq", "?cut"]
+    [
+      "compaction_cutoff",
+      "?c"
+    ],
+    [
+      "compaction_max",
+      "?c"
+    ]
   ],
-  ["relation", "dangling_tool_call", ["id", "turn_seq", "tool"]],
+  [
+    "relation",
+    "active_message",
+    [
+      "seq",
+      "role",
+      "content",
+      "tokens"
+    ]
+  ],
   [
     "rule",
-    ["dangling_tool_call", "?id", "?turn_seq", "?tool"],
-    ["tool_request", "?id", "?turn_seq", "?tool", "?_"],
-    ["compaction_cutoff", "?cut"],
-    ["number/greaterThan", "?turn_seq", "?cut"],
-    ["not", ["tool_result", "?id", "?_", "?_", "?_", "?_"]]
+    [
+      "active_message",
+      "?seq",
+      "?role",
+      "?content",
+      "?tokens"
+    ],
+    [
+      "message",
+      "?seq",
+      "?role",
+      "?content",
+      "?tokens"
+    ],
+    [
+      "compaction_cutoff",
+      "?cut"
+    ],
+    [
+      "number/greaterThan",
+      "?seq",
+      "?cut"
+    ],
+    [
+      "not",
+      [
+        "context_omit",
+        "?seq",
+        "?_"
+      ]
+    ],
+    [
+      "not",
+      [
+        "context_replace",
+        "?seq",
+        "?_",
+        "?_"
+      ]
+    ]
   ],
-  ["relation", "active_tokens_sum", ["total"]],
   [
     "rule",
-    ["active_tokens_sum", ["aggregate/sum", "?tok"]],
-    ["active_message", "?_", "?_", "?_", "?tok"]
+    [
+      "active_message",
+      "?seq",
+      "?role",
+      "?summary",
+      "?new_tokens"
+    ],
+    [
+      "message",
+      "?seq",
+      "?role",
+      "?_",
+      "?_"
+    ],
+    [
+      "compaction_cutoff",
+      "?cut"
+    ],
+    [
+      "number/greaterThan",
+      "?seq",
+      "?cut"
+    ],
+    [
+      "not",
+      [
+        "context_omit",
+        "?seq",
+        "?_"
+      ]
+    ],
+    [
+      "context_replace",
+      "?seq",
+      "?summary",
+      "?new_tokens"
+    ]
   ],
-  ["relation", "active_tokens", ["total"]],
+  [
+    "relation",
+    "dangling_curated_tool",
+    [
+      "id"
+    ]
+  ],
   [
     "rule",
-    ["active_tokens", 0],
-    ["not", ["active_message", "?_", "?_", "?_", "?_"]]
+    [
+      "dangling_curated_tool",
+      "?id"
+    ],
+    [
+      "tool_request",
+      "?id",
+      "?tseq",
+      "?_",
+      "?_"
+    ],
+    [
+      "tool_result",
+      "?id",
+      "?rseq",
+      "?_",
+      "?_",
+      "?_"
+    ],
+    [
+      "active_message",
+      "?tseq",
+      "?_",
+      "?_",
+      "?_"
+    ],
+    [
+      "context_omit",
+      "?rseq",
+      "?_"
+    ]
   ],
-  ["rule", ["active_tokens", "?t"], ["active_tokens_sum", "?t"]],
-  ["relation", "latest_msg_seq", ["seq"]],
   [
     "rule",
-    ["latest_msg_seq", ["aggregate/max", "?s"]],
-    ["message", "?s", "?_", "?_", "?_"]
+    [
+      "dangling_curated_tool",
+      "?id"
+    ],
+    [
+      "tool_request",
+      "?id",
+      "?tseq",
+      "?_",
+      "?_"
+    ],
+    [
+      "tool_result",
+      "?id",
+      "?rseq",
+      "?_",
+      "?_",
+      "?_"
+    ],
+    [
+      "active_message",
+      "?rseq",
+      "?_",
+      "?_",
+      "?_"
+    ],
+    [
+      "context_omit",
+      "?tseq",
+      "?_"
+    ]
   ],
-  ["relation", "current_seq", ["seq"]],
+  [
+    "relation",
+    "active_reasoning_trace",
+    [
+      "turn_seq",
+      "format",
+      "trace"
+    ]
+  ],
   [
     "rule",
-    ["current_seq", 0],
-    ["not", ["message", "?_", "?_", "?_", "?_"]]
+    [
+      "active_reasoning_trace",
+      "?turn_seq",
+      "?format",
+      "?trace"
+    ],
+    [
+      "reasoning_trace",
+      "?turn_seq",
+      "?format",
+      "?trace"
+    ],
+    [
+      "compaction_cutoff",
+      "?cut"
+    ],
+    [
+      "number/greaterThan",
+      "?turn_seq",
+      "?cut"
+    ]
   ],
-  ["rule", ["current_seq", "?s"], ["latest_msg_seq", "?s"]],
+  [
+    "relation",
+    "dangling_tool_call",
+    [
+      "id",
+      "turn_seq",
+      "tool"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "dangling_tool_call",
+      "?id",
+      "?turn_seq",
+      "?tool"
+    ],
+    [
+      "tool_request",
+      "?id",
+      "?turn_seq",
+      "?tool",
+      "?_"
+    ],
+    [
+      "compaction_cutoff",
+      "?cut"
+    ],
+    [
+      "number/greaterThan",
+      "?turn_seq",
+      "?cut"
+    ],
+    [
+      "not",
+      [
+        "tool_result",
+        "?id",
+        "?_",
+        "?_",
+        "?_",
+        "?_"
+      ]
+    ]
+  ],
+  [
+    "relation",
+    "active_tokens_sum",
+    [
+      "total"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "active_tokens_sum",
+      [
+        "aggregate/sum",
+        "?tok"
+      ]
+    ],
+    [
+      "active_message",
+      "?_",
+      "?_",
+      "?_",
+      "?tok"
+    ]
+  ],
+  [
+    "relation",
+    "active_tokens",
+    [
+      "total"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "active_tokens",
+      0
+    ],
+    [
+      "not",
+      [
+        "active_message",
+        "?_",
+        "?_",
+        "?_",
+        "?_"
+      ]
+    ]
+  ],
+  [
+    "rule",
+    [
+      "active_tokens",
+      "?t"
+    ],
+    [
+      "active_tokens_sum",
+      "?t"
+    ]
+  ],
+  [
+    "relation",
+    "latest_msg_seq",
+    [
+      "seq"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "latest_msg_seq",
+      [
+        "aggregate/max",
+        "?s"
+      ]
+    ],
+    [
+      "message",
+      "?s",
+      "?_",
+      "?_",
+      "?_"
+    ]
+  ],
+  [
+    "relation",
+    "current_seq",
+    [
+      "seq"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "current_seq",
+      0
+    ],
+    [
+      "not",
+      [
+        "message",
+        "?_",
+        "?_",
+        "?_",
+        "?_"
+      ]
+    ]
+  ],
+  [
+    "rule",
+    [
+      "current_seq",
+      "?s"
+    ],
+    [
+      "latest_msg_seq",
+      "?s"
+    ]
+  ],
   [
     "relation",
     "active_l0_entry",
@@ -607,7 +1241,10 @@
       "certified": true,
       "description": "L0 working-memory entries currently in force (not superseded and not past sequence TTL)",
       "references": {
-        "id": ["l0_entry", "id"]
+        "id": [
+          "l0_entry",
+          "id"
+        ]
       }
     }
   ],
@@ -633,7 +1270,14 @@
       "?last_used_seq",
       null
     ],
-    ["not", ["supersedes_l0", "?_", "?id"]]
+    [
+      "not",
+      [
+        "supersedes_l0",
+        "?_",
+        "?id"
+      ]
+    ]
   ],
   [
     "rule",
@@ -657,21 +1301,64 @@
       "?last_used_seq",
       "?exp"
     ],
-    ["value/number?", "?exp"],
-    ["current_seq", "?cur"],
-    ["number/lessThanOrEqualTo", "?cur", "?exp"],
-    ["not", ["supersedes_l0", "?_", "?id"]]
+    [
+      "value/number?",
+      "?exp"
+    ],
+    [
+      "current_seq",
+      "?cur"
+    ],
+    [
+      "number/lessThanOrEqualTo",
+      "?cur",
+      "?exp"
+    ],
+    [
+      "not",
+      [
+        "supersedes_l0",
+        "?_",
+        "?id"
+      ]
+    ]
   ],
-  ["relation", "turn_tool_count_raw", ["turn_seq", "count"]],
+  [
+    "relation",
+    "turn_tool_count_raw",
+    [
+      "turn_seq",
+      "count"
+    ]
+  ],
   [
     "rule",
-    ["turn_tool_count_raw", "?turn_seq", ["aggregate/count", "?id"]],
-    ["tool_request", "?id", "?turn_seq", "?_", "?_"]
+    [
+      "turn_tool_count_raw",
+      "?turn_seq",
+      [
+        "aggregate/count",
+        "?id"
+      ]
+    ],
+    [
+      "tool_request",
+      "?id",
+      "?turn_seq",
+      "?_",
+      "?_"
+    ]
   ],
   [
     "relation",
     "turn_history",
-    ["seq", "role", "content", "tokens", "tool_count"],
+    [
+      "seq",
+      "role",
+      "content",
+      "tokens",
+      "tool_count"
+    ],
     {
       "certified": true,
       "description": "Structured per-turn conversation history joining immutable L2 messages with their emitted tool-call counts for programmatic lion-eval inspection"
@@ -679,235 +1366,1118 @@
   ],
   [
     "rule",
-    ["turn_history", "?seq", "?role", "?content", "?tokens", "?count"],
-    ["message", "?seq", "?role", "?content", "?tokens"],
-    ["turn_tool_count_raw", "?seq", "?count"]
+    [
+      "turn_history",
+      "?seq",
+      "?role",
+      "?content",
+      "?tokens",
+      "?count"
+    ],
+    [
+      "message",
+      "?seq",
+      "?role",
+      "?content",
+      "?tokens"
+    ],
+    [
+      "turn_tool_count_raw",
+      "?seq",
+      "?count"
+    ]
   ],
   [
     "rule",
-    ["turn_history", "?seq", "?role", "?content", "?tokens", 0],
-    ["message", "?seq", "?role", "?content", "?tokens"],
-    ["not", ["tool_request", "?_", "?seq", "?_", "?_"]]
+    [
+      "turn_history",
+      "?seq",
+      "?role",
+      "?content",
+      "?tokens",
+      0
+    ],
+    [
+      "message",
+      "?seq",
+      "?role",
+      "?content",
+      "?tokens"
+    ],
+    [
+      "not",
+      [
+        "tool_request",
+        "?_",
+        "?seq",
+        "?_",
+        "?_"
+      ]
+    ]
   ],
-  ["relation", "turn_user_max", ["seq"]],
   [
-    "rule",
-    ["turn_user_max", ["aggregate/max", "?s"]],
-    ["message", "?s", "user", "?_", "?_"]
-  ],
-  ["relation", "current_turn_user_seq", ["seq"]],
-  [
-    "rule",
-    ["current_turn_user_seq", 0],
-    ["not", ["message", "?_", "user", "?_", "?_"]]
-  ],
-  ["rule", ["current_turn_user_seq", "?s"], ["turn_user_max", "?s"]],
-  ["relation", "turn_tool_result_since_user", ["call_id"]],
-  [
-    "rule",
-    ["turn_tool_result_since_user", "?cid"],
-    ["tool_result", "?cid", "?rseq", "?_", "?_", "?_"],
-    ["current_turn_user_seq", "?useq"],
-    ["number/greaterThan", "?rseq", "?useq"]
-  ],
-  ["relation", "turn_tool_step_count_raw", ["count"]],
-  [
-    "rule",
-    ["turn_tool_step_count_raw", ["aggregate/count", "?cid"]],
-    ["turn_tool_result_since_user", "?cid"]
-  ],
-  ["relation", "turn_tool_step_count", ["count"]],
-  [
-    "rule",
-    ["turn_tool_step_count", 0],
-    ["not", ["turn_tool_result_since_user", "?_"]]
-  ],
-  ["rule", ["turn_tool_step_count", "?n"], ["turn_tool_step_count_raw", "?n"]],
-  ["relation", "tool_step_limit_exceeded", ["count", "max"]],
-  [
-    "rule",
-    ["tool_step_limit_exceeded", "?count", "?max"],
-    ["turn_tool_step_count", "?count"],
-    ["config", "max_tool_steps", "?max"],
-    ["number/greaterThan", "?max", 0],
-    ["number/greaterThanOrEqualTo", "?count", "?max"]
-  ],
-  ["relation", "pending_tool", ["id", "turn_seq", "tool", "args"]],
-  [
-    "rule",
-    ["pending_tool", "?id", "?turn_seq", "?tool", "?args"],
-    ["tool_request", "?id", "?turn_seq", "?tool", "?args"],
-    ["current_turn_user_seq", "?useq"],
-    ["number/greaterThanOrEqualTo", "?turn_seq", "?useq"],
-    ["not", ["act_done", "?id", "?_"]],
-    ["not", ["act_failed", "?id", "?_"]]
-  ],
-  ["relation", "tool_request_target", ["id", "tool", "target"]],
-  [
-    "rule",
-    ["tool_request_target", "?id", "shell-exec", "?cmd"],
-    ["tool_request", "?id", "?_", "shell-exec", "?args"],
-    ["value/object?", "?args"],
-    ["object/has?", "?args", "command"],
-    ["=", "?cmd", ["object/get", "?args", "command"]],
-    ["value/string?", "?cmd"]
+    "relation",
+    "turn_user_max",
+    [
+      "seq"
+    ]
   ],
   [
     "rule",
-    ["tool_request_target", "?id", "?tool", "?p"],
-    ["tool_request", "?id", "?_", "?tool", "?args"],
-    ["not", ["=", "?tool", "shell-exec"]],
-    ["value/object?", "?args"],
-    ["object/has?", "?args", "path"],
-    ["=", "?p", ["object/get", "?args", "path"]],
-    ["value/string?", "?p"]
+    [
+      "turn_user_max",
+      [
+        "aggregate/max",
+        "?s"
+      ]
+    ],
+    [
+      "message",
+      "?s",
+      "user",
+      "?_",
+      "?_"
+    ]
+  ],
+  [
+    "relation",
+    "current_turn_user_seq",
+    [
+      "seq"
+    ]
   ],
   [
     "rule",
-    ["tool_request_target", "?id", "?tool", ""],
-    ["tool_request", "?id", "?_", "?tool", "?args"],
-    ["not", ["and", ["=", "?tool", "shell-exec"], ["value/object?", "?args"], ["object/has?", "?args", "command"], ["value/string?", ["object/get", "?args", "command"]]]],
-    ["not", ["and", ["not", ["=", "?tool", "shell-exec"]], ["value/object?", "?args"], ["object/has?", "?args", "path"], ["value/string?", ["object/get", "?args", "path"]]]]
-  ],
-  ["relation", "permission_rule_matches_deny", ["id", "reason"]],
-  [
-    "rule",
-    ["permission_rule_matches_deny", "?id", "?reason"],
-    ["tool_request_target", "?id", "?tool", "?_target"],
-    ["permission_deny", "?rtool", "any", "?_", "?reason"],
-    ["or", ["=", "?rtool", "?tool"], ["=", "?rtool", "*"]]
-  ],
-  [
-    "rule",
-    ["permission_rule_matches_deny", "?id", "?reason"],
-    ["tool_request_target", "?id", "?tool", "?target"],
-    ["permission_deny", "?rtool", "exact", "?pat", "?reason"],
-    ["or", ["=", "?rtool", "?tool"], ["=", "?rtool", "*"]],
-    ["=", "?target", "?pat"]
+    [
+      "current_turn_user_seq",
+      0
+    ],
+    [
+      "not",
+      [
+        "message",
+        "?_",
+        "user",
+        "?_",
+        "?_"
+      ]
+    ]
   ],
   [
     "rule",
-    ["permission_rule_matches_deny", "?id", "?reason"],
-    ["tool_request_target", "?id", "?tool", "?target"],
-    ["permission_deny", "?rtool", "prefix", "?pat", "?reason"],
-    ["or", ["=", "?rtool", "?tool"], ["=", "?rtool", "*"]],
-    ["string/startsWith", "?target", "?pat"]
+    [
+      "current_turn_user_seq",
+      "?s"
+    ],
+    [
+      "turn_user_max",
+      "?s"
+    ]
+  ],
+  [
+    "relation",
+    "turn_tool_result_since_user",
+    [
+      "call_id"
+    ]
   ],
   [
     "rule",
-    ["permission_rule_matches_deny", "?id", "?reason"],
-    ["tool_request_target", "?id", "?tool", "?target"],
-    ["permission_deny", "?rtool", "contains", "?pat", "?reason"],
-    ["or", ["=", "?rtool", "?tool"], ["=", "?rtool", "*"]],
-    ["string/includes", "?target", "?pat"]
-  ],
-  ["relation", "permission_rule_matches_ask", ["id", "reason"]],
-  [
-    "rule",
-    ["permission_rule_matches_ask", "?id", "?reason"],
-    ["tool_request_target", "?id", "?tool", "?_target"],
-    ["permission_ask", "?rtool", "any", "?_", "?reason"],
-    ["or", ["=", "?rtool", "?tool"], ["=", "?rtool", "*"]]
-  ],
-  [
-    "rule",
-    ["permission_rule_matches_ask", "?id", "?reason"],
-    ["tool_request_target", "?id", "?tool", "?target"],
-    ["permission_ask", "?rtool", "exact", "?pat", "?reason"],
-    ["or", ["=", "?rtool", "?tool"], ["=", "?rtool", "*"]],
-    ["=", "?target", "?pat"]
-  ],
-  [
-    "rule",
-    ["permission_rule_matches_ask", "?id", "?reason"],
-    ["tool_request_target", "?id", "?tool", "?target"],
-    ["permission_ask", "?rtool", "prefix", "?pat", "?reason"],
-    ["or", ["=", "?rtool", "?tool"], ["=", "?rtool", "*"]],
-    ["string/startsWith", "?target", "?pat"]
+    [
+      "turn_tool_result_since_user",
+      "?cid"
+    ],
+    [
+      "tool_result",
+      "?cid",
+      "?rseq",
+      "?_",
+      "?_",
+      "?_"
+    ],
+    [
+      "current_turn_user_seq",
+      "?useq"
+    ],
+    [
+      "number/greaterThan",
+      "?rseq",
+      "?useq"
+    ]
   ],
   [
-    "rule",
-    ["permission_rule_matches_ask", "?id", "?reason"],
-    ["tool_request_target", "?id", "?tool", "?target"],
-    ["permission_ask", "?rtool", "contains", "?pat", "?reason"],
-    ["or", ["=", "?rtool", "?tool"], ["=", "?rtool", "*"]],
-    ["string/includes", "?target", "?pat"]
-  ],
-  ["relation", "permission_rule_matches_exact_allow", ["id"]],
-  [
-    "rule",
-    ["permission_rule_matches_exact_allow", "?id"],
-    ["tool_request_target", "?id", "?tool", "?target"],
-    ["permission_allow", "?rtool", "exact", "?pat"],
-    ["or", ["=", "?rtool", "?tool"], ["=", "?rtool", "*"]],
-    ["=", "?target", "?pat"],
-    ["not", ["permission_rule_matches_deny", "?id", "?_"]]
-  ],
-  ["relation", "permission_rule_matches_allow", ["id"]],
-  [
-    "rule",
-    ["permission_rule_matches_allow", "?id"],
-    ["tool_request_target", "?id", "?tool", "?_target"],
-    ["permission_allow", "?rtool", "any", "?_"],
-    ["or", ["=", "?rtool", "?tool"], ["=", "?rtool", "*"]],
-    ["not", ["permission_rule_matches_deny", "?id", "?_"]],
-    ["not", ["permission_rule_matches_ask", "?id", "?_"]]
+    "relation",
+    "turn_tool_step_count_raw",
+    [
+      "count"
+    ]
   ],
   [
     "rule",
-    ["permission_rule_matches_allow", "?id"],
-    ["tool_request_target", "?id", "?tool", "?target"],
-    ["permission_allow", "?rtool", "exact", "?pat"],
-    ["or", ["=", "?rtool", "?tool"], ["=", "?rtool", "*"]],
-    ["=", "?target", "?pat"],
-    ["not", ["permission_rule_matches_deny", "?id", "?_"]],
-    ["not", ["permission_rule_matches_ask", "?id", "?_"]]
+    [
+      "turn_tool_step_count_raw",
+      [
+        "aggregate/count",
+        "?cid"
+      ]
+    ],
+    [
+      "turn_tool_result_since_user",
+      "?cid"
+    ]
+  ],
+  [
+    "relation",
+    "turn_tool_step_count",
+    [
+      "count"
+    ]
   ],
   [
     "rule",
-    ["permission_rule_matches_allow", "?id"],
-    ["tool_request_target", "?id", "?tool", "?target"],
-    ["permission_allow", "?rtool", "prefix", "?pat"],
-    ["or", ["=", "?rtool", "?tool"], ["=", "?rtool", "*"]],
-    ["string/startsWith", "?target", "?pat"],
-    ["not", ["permission_rule_matches_deny", "?id", "?_"]],
-    ["not", ["permission_rule_matches_ask", "?id", "?_"]]
+    [
+      "turn_tool_step_count",
+      0
+    ],
+    [
+      "not",
+      [
+        "turn_tool_result_since_user",
+        "?_"
+      ]
+    ]
   ],
   [
     "rule",
-    ["permission_rule_matches_allow", "?id"],
-    ["tool_request_target", "?id", "?tool", "?target"],
-    ["permission_allow", "?rtool", "contains", "?pat"],
-    ["or", ["=", "?rtool", "?tool"], ["=", "?rtool", "*"]],
-    ["string/includes", "?target", "?pat"],
-    ["not", ["permission_rule_matches_deny", "?id", "?_"]],
-    ["not", ["permission_rule_matches_ask", "?id", "?_"]]
+    [
+      "turn_tool_step_count",
+      "?n"
+    ],
+    [
+      "turn_tool_step_count_raw",
+      "?n"
+    ]
   ],
-  ["relation", "unsafe_tool_request", ["id", "reason"]],
+  [
+    "relation",
+    "tool_step_limit_exceeded",
+    [
+      "count",
+      "max"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "tool_step_limit_exceeded",
+      "?count",
+      "?max"
+    ],
+    [
+      "turn_tool_step_count",
+      "?count"
+    ],
+    [
+      "config",
+      "max_tool_steps",
+      "?max"
+    ],
+    [
+      "number/greaterThan",
+      "?max",
+      0
+    ],
+    [
+      "number/greaterThanOrEqualTo",
+      "?count",
+      "?max"
+    ]
+  ],
+  [
+    "relation",
+    "pending_tool",
+    [
+      "id",
+      "turn_seq",
+      "tool",
+      "args"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "pending_tool",
+      "?id",
+      "?turn_seq",
+      "?tool",
+      "?args"
+    ],
+    [
+      "tool_request",
+      "?id",
+      "?turn_seq",
+      "?tool",
+      "?args"
+    ],
+    [
+      "current_turn_user_seq",
+      "?useq"
+    ],
+    [
+      "number/greaterThanOrEqualTo",
+      "?turn_seq",
+      "?useq"
+    ],
+    [
+      "not",
+      [
+        "act_done",
+        "?id",
+        "?_"
+      ]
+    ],
+    [
+      "not",
+      [
+        "act_failed",
+        "?id",
+        "?_"
+      ]
+    ]
+  ],
+  [
+    "relation",
+    "tool_request_target",
+    [
+      "id",
+      "tool",
+      "target"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "tool_request_target",
+      "?id",
+      "shell-exec",
+      "?cmd"
+    ],
+    [
+      "tool_request",
+      "?id",
+      "?_",
+      "shell-exec",
+      "?args"
+    ],
+    [
+      "value/object?",
+      "?args"
+    ],
+    [
+      "object/has?",
+      "?args",
+      "command"
+    ],
+    [
+      "=",
+      "?cmd",
+      [
+        "object/get",
+        "?args",
+        "command"
+      ]
+    ],
+    [
+      "value/string?",
+      "?cmd"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "tool_request_target",
+      "?id",
+      "?tool",
+      "?p"
+    ],
+    [
+      "tool_request",
+      "?id",
+      "?_",
+      "?tool",
+      "?args"
+    ],
+    [
+      "not",
+      [
+        "=",
+        "?tool",
+        "shell-exec"
+      ]
+    ],
+    [
+      "value/object?",
+      "?args"
+    ],
+    [
+      "object/has?",
+      "?args",
+      "path"
+    ],
+    [
+      "=",
+      "?p",
+      [
+        "object/get",
+        "?args",
+        "path"
+      ]
+    ],
+    [
+      "value/string?",
+      "?p"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "tool_request_target",
+      "?id",
+      "?tool",
+      ""
+    ],
+    [
+      "tool_request",
+      "?id",
+      "?_",
+      "?tool",
+      "?args"
+    ],
+    [
+      "not",
+      [
+        "and",
+        [
+          "=",
+          "?tool",
+          "shell-exec"
+        ],
+        [
+          "value/object?",
+          "?args"
+        ],
+        [
+          "object/has?",
+          "?args",
+          "command"
+        ],
+        [
+          "value/string?",
+          [
+            "object/get",
+            "?args",
+            "command"
+          ]
+        ]
+      ]
+    ],
+    [
+      "not",
+      [
+        "and",
+        [
+          "not",
+          [
+            "=",
+            "?tool",
+            "shell-exec"
+          ]
+        ],
+        [
+          "value/object?",
+          "?args"
+        ],
+        [
+          "object/has?",
+          "?args",
+          "path"
+        ],
+        [
+          "value/string?",
+          [
+            "object/get",
+            "?args",
+            "path"
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "relation",
+    "permission_rule_matches_deny",
+    [
+      "id",
+      "reason"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "permission_rule_matches_deny",
+      "?id",
+      "?reason"
+    ],
+    [
+      "tool_request_target",
+      "?id",
+      "?tool",
+      "?_target"
+    ],
+    [
+      "permission_deny",
+      "?rtool",
+      "any",
+      "?_",
+      "?reason"
+    ],
+    [
+      "or",
+      [
+        "=",
+        "?rtool",
+        "?tool"
+      ],
+      [
+        "=",
+        "?rtool",
+        "*"
+      ]
+    ]
+  ],
+  [
+    "rule",
+    [
+      "permission_rule_matches_deny",
+      "?id",
+      "?reason"
+    ],
+    [
+      "tool_request_target",
+      "?id",
+      "?tool",
+      "?target"
+    ],
+    [
+      "permission_deny",
+      "?rtool",
+      "exact",
+      "?pat",
+      "?reason"
+    ],
+    [
+      "or",
+      [
+        "=",
+        "?rtool",
+        "?tool"
+      ],
+      [
+        "=",
+        "?rtool",
+        "*"
+      ]
+    ],
+    [
+      "=",
+      "?target",
+      "?pat"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "permission_rule_matches_deny",
+      "?id",
+      "?reason"
+    ],
+    [
+      "tool_request_target",
+      "?id",
+      "?tool",
+      "?target"
+    ],
+    [
+      "permission_deny",
+      "?rtool",
+      "prefix",
+      "?pat",
+      "?reason"
+    ],
+    [
+      "or",
+      [
+        "=",
+        "?rtool",
+        "?tool"
+      ],
+      [
+        "=",
+        "?rtool",
+        "*"
+      ]
+    ],
+    [
+      "string/startsWith",
+      "?target",
+      "?pat"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "permission_rule_matches_deny",
+      "?id",
+      "?reason"
+    ],
+    [
+      "tool_request_target",
+      "?id",
+      "?tool",
+      "?target"
+    ],
+    [
+      "permission_deny",
+      "?rtool",
+      "contains",
+      "?pat",
+      "?reason"
+    ],
+    [
+      "or",
+      [
+        "=",
+        "?rtool",
+        "?tool"
+      ],
+      [
+        "=",
+        "?rtool",
+        "*"
+      ]
+    ],
+    [
+      "string/includes",
+      "?target",
+      "?pat"
+    ]
+  ],
+  [
+    "relation",
+    "permission_rule_matches_ask",
+    [
+      "id",
+      "reason"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "permission_rule_matches_ask",
+      "?id",
+      "?reason"
+    ],
+    [
+      "tool_request_target",
+      "?id",
+      "?tool",
+      "?_target"
+    ],
+    [
+      "permission_ask",
+      "?rtool",
+      "any",
+      "?_",
+      "?reason"
+    ],
+    [
+      "or",
+      [
+        "=",
+        "?rtool",
+        "?tool"
+      ],
+      [
+        "=",
+        "?rtool",
+        "*"
+      ]
+    ]
+  ],
+  [
+    "rule",
+    [
+      "permission_rule_matches_ask",
+      "?id",
+      "?reason"
+    ],
+    [
+      "tool_request_target",
+      "?id",
+      "?tool",
+      "?target"
+    ],
+    [
+      "permission_ask",
+      "?rtool",
+      "exact",
+      "?pat",
+      "?reason"
+    ],
+    [
+      "or",
+      [
+        "=",
+        "?rtool",
+        "?tool"
+      ],
+      [
+        "=",
+        "?rtool",
+        "*"
+      ]
+    ],
+    [
+      "=",
+      "?target",
+      "?pat"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "permission_rule_matches_ask",
+      "?id",
+      "?reason"
+    ],
+    [
+      "tool_request_target",
+      "?id",
+      "?tool",
+      "?target"
+    ],
+    [
+      "permission_ask",
+      "?rtool",
+      "prefix",
+      "?pat",
+      "?reason"
+    ],
+    [
+      "or",
+      [
+        "=",
+        "?rtool",
+        "?tool"
+      ],
+      [
+        "=",
+        "?rtool",
+        "*"
+      ]
+    ],
+    [
+      "string/startsWith",
+      "?target",
+      "?pat"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "permission_rule_matches_ask",
+      "?id",
+      "?reason"
+    ],
+    [
+      "tool_request_target",
+      "?id",
+      "?tool",
+      "?target"
+    ],
+    [
+      "permission_ask",
+      "?rtool",
+      "contains",
+      "?pat",
+      "?reason"
+    ],
+    [
+      "or",
+      [
+        "=",
+        "?rtool",
+        "?tool"
+      ],
+      [
+        "=",
+        "?rtool",
+        "*"
+      ]
+    ],
+    [
+      "string/includes",
+      "?target",
+      "?pat"
+    ]
+  ],
+  [
+    "relation",
+    "permission_rule_matches_exact_allow",
+    [
+      "id"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "permission_rule_matches_exact_allow",
+      "?id"
+    ],
+    [
+      "tool_request_target",
+      "?id",
+      "?tool",
+      "?target"
+    ],
+    [
+      "permission_allow",
+      "?rtool",
+      "exact",
+      "?pat"
+    ],
+    [
+      "or",
+      [
+        "=",
+        "?rtool",
+        "?tool"
+      ],
+      [
+        "=",
+        "?rtool",
+        "*"
+      ]
+    ],
+    [
+      "=",
+      "?target",
+      "?pat"
+    ],
+    [
+      "not",
+      [
+        "permission_rule_matches_deny",
+        "?id",
+        "?_"
+      ]
+    ]
+  ],
+  [
+    "relation",
+    "permission_rule_matches_allow",
+    [
+      "id"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "permission_rule_matches_allow",
+      "?id"
+    ],
+    [
+      "tool_request_target",
+      "?id",
+      "?tool",
+      "?_target"
+    ],
+    [
+      "permission_allow",
+      "?rtool",
+      "any",
+      "?_"
+    ],
+    [
+      "or",
+      [
+        "=",
+        "?rtool",
+        "?tool"
+      ],
+      [
+        "=",
+        "?rtool",
+        "*"
+      ]
+    ],
+    [
+      "not",
+      [
+        "permission_rule_matches_deny",
+        "?id",
+        "?_"
+      ]
+    ],
+    [
+      "not",
+      [
+        "permission_rule_matches_ask",
+        "?id",
+        "?_"
+      ]
+    ]
+  ],
+  [
+    "rule",
+    [
+      "permission_rule_matches_allow",
+      "?id"
+    ],
+    [
+      "tool_request_target",
+      "?id",
+      "?tool",
+      "?target"
+    ],
+    [
+      "permission_allow",
+      "?rtool",
+      "exact",
+      "?pat"
+    ],
+    [
+      "or",
+      [
+        "=",
+        "?rtool",
+        "?tool"
+      ],
+      [
+        "=",
+        "?rtool",
+        "*"
+      ]
+    ],
+    [
+      "=",
+      "?target",
+      "?pat"
+    ],
+    [
+      "not",
+      [
+        "permission_rule_matches_deny",
+        "?id",
+        "?_"
+      ]
+    ],
+    [
+      "not",
+      [
+        "permission_rule_matches_ask",
+        "?id",
+        "?_"
+      ]
+    ]
+  ],
+  [
+    "rule",
+    [
+      "permission_rule_matches_allow",
+      "?id"
+    ],
+    [
+      "tool_request_target",
+      "?id",
+      "?tool",
+      "?target"
+    ],
+    [
+      "permission_allow",
+      "?rtool",
+      "prefix",
+      "?pat"
+    ],
+    [
+      "or",
+      [
+        "=",
+        "?rtool",
+        "?tool"
+      ],
+      [
+        "=",
+        "?rtool",
+        "*"
+      ]
+    ],
+    [
+      "string/startsWith",
+      "?target",
+      "?pat"
+    ],
+    [
+      "not",
+      [
+        "permission_rule_matches_deny",
+        "?id",
+        "?_"
+      ]
+    ],
+    [
+      "not",
+      [
+        "permission_rule_matches_ask",
+        "?id",
+        "?_"
+      ]
+    ]
+  ],
+  [
+    "rule",
+    [
+      "permission_rule_matches_allow",
+      "?id"
+    ],
+    [
+      "tool_request_target",
+      "?id",
+      "?tool",
+      "?target"
+    ],
+    [
+      "permission_allow",
+      "?rtool",
+      "contains",
+      "?pat"
+    ],
+    [
+      "or",
+      [
+        "=",
+        "?rtool",
+        "?tool"
+      ],
+      [
+        "=",
+        "?rtool",
+        "*"
+      ]
+    ],
+    [
+      "string/includes",
+      "?target",
+      "?pat"
+    ],
+    [
+      "not",
+      [
+        "permission_rule_matches_deny",
+        "?id",
+        "?_"
+      ]
+    ],
+    [
+      "not",
+      [
+        "permission_rule_matches_ask",
+        "?id",
+        "?_"
+      ]
+    ]
+  ],
+  [
+    "relation",
+    "unsafe_tool_request",
+    [
+      "id",
+      "reason"
+    ]
+  ],
   [
     "rule",
     [
       "unsafe_tool_request",
       "?id",
-      ["string/concat", "Permission deny policy: ", "?reason"]
+      [
+        "string/concat",
+        "Permission deny policy: ",
+        "?reason"
+      ]
     ],
-    ["permission_rule_matches_deny", "?id", "?reason"]
+    [
+      "permission_rule_matches_deny",
+      "?id",
+      "?reason"
+    ]
   ],
   [
     "rule",
     [
       "unsafe_tool_request",
       "?id",
-      ["string/concat", "Blocked shell substitution policy (requires exact allow): ", "?tok"]
+      [
+        "string/concat",
+        "Blocked shell substitution policy (requires exact allow): ",
+        "?tok"
+      ]
     ],
-    ["tool_request", "?id", "?_", "shell-exec", "?args"],
-    ["value/object?", "?args"],
-    ["object/has?", "?args", "command"],
-    ["=", "?cmd", ["object/get", "?args", "command"]],
-    ["value/string?", "?cmd"],
-    ["policy_shell_substitution_token", "?tok"],
-    ["string/includes", "?cmd", "?tok"],
-    ["not", ["permission_rule_matches_exact_allow", "?id"]]
+    [
+      "tool_request",
+      "?id",
+      "?_",
+      "shell-exec",
+      "?args"
+    ],
+    [
+      "value/object?",
+      "?args"
+    ],
+    [
+      "object/has?",
+      "?args",
+      "command"
+    ],
+    [
+      "=",
+      "?cmd",
+      [
+        "object/get",
+        "?args",
+        "command"
+      ]
+    ],
+    [
+      "value/string?",
+      "?cmd"
+    ],
+    [
+      "policy_shell_substitution_token",
+      "?tok"
+    ],
+    [
+      "string/includes",
+      "?cmd",
+      "?tok"
+    ],
+    [
+      "not",
+      [
+        "permission_rule_matches_exact_allow",
+        "?id"
+      ]
+    ]
   ],
   [
     "rule",
@@ -917,164 +2487,585 @@
       [
         "string/concat",
         "Tool step limit exceeded (max_tool_steps=",
-        ["object/json-stringify", "?max"],
+        [
+          "object/json-stringify",
+          "?max"
+        ],
         ")"
       ]
     ],
-    ["pending_tool", "?id", "?_", "?_", "?_"],
-    ["tool_step_limit_exceeded", "?_", "?max"]
+    [
+      "pending_tool",
+      "?id",
+      "?_",
+      "?_",
+      "?_"
+    ],
+    [
+      "tool_step_limit_exceeded",
+      "?_",
+      "?max"
+    ]
   ],
   [
     "rule",
     [
       "unsafe_tool_request",
       "?id",
-      ["string/concat", "Blocked tool policy: ", "?tool"]
+      [
+        "string/concat",
+        "Blocked tool policy: ",
+        "?tool"
+      ]
     ],
-    ["tool_request", "?id", "?_", "?tool", "?_"],
-    ["policy_blocked_tool", "?tool"]
+    [
+      "tool_request",
+      "?id",
+      "?_",
+      "?tool",
+      "?_"
+    ],
+    [
+      "policy_blocked_tool",
+      "?tool"
+    ]
   ],
   [
     "rule",
     [
       "unsafe_tool_request",
       "?id",
-      ["string/concat", "Blocked path policy: ", "?prefix"]
+      [
+        "string/concat",
+        "Blocked path policy: ",
+        "?prefix"
+      ]
     ],
-    ["tool_request", "?id", "?_", "?_", "?args"],
-    ["value/object?", "?args"],
-    ["object/has?", "?args", "path"],
-    ["=", "?p", ["object/get", "?args", "path"]],
-    ["value/string?", "?p"],
-    ["policy_blocked_prefix", "?prefix"],
-    ["string/includes", "?p", "?prefix"]
+    [
+      "tool_request",
+      "?id",
+      "?_",
+      "?_",
+      "?args"
+    ],
+    [
+      "value/object?",
+      "?args"
+    ],
+    [
+      "object/has?",
+      "?args",
+      "path"
+    ],
+    [
+      "=",
+      "?p",
+      [
+        "object/get",
+        "?args",
+        "path"
+      ]
+    ],
+    [
+      "value/string?",
+      "?p"
+    ],
+    [
+      "policy_blocked_prefix",
+      "?prefix"
+    ],
+    [
+      "string/includes",
+      "?p",
+      "?prefix"
+    ]
   ],
   [
     "rule",
     [
       "unsafe_tool_request",
       "?id",
-      ["string/concat", "Blocked command policy: ", "?frag"]
+      [
+        "string/concat",
+        "Blocked command policy: ",
+        "?frag"
+      ]
     ],
-    ["tool_request", "?id", "?_", "shell-exec", "?args"],
-    ["value/object?", "?args"],
-    ["object/has?", "?args", "command"],
-    ["=", "?cmd", ["object/get", "?args", "command"]],
-    ["value/string?", "?cmd"],
-    ["policy_blocked_command", "?frag"],
-    ["string/includes", "?cmd", "?frag"]
+    [
+      "tool_request",
+      "?id",
+      "?_",
+      "shell-exec",
+      "?args"
+    ],
+    [
+      "value/object?",
+      "?args"
+    ],
+    [
+      "object/has?",
+      "?args",
+      "command"
+    ],
+    [
+      "=",
+      "?cmd",
+      [
+        "object/get",
+        "?args",
+        "command"
+      ]
+    ],
+    [
+      "value/string?",
+      "?cmd"
+    ],
+    [
+      "policy_blocked_command",
+      "?frag"
+    ],
+    [
+      "string/includes",
+      "?cmd",
+      "?frag"
+    ]
   ],
   [
     "rule",
     [
       "unsafe_tool_request",
       "?id",
-      ["string/concat", "Blocked command path policy: ", "?prefix"]
+      [
+        "string/concat",
+        "Blocked command path policy: ",
+        "?prefix"
+      ]
     ],
-    ["tool_request", "?id", "?_", "shell-exec", "?args"],
-    ["value/object?", "?args"],
-    ["object/has?", "?args", "command"],
-    ["=", "?cmd", ["object/get", "?args", "command"]],
-    ["value/string?", "?cmd"],
-    ["policy_blocked_prefix", "?prefix"],
-    ["string/includes", "?cmd", "?prefix"]
+    [
+      "tool_request",
+      "?id",
+      "?_",
+      "shell-exec",
+      "?args"
+    ],
+    [
+      "value/object?",
+      "?args"
+    ],
+    [
+      "object/has?",
+      "?args",
+      "command"
+    ],
+    [
+      "=",
+      "?cmd",
+      [
+        "object/get",
+        "?args",
+        "command"
+      ]
+    ],
+    [
+      "value/string?",
+      "?cmd"
+    ],
+    [
+      "policy_blocked_prefix",
+      "?prefix"
+    ],
+    [
+      "string/includes",
+      "?cmd",
+      "?prefix"
+    ]
   ],
-  ["relation", "safe_pending_tool", ["id", "turn_seq", "tool", "args"]],
   [
-    "rule",
-    ["safe_pending_tool", "?id", "?turn_seq", "?tool", "?args"],
-    ["pending_tool", "?id", "?turn_seq", "?tool", "?args"],
-    ["not", ["unsafe_tool_request", "?id", "?_"]]
-  ],
-  ["relation", "tool_requires_approval", ["id", "tool"]],
-  [
-    "rule",
-    ["tool_requires_approval", "?id", "?tool"],
-    ["safe_pending_tool", "?id", "?_", "?tool", "?_"],
-    ["permission_rule_matches_ask", "?id", "?_"]
-  ],
-  [
-    "rule",
-    ["tool_requires_approval", "?id", "?tool"],
-    ["approval_mode", "all"],
-    ["safe_pending_tool", "?id", "?_", "?tool", "?_"],
-    ["not", ["permission_rule_matches_allow", "?id"]]
-  ],
-  [
-    "rule",
-    ["tool_requires_approval", "?id", "?tool"],
-    ["approval_mode", "mutating"],
-    ["safe_pending_tool", "?id", "?_", "?tool", "?_"],
-    ["mutating_tool", "?tool"],
-    ["not", ["permission_rule_matches_allow", "?id"]]
-  ],
-  ["relation", "pending_approval", ["id", "turn_seq", "tool", "args"]],
-  [
-    "rule",
-    ["pending_approval", "?id", "?turn_seq", "?tool", "?args"],
-    ["safe_pending_tool", "?id", "?turn_seq", "?tool", "?args"],
-    ["tool_requires_approval", "?id", "?tool"],
-    ["not", ["approval_decision", "?id", "?_", "?_"]]
-  ],
-  ["relation", "approved_tool", ["id", "turn_seq", "tool", "args"]],
-  [
-    "rule",
-    ["approved_tool", "?id", "?turn_seq", "?tool", "?args"],
-    ["safe_pending_tool", "?id", "?turn_seq", "?tool", "?args"],
-    ["not", ["tool_requires_approval", "?id", "?tool"]]
+    "relation",
+    "safe_pending_tool",
+    [
+      "id",
+      "turn_seq",
+      "tool",
+      "args"
+    ]
   ],
   [
     "rule",
-    ["approved_tool", "?id", "?turn_seq", "?tool", "?args"],
-    ["safe_pending_tool", "?id", "?turn_seq", "?tool", "?args"],
-    ["tool_requires_approval", "?id", "?tool"],
-    ["approval_decision", "?id", "approve", "?_"]
+    [
+      "safe_pending_tool",
+      "?id",
+      "?turn_seq",
+      "?tool",
+      "?args"
+    ],
+    [
+      "pending_tool",
+      "?id",
+      "?turn_seq",
+      "?tool",
+      "?args"
+    ],
+    [
+      "not",
+      [
+        "unsafe_tool_request",
+        "?id",
+        "?_"
+      ]
+    ]
   ],
-  ["relation", "needs_compaction", ["up_to", "tokens"]],
+  [
+    "relation",
+    "tool_requires_approval",
+    [
+      "id",
+      "tool"
+    ]
+  ],
   [
     "rule",
-    ["needs_compaction", "?up_to", "?tokens"],
-    ["config", "auto_compact_mode", "threshold"],
-    ["active_tokens", "?tokens"],
-    ["config", "compact_threshold", "?threshold"],
-    ["number/greaterThanOrEqualTo", "?tokens", "?threshold"],
-    ["latest_msg_seq", "?up_to"],
-    ["compaction_cutoff", "?cut"],
-    ["number/greaterThan", "?up_to", "?cut"],
+    [
+      "tool_requires_approval",
+      "?id",
+      "?tool"
+    ],
+    [
+      "safe_pending_tool",
+      "?id",
+      "?_",
+      "?tool",
+      "?_"
+    ],
+    [
+      "permission_rule_matches_ask",
+      "?id",
+      "?_"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "tool_requires_approval",
+      "?id",
+      "?tool"
+    ],
+    [
+      "approval_mode",
+      "all"
+    ],
+    [
+      "safe_pending_tool",
+      "?id",
+      "?_",
+      "?tool",
+      "?_"
+    ],
+    [
+      "not",
+      [
+        "permission_rule_matches_allow",
+        "?id"
+      ]
+    ]
+  ],
+  [
+    "rule",
+    [
+      "tool_requires_approval",
+      "?id",
+      "?tool"
+    ],
+    [
+      "approval_mode",
+      "mutating"
+    ],
+    [
+      "safe_pending_tool",
+      "?id",
+      "?_",
+      "?tool",
+      "?_"
+    ],
+    [
+      "mutating_tool",
+      "?tool"
+    ],
+    [
+      "not",
+      [
+        "permission_rule_matches_allow",
+        "?id"
+      ]
+    ]
+  ],
+  [
+    "relation",
+    "pending_approval",
+    [
+      "id",
+      "turn_seq",
+      "tool",
+      "args"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "pending_approval",
+      "?id",
+      "?turn_seq",
+      "?tool",
+      "?args"
+    ],
+    [
+      "safe_pending_tool",
+      "?id",
+      "?turn_seq",
+      "?tool",
+      "?args"
+    ],
+    [
+      "tool_requires_approval",
+      "?id",
+      "?tool"
+    ],
+    [
+      "not",
+      [
+        "approval_decision",
+        "?id",
+        "?_",
+        "?_"
+      ]
+    ]
+  ],
+  [
+    "relation",
+    "approved_tool",
+    [
+      "id",
+      "turn_seq",
+      "tool",
+      "args"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "approved_tool",
+      "?id",
+      "?turn_seq",
+      "?tool",
+      "?args"
+    ],
+    [
+      "safe_pending_tool",
+      "?id",
+      "?turn_seq",
+      "?tool",
+      "?args"
+    ],
+    [
+      "not",
+      [
+        "tool_requires_approval",
+        "?id",
+        "?tool"
+      ]
+    ]
+  ],
+  [
+    "rule",
+    [
+      "approved_tool",
+      "?id",
+      "?turn_seq",
+      "?tool",
+      "?args"
+    ],
+    [
+      "safe_pending_tool",
+      "?id",
+      "?turn_seq",
+      "?tool",
+      "?args"
+    ],
+    [
+      "tool_requires_approval",
+      "?id",
+      "?tool"
+    ],
+    [
+      "approval_decision",
+      "?id",
+      "approve",
+      "?_"
+    ]
+  ],
+  [
+    "relation",
+    "needs_compaction",
+    [
+      "up_to",
+      "tokens"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "needs_compaction",
+      "?up_to",
+      "?tokens"
+    ],
+    [
+      "config",
+      "auto_compact_mode",
+      "threshold"
+    ],
+    [
+      "active_tokens",
+      "?tokens"
+    ],
+    [
+      "config",
+      "compact_threshold",
+      "?threshold"
+    ],
+    [
+      "number/greaterThanOrEqualTo",
+      "?tokens",
+      "?threshold"
+    ],
+    [
+      "latest_msg_seq",
+      "?up_to"
+    ],
+    [
+      "compaction_cutoff",
+      "?cut"
+    ],
+    [
+      "number/greaterThan",
+      "?up_to",
+      "?cut"
+    ],
     [
       "=",
       "?cid",
-      ["string/concat", "compact:", ["object/json-stringify", "?up_to"]]
+      [
+        "string/concat",
+        "compact:",
+        [
+          "object/json-stringify",
+          "?up_to"
+        ]
+      ]
     ],
-    ["not", ["act_done", "?cid", "?_"]],
-    ["not", ["act_failed", "?cid", "?_"]]
+    [
+      "not",
+      [
+        "act_done",
+        "?cid",
+        "?_"
+      ]
+    ],
+    [
+      "not",
+      [
+        "act_failed",
+        "?cid",
+        "?_"
+      ]
+    ]
   ],
   [
     "rule",
-    ["needs_compaction", "?up_to", "?tokens"],
-    ["config", "auto_compact_mode", "overflow_only"],
-    ["overflow_compaction_requested", "?up_to"],
-    ["active_tokens", "?tokens"],
-    ["compaction_cutoff", "?cut"],
-    ["number/greaterThan", "?up_to", "?cut"],
+    [
+      "needs_compaction",
+      "?up_to",
+      "?tokens"
+    ],
+    [
+      "config",
+      "auto_compact_mode",
+      "overflow_only"
+    ],
+    [
+      "overflow_compaction_requested",
+      "?up_to"
+    ],
+    [
+      "active_tokens",
+      "?tokens"
+    ],
+    [
+      "compaction_cutoff",
+      "?cut"
+    ],
+    [
+      "number/greaterThan",
+      "?up_to",
+      "?cut"
+    ],
     [
       "=",
       "?cid",
-      ["string/concat", "compact:", ["object/json-stringify", "?up_to"]]
+      [
+        "string/concat",
+        "compact:",
+        [
+          "object/json-stringify",
+          "?up_to"
+        ]
+      ]
     ],
-    ["not", ["act_done", "?cid", "?_"]],
-    ["not", ["act_failed", "?cid", "?_"]]
+    [
+      "not",
+      [
+        "act_done",
+        "?cid",
+        "?_"
+      ]
+    ],
+    [
+      "not",
+      [
+        "act_failed",
+        "?cid",
+        "?_"
+      ]
+    ]
   ],
-  ["relation", "awaiting_inference_role", ["role"]],
+  [
+    "relation",
+    "awaiting_inference_role",
+    [
+      "role"
+    ]
+  ],
   [
     "fact",
-    ["awaiting_inference_role", "user"],
-    ["awaiting_inference_role", "tool"]
+    [
+      "awaiting_inference_role",
+      "user"
+    ],
+    [
+      "awaiting_inference_role",
+      "tool"
+    ]
   ],
   [
     "relation",
     "pending_codelet_reflex",
-    ["id", "turn_seq", "reflex", "kind", "prompt", "priority"]
+    [
+      "id",
+      "turn_seq",
+      "reflex",
+      "kind",
+      "prompt",
+      "priority"
+    ]
   ],
   [
     "rule",
@@ -1085,7 +3076,10 @@
         "codelet:",
         "?rid",
         ":",
-        ["object/json-stringify", "?seq"]
+        [
+          "object/json-stringify",
+          "?seq"
+        ]
       ],
       "?seq",
       "?rid",
@@ -1093,10 +3087,37 @@
       "?content",
       "?prio"
     ],
-    ["latest_msg_seq", "?seq"],
-    ["message", "?seq", "user", "?content", "?_"],
-    ["codelet_reflex", "?rid", "?kind", "?pat", "?prio"],
-    ["or", ["=", "?pat", "*"], ["string/includes", "?content", "?pat"]],
+    [
+      "latest_msg_seq",
+      "?seq"
+    ],
+    [
+      "message",
+      "?seq",
+      "user",
+      "?content",
+      "?_"
+    ],
+    [
+      "codelet_reflex",
+      "?rid",
+      "?kind",
+      "?pat",
+      "?prio"
+    ],
+    [
+      "or",
+      [
+        "=",
+        "?pat",
+        "*"
+      ],
+      [
+        "string/includes",
+        "?content",
+        "?pat"
+      ]
+    ],
     [
       "=",
       "?aid",
@@ -1105,16 +3126,40 @@
         "codelet:",
         "?rid",
         ":",
-        ["object/json-stringify", "?seq"]
+        [
+          "object/json-stringify",
+          "?seq"
+        ]
       ]
     ],
-    ["not", ["act_done", "?aid", "?_"]],
-    ["not", ["act_failed", "?aid", "?_"]]
+    [
+      "not",
+      [
+        "act_done",
+        "?aid",
+        "?_"
+      ]
+    ],
+    [
+      "not",
+      [
+        "act_failed",
+        "?aid",
+        "?_"
+      ]
+    ]
   ],
   [
     "relation",
     "safe_pending_codelet_reflex",
-    ["id", "turn_seq", "reflex", "kind", "prompt", "priority"]
+    [
+      "id",
+      "turn_seq",
+      "reflex",
+      "kind",
+      "prompt",
+      "priority"
+    ]
   ],
   [
     "rule",
@@ -1127,85 +3172,372 @@
       "?prompt",
       "?prio"
     ],
-    ["pending_codelet_reflex", "?aid", "?seq", "?rid", "?kind", "?prompt", "?prio"],
-    ["not", ["codelet_reflex_blocked", "?rid", "?_"]]
+    [
+      "pending_codelet_reflex",
+      "?aid",
+      "?seq",
+      "?rid",
+      "?kind",
+      "?prompt",
+      "?prio"
+    ],
+    [
+      "not",
+      [
+        "codelet_reflex_blocked",
+        "?rid",
+        "?_"
+      ]
+    ]
   ],
-  ["relation", "needs_inference", ["turn_seq"]],
+  [
+    "relation",
+    "needs_inference",
+    [
+      "turn_seq"
+    ]
+  ],
   [
     "rule",
-    ["needs_inference", "?seq"],
-    ["not", ["control_paused", "?_"]],
-    ["latest_msg_seq", "?seq"],
-    ["message", "?seq", "?role", "?_", "?_"],
-    ["awaiting_inference_role", "?role"],
-    ["not", ["needs_compaction", "?_", "?_"]],
-    ["not", ["safe_pending_tool", "?_", "?_", "?_", "?_"]],
-    ["not", ["safe_pending_codelet_reflex", "?_", "?_", "?_", "?_", "?_", "?_"]],
+    [
+      "needs_inference",
+      "?seq"
+    ],
+    [
+      "not",
+      [
+        "control_paused",
+        "?_"
+      ]
+    ],
+    [
+      "latest_msg_seq",
+      "?seq"
+    ],
+    [
+      "message",
+      "?seq",
+      "?role",
+      "?_",
+      "?_"
+    ],
+    [
+      "awaiting_inference_role",
+      "?role"
+    ],
+    [
+      "not",
+      [
+        "needs_compaction",
+        "?_",
+        "?_"
+      ]
+    ],
+    [
+      "not",
+      [
+        "safe_pending_tool",
+        "?_",
+        "?_",
+        "?_",
+        "?_"
+      ]
+    ],
+    [
+      "not",
+      [
+        "safe_pending_codelet_reflex",
+        "?_",
+        "?_",
+        "?_",
+        "?_",
+        "?_",
+        "?_"
+      ]
+    ],
     [
       "=",
       "?iid",
-      ["string/concat", "infer:", ["object/json-stringify", "?seq"]]
+      [
+        "string/concat",
+        "infer:",
+        [
+          "object/json-stringify",
+          "?seq"
+        ]
+      ]
     ],
-    ["not", ["act_done", "?iid", "?_"]],
-    ["not", ["act_failed", "?iid", "?_"]]
-  ],
-  ["relation", "agent_phase", ["phase"]],
-  ["rule", ["agent_phase", "paused"], ["control_paused", "?_"]],
-  [
-    "rule",
-    ["agent_phase", "compacting"],
-    ["not", ["control_paused", "?_"]],
-    ["needs_compaction", "?_", "?_"]
-  ],
-  [
-    "rule",
-    ["agent_phase", "waiting_approval"],
-    ["not", ["control_paused", "?_"]],
-    ["not", ["needs_compaction", "?_", "?_"]],
-    ["pending_approval", "?_", "?_", "?_", "?_"]
-  ],
-  [
-    "rule",
-    ["agent_phase", "tooling"],
-    ["not", ["control_paused", "?_"]],
-    ["not", ["needs_compaction", "?_", "?_"]],
-    ["not", ["pending_approval", "?_", "?_", "?_", "?_"]],
-    ["approved_tool", "?_", "?_", "?_", "?_"]
+    [
+      "not",
+      [
+        "act_done",
+        "?iid",
+        "?_"
+      ]
+    ],
+    [
+      "not",
+      [
+        "act_failed",
+        "?iid",
+        "?_"
+      ]
+    ]
   ],
   [
-    "rule",
-    ["agent_phase", "reflexing"],
-    ["not", ["control_paused", "?_"]],
-    ["not", ["needs_compaction", "?_", "?_"]],
-    ["not", ["safe_pending_tool", "?_", "?_", "?_", "?_"]],
-    ["safe_pending_codelet_reflex", "?_", "?_", "?_", "?_", "?_", "?_"]
+    "relation",
+    "agent_phase",
+    [
+      "phase"
+    ]
   ],
   [
     "rule",
-    ["agent_phase", "inferring"],
-    ["not", ["control_paused", "?_"]],
-    ["needs_inference", "?_"]
+    [
+      "agent_phase",
+      "paused"
+    ],
+    [
+      "control_paused",
+      "?_"
+    ]
   ],
   [
     "rule",
-    ["agent_phase", "idle"],
-    ["not", ["control_paused", "?_"]],
-    ["not", ["needs_compaction", "?_", "?_"]],
-    ["not", ["safe_pending_tool", "?_", "?_", "?_", "?_"]],
-    ["not", ["safe_pending_codelet_reflex", "?_", "?_", "?_", "?_", "?_", "?_"]],
-    ["not", ["needs_inference", "?_"]]
+    [
+      "agent_phase",
+      "compacting"
+    ],
+    [
+      "not",
+      [
+        "control_paused",
+        "?_"
+      ]
+    ],
+    [
+      "needs_compaction",
+      "?_",
+      "?_"
+    ]
   ],
-  ["relation", "want_act", ["id", "kind", "payload"]],
+  [
+    "rule",
+    [
+      "agent_phase",
+      "waiting_approval"
+    ],
+    [
+      "not",
+      [
+        "control_paused",
+        "?_"
+      ]
+    ],
+    [
+      "not",
+      [
+        "needs_compaction",
+        "?_",
+        "?_"
+      ]
+    ],
+    [
+      "pending_approval",
+      "?_",
+      "?_",
+      "?_",
+      "?_"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "agent_phase",
+      "tooling"
+    ],
+    [
+      "not",
+      [
+        "control_paused",
+        "?_"
+      ]
+    ],
+    [
+      "not",
+      [
+        "needs_compaction",
+        "?_",
+        "?_"
+      ]
+    ],
+    [
+      "not",
+      [
+        "pending_approval",
+        "?_",
+        "?_",
+        "?_",
+        "?_"
+      ]
+    ],
+    [
+      "approved_tool",
+      "?_",
+      "?_",
+      "?_",
+      "?_"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "agent_phase",
+      "reflexing"
+    ],
+    [
+      "not",
+      [
+        "control_paused",
+        "?_"
+      ]
+    ],
+    [
+      "not",
+      [
+        "needs_compaction",
+        "?_",
+        "?_"
+      ]
+    ],
+    [
+      "not",
+      [
+        "safe_pending_tool",
+        "?_",
+        "?_",
+        "?_",
+        "?_"
+      ]
+    ],
+    [
+      "safe_pending_codelet_reflex",
+      "?_",
+      "?_",
+      "?_",
+      "?_",
+      "?_",
+      "?_"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "agent_phase",
+      "inferring"
+    ],
+    [
+      "not",
+      [
+        "control_paused",
+        "?_"
+      ]
+    ],
+    [
+      "needs_inference",
+      "?_"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "agent_phase",
+      "idle"
+    ],
+    [
+      "not",
+      [
+        "control_paused",
+        "?_"
+      ]
+    ],
+    [
+      "not",
+      [
+        "needs_compaction",
+        "?_",
+        "?_"
+      ]
+    ],
+    [
+      "not",
+      [
+        "safe_pending_tool",
+        "?_",
+        "?_",
+        "?_",
+        "?_"
+      ]
+    ],
+    [
+      "not",
+      [
+        "safe_pending_codelet_reflex",
+        "?_",
+        "?_",
+        "?_",
+        "?_",
+        "?_",
+        "?_"
+      ]
+    ],
+    [
+      "not",
+      [
+        "needs_inference",
+        "?_"
+      ]
+    ]
+  ],
+  [
+    "relation",
+    "want_act",
+    [
+      "id",
+      "kind",
+      "payload"
+    ]
+  ],
   [
     "rule",
     [
       "want_act",
-      ["string/concat", "compact:", ["object/json-stringify", "?up_to"]],
+      [
+        "string/concat",
+        "compact:",
+        [
+          "object/json-stringify",
+          "?up_to"
+        ]
+      ],
       "compact",
-      { "tokens": "?tokens", "up_to": "?up_to" }
+      {
+        "tokens": "?tokens",
+        "up_to": "?up_to"
+      }
     ],
-    ["not", ["control_paused", "?_"]],
-    ["needs_compaction", "?up_to", "?tokens"]
+    [
+      "not",
+      [
+        "control_paused",
+        "?_"
+      ]
+    ],
+    [
+      "needs_compaction",
+      "?up_to",
+      "?tokens"
+    ]
   ],
   [
     "rule",
@@ -1213,11 +3545,34 @@
       "want_act",
       "?id",
       "tool",
-      { "args": "?args", "tool": "?tool", "turn_seq": "?turn_seq" }
+      {
+        "args": "?args",
+        "tool": "?tool",
+        "turn_seq": "?turn_seq"
+      }
     ],
-    ["not", ["control_paused", "?_"]],
-    ["not", ["needs_compaction", "?_", "?_"]],
-    ["approved_tool", "?id", "?turn_seq", "?tool", "?args"]
+    [
+      "not",
+      [
+        "control_paused",
+        "?_"
+      ]
+    ],
+    [
+      "not",
+      [
+        "needs_compaction",
+        "?_",
+        "?_"
+      ]
+    ],
+    [
+      "approved_tool",
+      "?id",
+      "?turn_seq",
+      "?tool",
+      "?args"
+    ]
   ],
   [
     "rule",
@@ -1233,98 +3588,250 @@
         "turn_seq": "?seq"
       }
     ],
-    ["not", ["control_paused", "?_"]],
-    ["not", ["needs_compaction", "?_", "?_"]],
-    ["not", ["safe_pending_tool", "?_", "?_", "?_", "?_"]],
-    ["safe_pending_codelet_reflex", "?aid", "?seq", "?rid", "?kind", "?prompt", "?prio"]
+    [
+      "not",
+      [
+        "control_paused",
+        "?_"
+      ]
+    ],
+    [
+      "not",
+      [
+        "needs_compaction",
+        "?_",
+        "?_"
+      ]
+    ],
+    [
+      "not",
+      [
+        "safe_pending_tool",
+        "?_",
+        "?_",
+        "?_",
+        "?_"
+      ]
+    ],
+    [
+      "safe_pending_codelet_reflex",
+      "?aid",
+      "?seq",
+      "?rid",
+      "?kind",
+      "?prompt",
+      "?prio"
+    ]
   ],
   [
     "rule",
     [
       "want_act",
-      ["string/concat", "infer:", ["object/json-stringify", "?seq"]],
+      [
+        "string/concat",
+        "infer:",
+        [
+          "object/json-stringify",
+          "?seq"
+        ]
+      ],
       "infer",
-      { "turn_seq": "?seq" }
+      {
+        "turn_seq": "?seq"
+      }
     ],
-    ["not", ["control_paused", "?_"]],
-    ["needs_inference", "?seq"]
+    [
+      "not",
+      [
+        "control_paused",
+        "?_"
+      ]
+    ],
+    [
+      "needs_inference",
+      "?seq"
+    ]
   ],
   [
     "invariant",
     [
       "and",
-      ["want_act", "?_", "?_", "?_"],
-      ["control_paused", "?_"]
+      [
+        "want_act",
+        "?_",
+        "?_",
+        "?_"
+      ],
+      [
+        "control_paused",
+        "?_"
+      ]
     ],
-    { "assert": "none" }
+    {
+      "assert": "none"
+    }
   ],
   [
     "invariant",
     [
       "and",
-      ["want_act", "?id", "tool", "?_"],
-      ["pending_approval", "?id", "?_", "?_", "?_"]
+      [
+        "want_act",
+        "?id",
+        "tool",
+        "?_"
+      ],
+      [
+        "pending_approval",
+        "?id",
+        "?_",
+        "?_",
+        "?_"
+      ]
     ],
-    { "assert": "none" }
+    {
+      "assert": "none"
+    }
   ],
   [
     "invariant",
     [
       "and",
-      ["want_act", "?id", "tool", "?_"],
-      ["unsafe_tool_request", "?id", "?_"]
+      [
+        "want_act",
+        "?id",
+        "tool",
+        "?_"
+      ],
+      [
+        "unsafe_tool_request",
+        "?id",
+        "?_"
+      ]
     ],
-    { "assert": "none" }
+    {
+      "assert": "none"
+    }
   ],
   [
     "invariant",
     [
       "and",
-      ["want_act", "?id", "tool", "?_"],
-      ["permission_rule_matches_deny", "?id", "?_"]
+      [
+        "want_act",
+        "?id",
+        "tool",
+        "?_"
+      ],
+      [
+        "permission_rule_matches_deny",
+        "?id",
+        "?_"
+      ]
     ],
-    { "assert": "none" }
+    {
+      "assert": "none"
+    }
   ],
   [
     "invariant",
     [
       "and",
-      ["want_act", "?_", "codelet", "?payload"],
-      ["codelet_reflex_blocked", ["object/get", "?payload", "reflex"], "?_"]
+      [
+        "want_act",
+        "?_",
+        "codelet",
+        "?payload"
+      ],
+      [
+        "codelet_reflex_blocked",
+        [
+          "object/get",
+          "?payload",
+          "reflex"
+        ],
+        "?_"
+      ]
     ],
-    { "assert": "none" }
+    {
+      "assert": "none"
+    }
   ],
   [
     "invariant",
     [
       "and",
-      ["want_act", "?_", "infer", "?_"],
-      ["needs_compaction", "?_", "?_"]
+      [
+        "want_act",
+        "?_",
+        "infer",
+        "?_"
+      ],
+      [
+        "needs_compaction",
+        "?_",
+        "?_"
+      ]
     ],
-    { "assert": "none" }
+    {
+      "assert": "none"
+    }
   ],
   [
     "invariant",
     [
       "and",
-      ["want_act", "?_", "infer", "?_"],
-      ["safe_pending_tool", "?_", "?_", "?_", "?_"]
+      [
+        "want_act",
+        "?_",
+        "infer",
+        "?_"
+      ],
+      [
+        "safe_pending_tool",
+        "?_",
+        "?_",
+        "?_",
+        "?_"
+      ]
     ],
-    { "assert": "none" }
+    {
+      "assert": "none"
+    }
   ],
   [
     "invariant",
-    ["dangling_curated_tool", "?id"],
-    { "assert": "none" }
+    [
+      "dangling_curated_tool",
+      "?id"
+    ],
+    {
+      "assert": "none"
+    }
   ],
   [
     "invariant",
     [
       "and",
-      ["want_act", "?_", "infer", "?_"],
-      ["safe_pending_codelet_reflex", "?_", "?_", "?_", "?_", "?_", "?_"]
+      [
+        "want_act",
+        "?_",
+        "infer",
+        "?_"
+      ],
+      [
+        "safe_pending_codelet_reflex",
+        "?_",
+        "?_",
+        "?_",
+        "?_",
+        "?_",
+        "?_"
+      ]
     ],
-    { "assert": "none" }
+    {
+      "assert": "none"
+    }
   ],
   [
     "relation",
@@ -1344,7 +3851,9 @@
     {
       "certified": true,
       "description": "Canonical normalized agent execution trace run header with content hash and provenance trust_tier",
-      "key": ["run_id"]
+      "key": [
+        "run_id"
+      ]
     }
   ],
   [
@@ -1365,23 +3874,43 @@
     {
       "certified": true,
       "description": "Normalized immutable execution trace step indexed by (run_id, step_idx) for deterministic code-attached citations",
-      "fulltext": ["content"],
-      "key": ["run_id", "step_idx"],
+      "fulltext": [
+        "content"
+      ],
+      "key": [
+        "run_id",
+        "step_idx"
+      ],
       "references": {
-        "run_id": ["trace_run", "run_id"]
+        "run_id": [
+          "trace_run",
+          "run_id"
+        ]
       }
     }
   ],
   [
     "relation",
     "trace_spill",
-    ["spill_id", "run_id", "step_idx", "content_hash", "total_chars", "content"],
+    [
+      "spill_id",
+      "run_id",
+      "step_idx",
+      "content_hash",
+      "total_chars",
+      "content"
+    ],
     {
       "certified": true,
       "description": "Content-addressed spill storage for trace step outputs hydrated only on SHA-256 verification",
-      "key": ["spill_id"],
+      "key": [
+        "spill_id"
+      ],
       "references": {
-        "run_id": ["trace_run", "run_id"]
+        "run_id": [
+          "trace_run",
+          "run_id"
+        ]
       }
     }
   ],
@@ -1398,20 +3927,33 @@
     {
       "certified": true,
       "description": "Deterministic pre-distillation trace screening verdict identifying contaminated passes and earliest unrecovered failure step",
-      "key": ["run_id"],
+      "key": [
+        "run_id"
+      ],
       "references": {
-        "run_id": ["trace_run", "run_id"]
+        "run_id": [
+          "trace_run",
+          "run_id"
+        ]
       }
     }
   ],
   [
     "relation",
     "trace_finding",
-    ["finding_id", "run_id", "severity", "kind", "detail"],
+    [
+      "finding_id",
+      "run_id",
+      "severity",
+      "kind",
+      "detail"
+    ],
     {
       "certified": true,
       "description": "Non-aborting completeness and redaction findings recorded during multi-format trace ingestion",
-      "key": ["finding_id"]
+      "key": [
+        "finding_id"
+      ]
     }
   ],
   [
@@ -1431,8 +3973,12 @@
     {
       "certified": true,
       "description": "Bi-temporal semantic memory fact with half-open [valid_from, valid_to) event-time validity and trace_step citations",
-      "fulltext": ["value"],
-      "key": ["id"]
+      "fulltext": [
+        "value"
+      ],
+      "key": [
+        "id"
+      ]
     }
   ],
   [
@@ -1450,8 +3996,12 @@
     {
       "certified": true,
       "description": "Episodic record of task intent, outcome, and cited trace_step indices",
-      "fulltext": ["intent"],
-      "key": ["id"]
+      "fulltext": [
+        "intent"
+      ],
+      "key": [
+        "id"
+      ]
     }
   ],
   [
@@ -1474,8 +4024,12 @@
     {
       "certified": true,
       "description": "Contrastive validated strategy or workflow extracted from verified execution traces with bi-temporal validity and Hippocam usage counters",
-      "fulltext": ["guidance"],
-      "key": ["id"]
+      "fulltext": [
+        "guidance"
+      ],
+      "key": [
+        "id"
+      ]
     }
   ],
   [
@@ -1497,28 +4051,47 @@
     {
       "certified": true,
       "description": "Contrastive failure guardrail attributed to earliest unrecovered failure steps to prevent repeated mistakes",
-      "fulltext": ["avoidance_rule"],
-      "key": ["id"]
+      "fulltext": [
+        "avoidance_rule"
+      ],
+      "key": [
+        "id"
+      ]
     }
   ],
   [
     "relation",
     "supersedes_memory",
-    ["newer_id", "older_id", "reason"],
+    [
+      "newer_id",
+      "older_id",
+      "reason"
+    ],
     {
       "certified": true,
       "description": "ACE/Memp additive supersession edge retiring an older semantic, procedural, or guardrail memory without destructive rewrite",
-      "key": ["newer_id", "older_id"]
+      "key": [
+        "newer_id",
+        "older_id"
+      ]
     }
   ],
   [
     "relation",
     "memory_approval",
-    ["memory_id", "status", "reviewer", "decided_at_ms", "note"],
+    [
+      "memory_id",
+      "status",
+      "reviewer",
+      "decided_at_ms",
+      "note"
+    ],
     {
       "certified": true,
       "description": "Explicit human or deterministic held-out verifier approval gating promotion of non-host-attested procedural/guardrail memories",
-      "key": ["memory_id"]
+      "key": [
+        "memory_id"
+      ]
     }
   ],
   [
@@ -1538,17 +4111,27 @@
     {
       "certified": true,
       "description": "Phase-1 per-trace extraction job state coordinated via was-fenced monotonic lease_epoch and exponential retry backoff",
-      "key": ["run_id"]
+      "key": [
+        "run_id"
+      ]
     }
   ],
   [
     "relation",
     "stage2_consolidation_state",
-    ["id", "last_consolidated_rev", "dirty_delta_count", "consolidated_at_ms", "status"],
+    [
+      "id",
+      "last_consolidated_rev",
+      "dirty_delta_count",
+      "consolidated_at_ms",
+      "status"
+    ],
     {
       "certified": true,
       "description": "Phase-2 serialized global consolidation watermark enabling zero-LLM-call dirty-delta skipping",
-      "key": ["id"]
+      "key": [
+        "id"
+      ]
     }
   ],
   [
@@ -1567,23 +4150,34 @@
     {
       "certified": true,
       "description": "Host-only HMAC-SHA256 chained execution attestation (unwritable by LLM memory-commit) binding safety check execution to exact repo tree_sha and TTL",
-      "key": ["run_id", "check_id"]
+      "key": [
+        "run_id",
+        "check_id"
+      ]
     }
   ],
   [
     "relation",
     "current_repo_state",
-    ["subject", "tree_sha", "observed_at_ms"],
+    [
+      "subject",
+      "tree_sha",
+      "observed_at_ms"
+    ],
     {
       "certified": true,
       "description": "Host-only current repository tree_sha state used to verify PoEM execution attestation freshness",
-      "key": ["subject"]
+      "key": [
+        "subject"
+      ]
     }
   ],
   [
     "relation",
     "eligible_trace",
-    ["run_id"],
+    [
+      "run_id"
+    ],
     {
       "certified": true,
       "description": "Uncontaminated traces awaiting Phase-1 extraction"
@@ -1591,10 +4185,46 @@
   ],
   [
     "rule",
-    ["eligible_trace", "?run_id"],
-    ["trace_run", "?run_id", "?_", "?_", "?_", "?_", "?_", "?_", "?_", "?_", "?_"],
-    ["trace_screening", "?run_id", "?_", false, "?_", "?_"],
-    ["not", ["stage1_trace_memory", "?run_id", "done", "?_", "?_", "?_", "?_", "?_", "?_", "?_"]]
+    [
+      "eligible_trace",
+      "?run_id"
+    ],
+    [
+      "trace_run",
+      "?run_id",
+      "?_",
+      "?_",
+      "?_",
+      "?_",
+      "?_",
+      "?_",
+      "?_",
+      "?_",
+      "?_"
+    ],
+    [
+      "trace_screening",
+      "?run_id",
+      "?_",
+      false,
+      "?_",
+      "?_"
+    ],
+    [
+      "not",
+      [
+        "stage1_trace_memory",
+        "?run_id",
+        "done",
+        "?_",
+        "?_",
+        "?_",
+        "?_",
+        "?_",
+        "?_",
+        "?_"
+      ]
+    ]
   ],
   [
     "relation",
@@ -1641,7 +4271,15 @@
       "?run_id",
       "?steps"
     ],
-    ["not", ["supersedes_memory", "?_", "?id", "?_"]]
+    [
+      "not",
+      [
+        "supersedes_memory",
+        "?_",
+        "?id",
+        "?_"
+      ]
+    ]
   ],
   [
     "relation",
@@ -1697,7 +4335,15 @@
       "?run_id",
       "?steps"
     ],
-    ["not", ["supersedes_memory", "?_", "?id", "?_"]]
+    [
+      "not",
+      [
+        "supersedes_memory",
+        "?_",
+        "?id",
+        "?_"
+      ]
+    ]
   ],
   [
     "rule",
@@ -1731,8 +4377,23 @@
       "?run_id",
       "?steps"
     ],
-    ["memory_approval", "?id", "approved", "?_", "?_", "?_"],
-    ["not", ["supersedes_memory", "?_", "?id", "?_"]]
+    [
+      "memory_approval",
+      "?id",
+      "approved",
+      "?_",
+      "?_",
+      "?_"
+    ],
+    [
+      "not",
+      [
+        "supersedes_memory",
+        "?_",
+        "?id",
+        "?_"
+      ]
+    ]
   ],
   [
     "relation",
@@ -1785,7 +4446,15 @@
       "?run_id",
       "?steps"
     ],
-    ["not", ["supersedes_memory", "?_", "?id", "?_"]]
+    [
+      "not",
+      [
+        "supersedes_memory",
+        "?_",
+        "?id",
+        "?_"
+      ]
+    ]
   ],
   [
     "rule",
@@ -1817,13 +4486,32 @@
       "?run_id",
       "?steps"
     ],
-    ["memory_approval", "?id", "approved", "?_", "?_", "?_"],
-    ["not", ["supersedes_memory", "?_", "?id", "?_"]]
+    [
+      "memory_approval",
+      "?id",
+      "approved",
+      "?_",
+      "?_",
+      "?_"
+    ],
+    [
+      "not",
+      [
+        "supersedes_memory",
+        "?_",
+        "?id",
+        "?_"
+      ]
+    ]
   ],
   [
     "relation",
     "allow_skip_safety_check",
-    ["check_id", "subject", "tree_sha"],
+    [
+      "check_id",
+      "subject",
+      "tree_sha"
+    ],
     {
       "certified": true,
       "description": "PoEM safety-skip authorization derived strictly from host-only execution_attestation matching current_repo_state within TTL (never from prose memory)"
@@ -1831,7 +4519,12 @@
   ],
   [
     "rule",
-    ["allow_skip_safety_check", "?check_id", "?subject", "?tree_sha"],
+    [
+      "allow_skip_safety_check",
+      "?check_id",
+      "?subject",
+      "?tree_sha"
+    ],
     [
       "execution_attestation",
       "?_run",
@@ -1843,12 +4536,29 @@
       "?_prev",
       "?_hmac"
     ],
-    ["current_repo_state", "?subject", "?tree_sha", "?now"],
-    ["number/greaterThan", "?ttl", 0],
-    ["number/greaterThanOrEqualTo", "?now", "?attested_at"],
+    [
+      "current_repo_state",
+      "?subject",
+      "?tree_sha",
+      "?now"
+    ],
+    [
+      "number/greaterThan",
+      "?ttl",
+      0
+    ],
+    [
+      "number/greaterThanOrEqualTo",
+      "?now",
+      "?attested_at"
+    ],
     [
       "number/lessThanOrEqualTo",
-      ["number/subtract", "?now", "?attested_at"],
+      [
+        "number/subtract",
+        "?now",
+        "?attested_at"
+      ],
       "?ttl"
     ]
   ],
@@ -1867,7 +4577,9 @@
     {
       "certified": true,
       "description": "Stage-2 compiled deterministic typed workflow graph (EXECUTE, DECIDE, non-routing GENERATE) synthesized from k >= 3 diverse verified traces",
-      "key": ["wf_id"]
+      "key": [
+        "wf_id"
+      ]
     }
   ],
   [
@@ -1939,9 +4651,15 @@
         "?_e2",
         "?_c2"
       ],
-      ["number/lessThan", "?new_ep", "?old_ep"]
+      [
+        "number/lessThan",
+        "?new_ep",
+        "?old_ep"
+      ]
     ],
-    { "assert": "none" }
+    {
+      "assert": "none"
+    }
   ],
   [
     "invariant",
@@ -1976,12 +4694,34 @@
       ],
       [
         "or",
-        ["and", ["!=", "?prev_state", "leased"], ["!=", "?prev_state", "done"]],
-        ["!=", "?prev_owner", "?owner"],
-        ["!=", "?prev_ep", "?ep"]
+        [
+          "and",
+          [
+            "!=",
+            "?prev_state",
+            "leased"
+          ],
+          [
+            "!=",
+            "?prev_state",
+            "done"
+          ]
+        ],
+        [
+          "!=",
+          "?prev_owner",
+          "?owner"
+        ],
+        [
+          "!=",
+          "?prev_ep",
+          "?ep"
+        ]
       ]
     ],
-    { "assert": "none" }
+    {
+      "assert": "none"
+    }
   ],
   [
     "invariant",
@@ -2015,6 +4755,296 @@
         "?_c2"
       ]
     ],
-    { "assert": "none" }
+    {
+      "assert": "none"
+    }
+  ],
+  [
+    "fact",
+    [
+      "config",
+      "auto_compact_mode",
+      "threshold"
+    ],
+    [
+      "config",
+      "compact_threshold",
+      4000
+    ],
+    [
+      "config",
+      "max_tool_steps",
+      8
+    ],
+    [
+      "policy_blocked_prefix",
+      ".."
+    ],
+    [
+      "policy_blocked_prefix",
+      ".git/"
+    ],
+    [
+      "policy_blocked_prefix",
+      "/etc/"
+    ],
+    [
+      "policy_blocked_command",
+      "auth.json"
+    ],
+    [
+      "policy_blocked_command",
+      "/etc/shadow"
+    ],
+    [
+      "policy_blocked_command",
+      "printenv"
+    ],
+    [
+      "policy_shell_substitution_token",
+      "$("
+    ],
+    [
+      "policy_shell_substitution_token",
+      "`"
+    ],
+    [
+      "policy_shell_substitution_token",
+      "<("
+    ],
+    [
+      "policy_shell_substitution_token",
+      ">("
+    ],
+    [
+      "policy_shell_substitution_token",
+      "git -c "
+    ],
+    [
+      "policy_shell_substitution_token",
+      "git --config-env"
+    ],
+    [
+      "policy_shell_substitution_token",
+      "eval "
+    ],
+    [
+      "mutating_tool",
+      "edit-file"
+    ],
+    [
+      "mutating_tool",
+      "lion-patch"
+    ],
+    [
+      "mutating_tool",
+      "write-file"
+    ],
+    [
+      "mutating_tool",
+      "shell-exec"
+    ],
+    [
+      "mutating_tool",
+      "memory-commit"
+    ],
+    [
+      "mutating_tool",
+      "context-curate"
+    ]
+  ],
+  [
+    "fact",
+    [
+      "config",
+      "auto_compact_mode",
+      "threshold"
+    ],
+    [
+      "config",
+      "compact_threshold",
+      4000
+    ],
+    [
+      "config",
+      "max_tool_steps",
+      8
+    ],
+    [
+      "policy_blocked_prefix",
+      ".."
+    ],
+    [
+      "policy_blocked_prefix",
+      ".git/"
+    ],
+    [
+      "policy_blocked_prefix",
+      "/etc/"
+    ],
+    [
+      "policy_blocked_command",
+      "auth.json"
+    ],
+    [
+      "policy_blocked_command",
+      "/etc/shadow"
+    ],
+    [
+      "policy_blocked_command",
+      "printenv"
+    ],
+    [
+      "policy_shell_substitution_token",
+      "$("
+    ],
+    [
+      "policy_shell_substitution_token",
+      "`"
+    ],
+    [
+      "policy_shell_substitution_token",
+      "<("
+    ],
+    [
+      "policy_shell_substitution_token",
+      ">("
+    ],
+    [
+      "policy_shell_substitution_token",
+      "git -c "
+    ],
+    [
+      "policy_shell_substitution_token",
+      "git --config-env"
+    ],
+    [
+      "policy_shell_substitution_token",
+      "eval "
+    ],
+    [
+      "mutating_tool",
+      "edit-file"
+    ],
+    [
+      "mutating_tool",
+      "write-file"
+    ],
+    [
+      "mutating_tool",
+      "lion-edit"
+    ],
+    [
+      "mutating_tool",
+      "lion-rename"
+    ],
+    [
+      "mutating_tool",
+      "lion-move"
+    ],
+    [
+      "mutating_tool",
+      "shell-exec"
+    ],
+    [
+      "mutating_tool",
+      "memory-commit"
+    ],
+    [
+      "mutating_tool",
+      "context-curate"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "unsafe_tool_request",
+      "?id",
+      [
+        "string/concat",
+        "Blocked path policy: ",
+        "?prefix"
+      ]
+    ],
+    [
+      "pending_tool",
+      "?id",
+      "?_",
+      "?_",
+      "?args"
+    ],
+    [
+      "object/has?",
+      "?args",
+      "srcPath"
+    ],
+    [
+      "=",
+      "?p",
+      [
+        "object/get",
+        "?args",
+        "srcPath"
+      ]
+    ],
+    [
+      "value/string?",
+      "?p"
+    ],
+    [
+      "policy_blocked_prefix",
+      "?prefix"
+    ],
+    [
+      "string/includes",
+      "?p",
+      "?prefix"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "unsafe_tool_request",
+      "?id",
+      [
+        "string/concat",
+        "Blocked path policy: ",
+        "?prefix"
+      ]
+    ],
+    [
+      "pending_tool",
+      "?id",
+      "?_",
+      "?_",
+      "?args"
+    ],
+    [
+      "object/has?",
+      "?args",
+      "dstPath"
+    ],
+    [
+      "=",
+      "?p",
+      [
+        "object/get",
+        "?args",
+        "dstPath"
+      ]
+    ],
+    [
+      "value/string?",
+      "?p"
+    ],
+    [
+      "policy_blocked_prefix",
+      "?prefix"
+    ],
+    [
+      "string/includes",
+      "?p",
+      "?prefix"
+    ]
   ]
 ]

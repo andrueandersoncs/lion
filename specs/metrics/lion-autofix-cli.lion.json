@@ -1,0 +1,90 @@
+{
+  "module": "metrics-lion-autofix-cli",
+  "target": "packages/metrics/lion-autofix.ts",
+  "tier": "compiled-module",
+  "description": "CLI runner for verified RFC 6902 suggestFixes autofix across changed or targeted Lion JSON programs (wired into package.json fix and autonomous workers).",
+  "imports": [
+    {
+      "from": "./src/lion-autofix.ts",
+      "names": ["collectChangedLionJsonFiles", "formatAutofixSummary", "remediateLionJsonFiles"]
+    },
+    {
+      "from": "./src/report.ts",
+      "names": ["assertKnownFlags", "readArguments"]
+    },
+    {
+      "from": "./src/sources.ts",
+      "names": ["REPOSITORY"]
+    }
+  ],
+  "constants": [
+    {
+      "name": "AUTOFIX_USAGE",
+      "export": false,
+      "runtimeOnly": true,
+      "type": "string",
+      "value": ["quote", "Usage: bun run packages/metrics/lion-autofix.ts [--dry-run] [--json] [files...]\n"]
+    }
+  ],
+  "functions": [
+    {
+      "name": "runLionAutofixCli",
+      "doc": "Parses CLI flags and runs dry-run + lion-check verified RFC 6902 suggestFixes over changed or explicit Lion JSON files.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        ["argv", "readonly string[]"]
+      ],
+      "returns": "number",
+      "body": [
+        "begin",
+        ["define", "args", ["readArguments", "argv", ["array/make"]]],
+        [
+          "if",
+          [".call", "args", "flag", ["quote", "help"]],
+          [
+            "block",
+            [".call", [".", ["global", "process"], "stdout"], "write", "AUTOFIX_USAGE"],
+            ["return", 0]
+          ]
+        ],
+        [
+          "assertKnownFlags",
+          ["quote", "lion-autofix"],
+          "args",
+          [
+            "array/make",
+            ["quote", "dry-run"],
+            ["quote", "json"],
+            ["quote", "help"]
+          ]
+        ],
+        ["define", "dryRun", [".call", "args", "flag", ["quote", "dry-run"]]],
+        [
+          "define",
+          "files",
+          [
+            "cond",
+            [["number/greaterThan", [".", [".", "args", "rest"], "length"], 0], [".", "args", "rest"]],
+            ["else", ["collectChangedLionJsonFiles", "REPOSITORY"]]
+          ]
+        ],
+        ["define", "summary", ["remediateLionJsonFiles", "REPOSITORY", "files", { "dryRun": "dryRun", "write": ["not", "dryRun"] }]],
+        [
+          "if",
+          [".call", "args", "flag", ["quote", "json"]],
+          [".call", [".", ["global", "process"], "stdout"], "write", ["template", [".call", ["global", "JSON"], "stringify", "summary", ["null"], 2], ["quote", "\n"]]],
+          [".call", [".", ["global", "process"], "stdout"], "write", ["formatAutofixSummary", "summary"]]
+        ],
+        ["return", ["cond", [[".", "summary", "ok"], 0], ["else", 1]]]
+      ]
+    }
+  ],
+  "statements": [
+    [
+      "if",
+      [".", ["global", "import.meta"], "main"],
+      ["set-prop!", ["global", "process"], "exitCode", ["runLionAutofixCli", [".call", [".", ["global", "process"], "argv"], "slice", 2]]]
+    ]
+  ]
+}

@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lazy Certified Disequality Splitting &amp; CDCL-First Proof Discharge in Lion — Lion Blog</title>
+    <meta name="description" content="Eliminates the 2^k exponential disequality wall in Lion&#39;s native DPLL(T) SMT solver via lazy Farkas-certified trichotomy lemmas (zero new trusted certificate kinds), adds a convex-first fast-path in solver.ts, routes pure SMT proof/TLA+ obligations CDCL-first with DNF overflow fallback, and turns an unsplit 10-variable, 8-action TLA+ safety invariant from a 20,000/4,096 crash into a 687 ms kernel-verified proof.">
+    <meta name="theme-color" content="#09090b">
+    <link rel="canonical" href="https://lionlang.dev/blog/lazy-disequality-dpll-t-and-cdcl-first-proofs.html">
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="Lion">
+    <meta property="og:url" content="https://lionlang.dev/blog/lazy-disequality-dpll-t-and-cdcl-first-proofs.html">
+    <meta property="og:title" content="Lazy Certified Disequality Splitting &amp; CDCL-First Proof Discharge in Lion">
+    <meta property="og:description" content="Eliminates the 2^k exponential disequality wall in Lion&#39;s native DPLL(T) SMT solver via lazy Farkas-certified trichotomy lemmas (zero new trusted certificate kinds), adds a convex-first fast-path in solver.ts, routes pure SMT proof/TLA+ obligations CDCL-first with DNF overflow fallback, and turns an unsplit 10-variable, 8-action TLA+ safety invariant from a 20,000/4,096 crash into a 687 ms kernel-verified proof.">
+    <meta property="article:published_time" content="2026-12-08">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Lazy Certified Disequality Splitting &amp; CDCL-First Proof Discharge in Lion">
+    <meta name="twitter:description" content="Eliminates the 2^k exponential disequality wall in Lion&#39;s native DPLL(T) SMT solver via lazy Farkas-certified trichotomy lemmas (zero new trusted certificate kinds), adds a convex-first fast-path in solver.ts, routes pure SMT proof/TLA+ obligations CDCL-first with DNF overflow fallback, and turns an unsplit 10-variable, 8-action TLA+ safety invariant from a 20,000/4,096 crash into a 687 ms kernel-verified proof.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../styles.css?v=5c05eb7a99">
+    <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns=&#39;http://www.w3.org/2000/svg&#39; viewBox=&#39;0 0 100 100&#39;&gt;&lt;text y=&#39;.9em&#39; font-size=&#39;90&#39;&gt;🦁&lt;/text&gt;&lt;/svg&gt;">
+    <style>
+.blog-page { min-height: 100vh; display: flex; flex-direction: column; }
+.blog-main { flex: 1; width: 100%; max-width: 920px; margin: 0 auto; padding: 6.5rem 1.5rem 5rem; }
+.blog-main-article { max-width: 820px; }
+.blog-back { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.88rem; font-weight: 500; color: var(--muted); text-decoration: none; margin-bottom: 1.5rem; transition: color 0.2s; }
+.blog-back:hover { color: var(--accent-bright); }
+.blog-hero { margin-bottom: 2.75rem; padding-bottom: 2rem; border-bottom: 1px solid var(--border); }
+.blog-kicker { display: inline-flex; align-items: center; gap: 0.45rem; font-family: var(--font-mono); font-size: 0.78rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent-bright); background: var(--accent-muted); border: 1px solid rgba(245, 158, 11, 0.28); border-radius: 999px; padding: 0.24rem 0.75rem; margin-bottom: 1rem; }
+.blog-title { font-size: clamp(1.95rem, 4.4vw, 3rem); font-weight: 800; line-height: 1.12; letter-spacing: -0.03em; color: var(--foreground); margin-bottom: 1rem; overflow-wrap: anywhere; }
+.blog-lead { font-size: 1.12rem; line-height: 1.68; color: var(--muted); max-width: 68ch; }
+.blog-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.1rem; margin-top: 1.25rem; font-size: 0.86rem; color: var(--muted); font-family: var(--font-mono); }
+.blog-tags { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 1rem; }
+.blog-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--accent-bright); background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.24); border-radius: 999px; padding: 0.16rem 0.62rem; }
+.blog-share-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.65rem; margin-top: 1.45rem; }
+.blog-btn { display: inline-flex; align-items: center; gap: 0.45rem; font-family: var(--font-sans); font-size: 0.85rem; font-weight: 600; padding: 0.5rem 0.95rem; border-radius: var(--radius-sm); text-decoration: none; cursor: pointer; transition: border-color 0.2s, background-color 0.2s, color 0.2s; border: 1px solid var(--border-strong); background: var(--card-solid); color: var(--foreground); }
+.blog-btn:hover { border-color: var(--accent); color: var(--accent-bright); }
+.blog-btn-primary { background: linear-gradient(135deg, var(--accent-bright), var(--accent)); border-color: transparent; color: var(--background); }
+.blog-btn-primary:hover { filter: brightness(1.06); color: var(--background); border-color: transparent; }
+.blog-index-grid { display: grid; gap: 1.35rem; }
+.blog-card { display: block; padding: 1.65rem; border-radius: var(--radius); border: 1px solid var(--border); background: var(--card); text-decoration: none; transition: border-color 0.2s, transform 0.2s; }
+.blog-card:hover { border-color: rgba(245, 158, 11, 0.5); transform: translateY(-2px); }
+.blog-card-meta { display: flex; flex-wrap: wrap; gap: 0.5rem 0.9rem; font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted); margin-bottom: 0.65rem; }
+.blog-card-title { font-size: 1.38rem; font-weight: 700; line-height: 1.28; letter-spacing: -0.02em; color: var(--foreground); margin-bottom: 0.6rem; overflow-wrap: anywhere; }
+.blog-card-summary { font-size: 0.98rem; line-height: 1.65; color: var(--muted); margin-bottom: 1rem; }
+.blog-card-cta { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.88rem; font-weight: 600; color: var(--accent-bright); }
+.blog-article { display: flex; flex-direction: column; gap: 1.15rem; font-size: 1.03rem; line-height: 1.78; color: #d4d4d8; }
+.blog-article > * { min-width: 0; }
+.blog-article h2 { font-size: 1.48rem; font-weight: 700; line-height: 1.25; letter-spacing: -0.02em; color: var(--foreground); margin: 1.85rem 0 0.2rem; padding-top: 0.35rem; border-top: 1px solid rgba(39, 39, 42, 0.7); }
+.blog-article h3 { font-size: 1.14rem; font-weight: 700; line-height: 1.35; color: var(--foreground); margin: 1.1rem 0 0.1rem; }
+.blog-article p { margin: 0; overflow-wrap: anywhere; }
+.blog-article strong { color: var(--foreground); font-weight: 650; }
+.blog-article a { color: var(--accent-bright); text-decoration: underline; text-underline-offset: 3px; }
+.blog-article a:hover { color: var(--foreground); }
+.blog-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.85rem; margin: 0.6rem 0; }
+.blog-metric { padding: 1rem 1.1rem; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--card-solid); min-width: 0; }
+.blog-metric-value { font-family: var(--font-mono); font-size: clamp(1.02rem, 1.9vw, 1.24rem); font-weight: 700; color: var(--accent-bright); line-height: 1.2; margin-bottom: 0.3rem; overflow-wrap: anywhere; }
+.blog-metric-label { font-size: 0.84rem; font-weight: 600; color: var(--foreground); overflow-wrap: anywhere; }
+.blog-metric-note { font-size: 0.78rem; color: var(--muted); margin-top: 0.22rem; line-height: 1.4; overflow-wrap: anywhere; }
+.blog-table-wrap { width: 100%; max-width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--card-solid); margin: 0.5rem 0; }
+.blog-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; text-align: left; }
+.blog-table th, .blog-table td { padding: 0.7rem 0.9rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+.blog-table th { font-family: var(--font-mono); font-size: 0.78rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); background: rgba(255, 255, 255, 0.025); }
+.blog-table tr:last-child td { border-bottom: none; }
+.blog-code-wrap { margin: 0.4rem 0; max-width: 100%; }
+.blog-code-label { font-family: var(--font-mono); font-size: 0.76rem; color: var(--muted); margin-bottom: 0.4rem; }
+.blog-code-wrap .code-block { max-width: 100%; overflow-x: auto; }
+.blog-code-wrap .code-block pre { overflow-x: auto; }
+.blog-code-wrap .code-block pre code { display: inline-block; min-width: 100%; }
+.blog-article :not(pre) > code { overflow-wrap: anywhere; word-break: break-word; white-space: break-spaces; }
+.blog-callout { padding: 1.05rem 1.2rem; border-radius: var(--radius-sm); border: 1px solid rgba(245, 158, 11, 0.3); border-left: 3px solid var(--accent); background: rgba(245, 158, 11, 0.06); margin: 0.5rem 0; }
+.blog-callout-warn { border-color: rgba(248, 113, 113, 0.32); border-left-color: #f87171; background: rgba(248, 113, 113, 0.06); }
+.blog-callout-info { border-color: var(--border-strong); border-left-color: #60a5fa; background: rgba(96, 165, 250, 0.06); }
+.blog-callout-emerald { border-color: rgba(16, 185, 129, 0.32); border-left-color: #10b981; background: rgba(16, 185, 129, 0.06); }
+.blog-callout-title { font-weight: 700; font-size: 0.9rem; color: var(--foreground); margin-bottom: 0.35rem; }
+.blog-list { padding-left: 1.35rem; display: grid; gap: 0.55rem; margin: 0.25rem 0; }
+.blog-list li { overflow-wrap: anywhere; }
+.blog-cta-box { margin-top: 2.5rem; padding: 1.5rem; border-radius: var(--radius); border: 1px solid var(--border); background: var(--card); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }
+.blog-cta-copy h2 { font-size: 1.1rem; font-weight: 700; color: var(--foreground); margin-bottom: 0.25rem; }
+.blog-cta-copy p { font-size: 0.9rem; color: var(--muted); }
+.blog-page .footer-bottom a { color: var(--accent-bright); text-decoration: none; }
+.blog-page .footer-bottom a:hover { text-decoration: underline; }
+@media (max-width: 640px) {
+  .blog-main { padding: 5.5rem 1rem 3.5rem; }
+  .blog-card { padding: 1.2rem; }
+  .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
+}
+    </style>
+    <script type="module" src="../script.js?v=5c05eb7a99"></script>
+  </head>
+  <body class="blog-page">
+    <!-- Generated from Lion docs-model/blog/lazy-disequality-dpll-t-and-cdcl-first-proofs.json by `bun run docs`. Edit the Lion source, not this file. -->
+    <div class="vignette" aria-hidden="true"></div>
+<nav class="nav is-scrolled">
+      <div class="nav-content">
+        <a href="../index.html" class="logo" aria-label="Lion home">
+          <span class="logo-mark" aria-hidden="true">[ ]</span>
+          <span class="logo-icon">Lion</span>
+        </a>
+        <div class="nav-links">
+          <a href="../playground.html">Studio</a>
+          <a href="../docs.html">Docs</a>
+          <a href="../artifacts/capability-atlas.html">Capabilities</a>
+          <a href="../updates.html">Updates</a>
+          <a href="../llms.txt">llms.txt</a>
+          <a href="https://github.com/andrueandersoncs/lion" target="_blank" rel="noopener" class="nav-github"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>GitHub</a>
+        </div>
+        <button type="button" class="mobile-menu-btn" aria-label="Toggle menu" aria-expanded="false" aria-controls="mobile-menu">
+          <span></span>
+          <span></span>
+          <span></span>
+        </button>
+      </div>
+      <div class="mobile-menu" id="mobile-menu">
+        <a href="../playground.html">Studio</a>
+        <a href="../docs.html">Docs</a>
+        <a href="../artifacts/capability-atlas.html">Capabilities</a>
+        <a href="../updates.html">Updates</a>
+        <a href="../llms.txt">llms.txt</a>
+        <a href="https://github.com/andrueandersoncs/lion" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </nav>
+    <main class="blog-main blog-main-article">
+      <a class="blog-back" href="../blog.html">← All blog posts</a>
+      <header class="blog-hero">
+        <span class="blog-kicker">Lion Engineering</span>
+        <h1 class="blog-title">Lazy Certified Disequality Splitting &amp; CDCL-First Proof Discharge in Lion</h1>
+        <p class="blog-lead">Eliminates the 2^k exponential disequality wall in Lion&#39;s native DPLL(T) SMT solver via lazy Farkas-certified trichotomy lemmas (zero new trusted certificate kinds), adds a convex-first fast-path in solver.ts, routes pure SMT proof/TLA+ obligations CDCL-first with DNF overflow fallback, and turns an unsplit 10-variable, 8-action TLA+ safety invariant from a 20,000/4,096 crash into a 687 ms kernel-verified proof.</p>
+        <div class="blog-meta"><time datetime="2026-12-08">2026-12-08</time><span>·</span><span>3 min read</span></div>
+        <div class="blog-tags"><span class="blog-tag">smt</span><span class="blog-tag">dpll-t</span><span class="blog-tag">tla+</span><span class="blog-tag">formal-verification</span><span class="blog-tag">proofs</span><span class="blog-tag">performance</span></div>
+        <div class="blog-share-bar">
+          <a class="blog-btn blog-btn-primary" href="https://x.com/intent/tweet?text=Lazy%20Certified%20Disequality%20Splitting%20%26%20CDCL-First%20Proof%20Discharge%20in%20Lion&amp;url=https%3A%2F%2Flionlang.dev%2Fblog%2Flazy-disequality-dpll-t-and-cdcl-first-proofs.html" target="_blank" rel="noopener">Share on X →</a>
+          <button type="button" class="blog-btn" data-copy-text="https://lionlang.dev/blog/lazy-disequality-dpll-t-and-cdcl-first-proofs.html">Copy link</button>
+        </div>
+      </header>
+      <article class="blog-article">
+<div data-ui-key="" data-ui-kind="prose"><p>While proving a 10-variable, 8-action TLA+ safety model inside Lion (<code>proof/invariant</code>), we hit an exponential wall: <code>symbolic.ts</code> expands disjunctive transitions eagerly into DNF (<code>MOST_WAYS = 4096</code>), and inside <code>smt.ts</code> every false equality atom from inactive transition disjuncts turned into a disequality (<code>!=</code>) sent straight to <code>solver.ts</code> <code>cases()</code>, which splits $2^k$ branches and throws <code>TooHard()</code> at <code>k &gt;= 13</code> ($2^{13} = 8{,}192 &gt; 4{,}096$).</p><p>Rather than adding a workaround or splitting user TLA+ models by hand, we fixed the structural proof spine across <code>specs/{dpll-t-kernel,smt,solver,bmc,proof}.lion.json</code>: <code>smt.ts</code> now solves convex linear constraints first and emits <strong>lazy certified trichotomy lemmas</strong> (<code>[-(eq_lit), lt_lit, gt_lit]</code>, certified by existing <code>certifyUnsatLinear</code> with zero new trusted kernel certificate kinds) only when a disequality is actually violated by the convex model; <code>solver.ts</code> checks convex feasibility before splitting <code>!=</code>; <code>bmc.ts</code> discharges obligations CDCL-first through <code>solveSmt</code> (preserving exactness on custom refined schemas); and <code>proof.ts</code> falls back to CDCL <code>solveSmt</code> whenever DNF expansion overflows.</p></div>
+<div class="blog-metrics">
+<div class="blog-metric"><div class="blog-metric-value">CRASH -&gt; 687 ms</div><div class="blog-metric-label">10-Var / 8-Action TLA+ Invariant</div><div class="blog-metric-note">Unsplit p_three_tier_safety proof/invariant: CRASH (20,000/4,096) -&gt; 4,405 ms (lazy !=) -&gt; 686.6 ms (CDCL-first)</div></div>
+<div class="blog-metric"><div class="blog-metric-value">0 eager splits</div><div class="blog-metric-label">20 Simultaneous Disequalities</div><div class="blog-metric-note">Past 2^12 cliff (2^20 = 1,048,576 eager splits eliminated) with kernel-verified proof/valid? = true</div></div>
+<div class="blog-metric"><div class="blog-metric-value">0 new cert kinds</div><div class="blog-metric-label">Trusted Kernel Expansion</div><div class="blog-metric-note">Reuses existing certifyUnsatLinear Farkas certificates; 0 new certificate kinds, 0 new semantic exceptions</div></div>
+<div class="blog-metric"><div class="blog-metric-value">100% verified</div><div class="blog-metric-label">Verification &amp; Regression Suite</div><div class="blog-metric-note">1,035/1,035 core tests, 720/720 oracle, 337,842 grid cells (0 surprises), 15/15 mutations caught, 9/9 formal &amp; TLA+ proofs</div></div>
+</div>
+<h2 id="1-lazy-certified-trichotomy-lemmas-in-dpll-t">1. Lazy Certified Trichotomy Lemmas in DPLL(T)</h2>
+<div data-ui-key="" data-ui-kind="prose"><p>In <code>specs/smt.lion.json</code>, <code>checkTheoryConjunction</code> partitions asserted linear entries into <code>convexEntries</code> (<code>=</code>, <code>&gt;=</code>, <code>&gt;</code>) and <code>diseqEntries</code> (<code>!=</code>). It runs <code>decideConvexFirst</code> over <code>convexEntries</code> alone: if convex constraints are already infeasible, it returns the certified UNSAT core immediately without touching any <code>!=</code>. Otherwise, it evaluates each <code>!=</code> at the convex witness model <code>arithSolution</code> and—only when <code>evalLinearAtModel === 0</code>—emits a single CDCL clause <code>[-(e.satLit), ltLit, gtLit]</code> backed by <code>certifyUnsatLinear([e.constraint, ge, le], sorts)</code>.</p><p>Because <code>!=</code> is never expanded eagerly, 20 simultaneous disequalities (previously $2^{20} = 1{,}048{,}576$ branches) resolve in a handful of CDCL conflict/lemma rounds while every unsatisfiability certificate stays 100% verifiable by Lion's existing proof kernel (<code>proof/valid?</code>).</p></div>
+<div class="blog-code-wrap"><div class="blog-code-label">20 simultaneous disequalities over [1, 20] proved UNSAT with kernel-checked proof/valid? = true</div><div class="code-block"><pre><code data-highlight="lion">[
+  &quot;begin&quot;,
+  [&quot;define&quot;, &quot;r&quot;, [&quot;proof/smt&quot;, [&quot;and&quot;, [&quot;not&quot;, [&quot;=&quot;, &quot;?x&quot;, 1]], [&quot;not&quot;, [&quot;=&quot;, &quot;?x&quot;, 2]], [&quot;not&quot;, [&quot;=&quot;, &quot;?x&quot;, 3]], [&quot;not&quot;, [&quot;=&quot;, &quot;?x&quot;, 4]], [&quot;not&quot;, [&quot;=&quot;, &quot;?x&quot;, 5]], [&quot;not&quot;, [&quot;=&quot;, &quot;?x&quot;, 6]], [&quot;not&quot;, [&quot;=&quot;, &quot;?x&quot;, 7]], [&quot;not&quot;, [&quot;=&quot;, &quot;?x&quot;, 8]], [&quot;not&quot;, [&quot;=&quot;, &quot;?x&quot;, 9]], [&quot;not&quot;, [&quot;=&quot;, &quot;?x&quot;, 10]], [&quot;not&quot;, [&quot;=&quot;, &quot;?x&quot;, 11]], [&quot;not&quot;, [&quot;=&quot;, &quot;?x&quot;, 12]], [&quot;not&quot;, [&quot;=&quot;, &quot;?x&quot;, 13]], [&quot;not&quot;, [&quot;=&quot;, &quot;?x&quot;, 14]], [&quot;not&quot;, [&quot;=&quot;, &quot;?x&quot;, 15]], [&quot;not&quot;, [&quot;=&quot;, &quot;?x&quot;, 16]], [&quot;not&quot;, [&quot;=&quot;, &quot;?x&quot;, 17]], [&quot;not&quot;, [&quot;=&quot;, &quot;?x&quot;, 18]], [&quot;not&quot;, [&quot;=&quot;, &quot;?x&quot;, 19]], [&quot;not&quot;, [&quot;=&quot;, &quot;?x&quot;, 20]], [&quot;number/greaterThanOrEqualTo&quot;, &quot;?x&quot;, 1], [&quot;number/lessThanOrEqualTo&quot;, &quot;?x&quot;, 20]], [[&quot;?x&quot;, &quot;value/integer?&quot;]]]],
+  {&quot;status&quot;: [&quot;object/get&quot;, &quot;r&quot;, &quot;status&quot;], &quot;valid&quot;: [&quot;proof/valid?&quot;, [&quot;object/get&quot;, &quot;r&quot;, &quot;proof&quot;]]}
+]</code></pre></div></div>
+<h2 id="2-cdcl-first-obligation-discharge-exact-soundness-boundary">2. CDCL-First Obligation Discharge &amp; Exact Soundness Boundary</h2>
+<div data-ui-key="" data-ui-kind="prose"><p><code>specs/smt.lion.json</code> now exports a single shared <code>buildSmtInputFromGuards</code> helper consumed by both <code>specs/bmc.lion.json</code> (<code>dischargeObligation</code>) and <code>specs/proof.lion.json</code> (<code>tryProveViaSmtFallback</code>). In <code>dischargeObligation</code>, CDCL <code>solveSmt</code> runs first: an UNSAT result with a kernel-verified proof discharges the obligation immediately (even when custom refined schemas exist, because relaxing custom schemas preserves UNSAT soundness). A SAT result returns directly only when <code>exactPureSmt</code> holds (plain <code>value/integer?</code>/<code>value/number?</code> guards and purely interpreted arithmetic/boolean operators), falling back cleanly to <code>proveWithRegisteredProver</code> whenever Datalog relations or custom schemas need full symbolic reasoning.</p><p>Tradeoffs measured honestly against <code>main</code>: <code>@lionlang/core</code> grew by <code>+167</code> code lines (<code>+0.3%</code>, <code>48,063 -&gt; 48,230</code>), <code>+18</code> functions (<code>+0.3%</code>), <code>+80</code> paths (<code>+0.4%</code>), and <code>0</code> semantic exceptions or error kinds (including native <code>iff</code>/<code>xor</code> encoding for compound boolean equalities <code>(= &lt;bool&gt; &lt;bool&gt;)</code> and strict linear-sort purity); all 21 core benchmarks and 40 scale workloads remained within <code>0.90x–1.12x</code> parity; and <code>symbolic.ts</code> remains intentionally in place for Datalog rules, algebraic data, and higher-order symbolic goals. Enforced permanently by <code>policy/invariants/unified-smt-proof-spine.json</code> and 9 live formal/TLA+ proofs in Mission Control (<code>#proofs</code>).</p></div>
+      </article>
+      <aside class="blog-cta-box" aria-label="Share and explore">
+        <div class="blog-cta-copy">
+          <h2>Try it or share this post</h2>
+          <p>Every benchmark, proof, and spec in this post lives in the Lion monorepo.</p>
+        </div>
+        <div class="blog-share-bar" style="margin-top: 0;">
+          <a class="blog-btn blog-btn-primary" href="https://x.com/intent/tweet?text=Lazy%20Certified%20Disequality%20Splitting%20%26%20CDCL-First%20Proof%20Discharge%20in%20Lion&amp;url=https%3A%2F%2Flionlang.dev%2Fblog%2Flazy-disequality-dpll-t-and-cdcl-first-proofs.html" target="_blank" rel="noopener">Share on X →</a>
+          <a class="blog-btn" href="../blog.html">All posts</a>
+          <a class="blog-btn" href="../docs.html">Read docs</a>
+        </div>
+      </aside>
+    </main>
+<footer class="footer">
+      <div class="footer-content">
+        <div class="footer-logo">
+          <span class="logo-icon">Lion</span>
+          <p>Executable JSON. Verifiable logic.</p>
+        </div>
+        <div class="footer-links">
+          <div class="footer-column">
+            <h4>Resources</h4>
+            <a href="../playground.html">Lion Studio</a>
+            <a href="../docs.html">Documentation</a>
+            <a href="../updates.html">Updates</a>
+            <a href="../blog.html">Blog</a>
+            <a href="../research.html">Research</a>
+            <a href="../improvement.html">Improvement</a>
+            <a href="../llms.txt">llms.txt</a>
+            <a href="../changelog.html">Changelog</a>
+          </div>
+          <div class="footer-column">
+            <h4>Community</h4>
+            <a href="https://github.com/andrueandersoncs/lion" target="_blank" rel="noopener">GitHub</a>
+            <a href="https://github.com/andrueandersoncs/lion/issues" target="_blank" rel="noopener">Issues</a>
+            <a href="https://github.com/andrueandersoncs/lion/pulls" target="_blank" rel="noopener">Contribute</a>
+          </div>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p>Lion is released under the MIT License. Blog posts are authored in Lion under <a href="https://github.com/andrueandersoncs/lion/tree/main/docs-model/blog" target="_blank" rel="noopener">docs-model/blog/</a> and generated via <code>bun run docs</code>.</p>
+      </div>
+    </footer>
+  </body>
+</html>

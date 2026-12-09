@@ -3,6 +3,8 @@
  * Formally verified loopback security, port clamping, action allowlisting, task/frontier semantic tones, and inbox URL validation kernel for Lion Mission Control (bun run ops).
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] formatOpsProofsBadge displays Warming… when totalCount <= 0 and passing/total once verified (proved: true, proof/valid?: true)
+ * - [prove] pushOpsToast caps stack size to 4, deduplicates identical message+tone, and dismissOpsToast removes target or all (proved: true, proof/valid?: true)
  * - [prove] clampOpsPort always yields a port inside [1024, 65535] (proved: true, proof/valid?: true)
  * - [prove] isAllowedOpsAction accepts known control actions and rejects arbitrary strings (proved: true, proof/valid?: true)
  * - [prove] taskStatusTone prioritizes done > expired claimed lease > blocked > active/open (open never shows error) (proved: true, proof/valid?: true)
@@ -16,6 +18,9 @@
  * - [prove] shouldAdvanceWorkClock never spins repeatedly once an unchanged expired signature is clocked (proved: true, proof/valid?: true)
  * - [prove] shouldAutoDrainWorkers never triggers when disabled, empty, overlapping, saturated by external workers, or inside cooldown (proved: true, proof/valid?: true)
  * - [prove] computeAutoDrainSlots always yields slots in [0, 16], never exceeds claimableCount or target headroom, and returns 0 when saturated or empty (proved: true, proof/valid?: true)
+ * - [prove] shouldAutoDrainWorkersAtMaxParallelism permits straggler-free headroom refill while never exceeding cap or firing when disabled, empty, saturated, or inside cooldown (proved: true, proof/valid?: true)
+ * - [prove] computeAutoDrainSlotsForMaxParallelism always stays in [0, 16], never exceeds claimableCount, and preserves alive + pending + slots <= max(alive + pending, cap) (proved: true, proof/valid?: true)
+ * - [prove] isLockedOpsDraftField locks workerConcurrency, workerRunner, workerTimeoutSec, and researchRunner while allowing workerModel (proved: true, proof/valid?: true)
  * - [prove] classifyRejectedMergeItem never returns retry_resolve for deleted, 0-ahead, superseded, unmanaged, or non-rejected rows (proved: true, proof/valid?: true)
  * - [prove] canAcquireConductorLease never steals an active unexpired lease held by another live PID unless forceTake is true (proved: true, proof/valid?: true)
  * - [prove] shouldRunConductorAutonomy never runs autonomy on passive mirrors or non-conductors (proved: true, proof/valid?: true)
@@ -31,7 +36,6 @@
  * - [prove] classifyQaSurfaceFromPath routes UI, CLI, and user-facing paths to manual surfaces while keeping core, policy, docs, research, and tests internal (proved: true, proof/valid?: true)
  * - [prove] taskRequiresManualQa and postMergeTaskStatus gate awaiting_qa strictly on UI/CLI/user-facing tasks unless overridden (proved: true, proof/valid?: true)
  * - [prove] alignmentMisalignmentWeight, computeAlignmentScorePct, and computeAutonomyRatePct are honest when unmeasured, bounded in [0,100], and monotonic (proved: true, proof/valid?: true)
- * - [prove] workTaskLaneLabel, workTaskLaneTone, and opsQueueDisplayGroup partition lanes cleanly and place active and claimable tasks ahead of blocked, quarantined, and done rows (proved: true, proof/valid?: true)
  * - [prove] computeRollingBaselineBps returns 0 for non-positive inputs and exact half-up rounded averages for positive windows (proved: true, proof/valid?: true)
  * - [prove] detectProcEvalRegression suppresses stagnant and isolated single-failure false alarms across all integers (proved: true, proof/valid?: true)
  * - [prove] detectProcEvalRegression always detects multi-failure bursts and sustained rolling-window drops beyond tolerance (proved: true, proof/valid?: true)
@@ -39,7 +43,6 @@
  * - [prove] buildQaVerificationTarget produces actionable targets for UI/CLI/user-facing surfaces and clamps ports (proved: true, proof/valid?: true)
  * - [prove] shouldProposePrincipleFromMismatch triggers exclusively for wrong_intent and mental_model_gap (proved: true, proof/valid?: true)
  * - [prove] detectAlignmentEvalRegression never fires on unmeasured scores, below minVerdicts, or when both scores meet threshold (proved: true, proof/valid?: true)
- * - [prove] canPruneTempWorktree never prunes active leases, non-tmp paths, fresh directories, or unmerged worker branches ahead of main (proved: true, proof/valid?: true)
  * - [prove] shouldSpawnOpsJazEval fails closed when an eval is in flight, suite is invalid, or model is not Gemini 4 Neon (proved: true, proof/valid?: true)
  * - [prove] normalizeOpsJazEvalSuite always returns trace-memory or meta-optimize (proved: true, proof/valid?: true)
  * - [prove] buildOpsJazEvalArgs always pins --provider agy and --stage-proposals (proved: true, proof/valid?: true)
@@ -55,6 +58,8 @@
  * - [prove] isActiveMergeItemStatus accepts queued, testing, and bisected while rejecting merged and rejected (proved: true, proof/valid?: true)
  * - [prove] classifyWorkerBranchStatus never classifies branches with an active lease or active queued/testing/bisected merge item as orphan (proved: true, proof/valid?: true)
  * - [prove] defaultMergeItemDiagnosticReason labels bisected items as deferred pending sibling conflict resolution and guards active merge branches from orphan (proved: true, proof/valid?: true)
+ * - [prove] canPruneTempWorktree never prunes active leases, dirty working trees, non-tmp paths, fresh directories, or unmerged worker branches ahead of main (proved: true, proof/valid?: true)
+ * - [prove] workTaskLaneLabel, workTaskLaneTone, and opsQueueDisplayGroup partition lanes cleanly and place active and claimable tasks ahead of blocked and done rows (proved: true, proof/valid?: true)
  */
 
 export type OpsRejectedMergeDisposition = "not_rejected" | "retry_resolve" | "already_landed" | "superseded_merged" | "closed_gone" | "manual_only";
@@ -67,7 +72,11 @@ export type OpsQaSurface = "ui" | "cli" | "user-facing" | "internal";
 
 export type OpsTaskLane = "urgent" | "roadmap" | "followup";
 
+export type OpsToastItem = { readonly createdAtMs: number; readonly id: string; readonly message: string; readonly tone: "error" | "ok" | "warn" };
+
 export type OpsWorkerBranchStatus = "active-lease" | "queued-merge" | "orphan";
+
+export const MAX_OPS_TOAST_STACK: number = 4;
 
 export const ALLOWED_OPS_ACTIONS: readonly string[] = ["add-inbox-lead", "advance-clock", "approve-proposal", "archive-run", "approve-brief", "approve-child", "auto-resolve-branch", "autofill-inbox-url", "board-ack", "board-eval", "board-eval-preset", "board-post", "board-resolve", "capture-qa-video", "clear-toast", "deny-child", "discard-research-branch", "dismiss-merge-item", "enqueue-research-merge", "enqueue-task", "goal-feedback", "hill-climb-goal", "optimize-iteration-bottleneck", "expedite-task", "unexpedite-task", "reset-auto-drain-breaker", "post-board", "promote-candidate", "promote-run", "prune-branch", "prune-closed-merge-items", "queue-branch", "queue-scout-lead", "refresh", "refresh-roadmap", "reject-proposal", "release-task", "remove-inbox-lead", "requeue-merge-item", "retry-run", "run-inbox-research", "run-merge-queue", "set-page", "set-page-size", "upsert-goal", "run-research-cycle", "run-research-digest", "run-scout-harvest", "select-live-worker", "select-process", "select-research-run", "select-run", "set-auto-drain", "set-auto-land", "set-auto-push", "set-auto-upgrade", "set-autonomy", "set-tab", "start-worker", "stop-process", "update-draft", "verify-models", "run-self-eval", "take-conductor", "compact-db", "approve-qa", "fail-qa", "record-intent-signal", "add-user-principle", "toggle-user-principle", "adopt-user-principle", "dismiss-user-principle", "select-qa-item", "run-jaz-eval", "demote-guardrail"];
 
@@ -76,6 +85,12 @@ export const HOT_RELOAD_EXIT_CODE: number = 75;
 export const DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES: number = 3;
 
 export const DEFAULT_AUTO_DRAIN_FAST_FAIL_MS: number = 15_000;
+
+export const MAX_AUTO_WORKER_CONCURRENCY: number = 16;
+
+export const WORKER_STARTUP_GRACE_MS: number = 45_000;
+
+export const LOCKED_OPS_DRAFT_FIELDS: readonly string[] = ["workerConcurrency", "workerRunner", "workerTimeoutSec", "researchRunner"];
 
 /** Clamps the Mission Control HTTP port into [1024, 65535], defaulting non-positive values to 3040. */
 export const clampOpsPort = (port: number): number => {
@@ -180,6 +195,25 @@ export const computeAutoDrainSlots = (claimableCount: number, aliveLiveWorkers: 
   }
   return headroom;
 };
+
+/** Returns true iff a Mission Control draft field is locked to invariant defaults (max parallelism, Lion Agent runner, no timeout) and cannot be downgraded via update-draft. */
+export const isLockedOpsDraftField = (field: string): boolean =>
+  (LOCKED_OPS_DRAFT_FIELDS).includes(field);
+
+/** Combines live heartbeating workers with freshly spawned startup-grace reserved slots so Mission Control refills spare parallelism immediately without oversubscribing before heartbeats land. */
+const computeEffectiveActiveWorkerSlots = (aliveLiveWorkers: number, pendingStartupSlots: number): number =>
+  (aliveLiveWorkers < 0 ? 0 : aliveLiveWorkers) + (pendingStartupSlots < 0 ? 0 : pendingStartupSlots);
+
+/** Fail-closed straggler-free headroom refill guard for maximum-parallelism worker dispatch: spawns additional slots whenever enabled, claimableCount > 0, runningWorkerProcs < capped maxParallelism, effective occupied slots (alive + pendingStartup) < capped maxParallelism, and cooldown elapsed. */
+export const shouldAutoDrainWorkersAtMaxParallelism = (enabled: boolean, claimableCount: number, runningWorkerProcs: number, aliveLiveWorkers: number, pendingStartupSlots: number, maxParallelism: number, elapsedMs: number, cooldownMs: number): boolean => {
+  const cap = clampAutoWorkerCount(maxParallelism);
+  const occupied = computeEffectiveActiveWorkerSlots(aliveLiveWorkers, pendingStartupSlots);
+  return enabled && (claimableCount > 0) && (cap >= 1) && (runningWorkerProcs >= 0) && (runningWorkerProcs < cap) && (occupied < cap) && (cooldownMs >= 0) && (elapsedMs >= cooldownMs);
+};
+
+/** Computes the exact number of additional parallel worker slots in [0, 16] to spawn for claimable tasks above effective occupied slots (alive + pendingStartup). */
+export const computeAutoDrainSlotsForMaxParallelism = (claimableCount: number, aliveLiveWorkers: number, pendingStartupSlots: number, maxParallelism: number): number =>
+  computeAutoDrainSlots(claimableCount, computeEffectiveActiveWorkerSlots(aliveLiveWorkers, pendingStartupSlots), maxParallelism);
 
 /** Fail-closed disposition classifier for Mission Control merge-queue rows: returns retry_resolve iff status is rejected, branch is a managed worker/* or research/auto/* branch, branch still exists in git with commitsAhead > 0, and no sibling merge item for the same branch has already merged. */
 export const classifyRejectedMergeItem = (status: string, isManagedBranch: boolean, branchExists: boolean, commitsAhead: number, supersededByMerged: boolean): OpsRejectedMergeDisposition => {
@@ -346,7 +380,7 @@ export const workTaskLaneTone = (lane: number): OpsTone => {
   return "muted";
 };
 
-/** Maps a work/task status, claimable flag, and expired-lease flag into Mission Control #queue row group order: 0 = active in-flight (awaiting_qa, merging, live claimed), 1 = claimable (live fair-share scheduling order), 2 = blocked open, 3 = quarantined, 4 = done/other. */
+/** Maps a work/task status, claimable flag, and expired-lease flag into Mission Control #queue row group order: 0 = active in-flight (awaiting_qa, merging, live claimed), 1 = claimable (live fair-share scheduling order), 2 = blocked open, 3 = done/other. */
 export const opsQueueDisplayGroup = (status: string, isClaimable: boolean, hasExpiredLease: boolean): number => {
   if ((status === "awaiting_qa") || (status === "merging") || ((status === "claimed") && !(isClaimable) && !(hasExpiredLease))) {
     return 0;
@@ -357,10 +391,7 @@ export const opsQueueDisplayGroup = (status: string, isClaimable: boolean, hasEx
   if (status === "open") {
     return 2;
   }
-  if (status === "quarantined") {
-    return 3;
-  }
-  return 4;
+  return 3;
 };
 
 /** Computes a deterministic integer half-up rounded rolling-window mean in basis points (0..10000); returns 0 when sumBps <= 0 or count <= 0. */
@@ -408,9 +439,9 @@ export const shouldProposePrincipleFromMismatch = (mismatchKind: string): boolea
 export const detectAlignmentEvalRegression = (alignmentScorePct: number, firstPassQaPct: number, verdictCount: number, qaReviewCount: number, minVerdicts: number, thresholdPct: number): boolean =>
   (minVerdicts > 0) && (thresholdPct > 0) && (verdictCount >= minVerdicts) && (((alignmentScorePct >= 0) && (alignmentScorePct < thresholdPct)) || ((qaReviewCount >= minVerdicts) && (firstPassQaPct >= 0) && (firstPassQaPct < thresholdPct)));
 
-/** Fail-closed hygiene predicate for pruning orphaned Lion temporary worktrees strictly under tmpRoot matching lion-mq-*\/lion-worker-wt-*\/lion-res-wt-* prefixes: never prunes non-tmp paths, active leased worktrees, fresh directories below minAgeMs, or unmerged worker branches ahead of main. */
-export const canPruneTempWorktree = (wtPath: string, tmpRoot: string, isDetached: boolean, hasActiveLease: boolean, aheadOfMain: number, mergedIntoMain: boolean, ageMs: number, minAgeMs: number, dirExists: boolean): boolean =>
-  ((tmpRoot).length > 0) && (wtPath).startsWith(tmpRoot) && ((wtPath).includes("/lion-mq-wt-") || (wtPath).includes("/lion-mq-cas-") || (wtPath).includes("/lion-mq-resolve-") || (wtPath).includes("/lion-worker-wt-") || (wtPath).includes("/lion-res-wt-")) && !(hasActiveLease) && (!(dirExists) || ((minAgeMs > 0) && (ageMs >= minAgeMs) && (isDetached || (mergedIntoMain && (aheadOfMain <= 0)))));
+/** Fail-closed hygiene predicate for pruning orphaned Lion temporary worktrees strictly under tmpRoot matching lion-mq-*\/lion-worker-wt-*\/lion-res-wt-* prefixes: never prunes non-tmp paths, active leased or live-PID worktrees, dirty working trees with uncommitted edits, fresh directories below minAgeMs, or unmerged worker branches ahead of main. */
+export const canPruneTempWorktree = (wtPath: string, tmpRoot: string, isDetached: boolean, hasActiveLease: boolean, aheadOfMain: number, mergedIntoMain: boolean, ageMs: number, minAgeMs: number, dirExists: boolean, isDirty: boolean): boolean =>
+  ((tmpRoot).length > 0) && (wtPath).startsWith(tmpRoot) && ((wtPath).includes("/lion-mq-wt-") || (wtPath).includes("/lion-mq-cas-") || (wtPath).includes("/lion-mq-resolve-") || (wtPath).includes("/lion-worker-wt-") || (wtPath).includes("/lion-res-wt-")) && !(hasActiveLease) && (!(dirExists) || (!(isDirty) && (minAgeMs > 0) && (ageMs >= minAgeMs) && (isDetached || (mergedIntoMain && (aheadOfMain <= 0)))));
 
 /** Normalizes a Mission Control jaz-eval suite selector into the closed set {"meta-optimize", "trace-memory"}. */
 export const normalizeOpsJazEvalSuite = (raw: string): "meta-optimize" | "trace-memory" =>
@@ -422,7 +453,7 @@ export const shouldSpawnOpsJazEval = (inFlightCount: number, isValidSuite: boole
 
 /** Pure kernel builder for Mission Control `bun run jaz-eval --provider agy --stage-proposals` CLI arguments with optional isolated SQLite store path. */
 export const buildOpsJazEvalArgs = (suite: "meta-optimize" | "trace-memory", model: string, storePath = ""): readonly string[] => {
-  const baseArgs = ["run", "jaz-eval", "--suite", suite, "--provider", "agy", "--model", model, "--rounds", "1", "--stage-proposals"];
+  const baseArgs = ["run", "packages/metrics/jaz-eval.ts", "--suite", suite, "--provider", "agy", "--model", model, "--rounds", "1", "--stage-proposals"];
   const trimmedStore = (storePath).trim();
   if ((trimmedStore).length > 0) {
     return [...(baseArgs), "--store", trimmedStore];
@@ -532,7 +563,7 @@ const matchesPackageOrSpecPrefix = (p: string, pkgName: string): boolean => {
 
 /** Returns true iff normalized path p belongs to a visual UI package (ui, repl) or Mission Control visual UI files (app.lion.json, ops-ui). */
 const isVisualUiSurfacePath = (p: string): boolean =>
-  matchesPackageOrSpecPrefix(p, "ui") || matchesPackageOrSpecPrefix(p, "repl") || (p === "packages/metrics/ops/app.lion.json") || (p === "specs/metrics/ops-ui.lion.json") || (p === "packages/metrics/src/ops-ui.ts");
+  (matchesPackageOrSpecPrefix(p, "ui") || matchesPackageOrSpecPrefix(p, "repl") || (p === "packages/metrics/ops/app.lion.json") || (p === "specs/metrics/ops-ui.lion.json") || (p === "packages/metrics/src/ops-ui.ts")) || (p).startsWith("packages/metrics/ops/tabs/");
 
 const QA_SURFACE_PRIORITY_TABLE: Readonly<Record<string, number>> = {
   "cli": 2,
@@ -601,3 +632,35 @@ const DEFAULT_MERGE_ITEM_DIAGNOSTIC_REASON_TABLE: Readonly<Record<string, string
 /** Deterministic default diagnostic reason for non-rejected merge-queue items in Mission Control, clearly labeling bisected items as deferred pending sibling conflict resolution. */
 export const defaultMergeItemDiagnosticReason = (status: string): string =>
   DEFAULT_MERGE_ITEM_DIAGNOSTIC_REASON_TABLE[status] ?? "";
+
+/** Returns true iff startup formal proof verification has not yet populated any proof check results (totalCount <= 0). */
+export const isOpsProofsWarming = (totalCount: number): boolean =>
+  totalCount <= 0;
+
+/** Formats the Mission Control Proofs tab badge: returns Warming… during startup verification (totalCount <= 0) instead of a misleading 0/0, otherwise passingCount/totalCount. */
+export const formatOpsProofsBadge = (passingCount: number, totalCount: number): string =>
+  isOpsProofsWarming(totalCount) ? "Warming…" : `${String(passingCount)}${"/"}${String(totalCount)}`;
+
+/** Prepends a toast onto the Mission Control notification stack, deduplicating identical (message, tone) entries and capping stack height to [1, maxCount] (default 4) so notifications stack without overlapping or unbounded growth. */
+export const pushOpsToast = (existing: readonly OpsToastItem[], next: OpsToastItem, maxCount: number = 4): readonly OpsToastItem[] => {
+  const cap = maxCount < 1 ? 1 : Math.floor(maxCount);
+  const nextMsg = (next).message;
+  const nextTone = (next).tone;
+  const deduped = (existing).filter(((item) => !((((item).message === nextMsg) && ((item).tone === nextTone)))));
+  const merged = [next, ...(deduped)];
+  if ((merged).length > cap) {
+    return (merged).slice(0, cap);
+  }
+  return merged;
+};
+
+/** Dismisses a single toast by id from the Mission Control toast stack, or clears all toasts when toastId is absent or empty. */
+export const dismissOpsToast = (existing: readonly OpsToastItem[], toastId: string = ""): readonly OpsToastItem[] =>
+  (toastId).length === 0 ? [] : (existing).filter(((item) => (item).id !== toastId));
+
+/** Removes toasts whose createdAtMs timestamp has exceeded ttlMs while preserving fresh and untimed notifications. */
+export const pruneExpiredOpsToasts = (existing: readonly OpsToastItem[], nowMs: number, ttlMs: number = 10000): readonly OpsToastItem[] =>
+  (existing).filter(((item) => {
+  const ts = Object.hasOwn(item, "createdAtMs") ? (item).createdAtMs : 0;
+  return (ts <= 0) || ((nowMs - ts) < ttlMs);
+}));

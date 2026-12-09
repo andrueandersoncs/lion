@@ -1,0 +1,101 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "blog_post",
+      "session-velocity-and-structural-ast-patching",
+      "2026-12-08",
+      "5x Faster AI Sessions: Zero-Echo AST Patching, 38ms Hooks, Scoped Probe Caches & Sharded Mission Control",
+      "Eliminates the 5 structural bottlenecks that slowed Lion agent sessions to 30+ minutes: scoped history probe dist-cache invalidation (94–99.8% hit rate on non-core edits), a kernel-verified zero-echo JSON/Lion AST outline & patcher across CLI, MCP, and @lionlang/agent, a 62 KB zero-Effect hook.mjs runner (6.1x faster + Read PostToolUse removed), 4-way parallel browser-overflow oracle + stale affected retrace cap, and sharding Mission Control's 36,322-line app.lion.json into 6 per-tab modules.",
+      [
+        "quote",
+        ["performance", "dx", "ast-patching", "hooks", "mission-control", "formal-verification", "tla+"]
+      ],
+      [
+        "quote",
+        [
+          {
+            "kind": "prose",
+            "text": [
+              "Profiling a full 29.5-minute interactive Lion session alongside `record-iteration` telemetry exposed five structural drag sources that hit every human and autonomous worker equally: **84.5% of output tokens** were spent echoing deeply-indented JSON `Target` blocks into `edit_file`, `bun run history write` hashed all seven `packages/*/dist` folders into every probe (busting all 1,736 probes for `221s` on any single-package edit), lifecycle hooks cold-booted the 1.32 MB Effect CLI bundle (`230ms` per hook, including every `read_file`), `browser-overflow.test.ts` crawled 130+ pages serially (`95.2s`), and `packages/metrics/ops/app.lion.json` had grown into a 36,322-line monolith.",
+              "Rather than adding point workarounds, we eliminated all five bottleneck classes structurally — with **0 LOC added to `@lionlang/core`**, **0 new top-level CLI subcommands**, and **13 new kernel, formal/SMT, and TLA+ proofs** verified live in Mission Control."
+            ]
+          },
+          {
+            "items": [
+              {
+                "label": "History Probe Dist Cache",
+                "note": "Non-core edits invalidate only referencing probes (agent: 82/1,736 vs 1,736/1,736)",
+                "value": "94–99.8% hit"
+              },
+              {
+                "label": "Standalone Hook Runner",
+                "note": "62 KB zero-Effect dist/hook.mjs + read_file removed from PostToolUse",
+                "value": "230ms -> 38ms"
+              },
+              {
+                "label": "Browser Overflow Oracle",
+                "note": "4-way parallel Playwright workers + rAF settle + incremental local blog sweep",
+                "value": "95.2s -> 23.7s"
+              },
+              {
+                "label": "Mission Control Shell",
+                "note": "app.lion.json sharded into 6 per-tab modules with bounded mtime composition cache",
+                "value": "36.3k -> 6.1k L"
+              }
+            ],
+            "kind": "metrics"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "1. Zero-Echo Structural AST Outline & Patching Across CLI, MCP, and @lionlang/agent"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "`specs/cli/ast-patch-kernel.lion.json` adds a kernel-verified structural AST outline and patch engine (`3` kernel theorems proving descending sibling index removal, non-negative op accounting, and bounded `[1, 500]` outline limits) built directly atop `@lionlang/core/analysis/autofix`'s RFC 6902 `applyJsonPatches`.",
+              "We wired the same engine into all three agent surfaces with zero command-surface bloat: `lion ast view <file> --outline [--max-items N]` and `lion ast edit <file> --patch|--remove-ui-id|--ops [--dry-run]`, the strict-schema `lion_patch` MCP tool, and `@lionlang/agent`'s native `lion-patch` tool (blocked in quarantined research runs). Deleting seven deeply nested UI controls now takes one 1-line command instead of echoing 23 KB of JSON."
+            ]
+          },
+          {
+            "code": "[\n  \"begin\",\n  [\"define\", \"compare_sibling_desc\", [\"lambda\", [\"a\", \"b\"], [\"number/subtract\", \"b\", \"a\"]]],\n  [\"define\", \"cert\", [\"proof/prove\", [\"not\", [\"exists\", [[\"?a\", \"value/integer?\"], [\"?b\", \"value/integer?\"]], [\"or\", [\"and\", [\"number/greaterThan\", \"?a\", \"?b\"], [\"number/greaterThanOrEqualTo\", [\"compare_sibling_desc\", \"?a\", \"?b\"], 0]], [\"not\", [\"=\", [\"number/add\", [\"compare_sibling_desc\", \"?a\", \"?b\"], [\"compare_sibling_desc\", \"?b\", \"?a\"]], 0]]]]]]],\n  {\"strictDescendingProved\": [\"proof/valid?\", \"cert\"], \"order5Then2\": [\"compare_sibling_desc\", 5, 2]}\n]",
+            "kind": "code",
+            "label": "Kernel proof: sibling UI/spec removals always execute in strictly descending index order (zero index shift)",
+            "lang": "json"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "2. Scoped Probe Dist-Cache Isolation & 62 KB Zero-Effect Hook Runner"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "`specs/history/cache.lion.json` (cache version 6) stops hashing every `packages/*/dist` folder into every probe. Core source/dist still invalidates all probes, while non-core packages (`agent`, `cli`, `ui`, `rex`, `examples`, `typesafe-ai`, `site-runtime`) are hashed strictly into probes whose static `repo/*` calls reference that package — cutting cache invalidations on an `@lionlang/agent` edit from `1,736` probes down to `82`.",
+              "Meanwhile, `specs/cli/hook-bin.lion.json` compiles a standalone `62 KB` `packages/cli/dist/hook.mjs` bundle with zero `@lionlang/core` and zero `effect` imports, cutting cold hook latency from `230.4ms` to `37.6ms` (`6.1×`), and `specs/cli/hook-install.lion.json` drops read-only `read_file|view_file`/`Read` tools from `PostToolUse` across Antigravity, Claude Code, and Codex."
+            ]
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "3. Sharded Mission Control Tabs, Bounded Stale Retrace & Parallel Browser Oracle"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "Mission Control's 36,322-line `packages/metrics/ops/app.lion.json` is now a 6,075-line shell composing six per-tab Lion modules under `packages/metrics/ops/tabs/` (`overview`, `queue`, `workers`, `researchers`, `board`, `proofs`) through `specs/metrics/ops-app-loader.lion.json` with a bounded composite-mtime cache.",
+              "Rounding out the verification loop, `specs/metrics/affected-planning.lion.json` caps stale `--map --changed` reach-map re-traces at `STALE_REACH_MAP_RETRACE_CAP = 40` (while always tracing untraced and working-tree changed tests), `browser-overflow.test.ts` runs 4 parallel Playwright workers with incremental local blog checks (`95.2s -> 23.7s`), and two new proof shards (`packages/metrics/ops/proofs/session-velocity-optimizations.{formal,tla}.lion.json`) formally verify every invariant, negative BMC counterexample, liveness bound, and define-then-enumerate coverage check."
+            ]
+          },
+          {
+            "kind": "callout",
+            "text": "Use `lion ast view <file> --outline` and `lion ast edit <file> --remove-ui-id <id> | --patch <json> [--dry-run]` to inspect and mutate large Lion specs and UI modules with zero JSON echo.",
+            "title": "Zero-Echo Structural Editing"
+          }
+        ]
+      ]
+    ]
+  ]
+]

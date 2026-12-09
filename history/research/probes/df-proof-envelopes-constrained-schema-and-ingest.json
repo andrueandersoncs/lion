@@ -1,0 +1,47 @@
+[
+  {
+    "area": "metrics",
+    "case": "df-proof-envelopes-constrained-schema-and-ingest-ready",
+    "program": [
+      "begin",
+      ["define", "attKernel", ["repo/read", "packages/metrics/src/proof-envelope-attestation-kernel.ts"]],
+      ["define", "attMod", ["repo/read", "packages/metrics/src/proof-envelope-attestation.ts"]],
+      ["define", "pol", ["repo/read", "packages/metrics/src/policy.ts"]],
+      ["define", "rel", ["repo/read", "packages/metrics/src/release.ts"]],
+      ["define", "qual", ["repo/read", "packages/metrics/src/quality.ts"]],
+      ["define", "schKernel", ["repo/read", "packages/agent/src/constrained-schema-kernel.ts"]],
+      ["define", "models", ["repo/read", "packages/agent/src/models.ts"]],
+      ["define", "res", ["repo/read", "packages/metrics/src/research-runner.ts"]],
+      ["define", "ing", ["repo/read", "packages/metrics/src/typed-ingest-collectors.ts"]],
+      ["define", "cliRt", ["repo/read", "packages/cli/src/runtime.ts"]],
+      ["define", "formal", ["repo/files", "packages/metrics/ops/proofs/proof-envelopes-schema-ingest.formal.lion.json"]],
+      ["define", "tla", ["repo/files", "packages/metrics/ops/proofs/proof-envelopes-schema-ingest.tla.lion.json"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "attKernel", "decideAttestationGate"],
+            ["string/includes", "attKernel", "selectAttestationSigningMode"],
+            ["string/includes", "attKernel", "shouldPersistKeyMaterial"],
+            ["string/includes", "attMod", "checkCertificateFile"],
+            ["string/includes", "pol", "createProofEnvelope"],
+            ["string/includes", "rel", "createProofEnvelope"],
+            ["string/includes", "qual", "createProofEnvelope"],
+            ["string/includes", "schKernel", "resolveConstrainedLionSchemaMode"],
+            ["string/includes", "models", "lionProgramJsonSchema"],
+            ["string/includes", "res", "buildConstrainedLionProgramSchema"],
+            ["string/includes", "ing", "ingestInMemory"],
+            ["string/includes", "ing", "exportOssieBundle"],
+            ["string/includes", "cliRt", "checkCertificateFile"],
+            ["string/includes", "cliRt", "ingestInMemory"],
+            ["number/greaterThan", ["array/length", "formal"], 0],
+            ["number/greaterThan", ["array/length", "tla"], 0]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

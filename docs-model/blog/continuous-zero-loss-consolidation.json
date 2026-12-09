@@ -1,0 +1,84 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "blog_post",
+      "continuous-zero-loss-consolidation",
+      "2026-12-08",
+      "Continuous Zero-Loss Consolidation: Hill-Climbing Whole-Repo Power Density (P/C)",
+      "Introduces Lion's Continuous Zero-Loss Consolidation Engine (bun run consolidate): measures whole-repo Power Density (verified capabilities over MDL/cognitive/dead-surface/UI-duplication/schema-overlap complexity) under a hard shrink-only Capability Manifest floor, auto-drains bounded consolidation tasks across a 6x5 MAP-Elites frontier in Mission Control's active Conductor, proves zero-loss Pareto refinement and TLA+ liveness/safety, and dogfoods itself by collapsing Mission Control's dead surfaces and UI multi-homing from 11 active opportunities down to 2 at 100% zero-loss integrity.",
+      [
+        "quote",
+        ["consolidation", "power-density", "mission-control", "formal-verification", "tla+", "zero-click"]
+      ],
+      [
+        "quote",
+        [
+          {
+            "kind": "prose",
+            "text": [
+              "Autonomous research and worker loops are inherently additive: without an equally autonomous negative-entropy loop, surface area inflates across UI tabs, dead configuration toggles, static placeholder columns, and parallel schemas. A live audit of Lion Mission Control (`packages/metrics/ops/app.lion.json`, `1,022 KB`) exposed verbatim cross-tab multi-table copies, stacked duplicate KPI strips, dead `workerWatch`/`workerOnce` toggles ignored by auto-drain, ghost static action columns (`Auto-dispatched`, `Audit required`), and drifted tab fingerprint caches.",
+              "Instead of one-off manual cleanup, we built Lion's **Continuous Zero-Loss Consolidation Engine** (`bun run consolidate`): a constrained whole-repo optimizer that maximizes **Power Density** (`P(R) / C(R)`) strictly inside a **Zero-Loss Capability Refinement Floor** (`policy/capabilities-manifest.json`), wired into Mission Control's zero-click Conductor and locked by 9 kernel theorems, 11 formal/TLA+ obligations, and a modular AST policy invariant (`policy/invariants/continuous-consolidation.json`)."
+            ]
+          },
+          {
+            "items": [
+              {
+                "label": "Zero-Loss Integrity",
+                "note": "All 28 manifest capabilities across 6 repo layers + 61 corpus tasks verified intact",
+                "value": "100% (89 caps)"
+              },
+              {
+                "label": "Whole-Repo Complexity C(R)",
+                "note": "Dropped 14,361 -> 14,020 (-341) even after adding the full Consolidator engine & UI card",
+                "value": "-341 net C(R)"
+              },
+              {
+                "label": "Dead & Duplicated UI Surfaces",
+                "note": "Dead surfaces 4 -> 0, UI duplications 4 -> 0, app.lion.json 1,022 KB -> 999 KB",
+                "value": "0 remaining"
+              },
+              {
+                "label": "6x5 Consolidation Frontier",
+                "note": "Clean cells climbed 24/30 (80%) -> 28/30 (93%); 20 formal/kernel/TLA+ proofs green",
+                "value": "28 / 30 clean"
+              }
+            ],
+            "kind": "metrics"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "1. Measuring Power Density Without Gaming"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "Blending capability and line count into an unconstrained scalar invites code golfing and quiet feature removal. `specs/metrics/consolidator-kernel.lion.json` models consolidation as **hard-constrained Pareto refinement**: `isZeroLossRefinement` rejects any drop in verified capabilities, any failed check, any mutation-kill drop, or any formal proof failure; `isParetoSimplification` additionally forbids zero-delta churn and cross-layer complexity smuggling (`worstOtherLayerDelta > 0`); and `shouldAutoTightenRatchet` only lowers complexity ceilings strictly downward on kept runs.",
+              "`specs/metrics/consolidator.lion.json` grounds `C(R)` across all 11 packages, all `specs/**/*.lion.json`, and `packages/metrics/ops/app.lion.json` using gzip-compressed AST MDL (defeating minification), cognitive branching weight, dead surfaces (`×40`), UI multi-homing duplications (`×35`), and parallel schema overlaps (`×50`), paired with a 30-cell **6 layers × 5 operators** Consolidation Frontier."
+            ]
+          },
+          {
+            "code": "[\n  \"begin\",\n  [\"define\", \"zero_loss\", [\"lambda\", [\"cb\", \"ca\", \"fc\", \"mb\", \"ma\", \"pf\"], [\"and\", [\"number/greaterThanOrEqualTo\", \"cb\", 0], [\"number/greaterThanOrEqualTo\", \"ca\", \"cb\"], [\"=\", \"fc\", 0], [\"number/greaterThanOrEqualTo\", \"mb\", 0], [\"number/greaterThanOrEqualTo\", \"ma\", \"mb\"], [\"=\", \"pf\", 0]]]],\n  [\"define\", \"cert\", [\"proof/prove\", [\"not\", [\"exists\", [[\"?cb\", \"value/integer?\"], [\"?ca\", \"value/integer?\"], [\"?fc\", \"value/integer?\"], [\"?mb\", \"value/integer?\"], [\"?ma\", \"value/integer?\"], [\"?pf\", \"value/integer?\"]], [\"and\", [\"or\", [\"number/lessThan\", \"?ca\", \"?cb\"], [\"not\", [\"=\", \"?fc\", 0]], [\"number/lessThan\", \"?ma\", \"?mb\"], [\"not\", [\"=\", \"?pf\", 0]]], [\"zero_loss\", \"?cb\", \"?ca\", \"?fc\", \"?mb\", \"?ma\", \"?pf\"]]]]]],\n  [\"proof/valid?\", \"cert\"]\n]",
+            "kind": "code",
+            "label": "Kernel-checked Zero-Loss Refinement floor (rejects any capability, check, mutation, or proof drop)",
+            "lang": "json"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "2. Zero-Click Conductor Hill-Climbing & Mission Control Flagship Consolidation"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "Inside `reconcileOpsZeroClickAutonomyTick`, the active Conductor runs `drainConsolidationOpportunitiesOnSession` to rank whole-repo opportunities by ROI (`(ΔC + 50·ΔP) / blastRadius`), honor recorded `keepDistinct` witnesses, deduplicate against active `consolidate-*` tasks, and auto-enqueue bounded tasks traced to `power-density-100` and `zero-dead-surface` with zero manual chore buttons.",
+              "Dogfooding the engine on Mission Control eliminated all 4 dead UI surfaces (`workerWatch`, `workerOnce`, ghost static columns, legacy USD `ops/budget_alert` rules), gave `Full Live Agent Activity` and `Worker Run Reports` a single canonical home on **Workers**, collapsed duplicate Overview alignment KPIs and duplicate `Active Worker Leases`, fixed `computeOpsTabFingerprint` slice drift, and added live **Power Density & Consolidation Frontier** visibility to **Proofs** — verified by 3 injected-bug TLA+ BMC counterexamples, WF liveness, refinement, and recursive 6×5 define-then-enumerate comprehensiveness proofs."
+            ]
+          }
+        ]
+      ]
+    ]
+  ]
+]

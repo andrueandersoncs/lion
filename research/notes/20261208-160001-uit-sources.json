@@ -1,0 +1,445 @@
+{
+  "sources": [
+    {
+      "id": "uit-antigravity-traces",
+      "url": "https://github.com/andrueanderson/lion/blob/main/research/sources/uit-antigravity-traces.txt",
+      "title": "Antigravity Agent Trace Corpus — Sanitized Primary User-Intent Archive (210 brain dirs, 66 Lion primary conversations, 733 turns)",
+      "publisher": "User Antigravity Traces",
+      "kind": "primary",
+      "published": 20261208153700,
+      "for": ["uit-lead-trace-corpus-and-reversals"]
+    },
+    {
+      "id": "uit-repo-governance-docs",
+      "url": "https://github.com/andrueanderson/lion/blob/main/AGENTS.md",
+      "title": "Lion AGENTS.md Goals #9-#16, designing-features.md No-Backwards-Compatibility Rule, and research/charter.json at commit 7732a9e1",
+      "publisher": "Lion Project Docs",
+      "kind": "primary",
+      "published": 20261208152500,
+      "for": ["uit-lead-governance-and-charter"]
+    }
+  ],
+  "claims": [
+    {
+      "id": "uit-s1",
+      "source": "uit-antigravity-traces",
+      "where": "1. Level-1 & Level-2 Grounded Universe Partition",
+      "quote": "brain_directories_total: 210",
+      "says": { "counted": "uit brain directories total", "n": 210 }
+    },
+    {
+      "id": "uit-s2",
+      "source": "uit-antigravity-traces",
+      "where": "1. Level-1 & Level-2 Grounded Universe Partition",
+      "quote": "lion_primary_conversations: 66",
+      "says": { "counted": "uit lion primary conversations", "n": 66 }
+    },
+    {
+      "id": "uit-s3",
+      "source": "uit-antigravity-traces",
+      "where": "1. Level-1 & Level-2 Grounded Universe Partition",
+      "quote": "lion_subagent_conversations: 105",
+      "says": { "counted": "uit lion subagent conversations", "n": 105 }
+    },
+    {
+      "id": "uit-s4",
+      "source": "uit-antigravity-traces",
+      "where": "1. Level-1 & Level-2 Grounded Universe Partition",
+      "quote": "lion_user_turns_total: 733",
+      "says": { "counted": "uit lion user turns total", "n": 733 }
+    },
+    {
+      "id": "uit-s5",
+      "source": "uit-antigravity-traces",
+      "where": "1. Level-1 & Level-2 Grounded Universe Partition",
+      "quote": "lion_user_turns_substantive: 661",
+      "says": { "counted": "uit lion user turns substantive", "n": 661 }
+    },
+    {
+      "id": "uit-s6",
+      "source": "uit-antigravity-traces",
+      "where": "1. Level-1 & Level-2 Grounded Universe Partition",
+      "quote": "lion_user_turns_ack_or_status: 72",
+      "says": { "counted": "uit lion user turns ack or status", "n": 72 }
+    },
+    {
+      "id": "uit-s7",
+      "source": "uit-antigravity-traces",
+      "where": "1. Level-1 & Level-2 Grounded Universe Partition",
+      "quote": "brain_jsonl_lines_scanned: 125540",
+      "says": { "counted": "uit brain jsonl lines scanned", "n": 125540 }
+    },
+    {
+      "id": "uit-s8",
+      "source": "uit-antigravity-traces",
+      "where": "6. Reversal 5 — Zero Backwards Compatibility",
+      "quote": "ok I want you to update AGENTS.md with new instructions to NEVER allow \"backwards compatibility\" - this causes dangling legacy code and legacy semantics and a host of other problems in the codebase",
+      "says": {
+        "covers": "zero backwards-compatibility shims, grandfathered export/ceiling/friction registries, dead ops/worker flags, unused LEGACY_UTC_SHIMS, and legacy set-prop!/set-index! aliases",
+        "by": "atomic caller migration and outright deletion of legacy shims, grandfathered lists, dead CLI flags, and dual property-mutation aliases",
+        "is": true
+      }
+    },
+    {
+      "id": "uit-s9",
+      "source": "uit-repo-governance-docs",
+      "where": "1. AGENTS.md — Goal #16",
+      "quote": "Whenever you rename, unify, change defaults, or replace a feature, flag, schema, or API, migrate every caller, spec, doc, and test atomically in the same change and **immediately delete** the old path — never preserve code, flags, or behavior \"for backwards compatibility\".",
+      "says": {
+        "covers": "zero backwards-compatibility shims, grandfathered export/ceiling/friction registries, dead ops/worker flags, unused LEGACY_UTC_SHIMS, and legacy set-prop!/set-index! aliases",
+        "by": "atomic caller migration and outright deletion of legacy shims, grandfathered lists, dead CLI flags, and dual property-mutation aliases",
+        "is": true
+      }
+    },
+    {
+      "id": "uit-s10",
+      "source": "uit-antigravity-traces",
+      "where": "2. Reversal 1 — Agent Runner & Model Policy",
+      "quote": "okay for the record, I do NOT want to use claude code or claude models, only Antigravity/agy and Gemini 4 Neon",
+      "says": {
+        "covers": "strict Lion Agent and agy-only internal worker and eval runner resolution rejecting legacy claude runner fallbacks",
+        "by": "strict internal worker and eval runner resolution restricted to Lion Agent and Antigravity/agy without claude fallback",
+        "is": true
+      }
+    },
+    {
+      "id": "uit-s11",
+      "source": "uit-antigravity-traces",
+      "where": "2. Reversal 1 — Agent Runner & Model Policy",
+      "quote": "this configuration is useless, I always want maximum parallelism and always want Lion Agent runner with no timeout",
+      "says": {
+        "covers": "aligned core language, landing page, charter auto-land without USD caps, max-parallelism Lion Agent defaults, and Rex Wave 5 streaming/federation baseline",
+        "by": "existing Lion max-parallel worker defaults, auto-land zero-USD charter, plain-English site with Updates view, core typed holes, and Rex Wave 5 streaming/federation",
+        "is": true
+      }
+    },
+    {
+      "id": "uit-s12",
+      "source": "uit-antigravity-traces",
+      "where": "5. Reversal 4 — Autonomy & Video QA",
+      "quote": "Items from Mission Control that need my QA should include a video of the change so I don't have to go try to recreate it myself",
+      "says": {
+        "covers": "self-healing autonomy loop with non-git runtime research inbox, HTTP-served Playwright QA video capture, mq-auto task completion reconciliation, and crash-retry dist rebuild",
+        "by": "out-of-git runtime inbox storage, loopback HTTP QA capture, canonical mq-auto task ID reconciliation, and crash-retry dist rebuilds",
+        "is": true
+      }
+    },
+    {
+      "id": "uit-s13",
+      "source": "uit-repo-governance-docs",
+      "where": "1. AGENTS.md — Goal #12",
+      "quote": "every operational loop MUST run autonomously in the active Conductor (`ops-zero-click-autonomy.lion.json`, enforced by `policy/invariants/zero-click-autonomy.json`), leaving UI controls strictly for human intent steering, QA video review, read-only inspection, and emergency stops.",
+      "says": {
+        "covers": "self-healing autonomy loop with non-git runtime research inbox, HTTP-served Playwright QA video capture, mq-auto task completion reconciliation, and crash-retry dist rebuild",
+        "by": "out-of-git runtime inbox storage, loopback HTTP QA capture, canonical mq-auto task ID reconciliation, and crash-retry dist rebuilds",
+        "is": true
+      }
+    },
+    {
+      "id": "uit-s14",
+      "source": "uit-antigravity-traces",
+      "where": "5. Reversal 4 — Zero Chore Buttons & Minimal CLI",
+      "quote": "no, no more buttons, BUTTONS REQUIRE CLICKING AND THAT IS NOT AUTONOMOUS FOR THE LOVE OF GOD EVERYTHING NEEDS TO BE AUTONOMOUS",
+      "says": {
+        "covers": "parsimonious single-entry Mission Control CLI surface without duplicate root scripts and zero manual HITL proposal, brief, or child-task approval buttons in ops UI",
+        "by": "parsimonious Mission Control command surface paired with autonomous proposal, brief, and child-task disposition removing manual HITL approval buttons",
+        "is": true
+      }
+    },
+    {
+      "id": "uit-s15",
+      "source": "uit-repo-governance-docs",
+      "where": "1. AGENTS.md — Goal #12",
+      "quote": "NEVER add manual operational-chore buttons (`Optimize`, `Hill-Climb`, `Run Now`, `Prune`, `Compact`, `Capture`, `Reset`, etc.) to Mission Control",
+      "says": {
+        "covers": "parsimonious single-entry Mission Control CLI surface without duplicate root scripts and zero manual HITL proposal, brief, or child-task approval buttons in ops UI",
+        "by": "parsimonious Mission Control command surface paired with autonomous proposal, brief, and child-task disposition removing manual HITL approval buttons",
+        "is": true
+      }
+    },
+    {
+      "id": "uit-s16",
+      "source": "uit-antigravity-traces",
+      "where": "5. Reversal 4 — Automatic Memory Storage",
+      "quote": "the Mission Control app should not require my approval to store memories - this is the opposite of autonomous. This should be automatic, I'm not reading and checking every memory and for many (most) of the sessions I don't even know they were run!",
+      "says": {
+        "covers": "autonomous Conductor trace-memory distillation loop indexing Antigravity and Lion Agent transcripts into persistent memory and user-intent drift audits",
+        "by": "zero-click Conductor trace-to-memory distillation with secret scrubbing and chronological supersession modeling",
+        "is": true
+      }
+    },
+    {
+      "id": "uit-s17",
+      "source": "uit-antigravity-traces",
+      "where": "7. Core Engineering & Language Pillars",
+      "quote": "research how to implement a tool that does this in Lion: process the agent execution traces into knowledge that persists as agent memory",
+      "says": {
+        "adopted": "zero-click Conductor trace-to-memory distillation with secret scrubbing and chronological supersession modeling",
+        "in": "Lion agent trace-memory architecture"
+      }
+    },
+    {
+      "id": "uit-s18",
+      "source": "uit-antigravity-traces",
+      "where": "4. Reversal 3 — Zero Hardcoded Numbers",
+      "quote": "One more thing: get rid of the numbers in the \"7 flagship proof apps\", \"19 interactive apps\", \"export 12 more apps\", \"alongside the 7 proof apps\", \"includes 4 starter\", \"browse all 19 apps\" - just remove the numbers and correct any incorrect punctuation/capitalization",
+      "says": {
+        "covers": "auto-generated capability-atlas.json synced from live repo counts and complete live-probe plus caveat coverage across all 64 open research roadmap candidates",
+        "by": "build-time live capability-atlas synthesis and mandatory live offline capability probes plus typed caveats across open roadmap candidates",
+        "is": true
+      }
+    },
+    {
+      "id": "uit-s19",
+      "source": "uit-repo-governance-docs",
+      "where": "1. AGENTS.md — Goal #9",
+      "quote": "Any Lion-relevant research MUST run via `skills/lion-research/SKILL.md`, be stored in `research/` (never left as an ephemeral chat-only answer), and include a kernel-verified Lion **proof of comprehensiveness** (`proof/prove` + `proof/valid? = true`) over the grounded scope universe",
+      "says": {
+        "covers": "auto-generated capability-atlas.json synced from live repo counts and complete live-probe plus caveat coverage across all 64 open research roadmap candidates",
+        "by": "build-time live capability-atlas synthesis and mandatory live offline capability probes plus typed caveats across open roadmap candidates",
+        "is": true
+      }
+    },
+    {
+      "id": "uit-s20",
+      "source": "uit-antigravity-traces",
+      "where": "6. Reversal 5 — Continuous Consolidation & Engine Fragmentation",
+      "quote": "yes. In fact, I want to add a system (like the research and implementation) that continuously optimizes and consolidates WITH ZERO SEMANTIC/FEATURE/CAPABILITY LOSS - in other words, the total complexity of the codebase, and the entire project, decreases while the POWER and CAPABILITIES of the project INCREASES.",
+      "says": {
+        "covers": "unified CDCL DPLL(T) core proof engine reducing 31 fragmented logic solver files and decomposed host monoliths raising monorepo spec extraction toward the 96.67% ceiling",
+        "by": "single CDCL DPLL(T) core proof spine consolidation paired with staged spec extraction of >1,000-LOC host monoliths",
+        "is": true
+      }
+    },
+    {
+      "id": "uit-s21",
+      "source": "uit-repo-governance-docs",
+      "where": "1. AGENTS.md — Goal #15",
+      "quote": "15. **Continuously consolidate at zero capability loss — hill-climb whole-repo Power Density (`P(R) / C(R)`).**",
+      "says": {
+        "covers": "unified CDCL DPLL(T) core proof engine reducing 31 fragmented logic solver files and decomposed host monoliths raising monorepo spec extraction toward the 96.67% ceiling",
+        "by": "single CDCL DPLL(T) core proof spine consolidation paired with staged spec extraction of >1,000-LOC host monoliths",
+        "is": true
+      }
+    },
+    {
+      "id": "uit-s22",
+      "source": "uit-antigravity-traces",
+      "where": "5. Reversal 4 — Prove Problems Will Not Come Back",
+      "quote": "Define the problems. Enumerate them. Fix them. Prove they're fixed. Prove they won't come back.",
+      "says": {
+        "covers": "automated policy invariant gate enforcing zero backwards-compatibility shims, zero legacy claude runner acceptance, zero file:// QA URLs, and live capability-atlas freshness",
+        "by": "modular Lion policy invariant enforcing zero backwards-compatibility shims, zero legacy claude fallbacks, zero file:// QA URLs, and live atlas freshness",
+        "is": true
+      }
+    },
+    {
+      "id": "uit-s23",
+      "source": "uit-repo-governance-docs",
+      "where": "1. AGENTS.md — Goal #10",
+      "quote": "Trace every bug, merge conflict, or friction to its underlying structural class (universal engine, compiler/DSL boundary, modular directory sharding by construction, single source of truth, universal verifier) and eliminate the entire class permanently.",
+      "says": {
+        "covers": "automated policy invariant gate enforcing zero backwards-compatibility shims, zero legacy claude runner acceptance, zero file:// QA URLs, and live capability-atlas freshness",
+        "by": "modular Lion policy invariant enforcing zero backwards-compatibility shims, zero legacy claude fallbacks, zero file:// QA URLs, and live atlas freshness",
+        "is": true
+      }
+    },
+    {
+      "id": "uit-s24",
+      "source": "uit-repo-governance-docs",
+      "where": "3. research/charter.json",
+      "quote": "\"mode\": \"branch_isolated_auto_land\"",
+      "says": {
+        "covers": "aligned core language, landing page, charter auto-land without USD caps, max-parallelism Lion Agent defaults, and Rex Wave 5 streaming/federation baseline",
+        "by": "existing Lion max-parallel worker defaults, auto-land zero-USD charter, plain-English site with Updates view, core typed holes, and Rex Wave 5 streaming/federation",
+        "is": true
+      }
+    },
+    {
+      "id": "uit-s25",
+      "source": "uit-antigravity-traces",
+      "where": "6. Reversal 5 — Zero Backwards Compatibility",
+      "quote": "why is there a \"--with-roadmap\" flag?",
+      "says": {
+        "covers": "retained deprecated CLI flags, unused UTC shims, and dual-path property mutation aliases",
+        "by": "preserving deprecated CLI flags, unused UTC shims, grandfathered ceilings, and legacy set-prop!/set-index! aliases for backwards compatibility",
+        "is": true
+      }
+    },
+    {
+      "id": "uit-s26",
+      "source": "uit-repo-governance-docs",
+      "where": "1. AGENTS.md — Goal #16",
+      "quote": "Backwards-compatibility shims, deprecated CLI flags, legacy aliases, dual-path fallbacks, compatibility re-exports, and grandfathered formats rot into dangling dead code, split semantics, and hidden maintenance traps.",
+      "says": {
+        "disables": "single blessed zero-compat semantics",
+        "by": "preserving deprecated CLI flags, unused UTC shims, grandfathered ceilings, and legacy set-prop!/set-index! aliases for backwards compatibility",
+        "scope": "always_on"
+      }
+    },
+    {
+      "id": "uit-s27",
+      "source": "uit-repo-governance-docs",
+      "where": "1. AGENTS.md — Goal #16",
+      "quote": "rot into dangling dead code, split semantics, and hidden maintenance traps.",
+      "says": {
+        "covers": "uit-c-compat-shims-rot-and-split-semantics",
+        "by": "preserving deprecated CLI flags, unused UTC shims, grandfathered ceilings, and legacy set-prop!/set-index! aliases for backwards compatibility",
+        "is": false
+      }
+    },
+    {
+      "id": "uit-s28",
+      "source": "uit-antigravity-traces",
+      "where": "6. Reversal 5 — Up-to-Date Model of User Intent",
+      "quote": "In fact, we should do extensive research of the agent traces to build a Lion model of what I want that is fully comprehensive and up to date and then compare against the current code in order to identify divergence and opportunities for cleanup/consolidation/etc",
+      "says": {
+        "covers": "unversioned static keyword extraction from raw Antigravity turns without chronological reversal resolution",
+        "by": "flat unversioned trace keyword extraction without chronological supersession rules",
+        "is": true
+      }
+    },
+    {
+      "id": "uit-s29",
+      "source": "uit-antigravity-traces",
+      "where": "4. Reversal 3 — Explicit Reversal",
+      "quote": "Ok so I actually changed my mind on this copy",
+      "says": {
+        "duplicates": "contradictory superseded and current user intent directives",
+        "by": "flat unversioned trace keyword extraction without chronological supersession rules"
+      }
+    },
+    {
+      "id": "uit-s30",
+      "source": "uit-antigravity-traces",
+      "where": "4. Reversal 3 — Explicit Reversal",
+      "quote": "Ok so I actually changed my mind on this copy",
+      "says": {
+        "covers": "uit-c-flat-trace-scraping-contradicts-current-intent",
+        "by": "flat unversioned trace keyword extraction without chronological supersession rules",
+        "is": false
+      }
+    },
+    {
+      "id": "uit-s31",
+      "source": "uit-antigravity-traces",
+      "where": "Privacy & secret hygiene",
+      "quote": "Zero non-Lion conversation contents included; zero API keys, credentials, or bearer tokens included.",
+      "says": {
+        "covers": "uit-c-trace-privacy-and-secret-redaction",
+        "by": "zero-click Conductor trace-to-memory distillation with secret scrubbing and chronological supersession modeling",
+        "is": false
+      }
+    },
+    {
+      "id": "uit-s32",
+      "source": "uit-repo-governance-docs",
+      "where": "2. guidelines/designing-features.md",
+      "quote": "Migrate every caller, spec, doc, and test atomically in the same change and delete the old path outright.",
+      "says": {
+        "covers": "uit-c-atomic-spec-migration-churn",
+        "by": "atomic caller migration and outright deletion of legacy shims, grandfathered lists, dead CLI flags, and dual property-mutation aliases",
+        "is": false
+      }
+    },
+    {
+      "id": "uit-s33",
+      "source": "uit-antigravity-traces",
+      "where": "2. Reversal 1 — Agent Runner & Model Policy",
+      "quote": "I do NOT want to use claude code or claude models, only Antigravity/agy and Gemini 4 Neon",
+      "says": {
+        "covers": "uit-c-external-claude-hook-host-separation",
+        "by": "strict internal worker and eval runner resolution restricted to Lion Agent and Antigravity/agy without claude fallback",
+        "is": false
+      }
+    },
+    {
+      "id": "uit-s34",
+      "source": "uit-antigravity-traces",
+      "where": "5. Reversal 4 — Autonomy & Video QA",
+      "quote": "Items from Mission Control that need my QA should include a video of the change so I don't have to go try to recreate it myself",
+      "says": {
+        "covers": "uit-c-loopback-qa-server-port-lifecycle",
+        "by": "out-of-git runtime inbox storage, loopback HTTP QA capture, canonical mq-auto task ID reconciliation, and crash-retry dist rebuilds",
+        "is": false
+      }
+    },
+    {
+      "id": "uit-s35",
+      "source": "uit-repo-governance-docs",
+      "where": "1. AGENTS.md — Goal #12",
+      "quote": "leaving UI controls strictly for human intent steering, QA video review, read-only inspection, and emergency stops.",
+      "says": {
+        "covers": "uit-c-ops-steering-vs-hitl-boundary",
+        "by": "parsimonious Mission Control command surface paired with autonomous proposal, brief, and child-task disposition removing manual HITL approval buttons",
+        "is": false
+      }
+    },
+    {
+      "id": "uit-s36",
+      "source": "uit-antigravity-traces",
+      "where": "6. Reversal 5 — Continuous Consolidation",
+      "quote": "WITH ZERO SEMANTIC/FEATURE/CAPABILITY LOSS",
+      "says": {
+        "covers": "uit-c-core-solver-parity-and-benchmark-regression",
+        "by": "single CDCL DPLL(T) core proof spine consolidation paired with staged spec extraction of >1,000-LOC host monoliths",
+        "is": false
+      }
+    },
+    {
+      "id": "uit-s37",
+      "source": "uit-antigravity-traces",
+      "where": "4. Reversal 3 — Zero Hardcoded Numbers",
+      "quote": "We'll save the technical details for the documentation.",
+      "says": {
+        "covers": "uit-c-atlas-build-determinism-and-probe-maintenance",
+        "by": "build-time live capability-atlas synthesis and mandatory live offline capability probes plus typed caveats across open roadmap candidates",
+        "is": false
+      }
+    },
+    {
+      "id": "uit-s38",
+      "source": "uit-repo-governance-docs",
+      "where": "1. AGENTS.md — Goal #9",
+      "quote": "enforced by `bun run policy`",
+      "says": {
+        "covers": "uit-c-policy-gate-false-positives-on-legitimate-docs",
+        "by": "modular Lion policy invariant enforcing zero backwards-compatibility shims, zero legacy claude fallbacks, zero file:// QA URLs, and live atlas freshness",
+        "is": false
+      }
+    },
+    {
+      "id": "uit-s39",
+      "source": "uit-antigravity-traces",
+      "where": "Surveyed workspace root",
+      "quote": "Surveyed workspace root: /Users/andrueanderson/.gemini/antigravity/brain/",
+      "says": {
+        "covers": "in-core filesystem transcript scanning and external git/Playwright intent drift checks inside @lionlang/core",
+        "by": "embedding filesystem Antigravity transcript scanning and host audit checks directly inside @lionlang/core",
+        "is": true
+      }
+    },
+    {
+      "id": "uit-s40",
+      "source": "uit-antigravity-traces",
+      "where": "Surveyed workspace root",
+      "quote": "Surveyed workspace root: /Users/andrueanderson/.gemini/antigravity/brain/",
+      "says": {
+        "covers": "evaluates entirely in memory",
+        "by": "embedding filesystem Antigravity transcript scanning and host audit checks directly inside @lionlang/core",
+        "is": false
+      }
+    },
+    {
+      "id": "uit-s41",
+      "source": "uit-antigravity-traces",
+      "where": "Surveyed workspace root",
+      "quote": "Surveyed workspace root: /Users/andrueanderson/.gemini/antigravity/brain/",
+      "says": {
+        "covers": "uit-c-in-core-trace-fs-breaks-in-memory-core",
+        "by": "embedding filesystem Antigravity transcript scanning and host audit checks directly inside @lionlang/core",
+        "is": false
+      }
+    }
+  ]
+}

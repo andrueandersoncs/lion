@@ -508,6 +508,38 @@
           ]
         ]
       ]
+    },
+    {
+      "name": "isDisequalityConstraint",
+      "doc": "Returns true iff a linear constraint relation is a non-convex disequality (`!=`) that should be split lazily in DPLL(T).",
+      "params": [
+        [
+          "relation",
+          "string"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "value/equals?",
+        "relation",
+        "!="
+      ]
+    },
+    {
+      "name": "isLinearDisequalityViolated",
+      "doc": "Returns true iff a candidate convex model evaluates `lhs - rhs` to exact zero (`evalSign === 0`), violating `lhs != rhs`.",
+      "params": [
+        [
+          "evalSign",
+          "number"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "=",
+        "evalSign",
+        0
+      ]
     }
   ],
   "theorems": [
@@ -954,6 +986,48 @@
             }
           ],
           false
+        ]
+      ]
+    },
+    {
+      "name": "isDisequalityConstraint and isLinearDisequalityViolated classify != and zero residual exactly",
+      "goal": [
+        "and",
+        [
+          "=",
+          ["isDisequalityConstraint", "!="],
+          true
+        ],
+        [
+          "=",
+          ["isDisequalityConstraint", "="],
+          false
+        ],
+        [
+          "=",
+          ["isDisequalityConstraint", ">="],
+          false
+        ],
+        [
+          "=",
+          ["isDisequalityConstraint", ">"],
+          false
+        ],
+        [
+          "not",
+          [
+            "exists",
+            ["?s"],
+            [
+              "and",
+              ["schema/fits?", "?s", "value/integer?"],
+              [
+                "or",
+                ["and", ["=", "?s", 0], ["not", ["=", ["isLinearDisequalityViolated", "?s"], true]]],
+                ["and", ["not", ["=", "?s", 0]], ["not", ["=", ["isLinearDisequalityViolated", "?s"], false]]]
+              ]
+            ]
+          ]
         ]
       ]
     }

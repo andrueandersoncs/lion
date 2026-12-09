@@ -1424,6 +1424,107 @@
       ],
       "returns": "StudentTSelectionResult",
       "runtimeOnly": true
+    },
+    {
+      "doc": "Profiles a Lion program via @lionlang/core profileRun and explainPlan, returning execution steps, wall duration, base/derived fact counts, rule count, and recursive strata count.",
+      "export": true,
+      "name": "profileEvaluation",
+      "params": [
+        ["program", "unknown"],
+        ["options", "ProfileEvaluationOptions | undefined"]
+      ],
+      "returns": "Effect.Effect<EvaluationProfileSummary, unknown>",
+      "runtimeOnly": true,
+      "body": [
+        "effect/gen",
+        ["define", "opts", ["??", "options", {}]],
+        [
+          "define",
+          "database",
+          [
+            "??",
+            [".", "opts", "database"],
+            [
+              "new",
+              "LogicDatabase",
+              ["cond", [["=", [".", "opts", "goalDirected"], false], { "goalDirected": false }], ["else", {}]]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "env",
+          [
+            ".call",
+            ["global", "Object"],
+            "assign",
+            {},
+            "stdlib",
+            ["??", [".", "opts", "environment"], {}]
+          ]
+        ],
+        [
+          "define",
+          "runOpts",
+          [
+            "cond",
+            [
+              ["and", ["not", ["=", [".", "opts", "maxMs"], ["undefined"]]], ["isValidMaxMsBudget", [".", "opts", "maxMs"]]],
+              { "database": "database", "limits": { "maxDurationMs": [".", "opts", "maxMs"] } }
+            ],
+            ["else", { "database": "database" }]
+          ]
+        ],
+        ["define", "prof", ["yield*", ["profileRun", "program", "env", "runOpts"]]],
+        ["define", "plan", [".", "prof", "plan"]],
+        ["define", "metrics", [".", "prof", "metrics"]],
+        [
+          "define",
+          "recursiveStrata",
+          [".", [".call", [".", "plan", "strata"], "filter", ["lambda", ["s"], [".", "s", "recursive"]]], "length"]
+        ],
+        [
+          "return",
+          {
+            "durationMs": [".", "metrics", "durationMs"],
+            "metrics": "metrics",
+            "name": ["??", [".", "opts", "name"], ["quote", "evaluation"]],
+            "plan": "plan",
+            "recursiveStrata": "recursiveStrata",
+            "relationCount": [".", [".", "plan", "relations"], "length"],
+            "ruleCount": [".", "plan", "rules"],
+            "steps": [".", "metrics", "steps"],
+            "totalBaseFacts": [".", "plan", "totalBaseFacts"],
+            "totalDerivedRows": [".", "plan", "totalDerivedRows"],
+            "totalFacts": [".", "metrics", "totalFacts"]
+          }
+        ]
+      ]
+    },
+    {
+      "doc": "Profiles one standard Benchmark via profileEvaluation, returning undefined if evaluation fails or hits maxMs.",
+      "export": true,
+      "name": "profileBenchmark",
+      "params": [
+        ["benchmark", "Benchmark"],
+        ["options", "BenchmarkRunOptions | undefined"]
+      ],
+      "returns": "Effect.Effect<EvaluationProfileSummary | undefined>",
+      "runtimeOnly": true,
+      "body": [
+        ".call",
+        [
+          "profileEvaluation",
+          [".", "benchmark", "program"],
+          {
+            "goalDirected": ["??", [".", "benchmark", "goalDirected"], true],
+            "maxMs": [".", ["??", "options", {}], "maxMs"],
+            "name": [".", "benchmark", "name"]
+          }
+        ],
+        "pipe",
+        [".call", "Effect", "orElseSucceed", ["lambda", [], ["undefined"]]]
+      ]
     }
   ],
   "module": "metrics-benchmarks",
@@ -1431,6 +1532,23 @@
   "theorems": [],
   "tier": "compiled-module",
   "imports": [
+    {
+      "from": "@lionlang/core/evaluation/profile",
+      "names": ["profileRun"],
+      "typeNames": ["DatabasePlan"]
+    },
+    {
+      "from": "@lionlang/core/evaluation/sandbox",
+      "typeNames": ["ExecutionMetrics"]
+    },
+    {
+      "from": "@lionlang/core/logic/database",
+      "names": ["LogicDatabase"]
+    },
+    {
+      "from": "@lionlang/core/modules",
+      "names": ["stdlib"]
+    },
     {
       "from": "effect",
       "names": [
@@ -1482,7 +1600,9 @@
     "BenchmarkTimingStats": "{\n  readonly lowerConfidenceMs: number;\n  readonly meanMs: number;\n  readonly medianMs: number;\n  readonly n: number;\n  readonly samples: readonly number[];\n  readonly standardErrorMs: number;\n  readonly upperConfidenceMs: number;\n}",
     "PairedBenchmarkOptions": "{\n  readonly initialRuns?: number | undefined;\n  readonly maxConfirmationRuns?: number | undefined;\n  readonly maxMs?: number | undefined;\n  readonly minConfirmationRuns?: number | undefined;\n  readonly regressionThreshold?: number | undefined;\n  readonly targetConfirmationMs?: number | undefined;\n}",
     "PairedBenchmarkMeasurement": "{\n  readonly baselineMedianMs: number;\n  readonly baselineStats: BenchmarkTimingStats;\n  readonly candidateMedianMs: number;\n  readonly candidateStats: BenchmarkTimingStats;\n  readonly ratio: number;\n  readonly runs: number;\n}",
-    "PairedBenchmarkComparison": "{\n  readonly confirmationRuns: number;\n  readonly confirmed?: PairedBenchmarkMeasurement;\n  readonly initial: PairedBenchmarkMeasurement;\n  readonly regressionThreshold: number;\n  readonly triggeredConfirmation: boolean;\n  readonly verdict: PairedVerdict;\n}"
+    "PairedBenchmarkComparison": "{\n  readonly confirmationRuns: number;\n  readonly confirmed?: PairedBenchmarkMeasurement;\n  readonly initial: PairedBenchmarkMeasurement;\n  readonly regressionThreshold: number;\n  readonly triggeredConfirmation: boolean;\n  readonly verdict: PairedVerdict;\n}",
+    "ProfileEvaluationOptions": "{\n  readonly database?: LogicDatabase | undefined;\n  readonly environment?: Readonly<Record<string, unknown>> | undefined;\n  readonly goalDirected?: boolean | undefined;\n  readonly maxMs?: number | undefined;\n  readonly name?: string | undefined;\n}",
+    "EvaluationProfileSummary": "{\n  readonly durationMs: number;\n  readonly metrics: ExecutionMetrics;\n  readonly name: string;\n  readonly plan: DatabasePlan;\n  readonly recursiveStrata: number;\n  readonly relationCount: number;\n  readonly ruleCount: number;\n  readonly steps: number;\n  readonly totalBaseFacts: number;\n  readonly totalDerivedRows: number;\n  readonly totalFacts: number;\n}"
   },
   "constants": [
     {

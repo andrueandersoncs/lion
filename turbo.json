@@ -41,6 +41,8 @@
         "../../docs/index.html",
         "../../docs/playground.html",
         "../../docs/research.html",
+        "../../docs/research-shards/**",
+        "../../docs/updates.html",
         "../../docs/view.html",
         "../../docs/artifacts/**",
         "../../packages/examples/capability-atlas.json"

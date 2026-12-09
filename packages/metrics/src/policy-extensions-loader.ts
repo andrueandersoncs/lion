@@ -38,21 +38,17 @@ export const loadPolicyExtensions = async (dir: string = DEFAULT_POLICY_EXTENSIO
   const loaded = [] as PolicyExtensionSpec[];
   const seenNames = new Set<string>();
   for (const file of files) {
-    {
-      const mod = (await import((pathToFileURL(join(dir, file))).href)) as Record<string, unknown>;
-      const specs = (Object.values(mod)).filter(isPolicyExtensionSpec);
-      if (specs.length === 0) {
-        throw new Error(`Policy extension module ${file} exports no PolicyExtensionSpec object.`);
+    const mod = (await import((pathToFileURL(join(dir, file))).href)) as Record<string, unknown>;
+    const specs = (Object.values(mod)).filter(isPolicyExtensionSpec);
+    if (specs.length === 0) {
+      throw new Error(`Policy extension module ${file} exports no PolicyExtensionSpec object.`);
+    }
+    for (const spec of specs) {
+      if (seenNames.has(spec.name)) {
+        throw new Error(`Duplicate PolicyExtensionSpec name "${spec.name}" exported by ${file}.`);
       }
-      for (const spec of specs) {
-        {
-          if (seenNames.has(spec.name)) {
-            throw new Error(`Duplicate PolicyExtensionSpec name "${spec.name}" exported by ${file}.`);
-          }
-          seenNames.add(spec.name);
-          loaded.push(spec);
-        }
-      }
+      seenNames.add(spec.name);
+      loaded.push(spec);
     }
   }
   return loaded.sort(((a, b) => a.name.localeCompare(b.name)));
@@ -63,14 +59,10 @@ export const loadPolicyExtensionsFromDir = async (dir: string = DEFAULT_POLICY_E
   const files = discoverPolicyExtensionFiles(dir);
   const byName = new Map<string, PolicyExtensionSpec>();
   for (const file of files) {
-    {
-      const mod = (await import((pathToFileURL(join(dir, file))).href)) as Record<string, unknown>;
-      for (const exported of Object.values(mod)) {
-        {
-          if (isPolicyExtensionSpec(exported)) {
-            byName.set(exported.name, exported);
-          }
-        }
+    const mod = (await import((pathToFileURL(join(dir, file))).href)) as Record<string, unknown>;
+    for (const exported of Object.values(mod)) {
+      if (isPolicyExtensionSpec(exported)) {
+        byName.set(exported.name, exported);
       }
     }
   }
@@ -83,20 +75,14 @@ export const discoverPolicyExtensions = (dir: string = DEFAULT_POLICY_EXTENSIONS
   const found = [] as PolicyExtensionSpec[];
   const seenNames = new Set<string>();
   for (const file of discoverPolicyExtensionFiles(dir)) {
-    {
-      const mod = req(`./${file}`) as Record<string, unknown>;
-      for (const value of Object.values(mod)) {
-        {
-          if (isPolicyExtensionSpec(value)) {
-            {
-              if (seenNames.has(value.name)) {
-                throw new Error(`Duplicate PolicyExtensionSpec name "${value.name}" discovered in ${file}`);
-              }
-              seenNames.add(value.name);
-              found.push(value);
-            }
-          }
+    const mod = req(`./${file}`) as Record<string, unknown>;
+    for (const value of Object.values(mod)) {
+      if (isPolicyExtensionSpec(value)) {
+        if (seenNames.has(value.name)) {
+          throw new Error(`Duplicate PolicyExtensionSpec name "${value.name}" discovered in ${file}`);
         }
+        seenNames.add(value.name);
+        found.push(value);
       }
     }
   }

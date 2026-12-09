@@ -92,11 +92,9 @@ const measureRow = (text: string, name: string): number | undefined => {
   for (const row of text.split("\n")) {
     const trimmed = row.trim();
     if (trimmed.startsWith(name)) {
-      {
-        const value = (((trimmed.slice(name.length)).trim()).split(SPACES))[0] ?? "";
-        if (DIGITS.test(value)) {
-          return number(value);
-        }
+      const value = (((trimmed.slice(name.length)).trim()).split(SPACES))[0] ?? "";
+      if (DIGITS.test(value)) {
+        return number(value);
       }
     }
   }
@@ -108,22 +106,16 @@ export const readMeasure = (text: string) => {
   const arrEnd = text.lastIndexOf("]");
   if ((arrStart >= 0) && (arrEnd > arrStart)) {
     try {
-      {
-        const parsed = JSON.parse(text.slice(arrStart, (arrEnd + 1)));
-        if (Array.isArray(parsed) && (parsed.length > 0)) {
-          {
-            const now = parsed[(parsed.length - 1)] as { readonly code?: { readonly lines?: number }; readonly semantics?: { readonly cells?: readonly { readonly known?: string; readonly verdict?: string }[]; readonly grid?: { readonly exceptions?: number }; readonly vocabulary?: { readonly messages?: number } } | string };
-            const sem = ((typeof now.semantics) === "object") && (now.semantics !== null) ? now.semantics : undefined;
-            const cells = (sem !== undefined) && (sem.cells !== undefined) ? sem.cells : [];
-            const undoc = (cells.filter(((c) => ((c.verdict === "different") || (c.verdict === "refused")) && (c.known === undefined)))).length;
-            return { "codeLines": (now.code === undefined ? undefined : now.code.lines), "gridExceptions": ((sem === undefined) || (sem.grid === undefined) ? undefined : sem.grid.exceptions), "messages": ((sem === undefined) || (sem.vocabulary === undefined) ? undefined : sem.vocabulary.messages), "undocumented": undoc };
-          }
-        }
+      const parsed = JSON.parse(text.slice(arrStart, (arrEnd + 1)));
+      if (Array.isArray(parsed) && (parsed.length > 0)) {
+        const now = parsed[(parsed.length - 1)] as { readonly code?: { readonly lines?: number }; readonly semantics?: { readonly cells?: readonly { readonly known?: string; readonly verdict?: string }[]; readonly grid?: { readonly exceptions?: number }; readonly vocabulary?: { readonly messages?: number } } | string };
+        const sem = ((typeof now.semantics) === "object") && (now.semantics !== null) ? now.semantics : undefined;
+        const cells = (sem !== undefined) && (sem.cells !== undefined) ? sem.cells : [];
+        const undoc = (cells.filter(((c) => ((c.verdict === "different") || (c.verdict === "refused")) && (c.known === undefined)))).length;
+        return { "codeLines": (now.code === undefined ? undefined : now.code.lines), "gridExceptions": ((sem === undefined) || (sem.grid === undefined) ? undefined : sem.grid.exceptions), "messages": ((sem === undefined) || (sem.vocabulary === undefined) ? undefined : sem.vocabulary.messages), "undocumented": undoc };
       }
     } catch (_err) {
-      {
 
-      }
     }
   }
   return { "codeLines": measureRow(text, "code lines"), "gridExceptions": measureRow(text, "grid: exceptions"), "messages": measureRow(text, "messages"), "undocumented": ((text.split("\n")).filter(((row) => row.includes("NOT DOCUMENTED")))).length };
@@ -151,13 +143,11 @@ const tryParseJsonObject = (text: string): Record<string, unknown> | undefined =
     return undefined;
   }
   try {
-    {
-      const parsed = JSON.parse(text.slice(start, (end + 1)));
-      if (((typeof parsed) === "object") && (parsed !== null) && !(Array.isArray(parsed))) {
-        return parsed as Record<string, unknown>;
-      }
-      return undefined;
+    const parsed = JSON.parse(text.slice(start, (end + 1)));
+    if (((typeof parsed) === "object") && (parsed !== null) && !(Array.isArray(parsed))) {
+      return parsed as Record<string, unknown>;
     }
+    return undefined;
   } catch (_err) {
     return undefined;
   }
@@ -193,11 +183,9 @@ export const readOracle = (printed: string): number | undefined => {
 export const readPairs = (printed: string): number | undefined => {
   const parsed = tryParseJsonObject(printed);
   if ((parsed !== undefined) && ((typeof parsed.summary) === "object") && (parsed.summary !== null)) {
-    {
-      const surprises = ((parsed.summary as Record<string, unknown>)).surprises;
-      if ((typeof surprises) === "number") {
-        return surprises;
-      }
+    const surprises = ((parsed.summary as Record<string, unknown>)).surprises;
+    if ((typeof surprises) === "number") {
+      return surprises;
     }
   }
   const found = SURPRISING.exec(printed);
@@ -207,10 +195,8 @@ export const readPairs = (printed: string): number | undefined => {
 export const readScale = (text: string, limit = 1.15) => {
   const parsed = tryParseJsonObject(text);
   if ((parsed !== undefined) && Array.isArray(parsed.workloads)) {
-    {
-      const rows = parsed.workloads as { readonly name?: string; readonly power?: number | null; readonly stopped?: boolean }[];
-      return (rows.filter(((w) => (w.stopped === true) || (((typeof w.power) === "number") && (w.power > limit))))).length;
-    }
+    const rows = parsed.workloads as { readonly name?: string; readonly power?: number | null; readonly stopped?: boolean }[];
+    return (rows.filter(((w) => (w.stopped === true) || (((typeof w.power) === "number") && (w.power > limit))))).length;
   }
   return ((text.split("\n")).filter(((row) => {
   if (!(TIMED.test(row))) {
@@ -227,10 +213,8 @@ export const readScale = (text: string, limit = 1.15) => {
 export const fasterIn = (text: string, limit = 1.15): string[] => {
   const parsed = tryParseJsonObject(text);
   if ((parsed !== undefined) && Array.isArray(parsed.workloads)) {
-    {
-      const rows = parsed.workloads as { readonly name?: string; readonly power?: number | null; readonly stopped?: boolean }[];
-      return (rows.filter(((w) => (w.stopped === true) || (((typeof w.power) === "number") && (w.power > limit))))).map(((w) => w.name ?? ""));
-    }
+    const rows = parsed.workloads as { readonly name?: string; readonly power?: number | null; readonly stopped?: boolean }[];
+    return (rows.filter(((w) => (w.stopped === true) || (((typeof w.power) === "number") && (w.power > limit))))).map(((w) => w.name ?? ""));
   }
   return ((text.split("\n")).filter(((row) => readScale(row, limit) === 1))).map(((row) => ((row.trim()).split(COLUMNS))[0] ?? row.trim()));
 };

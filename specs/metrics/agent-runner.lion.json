@@ -125,6 +125,12 @@
         "quote",
         "180s"
       ]
+    },
+    {
+      "name": "MAX_WORKER_CONCURRENCY",
+      "export": true,
+      "type": "number",
+      "value": 16
     }
   ],
   "functions": [
@@ -717,6 +723,30 @@
                           "quote",
                           "write-file"
                         ]
+                      ],
+                      [
+                        "=",
+                        "tName",
+                        [
+                          "quote",
+                          "lion-edit"
+                        ]
+                      ],
+                      [
+                        "=",
+                        "tName",
+                        [
+                          "quote",
+                          "lion-rename"
+                        ]
+                      ],
+                      [
+                        "=",
+                        "tName",
+                        [
+                          "quote",
+                          "lion-move"
+                        ]
                       ]
                     ],
                     [
@@ -807,6 +837,49 @@
                               [
                                 "quote",
                                 "log-read"
+                              ]
+                            ]
+                          ],
+                          [
+                            "or",
+                            [
+                              "=",
+                              "tName",
+                              [
+                                "quote",
+                                "lion-view"
+                              ]
+                            ],
+                            [
+                              "=",
+                              "tName",
+                              [
+                                "quote",
+                                "lion-refs"
+                              ]
+                            ],
+                            [
+                              "=",
+                              "tName",
+                              [
+                                "quote",
+                                "lion-find"
+                              ]
+                            ],
+                            [
+                              "=",
+                              "tName",
+                              [
+                                "quote",
+                                "lion-holes"
+                              ]
+                            ],
+                            [
+                              "=",
+                              "tName",
+                              [
+                                "quote",
+                                "lion-doc"
                               ]
                             ]
                           ],
@@ -1471,22 +1544,11 @@
         [
           "if",
           [
-            "or",
+            "=",
+            "raw",
             [
-              "=",
-              "raw",
-              [
-                "quote",
-                "agy"
-              ]
-            ],
-            [
-              "=",
-              "raw",
-              [
-                "quote",
-                "claude"
-              ]
+              "quote",
+              "agy"
             ]
           ],
           [
@@ -4656,6 +4718,42 @@
                       ".",
                       "req",
                       "seedMemoryForms"
+                    ],
+                    "timeoutMs": [
+                      "if",
+                      [
+                        "and",
+                        [
+                          "!=",
+                          [
+                            ".",
+                            "req",
+                            "timeoutSeconds"
+                          ],
+                          [
+                            "undefined"
+                          ]
+                        ],
+                        [
+                          "number/greaterThan",
+                          [
+                            ".",
+                            "req",
+                            "timeoutSeconds"
+                          ],
+                          0
+                        ]
+                      ],
+                      [
+                        "number/multiply",
+                        [
+                          ".",
+                          "req",
+                          "timeoutSeconds"
+                        ],
+                        1000
+                      ],
+                      0
                     ]
                   }
                 ]

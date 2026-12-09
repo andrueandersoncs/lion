@@ -493,6 +493,29 @@
                   [
                     "begin",
                     [
+                      "if",
+                      ["not", ["=", [".", "args", "action"], ["quote", "check"]]],
+                      [
+                        "return",
+                        [
+                          ".call",
+                          "Effect",
+                          "fail",
+                          [
+                            "new",
+                            "CliError.UserError",
+                            {
+                              "cause": [
+                                "new",
+                                "Error",
+                                ["template", ["quote", "Unsupported anchor action \""], [".", "args", "action"], ["quote", "\" (expected \"check\")"]]
+                              ]
+                            }
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
                       "define",
                       "summary",
                       [

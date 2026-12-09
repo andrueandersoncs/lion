@@ -4,7 +4,7 @@
   "tier": "verified-kernel",
   "description": "Verified spend and triage ledger aggregation kernel computing daily spend, weekly spend, sliding-window promotion outcomes for yield circuit-breaking, and bounded deduplicated retention.",
   "interfaces": {
-    "LedgerEntry": "{\n  readonly branchName: string;\n  readonly channel: string;\n  readonly costCents: number;\n  readonly dateCompact: string;\n  readonly domain: string;\n  readonly id: string;\n  readonly level: string;\n  readonly outcome: string;\n  readonly promoted: boolean;\n  readonly tokens?: number | undefined;\n  readonly weekKey: string;\n}"
+    "LedgerEntry": "{\n  readonly branchName: string;\n  readonly channel: string;\n  readonly costCents: number;\n  readonly dateCompact: string;\n  readonly domain: string;\n  readonly id: string;\n  readonly level: string;\n  readonly outcome: string;\n  readonly promoted: boolean;\n  readonly recordedAtMs?: number | undefined;\n  readonly tokens?: number | undefined;\n  readonly weekKey: string;\n}"
   },
   "functions": [
     {
@@ -117,7 +117,7 @@
     },
     {
       "name": "extractRecentPromotions",
-      "doc": "Returns the last windowSize promotion outcomes as 1 (promoted) or 0 (discarded/rejected) for yield circuit-breaking.",
+      "doc": "Returns the last windowSize settled promotion outcomes as 1 (promoted) or 0 (discarded/rejected) for yield circuit-breaking, excluding live wip_checkpoint retry rotations.",
       "params": [
         ["entries", "readonly LedgerEntry[]"],
         ["windowSize", "number"]
@@ -130,12 +130,21 @@
           "else",
           [
             "begin",
-            ["define", "n", ["array/length", "entries"]],
+            [
+              "define",
+              "settled",
+              [
+                "array/filter",
+                "entries",
+                ["lambda", ["e"], ["!=", ["object/get", "e", ["quote", "outcome"]], ["quote", "wip_checkpoint"]]]
+              ]
+            ],
+            ["define", "n", ["array/length", "settled"]],
             ["define", "w", ["number/floor", "windowSize"]],
             ["define", "start", ["cond", [["number/greaterThan", "n", "w"], ["number/subtract", "n", "w"]], ["else", 0]]],
             [
               "array/map",
-              ["array/slice", "entries", "start", "n"],
+              ["array/slice", "settled", "start", "n"],
               ["lambda", ["e"], ["cond", [["object/get", "e", ["quote", "promoted"]], 1], ["else", 0]]]
             ]
           ]
@@ -191,6 +200,53 @@
           ]
         ]
       ]
+    },
+    {
+      "name": "extractLastLedgerTimestampMs",
+      "doc": "Returns the timestamp (epoch ms) of the trailing ledger entry (preferring its recordedAtMs when positive, otherwise falling back to positive fileMtimeMs, or 0 when entries is empty or no valid timestamp exists).",
+      "params": [
+        ["entries", "readonly LedgerEntry[]"],
+        ["fileMtimeMs", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "begin",
+        ["define", "n", ["array/length", "entries"]],
+        [
+          "cond",
+          [["number/lessThanOrEqualTo", "n", 0], 0],
+          [
+            "else",
+            [
+              "begin",
+              [
+                "define",
+                "rec",
+                [
+                  "array/reduce",
+                  "entries",
+                  0,
+                  [
+                    "lambda",
+                    ["_acc", "e"],
+                    [
+                      "begin",
+                      ["define", "r", ["object/get", "e", ["quote", "recordedAtMs"], 0]],
+                      ["cond", [["and", ["value/number?", "r"], ["number/greaterThan", "r", 0]], "r"], ["else", 0]]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "cond",
+                [["number/greaterThan", "rec", 0], "rec"],
+                [["number/greaterThan", "fileMtimeMs", 0], "fileMtimeMs"],
+                ["else", 0]
+              ]
+            ]
+          ]
+        ]
+      ]
     }
   ],
   "theorems": [
@@ -219,7 +275,7 @@
       ]
     },
     {
-      "name": "extractRecentPromotions slices exact trailing binary promotion window",
+      "name": "extractRecentPromotions slices exact trailing binary promotion window and ignores wip_checkpoint rotations",
       "goal": [
         "begin",
         [
@@ -229,12 +285,14 @@
             "array/make",
             { "branchName": ["quote", ""], "channel": ["quote", "a"], "costCents": 10, "dateCompact": ["quote", "20261201"], "domain": ["quote", "d"], "id": ["quote", "1"], "level": ["quote", "l"], "outcome": ["quote", "o"], "promoted": true, "weekKey": ["quote", "2026-W49"] },
             { "branchName": ["quote", ""], "channel": ["quote", "a"], "costCents": 10, "dateCompact": ["quote", "20261202"], "domain": ["quote", "d"], "id": ["quote", "2"], "level": ["quote", "l"], "outcome": ["quote", "o"], "promoted": false, "weekKey": ["quote", "2026-W49"] },
-            { "branchName": ["quote", ""], "channel": ["quote", "a"], "costCents": 10, "dateCompact": ["quote", "20261203"], "domain": ["quote", "d"], "id": ["quote", "3"], "level": ["quote", "l"], "outcome": ["quote", "o"], "promoted": false, "weekKey": ["quote", "2026-W49"] }
+            { "branchName": ["quote", ""], "channel": ["quote", "a"], "costCents": 10, "dateCompact": ["quote", "20261203"], "domain": ["quote", "d"], "id": ["quote", "3"], "level": ["quote", "l"], "outcome": ["quote", "wip_checkpoint"], "promoted": false, "weekKey": ["quote", "2026-W49"] },
+            { "branchName": ["quote", ""], "channel": ["quote", "a"], "costCents": 10, "dateCompact": ["quote", "20261204"], "domain": ["quote", "d"], "id": ["quote", "4"], "level": ["quote", "l"], "outcome": ["quote", "o"], "promoted": false, "weekKey": ["quote", "2026-W49"] }
           ]
         ],
         [
           "and",
           ["=", ["array/length", ["extractRecentPromotions", "es", 2]], 2],
+          ["=", ["array/length", ["extractRecentPromotions", "es", 5]], 3],
           ["=", ["array/length", ["extractRecentPromotions", "es", 0]], 0]
         ]
       ]
@@ -254,6 +312,22 @@
           ["=", ["summarizeSpendForDay", "r1", ["quote", "20261204"]], 200],
           ["=", ["array/length", "r2"], 1],
           ["=", ["summarizeSpendForDay", "r2", ["quote", "20261204"]], 50]
+        ]
+      ]
+    },
+    {
+      "name": "extractLastLedgerTimestampMs prefers trailing recordedAtMs, falls back to positive fileMtimeMs, and returns 0 when empty",
+      "goal": [
+        "begin",
+        ["define", "withTs", { "branchName": ["quote", ""], "channel": ["quote", "a"], "costCents": 0, "dateCompact": ["quote", "20261207"], "domain": ["quote", "d"], "id": ["quote", "1"], "level": ["quote", "l"], "outcome": ["quote", "discard_branch"], "promoted": false, "recordedAtMs": 1700000000000, "weekKey": ["quote", "2026-W50"] }],
+        ["define", "noTs", { "branchName": ["quote", ""], "channel": ["quote", "a"], "costCents": 0, "dateCompact": ["quote", "20261207"], "domain": ["quote", "d"], "id": ["quote", "2"], "level": ["quote", "l"], "outcome": ["quote", "discard_branch"], "promoted": false, "weekKey": ["quote", "2026-W50"] }],
+        [
+          "and",
+          ["=", ["extractLastLedgerTimestampMs", ["array/make"], 1700000005000], 0],
+          ["=", ["extractLastLedgerTimestampMs", ["array/make", "withTs"], 1700000005000], 1700000000000],
+          ["=", ["extractLastLedgerTimestampMs", ["array/make", "noTs"], 1700000005000], 1700000005000],
+          ["=", ["extractLastLedgerTimestampMs", ["array/make", "noTs"], 0], 0],
+          ["=", ["extractLastLedgerTimestampMs", ["array/make", "noTs"], -5], 0]
         ]
       ]
     }

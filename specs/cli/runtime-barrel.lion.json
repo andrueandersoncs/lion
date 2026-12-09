@@ -2,12 +2,14 @@
   "module": "cli-runtime-barrel",
   "target": "packages/cli/src/runtime.ts",
   "tier": "compiled-module",
-  "description": "Public @lionlang/cli/runtime subpath barrel re-exporting MCP runtime sessions, OSSIE bundle export/import, SQLite agent coordination, trace-memory auditing, and loopback HTTP/SSE admission utilities.",
+  "description": "Public @lionlang/cli/runtime subpath barrel re-exporting MCP stdio/HTTP runtime servers and sessions, OSSIE bundle export/import, SQLite agent coordination, trace-memory auditing, and loopback HTTP/SSE admission utilities.",
   "barrel": {
     "entries": [
       {
         "from": "./admission.ts",
         "reExportNames": [
+          "DEFAULT_MAX_BODY_BYTES",
+          "FairSemaphore",
           "LOOPBACK_HTTP_HEADERS_TIMEOUT_MS",
           "LOOPBACK_HTTP_KEEPALIVE_TIMEOUT_MS",
           "LOOPBACK_HTTP_MAX_BODY_BYTES",
@@ -24,10 +26,13 @@
           "listenHttpServer",
           "loopbackAdmissionStatusCode",
           "parseCookieValue",
+          "readBody",
           "readBodyBounded",
-          "timingSafeTokenEqual"
+          "timingSafeTokenEqual",
+          "toErrorBody"
         ],
         "reExportTypeNames": [
+          "FairSemaphoreOptions",
           "SseHub"
         ]
       },
@@ -75,13 +80,37 @@
         "reExportNames": [
           "LionRuntimeSession",
           "extractErrorInfo",
-          "handleMcpRequest"
+          "handleMcpRequest",
+          "serveMcpStdio"
         ],
         "reExportTypeNames": [
           "JsonRpcRequest",
           "JsonRpcResponse",
           "LionMcpOptions",
           "QuorumPeerConfig"
+        ]
+      },
+      {
+        "from": "./ast-tools.ts",
+        "reExportNames": [
+          "checkCertificateFile"
+        ]
+      },
+      {
+        "from": "./ingest.ts",
+        "reExportNames": [
+          "ingestContractSpec",
+          "ingestContractSpecFromFile",
+          "ingestCsvText",
+          "ingestInMemory",
+          "sniffCsv"
+        ],
+        "reExportTypeNames": [
+          "IngestionFinding",
+          "IngestionManifest",
+          "IngestionReject",
+          "IngestionReport",
+          "IngestionSourceSpec"
         ]
       },
       {
@@ -93,6 +122,16 @@
         ],
         "reExportTypeNames": [
           "OssieBundle"
+        ]
+      },
+      {
+        "from": "./server.ts",
+        "reExportNames": [
+          "startLionServer"
+        ],
+        "reExportTypeNames": [
+          "LionServerOptions",
+          "RunningLionServer"
         ]
       }
     ],

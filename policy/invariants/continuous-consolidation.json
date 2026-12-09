@@ -1,0 +1,32 @@
+[
+  "begin",
+  [
+    "relation",
+    "continuous_consolidation_problem",
+    ["subject", "kind", "detail"],
+    {
+      "certified": true,
+      "description": "Continuous Zero-Loss Consolidation Engine lost capability floor integrity, re-introduced dead Mission Control controls or verbatim cross-tab duplication, or lost Conductor/proof/AGENTS wiring",
+      "key": ["subject", "kind", "detail"]
+    }
+  ],
+  [
+    "fact",
+    [
+      "policy_hint",
+      "continuous-consolidation",
+      "Maintain the shrink-only capability manifest floor, zero dead Mission Control toggles/ghost columns, single-home Mission Control UI sections, and zero-click Conductor consolidation wiring ({subject}: {detail})"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "continuous-consolidation",
+      "?subject",
+      "?detail"
+    ],
+    ["continuous_consolidation_problem", "?subject", "?kind", "?msg"],
+    ["=", "?detail", ["string/concat", "?kind", ": ", "?msg"]]
+  ]
+]

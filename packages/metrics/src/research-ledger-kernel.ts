@@ -4,8 +4,9 @@
  *
  * Formally verified in Lion (`proof/valid?` = true):
  * - [prove] summarizeSpendForDay and summarizeSpendForWeek partition spend strictly by dateCompact and weekKey (proved: true, proof/valid?: true)
- * - [prove] extractRecentPromotions slices exact trailing binary promotion window (proved: true, proof/valid?: true)
+ * - [prove] extractRecentPromotions slices exact trailing binary promotion window and ignores wip_checkpoint rotations (proved: true, proof/valid?: true)
  * - [prove] appendLedgerEntryBounded deduplicates same (id, dateCompact) and enforces maxEntries ceiling (proved: true, proof/valid?: true)
+ * - [prove] extractLastLedgerTimestampMs prefers trailing recordedAtMs, falls back to positive fileMtimeMs, and returns 0 when empty (proved: true, proof/valid?: true)
  */
 
 export interface LedgerEntry {
@@ -18,6 +19,7 @@ export interface LedgerEntry {
   readonly level: string;
   readonly outcome: string;
   readonly promoted: boolean;
+  readonly recordedAtMs?: number | undefined;
   readonly tokens?: number | undefined;
   readonly weekKey: string;
 }
@@ -62,15 +64,16 @@ export const summarizeTokensForWeek = (entries: readonly LedgerEntry[], targetWe
   return acc;
 }), 0);
 
-/** Returns the last windowSize promotion outcomes as 1 (promoted) or 0 (discarded/rejected) for yield circuit-breaking. */
+/** Returns the last windowSize settled promotion outcomes as 1 (promoted) or 0 (discarded/rejected) for yield circuit-breaking, excluding live wip_checkpoint retry rotations. */
 export const extractRecentPromotions = (entries: readonly LedgerEntry[], windowSize: number): readonly number[] => {
   if (windowSize <= 0) {
     return [];
   }
-  const n = (entries).length;
+  const settled = (entries).filter(((e) => (e).outcome !== "wip_checkpoint"));
+  const n = (settled).length;
   const w = Math.floor(windowSize);
   const start = n > w ? (n - w) : 0;
-  return ((entries).slice(start, n)).map(((e) => (e).promoted ? 1 : 0));
+  return ((settled).slice(start, n)).map(((e) => (e).promoted ? 1 : 0));
 };
 
 /** Appends nextEntry (replacing any prior entry with identical id and dateCompact) and retains at most maxEntries most recent records. */
@@ -88,4 +91,26 @@ export const appendLedgerEntryBounded = (entries: readonly LedgerEntry[], nextEn
     return (combined).slice((len - cap), len);
   }
   return combined;
+};
+
+/** Returns the timestamp (epoch ms) of the trailing ledger entry (preferring its recordedAtMs when positive, otherwise falling back to positive fileMtimeMs, or 0 when entries is empty or no valid timestamp exists). */
+export const extractLastLedgerTimestampMs = (entries: readonly LedgerEntry[], fileMtimeMs: number): number => {
+  const n = (entries).length;
+  if (n <= 0) {
+    return 0;
+  }
+  const rec = (entries).reduce(((_acc, e) => {
+  const r = Object.hasOwn(e, "recordedAtMs") ? (e).recordedAtMs : 0;
+  if ((typeof (r) === "number" && Number.isFinite(r)) && (r > 0)) {
+    return r;
+  }
+  return 0;
+}), 0);
+  if (rec > 0) {
+    return rec;
+  }
+  if (fileMtimeMs > 0) {
+    return fileMtimeMs;
+  }
+  return 0;
 };

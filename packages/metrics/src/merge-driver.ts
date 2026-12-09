@@ -57,6 +57,10 @@ export const GENERATED_MERGE_DRIVER_NAME = "lion-generated";
 
 export const GENERATED_MERGE_DRIVER_CMD = "bun run packages/metrics/merge-generated.ts %O %A %B %P";
 
+export const LION_MERGE_FILE_DRIVER_NAME = "lion-merge-file";
+
+export const LION_MERGE_FILE_DRIVER_CMD = "bun run packages/cli/src/bin.ts ast merge-file %O %A %B --out %A";
+
 export const MERGED_SENTINEL_NAME = "lion-generated-merged";
 
 export const FRICTION_LEDGER_PATH = "policy/friction.json";
@@ -112,14 +116,10 @@ export const isMessageRulesPath = (repoPath: string): boolean =>
 
 export const isPolicyInvariantsPath = (repoPath: string): boolean => {
   if (repoPath === POLICY_INVARIANTS_PATH) {
-    {
-      return true;
-    }
+    return true;
   }
   if (!((repoPath.startsWith(POLICY_INVARIANTS_PREFIX) && repoPath.endsWith(".json")))) {
-    {
-      return false;
-    }
+    return false;
   }
   const rest = repoPath.slice(POLICY_INVARIANTS_PREFIX.length);
   return (rest.length > (".json").length) && !(rest.includes("/"));
@@ -127,14 +127,10 @@ export const isPolicyInvariantsPath = (repoPath: string): boolean => {
 
 export const isFrictionLedgerPath = (repoPath: string): boolean => {
   if (repoPath === FRICTION_LEDGER_PATH) {
-    {
-      return true;
-    }
+    return true;
   }
   if (!((repoPath.startsWith(FRICTION_LEDGER_PREFIX) && repoPath.endsWith(".json")))) {
-    {
-      return false;
-    }
+    return false;
   }
   const rest = repoPath.slice(FRICTION_LEDGER_PREFIX.length);
   return (rest.length > (".json").length) && !(rest.includes("/"));
@@ -154,11 +150,24 @@ export const installMergeDriver = (repoRoot: string, driverCmd: string = GENERAT
   const opts = { "cwd": repoRoot, "encoding": ("utf8" as const), "env": (env === undefined ? gitEnvForCwd(repoRoot) : env) };
   const setName = spawnSync("git", ["config", "--local", `merge.${GENERATED_MERGE_DRIVER_NAME}.name`, "Lion generated outputs merge driver"], opts);
   if (setName.status !== 0) {
-    {
-      return false;
-    }
+    return false;
   }
   const setDriver = spawnSync("git", ["config", "--local", `merge.${GENERATED_MERGE_DRIVER_NAME}.driver`, driverCmd], opts);
+  spawnSync("git", ["config", "--unset-all", "core.hooksPath"], opts);
+  if (setDriver.status !== 0) {
+    return false;
+  }
+  return installLionMergeFileDriver(repoRoot, LION_MERGE_FILE_DRIVER_CMD, env);
+};
+
+/** Installs the `lion-merge-file` structural 3-way Lion JSON-AST git merge driver (`lion merge-file %O %A %B --out %A`) in `.git/config` alongside `lion-generated`. */
+export const installLionMergeFileDriver = (repoRoot: string, driverCmd: string = LION_MERGE_FILE_DRIVER_CMD, env?: NodeJS.ProcessEnv): boolean => {
+  const opts = { "cwd": repoRoot, "encoding": ("utf8" as const), "env": (env === undefined ? gitEnvForCwd(repoRoot) : env) };
+  const setName = spawnSync("git", ["config", "--local", `merge.${LION_MERGE_FILE_DRIVER_NAME}.name`, "Lion structural JSON-AST merge driver (lion merge-file)"], opts);
+  if (setName.status !== 0) {
+    return false;
+  }
+  const setDriver = spawnSync("git", ["config", "--local", `merge.${LION_MERGE_FILE_DRIVER_NAME}.driver`, driverCmd], opts);
   return setDriver.status === 0;
 };
 
@@ -171,25 +180,19 @@ export const resolveGeneratedMerge = (options: {
 }): void => {
   const semanticRule = findSemanticMergeRule(options.repoPath);
   if ((((semanticRule !== undefined) && (options.basePath !== undefined)) && (options.otherPath !== undefined)) && resolveSemanticMergeFile({ "basePath": options.basePath, "currentPath": options.currentPath, "otherPath": options.otherPath, "preferOursOnConflict": semanticRule.preferOursInGeneratedFallback, "repoPath": options.repoPath })) {
-    {
-      return;
-    }
+    return;
   }
   const content = readFileSync(options.currentPath);
   writeFileSync(options.currentPath, content);
   if ((options.gitDir !== undefined) && (options.repoPath.length > 0)) {
-    {
-      appendFileSync(join(options.gitDir, MERGED_SENTINEL_NAME), `${options.repoPath}\n`);
-    }
+    appendFileSync(join(options.gitDir, MERGED_SENTINEL_NAME), `${options.repoPath}\n`);
   }
 };
 
 export const consumeMergedGeneratedPaths = (gitDir: string): readonly string[] => {
   const sentinel = join(gitDir, MERGED_SENTINEL_NAME);
   if (!(existsSync(sentinel))) {
-    {
-      return [];
-    }
+    return [];
   }
   const lines = (((readFileSync(sentinel, "utf8")).split("\n")).map(((line) => line.trim()))).filter(((line) => line.length > 0));
   rmSync(sentinel, { "force": true });
@@ -259,9 +262,7 @@ export const resolveSemanticUnionMerge = (options: {
 }): SemanticMergeResult => {
   const result = options.merger.merge(readFileSync(options.basePath, "utf8"), readFileSync(options.currentPath, "utf8"), readFileSync(options.otherPath, "utf8"));
   if (result.ok) {
-    {
-      writeFileSync(options.currentPath, result.merged, "utf8");
-    }
+    writeFileSync(options.currentPath, result.merged, "utf8");
   }
   return result;
 };
@@ -278,15 +279,11 @@ export const resolveSemanticMergeFile = (options: {
 }): boolean => {
   const rule = findSemanticMergeRule(options.repoPath);
   if (rule === undefined) {
-    {
-      return false;
-    }
+    return false;
   }
   const result = rule.merge(readFileSync(options.basePath, "utf8"), readFileSync(options.currentPath, "utf8"), readFileSync(options.otherPath, "utf8"), (options.preferOursOnConflict === true ? { "preferOursOnConflict": true } : undefined));
   if (!(result.ok)) {
-    {
-      return false;
-    }
+    return false;
   }
   writeFileSync(options.currentPath, result.merged, "utf8");
   return true;
@@ -296,27 +293,17 @@ export const clearStaleVitestCaches = (repoRoot: string): readonly string[] => {
   const candidates = [join(repoRoot, "node_modules", ".vitest-cache"), join(repoRoot, "node_modules", ".vite")];
   const packagesDir = join(repoRoot, "packages");
   if (existsSync(packagesDir)) {
-    {
-      for (const entry of readdirSync(packagesDir, { "withFileTypes": true })) {
-        {
-          if (entry.isDirectory()) {
-            {
-              candidates.push(join(packagesDir, entry.name, "node_modules", ".vitest-cache"), join(packagesDir, entry.name, "node_modules", ".vite"));
-            }
-          }
-        }
+    for (const entry of readdirSync(packagesDir, { "withFileTypes": true })) {
+      if (entry.isDirectory()) {
+        candidates.push(join(packagesDir, entry.name, "node_modules", ".vitest-cache"), join(packagesDir, entry.name, "node_modules", ".vite"));
       }
     }
   }
   const cleared = [] as string[];
   for (const dir of candidates) {
-    {
-      if (existsSync(dir)) {
-        {
-          rmSync(dir, { "force": true, "recursive": true });
-          cleared.push(dir);
-        }
-      }
+    if (existsSync(dir)) {
+      rmSync(dir, { "force": true, "recursive": true });
+      cleared.push(dir);
     }
   }
   return cleared;
@@ -330,9 +317,7 @@ export const syncVitestCacheWithLockfile = (repoRoot: string, gitDir: string | u
   const lockChanged = (currentHash !== undefined) && (previousHash !== currentHash);
   const cleared = force || lockChanged ? clearStaleVitestCaches(repoRoot) : [];
   if ((sentinelPath !== undefined) && (currentHash !== undefined)) {
-    {
-      writeFileSync(sentinelPath, `${currentHash}\n`, "utf8");
-    }
+    writeFileSync(sentinelPath, `${currentHash}\n`, "utf8");
   }
   return { cleared, lockChanged };
 };

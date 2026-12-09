@@ -9,7 +9,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Effect, Schema } from "effect";
-import { selectAgyFormatRepairMode } from "../agy-session-kernel.ts";
+import {
+  normalizeAgyTurnTimeoutMs,
+  selectAgyFormatRepairMode,
+} from "../agy-session-kernel.ts";
 import {
   clampDogfoodMaxTurns,
   computeDogfoodMaxToolSteps,
@@ -252,6 +255,86 @@ if (n === 1) {
               w.includes("16 remaining")
           )
         ).toBe(true);
+      }),
+    { arbitrary: { runs: 4 } }
+  );
+
+  it.prop(
+    "normalizeAgyTurnTimeoutMs maps all non-positive values to 0 (unlimited), floors positive explicit timeouts at 10000ms, and is idempotent",
+    {
+      rawMs: Schema.Int.check(
+        Schema.isBetween({ maximum: 600_000, minimum: -50_000 })
+      ),
+    },
+    ({ rawMs }) => {
+      const normalized = normalizeAgyTurnTimeoutMs(rawMs);
+      if (rawMs <= 0) {
+        expect(normalized).toBe(0);
+      } else {
+        expect(normalized).toBe(Math.max(10_000, rawMs));
+      }
+      expect(normalizeAgyTurnTimeoutMs(normalized)).toBe(normalized);
+    },
+    { arbitrary: { runs: 60 } }
+  );
+
+  it.effect.prop(
+    "createAgyModelAdapter runs with no turn timeout when timeoutMs is omitted or 0 in both persistent and one-shot modes",
+    {
+      explicitZero: Schema.Boolean,
+      persistent: Schema.Boolean,
+      tag: smallTokenSchema,
+    },
+    ({ explicitZero, persistent, tag }) =>
+      Effect.gen(function* () {
+        const tmp = mkdtempSync(join(tmpdir(), "lion-agy-notimeout-"));
+        try {
+          const fakeAgy = join(tmp, "fake-agy.mjs");
+          writeFileSync(
+            fakeAgy,
+            `#!/usr/bin/env node
+import { createInterface } from "node:readline";
+const args = process.argv.slice(2);
+const emit = () => {
+  process.stdout.write(JSON.stringify({ event: "result", result: { conversation_id: "conv-${tag}", status: "SUCCESS", response: JSON.stringify({ answer: "unlimited-${tag}" }), structured_output: { answer: "unlimited-${tag}" }, usage: { input_tokens: 10, output_tokens: 5 } } }) + "\\n");
+};
+if (args.includes("--input-format")) {
+  const rl = createInterface({ input: process.stdin });
+  rl.on("line", () => emit());
+} else {
+  emit();
+}
+`,
+            "utf8"
+          );
+          chmodSync(fakeAgy, 0o755);
+
+          const adapter = createAgyModelAdapter({
+            agyBin: fakeAgy,
+            persistent,
+            ...(explicitZero ? { timeoutMs: 0 } : {}),
+          });
+          try {
+            const res = yield* adapter.generate({
+              decisions: [],
+              messages: [
+                {
+                  content: `Run unlimited task ${tag}`,
+                  role: "user",
+                  seq: 1,
+                  tokens: 8,
+                },
+              ],
+              notes: [],
+              turnSeq: 1,
+            });
+            expect(res.text).toBe(`unlimited-${tag}`);
+          } finally {
+            adapter.close?.();
+          }
+        } finally {
+          rmSync(tmp, { force: true, recursive: true });
+        }
       }),
     { arbitrary: { runs: 4 } }
   );

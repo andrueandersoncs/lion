@@ -22,35 +22,29 @@ const walkAppLionFiles = (dir: string, out: string[]): void => {
     return;
   }
   for (const ent of readdirSync(dir, { "withFileTypes": true })) {
-    {
-      const name = ent.name;
-      if ((name === "node_modules") || (name === "dist") || name.startsWith(".")) {
-        continue;
-      }
-      const full = join(dir, name);
-      if (ent.isDirectory()) {
-        walkAppLionFiles(full, out);
-      } else if (ent.isFile() && (name === "app.lion.json")) {
-        (out).push(full);
-      }
+    const name = ent.name;
+    if ((name === "node_modules") || (name === "dist") || name.startsWith(".")) {
+      continue;
+    }
+    const full = join(dir, name);
+    if (ent.isDirectory()) {
+      walkAppLionFiles(full, out);
+    } else if (ent.isFile() && (name === "app.lion.json")) {
+      (out).push(full);
     }
   }
 };
 
 const collectJsonStringTokens = (node: unknown, out: Set<string>): void => {
   if (typeof (node) === "string") {
-    {
-      out.add(node);
-      return;
-    }
+    out.add(node);
+    return;
   }
   if (Array.isArray(node)) {
-    {
-      for (const item of node) {
-        collectJsonStringTokens(item, out);
-      }
-      return;
+    for (const item of node) {
+      collectJsonStringTokens(item, out);
     }
+    return;
   }
   if ((typeof (node) === "object" && (node) !== null && !Array.isArray(node)) && !(((node) === null))) {
     for (const val of Object.values((node as Record<string, unknown>))) {
@@ -67,15 +61,13 @@ export const auditLionAppDirectory = (appRelPath: string, appDir: string): reado
     (gaps).push({ "appPath": appRelPath, "detail": "missing sibling formal-spec.lion.json", "missingKind": "formal-spec" });
   } else {
     try {
-      {
-        const parsed = JSON.parse(readFileSync(formalPath, "utf8"));
-        const tokens = new Set<string>();
-        collectJsonStringTokens(parsed, tokens);
-        const hasProofOp = tokens.has("proof/prove") || tokens.has("proof/smt") || tokens.has("proof/bounds");
-        const hasValidCheck = tokens.has("proof/valid?");
-        if (!(hasProofOp) || !(hasValidCheck)) {
-          (gaps).push({ "appPath": appRelPath, "detail": "formal-spec.lion.json must include proof/prove|proof/smt|proof/bounds and proof/valid?", "missingKind": "formal-spec" });
-        }
+      const parsed = JSON.parse(readFileSync(formalPath, "utf8"));
+      const tokens = new Set<string>();
+      collectJsonStringTokens(parsed, tokens);
+      const hasProofOp = tokens.has("proof/prove") || tokens.has("proof/smt") || tokens.has("proof/bounds");
+      const hasValidCheck = tokens.has("proof/valid?");
+      if (!(hasProofOp) || !(hasValidCheck)) {
+        (gaps).push({ "appPath": appRelPath, "detail": "formal-spec.lion.json must include proof/prove|proof/smt|proof/bounds and proof/valid?", "missingKind": "formal-spec" });
       }
     } catch (_fErr) {
       (gaps).push({ "appPath": appRelPath, "detail": "formal-spec.lion.json is not valid JSON", "missingKind": "formal-spec" });
@@ -86,14 +78,12 @@ export const auditLionAppDirectory = (appRelPath: string, appDir: string): reado
     (gaps).push({ "appPath": appRelPath, "detail": "missing sibling tla-model.lion.json", "missingKind": "tla-model" });
   } else {
     try {
-      {
-        const parsed = JSON.parse(readFileSync(tlaPath, "utf8"));
-        const tokens = new Set<string>();
-        collectJsonStringTokens(parsed, tokens);
-        const hasTlaOp = tokens.has("proof/invariant") || tokens.has("proof/bmc") || tokens.has("proof/liveness") || tokens.has("proof/refines");
-        if (!(hasTlaOp)) {
-          (gaps).push({ "appPath": appRelPath, "detail": "tla-model.lion.json must include proof/invariant, proof/bmc, proof/liveness, or proof/refines", "missingKind": "tla-model" });
-        }
+      const parsed = JSON.parse(readFileSync(tlaPath, "utf8"));
+      const tokens = new Set<string>();
+      collectJsonStringTokens(parsed, tokens);
+      const hasTlaOp = tokens.has("proof/invariant") || tokens.has("proof/bmc") || tokens.has("proof/liveness") || tokens.has("proof/refines");
+      if (!(hasTlaOp)) {
+        (gaps).push({ "appPath": appRelPath, "detail": "tla-model.lion.json must include proof/invariant, proof/bmc, proof/liveness, or proof/refines", "missingKind": "tla-model" });
       }
     } catch (_tErr) {
       (gaps).push({ "appPath": appRelPath, "detail": "tla-model.lion.json is not valid JSON", "missingKind": "tla-model" });
@@ -111,11 +101,9 @@ export const collectLionAppFormalArtifactAtoms = (repoRoot: string): readonly un
   appFiles.sort();
   const atoms = [] as unknown[];
   for (const absApp of appFiles) {
-    {
-      const relApp = (relative(repoRoot, absApp)).replaceAll("\\", "/");
-      for (const g of auditLionAppDirectory(relApp, dirname(absApp))) {
-        (atoms).push(["lion_app_formal_artifact_gap", ["quote", g.appPath], ["quote", g.missingKind], ["quote", g.detail]]);
-      }
+    const relApp = (relative(repoRoot, absApp)).replaceAll("\\", "/");
+    for (const g of auditLionAppDirectory(relApp, dirname(absApp))) {
+      (atoms).push(["lion_app_formal_artifact_gap", ["quote", g.appPath], ["quote", g.missingKind], ["quote", g.detail]]);
     }
   }
   return atoms;

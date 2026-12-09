@@ -21,20 +21,12 @@ const DOC_PROBES_SRC_PATH = "packages/site-runtime/src/doc-probes.ts";
 
 const findConstInitializer = (sf: SourceFile, constName: string): Expression | undefined => {
   for (const stmt of sf.statements) {
-    {
-      if (!(isVariableStatement(stmt))) {
-        {
-          continue;
-        }
-      }
-      for (const decl of stmt.declarationList.declarations) {
-        {
-          if ((isIdentifier(decl.name) && (decl.name.text === constName)) && (decl.initializer !== undefined)) {
-            {
-              return unwrapExpression(decl.initializer);
-            }
-          }
-        }
+    if (!(isVariableStatement(stmt))) {
+      continue;
+    }
+    for (const decl of stmt.declarationList.declarations) {
+      if ((isIdentifier(decl.name) && (decl.name.text === constName)) && (decl.initializer !== undefined)) {
+        return unwrapExpression(decl.initializer);
       }
     }
   }
@@ -44,29 +36,19 @@ const findConstInitializer = (sf: SourceFile, constName: string): Expression | u
 const extractArrayElements = (expr: Expression): { readonly literals: string[]; readonly spreads: string[] } => {
   const unwrapped = unwrapExpression(expr);
   if (isArrayLiteralExpression(unwrapped)) {
-    {
-      const literals = [] as string[];
-      const spreads = [] as string[];
-      for (const element of unwrapped.elements) {
-        {
-          if (isStringLiteralLike(element)) {
-            {
-              literals.push(element.text);
-            }
-          } else if (isSpreadElement(element) && isIdentifier(element.expression)) {
-            {
-              spreads.push(element.expression.text);
-            }
-          }
-        }
+    const literals = [] as string[];
+    const spreads = [] as string[];
+    for (const element of unwrapped.elements) {
+      if (isStringLiteralLike(element)) {
+        literals.push(element.text);
+      } else if (isSpreadElement(element) && isIdentifier(element.expression)) {
+        spreads.push(element.expression.text);
       }
-      return { literals, spreads };
     }
+    return { literals, spreads };
   }
   if (((isNewExpression(unwrapped) && isIdentifier(unwrapped.expression)) && (unwrapped.expression.text === "Set")) && (unwrapped.arguments !== undefined) && (unwrapped.arguments[0] !== undefined)) {
-    {
-      return extractArrayElements(unwrapped.arguments[0]);
-    }
+    return extractArrayElements(unwrapped.arguments[0]);
   }
   return { "literals": [], "spreads": [] };
 };
@@ -75,9 +57,7 @@ export const extractConstStringArray = (source: string, constName: string): read
   const sf = createSourceFile("source.ts", source, ScriptTarget.Latest, true);
   const init = findConstInitializer(sf, constName);
   if (init === undefined) {
-    {
-      return [];
-    }
+    return [];
   }
   const __d0 = extractArrayElements(init);
   const literals = __d0.literals;
@@ -105,27 +85,17 @@ const extractCanonicalOps = (repoSource: string): {
 
 const importsRepoCanonicalOps = (sf: SourceFile): boolean => {
   for (const stmt of sf.statements) {
-    {
-      if (!((isImportDeclaration(stmt) && isStringLiteral(stmt.moduleSpecifier))) || (stmt.moduleSpecifier.text !== "./repo.ts")) {
-        {
-          continue;
-        }
-      }
-      const bindings = stmt.importClause?.namedBindings;
-      if ((bindings === undefined) || !(isNamedImports(bindings))) {
-        {
-          continue;
-        }
-      }
-      for (const spec of bindings.elements) {
-        {
-          const imported = spec.propertyName?.text ?? spec.name.text;
-          if ((imported === "REPO_FILE_OPS") || (imported === "REPO_PATH_OPS")) {
-            {
-              return true;
-            }
-          }
-        }
+    if (!((isImportDeclaration(stmt) && isStringLiteral(stmt.moduleSpecifier))) || (stmt.moduleSpecifier.text !== "./repo.ts")) {
+      continue;
+    }
+    const bindings = stmt.importClause?.namedBindings;
+    if ((bindings === undefined) || !(isNamedImports(bindings))) {
+      continue;
+    }
+    for (const spec of bindings.elements) {
+      const imported = spec.propertyName?.text ?? spec.name.text;
+      if ((imported === "REPO_FILE_OPS") || (imported === "REPO_PATH_OPS")) {
+        return true;
       }
     }
   }
@@ -135,9 +105,7 @@ const importsRepoCanonicalOps = (sf: SourceFile): boolean => {
 const isCanonicalSetArg = (arg: Expression): boolean => {
   const unwrapped = unwrapExpression(arg);
   if (isIdentifier(unwrapped) && (unwrapped.text === "REPO_FILE_OPS")) {
-    {
-      return true;
-    }
+    return true;
   }
   return (((isCallExpression(unwrapped) && isPropertyAccessExpression(unwrapped.expression)) && isIdentifier(unwrapped.expression.expression)) && (unwrapped.expression.expression.text === "REPO_PATH_OPS")) && (unwrapped.expression.name.text === "filter");
 };
@@ -146,15 +114,11 @@ const constructsSetFromCanonicalOps = (sf: SourceFile): boolean => {
   let found = false;
   const visit = (node: Node) => {
   if (found) {
-    {
-      return;
-    }
+    return;
   }
   if ((((isNewExpression(node) && isIdentifier(node.expression)) && (node.expression.text === "Set")) && (node.arguments !== undefined) && (node.arguments[0] !== undefined)) && isCanonicalSetArg(node.arguments[0])) {
-    {
-      found = true;
-      return;
-    }
+    found = true;
+    return;
   }
   forEachChild(node, visit);
 };
@@ -165,9 +129,7 @@ const constructsSetFromCanonicalOps = (sf: SourceFile): boolean => {
 const extractCacheOps = (cacheSource: string, canonicalFileOps: readonly string[]): readonly string[] => {
   const sf = createSourceFile(CACHE_SRC_PATH, cacheSource, ScriptTarget.Latest, true);
   if (importsRepoCanonicalOps(sf) && constructsSetFromCanonicalOps(sf)) {
-    {
-      return canonicalFileOps;
-    }
+    return canonicalFileOps;
   }
   return extractConstStringArray(cacheSource, "READ_OPS");
 };
@@ -175,56 +137,40 @@ const extractCacheOps = (cacheSource: string, canonicalFileOps: readonly string[
 export const collectRepoProbeOpAtoms = (repoRoot: string): readonly unknown[] => {
   const repoSource = readIfPresent(repoRoot, REPO_SRC_PATH);
   if (repoSource === undefined) {
-    {
-      return [];
-    }
+    return [];
   }
   const __d1 = extractCanonicalOps(repoSource);
   const fileOps = __d1.fileOps;
   const pathOps = __d1.pathOps;
   if ((fileOps.length === 0) && (pathOps.length === 0)) {
-    {
-      return [];
-    }
+    return [];
   }
   const atoms = [] as unknown[];
   for (const op of fileOps) {
-    {
-      atoms.push(["canonical_repo_probe_op", ["quote", "file"], ["quote", op]]);
-    }
+    atoms.push(["canonical_repo_probe_op", ["quote", "file"], ["quote", op]]);
   }
   for (const op of pathOps) {
-    {
-      atoms.push(["canonical_repo_probe_op", ["quote", "path"], ["quote", op]]);
-    }
+    atoms.push(["canonical_repo_probe_op", ["quote", "path"], ["quote", op]]);
   }
   const addConsumer = (consumer: string, kind: "file" | "path", ops: readonly string[]) => {
   atoms.push(["repo_probe_op_consumer", ["quote", consumer], ["quote", kind]]);
   for (const op of ops) {
-    {
-      atoms.push(["consumer_repo_probe_op", ["quote", consumer], ["quote", kind], ["quote", op]]);
-    }
+    atoms.push(["consumer_repo_probe_op", ["quote", consumer], ["quote", kind], ["quote", op]]);
   }
 };
   const cacheSource = readIfPresent(repoRoot, CACHE_SRC_PATH);
   if (cacheSource !== undefined) {
-    {
-      addConsumer(CACHE_SRC_PATH, "file", extractCacheOps(cacheSource, fileOps));
-    }
+    addConsumer(CACHE_SRC_PATH, "file", extractCacheOps(cacheSource, fileOps));
   }
   const atRiskSource = readIfPresent(repoRoot, AT_RISK_SRC_PATH);
   if (atRiskSource !== undefined) {
-    {
-      const ops = extractConstStringArray(atRiskSource, "AT_RISK_READ_OPS");
-      addConsumer(AT_RISK_SRC_PATH, "path", (ops.length > 0 ? ops : extractConstStringArray(atRiskSource, "READS")));
-    }
+    const ops = extractConstStringArray(atRiskSource, "AT_RISK_READ_OPS");
+    addConsumer(AT_RISK_SRC_PATH, "path", (ops.length > 0 ? ops : extractConstStringArray(atRiskSource, "READS")));
   }
   const docProbesSource = readIfPresent(repoRoot, DOC_PROBES_SRC_PATH);
   if (docProbesSource !== undefined) {
-    {
-      const ops = extractConstStringArray(docProbesSource, "DOC_PROBE_FILE_OPS");
-      addConsumer(DOC_PROBES_SRC_PATH, "file", (ops.length > 0 ? ops : extractConstStringArray(docProbesSource, "REPO_FILE_CALLS")));
-    }
+    const ops = extractConstStringArray(docProbesSource, "DOC_PROBE_FILE_OPS");
+    addConsumer(DOC_PROBES_SRC_PATH, "file", (ops.length > 0 ? ops : extractConstStringArray(docProbesSource, "REPO_FILE_CALLS")));
   }
   return atoms;
 };

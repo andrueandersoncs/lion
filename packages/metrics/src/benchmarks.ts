@@ -5,6 +5,10 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
+import { type DatabasePlan, profileRun } from "@lionlang/core/evaluation/profile";
+import type { ExecutionMetrics } from "@lionlang/core/evaluation/sandbox";
+import { LogicDatabase } from "@lionlang/core/logic/database";
+import { stdlib } from "@lionlang/core/modules";
 import { Effect } from "effect";
 import { evaluate, type Lion } from "./lion.ts";
 import { alternatingSideForSlot, classifyPairedVerdict, computeConfirmationRunCount, CONFIRMATION_TARGET_MS, DEFAULT_INITIAL_PAIR_RUNS, DEFAULT_REGRESSION_THRESHOLD_RATIO, isValidMaxMsBudget, MAX_CONFIRMATION_RUNS, MIN_CONFIRMATION_RUNS, type PairedVerdict, shouldTriggerConfirmation } from "./paired-bench-kernel.ts";
@@ -59,6 +63,28 @@ export interface PairedBenchmarkComparison {
   readonly regressionThreshold: number;
   readonly triggeredConfirmation: boolean;
   readonly verdict: PairedVerdict;
+}
+
+export interface ProfileEvaluationOptions {
+  readonly database?: LogicDatabase | undefined;
+  readonly environment?: Readonly<Record<string, unknown>> | undefined;
+  readonly goalDirected?: boolean | undefined;
+  readonly maxMs?: number | undefined;
+  readonly name?: string | undefined;
+}
+
+export interface EvaluationProfileSummary {
+  readonly durationMs: number;
+  readonly metrics: ExecutionMetrics;
+  readonly name: string;
+  readonly plan: DatabasePlan;
+  readonly recursiveStrata: number;
+  readonly relationCount: number;
+  readonly ruleCount: number;
+  readonly steps: number;
+  readonly totalBaseFacts: number;
+  readonly totalDerivedRows: number;
+  readonly totalFacts: number;
 }
 
 const FACTS = 20_000;
@@ -119,15 +145,11 @@ export const timeOfWithStats = (lion: Lion, benchmark: Benchmark, options: Bench
   const maxMs = opts.maxMs;
   const samples = [] as number[];
   for (let run = 0; run < runCount; run += 1) {
-    {
-      const time = yield* once(lion, benchmark, maxMs);
-      if (time === undefined) {
-        {
-          return undefined;
-        }
-      }
-      samples.push(time);
+    const time = yield* once(lion, benchmark, maxMs);
+    if (time === undefined) {
+      return undefined;
     }
+    samples.push(time);
   }
   return toBenchmarkTimingStats(samples);
 });
@@ -152,29 +174,21 @@ export const summarizePairedTimings = (baselineSamples: readonly number[], candi
 const runAlternatingPairs = (sampleBaseline: (pairIndex: number) => Effect.Effect<number | undefined>, sampleCandidate: (pairIndex: number) => Effect.Effect<number | undefined>, startPairIndex: number, pairCount: number, baselineSamples: number[], candidateSamples: number[]): Effect.Effect<boolean> =>
   Effect.gen(function* () {
   for (let offset = 0; offset < pairCount; offset += 1) {
-    {
-      const pairIdx = startPairIndex + offset;
-      for (let slot = 0; slot < 2; slot += 1) {
-        {
-          const side = alternatingSideForSlot(pairIdx, slot);
-          if (side === "baseline") {
-            {
-              const t = yield* sampleBaseline(pairIdx);
-              if (t === undefined) {
-                return false;
-              }
-              baselineSamples.push(t);
-            }
-          } else {
-            {
-              const t = yield* sampleCandidate(pairIdx);
-              if (t === undefined) {
-                return false;
-              }
-              candidateSamples.push(t);
-            }
-          }
+    const pairIdx = startPairIndex + offset;
+    for (let slot = 0; slot < 2; slot += 1) {
+      const side = alternatingSideForSlot(pairIdx, slot);
+      if (side === "baseline") {
+        const t = yield* sampleBaseline(pairIdx);
+        if (t === undefined) {
+          return false;
         }
+        baselineSamples.push(t);
+      } else {
+        const t = yield* sampleCandidate(pairIdx);
+        if (t === undefined) {
+          return false;
+        }
+        candidateSamples.push(t);
       }
     }
   }
@@ -223,6 +237,24 @@ export const comparePairedBenchmark = (baselineLion: Lion, candidateLion: Lion, 
 /** Selects the best benchmark candidate by conservative 95% Student-t confidence bound (minimizing latency upper confidence bound rather than lucky minimum samples). */
 export const selectBestBenchmarkCandidate = (candidates: readonly StudentTCandidateInput[]): StudentTSelectionResult =>
   selectBestByStudentTLcb(candidates, false);
+
+/** Profiles a Lion program via @lionlang/core profileRun and explainPlan, returning execution steps, wall duration, base/derived fact counts, rule count, and recursive strata count. */
+export const profileEvaluation = (program: unknown, options: ProfileEvaluationOptions | undefined): Effect.Effect<EvaluationProfileSummary, unknown> =>
+  Effect.gen(function* () {
+  const opts = options ?? {  };
+  const database = opts.database ?? new LogicDatabase((opts.goalDirected === false ? { "goalDirected": false } : {  }));
+  const env = Object.assign({  }, stdlib, (opts.environment ?? {  }));
+  const runOpts = (opts.maxMs !== undefined) && isValidMaxMsBudget(opts.maxMs) ? { database, "limits": { "maxDurationMs": opts.maxMs } } : { database };
+  const prof = yield* profileRun(program, env, runOpts);
+  const plan = prof.plan;
+  const metrics = prof.metrics;
+  const recursiveStrata = (plan.strata.filter(((s) => s.recursive))).length;
+  return { "durationMs": metrics.durationMs, metrics, "name": (opts.name ?? "evaluation"), plan, recursiveStrata, "relationCount": plan.relations.length, "ruleCount": plan.rules, "steps": metrics.steps, "totalBaseFacts": plan.totalBaseFacts, "totalDerivedRows": plan.totalDerivedRows, "totalFacts": metrics.totalFacts };
+});
+
+/** Profiles one standard Benchmark via profileEvaluation, returning undefined if evaluation fails or hits maxMs. */
+export const profileBenchmark = (benchmark: Benchmark, options: BenchmarkRunOptions | undefined): Effect.Effect<EvaluationProfileSummary | undefined> =>
+  (profileEvaluation(benchmark.program, { "goalDirected": (benchmark.goalDirected ?? true), "maxMs": ((options ?? {  })).maxMs, "name": benchmark.name })).pipe(Effect.orElseSucceed((() => undefined)));
 
 const orders = (range(FACTS)).map(((id) => ["order", id, `c${id % CUSTOMERS}`, ((id * 7) % 100)]));
 

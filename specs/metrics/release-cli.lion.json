@@ -47,13 +47,31 @@
       "names": ["assertKnownFlags", "readArguments", "table"]
     },
     {
+      "from": "@lionlang/core/logic/database",
+      "names": ["LogicDatabase"]
+    },
+    {
+      "from": "@lionlang/core/logic/envelope",
+      "names": ["createProofEnvelope"],
+      "typeNames": ["SigningKeyPair"]
+    },
+    {
+      "from": "effect",
+      "names": ["Effect"]
+    },
+    {
+      "from": "./proof-envelope-attestation.ts",
+      "names": ["buildAttestationCertEntry", "createAndVerifyAttestationBundle", "writeAndCheckAttestationBundle"],
+      "typeNames": ["SignedAttestationBundle", "WrittenAttestationFiles"]
+    },
+    {
       "from": "./sources.ts",
       "names": ["REPOSITORY"]
     }
   ],
   "interfaces": {
     "PublicPackageInfo": "{\n  readonly deps: readonly string[];\n  readonly dir: string;\n  readonly name: string;\n  readonly version: string;\n}",
-    "ReleaseCliOptions": "{\n  readonly command: \"status\" | \"verify\" | \"publish\" | \"tag\";\n  readonly dryRun: boolean;\n  readonly fixDrift: boolean;\n  readonly otp: string | undefined;\n  readonly tag: boolean;\n  readonly waitRegistry: boolean;\n  readonly waitTimeoutSeconds: number;\n}",
+    "ReleaseCliOptions": "{\n  readonly attestDir?: string | undefined;\n  readonly command: \"status\" | \"verify\" | \"publish\" | \"tag\";\n  readonly dryRun: boolean;\n  readonly fixDrift: boolean;\n  readonly otp: string | undefined;\n  readonly tag: boolean;\n  readonly waitRegistry: boolean;\n  readonly waitTimeoutSeconds: number;\n}",
     "private:ReleaseFileShip": "{\n  readonly name?: unknown;\n  readonly version?: unknown;\n}",
     "private:ReleaseFileShape": "{\n  readonly ships?: readonly ReleaseFileShip[];\n}",
     "private:PkgJsonShape": "{\n  readonly dependencies?: Readonly<Record<string, string>>;\n  readonly name?: unknown;\n  readonly private?: unknown;\n  readonly version?: unknown;\n}",
@@ -76,6 +94,7 @@
       "type": "readonly string[]",
       "value": [
         "array/make",
+        ["quote", "attest"],
         ["quote", "otp"],
         ["quote", "wait-timeout"]
       ]
@@ -146,6 +165,7 @@
         [
           "return",
           {
+            "attestDir": [".call", "args", "option", ["quote", "attest"]],
             "command": ["as", "rawCmd", "\"status\" | \"verify\" | \"publish\" | \"tag\""],
             "dryRun": [".call", "args", "flag", ["quote", "dry-run"]],
             "fixDrift": [".call", "args", "flag", ["quote", "fix-drift"]],
@@ -924,6 +944,50 @@
           [
             "block",
             [".call", ["global", "console"], "log", ["template", ["quote", "Release verify PASSED ("], ["number/toString", [".", "packages", "length"]], ["quote", " public packages packed and verified cleanly, bun.lock in sync)."]]],
+            [
+              "if",
+              ["not", ["=", [".", "options", "attestDir"], ["undefined"]]],
+              [
+                "block",
+                [
+                  "define",
+                  "att",
+                  [
+                    "ts/await",
+                    [
+                      ".call",
+                      "Effect",
+                      "runPromise",
+                      [
+                        "createReleaseProofEnvelope",
+                        "packages",
+                        "lockDrift",
+                        "tarballErrors",
+                        { "writeDir": [".", "options", "attestDir"] }
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  ["not", [".", [".", "att", "bundle"], "ok"]],
+                  ["set-prop!", ["global", "process"], "exitCode", 1]
+                ],
+                [
+                  ".call",
+                  ["global", "console"],
+                  "log",
+                  [
+                    "template",
+                    ["quote", "Release Ed25519 ProofEnvelope & lion check-certificate: "],
+                    [".", [".", "att", "bundle"], "gateVerdict"],
+                    ["quote", " (mode="],
+                    [".", [".", "att", "bundle"], "signingMode"],
+                    ["quote", ")"]
+                  ]
+                ]
+              ]
+            ],
             ["return", ["undefined"]]
           ]
         ],
@@ -1035,6 +1099,73 @@
               ]
             ]
           ]
+        ]
+      ]
+    },
+    {
+      "name": "createReleaseProofEnvelope",
+      "export": true,
+      "doc": "Creates and verifies a signed Ed25519 ProofEnvelope and lion check-certificate release certificate over discovered public packages, lockfile sync, and packed tarballs using ephemeral or env signing keys.",
+      "params": [
+        ["packages", "readonly PublicPackageInfo[]"],
+        ["lockDrift", "readonly string[]"],
+        ["tarballErrors", "readonly string[]"],
+        ["options", "{ readonly issuer?: string; readonly keyPair?: SigningKeyPair; readonly writeDir?: string }", {}]
+      ],
+      "returns": "Effect.Effect<{ readonly bundle: SignedAttestationBundle; readonly written?: WrittenAttestationFiles }, unknown>",
+      "runtimeOnly": true,
+      "body": [
+        "return",
+        [
+          "effect/gen",
+          ["define", "db", ["new", "LogicDatabase"]],
+          ["define", "ok", ["and", ["=", [".", "lockDrift", "length"], 0], ["=", [".", "tarballErrors", "length"], 0]]],
+          [
+            "define",
+            "summary",
+            {
+              "lockDriftCount": [".", "lockDrift", "length"],
+              "ok": "ok",
+              "packages": [".call", "packages", "map", ["lambda", ["p"], { "name": [".", "p", "name"], "version": [".", "p", "version"] }]],
+              "tarballErrorCount": [".", "tarballErrors", "length"]
+            }
+          ],
+          ["define", "entry", ["yield*", ["buildAttestationCertEntry", ["quote", "release-verify"], "summary", ["cond", ["ok", ["quote", "proven"]], ["else", ["quote", "failed"]]]]]],
+          ["define", "previewEnvelope", ["yield*", ["createProofEnvelope", { "database": "db", "issuer": ["??", [".", "options", "issuer"], ["quote", "lion-release"]], "query": ["array/make", ["quote", "release_verify"]], "result": "summary" }]]],
+          [
+            "define",
+            "bundle",
+            [
+              "yield*",
+              [
+                "createAndVerifyAttestationBundle",
+                [
+                  "object/spread",
+                  ["prop", "artifactPayload", "summary"],
+                  ["prop", "database", "db"],
+                  ["prop", "entries", ["array/make", "entry"]],
+                  ["prop", "issuer", ["??", [".", "options", "issuer"], ["quote", "lion-release"]]],
+                  ["when", ["!=", [".", "options", "keyPair"], ["undefined"]], "keyPair", [".", "options", "keyPair"]],
+                  ["prop", "kind", ["quote", "release"]],
+                  ["prop", "meta", { "previewHash": [".", "previewEnvelope", "payloadHash"] }],
+                  ["prop", "query", ["array/make", ["quote", "release_verify"]]],
+                  ["prop", "result", "summary"]
+                ]
+              ]
+            ]
+          ],
+          [
+            "if",
+            ["not", ["=", [".", "options", "writeDir"], ["undefined"]]],
+            [
+              "return",
+              {
+                "bundle": "bundle",
+                "written": ["writeAndCheckAttestationBundle", [".", "options", "writeDir"], ["quote", "release-attestation"], "bundle"]
+              }
+            ]
+          ],
+          ["return", { "bundle": "bundle" }]
         ]
       ]
     }

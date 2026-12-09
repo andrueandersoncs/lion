@@ -1,0 +1,56 @@
+[
+  "begin",
+  [
+    "relation",
+    "structural_editing_dogfood_gap",
+    ["surface", "subject", "detail"],
+    {
+      "certified": true,
+      "description": "Gap in dogfooding Lion's 12 structural AST editing, refactoring, merge-file, doc, and skill CLI subcommands across @lionlang/agent, .gitattributes, worker prompts, AGENTS.md, and CLI registry",
+      "key": ["surface", "subject"]
+    }
+  ],
+  [
+    "fact",
+    [
+      "policy_hint",
+      "structural-agent-tool-missing",
+      "wire structural tool `{subject}` into @lionlang/agent models/context-helpers/runtime/headless ({detail})"
+    ],
+    [
+      "policy_hint",
+      "structural-merge-file-driver-missing",
+      "register `{subject}` in .gitattributes and merge-driver.ts so pure Lion JSON programs use lion merge-file alongside lion-generated ({detail})"
+    ],
+    [
+      "policy_hint",
+      "structural-worker-prompt-missing",
+      "surface `{subject}` in worker-cli-helpers.ts and docs-model/repo/agents.json ({detail})"
+    ],
+    [
+      "policy_hint",
+      "structural-cli-cmd-missing",
+      "keep structural CLI subcommand `{subject}` registered in CLI_SUBCOMMAND_REGISTRY ({detail})"
+    ]
+  ],
+  [
+    "rule",
+    ["policy_violation", "structural-agent-tool-missing", "?subject", "?detail"],
+    ["structural_editing_dogfood_gap", "agent-tool", "?subject", "?detail"]
+  ],
+  [
+    "rule",
+    ["policy_violation", "structural-merge-file-driver-missing", "?subject", "?detail"],
+    ["structural_editing_dogfood_gap", "merge-file", "?subject", "?detail"]
+  ],
+  [
+    "rule",
+    ["policy_violation", "structural-worker-prompt-missing", "?subject", "?detail"],
+    ["structural_editing_dogfood_gap", "worker-prompt", "?subject", "?detail"]
+  ],
+  [
+    "rule",
+    ["policy_violation", "structural-cli-cmd-missing", "?subject", "?detail"],
+    ["structural_editing_dogfood_gap", "cli-cmd", "?subject", "?detail"]
+  ]
+]

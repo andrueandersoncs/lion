@@ -49,24 +49,18 @@ export const auditMetricsComponentAcyclicity = (files: readonly string[], import
   const seen = new Set<string>();
   const out = [] as MetricsComponentEdgeViolation[];
   for (const edge of importEdges) {
-    {
-      const srcFile = edge[0];
-      const tgtFile = edge[1];
-      if (!(fileSet.has(srcFile)) || !(fileSet.has(tgtFile))) {
-        continue;
-      }
-      const srcLayer = metricsComponentLayerOf(srcFile);
-      const tgtLayer = metricsComponentLayerOf(tgtFile);
-      if ((srcLayer >= 0) && (tgtLayer >= 0) && isDisallowedMetricsComponentEdge(srcLayer, tgtLayer)) {
-        {
-          const key = `${srcFile}->${tgtFile}`;
-          if (!(seen.has(key))) {
-            {
-              seen.add(key);
-              out.push({ srcFile, srcLayer, tgtFile, tgtLayer });
-            }
-          }
-        }
+    const srcFile = edge[0];
+    const tgtFile = edge[1];
+    if (!(fileSet.has(srcFile)) || !(fileSet.has(tgtFile))) {
+      continue;
+    }
+    const srcLayer = metricsComponentLayerOf(srcFile);
+    const tgtLayer = metricsComponentLayerOf(tgtFile);
+    if ((srcLayer >= 0) && (tgtLayer >= 0) && isDisallowedMetricsComponentEdge(srcLayer, tgtLayer)) {
+      const key = `${srcFile}->${tgtFile}`;
+      if (!(seen.has(key))) {
+        seen.add(key);
+        out.push({ srcFile, srcLayer, tgtFile, tgtLayer });
       }
     }
   }
@@ -83,9 +77,7 @@ export const collectMetricsComponentAcyclicityAtoms = (repoRoot: string): readon
   const violations = auditMetricsComponentAcyclicity(nonTestTs, tsAnalysis.importEdges);
   const atoms = [] as unknown[];
   for (const v of violations) {
-    {
-      atoms.push(["metrics_upward_component_import", ["quote", v.srcFile], ["quote", v.tgtFile]]);
-    }
+    atoms.push(["metrics_upward_component_import", ["quote", v.srcFile], ["quote", v.tgtFile]]);
   }
   return atoms;
 };

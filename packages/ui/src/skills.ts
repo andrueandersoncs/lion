@@ -109,42 +109,30 @@ const BOOL_BUDGET_KEYS = ["banClicheDisplayFonts", "banEmojiIcons", "banPureNeut
 
 const minDefined = (a: number | undefined, b: number | undefined): number | undefined => {
   if (a === undefined) {
-    {
-      return b;
-    }
+    return b;
   }
   if (b === undefined) {
-    {
-      return a;
-    }
+    return a;
   }
   return Math.min(a, b);
 };
 
 const maxDefined = (a: number | undefined, b: number | undefined): number | undefined => {
   if (a === undefined) {
-    {
-      return b;
-    }
+    return b;
   }
   if (b === undefined) {
-    {
-      return a;
-    }
+    return a;
   }
   return Math.max(a, b);
 };
 
 const topLevelMaxForKey = (hard: HardSkillConstraints, key: (typeof MAX_BUDGET_KEYS)[number]): number | undefined => {
   if (key === "minTouchTarget") {
-    {
-      return hard.minTouchTarget;
-    }
+    return hard.minTouchTarget;
   }
   if (key === "spacingBase") {
-    {
-      return hard.spacingBase;
-    }
+    return hard.spacingBase;
   }
   return undefined;
 };
@@ -153,32 +141,20 @@ const mergeSingleHardBudget = (out: Record<string, number | boolean>, hard: Hard
   const b = hard.budgets as | Readonly<Record<string, number | boolean | undefined>>
     | undefined;
   for (const key of MIN_BUDGET_KEYS) {
-    {
-      const next = minDefined((out[key] as number | undefined), (((b ?? {  }))[key] as number | undefined));
-      if (next !== undefined) {
-        {
-          out[key] = next;
-        }
-      }
+    const next = minDefined((out[key] as number | undefined), (((b ?? {  }))[key] as number | undefined));
+    if (next !== undefined) {
+      out[key] = next;
     }
   }
   for (const key of MAX_BUDGET_KEYS) {
-    {
-      const merged = maxDefined(maxDefined((out[key] as number | undefined), (((b ?? {  }))[key] as number | undefined)), topLevelMaxForKey(hard, key));
-      if (merged !== undefined) {
-        {
-          out[key] = merged;
-        }
-      }
+    const merged = maxDefined(maxDefined((out[key] as number | undefined), (((b ?? {  }))[key] as number | undefined)), topLevelMaxForKey(hard, key));
+    if (merged !== undefined) {
+      out[key] = merged;
     }
   }
   for (const key of BOOL_BUDGET_KEYS) {
-    {
-      if (((b ?? {  }))[key] === true) {
-        {
-          out[key] = true;
-        }
-      }
+    if (((b ?? {  }))[key] === true) {
+      out[key] = true;
     }
   }
 };
@@ -188,33 +164,23 @@ const mergeNumericAndBoolBudgets = (base: UxBudgetsSpec | undefined, allHard: re
   const initRecord = base as | Readonly<Record<string, number | boolean | undefined>>
     | undefined;
   if (initRecord) {
-    {
-      for (const __item0 of Object.entries(initRecord)) {
-        {
-          const k = __item0[0];
-          const v = __item0[1];
-          if (v !== undefined) {
-            {
-              out[k] = v;
-            }
-          }
-        }
+    for (const __item0 of Object.entries(initRecord)) {
+      const k = __item0[0];
+      const v = __item0[1];
+      if (v !== undefined) {
+        out[k] = v;
       }
     }
   }
   for (const hard of allHard) {
-    {
-      mergeSingleHardBudget(out, hard);
-    }
+    mergeSingleHardBudget(out, hard);
   }
   return out as UxBudgetsSpec;
 };
 
 const strictestWcag = (current: WcagLevel | undefined, next: WcagLevel | undefined): WcagLevel | undefined => {
   if ((current === "AAA") || (next === "AAA")) {
-    {
-      return "AAA";
-    }
+    return "AAA";
   }
   return current ?? next;
 };
@@ -222,17 +188,11 @@ const strictestWcag = (current: WcagLevel | undefined, next: WcagLevel | undefin
 const mergeRubrics = (spec: UiUxSpec, skills: readonly UiUxSkill[]): readonly SoftRubricSpec[] => {
   const byId = new Map<string, SoftRubricSpec>();
   for (const r of spec.rubrics ?? []) {
-    {
-      byId.set(r.id, r);
-    }
+    byId.set(r.id, r);
   }
   for (const skill of skills) {
-    {
-      for (const r of skill.soft) {
-        {
-          byId.set(r.id, r);
-        }
-      }
+    for (const r of skill.soft) {
+      byId.set(r.id, r);
     }
   }
   return [...(byId.values())];
@@ -245,11 +205,9 @@ export const applySkillsToSpec = (spec: UiUxSpec, skills: readonly UiUxSkill[], 
   const customRules = [...((spec.customRules ?? []))];
   const smtConstraints = [...((spec.layout?.smtConstraints ?? []))];
   for (const hard of allHard) {
-    {
-      wcagLevel = strictestWcag(wcagLevel, hard.wcagLevel);
-      customRules.push(...((hard.customRules ?? [])));
-      smtConstraints.push(...((hard.smtConstraints ?? [])));
-    }
+    wcagLevel = strictestWcag(wcagLevel, hard.wcagLevel);
+    customRules.push(...((hard.customRules ?? [])));
+    smtConstraints.push(...((hard.smtConstraints ?? [])));
   }
   const contrastPairs = wcagLevel === undefined ? spec.tokens.contrastPairs : spec.tokens.contrastPairs.map(((pair) => ({ ...(pair), "level": (wcagLevel === "AAA") || (pair.level === "AAA") ? ("AAA" as const) : ("AA" as const) })));
   return { ...(spec), budgets, customRules, ...((spec.layout === undefined ? {  } : { "layout": { ...(spec.layout), smtConstraints } })), "rubrics": mergeRubrics(spec, skills), "tokens": { ...(spec.tokens), contrastPairs } };
@@ -258,21 +216,15 @@ export const applySkillsToSpec = (spec: UiUxSpec, skills: readonly UiUxSkill[], 
 const appendHardBoundClauses = (hard: HardSkillConstraints, clauses: unknown[]): { readonly maxCols?: number; readonly minCols?: number } => {
   const numericBounds = [[">=", "columns", hard.minColumns], ["<=", "columns", hard.maxColumns], [">=", "colWidth", hard.minColumnWidth], [">=", "padding", hard.minPadding], ["<=", "padding", hard.maxPadding], [">=", "gap", hard.minGap], ["<=", "gap", hard.maxGap], [">=", "gap", hard.budgets?.minInteractiveGap], ["<=", "contentWidth", hard.maxContentWidth], [">=", "viewportMin", hard.viewportMin], ["<=", "viewportMax", hard.viewportMax], ["<=", "contentWidth", hard.viewportMax], [">=", "touchTarget", hard.minTouchTarget], [">=", "bodyFont", hard.budgets?.minBodyFontSize], [">=", "motionMs", hard.budgets?.minMotionMs], ["<=", "motionMs", hard.budgets?.maxMotionMs], [">=", "modalMotionMs", hard.budgets?.minMotionMs], ["<=", "modalMotionMs", hard.budgets?.maxModalMotionMs]];
   for (const __item1 of numericBounds) {
-    {
-      const op = __item1[0];
-      const sym = __item1[1];
-      const val = __item1[2];
-      if (val !== undefined) {
-        {
-          clauses.push([op, sym, val]);
-        }
-      }
+    const op = __item1[0];
+    const sym = __item1[1];
+    const val = __item1[2];
+    if (val !== undefined) {
+      clauses.push([op, sym, val]);
     }
   }
   if (hard.smtConstraints) {
-    {
-      clauses.push(...(hard.smtConstraints));
-    }
+    clauses.push(...(hard.smtConstraints));
   }
   return { ...((hard.maxColumns === undefined ? {  } : { "maxCols": hard.maxColumns })), ...((hard.minColumns === undefined ? {  } : { "minCols": hard.minColumns })) };
 };
@@ -282,25 +234,17 @@ const buildSkillConsistencyQuery = (allHard: readonly HardSkillConstraints[]): u
   let minCols = 1;
   let maxCols: number | undefined;
   for (const hard of allHard) {
-    {
-      const colBounds = appendHardBoundClauses(hard, clauses);
-      if (colBounds.minCols !== undefined) {
-        {
-          minCols = Math.max(minCols, colBounds.minCols);
-        }
-      }
-      maxCols = minDefined(maxCols, colBounds.maxCols);
+    const colBounds = appendHardBoundClauses(hard, clauses);
+    if (colBounds.minCols !== undefined) {
+      minCols = Math.max(minCols, colBounds.minCols);
     }
+    maxCols = minDefined(maxCols, colBounds.maxCols);
   }
   if (minCols > 1) {
-    {
-      clauses.push([">=", ["-", ["-", "contentWidth", ["*", 2, "padding"]], ["*", (minCols - 1), "gap"]], ["*", minCols, "colWidth"]]);
-    }
+    clauses.push([">=", ["-", ["-", "contentWidth", ["*", 2, "padding"]], ["*", (minCols - 1), "gap"]], ["*", minCols, "colWidth"]]);
   }
   if ((maxCols !== undefined) && (minCols > maxCols)) {
-    {
-      clauses.push(["<=", minCols, maxCols]);
-    }
+    clauses.push(["<=", minCols, maxCols]);
   }
   return ["proof/smt", { "formula": ["quote", ["and", ...(clauses)]], "sorts": ["quote", { "bodyFont": "int", "colWidth": "real", "columns": "int", "contentWidth": "real", "gap": "real", "modalMotionMs": "int", "motionMs": "int", "padding": "real", "touchTarget": "int", "viewportMax": "real", "viewportMin": "real" }] }];
 };
@@ -311,9 +255,7 @@ export const checkSkillConsistency = (skills: readonly UiUxSkill[], extraHard?: 
   const query = buildSkillConsistencyQuery(allHard);
   const res = (yield* run(query, { ...(stdlib) })) as Record<string, unknown>;
   if (res.satisfiable === true) {
-    {
-      return { "consistent": true, "kernelValid": true, query, "witness": res.model };
-    }
+    return { "consistent": true, "kernelValid": true, query, "witness": res.model };
   }
   const cert = res.proof ?? null;
   const kernelValid = res.satisfiable === false ? verifyProof(cert) : false;
@@ -322,16 +264,12 @@ export const checkSkillConsistency = (skills: readonly UiUxSkill[], extraHard?: 
 
 const evaluateBadExample = (badExample: BadUiExample, res: UiUxVerificationResult): CalibrationFailure | null => {
   if (res.hardPassed) {
-    {
-      return { ...((badExample.expectedRules === undefined ? {  } : { "expectedRules": badExample.expectedRules })), "kind": "false-negative", "reason": `Bad example "${badExample.spec.id}" (${badExample.reason}) unexpectedly passed hard verification.`, "result": res, "specId": badExample.spec.id };
-    }
+    return { ...((badExample.expectedRules === undefined ? {  } : { "expectedRules": badExample.expectedRules })), "kind": "false-negative", "reason": `Bad example "${badExample.spec.id}" (${badExample.reason}) unexpectedly passed hard verification.`, "result": res, "specId": badExample.spec.id };
   }
   const firedRules = new Set(res.violations.map(((v) => v.rule)));
   const missing = ((badExample.expectedRules ?? [])).filter(((r) => !(firedRules.has(r))));
   if (missing.length > 0) {
-    {
-      return { "expectedRules": missing, "kind": "missing-expected-rule", "reason": `Bad example "${badExample.spec.id}" failed verification, but missed expected rule(s): ${missing.join(", ")}.`, "result": res, "specId": badExample.spec.id };
-    }
+    return { "expectedRules": missing, "kind": "missing-expected-rule", "reason": `Bad example "${badExample.spec.id}" failed verification, but missed expected rule(s): ${missing.join(", ")}.`, "result": res, "specId": badExample.spec.id };
   }
   return null;
 };
@@ -349,37 +287,25 @@ export const calibrateSkills = (skills: readonly UiUxSkill[], examples: Calibrat
     }>;
   let goodPassedCount = 0;
   for (const goodSpec of examples.good) {
-    {
-      const composed = applySkillsToSpec(goodSpec, skills, options.extraHard);
-      const res = yield* verifyUiUx(composed, options);
-      results.push({ "expected": "good", "result": res, "specId": goodSpec.id });
-      if (res.hardPassed) {
-        {
-          goodPassedCount += 1;
-        }
-      } else {
-        {
-          failures.push({ "kind": "false-positive", "reason": `Good example "${goodSpec.id}" failed hard verification (${(res.violations.map(((v) => v.rule))).join(", ") || "proof failure"}).`, "result": res, "specId": goodSpec.id });
-        }
-      }
+    const composed = applySkillsToSpec(goodSpec, skills, options.extraHard);
+    const res = yield* verifyUiUx(composed, options);
+    results.push({ "expected": "good", "result": res, "specId": goodSpec.id });
+    if (res.hardPassed) {
+      goodPassedCount += 1;
+    } else {
+      failures.push({ "kind": "false-positive", "reason": `Good example "${goodSpec.id}" failed hard verification (${(res.violations.map(((v) => v.rule))).join(", ") || "proof failure"}).`, "result": res, "specId": goodSpec.id });
     }
   }
   let badCaughtCount = 0;
   for (const badExample of examples.bad) {
-    {
-      const composed = applySkillsToSpec(badExample.spec, skills, options.extraHard);
-      const res = yield* verifyUiUx(composed, options);
-      results.push({ "expected": "bad", "result": res, "specId": badExample.spec.id });
-      const failure = evaluateBadExample(badExample, res);
-      if (failure) {
-        {
-          failures.push(failure);
-        }
-      } else {
-        {
-          badCaughtCount += 1;
-        }
-      }
+    const composed = applySkillsToSpec(badExample.spec, skills, options.extraHard);
+    const res = yield* verifyUiUx(composed, options);
+    results.push({ "expected": "bad", "result": res, "specId": badExample.spec.id });
+    const failure = evaluateBadExample(badExample, res);
+    if (failure) {
+      failures.push(failure);
+    } else {
+      badCaughtCount += 1;
     }
   }
   const goodPassRate = examples.good.length === 0 ? 1 : (goodPassedCount / examples.good.length);

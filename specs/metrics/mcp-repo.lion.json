@@ -2700,6 +2700,54 @@
                 ],
                 [
                   "define",
+                  "rolePerms",
+                  [
+                    "cond",
+                    [
+                      [
+                        "and",
+                        [
+                          "=",
+                          [
+                            ".",
+                            "baseMcpOpts",
+                            "permissions"
+                          ],
+                          [
+                            "undefined"
+                          ]
+                        ],
+                        [
+                          "!=",
+                          [
+                            ".",
+                            "options",
+                            "role"
+                          ],
+                          [
+                            "undefined"
+                          ]
+                        ]
+                      ],
+                      [
+                        "projectDbPermissionsForRole",
+                        [
+                          ".",
+                          "options",
+                          "role"
+                        ]
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        "undefined"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
                   "session",
                   [
                     "yield*",
@@ -2712,6 +2760,66 @@
                         [
                           "...",
                           "baseMcpOpts"
+                        ],
+                        [
+                          "when",
+                          [
+                            "!=",
+                            "rolePerms",
+                            [
+                              "undefined"
+                            ]
+                          ],
+                          "permissions",
+                          "rolePerms"
+                        ],
+                        [
+                          "when",
+                          [
+                            "!=",
+                            [
+                              ".",
+                              "options",
+                              "compactEvery"
+                            ],
+                            [
+                              "undefined"
+                            ]
+                          ],
+                          "compactEvery",
+                          [
+                            "clampCompactEvery",
+                            false,
+                            [
+                              ".",
+                              "options",
+                              "compactEvery"
+                            ]
+                          ]
+                        ],
+                        [
+                          "when",
+                          [
+                            "!=",
+                            [
+                              ".",
+                              "options",
+                              "spillThreshold"
+                            ],
+                            [
+                              "undefined"
+                            ]
+                          ],
+                          "spillThreshold",
+                          [
+                            "clampSpillThreshold",
+                            false,
+                            [
+                              ".",
+                              "options",
+                              "spillThreshold"
+                            ]
+                          ]
                         ],
                         [
                           "when",
@@ -2750,6 +2858,38 @@
                         ]
                       ]
                     ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "and",
+                    [
+                      "!=",
+                      [
+                        ".",
+                        "options",
+                        "role"
+                      ],
+                      [
+                        "undefined"
+                      ]
+                    ],
+                    [
+                      "not",
+                      [
+                        "canRoleRefreshDerivedFacts",
+                        [
+                          ".",
+                          "options",
+                          "role"
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "return",
+                    "session"
                   ]
                 ],
                 [
@@ -4738,8 +4878,17 @@
                             [
                               "return",
                               {
-                                "compactEvery": 20,
+                                "compactEvery": [
+                                  "clampCompactEvery",
+                                  false,
+                                  20
+                                ],
                                 "objectStoreJournal": "journal",
+                                "spillThreshold": [
+                                  "clampSpillThreshold",
+                                  false,
+                                  5000
+                                ],
                                 "store": "journal"
                               }
                             ]
@@ -5088,6 +5237,418 @@
                     }
                   ],
                   [
+                    "define",
+                    "queryStats",
+                    [
+                      "cond",
+                      [
+                        [
+                          "shouldCollectQueryStats",
+                          [
+                            "=",
+                            [
+                              ".",
+                              "args",
+                              "stats"
+                            ],
+                            true
+                          ]
+                        ],
+                        [
+                          "yield*",
+                          [
+                            "effect/gen",
+                            [
+                              "define",
+                              "diags",
+                              [
+                                "as",
+                                [
+                                  "array/make"
+                                ],
+                                "QueryStatsDiagnostic[]"
+                              ]
+                            ],
+                            [
+                              "define",
+                              "slowMs",
+                              [
+                                "??",
+                                [
+                                  ".",
+                                  "args",
+                                  "slowThresholdMs"
+                                ],
+                                25
+                              ]
+                            ],
+                            [
+                              "define",
+                              "snapStat",
+                              [
+                                "yield*",
+                                [
+                                  ".call",
+                                  [
+                                    "runQueryWithOptionalStats",
+                                    [
+                                      ".",
+                                      "session",
+                                      "database"
+                                    ],
+                                    [
+                                      "array/make",
+                                      [
+                                        "quote",
+                                        "code/snapshot"
+                                      ],
+                                      [
+                                        "q",
+                                        [
+                                          "quote",
+                                          "head"
+                                        ]
+                                      ],
+                                      [
+                                        "quote",
+                                        "?tree_sha"
+                                      ],
+                                      [
+                                        "quote",
+                                        "?schema_version"
+                                      ],
+                                      [
+                                        "quote",
+                                        "?_"
+                                      ]
+                                    ],
+                                    {
+                                      "environment": [
+                                        ".",
+                                        "session",
+                                        "environment"
+                                      ],
+                                      "label": [
+                                        "quote",
+                                        "project-db:code/snapshot"
+                                      ],
+                                      "slowThresholdMs": "slowMs",
+                                      "stats": true
+                                    }
+                                  ],
+                                  "pipe",
+                                  [
+                                    ".call",
+                                    "Effect",
+                                    "orElseSucceed",
+                                    [
+                                      "lambda",
+                                      [],
+                                      {
+                                        "diagnostic": [
+                                          "undefined"
+                                        ],
+                                        "rows": [
+                                          "array/make"
+                                        ]
+                                      }
+                                    ]
+                                  ]
+                                ]
+                              ]
+                            ],
+                            [
+                              "if",
+                              [
+                                "not",
+                                [
+                                  "=",
+                                  [
+                                    ".",
+                                    "snapStat",
+                                    "diagnostic"
+                                  ],
+                                  [
+                                    "undefined"
+                                  ]
+                                ]
+                              ],
+                              [
+                                ".call",
+                                "diags",
+                                "push",
+                                [
+                                  ".",
+                                  "snapStat",
+                                  "diagnostic"
+                                ]
+                              ]
+                            ],
+                            [
+                              "define",
+                              "obsStat",
+                              [
+                                "yield*",
+                                [
+                                  ".call",
+                                  [
+                                    "runQueryWithOptionalStats",
+                                    [
+                                      ".",
+                                      "session",
+                                      "database"
+                                    ],
+                                    [
+                                      "array/make",
+                                      [
+                                        "quote",
+                                        "work/observation"
+                                      ],
+                                      [
+                                        "quote",
+                                        "?agent"
+                                      ],
+                                      [
+                                        "quote",
+                                        "?path"
+                                      ],
+                                      [
+                                        "quote",
+                                        "?obs"
+                                      ],
+                                      [
+                                        "quote",
+                                        "?_"
+                                      ]
+                                    ],
+                                    {
+                                      "environment": [
+                                        ".",
+                                        "session",
+                                        "environment"
+                                      ],
+                                      "label": [
+                                        "quote",
+                                        "project-db:work/observation"
+                                      ],
+                                      "slowThresholdMs": "slowMs",
+                                      "stats": true
+                                    }
+                                  ],
+                                  "pipe",
+                                  [
+                                    ".call",
+                                    "Effect",
+                                    "orElseSucceed",
+                                    [
+                                      "lambda",
+                                      [],
+                                      {
+                                        "diagnostic": [
+                                          "undefined"
+                                        ],
+                                        "rows": [
+                                          "array/make"
+                                        ]
+                                      }
+                                    ]
+                                  ]
+                                ]
+                              ]
+                            ],
+                            [
+                              "if",
+                              [
+                                "not",
+                                [
+                                  "=",
+                                  [
+                                    ".",
+                                    "obsStat",
+                                    "diagnostic"
+                                  ],
+                                  [
+                                    "undefined"
+                                  ]
+                                ]
+                              ],
+                              [
+                                ".call",
+                                "diags",
+                                "push",
+                                [
+                                  ".",
+                                  "obsStat",
+                                  "diagnostic"
+                                ]
+                              ]
+                            ],
+                            [
+                              "for-of",
+                              "pfPath",
+                              [
+                                ".call",
+                                "targetFiles",
+                                "slice",
+                                0,
+                                8
+                              ],
+                              [
+                                "block",
+                                [
+                                  "define",
+                                  "pfStat",
+                                  [
+                                    "yield*",
+                                    [
+                                      ".call",
+                                      [
+                                        "runQueryWithOptionalStats",
+                                        [
+                                          ".",
+                                          "session",
+                                          "database"
+                                        ],
+                                        [
+                                          "array/make",
+                                          [
+                                            "quote",
+                                            "work/preflight"
+                                          ],
+                                          [
+                                            "q",
+                                            "pfPath"
+                                          ],
+                                          [
+                                            "quote",
+                                            "?kind"
+                                          ],
+                                          [
+                                            "quote",
+                                            "?ref"
+                                          ],
+                                          [
+                                            "quote",
+                                            "?detail"
+                                          ]
+                                        ],
+                                        {
+                                          "environment": [
+                                            ".",
+                                            "session",
+                                            "environment"
+                                          ],
+                                          "label": [
+                                            "template",
+                                            [
+                                              "quote",
+                                              "project-db:work/preflight("
+                                            ],
+                                            "pfPath",
+                                            [
+                                              "quote",
+                                              ")"
+                                            ]
+                                          ],
+                                          "slowThresholdMs": "slowMs",
+                                          "stats": true
+                                        }
+                                      ],
+                                      "pipe",
+                                      [
+                                        ".call",
+                                        "Effect",
+                                        "orElseSucceed",
+                                        [
+                                          "lambda",
+                                          [],
+                                          {
+                                            "diagnostic": [
+                                              "undefined"
+                                            ],
+                                            "rows": [
+                                              "array/make"
+                                            ]
+                                          }
+                                        ]
+                                      ]
+                                    ]
+                                  ]
+                                ],
+                                [
+                                  "if",
+                                  [
+                                    "not",
+                                    [
+                                      "=",
+                                      [
+                                        ".",
+                                        "pfStat",
+                                        "diagnostic"
+                                      ],
+                                      [
+                                        "undefined"
+                                      ]
+                                    ]
+                                  ],
+                                  [
+                                    ".call",
+                                    "diags",
+                                    "push",
+                                    [
+                                      ".",
+                                      "pfStat",
+                                      "diagnostic"
+                                    ]
+                                  ]
+                                ]
+                              ]
+                            ],
+                            [
+                              "return",
+                              "diags"
+                            ]
+                          ]
+                        ]
+                      ],
+                      [
+                        "else",
+                        [
+                          "undefined"
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "if",
+                    [
+                      "not",
+                      [
+                        "=",
+                        [
+                          ".",
+                          "args",
+                          "ossieDir"
+                        ],
+                        [
+                          "undefined"
+                        ]
+                      ]
+                    ],
+                    [
+                      "stmt",
+                      [
+                        "exportAndVerifyProjectOssie",
+                        "session",
+                        [
+                          ".",
+                          "args",
+                          "ossieDir"
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
                     "if",
                     [
                       ".",
@@ -5096,6 +5657,39 @@
                     ],
                     [
                       "block",
+                      [
+                        "define",
+                        "jsonSummary",
+                        [
+                          "cond",
+                          [
+                            [
+                              "=",
+                              "queryStats",
+                              [
+                                "undefined"
+                              ]
+                            ],
+                            "summary"
+                          ],
+                          [
+                            "else",
+                            [
+                              ".call",
+                              [
+                                "global",
+                                "Object"
+                              ],
+                              "assign",
+                              {},
+                              "summary",
+                              {
+                                "queryStats": "queryStats"
+                              }
+                            ]
+                          ]
+                        ]
+                      ],
                       [
                         ".call",
                         [
@@ -5116,7 +5710,7 @@
                               "JSON"
                             ],
                             "stringify",
-                            "summary",
+                            "jsonSummary",
                             [
                               "null"
                             ],
@@ -5147,6 +5741,43 @@
                     [
                       "formatProjectPrimeHuman",
                       "summary"
+                    ]
+                  ],
+                  [
+                    "if",
+                    [
+                      "not",
+                      [
+                        "=",
+                        "queryStats",
+                        [
+                          "undefined"
+                        ]
+                      ]
+                    ],
+                    [
+                      ".call",
+                      [
+                        ".",
+                        [
+                          "global",
+                          "process"
+                        ],
+                        "stdout"
+                      ],
+                      "write",
+                      [
+                        "template",
+                        [
+                          "quote",
+                          "\n"
+                        ],
+                        [
+                          "formatQueryStatsDiagnostics",
+                          "queryStats",
+                          false
+                        ]
+                      ]
                     ]
                   ]
                 ],
@@ -5804,6 +6435,934 @@
           "undefined"
         ]
       ]
+    },
+    {
+      "name": "queryWorkTaskPull",
+      "doc": "Projects a work/task entity declaratively via Lion native db/pull on a read-only Project DB or SWMR ReadReplica session.",
+      "export": true,
+      "params": [
+        [
+          "session",
+          "LionRuntimeSession"
+        ],
+        [
+          "taskId",
+          "string"
+        ]
+      ],
+      "returns": "Effect.Effect<{ readonly entity: Record<string, unknown> | null; readonly revision: number; readonly taskId: string }, unknown>",
+      "runtimeOnly": true,
+      "body": [
+        "effect/gen",
+        [
+          "if",
+          [
+            "not",
+            [
+              ".call",
+              [
+                ".",
+                [
+                  ".",
+                  "session",
+                  "database"
+                ],
+                "relations"
+              ],
+              "has",
+              [
+                "quote",
+                "work/task"
+              ]
+            ]
+          ],
+          [
+            "return",
+            {
+              "entity": null,
+              "revision": [
+                ".",
+                "session",
+                "revision"
+              ],
+              "taskId": "taskId"
+            }
+          ]
+        ],
+        [
+          "define",
+          "res",
+          [
+            "yield*",
+            [
+              ".call",
+              [
+                ".call",
+                "session",
+                "evalReadOnly",
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "db/pull"
+                  ],
+                  [
+                    "quote",
+                    "work/task"
+                  ],
+                  [
+                    "q",
+                    "taskId"
+                  ],
+                  [
+                    "array/make",
+                    [
+                      "quote",
+                      "quote"
+                    ],
+                    [
+                      "array/make",
+                      [
+                        "quote",
+                        "*"
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              "pipe",
+              [
+                ".call",
+                "Effect",
+                "orElseSucceed",
+                [
+                  "lambda",
+                  [],
+                  [
+                    "undefined"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "raw",
+          [
+            "?.",
+            "res",
+            "value"
+          ]
+        ],
+        [
+          "define",
+          "entity",
+          [
+            "cond",
+            [
+              [
+                "and",
+                [
+                  "=",
+                  [
+                    "typeof",
+                    "raw"
+                  ],
+                  [
+                    "quote",
+                    "object"
+                  ]
+                ],
+                [
+                  "!=",
+                  "raw",
+                  null
+                ],
+                [
+                  "not",
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Array"
+                    ],
+                    "isArray",
+                    "raw"
+                  ]
+                ]
+              ],
+              [
+                "as",
+                "raw",
+                "Record<string, unknown>"
+              ]
+            ],
+            [
+              "else",
+              null
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "entity": "entity",
+            "revision": [
+              ".",
+              "session",
+              "revision"
+            ],
+            "taskId": "taskId"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "queryWorkChangesSince",
+      "doc": "Queries work/task rows added or modified strictly after txCutoff using Lion native db/since and db/tx-log.",
+      "export": true,
+      "params": [
+        [
+          "session",
+          "LionRuntimeSession"
+        ],
+        [
+          "txCutoff",
+          "number",
+          0
+        ]
+      ],
+      "returns": "Effect.Effect<{ readonly cutoffTx: number; readonly latestTx: number; readonly revision: number; readonly tasks: readonly Record<string, unknown>[] }, unknown>",
+      "runtimeOnly": true,
+      "body": [
+        "effect/gen",
+        [
+          "define",
+          "cutoffTx",
+          [
+            "normalizeTemporalTxCutoff",
+            "txCutoff"
+          ]
+        ],
+        [
+          "define",
+          "txRes",
+          [
+            "yield*",
+            [
+              ".call",
+              [
+                ".call",
+                "session",
+                "evalReadOnly",
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "db/tx-log"
+                  ]
+                ]
+              ],
+              "pipe",
+              [
+                ".call",
+                "Effect",
+                "orElseSucceed",
+                [
+                  "lambda",
+                  [],
+                  [
+                    "undefined"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "txLog",
+          [
+            "as",
+            [
+              "??",
+              [
+                "?.",
+                "txRes",
+                "value"
+              ],
+              [
+                "array/make"
+              ]
+            ],
+            "readonly { readonly tx?: number }[]"
+          ]
+        ],
+        [
+          "define",
+          "lastTxEntry",
+          [
+            "index",
+            "txLog",
+            [
+              "number/subtract",
+              [
+                ".",
+                "txLog",
+                "length"
+              ],
+              1
+            ]
+          ]
+        ],
+        [
+          "define",
+          "latestTx",
+          [
+            "ts/call",
+            [
+              "global",
+              "Number"
+            ],
+            [
+              "??",
+              [
+                "?.",
+                "lastTxEntry",
+                "tx"
+              ],
+              0
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              ".call",
+              [
+                ".",
+                [
+                  ".",
+                  "session",
+                  "database"
+                ],
+                "relations"
+              ],
+              "has",
+              [
+                "quote",
+                "work/task"
+              ]
+            ]
+          ],
+          [
+            "return",
+            {
+              "cutoffTx": "cutoffTx",
+              "latestTx": "latestTx",
+              "revision": [
+                ".",
+                "session",
+                "revision"
+              ],
+              "tasks": [
+                "array/make"
+              ]
+            }
+          ]
+        ],
+        [
+          "define",
+          "sinceProgram",
+          [
+            "array/make",
+            [
+              "quote",
+              "db/since"
+            ],
+            "cutoffTx",
+            [
+              "array/make",
+              [
+                "quote",
+                "lambda"
+              ],
+              [
+                "array/make"
+              ],
+              [
+                "array/make",
+                [
+                  "quote",
+                  "query"
+                ],
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "work/task"
+                  ],
+                  [
+                    "quote",
+                    "?id"
+                  ],
+                  [
+                    "quote",
+                    "?title"
+                  ],
+                  [
+                    "quote",
+                    "?magnitude"
+                  ],
+                  [
+                    "quote",
+                    "?status"
+                  ],
+                  [
+                    "quote",
+                    "?created_at"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "sinceRes",
+          [
+            "yield*",
+            [
+              ".call",
+              [
+                ".call",
+                "session",
+                "evalReadOnly",
+                "sinceProgram"
+              ],
+              "pipe",
+              [
+                ".call",
+                "Effect",
+                "orElseSucceed",
+                [
+                  "lambda",
+                  [],
+                  [
+                    "undefined"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "tasks",
+          [
+            "as",
+            [
+              "??",
+              [
+                "?.",
+                "sinceRes",
+                "value"
+              ],
+              [
+                "array/make"
+              ]
+            ],
+            "readonly Record<string, unknown>[]"
+          ]
+        ],
+        [
+          "return",
+          {
+            "cutoffTx": "cutoffTx",
+            "latestTx": "latestTx",
+            "revision": [
+              ".",
+              "session",
+              "revision"
+            ],
+            "tasks": "tasks"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "watchProjectDbTasks",
+      "doc": "Attaches Lion native reactive watchQuery over work/task on a Project DB or SWMR ReadReplica session so incremental WAL syncs push added/removed task deltas without polling.",
+      "export": true,
+      "params": [
+        [
+          "session",
+          "LionRuntimeSession"
+        ],
+        [
+          "onUpdate",
+          "(delta: { readonly added: readonly unknown[]; readonly answers: readonly unknown[]; readonly removed: readonly unknown[] }) => void"
+        ]
+      ],
+      "returns": "Effect.Effect<{ readonly answers: readonly unknown[]; readonly stop: () => void }, unknown>",
+      "runtimeOnly": true,
+      "body": [
+        ".call",
+        "Effect",
+        "map",
+        [
+          "watchQuery",
+          [
+            ".",
+            "session",
+            "database"
+          ],
+          [
+            "lambda",
+            [],
+            [
+              ".call",
+              [
+                ".call",
+                "Effect",
+                "map",
+                [
+                  ".call",
+                  "session",
+                  "evalReadOnly",
+                  [
+                    "array/make",
+                    [
+                      "quote",
+                      "query"
+                    ],
+                    [
+                      "array/make",
+                      [
+                        "quote",
+                        "work/task"
+                      ],
+                      [
+                        "quote",
+                        "?id"
+                      ],
+                      [
+                        "quote",
+                        "?title"
+                      ],
+                      [
+                        "quote",
+                        "?magnitude"
+                      ],
+                      [
+                        "quote",
+                        "?status"
+                      ],
+                      [
+                        "quote",
+                        "?created_at"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "lambda",
+                  [
+                    "res"
+                  ],
+                  [
+                    "as",
+                    [
+                      "??",
+                      [
+                        ".",
+                        "res",
+                        "value"
+                      ],
+                      [
+                        "array/make"
+                      ]
+                    ],
+                    "readonly unknown[]"
+                  ]
+                ]
+              ],
+              "pipe",
+              [
+                ".call",
+                "Effect",
+                "orElseSucceed",
+                [
+                  "lambda",
+                  [],
+                  [
+                    "as",
+                    [
+                      "array/make"
+                    ],
+                    "readonly unknown[]"
+                  ]
+                ]
+              ]
+            ]
+          ],
+          [
+            "lambda",
+            [
+              "watched"
+            ],
+            [
+              "ts/call",
+              "onUpdate",
+              {
+                "added": [
+                  "as",
+                  [
+                    ".",
+                    "watched",
+                    "added"
+                  ],
+                  "readonly unknown[]"
+                ],
+                "answers": [
+                  "as",
+                  [
+                    ".",
+                    "watched",
+                    "answers"
+                  ],
+                  "readonly unknown[]"
+                ],
+                "removed": [
+                  "as",
+                  [
+                    ".",
+                    "watched",
+                    "removed"
+                  ],
+                  "readonly unknown[]"
+                ]
+              }
+            ]
+          ]
+        ],
+        [
+          "lambda",
+          [
+            "w"
+          ],
+          {
+            "answers": [
+              "cond",
+              [
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Array"
+                  ],
+                  "isArray",
+                  [
+                    ".",
+                    "w",
+                    "answers"
+                  ]
+                ],
+                [
+                  "as",
+                  [
+                    ".",
+                    "w",
+                    "answers"
+                  ],
+                  "readonly unknown[]"
+                ]
+              ],
+              [
+                "else",
+                [
+                  "as",
+                  [
+                    "array/make"
+                  ],
+                  "readonly unknown[]"
+                ]
+              ]
+            ],
+            "stop": [
+              ".",
+              "w",
+              "stop"
+            ]
+          }
+        ]
+      ]
+    },
+    {
+      "name": "clearAgentObservations",
+      "doc": "Retracts all work/observation facts recorded for agentId so completed or failed tasks never leak stale observations into subsequent tasks.",
+      "export": true,
+      "params": [
+        [
+          "session",
+          "LionRuntimeSession"
+        ],
+        [
+          "agentId",
+          "string"
+        ]
+      ],
+      "returns": "Effect.Effect<number, unknown>",
+      "runtimeOnly": true,
+      "body": [
+        "effect/gen",
+        [
+          "define",
+          "obsRes",
+          [
+            "yield*",
+            [
+              ".call",
+              "session",
+              "evalReadOnly",
+              [
+                "array/make",
+                [
+                  "quote",
+                  "query"
+                ],
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "work/observation"
+                  ],
+                  [
+                    "q",
+                    "agentId"
+                  ],
+                  [
+                    "quote",
+                    "?path"
+                  ],
+                  [
+                    "quote",
+                    "?obs"
+                  ],
+                  [
+                    "quote",
+                    "?epoch"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "obsRows",
+          [
+            "as",
+            [
+              "??",
+              [
+                ".",
+                "obsRes",
+                "value"
+              ],
+              [
+                "array/make"
+              ]
+            ],
+            "readonly Record<string, unknown>[]"
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              "number/greaterThan",
+              [
+                ".",
+                "obsRows",
+                "length"
+              ],
+              0
+            ],
+            [
+              "=",
+              [
+                ".",
+                "session",
+                "mode"
+              ],
+              [
+                "quote",
+                "writer"
+              ]
+            ]
+          ],
+          [
+            "block",
+            [
+              "define",
+              "retracts",
+              [
+                ".call",
+                "obsRows",
+                "map",
+                [
+                  "lambda",
+                  [
+                    "r"
+                  ],
+                  [
+                    "array/make",
+                    [
+                      "quote",
+                      "retract"
+                    ],
+                    [
+                      "array/make",
+                      [
+                        "quote",
+                        "work/observation"
+                      ],
+                      [
+                        "q",
+                        "agentId"
+                      ],
+                      [
+                        "q",
+                        [
+                          "ts/call",
+                          [
+                            "global",
+                            "String"
+                          ],
+                          [
+                            "??",
+                            [
+                              ".",
+                              "r",
+                              "path"
+                            ],
+                            [
+                              "quote",
+                              ""
+                            ]
+                          ]
+                        ]
+                      ],
+                      [
+                        "q",
+                        [
+                          "ts/call",
+                          [
+                            "global",
+                            "String"
+                          ],
+                          [
+                            "??",
+                            [
+                              ".",
+                              "r",
+                              "obs"
+                            ],
+                            [
+                              "quote",
+                              ""
+                            ]
+                          ]
+                        ]
+                      ],
+                      [
+                        "cond",
+                        [
+                          [
+                            "=",
+                            [
+                              "typeof",
+                              [
+                                ".",
+                                "r",
+                                "epoch"
+                              ]
+                            ],
+                            [
+                              "quote",
+                              "string"
+                            ]
+                          ],
+                          [
+                            "q",
+                            [
+                              "as",
+                              [
+                                ".",
+                                "r",
+                                "epoch"
+                              ],
+                              "string"
+                            ]
+                          ]
+                        ],
+                        [
+                          "else",
+                          [
+                            "??",
+                            [
+                              ".",
+                              "r",
+                              "epoch"
+                            ],
+                            1
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "yield*",
+              [
+                ".call",
+                "session",
+                "commit",
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "begin"
+                  ],
+                  [
+                    "spread",
+                    "retracts"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "return",
+              [
+                ".",
+                "retracts",
+                "length"
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          0
+        ]
+      ]
     }
   ],
   "module": "metrics-mcp-repo",
@@ -5851,6 +7410,43 @@
       "names": [
         "isObjectStoreFenceError",
         "openObjectStoreJournal"
+      ]
+    },
+    {
+      "from": "@lionlang/core/logic/watch",
+      "names": [
+        "watchQuery"
+      ]
+    },
+    {
+      "from": "./profiler-autofix-kernel.ts",
+      "names": [
+        "shouldCollectQueryStats"
+      ]
+    },
+    {
+      "from": "./typed-ingest-collectors.ts",
+      "names": [
+        "exportAndVerifyProjectOssie"
+      ]
+    },
+    {
+      "from": "./query-stats-diagnostics.ts",
+      "names": [
+        "formatQueryStatsDiagnostics",
+        "runQueryWithOptionalStats"
+      ],
+      "typeNames": [
+        "QueryStatsDiagnostic"
+      ]
+    },
+    {
+      "from": "./reactive-journal-kernel.ts",
+      "names": [
+        "canRoleRefreshDerivedFacts",
+        "clampCompactEvery",
+        "clampSpillThreshold",
+        "normalizeTemporalTxCutoff"
       ]
     },
     {
@@ -5979,10 +7575,10 @@
     }
   ],
   "interfaces": {
-    "RepoBrainOptions": "{\n  readonly fast?: boolean;\n  readonly hashPaths?: readonly string[];\n  readonly includeDocs?: boolean;\n  readonly includeHistory?: boolean;\n  readonly includeImprovement?: boolean;\n  readonly includeMessageRules?: boolean;\n  readonly includePolicyFacts?: boolean;\n  readonly includeReach?: boolean;\n  readonly includeResearch?: boolean;\n  readonly mcpOptions?: LionMcpOptions;\n  readonly readOnly?: boolean;\n  readonly repoRoot?: string;\n  readonly skipRefreshIfInitialized?: boolean;\n}",
+    "RepoBrainOptions": "{\n  readonly compactEvery?: number;\n  readonly fast?: boolean;\n  readonly hashPaths?: readonly string[];\n  readonly includeDocs?: boolean;\n  readonly includeHistory?: boolean;\n  readonly includeImprovement?: boolean;\n  readonly includeMessageRules?: boolean;\n  readonly includePolicyFacts?: boolean;\n  readonly includeReach?: boolean;\n  readonly includeResearch?: boolean;\n  readonly mcpOptions?: LionMcpOptions;\n  readonly readOnly?: boolean;\n  readonly repoRoot?: string;\n  readonly role?: ProjectDbRole;\n  readonly skipRefreshIfInitialized?: boolean;\n  readonly spillThreshold?: number;\n}",
     "PreflightFinding": "{\n  readonly detail: string;\n  readonly kind: string;\n  readonly path: string;\n  readonly ref: string;\n}",
     "StaleObservation": "{\n  readonly agentId: string;\n  readonly currentHash: string;\n  readonly observedHash: string;\n  readonly path: string;\n}",
-    "ProjectPrimeCliOptions": "{\n  readonly ephemeral?: boolean | undefined;\n  readonly fast: boolean;\n  readonly files: readonly string[];\n  readonly help: boolean;\n  readonly json: boolean;\n  readonly storePath?: string | undefined;\n  readonly unknownFlags: readonly string[];\n}"
+    "ProjectPrimeCliOptions": "{\n  readonly ephemeral?: boolean | undefined;\n  readonly fast: boolean;\n  readonly files: readonly string[];\n  readonly help: boolean;\n  readonly json: boolean;\n  readonly ossieDir?: string | undefined;\n  readonly slowThresholdMs?: number | undefined;\n  readonly stats?: boolean | undefined;\n  readonly storePath?: string | undefined;\n  readonly unknownFlags: readonly string[];\n}"
   },
   "types": {
     "ProjectDbRole": "\"admin\" | \"conductor\" | \"evaluator\" | \"worker\""
@@ -7029,10 +8625,6 @@
         ],
         [
           "quote",
-          "work/board_post"
-        ],
-        [
-          "quote",
           "work/milestone"
         ],
         [
@@ -7203,7 +8795,7 @@
       "runtimeOnly": true,
       "value": [
         "quote",
-        "Usage: bun run project:prime [options]\n\nOptions:\n  --files <p1,p2,...>  Target repo paths to run work/preflight against\n  --fast               Fast path for XS/trivial tasks (skips full policy/reach scan)\n  --ephemeral          Use an isolated in-memory store instead of the shared SQLite WAL\n  --json               Emit structured JSON briefing\n  --store <path>       Override persistent SQLite WAL path (default: <git-common-dir>/lion-project.sqlite)\n  --help               Show this help message\n"
+        "Usage: bun run project:prime [options]\n\nOptions:\n  --files <p1,p2,...>  Target repo paths to run work/preflight against\n  --fast               Fast path for XS/trivial tasks (skips full policy/reach scan)\n  --ephemeral          Use an isolated in-memory store instead of the shared SQLite WAL\n  --json               Emit structured JSON briefing\n  --stats              Collect opt-in query(..., { stats: true }) slow-query diagnostics\n  --slow-ms <ms>       Slow-query threshold in milliseconds (default: 25, requires --stats)\n  --store <path>       Override persistent SQLite WAL path (default: <git-common-dir>/lion-project.sqlite)\n  --help               Show this help message\n"
       ]
     }
   ]

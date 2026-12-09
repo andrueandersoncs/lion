@@ -10,6 +10,7 @@ import {
   resolveRunnerKind,
   runAgentPromptAsync,
 } from "../agent-runner.ts";
+import { readOpsAppSourceBundle } from "../ops-app-loader.ts";
 import { createDefaultOpsUiState } from "../ops-ui.ts";
 import {
   evaluateResearchAntiSlopStaging,
@@ -39,7 +40,7 @@ describe("Unified @lionlang/agent runner across workers, evals, Mission Control,
       expect(resolveRunnerKind("lion-agent")).toBe("lion-agent");
       expect(resolveRunnerKind("lion")).toBe("lion");
       expect(resolveRunnerKind("agy")).toBe("agy");
-      expect(resolveRunnerKind("claude")).toBe("agy");
+      expect(resolveRunnerKind("claude")).toBe("lion");
       expect(resolveRunnerKind("cmd")).toBe("cmd");
       expect(resolveRunnerKind(unknownName)).toBe("lion");
 
@@ -244,16 +245,15 @@ describe("Unified @lionlang/agent runner across workers, evals, Mission Control,
       join(REPOSITORY, "packages/metrics/src/jaz-eval-cli.ts"),
       "utf8"
     );
-    const opsAppSrc = readFileSync(
-      join(REPOSITORY, "packages/metrics/ops/app.lion.json"),
-      "utf8"
-    );
+    const opsAppSrc = readOpsAppSourceBundle(REPOSITORY).combinedText;
 
     expect(corpusRunSrc).not.toContain('spawn("claude"');
     expect(skillEvalSrc).not.toContain('spawn("claude"');
     expect(jazEvalSrc).not.toContain('spawn("claude"');
     expect(jazEvalSrc).not.toContain("../../agent/src/");
-    expect(opsAppSrc).toContain('"researchRunner"');
+    expect(opsAppSrc).not.toContain('"ops-w-runner"');
+    expect(opsAppSrc).not.toContain('"ops-res-runner"');
+    expect(opsAppSrc).toContain("Lion Agent");
 
     const parsedQ = parseRunnerArgs([
       "quarantined-extract",
