@@ -1,0 +1,14 @@
+{
+  "title": "Mission Control visual/UX entropy minimization and Closed-Loop Autonomous Optimization Ledger",
+  "date": "2026-12-09",
+  "category": "feat",
+  "commits": [
+    "905a7c25c"
+  ],
+  "summary": "Eliminate all 27 standalone vanity ui/metric KPI cards across Lion Mission Control and replace them with a formally verified Closed-Loop Autonomous Optimization Ledger showing loop verdict, active optimization mechanism (HOW), last proven move, and QA action, backed by collapsed ui/accordion drawers and a root-class closed-accordion CSS occlusion fix in @lionlang/ui.",
+  "claims": [
+    "specs/metrics/ops-optimization-loops.lion.json proves with 4 kernel-checked theorems that classifyOptimizationLoopVerdict never hides an undriven below-target loop and classifies healthy, optimizing, stalled, undriven, and degraded loops cleanly.",
+    "packages/metrics/ops/app.lion.json and all 6 tab specs contain 0 standalone ui/metric vanity KPI cards, surface the paginated Autonomous Optimization Loops ledger first on Overview, place Formal Specifications & TLA+ Models first on Proofs, and collapse secondary forms and telemetry into ui/accordion drawers.",
+    "packages/ui/src/styles.css hides closed .lion-ui-accordion bodies and subtitles with display: none so collapsed interactive controls never report as occluded in headless Chromium QA oracles."
+  ]
+}
