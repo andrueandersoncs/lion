@@ -2722,7 +2722,10 @@
                 [
                   "kv",
                   "compactThreshold",
-                  "LMSTUDIO_DEFAULT_COMPACT_THRESHOLD"
+                  [
+                    "computeLmStudioCompactThreshold",
+                    "LMSTUDIO_DEFAULT_CONTEXT_WINDOW"
+                  ]
                 ],
                 [
                   "kv",
@@ -7430,8 +7433,8 @@
     {
       "from": "./lmstudio.ts",
       "names": [
+        "computeLmStudioCompactThreshold",
         "createLmStudioModelAdapter",
-        "LMSTUDIO_DEFAULT_COMPACT_THRESHOLD",
         "LMSTUDIO_DEFAULT_CONTEXT_LIMIT",
         "LMSTUDIO_DEFAULT_CONTEXT_WINDOW",
         "LMSTUDIO_PRICING_PER_MILLION",
@@ -10605,7 +10608,6 @@
       "from": "./lmstudio.ts",
       "names": [
         "LMSTUDIO_DEFAULT_BASE_URL",
-        "LMSTUDIO_DEFAULT_COMPACT_THRESHOLD",
         "LMSTUDIO_DEFAULT_CONTEXT_LIMIT",
         "LMSTUDIO_DEFAULT_CONTEXT_WINDOW",
         "LMSTUDIO_DEFAULT_MODEL_ID",
@@ -10617,7 +10619,8 @@
         "normalizeLmStudioModelId",
         "normalizeLmStudioToolName",
         "parseLmStudioXmlToolCalls",
-        "resolveLmStudioParallelism"
+        "resolveLmStudioParallelism",
+        "computeLmStudioOutputBudget"
       ]
     }
   ]

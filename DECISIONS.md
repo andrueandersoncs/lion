@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 742 questions have been decided, 473 records explain them, and of what the records assert, 2356 hold when Lion is run, 0 are broken, 933 are stated but not checked by running Lion, and 65 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 743 questions have been decided, 474 records explain them, and of what the records assert, 2358 hold when Lion is run, 0 are broken, 934 are stated but not checked by running Lion, and 65 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -748,6 +748,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-09 | [`policy-schema-form-reconcile-design`](#policy-schema-form-reconcile-design) | `manifest-diff-reconcile-on-writer-open` | [Policy rule and invariant edits reach the stored Project DB](#policy-schema-form-reconcile) |
 | 2026-12-09 | [`merge-queue-fair-bounded-drain-design`](#merge-queue-fair-bounded-drain-design) | `attempts-first-ordering-with-bounded-drain` | [Merge queue drains fairly within a time budget](#merge-queue-fair-bounded-drain) |
 | 2026-12-09 | [`high-genius-review-design`](#high-genius-review-design) | `three-goals-with-measured-overhead` | [High genius review: shrink the process, grow the language](#high-genius-review) |
+| 2026-12-09 | [`lmstudio-harness-budgets-and-confinement-design`](#lmstudio-harness-budgets-and-confinement-design) | `window-derived-budgets-and-realpath-confinement` | [LM Studio budgets fit reasoning, and confinement compares real paths](#lmstudio-harness-budgets-and-confinement) |
 
 <a id="program-representation"></a>
 
@@ -19363,3 +19364,34 @@ Recorded 2026-12-09 in `history/notes/high-genius-review.json`.
 - Holds when Lion is run: `high-genius-review-linked` is `supported`. "AGENTS.md now has three goals — keep Lion a small, correct, in-memory JSON Lisp with logic; prove what matters and test the rest with properties; delete more than you add — and `bun run policy` holds process tooling to a shrink-only ratio of the language and records which invariants ever fire (`bun run policy --budget`)"
 - Holds when Lion is run: `tooling-overhead-budget` is `supported`. "AGENTS.md now has three goals — keep Lion a small, correct, in-memory JSON Lisp with logic; prove what matters and test the rest with properties; delete more than you add — and `bun run policy` holds process tooling to a shrink-only ratio of the language and records which invariants ever fire (`bun run policy --budget`)"
 - Holds when Lion is run: `policy-fire-ledger` is `supported`. "AGENTS.md now has three goals — keep Lion a small, correct, in-memory JSON Lisp with logic; prove what matters and test the rest with properties; delete more than you add — and `bun run policy` holds process tooling to a shrink-only ratio of the language and records which invariants ever fire (`bun run policy --budget`)"
+
+<a id="lmstudio-harness-budgets-and-confinement-design"></a>
+
+## lmstudio-harness-budgets-and-confinement-design
+
+Now: `window-derived-budgets-and-realpath-confinement`.
+
+- 2026-12-09 `lmstudio-harness-budgets-and-confinement-design`: `window-derived-budgets-and-realpath-confinement` over `disable-reasoning`, `lexical-private-prefix-special-case`: "derives the LM Studio output budget and compaction threshold from the context window and confines workspace paths by their real paths" (`lmstudio-harness-budgets-and-confinement.json`)
+
+<a id="lmstudio-harness-budgets-and-confinement"></a>
+
+### LM Studio budgets fit reasoning, and confinement compares real paths
+
+Recorded 2026-12-09 in `history/notes/lmstudio-harness-budgets-and-confinement.json`.
+
+**Context.** Worker traces from the local Qwen fleet showed 0 of 28 runs succeeding: writes addressed by /private/var paths were refused as escaping a /var root, and 2048-token turns and 512-token summaries were consumed by reasoning before any answer.
+
+**Decision.** The agent harness derives the LM Studio output budget and compaction threshold from the context window and confines workspace paths by their real paths.
+
+**Consequences.** Workers can write files they address by real path, symlink escapes are refused, and reasoning turns keep room for an answer within the window.
+
+**Alternatives considered.**
+
+- Disable Qwen reasoning. Reasoning quality is why the model was chosen; the budget should fit it instead.
+- Keep lexical confinement and normalize only /private. Special-cases one OS layout and still lets symlinks escape.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `lmstudio-harness-budgets-and-confinement-design`: `window-derived-budgets-and-realpath-confinement`. "derives the LM Studio output budget and compaction threshold from the context window and confines workspace paths by their real paths"
+- Holds when Lion is run: rule `lmstudio-harness-budgets-and-confinement-invariant` holds. "derives the LM Studio output budget and compaction threshold from the context window and confines workspace paths by their real paths"
+- Holds when Lion is run: `lmstudio-harness-budgets-and-confinement` is `supported`. "derives the LM Studio output budget and compaction threshold from the context window and confines workspace paths by their real paths"

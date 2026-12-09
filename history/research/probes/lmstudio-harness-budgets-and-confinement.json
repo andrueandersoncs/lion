@@ -1,0 +1,66 @@
+[
+  {
+    "area": "ai",
+    "case": "lmstudio-harness-budgets-and-confinement",
+    "program": [
+      "begin",
+      [
+        "define",
+        "l",
+        [
+          "repo/read",
+          [
+            "quote",
+            "packages/agent/src/lmstudio.ts"
+          ]
+        ]
+      ],
+      [
+        "define",
+        "r",
+        [
+          "repo/read",
+          [
+            "quote",
+            "packages/agent/src/runtime-tools.ts"
+          ]
+        ]
+      ],
+      [
+        "cond",
+        [
+          [
+            "and",
+            [
+              "string/includes",
+              "l",
+              [
+                "quote",
+                "export const computeLmStudioOutputBudget"
+              ]
+            ],
+            [
+              "string/includes",
+              "r",
+              [
+                "quote",
+                "realpathSync"
+              ]
+            ]
+          ],
+          [
+            "quote",
+            "supported"
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
+      ]
+    ]
+  }
+]

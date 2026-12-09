@@ -385,6 +385,7 @@
 - every writer open retracts policy rule and invariant forms the schema files dropped and asserts the ones they added (`policy-schema-edits-reach-stored-db` is `supported`)
 - ranks merge candidates by fewest prior attempts before commits behind, and drains batches until a ten-minute budget elapses (`merge-queue-fair-bounded-drain` is `supported`)
 - AGENTS.md now has three goals — keep Lion a small, correct, in-memory JSON Lisp with logic; prove what matters and test the rest with properties; delete more than you add — and `bun run policy` holds process tooling to a shrink-only ratio of the language and records which invariants ever fire (`bun run policy --budget`) (`agents-three-goals` is `supported`; `high-genius-review-linked` is `supported`; `policy-fire-ledger` is `supported`; `tooling-overhead-budget` is `supported`)
+- derives the LM Studio output budget and compaction threshold from the context window and confines workspace paths by their real paths (`lmstudio-harness-budgets-and-confinement` is `supported`)
 
 ### Documentation
 
@@ -602,6 +603,7 @@
 - every writer open retracts policy rule and invariant forms the schema files dropped and asserts the ones they added (`policy-schema-form-reconcile-design`: `manifest-diff-reconcile-on-writer-open` over `manual-retraction-per-policy-edit`, `schema-rebuild-on-open`)
 - ranks merge candidates by fewest prior attempts before commits behind, and drains batches until a ten-minute budget elapses (`merge-queue-fair-bounded-drain-design`: `attempts-first-ordering-with-bounded-drain` over `unbounded-drain-all`, `persisted-rejection-counter`)
 - AGENTS.md now has three goals — keep Lion a small, correct, in-memory JSON Lisp with logic; prove what matters and test the rest with properties; delete more than you add — and `bun run policy` holds process tooling to a shrink-only ratio of the language and records which invariants ever fire (`bun run policy --budget`) (`high-genius-review-design`: `three-goals-with-measured-overhead` over `seventeen-goals`, `delete-enforcement-with-goals`, `standalone-overhead-invariant`)
+- derives the LM Studio output budget and compaction threshold from the context window and confines workspace paths by their real paths (`lmstudio-harness-budgets-and-confinement-design`: `window-derived-budgets-and-realpath-confinement` over `disable-reasoning`, `lexical-private-prefix-special-case`)
 
 ### Rules
 
@@ -841,6 +843,7 @@
 - every writer open retracts policy rule and invariant forms the schema files dropped and asserts the ones they added (rule `policy-schema-form-reconcile-invariant`)
 - ranks merge candidates by fewest prior attempts before commits behind, and drains batches until a ten-minute budget elapses (rule `merge-queue-fair-bounded-drain-invariant`)
 - AGENTS.md now has three goals — keep Lion a small, correct, in-memory JSON Lisp with logic; prove what matters and test the rest with properties; delete more than you add — and `bun run policy` holds process tooling to a shrink-only ratio of the language and records which invariants ever fire (`bun run policy --budget`) (rule `high-genius-review-invariant`)
+- derives the LM Studio output budget and compaction threshold from the context window and confines workspace paths by their real paths (rule `lmstudio-harness-budgets-and-confinement-invariant`)
 
 ## 2026-12-04 — @lionlang/core 0.27.0, @lionlang/cli 0.27.0, @lionlang/typesafe-ai 0.2.0
 

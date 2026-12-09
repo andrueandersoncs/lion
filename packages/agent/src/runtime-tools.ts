@@ -7,7 +7,7 @@
 
 import { spawn } from "node:child_process";
 import fs from "node:fs";
-import { dirname, isAbsolute, join, relative, resolve } from "node:path";
+import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import type { JsonPatchOp } from "@lionlang/core/analysis/autofix";
 import type { ActOutcome, ProposedAct } from "@lionlang/core/logic/reconcile";
 import { Effect } from "effect";
@@ -352,12 +352,27 @@ export type PermissionRuleKind = "allow" | "ask" | "deny";
 
 export type PermissionMatchMode = "any" | "contains" | "exact" | "prefix";
 
+/** Canonicalizes a path for workspace confinement: resolves the longest existing ancestor through fs.realpathSync (so /var and /private/var, or any symlinked directory, compare equal) and re-appends the not-yet-existing tail, so paths a tool is about to create canonicalize the same way as existing ones. */
+const canonicalizeWorkspacePath = (p: string): string => {
+  let cur: string = resolve(p);
+  const tail: string[] = [];
+  while (!(fs.existsSync(cur))) {
+    const parent = dirname(cur);
+    if (parent === cur) {
+      return resolve(p);
+    }
+    tail.unshift(basename(cur));
+    cur = parent;
+  }
+  return join(fs.realpathSync(cur), ...(tail));
+};
+
 const resolveConfinedPath = (rootDir: string | undefined, targetPath: string): string => {
   if (rootDir === undefined) {
     return targetPath;
   }
-  const absRoot = resolve(rootDir);
-  const absTarget = resolve(absRoot, targetPath);
+  const absRoot = canonicalizeWorkspacePath(rootDir);
+  const absTarget = canonicalizeWorkspacePath(resolve(resolve(rootDir), targetPath));
   const rel = relative(absRoot, absTarget);
   if (((rel === "..") || rel.startsWith("../")) || isAbsolute(rel)) {
     throw new Error(`Workspace path "${targetPath}" escapes isolated root "${absRoot}".`);
@@ -428,7 +443,7 @@ export const createNodeWorkspace = (rootDir?: string): WorkspaceAdapter =>
   fs.writeFileSync(resolved, content, "utf8");
   return `Wrote ${content.length} bytes to ${path}`;
 }) })), "globFiles": ((pattern: string, path = ".", maxResults = 100) => Effect.try({ "catch": ((err) => err instanceof Error ? err : new Error(String(err))), "try": (() => {
-  const rootAbs = resolve((rootDir ?? "."));
+  const rootAbs = canonicalizeWorkspacePath((rootDir ?? "."));
   const baseAbs = resolveConfinedPath(rootDir, path);
   const re = globPatternToRegExp(pattern);
   const limit = Math.max(1, Math.min(500, Math.floor(maxResults)));
@@ -444,7 +459,7 @@ export const createNodeWorkspace = (rootDir?: string): WorkspaceAdapter =>
   }
   return matched;
 }) })), "grepFiles": ((pattern: string, path: string = ".", maxMatches: number = 50, contextLines: number | undefined = undefined, maxBytes: number | undefined = undefined) => Effect.try({ "catch": ((err) => err instanceof Error ? err : new Error(String(err))), "try": (() => {
-  const rootAbs = resolve((rootDir ?? "."));
+  const rootAbs = canonicalizeWorkspacePath((rootDir ?? "."));
   const baseAbs = resolveConfinedPath(rootDir, path);
   if ((pattern.trim()).length === 0) {
     return "No matches found.";

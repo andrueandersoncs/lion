@@ -20,13 +20,13 @@ import { lionProgramJsonSchema, type LionProgramJsonSchemaOptions } from "@lionl
 import { normalizeConstrainedSchemaDialect, providerSupportsConstrainedLionSchema, resolveConstrainedLionSchemaMode } from "./constrained-schema-kernel.ts";
 import { DEFAULT_TOOL_CATALOG } from "./context-helpers.ts";
 import { buildClaudeCodeCliArgs, buildClaudeCodePersistentArgs, CLAUDE_CODE_DEFAULT_MODEL_ID, CLAUDE_CODE_PRICING_PER_MILLION, formatClaudeCodeStreamInputLine, normalizeClaudeCodeNdjson, normalizeClaudeCodeStreamEvent, resolveAgentProviderChoice, resolveClaudeCodeBinary } from "./claude-code.ts";
-import { createLmStudioModelAdapter, LMSTUDIO_DEFAULT_COMPACT_THRESHOLD, LMSTUDIO_DEFAULT_CONTEXT_LIMIT, LMSTUDIO_DEFAULT_CONTEXT_WINDOW, LMSTUDIO_PRICING_PER_MILLION, normalizeLmStudioModelId } from "./lmstudio.ts";
+import { computeLmStudioCompactThreshold, createLmStudioModelAdapter, LMSTUDIO_DEFAULT_CONTEXT_LIMIT, LMSTUDIO_DEFAULT_CONTEXT_WINDOW, LMSTUDIO_PRICING_PER_MILLION, normalizeLmStudioModelId } from "./lmstudio.ts";
 
 export { computeBackoffMs, formatResourceMeterLine, isEncryptedReasoningTrace, isRetryableSubqError, parseAgyStructuredTurn, toModelMessages, toModelPrompt } from "./model-helpers.ts";
 export { atifToRecordedTurns, computeRequestFingerprint, createRecordingModelAdapter, createReplayModelAdapter, diffAtifTrajectories, extractRecordedTurnsFromJournal } from "./replay.ts";
 export { computeAgyUsageDelta, normalizeAgyTurnTimeoutMs } from "./agy-session-kernel.ts";
 export { CLAUDE_CODE_DEFAULT_MODEL_ID, CLAUDE_CODE_PRICING_PER_MILLION, isClaudeModelId, resolveAgentProviderChoice, resolveClaudeCodeModel } from "./claude-code.ts";
-export { computeLmStudioCompactThreshold, createLmStudioModelAdapter, isLmStudioModelId, LMSTUDIO_DEFAULT_BASE_URL, LMSTUDIO_DEFAULT_COMPACT_THRESHOLD, LMSTUDIO_DEFAULT_CONTEXT_LIMIT, LMSTUDIO_DEFAULT_CONTEXT_WINDOW, LMSTUDIO_DEFAULT_MODEL_ID, LMSTUDIO_DEFAULT_PARALLEL, LMSTUDIO_PRICING_PER_MILLION, normalizeLmStudioModelId, normalizeLmStudioToolName, parseLmStudioXmlToolCalls, resolveLmStudioParallelism } from "./lmstudio.ts";
+export { computeLmStudioCompactThreshold, computeLmStudioOutputBudget, createLmStudioModelAdapter, isLmStudioModelId, LMSTUDIO_DEFAULT_BASE_URL, LMSTUDIO_DEFAULT_CONTEXT_LIMIT, LMSTUDIO_DEFAULT_CONTEXT_WINDOW, LMSTUDIO_DEFAULT_MODEL_ID, LMSTUDIO_DEFAULT_PARALLEL, LMSTUDIO_PRICING_PER_MILLION, normalizeLmStudioModelId, normalizeLmStudioToolName, parseLmStudioXmlToolCalls, resolveLmStudioParallelism } from "./lmstudio.ts";
 
 export interface AgentTierProfile {
   readonly autoCompactMode: AgentAutoCompactMode;
@@ -353,7 +353,7 @@ export const resolveAgentModelFromEnv = (env: Readonly<Record<string, string | u
     const baseURL = env.LMSTUDIO_BASE_URL;
     const tier = resolveExplicitTier(env.LION_AGENT_TIER, "guided-scaffold");
     const profile = AGENT_TIER_PROFILES[tier];
-    return { "autoCompactMode": profile.autoCompactMode, "compactThreshold": LMSTUDIO_DEFAULT_COMPACT_THRESHOLD, "contextLimit": LMSTUDIO_DEFAULT_CONTEXT_LIMIT, "contextWindow": LMSTUDIO_DEFAULT_CONTEXT_WINDOW, "model": createLmStudioModelAdapter({ ...((baseURL !== undefined ? { baseURL } : {  })), modelId, systemPrompt }), modelId, "pricingPerMillionTokens": LMSTUDIO_PRICING_PER_MILLION, "provider": "lmstudio", systemPrompt, tier };
+    return { "autoCompactMode": profile.autoCompactMode, "compactThreshold": computeLmStudioCompactThreshold(LMSTUDIO_DEFAULT_CONTEXT_WINDOW), "contextLimit": LMSTUDIO_DEFAULT_CONTEXT_LIMIT, "contextWindow": LMSTUDIO_DEFAULT_CONTEXT_WINDOW, "model": createLmStudioModelAdapter({ ...((baseURL !== undefined ? { baseURL } : {  })), modelId, systemPrompt }), modelId, "pricingPerMillionTokens": LMSTUDIO_PRICING_PER_MILLION, "provider": "lmstudio", systemPrompt, tier };
   }
   if (choice === "agy") {
     const modelId = env.LION_AGENT_AGY_MODEL ?? AGY_DEFAULT_MODEL_ID;
