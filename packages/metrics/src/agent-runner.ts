@@ -13,7 +13,7 @@ import { appendFileSync, existsSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import type { AtifTrajectoryExport } from "@lionlang/agent/governance";
 import { formatHeadlessAgentJsonOutput, runHeadlessAgent } from "@lionlang/agent/headless";
-import type { AgentModelProvider } from "@lionlang/agent/models";
+import { type AgentModelProvider, LMSTUDIO_DEFAULT_MODEL_ID } from "@lionlang/agent/models";
 import type { AgentPhaseLatency, ModelAdapter } from "@lionlang/agent/runtime";
 import type { TraceCommandRecord, TraceEventRecord } from "./failure-analysis.ts";
 import { classifyCommandFailureMode } from "./worker-procedure-kernel.ts";
@@ -114,7 +114,7 @@ export const DEFAULT_AGY_APP_PATH: string = "/Applications/Gemini.app/Contents/H
 
 export const DEFAULT_AGENT_MODEL: string = "gemini-4-neon-medium";
 
-export const DEFAULT_WORKER_MODEL: string = "gemini-4-neon-high";
+export const DEFAULT_WORKER_MODEL: string = LMSTUDIO_DEFAULT_MODEL_ID;
 
 export const DEFAULT_PRINT_TIMEOUT: string = "180s";
 

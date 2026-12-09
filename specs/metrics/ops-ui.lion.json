@@ -180,6 +180,12 @@
       "names": [
         "writeRuntimeResearchInboxRecords"
       ]
+    },
+    {
+      "from": "./agent-runner.ts",
+      "names": [
+        "DEFAULT_WORKER_MODEL"
+      ]
     }
   ],
   "interfaces": {
@@ -444,10 +450,7 @@
             "quote",
             "high"
           ],
-          "workerModel": [
-            "quote",
-            "gemini-4-neon-high"
-          ],
+          "workerModel": "DEFAULT_WORKER_MODEL",
           "workerOnce": true,
           "workerRunner": [
             "quote",
@@ -5106,10 +5109,7 @@
                 "d",
                 "workerModel"
               ],
-              [
-                "quote",
-                "gemini-4-neon-high"
-              ]
+              "DEFAULT_WORKER_MODEL"
             ],
             [
               "quote",
@@ -6412,10 +6412,7 @@
                 "d",
                 "workerModel"
               ],
-              [
-                "quote",
-                "gemini-4-neon-high"
-              ]
+              "DEFAULT_WORKER_MODEL"
             ],
             [
               "quote",

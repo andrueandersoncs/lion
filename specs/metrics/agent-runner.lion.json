@@ -42,6 +42,9 @@
       "from": "@lionlang/agent/models",
       "typeNames": [
         "AgentModelProvider"
+      ],
+      "names": [
+        "LMSTUDIO_DEFAULT_MODEL_ID"
       ]
     },
     {
@@ -112,10 +115,7 @@
       "name": "DEFAULT_WORKER_MODEL",
       "export": true,
       "type": "string",
-      "value": [
-        "quote",
-        "gemini-4-neon-high"
-      ]
+      "value": "LMSTUDIO_DEFAULT_MODEL_ID"
     },
     {
       "name": "DEFAULT_PRINT_TIMEOUT",
