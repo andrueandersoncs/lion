@@ -655,6 +655,12 @@
     ],
     [
       "explored_run",
+      "leostera-spock",
+      "ai_agents_neurosymbolic",
+      "system"
+    ],
+    [
+      "explored_run",
       "research-lead",
       "pl_compilers",
       "system"
