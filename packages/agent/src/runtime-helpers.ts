@@ -187,36 +187,24 @@ export const globPatternToRegExp = (pattern: string): RegExp => {
   let re: string = "";
   let i: number = 0;
   while (i < effective.length) {
-    {
-      const ch = effective[i];
-      if ((ch === "*") && (effective[(i + 1)] === "*")) {
-        if (effective[(i + 2)] === "/") {
-          {
-            re = `${re}(?:.+/)?`;
-            i += 3;
-          }
-        } else {
-          {
-            re = `${re}.*`;
-            i += 2;
-          }
-        }
-      } else if (ch === "*") {
-        {
-          re = `${re}[^/]*`;
-          i += 1;
-        }
-      } else if (ch === "?") {
-        {
-          re = `${re}[^/]`;
-          i += 1;
-        }
+    const ch = effective[i];
+    if ((ch === "*") && (effective[(i + 1)] === "*")) {
+      if (effective[(i + 2)] === "/") {
+        re = `${re}(?:.+/)?`;
+        i += 3;
       } else {
-        {
-          re = `${re}${((ch ?? "")).replace(/[.+^${}()|[\]\\]/g, "\\$&")}`;
-          i += 1;
-        }
+        re = `${re}.*`;
+        i += 2;
       }
+    } else if (ch === "*") {
+      re = `${re}[^/]*`;
+      i += 1;
+    } else if (ch === "?") {
+      re = `${re}[^/]`;
+      i += 1;
+    } else {
+      re = `${re}${((ch ?? "")).replace(/[.+^${}()|[\]\\]/g, "\\$&")}`;
+      i += 1;
     }
   }
   const anchored = hasSlash ? `^${re}$` : `(?:^|/)${re}$`;
@@ -240,14 +228,12 @@ export const grepTextLines = (relPath: string, content: string, matcher: RegExp,
   }
   const lines = content.split("\n");
   for (let li = 0; li < lines.length; li += 1) {
-    {
-      if (hits.length >= maxRemaining) {
-        break;
-      }
-      const line = lines[li] ?? "";
-      if (matcher.test(line)) {
-        hits.push(`${relPath}:${li + 1}: ${line.slice(0, 240)}`);
-      }
+    if (hits.length >= maxRemaining) {
+      break;
+    }
+    const line = lines[li] ?? "";
+    if (matcher.test(line)) {
+      hits.push(`${relPath}:${li + 1}: ${line.slice(0, 240)}`);
     }
   }
   return hits;
@@ -269,18 +255,16 @@ export const globMemoryFiles = (files: ReadonlyMap<string, string>, pattern: str
   const sorted = (Array.from(files.keys())).sort();
   const out = [] as string[];
   for (const key of sorted) {
-    {
-      if (out.length >= limit) {
-        break;
-      }
-      const normKey = key.replace(/^\.\/+/, "");
-      if ((normPrefix.length > 0) && !(((normKey === normPrefix) || normKey.startsWith(`${normPrefix}/`)))) {
-        continue;
-      }
-      const rel = normPrefix.length > 0 ? (normKey === normPrefix ? normKey : normKey.slice((normPrefix.length + 1))) : normKey;
-      if (re.test(rel)) {
-        out.push(normKey);
-      }
+    if (out.length >= limit) {
+      break;
+    }
+    const normKey = key.replace(/^\.\/+/, "");
+    if ((normPrefix.length > 0) && !(((normKey === normPrefix) || normKey.startsWith(`${normPrefix}/`)))) {
+      continue;
+    }
+    const rel = normPrefix.length > 0 ? (normKey === normPrefix ? normKey : normKey.slice((normPrefix.length + 1))) : normKey;
+    if (re.test(rel)) {
+      out.push(normKey);
     }
   }
   return out;
@@ -297,20 +281,18 @@ export const grepMemoryFiles = (files: ReadonlyMap<string, string>, pattern: str
   const sorted = (Array.from(files.keys())).sort();
   const allHits = [] as string[];
   for (const key of sorted) {
-    {
-      const remaining = limit - allHits.length;
-      if (remaining <= 0) {
-        break;
-      }
-      const normKey = key.replace(/^\.\/+/, "");
-      if ((normPrefix.length > 0) && !(((normKey === normPrefix) || normKey.startsWith(`${normPrefix}/`)))) {
-        continue;
-      }
-      const text = files.get(key) ?? "";
-      const hits = grepTextLines(normKey, text, matcher, remaining);
-      for (const h of hits) {
-        allHits.push(h);
-      }
+    const remaining = limit - allHits.length;
+    if (remaining <= 0) {
+      break;
+    }
+    const normKey = key.replace(/^\.\/+/, "");
+    if ((normPrefix.length > 0) && !(((normKey === normPrefix) || normKey.startsWith(`${normPrefix}/`)))) {
+      continue;
+    }
+    const text = files.get(key) ?? "";
+    const hits = grepTextLines(normKey, text, matcher, remaining);
+    for (const h of hits) {
+      allHits.push(h);
     }
   }
   return allHits.length === 0 ? "No matches found." : allHits.join("\n");
@@ -323,21 +305,19 @@ export const applyMultiEditOperations = (contents: string, edits: readonly Multi
   }
   let current: string = contents;
   for (let ei = 0; ei < edits.length; ei += 1) {
-    {
-      const op = edits[ei];
-      if (op === undefined) {
-        continue;
-      }
-      const oldStr = op.oldString;
-      if (oldStr.length === 0) {
-        throw new Error(`multi-edit[${ei}]: oldString must be non-empty.`);
-      }
-      const parts = current.split(oldStr);
-      if (parts.length !== 2) {
-        throw new Error(`multi-edit[${ei}]: expected exactly 1 match for oldString (found ${parts.length - 1}).`);
-      }
-      current = `${parts[0] ?? ""}${op.newString}${parts[1] ?? ""}`;
+    const op = edits[ei];
+    if (op === undefined) {
+      continue;
     }
+    const oldStr = op.oldString;
+    if (oldStr.length === 0) {
+      throw new Error(`multi-edit[${ei}]: oldString must be non-empty.`);
+    }
+    const parts = current.split(oldStr);
+    if (parts.length !== 2) {
+      throw new Error(`multi-edit[${ei}]: expected exactly 1 match for oldString (found ${parts.length - 1}).`);
+    }
+    current = `${parts[0] ?? ""}${op.newString}${parts[1] ?? ""}`;
   }
   return current;
 };
@@ -347,21 +327,15 @@ export const resolveOsSandboxSpawnArgs = (mode: OsSandboxMode | undefined, platf
   const effective = mode ?? "none";
   const chosen = effective === "auto" ? (platform === "darwin" ? "sandbox-exec" : (platform === "linux" ? "bwrap" : "none")) : effective;
   if (chosen === "sandbox-exec") {
-    {
-      const escapedCwd = (cwd.replaceAll("\\", "\\\\")).replaceAll("\"", "\\\"");
-      const profile = `(version 1)(allow default)(deny network*)(deny file-write* (subpath "/"))(allow file-write* (subpath "${escapedCwd}") (subpath "/tmp") (subpath "/private/tmp") (subpath "/var/folders") (subpath "/dev/null"))`;
-      return { "args": ["-p", profile, shellBin, "-lc", command], "command": "/usr/bin/sandbox-exec", "sandbox": "sandbox-exec" };
-    }
+    const escapedCwd = (cwd.replaceAll("\\", "\\\\")).replaceAll("\"", "\\\"");
+    const profile = `(version 1)(allow default)(deny network*)(deny file-write* (subpath "/"))(allow file-write* (subpath "${escapedCwd}") (subpath "/tmp") (subpath "/private/tmp") (subpath "/var/folders") (subpath "/dev/null"))`;
+    return { "args": ["-p", profile, shellBin, "-lc", command], "command": "/usr/bin/sandbox-exec", "sandbox": "sandbox-exec" };
   }
   if (chosen === "bwrap") {
-    {
-      return { "args": ["--unshare-net", "--die-with-parent", "--ro-bind", "/", "/", "--bind", cwd, cwd, "--dev", "/dev", "--proc", "/proc", "--tmpfs", "/tmp", "--chdir", cwd, shellBin, "-lc", command], "command": "bwrap", "sandbox": "bwrap" };
-    }
+    return { "args": ["--unshare-net", "--die-with-parent", "--ro-bind", "/", "/", "--bind", cwd, cwd, "--dev", "/dev", "--proc", "/proc", "--tmpfs", "/tmp", "--chdir", cwd, shellBin, "-lc", command], "command": "bwrap", "sandbox": "bwrap" };
   }
   if (chosen === "unshare") {
-    {
-      return { "args": ["--net", "--map-root-user", shellBin, "-lc", command], "command": "unshare", "sandbox": "unshare" };
-    }
+    return { "args": ["--net", "--map-root-user", shellBin, "-lc", command], "command": "unshare", "sandbox": "unshare" };
   }
   return { "args": ["-lc", command], "command": shellBin, "sandbox": "none" };
 };

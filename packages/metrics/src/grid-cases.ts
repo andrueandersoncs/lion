@@ -80,10 +80,8 @@ const displayed = (value: unknown): unknown => {
     return value;
   }
   if (isExactNumber(value)) {
-    {
-      const { d, n } = value as { readonly d: bigint; readonly n: bigint };
-      return (String(value)).includes("/") ? ["number/divide", Number(n), Number(d)] : value;
-    }
+    const { d, n } = value as { readonly d: bigint; readonly n: bigint };
+    return (String(value)).includes("/") ? ["number/divide", Number(n), Number(d)] : value;
   }
   if (isJson(value)) {
     return ["quote", value];

@@ -353,17 +353,13 @@ export type PermissionMatchMode = "any" | "contains" | "exact" | "prefix";
 
 const resolveConfinedPath = (rootDir: string | undefined, targetPath: string): string => {
   if (rootDir === undefined) {
-    {
-      return targetPath;
-    }
+    return targetPath;
   }
   const absRoot = resolve(rootDir);
   const absTarget = resolve(absRoot, targetPath);
   const rel = relative(absRoot, absTarget);
   if (((rel === "..") || rel.startsWith("../")) || isAbsolute(rel)) {
-    {
-      throw new Error(`Workspace path "${targetPath}" escapes isolated root "${absRoot}".`);
-    }
+    throw new Error(`Workspace path "${targetPath}" escapes isolated root "${absRoot}".`);
   }
   return absTarget;
 };
@@ -379,40 +375,36 @@ const walkConfinedFiles = (baseAbs: string, rootAbs: string, maxFiles: number): 
   }
   const stack = [baseAbs];
   while ((stack.length > 0) && (out.length < maxFiles)) {
-    {
-      const dir = stack.pop();
-      if (dir === undefined) {
+    const dir = stack.pop();
+    if (dir === undefined) {
+      break;
+    }
+    let entries = [] as fs.Dirent[];
+    try {
+      entries = fs.readdirSync(dir, { "withFileTypes": true });
+    } catch (_readErr) {
+      continue;
+    }
+    entries.sort(((a, b) => a.name.localeCompare(b.name)));
+    const subdirs = [] as string[];
+    for (const entry of entries) {
+      if (out.length >= maxFiles) {
         break;
       }
-      let entries = [] as fs.Dirent[];
-      try {
-        entries = fs.readdirSync(dir, { "withFileTypes": true });
-      } catch (_readErr) {
+      if (entry.isSymbolicLink()) {
         continue;
       }
-      entries.sort(((a, b) => a.name.localeCompare(b.name)));
-      const subdirs = [] as string[];
-      for (const entry of entries) {
-        {
-          if (out.length >= maxFiles) {
-            break;
-          }
-          if (entry.isSymbolicLink()) {
-            continue;
-          }
-          const full = join(dir, entry.name);
-          if (entry.isDirectory()) {
-            if (!(IGNORED_SEARCH_DIRS.has(entry.name))) {
-              subdirs.push(full);
-            }
-          } else if (entry.isFile()) {
-            out.push({ "absPath": full, "relBase": (relative(baseAbs, full)).replace(/\\/g, "/"), "relRoot": (relative(rootAbs, full)).replace(/\\/g, "/") });
-          }
+      const full = join(dir, entry.name);
+      if (entry.isDirectory()) {
+        if (!(IGNORED_SEARCH_DIRS.has(entry.name))) {
+          subdirs.push(full);
         }
+      } else if (entry.isFile()) {
+        out.push({ "absPath": full, "relBase": (relative(baseAbs, full)).replace(/\\/g, "/"), "relRoot": (relative(rootAbs, full)).replace(/\\/g, "/") });
       }
-      for (let si = 0; si < subdirs.length; si += 1) {
-        stack.push((subdirs[((subdirs.length - 1) - si)] ?? ""));
-      }
+    }
+    for (let si = 0; si < subdirs.length; si += 1) {
+      stack.push((subdirs[((subdirs.length - 1) - si)] ?? ""));
     }
   }
   return out;
@@ -424,9 +416,7 @@ export const createNodeWorkspace = (rootDir?: string): WorkspaceAdapter =>
   const contents = fs.readFileSync(resolved, "utf8");
   const parts = contents.split(oldString);
   if ((parts.length - 1) !== 1) {
-    {
-      throw new Error(`Expected exactly one match for old-string in ${path}, found ${parts.length - 1}.`);
-    }
+    throw new Error(`Expected exactly one match for old-string in ${path}, found ${parts.length - 1}.`);
   }
   const updated = `${parts[0] ?? ""}${newString}${parts[1] ?? ""}`;
   fs.writeFileSync(resolved, updated);
@@ -444,13 +434,11 @@ export const createNodeWorkspace = (rootDir?: string): WorkspaceAdapter =>
   const walked = walkConfinedFiles(baseAbs, rootAbs, 5000);
   const matched = [] as string[];
   for (const item of walked) {
-    {
-      if (matched.length >= limit) {
-        break;
-      }
-      if (re.test(item.relBase)) {
-        matched.push(item.relRoot);
-      }
+    if (matched.length >= limit) {
+      break;
+    }
+    if (re.test(item.relBase)) {
+      matched.push(item.relRoot);
     }
   }
   return matched;
@@ -465,29 +453,25 @@ export const createNodeWorkspace = (rootDir?: string): WorkspaceAdapter =>
   const walked = walkConfinedFiles(baseAbs, rootAbs, 5000);
   const allHits = [] as string[];
   for (const item of walked) {
-    {
-      const remaining = limit - allHits.length;
-      if (remaining <= 0) {
-        break;
-      }
-      try {
-        {
-          const st = fs.statSync(item.absPath);
-          if (st.size > MAX_GREP_FILE_BYTES) {
-            continue;
-          }
-          const text = fs.readFileSync(item.absPath, "utf8");
-          if (text.includes("\u0000")) {
-            continue;
-          }
-          const hits = grepTextLinesWithContext(text, matcher, item.relRoot, remaining, (contextLines ?? 0));
-          for (const h of hits) {
-            allHits.push(h);
-          }
-        }
-      } catch (_skipErr) {
+    const remaining = limit - allHits.length;
+    if (remaining <= 0) {
+      break;
+    }
+    try {
+      const st = fs.statSync(item.absPath);
+      if (st.size > MAX_GREP_FILE_BYTES) {
         continue;
       }
+      const text = fs.readFileSync(item.absPath, "utf8");
+      if (text.includes("\u0000")) {
+        continue;
+      }
+      const hits = grepTextLinesWithContext(text, matcher, item.relRoot, remaining, (contextLines ?? 0));
+      for (const h of hits) {
+        allHits.push(h);
+      }
+    } catch (_skipErr) {
+      continue;
     }
   }
   return allHits.length === 0 ? "No matches found." : formatGrepFilesOutput(allHits.join("\n"), maxBytes);
@@ -510,27 +494,17 @@ export const createNodeShellAdapter = (options: NodeShellAdapterOptions = {  }):
 
 const killShellProcessGroup = (child: ReturnType<typeof spawn>): void => {
   try {
-    {
-      if (child.pid !== undefined) {
-        {
-          process.kill((0 - child.pid), "SIGKILL");
-          return;
-        }
-      }
+    if (child.pid !== undefined) {
+      process.kill((0 - child.pid), "SIGKILL");
+      return;
     }
   } catch (_err) {
-    {
 
-    }
   }
   try {
-    {
-      child.kill("SIGKILL");
-    }
+    child.kill("SIGKILL");
   } catch (_err) {
-    {
 
-    }
   }
 };
 
@@ -553,18 +527,14 @@ const runSpawnedShellCommand = (params: {
   const collect = (chunk: Buffer) => {
   const remaining = params.maxCaptureBytes - totalBytes;
   if (remaining <= 0) {
-    {
-      overflowed = true;
-      return;
-    }
+    overflowed = true;
+    return;
   }
   const slice = chunk.length <= remaining ? chunk : chunk.subarray(0, remaining);
   chunks.push(slice);
   totalBytes += slice.length;
   if (chunk.length > remaining) {
-    {
-      overflowed = true;
-    }
+    overflowed = true;
   }
 };
   child.stdout.on("data", collect);
@@ -619,14 +589,12 @@ export const formatGrepFilesOutput = (rawText: string, maxBytes: number | undefi
   const kept = [] as string[];
   let usedBytes: number = 0;
   for (const line of lines) {
-    {
-      const lineBytes = Buffer.byteLength(line, "utf8") + 1;
-      if ((kept.length > 0) && ((usedBytes + lineBytes) > cap)) {
-        break;
-      }
-      kept.push(line);
-      usedBytes += lineBytes;
+    const lineBytes = Buffer.byteLength(line, "utf8") + 1;
+    if ((kept.length > 0) && ((usedBytes + lineBytes) > cap)) {
+      break;
     }
+    kept.push(line);
+    usedBytes += lineBytes;
   }
   return `${kept.join("\n")}\n...[grep-files truncated at ${cap} bytes]`;
 };
@@ -641,20 +609,16 @@ export const grepTextLinesWithContext = (text: string, matcher: RegExp, relPath:
   const hits = [] as string[];
   let matchedCount: number = 0;
   for (let i: number = 0; (i < lines.length) && (matchedCount < remaining); i += 1) {
-    {
-      const line = lines[i] ?? "";
-      if (!(matcher.test(line))) {
-        continue;
-      }
-      matchedCount += 1;
-      const lo = Math.max(0, (i - ctx));
-      const hi = Math.min((lines.length - 1), (i + ctx));
-      for (let j: number = lo; j <= hi; j += 1) {
-        {
-          const sep = j === i ? ":" : "-";
-          hits.push(`${relPath}${sep}${j + 1}${sep}${lines[j] ?? ""}`);
-        }
-      }
+    const line = lines[i] ?? "";
+    if (!(matcher.test(line))) {
+      continue;
+    }
+    matchedCount += 1;
+    const lo = Math.max(0, (i - ctx));
+    const hi = Math.min((lines.length - 1), (i + ctx));
+    for (let j: number = lo; j <= hi; j += 1) {
+      const sep = j === i ? ":" : "-";
+      hits.push(`${relPath}${sep}${j + 1}${sep}${lines[j] ?? ""}`);
     }
   }
   return hits;

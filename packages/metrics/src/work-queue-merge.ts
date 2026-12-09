@@ -8,41 +8,9 @@
 import { Effect } from "effect";
 import type { LionRuntimeSession } from "@lionlang/cli/runtime";
 import { qStr, queryRows } from "./work-queue-hitl.ts";
-import { mirrorSessionMergeDelete, mirrorSessionMergeEnqueue } from "./work-queue-sqlite.ts";
+import { nextLeaseEpoch, type WorkMergeItemInput, type WorkMergeItemRow, type WorkMergeRejectionInput, type WorkMergeRequeueInput } from "./work-queue-kernel.ts";
 
-export interface WorkMergeItemInput {
-  readonly baseSha: string;
-  readonly branch: string;
-  readonly epoch: number;
-  readonly headSha: string;
-  readonly id: string;
-  readonly status?: "bisected" | "merged" | "queued" | "rejected" | "testing";
-}
-
-export interface WorkMergeItemRow {
-  readonly baseSha: string;
-  readonly branch: string;
-  readonly epoch: number;
-  readonly headSha: string;
-  readonly id: string;
-  readonly status: string;
-}
-
-export interface WorkMergeRejectionInput {
-  readonly branch: string;
-  readonly conflictedFiles?: readonly string[] | undefined;
-  readonly epoch: number;
-  readonly itemId: string;
-  readonly reason: string;
-  readonly updatedAtMs?: number | undefined;
-}
-
-export interface WorkMergeRequeueInput {
-  readonly baseSha: string;
-  readonly branch: string;
-  readonly headSha: string;
-  readonly id?: string | undefined;
-}
+export type { WorkMergeItemInput, WorkMergeItemRow, WorkMergeRejectionInput, WorkMergeRequeueInput } from "./work-queue-kernel.ts";
 
 const MERGE_STATUS_RANK_TABLE: Readonly<Record<string, number>> = {
   "merged": 2,
@@ -59,12 +27,10 @@ const mergeStatusRank = (status: string): number =>
 export const dedupeMergeItemsByBranch = (items: readonly WorkMergeItemRow[]): readonly WorkMergeItemRow[] => {
   const byBranch = new Map<string, WorkMergeItemRow>();
   for (const it of items) {
-    {
-      const key = it.branch.length > 0 ? it.branch : it.id;
-      const prev = byBranch.get(key);
-      if ((prev === undefined) || (it.epoch > prev.epoch) || ((it.epoch === prev.epoch) && (mergeStatusRank(it.status) >= mergeStatusRank(prev.status)))) {
-        byBranch.set(key, it);
-      }
+    const key = it.branch.length > 0 ? it.branch : it.id;
+    const prev = byBranch.get(key);
+    if ((prev === undefined) || (it.epoch > prev.epoch) || ((it.epoch === prev.epoch) && (mergeStatusRank(it.status) >= mergeStatusRank(prev.status)))) {
+      byBranch.set(key, it);
     }
   }
   return (Array.from(byBranch.values())).sort(((a: WorkMergeItemRow, b: WorkMergeItemRow) => a.branch.localeCompare(b.branch)));
@@ -76,24 +42,19 @@ export const enqueueMergeItem = async (session: LionRuntimeSession, item: WorkMe
   const existing = await queryRows(session, ["query", ["work/merge_item", "?id", qStr(item.branch), "?base_sha", "?head_sha", "?epoch", "?status"]]);
   const forms = [] as unknown[];
   for (const row of existing) {
-    {
-      const rid = String((row["id"] ?? ""));
-      if ((rid.length > 0) && (rid !== item.id)) {
-        forms.push(["retract", ["work/merge_item", qStr(rid), qStr(item.branch), qStr(String((row["base_sha"] ?? ""))), qStr(String((row["head_sha"] ?? ""))), Number((row["epoch"] ?? 1)), qStr(String((row["status"] ?? "queued")))]]);
-      }
+    const rid = String((row["id"] ?? ""));
+    if ((rid.length > 0) && (rid !== item.id)) {
+      forms.push(["retract", ["work/merge_item", qStr(rid), qStr(item.branch), qStr(String((row["base_sha"] ?? ""))), qStr(String((row["head_sha"] ?? ""))), Number((row["epoch"] ?? 1)), qStr(String((row["status"] ?? "queued")))]]);
     }
   }
   if (((nextStatus === "queued") || (nextStatus === "merged")) && session.database.relations.has("work/merge_rejection")) {
-    {
-      const rejs = await queryRows(session, ["query", ["work/merge_rejection", qStr(item.branch), "?iid", "?ep", "?rsn", "?cf", "?ts"]]);
-      for (const rj of rejs) {
-        forms.push(["retract", ["work/merge_rejection", qStr(item.branch), qStr(String((rj["iid"] ?? ""))), Number((rj["ep"] ?? 1)), qStr(String((rj["rsn"] ?? ""))), qStr(String((rj["cf"] ?? ""))), Number((rj["ts"] ?? 0))]]);
-      }
+    const rejs = await queryRows(session, ["query", ["work/merge_rejection", qStr(item.branch), "?iid", "?ep", "?rsn", "?cf", "?ts"]]);
+    for (const rj of rejs) {
+      forms.push(["retract", ["work/merge_rejection", qStr(item.branch), qStr(String((rj["iid"] ?? ""))), Number((rj["ep"] ?? 1)), qStr(String((rj["rsn"] ?? ""))), qStr(String((rj["cf"] ?? ""))), Number((rj["ts"] ?? 0))]]);
     }
   }
   forms.push(["fact", ["work/merge_item", qStr(item.id), qStr(item.branch), qStr(item.baseSha), qStr(item.headSha), item.epoch, qStr(nextStatus)]]);
   const res = await Effect.runPromise(session.commit(["begin", ...(forms)]));
-  mirrorSessionMergeEnqueue(session, { "baseSha": item.baseSha, "branch": item.branch, "epoch": item.epoch, "headSha": item.headSha, "id": item.id, "status": nextStatus });
   return Number((res.revision ?? session.revision));
 };
 
@@ -116,32 +77,25 @@ export const dismissMergeItem = async (session: LionRuntimeSession, idOrBranch: 
   const branchesToClear = new Set<string>();
   let dismissed: number = 0;
   for (const row of allItems) {
-    {
-      const rid = String((row["id"] ?? ""));
-      const rbr = String((row["branch"] ?? ""));
-      if ((rid === idOrBranch) || (rbr === idOrBranch)) {
-        {
-          forms.push(["retract", ["work/merge_item", qStr(rid), qStr(rbr), qStr(String((row["base_sha"] ?? ""))), qStr(String((row["head_sha"] ?? ""))), Number((row["epoch"] ?? 1)), qStr(String((row["status"] ?? "queued")))]]);
-          if (rbr.length > 0) {
-            branchesToClear.add(rbr);
-          }
-          dismissed += 1;
-        }
+    const rid = String((row["id"] ?? ""));
+    const rbr = String((row["branch"] ?? ""));
+    if ((rid === idOrBranch) || (rbr === idOrBranch)) {
+      forms.push(["retract", ["work/merge_item", qStr(rid), qStr(rbr), qStr(String((row["base_sha"] ?? ""))), qStr(String((row["head_sha"] ?? ""))), Number((row["epoch"] ?? 1)), qStr(String((row["status"] ?? "queued")))]]);
+      if (rbr.length > 0) {
+        branchesToClear.add(rbr);
       }
+      dismissed += 1;
     }
   }
   branchesToClear.add(idOrBranch);
   if (session.database.relations.has("work/merge_rejection")) {
     for (const br of branchesToClear) {
-      {
-        const rejs = await queryRows(session, ["query", ["work/merge_rejection", qStr(br), "?iid", "?ep", "?rsn", "?cf", "?ts"]]);
-        for (const rj of rejs) {
-          forms.push(["retract", ["work/merge_rejection", qStr(br), qStr(String((rj["iid"] ?? ""))), Number((rj["ep"] ?? 1)), qStr(String((rj["rsn"] ?? ""))), qStr(String((rj["cf"] ?? ""))), Number((rj["ts"] ?? 0))]]);
-        }
+      const rejs = await queryRows(session, ["query", ["work/merge_rejection", qStr(br), "?iid", "?ep", "?rsn", "?cf", "?ts"]]);
+      for (const rj of rejs) {
+        forms.push(["retract", ["work/merge_rejection", qStr(br), qStr(String((rj["iid"] ?? ""))), Number((rj["ep"] ?? 1)), qStr(String((rj["rsn"] ?? ""))), qStr(String((rj["cf"] ?? ""))), Number((rj["ts"] ?? 0))]]);
       }
     }
   }
-  mirrorSessionMergeDelete(session, idOrBranch);
   if (forms.length === 0) {
     return { "dismissed": 0, "revision": session.revision };
   }
@@ -155,17 +109,15 @@ export const requeueMergeItem = async (session: LionRuntimeSession, req: WorkMer
   let maxEp: number = 0;
   let canonicalId: string = req.id ?? "";
   for (const row of existing) {
-    {
-      const ep = Number((row["epoch"] ?? 0));
-      if (ep > maxEp) {
-        maxEp = ep;
-      }
-      if (canonicalId.length === 0) {
-        canonicalId = String((row["id"] ?? ""));
-      }
+    const ep = Number((row["epoch"] ?? 0));
+    if (ep > maxEp) {
+      maxEp = ep;
+    }
+    if (canonicalId.length === 0) {
+      canonicalId = String((row["id"] ?? ""));
     }
   }
-  const nextEp = maxEp + 1;
+  const nextEp = nextLeaseEpoch(maxEp);
   const finalId = canonicalId.length > 0 ? canonicalId : `mq-${req.branch.replace(/[^a-zA-Z0-9._-]+/g, "-")}`;
   const rev = await enqueueMergeItem(session, { "baseSha": req.baseSha, "branch": req.branch, "epoch": nextEp, "headSha": req.headSha, "id": finalId, "status": "queued" });
   return { "epoch": nextEp, "id": finalId, "revision": rev };
@@ -190,14 +142,10 @@ export const pruneOrphanMergeRejections = async (session: LionRuntimeSession): P
   const forms = [] as unknown[];
   const pruned = [] as string[];
   for (const rj of rejs) {
-    {
-      const br = String((rj["branch"] ?? ""));
-      if (!(rejectedBranches.has(br))) {
-        {
-          forms.push(["retract", ["work/merge_rejection", qStr(br), qStr(String((rj["iid"] ?? ""))), Number((rj["ep"] ?? 1)), qStr(String((rj["rsn"] ?? ""))), qStr(String((rj["cf"] ?? ""))), Number((rj["ts"] ?? 0))]]);
-          pruned.push(br);
-        }
-      }
+    const br = String((rj["branch"] ?? ""));
+    if (!(rejectedBranches.has(br))) {
+      forms.push(["retract", ["work/merge_rejection", qStr(br), qStr(String((rj["iid"] ?? ""))), Number((rj["ep"] ?? 1)), qStr(String((rj["rsn"] ?? ""))), qStr(String((rj["cf"] ?? ""))), Number((rj["ts"] ?? 0))]]);
+      pruned.push(br);
     }
   }
   if (forms.length === 0) {

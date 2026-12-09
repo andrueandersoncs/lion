@@ -3,16 +3,21 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
 import { cleanGitEnv } from "../git-env.ts";
 import { runGitSpeculativeMergeCycle } from "../merge-queue-cli.ts";
-import { recoverStaleMergeQueueItems } from "../merge-queue-recovery.ts";
+import {
+  advanceTargetRefCas,
+  recoverStaleMergeQueueItems,
+} from "../merge-queue-recovery.ts";
 import { recordIntentSignal } from "../ops-alignment.ts";
 import {
   checkAlignmentEvalHealth,
@@ -37,14 +42,6 @@ import {
   extractTaskIdFromMergeItem,
   queryRows,
 } from "../work-queue.ts";
-import {
-  completeSqliteWorkTask,
-  enqueueSqliteMergeItem,
-  markSqliteWorkTaskMerging,
-  querySqliteQueueSnapshot,
-  setSqliteWorkTaskStatus,
-  upsertSqliteWorkTask,
-} from "../work-queue-sqlite.ts";
 
 const slugArb = Arbitrary.schema(
   Schema.String.check(Schema.isPattern(/^[a-z][a-z0-9]{2,10}$/))
@@ -494,7 +491,6 @@ describe("Mission Control Live QA Structural Resilience", () => {
                 ],
               ])
             );
-            setSqliteWorkTaskStatus(storePath, quarTask, "quarantined");
 
             // Two active epochs for multiTask (e2 should be dismissed, e3 preserved)
             await enqueueWorkTask(h.session, {
@@ -582,7 +578,7 @@ describe("Mission Control Live QA Structural Resilience", () => {
   );
 
   it.effect.prop(
-    "runGitSpeculativeMergeCycle and recoverStaleMergeQueueItems see and drain SQLite-only operational merge items invisible to Datalog",
+    "runGitSpeculativeMergeCycle and recoverStaleMergeQueueItems automatically migrate legacy lion_work_* shadow rows into pure Lion Datalog, drop shadow tables, and drain them cleanly",
     {
       slug: slugArb,
     },
@@ -598,7 +594,7 @@ describe("Mission Control Live QA Structural Resilience", () => {
           gitIn(root, ["commit", "-m", "init"]);
           const baseSha = gitIn(root, ["rev-parse", "HEAD"]);
 
-          // SQLite-only worker branch (never written to Datalog work/merge_item)
+          // Legacy SQLite-only worker branch (migrated automatically into Lion Datalog on open)
           const sqTaskId = `sq-only-${slug}`;
           const sqBranch = `worker/${sqTaskId}-e1`;
           gitIn(root, ["checkout", "-b", sqBranch, baseSha]);
@@ -611,7 +607,7 @@ describe("Mission Control Live QA Structural Resilience", () => {
           gitIn(root, ["commit", "-m", `feat: ${sqTaskId}`]);
           const sqHeadSha = gitIn(root, ["rev-parse", "HEAD"]);
 
-          // Done historical regression task with lingering SQLite-only merge item
+          // Done historical regression task with lingering legacy merge item
           const doneRegId = `fix-alignment-regression-9999${slug.slice(0, 4)}`;
           const doneRegBranch = `worker/${doneRegId}-e1`;
           gitIn(root, ["checkout", "-b", doneRegBranch, baseSha]);
@@ -623,43 +619,79 @@ describe("Mission Control Live QA Structural Resilience", () => {
           gitIn(root, ["checkout", "main"]);
 
           const storePath = join(root, "queue.sqlite");
-          // Initialize empty Datalog journal first, then write ONLY to SQLite operational tables
+          // Initialize empty Datalog journal first, then seed legacy lion_work_* shadow tables
           const initH = await openSharedQueueSession(root, storePath);
           initH.close();
 
-          upsertSqliteWorkTask(storePath, {
-            createdAtMs: 1_700_000_000_001,
-            id: sqTaskId,
-            magnitude: "S",
-            status: "claimed",
-            title: "SQLite-only worker task",
-          });
-          markSqliteWorkTaskMerging(storePath, {
-            agentId: "worker-sq-test",
-            baseSha,
-            branch: sqBranch,
-            epoch: 1,
-            headSha: sqHeadSha,
-            taskId: sqTaskId,
-          });
-
-          upsertSqliteWorkTask(storePath, {
-            createdAtMs: 1_700_000_000_002,
-            id: doneRegId,
-            magnitude: "M",
-            status: "done",
-            title: "Already superseded regression task",
-          });
-          completeSqliteWorkTask(storePath, doneRegId);
-          enqueueSqliteMergeItem(storePath, {
-            baseSha,
-            branch: doneRegBranch,
-            epoch: 1,
-            headSha: doneRegSha,
-            id: `mq-${doneRegId}-e1`,
-            status: "queued",
-            taskId: doneRegId,
-          });
+          const req = createRequire(import.meta.url);
+          const isBun =
+            typeof (globalThis as { Bun?: unknown }).Bun !== "undefined";
+          const mod = req(isBun ? "bun:sqlite" : "node:sqlite") as {
+            Database?: new (
+              p: string
+            ) => {
+              exec: (s: string) => void;
+              prepare: (s: string) => {
+                all: () => unknown[];
+                run: (...a: unknown[]) => unknown;
+              };
+              close: () => void;
+            };
+            DatabaseSync?: new (
+              p: string
+            ) => {
+              exec: (s: string) => void;
+              prepare: (s: string) => {
+                all: () => unknown[];
+                run: (...a: unknown[]) => unknown;
+              };
+              close: () => void;
+            };
+          };
+          const Ctor = (isBun ? mod.Database : mod.DatabaseSync) as new (
+            p: string
+          ) => {
+            close: () => void;
+            exec: (s: string) => void;
+            prepare: (s: string) => {
+              all: () => unknown[];
+              run: (...a: unknown[]) => unknown;
+            };
+          };
+          const legacyDb = new Ctor(storePath);
+          try {
+            legacyDb.exec(
+              "CREATE TABLE IF NOT EXISTS lion_work_tasks (task_id TEXT PRIMARY KEY, title TEXT NOT NULL, magnitude TEXT NOT NULL DEFAULT 'S', status TEXT NOT NULL DEFAULT 'open', created_at_ms INTEGER NOT NULL, blocked_by_json TEXT NOT NULL DEFAULT '[]', expedited INTEGER NOT NULL DEFAULT 0, expedited_at_ms INTEGER NOT NULL DEFAULT 0, origin_kind TEXT NOT NULL DEFAULT 'human', origin_ref TEXT NOT NULL DEFAULT '', enqueued_by TEXT NOT NULL DEFAULT '', rationale TEXT NOT NULL DEFAULT '', goal_id TEXT NOT NULL DEFAULT 'aligned-autonomy-100', updated_at_ms INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS lion_work_leases (task_id TEXT PRIMARY KEY, agent_id TEXT NOT NULL, epoch INTEGER NOT NULL, expires_at_ms INTEGER NOT NULL, branch TEXT NOT NULL DEFAULT '', pid INTEGER NOT NULL DEFAULT 0, phase TEXT NOT NULL DEFAULT 'running', heartbeat_at_ms INTEGER NOT NULL, scope_locks_json TEXT NOT NULL DEFAULT '[]'); CREATE TABLE IF NOT EXISTS lion_work_merge_items (item_id TEXT PRIMARY KEY, task_id TEXT NOT NULL DEFAULT '', branch TEXT NOT NULL, base_sha TEXT NOT NULL, head_sha TEXT NOT NULL, epoch INTEGER NOT NULL DEFAULT 1, status TEXT NOT NULL DEFAULT 'queued', reason TEXT NOT NULL DEFAULT '', updated_at_ms INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS lion_work_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);"
+            );
+            legacyDb
+              .prepare(
+                "INSERT INTO lion_work_tasks (task_id, title, magnitude, status, created_at_ms, updated_at_ms) VALUES (?, ?, 'S', 'merging', 1700000000001, 1700000000001)"
+              )
+              .run(sqTaskId, "Legacy SQLite worker task");
+            legacyDb
+              .prepare(
+                "INSERT INTO lion_work_merge_items (item_id, task_id, branch, base_sha, head_sha, epoch, status, updated_at_ms) VALUES (?, ?, ?, ?, ?, 1, 'queued', 1700000000001)"
+              )
+              .run(`mq-${sqTaskId}-e1`, sqTaskId, sqBranch, baseSha, sqHeadSha);
+            legacyDb
+              .prepare(
+                "INSERT INTO lion_work_tasks (task_id, title, magnitude, status, created_at_ms, updated_at_ms) VALUES (?, ?, 'M', 'done', 1700000000002, 1700000000002)"
+              )
+              .run(doneRegId, "Already superseded regression task");
+            legacyDb
+              .prepare(
+                "INSERT INTO lion_work_merge_items (item_id, task_id, branch, base_sha, head_sha, epoch, status, updated_at_ms) VALUES (?, ?, ?, ?, ?, 1, 'queued', 1700000000002)"
+              )
+              .run(
+                `mq-${doneRegId}-e1`,
+                doneRegId,
+                doneRegBranch,
+                baseSha,
+                doneRegSha
+              );
+          } finally {
+            legacyDb.close();
+          }
 
           const rep = await runGitSpeculativeMergeCycle({
             autoPush: false,
@@ -673,29 +705,107 @@ describe("Mission Control Live QA Structural Resilience", () => {
             targetBranch: "main",
           });
 
-          // SQLite-only worker branch was seen and merged into main; superseded done regression item dismissed
+          // Legacy SQLite worker branch was migrated into Lion Datalog and merged into main; done regression item dismissed
           expect(rep.cycle.merged.map((m) => m.branch)).toContain(sqBranch);
           expect(rep.cycle.merged.map((m) => m.branch)).not.toContain(
             doneRegBranch
           );
 
-          const postSq = querySqliteQueueSnapshot(storePath);
-          const taskSt = new Map(
-            postSq.tasks.map((t) => [
-              String(t.id ?? ""),
-              String(t.status ?? ""),
-            ])
-          );
-          expect(taskSt.get(sqTaskId)).toBe("done");
-          const remainingIds = new Set(
-            postSq.mergeItems.map((m) => String(m.id ?? ""))
-          );
-          expect(remainingIds.has(`mq-${doneRegId}-e1`)).toBe(false);
+          // Verify 0 legacy lion_work_* tables remain and Lion Datalog has the authoritative terminal state
+          const checkDb = new Ctor(storePath);
+          try {
+            const remTables = checkDb
+              .prepare(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'lion_work_%'"
+              )
+              .all();
+            expect(remTables).toEqual([]);
+          } finally {
+            checkDb.close();
+          }
+
+          const ro = await openSharedQueueSession(root, storePath, {
+            readOnly: true,
+          });
+          try {
+            const tRows = await queryRows(ro.session, [
+              "query",
+              ["work/task", "?id", "?_t", "?_m", "?status", "?_ts"],
+            ]);
+            const taskSt = new Map(
+              tRows.map((t) => [String(t.id ?? ""), String(t.status ?? "")])
+            );
+            expect(taskSt.get(sqTaskId)).toBe("done");
+            const mRows = await queryRows(ro.session, [
+              "query",
+              ["work/merge_item", "?id", "?_b", "?_ba", "?_h", "?_e", "?_s"],
+            ]);
+            const remainingIds = new Set(mRows.map((m) => String(m.id ?? "")));
+            expect(remainingIds.has(`mq-${doneRegId}-e1`)).toBe(false);
+          } finally {
+            ro.close();
+          }
         } finally {
           rmSync(root, { force: true, recursive: true });
         }
       }),
     { arbitrary: { runs: 2 } }
+  );
+
+  it.prop(
+    "advanceTargetRefCas advances main while preserving runtime-dirty research/inbox.json, and still refuses any other dirty tracked file",
+    {
+      slug: slugArb,
+    },
+    ({ slug }) => {
+      const root = mkdtempSync(join(tmpdir(), "lion-live-qa-cas-inbox-"));
+      try {
+        gitIn(root, ["init", "-b", "main"]);
+        gitIn(root, ["config", "user.email", "qa@lionlang.dev"]);
+        gitIn(root, ["config", "user.name", "QA"]);
+        mkdirSync(join(root, "research"), { recursive: true });
+        writeFileSync(
+          join(root, "research/inbox.json"),
+          '{"items":[]}\n',
+          "utf8"
+        );
+        writeFileSync(join(root, "README.md"), "init\n", "utf8");
+        gitIn(root, ["add", "."]);
+        gitIn(root, ["commit", "-m", "init"]);
+        const baseSha = gitIn(root, ["rev-parse", "HEAD"]);
+
+        gitIn(root, ["checkout", "-b", `worker/${slug}-e1`, baseSha]);
+        writeFileSync(join(root, `${slug}.txt`), "hello\n", "utf8");
+        gitIn(root, ["add", "."]);
+        gitIn(root, ["commit", "-m", "feature"]);
+        const featSha = gitIn(root, ["rev-parse", "HEAD"]);
+        gitIn(root, ["checkout", "main"]);
+
+        // Runtime-dirty research/inbox.json alone MUST NOT block CAS advance and MUST be preserved
+        const liveInbox = `{"items":[{"id":"${slug}","status":"running"}]}\n`;
+        writeFileSync(join(root, "research/inbox.json"), liveInbox, "utf8");
+        advanceTargetRefCas(root, "main", featSha, baseSha);
+        expect(gitIn(root, ["rev-parse", "main"])).toBe(featSha);
+        expect(readFileSync(join(root, "research/inbox.json"), "utf8")).toBe(
+          liveInbox
+        );
+
+        // Any other dirty tracked file MUST still fail closed
+        gitIn(root, ["checkout", "-b", `worker/${slug}-e2`, featSha]);
+        writeFileSync(join(root, `${slug}-2.txt`), "second\n", "utf8");
+        gitIn(root, ["add", "."]);
+        gitIn(root, ["commit", "-m", "second"]);
+        const secondSha = gitIn(root, ["rev-parse", "HEAD"]);
+        gitIn(root, ["checkout", "main"]);
+        writeFileSync(join(root, "README.md"), "dirty-handwritten\n", "utf8");
+        expect(() =>
+          advanceTargetRefCas(root, "main", secondSha, featSha)
+        ).toThrow("Refusing CAS update-ref");
+      } finally {
+        rmSync(root, { force: true, recursive: true });
+      }
+    },
+    { arbitrary: { runs: 5 } }
   );
 
   it("verifies all 10 live-QA resilience Lion formal proofs and TLA+ checks", () => {

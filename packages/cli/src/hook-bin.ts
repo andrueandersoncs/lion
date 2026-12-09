@@ -30,44 +30,30 @@ export const parseFastHookArgv = (argv: readonly string[]): ParsedFastHookArgs =
     i = 1;
   }
   while (i < argv.length) {
-    {
-      const tok = argv[i] ?? "";
-      if (tok === "--host") {
-        {
-          host = argv[(i + 1)] ?? "claude";
-          i += 2;
-        }
-      } else if (tok === "--cwd") {
-        {
-          cwd = argv[(i + 1)];
-          i += 2;
-        }
-      } else if (tok === "--session-id") {
-        {
-          sessionId = argv[(i + 1)];
-          i += 2;
-        }
-      } else if (tok === "--payload") {
-        {
-          payload = argv[(i + 1)];
-          i += 2;
-        }
-      } else if (tok === "--deadline-ms") {
-        {
-          const n = Number(argv[(i + 1)]);
-          if (Number.isFinite(n)) {
-            deadlineMs = Math.floor(n);
-          }
-          i += 2;
-        }
-      } else {
-        {
-          if ((event === undefined) && !(tok.startsWith("-"))) {
-            event = tok;
-          }
-          i += 1;
-        }
+    const tok = argv[i] ?? "";
+    if (tok === "--host") {
+      host = argv[(i + 1)] ?? "claude";
+      i += 2;
+    } else if (tok === "--cwd") {
+      cwd = argv[(i + 1)];
+      i += 2;
+    } else if (tok === "--session-id") {
+      sessionId = argv[(i + 1)];
+      i += 2;
+    } else if (tok === "--payload") {
+      payload = argv[(i + 1)];
+      i += 2;
+    } else if (tok === "--deadline-ms") {
+      const n = Number(argv[(i + 1)]);
+      if (Number.isFinite(n)) {
+        deadlineMs = Math.floor(n);
       }
+      i += 2;
+    } else {
+      if ((event === undefined) && !(tok.startsWith("-"))) {
+        event = tok;
+      }
+      i += 1;
     }
   }
   return { cwd, deadlineMs, event, host, payload, sessionId };
@@ -78,17 +64,13 @@ export const runFastHookCli = async (argv: readonly string[]): Promise<number> =
   const parsed = parseFastHookArgv(argv);
   const rawEvent = parsed.event ?? "";
   if (!(isValidHookEvent(rawEvent))) {
-    {
-      process.stderr.write(`Unsupported hook event: ${rawEvent}\n`);
-      return 1;
-    }
+    process.stderr.write(`Unsupported hook event: ${rawEvent}\n`);
+    return 1;
   }
   const rawHost = (parsed.host.trim()).toLowerCase();
   if (!(isValidHookHost(rawHost))) {
-    {
-      process.stderr.write(`Unsupported hook host: ${parsed.host}\n`);
-      return 1;
-    }
+    process.stderr.write(`Unsupported hook host: ${parsed.host}\n`);
+    return 1;
   }
   const rawPayloadText = parsed.payload !== undefined ? parsed.payload : (await readOptionalStdinText());
   const payload = parseHookPayloadSafe(rawPayloadText);
@@ -109,11 +91,9 @@ export const runFastHookCli = async (argv: readonly string[]): Promise<number> =
 };
 
 if (import.meta.main) {
-  {
-    (runFastHookCli(process.argv.slice(2))).then(((code: number) => {
+  (runFastHookCli(process.argv.slice(2))).then(((code: number) => {
   if (code !== 0) {
     process.exitCode = code;
   }
 }));
-  }
 }

@@ -1,0 +1,759 @@
+Lion programs run for research with @lionlang/cli 0.27.0 built at commit 59ec5a4b5 (core 0.27.0), 2026-12-08.
+
+== program bb-formal-proofs.json
+[
+  "begin",
+  [
+    "define",
+    "wcag_pulse_safety",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?cycle_ms", "?iterations", "?essential_in_flight", "?has_pause_stop_hide", "?compliant"],
+          [
+            "and",
+            ["schema/fits?", "?cycle_ms", "value/integer?"],
+            ["schema/fits?", "?iterations", "value/integer?"],
+            ["schema/fits?", "?essential_in_flight", "value/integer?"],
+            ["schema/fits?", "?has_pause_stop_hide", "value/integer?"],
+            ["schema/fits?", "?compliant", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?cycle_ms", 2000],
+            ["number/greaterThanOrEqualTo", "?iterations", 3],
+            ["=", "?essential_in_flight", 0],
+            ["=", "?has_pause_stop_hide", 0],
+            ["=", "?compliant", 1],
+            [
+              "or",
+              ["number/lessThanOrEqualTo", ["number/multiply", 2000, "?iterations"], 5000],
+              ["number/greaterThanOrEqualTo", ["number/add", "?essential_in_flight", "?has_pause_stop_hide"], 1]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  ["define", "wcag_pulse_safety_valid", ["proof/valid?", "wcag_pulse_safety"]],
+  [
+    "define",
+    "card_inception_depth_smt",
+    [
+      "proof/smt",
+      [
+        "quote",
+        [
+          "and",
+          [">=", "outer_depth", 1],
+          [">=", "inner_depth", ["+", "outer_depth", 1]],
+          ["=", "waived_depth_bonus", 0],
+          ["<=", "inner_depth", ["+", 1, "waived_depth_bonus"]]
+        ]
+      ]
+    ]
+  ],
+  ["define", "card_inception_smt_valid", ["proof/valid?", "card_inception_depth_smt"]],
+  [
+    "define",
+    "progressive_breakeven_smt",
+    [
+      "proof/smt",
+      [
+        "quote",
+        [
+          "and",
+          [">=", "total_turns", 10],
+          [">=", "ui_turns", 0],
+          ["<=", ["*", 10, "ui_turns"], ["-", ["*", 9, "total_turns"], 1]],
+          [">=", ["+", ["*", 40, "total_turns"], ["*", 400, "ui_turns"]], ["*", 400, "total_turns"]]
+        ]
+      ]
+    ]
+  ],
+  ["define", "progressive_breakeven_valid", ["proof/valid?", "progressive_breakeven_smt"]],
+  [
+    "define",
+    "prompt_tax_non_ui_turns",
+    [
+      "proof/bounds",
+      ["number/multiply", 400, "?n"],
+      [
+        "and",
+        ["schema/fits?", "?n", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?n", 10],
+        ["number/lessThanOrEqualTo", "?n", 100]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "prompt_tax_non_ui_valid",
+    ["proof/valid?", "prompt_tax_non_ui_turns", { "atLeast": 4000, "atMost": 40000 }]
+  ],
+  [
+    "define",
+    "progressive_ui_skill_tokens",
+    [
+      "proof/bounds",
+      ["number/add", 400, ["number/multiply", 400, "?k"]],
+      [
+        "and",
+        ["schema/fits?", "?k", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?k", 1],
+        ["number/lessThanOrEqualTo", "?k", 3]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "progressive_ui_skill_valid",
+    ["proof/valid?", "progressive_ui_skill_tokens", { "atLeast": 800, "atMost": 1600 }]
+  ],
+  [
+    "define",
+    "progressive_net_savings_bounds",
+    [
+      "proof/bounds",
+      ["number/subtract", ["number/multiply", 360, "?turns"], ["number/multiply", 400, "?ui_turns"]],
+      [
+        "and",
+        ["schema/fits?", "?turns", "value/integer?"],
+        ["schema/fits?", "?ui_turns", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?turns", 10],
+        ["number/lessThanOrEqualTo", "?turns", 100],
+        ["number/greaterThanOrEqualTo", "?ui_turns", 0],
+        ["number/lessThanOrEqualTo", "?ui_turns", 3]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "progressive_net_savings_valid",
+    ["proof/valid?", "progressive_net_savings_bounds", { "atLeast": 2400, "atMost": 36000 }]
+  ],
+  [
+    "define",
+    "smell_coverage_pct_bounds",
+    [
+      "proof/bounds",
+      ["number/divide", ["number/multiply", 100, "?covered"], 8],
+      [
+        "and",
+        ["schema/fits?", "?covered", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?covered", 6],
+        ["number/lessThanOrEqualTo", "?covered", 8]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "smell_coverage_pct_valid",
+    ["proof/valid?", "smell_coverage_pct_bounds", { "atLeast": 75, "atMost": 100 }]
+  ],
+  [
+    "define",
+    "waiver_governance_invariant",
+    [
+      "proof/invariant",
+      {
+        "vars": {
+          "active_smells": "value/integer?",
+          "waived_smells": "value/integer?",
+          "stale_waivers": "value/integer?",
+          "gate_passed": "value/integer?"
+        },
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "active_smells"], 0],
+            ["=", ["object/get", "s", "waived_smells"], 0],
+            ["=", ["object/get", "s", "stale_waivers"], 0],
+            ["=", ["object/get", "s", "gate_passed"], 1]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s1", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s2", "active_smells"], ["number/add", ["object/get", "s1", "active_smells"], 1]],
+              ["=", ["object/get", "s2", "waived_smells"], ["object/get", "s1", "waived_smells"]],
+              ["=", ["object/get", "s2", "stale_waivers"], ["object/get", "s1", "stale_waivers"]],
+              ["=", ["object/get", "s2", "gate_passed"], 0]
+            ],
+            [
+              "and",
+              ["number/greaterThan", ["object/get", "s1", "active_smells"], ["object/get", "s1", "waived_smells"]],
+              ["=", ["object/get", "s2", "active_smells"], ["object/get", "s1", "active_smells"]],
+              ["=", ["object/get", "s2", "waived_smells"], ["number/add", ["object/get", "s1", "waived_smells"], 1]],
+              ["=", ["object/get", "s2", "stale_waivers"], ["object/get", "s1", "stale_waivers"]],
+              [
+                "or",
+                [
+                  "and",
+                  ["=", ["object/get", "s2", "active_smells"], ["object/get", "s2", "waived_smells"]],
+                  ["=", ["object/get", "s2", "gate_passed"], 1]
+                ],
+                [
+                  "and",
+                  ["number/greaterThan", ["object/get", "s2", "active_smells"], ["object/get", "s2", "waived_smells"]],
+                  ["=", ["object/get", "s2", "gate_passed"], 0]
+                ]
+              ]
+            ],
+            [
+              "and",
+              ["number/greaterThan", ["object/get", "s1", "active_smells"], ["object/get", "s1", "waived_smells"]],
+              ["=", ["object/get", "s2", "active_smells"], ["number/subtract", ["object/get", "s1", "active_smells"], 1]],
+              ["=", ["object/get", "s2", "waived_smells"], ["object/get", "s1", "waived_smells"]],
+              ["=", ["object/get", "s2", "stale_waivers"], ["object/get", "s1", "stale_waivers"]],
+              [
+                "or",
+                [
+                  "and",
+                  ["=", ["object/get", "s2", "active_smells"], ["object/get", "s2", "waived_smells"]],
+                  ["=", ["object/get", "s2", "gate_passed"], 1]
+                ],
+                [
+                  "and",
+                  ["number/greaterThan", ["object/get", "s2", "active_smells"], ["object/get", "s2", "waived_smells"]],
+                  ["=", ["object/get", "s2", "gate_passed"], 0]
+                ]
+              ]
+            ],
+            [
+              "and",
+              ["number/greaterThan", ["object/get", "s1", "waived_smells"], 0],
+              ["=", ["object/get", "s2", "active_smells"], ["number/subtract", ["object/get", "s1", "active_smells"], 1]],
+              ["=", ["object/get", "s2", "waived_smells"], ["number/subtract", ["object/get", "s1", "waived_smells"], 1]],
+              ["=", ["object/get", "s2", "stale_waivers"], ["object/get", "s1", "stale_waivers"]],
+              ["=", ["object/get", "s2", "gate_passed"], ["object/get", "s1", "gate_passed"]]
+            ],
+            [
+              "and",
+              ["number/greaterThan", ["object/get", "s1", "waived_smells"], 0],
+              ["=", ["object/get", "s2", "active_smells"], ["object/get", "s1", "active_smells"]],
+              ["=", ["object/get", "s2", "waived_smells"], ["number/subtract", ["object/get", "s1", "waived_smells"], 1]],
+              ["=", ["object/get", "s2", "stale_waivers"], ["object/get", "s1", "stale_waivers"]],
+              ["=", ["object/get", "s2", "gate_passed"], 0]
+            ]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "active_smells"], ["object/get", "s", "waived_smells"]],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "waived_smells"], 0],
+            ["=", ["object/get", "s", "stale_waivers"], 0],
+            [
+              "or",
+              ["=", ["object/get", "s", "gate_passed"], 0],
+              ["=", ["object/get", "s", "active_smells"], ["object/get", "s", "waived_smells"]]
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  ["define", "waiver_governance_valid", ["proof/valid?", "waiver_governance_invariant"]],
+  [
+    "define",
+    "injected_stale_waiver_bmc",
+    [
+      "proof/bmc",
+      {
+        "vars": {
+          "active_smells": "value/integer?",
+          "waived_smells": "value/integer?",
+          "stale_waivers": "value/integer?",
+          "gate_passed": "value/integer?"
+        },
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "active_smells"], 1],
+            ["=", ["object/get", "s", "waived_smells"], 1],
+            ["=", ["object/get", "s", "stale_waivers"], 0],
+            ["=", ["object/get", "s", "gate_passed"], 1]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s1", "s2"],
+          [
+            "and",
+            ["=", ["object/get", "s2", "active_smells"], 0],
+            ["=", ["object/get", "s2", "waived_smells"], ["object/get", "s1", "waived_smells"]],
+            ["=", ["object/get", "s2", "stale_waivers"], 1],
+            ["=", ["object/get", "s2", "gate_passed"], 1]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          [
+            "or",
+            ["=", ["object/get", "s", "gate_passed"], 0],
+            ["=", ["object/get", "s", "stale_waivers"], 0]
+          ]
+        ],
+        "depth": 2
+      }
+    ]
+  ],
+  [
+    "relation",
+    "demo_node",
+    ["view", "id", "kind", "parent", "label", "in_flight"],
+    { "key": ["view", "id"] }
+  ],
+  [
+    "relation",
+    "demo_css_anim",
+    ["view", "id", "infinite"],
+    { "key": ["view", "id"] }
+  ],
+  [
+    "relation",
+    "demo_waiver",
+    ["rule", "id"],
+    { "key": ["rule", "id"] }
+  ],
+  ["relation", "demo_ancestor", ["view", "anc", "desc"]],
+  [
+    "rule",
+    ["demo_ancestor", "?v", "?p", "?c"],
+    ["demo_node", "?v", "?c", "?_", "?p", "?_", "?_"]
+  ],
+  [
+    "rule",
+    ["demo_ancestor", "?v", "?a", "?c"],
+    ["demo_ancestor", "?v", "?a", "?mid"],
+    ["demo_node", "?v", "?c", "?_", "?mid", "?_", "?_"]
+  ],
+  ["relation", "demo_card_ancestor", ["view", "anc", "desc"]],
+  [
+    "rule",
+    ["demo_card_ancestor", "?v", "?a", "?c"],
+    ["demo_ancestor", "?v", "?a", "?c"],
+    ["demo_node", "?v", "?a", "card", "?_", "?_", "?_"],
+    ["demo_node", "?v", "?c", "card", "?_", "?_", "?_"]
+  ],
+  ["relation", "demo_raw_smell", ["rule", "view", "id"]],
+  [
+    "rule",
+    ["demo_raw_smell", "layout/nested-card-inception", "?v", "?c"],
+    ["demo_card_ancestor", "?v", "?_anc", "?c"]
+  ],
+  [
+    "rule",
+    ["demo_raw_smell", "wcag/unmotivated-infinite-pulse", "?v", "?id"],
+    ["demo_node", "?v", "?id", "badge", "?_", "?_", 0],
+    ["demo_css_anim", "?v", "?id", 1]
+  ],
+  [
+    "rule",
+    ["demo_raw_smell", "palette/second-order-warm-paper", "?v", "?id"],
+    ["demo_node", "?v", "?id", "theme", "?_", "warm-washi", 0]
+  ],
+  ["relation", "demo_active_smell", ["rule", "view", "id"]],
+  [
+    "rule",
+    ["demo_active_smell", "?r", "?v", "?id"],
+    ["demo_raw_smell", "?r", "?v", "?id"],
+    ["not", ["demo_waiver", "?r", "?id"]]
+  ],
+  [
+    "fact",
+    ["demo_node", "landing", "hero-badge", "badge", "root", "v0.27", 0],
+    ["demo_css_anim", "landing", "hero-badge", 1],
+    ["demo_node", "ops", "sync-badge", "badge", "root", "Syncing 3 items", 1],
+    ["demo_css_anim", "ops", "sync-badge", 1],
+    ["demo_node", "dash", "outer-card", "card", "root", "Overview", 0],
+    ["demo_node", "dash", "body-stack", "stack", "outer-card", "Layout wrapper", 0],
+    ["demo_node", "dash", "inner-card", "card", "body-stack", "Nested sub-card", 0],
+    ["demo_node", "repl", "fold-map-theme", "theme", "root", "warm-washi", 0],
+    ["demo_waiver", "palette/second-order-warm-paper", "fold-map-theme"]
+  ],
+  [
+    "define",
+    "datalog_active_smells",
+    ["find", { "id": "?id", "rule": "?r", "view": "?v" }, ["demo_active_smell", "?r", "?v", "?id"]]
+  ],
+  {
+    "wcag_pulse_safety_proved": ["object/get", "wcag_pulse_safety", "proved"],
+    "wcag_pulse_safety_valid": "wcag_pulse_safety_valid",
+    "card_inception_smt_unsat": ["not", ["object/get", "card_inception_depth_smt", "satisfiable"]],
+    "card_inception_smt_valid": "card_inception_smt_valid",
+    "progressive_breakeven_smt_unsat": ["not", ["object/get", "progressive_breakeven_smt", "satisfiable"]],
+    "progressive_breakeven_smt_valid": "progressive_breakeven_valid",
+    "prompt_tax_non_ui_min": ["object/get", "prompt_tax_non_ui_turns", "min"],
+    "prompt_tax_non_ui_max": ["object/get", "prompt_tax_non_ui_turns", "max"],
+    "prompt_tax_non_ui_valid": "prompt_tax_non_ui_valid",
+    "progressive_ui_skill_min": ["object/get", "progressive_ui_skill_tokens", "min"],
+    "progressive_ui_skill_max": ["object/get", "progressive_ui_skill_tokens", "max"],
+    "progressive_ui_skill_valid": "progressive_ui_skill_valid",
+    "progressive_net_savings_min": ["object/get", "progressive_net_savings_bounds", "min"],
+    "progressive_net_savings_max": ["object/get", "progressive_net_savings_bounds", "max"],
+    "progressive_net_savings_valid": "progressive_net_savings_valid",
+    "smell_coverage_pct_min": ["object/get", "smell_coverage_pct_bounds", "min"],
+    "smell_coverage_pct_max": ["object/get", "smell_coverage_pct_bounds", "max"],
+    "smell_coverage_pct_valid": "smell_coverage_pct_valid",
+    "waiver_governance_proved": ["object/get", "waiver_governance_invariant", "proved"],
+    "waiver_governance_valid": "waiver_governance_valid",
+    "injected_stale_waiver_bmc_caught": ["not", ["object/get", "injected_stale_waiver_bmc", "proved"]],
+    "datalog_active_smell_count": ["array/length", "datalog_active_smells"],
+    "datalog_active_smells": "datalog_active_smells",
+    "all_8_kernel_proofs_valid": [
+      "and",
+      "wcag_pulse_safety_valid",
+      "card_inception_smt_valid",
+      "progressive_breakeven_valid",
+      "prompt_tax_non_ui_valid",
+      "progressive_ui_skill_valid",
+      "progressive_net_savings_valid",
+      "smell_coverage_pct_valid",
+      "waiver_governance_valid"
+    ]
+  }
+]
+== gives
+{
+  "wcag_pulse_safety_proved": true,
+  "wcag_pulse_safety_valid": true,
+  "card_inception_smt_unsat": true,
+  "card_inception_smt_valid": true,
+  "progressive_breakeven_smt_unsat": true,
+  "progressive_breakeven_smt_valid": true,
+  "prompt_tax_non_ui_min": 4000,
+  "prompt_tax_non_ui_max": 40000,
+  "prompt_tax_non_ui_valid": true,
+  "progressive_ui_skill_min": 800,
+  "progressive_ui_skill_max": 1600,
+  "progressive_ui_skill_valid": true,
+  "progressive_net_savings_min": 2400,
+  "progressive_net_savings_max": 36000,
+  "progressive_net_savings_valid": true,
+  "smell_coverage_pct_min": 75,
+  "smell_coverage_pct_max": 100,
+  "smell_coverage_pct_valid": true,
+  "waiver_governance_proved": true,
+  "waiver_governance_valid": true,
+  "injected_stale_waiver_bmc_caught": true,
+  "datalog_active_smell_count": 2,
+  "datalog_active_smells": [
+    {
+      "id": "hero-badge",
+      "rule": "wcag/unmotivated-infinite-pulse",
+      "view": "landing"
+    },
+    {
+      "id": "inner-card",
+      "rule": "layout/nested-card-inception",
+      "view": "dash"
+    }
+  ],
+  "all_8_kernel_proofs_valid": true
+}
+
+== program bb-comprehensiveness-proof.json
+[
+  "begin",
+  [
+    "define",
+    "coverageGap",
+    [
+      "lambda",
+      ["u", "c"],
+      [
+        "cond",
+        [["number/lessThanOrEqualTo", "u", "c"], 0],
+        ["else", ["number/subtract", "u", "c"]]
+      ]
+    ]
+  ],
+  ["relation", "scope_item", ["id", "stratum", "category"], { "key": ["id"] }],
+  ["relation", "run_candidate", ["id", "kind"], { "key": ["id"] }],
+  ["relation", "scope_audit", ["item", "status", "ref"]],
+
+  ["relation", "unaccounted_item", ["id"]],
+  [
+    "rule",
+    ["unaccounted_item", "?id"],
+    ["scope_item", "?id", "?_", "?_"],
+    ["not", ["scope_audit", "?id", "?_", "?_"]]
+  ],
+
+  ["relation", "double_counted_item", ["id"]],
+  [
+    "rule",
+    ["double_counted_item", "?id"],
+    ["scope_audit", "?id", "?s1", "?r1"],
+    ["scope_audit", "?id", "?s2", "?r2"],
+    ["or", ["not", ["=", "?s1", "?s2"]], ["not", ["=", "?r1", "?r2"]]]
+  ],
+
+  ["relation", "unmapped_gap_item", ["id"]],
+  [
+    "rule",
+    ["unmapped_gap_item", "?id"],
+    ["scope_audit", "?id", "gap_candidate", "?ref"],
+    ["not", ["run_candidate", "?ref", "adopt"]]
+  ],
+  [
+    "rule",
+    ["unmapped_gap_item", "?id"],
+    ["scope_audit", "?id", "already_covered_in_lion", "?ref"],
+    ["not", ["run_candidate", "?ref", "baseline"]]
+  ],
+  [
+    "rule",
+    ["unmapped_gap_item", "?id"],
+    ["scope_audit", "?id", "guardrail_excluded", "?ref"],
+    ["not", ["run_candidate", "?ref", "guardrail"]]
+  ],
+
+  ["relation", "orphan_candidate", ["id"]],
+  [
+    "rule",
+    ["orphan_candidate", "?c"],
+    ["run_candidate", "?c", "?_"],
+    ["not", ["scope_audit", "?_", "?_", "?c"]]
+  ],
+
+  [
+    "fact",
+    ["run_candidate", "bb-wcag-motivated-telemetry-and-css-anti-slop", "adopt"],
+    ["run_candidate", "bb-structural-card-inception-and-layout-rhythm", "adopt"],
+    ["run_candidate", "bb-motivated-copy-and-eyebrow-linter", "adopt"],
+    ["run_candidate", "bb-motivated-ui-agent-skill-and-palette-audit", "adopt"],
+    ["run_candidate", "bb-site-and-ops-anti-slop-remediation-gate", "adopt"],
+    ["run_candidate", "bb-formal-emoji-craft-and-a11y-baseline", "baseline"],
+    ["run_candidate", "bb-unwaivable-aesthetic-blacklist", "guardrail"],
+    ["run_candidate", "bb-llm-prose-only-ui-rubric-gate", "guardrail"],
+    ["run_candidate", "bb-prose-and-css-smell-linter-in-core", "guardrail"],
+
+    ["scope_item", "smell:1-monospace-eyebrows-tactical-furniture", "S1_gist_smells", "taxonomy_smell"],
+    ["scope_item", "smell:2-context-leakage-in-copy-and-headers", "S1_gist_smells", "taxonomy_smell"],
+    ["scope_item", "smell:3-pulsing-badges-and-fake-telemetry", "S1_gist_smells", "taxonomy_smell"],
+    ["scope_item", "smell:4-generic-purple-aurora-monoculture", "S1_gist_smells", "taxonomy_smell"],
+    ["scope_item", "smell:5-fingernail-cards-and-card-inception", "S1_gist_smells", "taxonomy_smell"],
+    ["scope_item", "smell:6-emoji-and-icon-over-decoration", "S1_gist_smells", "taxonomy_smell"],
+    ["scope_item", "smell:7-performative-marketing-copy-slop", "S1_gist_smells", "taxonomy_smell"],
+    ["scope_item", "smell:8-second-order-tasteful-ai-trap", "S1_gist_smells", "taxonomy_smell"],
+
+    ["scope_item", "cause:1-distributional-convergence", "S2_causes_rulebook", "root_cause"],
+    ["scope_item", "cause:2-rlhf-flamboyance-trap", "S2_causes_rulebook", "root_cause"],
+    ["scope_item", "cause:3-context-leakage-agent-canvas", "S2_causes_rulebook", "root_cause"],
+    ["scope_item", "rulebook:filmmaker-7-check-audit-gate", "S2_causes_rulebook", "audit_checklist"],
+    ["scope_item", "counter:baseline-ux-convention-vs-hard-ban", "S2_causes_rulebook", "community_critique"],
+
+    ["scope_item", "host:ui-craft-rules-ts", "S3_lion_host", "ui_verifier"],
+    ["scope_item", "host:ui-verify-stylesheet", "S3_lion_host", "ui_verifier"],
+    ["scope_item", "host:ui-styles-css", "S3_lion_host", "ui_stylesheet"],
+    ["scope_item", "host:ui-skills-ts", "S3_lion_host", "ui_verifier"],
+    ["scope_item", "host:ui-vdom-verify-ts", "S3_lion_host", "ui_verifier"],
+    ["scope_item", "host:site-render-index-and-css", "S3_lion_host", "site_surface"],
+    ["scope_item", "host:site-other-renderers", "S3_lion_host", "site_surface"],
+    ["scope_item", "host:ops-and-repl-surfaces", "S3_lion_host", "app_surface"],
+    ["scope_item", "host:skills-catalog", "S3_lion_host", "agent_skills"],
+    ["scope_item", "host:core-in-memory-boundary", "S3_lion_host", "core_boundary"],
+
+    ["scope_item", "pub:birep-gist-and-comments", "S4_external_publishers", "primary_source"],
+    ["scope_item", "pub:anthropic-frontend-skills", "S4_external_publishers", "corroborating_source"],
+    ["scope_item", "pub:w3c-wcag22-pause-stop-hide", "S4_external_publishers", "corroborating_source"],
+    ["scope_item", "pub:uswds-design-principles", "S4_external_publishers", "corroborating_source"],
+    ["scope_item", "pub:arxiv-2404-04475-lc-alpacaeval", "S4_external_publishers", "corroborating_source"],
+
+    ["scope_audit", "smell:1-monospace-eyebrows-tactical-furniture", "gap_candidate", "bb-motivated-copy-and-eyebrow-linter"],
+    ["scope_audit", "smell:2-context-leakage-in-copy-and-headers", "gap_candidate", "bb-motivated-copy-and-eyebrow-linter"],
+    ["scope_audit", "smell:3-pulsing-badges-and-fake-telemetry", "gap_candidate", "bb-wcag-motivated-telemetry-and-css-anti-slop"],
+    ["scope_audit", "smell:4-generic-purple-aurora-monoculture", "gap_candidate", "bb-wcag-motivated-telemetry-and-css-anti-slop"],
+    ["scope_audit", "smell:5-fingernail-cards-and-card-inception", "gap_candidate", "bb-structural-card-inception-and-layout-rhythm"],
+    ["scope_audit", "smell:6-emoji-and-icon-over-decoration", "already_covered_in_lion", "bb-formal-emoji-craft-and-a11y-baseline"],
+    ["scope_audit", "smell:7-performative-marketing-copy-slop", "gap_candidate", "bb-motivated-copy-and-eyebrow-linter"],
+    ["scope_audit", "smell:8-second-order-tasteful-ai-trap", "gap_candidate", "bb-motivated-ui-agent-skill-and-palette-audit"],
+
+    ["scope_audit", "cause:1-distributional-convergence", "gap_candidate", "bb-motivated-ui-agent-skill-and-palette-audit"],
+    ["scope_audit", "cause:2-rlhf-flamboyance-trap", "gap_candidate", "bb-motivated-copy-and-eyebrow-linter"],
+    ["scope_audit", "cause:3-context-leakage-agent-canvas", "gap_candidate", "bb-motivated-copy-and-eyebrow-linter"],
+    ["scope_audit", "rulebook:filmmaker-7-check-audit-gate", "gap_candidate", "bb-site-and-ops-anti-slop-remediation-gate"],
+    ["scope_audit", "counter:baseline-ux-convention-vs-hard-ban", "guardrail_excluded", "bb-unwaivable-aesthetic-blacklist"],
+
+    ["scope_audit", "host:ui-craft-rules-ts", "already_covered_in_lion", "bb-formal-emoji-craft-and-a11y-baseline"],
+    ["scope_audit", "host:ui-verify-stylesheet", "gap_candidate", "bb-wcag-motivated-telemetry-and-css-anti-slop"],
+    ["scope_audit", "host:ui-styles-css", "gap_candidate", "bb-wcag-motivated-telemetry-and-css-anti-slop"],
+    ["scope_audit", "host:ui-skills-ts", "gap_candidate", "bb-structural-card-inception-and-layout-rhythm"],
+    ["scope_audit", "host:ui-vdom-verify-ts", "already_covered_in_lion", "bb-formal-emoji-craft-and-a11y-baseline"],
+    ["scope_audit", "host:site-render-index-and-css", "gap_candidate", "bb-site-and-ops-anti-slop-remediation-gate"],
+    ["scope_audit", "host:site-other-renderers", "gap_candidate", "bb-site-and-ops-anti-slop-remediation-gate"],
+    ["scope_audit", "host:ops-and-repl-surfaces", "guardrail_excluded", "bb-unwaivable-aesthetic-blacklist"],
+    ["scope_audit", "host:skills-catalog", "gap_candidate", "bb-motivated-ui-agent-skill-and-palette-audit"],
+    ["scope_audit", "host:core-in-memory-boundary", "guardrail_excluded", "bb-prose-and-css-smell-linter-in-core"],
+
+    ["scope_audit", "pub:birep-gist-and-comments", "gap_candidate", "bb-motivated-copy-and-eyebrow-linter"],
+    ["scope_audit", "pub:anthropic-frontend-skills", "gap_candidate", "bb-motivated-ui-agent-skill-and-palette-audit"],
+    ["scope_audit", "pub:w3c-wcag22-pause-stop-hide", "gap_candidate", "bb-wcag-motivated-telemetry-and-css-anti-slop"],
+    ["scope_audit", "pub:uswds-design-principles", "gap_candidate", "bb-motivated-copy-and-eyebrow-linter"],
+    ["scope_audit", "pub:arxiv-2404-04475-lc-alpacaeval", "guardrail_excluded", "bb-llm-prose-only-ui-rubric-gate"]
+  ],
+
+  ["define", "p_zero_unaccounted", ["proof/prove", ["not", ["unaccounted_item", "?id"]]]],
+  ["define", "p_strictly_disjoint", ["proof/prove", ["not", ["double_counted_item", "?id"]]]],
+  ["define", "p_all_gaps_mapped", ["proof/prove", ["not", ["unmapped_gap_item", "?id"]]]],
+  ["define", "p_no_orphan_candidates", ["proof/prove", ["not", ["orphan_candidate", "?c"]]]],
+  [
+    "define",
+    "p_partition_zero_gap",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?u", "?a", "?g", "?x"],
+          [
+            "and",
+            ["schema/fits?", "?u", "value/integer?"],
+            ["schema/fits?", "?a", "value/integer?"],
+            ["schema/fits?", "?g", "value/integer?"],
+            ["schema/fits?", "?x", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?a", 0],
+            ["number/greaterThanOrEqualTo", "?g", 0],
+            ["number/greaterThanOrEqualTo", "?x", 0],
+            ["=", "?u", ["number/add", "?a", ["number/add", "?g", "?x"]]],
+            ["not", ["=", ["coverageGap", "?u", ["number/add", "?a", ["number/add", "?g", "?x"]]], 0]]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_omission_sensitivity",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?u", "?c"],
+          [
+            "and",
+            ["schema/fits?", "?u", "value/integer?"],
+            ["schema/fits?", "?c", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?c", 0],
+            ["number/lessThan", "?c", "?u"],
+            ["number/lessThan", ["coverageGap", "?u", "?c"], 1]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_stratum_partition_exact",
+    [
+      "proof/prove",
+      ["=", ["number/add", 8, ["number/add", 5, ["number/add", 10, 5]]], 28]
+    ]
+  ],
+  [
+    "define",
+    "cf_injected_smell_omission_caught",
+    [
+      "assuming",
+      [
+        "retract",
+        [
+          "scope_audit",
+          "smell:3-pulsing-badges-and-fake-telemetry",
+          "gap_candidate",
+          "bb-wcag-motivated-telemetry-and-css-anti-slop"
+        ]
+      ],
+      ["array/length", ["find", "?id", ["unaccounted_item", "?id"]]]
+    ]
+  ],
+  [
+    "define",
+    "cf_injected_host_omission_caught",
+    [
+      "assuming",
+      [
+        "retract",
+        [
+          "scope_audit",
+          "host:site-render-index-and-css",
+          "gap_candidate",
+          "bb-site-and-ops-anti-slop-remediation-gate"
+        ]
+      ],
+      ["array/length", ["find", "?id", ["unaccounted_item", "?id"]]]
+    ]
+  ],
+  [
+    "define",
+    "universe_count",
+    ["array/length", ["find", "?id", ["scope_item", "?id", "?_", "?_"]]]
+  ],
+  [
+    "define",
+    "covered_count",
+    ["array/length", ["find", "?id", ["scope_audit", "?id", "?_", "?_"]]]
+  ],
+  [
+    "define",
+    "all_7_proofs_valid",
+    [
+      "and",
+      ["proof/valid?", "p_zero_unaccounted"],
+      ["proof/valid?", "p_strictly_disjoint"],
+      ["proof/valid?", "p_all_gaps_mapped"],
+      ["proof/valid?", "p_no_orphan_candidates"],
+      ["proof/valid?", "p_partition_zero_gap"],
+      ["proof/valid?", "p_omission_sensitivity"],
+      ["proof/valid?", "p_stratum_partition_exact"]
+    ]
+  ],
+  {
+    "universe_count": "universe_count",
+    "covered_count": "covered_count",
+    "unaccounted_count": ["array/length", ["find", "?id", ["unaccounted_item", "?id"]]],
+    "double_counted_count": ["array/length", ["find", "?id", ["double_counted_item", "?id"]]],
+    "unmapped_gap_count": ["array/length", ["find", "?id", ["unmapped_gap_item", "?id"]]],
+    "orphan_candidate_count": ["array/length", ["find", "?c", ["orphan_candidate", "?c"]]],
+    "injected_smell_omission_caught": "cf_injected_smell_omission_caught",
+    "injected_host_omission_caught": "cf_injected_host_omission_caught",
+    "all_7_proofs_valid": "all_7_proofs_valid",
+    "comprehensive": [
+      "and",
+      "all_7_proofs_valid",
+      ["=", "universe_count", "covered_count"],
+      ["=", "cf_injected_smell_omission_caught", 1],
+      ["=", "cf_injected_host_omission_caught", 1]
+    ]
+  }
+]
+== gives
+{
+  "universe_count": 28,
+  "covered_count": 28,
+  "unaccounted_count": 0,
+  "double_counted_count": 0,
+  "unmapped_gap_count": 0,
+  "orphan_candidate_count": 0,
+  "injected_smell_omission_caught": 1,
+  "injected_host_omission_caught": 1,
+  "all_7_proofs_valid": true,
+  "comprehensive": true
+}

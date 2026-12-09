@@ -101,31 +101,27 @@ const POLICY_SINGLETON_FACTS: ReadonlySet<string> = new Set<string>(["complexity
 
 const parseLionFactDoc = (text: string, spec: LionFactDocMergeSpec): ParsedLionFactDoc | undefined => {
   try {
-    {
-      const parsed = JSON.parse(text);
-      if (!(Array.isArray(parsed)) || (parsed[0] !== "begin") || (parsed.length < 2)) {
-        return undefined;
-      }
-      const last = parsed.at(-1);
-      const prefix = parsed.slice(1, -1);
-      if (!(Array.isArray(last)) || (last[0] !== "fact") || ((spec.requireEmptyPrefix === true) && (prefix.length > 0))) {
-        return undefined;
-      }
-      const entries = [] as FactDocEntry[];
-      const seen = new Set<string>();
-      for (let i = 1; i < last.length; i += 1) {
-        {
-          const atom = last[i];
-          const key = spec.keyOf(atom);
-          if ((key === undefined) || ((spec.rejectDuplicateKeys === true) && seen.has(key))) {
-            return undefined;
-          }
-          seen.add(key);
-          entries.push({ "item": atom, key });
-        }
-      }
-      return { entries, prefix };
+    const parsed = JSON.parse(text);
+    if (!(Array.isArray(parsed)) || (parsed[0] !== "begin") || (parsed.length < 2)) {
+      return undefined;
     }
+    const last = parsed.at(-1);
+    const prefix = parsed.slice(1, -1);
+    if (!(Array.isArray(last)) || (last[0] !== "fact") || ((spec.requireEmptyPrefix === true) && (prefix.length > 0))) {
+      return undefined;
+    }
+    const entries = [] as FactDocEntry[];
+    const seen = new Set<string>();
+    for (let i = 1; i < last.length; i += 1) {
+      const atom = last[i];
+      const key = spec.keyOf(atom);
+      if ((key === undefined) || ((spec.rejectDuplicateKeys === true) && seen.has(key))) {
+        return undefined;
+      }
+      seen.add(key);
+      entries.push({ "item": atom, key });
+    }
+    return { entries, prefix };
   } catch (_err) {
     return undefined;
   }
@@ -164,37 +160,27 @@ export const mergeLatticeRatchet = (baseAtom: unknown, oursAtom: unknown, theirs
   const hasBase = Array.isArray(baseAtom) && (baseAtom.length === oursAtom.length) && (baseAtom[0] === rel);
   const out = [rel] as unknown[];
   for (let i = 1; i < oursAtom.length; i += 1) {
-    {
-      const ov = oursAtom[i];
-      const tv = theirsAtom[i];
-      if (((typeof ov) !== "number") || ((typeof tv) !== "number")) {
-        {
-          if (JSON.stringify(ov) === JSON.stringify(tv)) {
-            {
-              out.push(ov);
-              continue;
-            }
-          }
+    const ov = oursAtom[i];
+    const tv = theirsAtom[i];
+    if (((typeof ov) !== "number") || ((typeof tv) !== "number")) {
+      if (JSON.stringify(ov) === JSON.stringify(tv)) {
+        out.push(ov);
+        continue;
+      }
+      return undefined;
+    }
+    if (hasBase) {
+      const bv = ((baseAtom as readonly unknown[]))[i];
+      if ((typeof bv) === "number") {
+        if (isCeiling && ((ov > bv) || (tv > bv))) {
+          return undefined;
+        }
+        if (isFloor && ((ov < bv) || (tv < bv))) {
           return undefined;
         }
       }
-      if (hasBase) {
-        {
-          const bv = ((baseAtom as readonly unknown[]))[i];
-          if ((typeof bv) === "number") {
-            {
-              if (isCeiling && ((ov > bv) || (tv > bv))) {
-                return undefined;
-              }
-              if (isFloor && ((ov < bv) || (tv < bv))) {
-                return undefined;
-              }
-            }
-          }
-        }
-      }
-      out.push((isCeiling ? Math.min(ov, tv) : Math.max(ov, tv)));
     }
+    out.push((isCeiling ? Math.min(ov, tv) : Math.max(ov, tv)));
   }
   return out;
 };
@@ -207,10 +193,8 @@ const mergeOrderedKeyedEntries = <T>(baseEntries: readonly { readonly item: T; r
   const baseMap = new Map<string, string>();
   const baseItemMap = new Map<string, T>();
   for (const entry of baseEntries) {
-    {
-      baseMap.set(entry.key, JSON.stringify(entry.item));
-      baseItemMap.set(entry.key, entry.item);
-    }
+    baseMap.set(entry.key, JSON.stringify(entry.item));
+    baseItemMap.set(entry.key, entry.item);
   }
   const oursMap = new Map<string, T>();
   for (const entry of oursEntries) {
@@ -233,20 +217,16 @@ const mergeOrderedKeyedEntries = <T>(baseEntries: readonly { readonly item: T; r
   const merged = [] as T[];
   const conflicts = [] as string[];
   for (const key of orderedKeys) {
-    {
-      const res = resolveThreeWayItem(baseMap.get(key), oursMap.get(key), theirsMap.get(key), preferOurs);
-      if (!(res.ok)) {
-        {
-          const joined = latticeJoin === undefined ? undefined : latticeJoin(baseItemMap.get(key), oursMap.get(key), theirsMap.get(key));
-          if (joined !== undefined) {
-            merged.push(joined);
-          } else {
-            conflicts.push(key);
-          }
-        }
-      } else if (res.item !== undefined) {
-        merged.push(res.item);
+    const res = resolveThreeWayItem(baseMap.get(key), oursMap.get(key), theirsMap.get(key), preferOurs);
+    if (!(res.ok)) {
+      const joined = latticeJoin === undefined ? undefined : latticeJoin(baseItemMap.get(key), oursMap.get(key), theirsMap.get(key));
+      if (joined !== undefined) {
+        merged.push(joined);
+      } else {
+        conflicts.push(key);
       }
+    } else if (res.item !== undefined) {
+      merged.push(res.item);
     }
   }
   return { conflicts, merged };
@@ -254,26 +234,22 @@ const mergeOrderedKeyedEntries = <T>(baseEntries: readonly { readonly item: T; r
 
 const formatCompactInline = (value: unknown): string => {
   if (Array.isArray(value)) {
-    {
-      const parts = [] as string[];
-      for (const item of value) {
-        parts.push(formatCompactInline(item));
-      }
-      return `${"["}${parts.join(", ")}${"]"}`;
+    const parts = [] as string[];
+    for (const item of value) {
+      parts.push(formatCompactInline(item));
     }
+    return `${"["}${parts.join(", ")}${"]"}`;
   }
   if (((typeof value) === "object") && (value !== null)) {
-    {
-      const entries = Object.entries((value as Record<string, unknown>));
-      if (entries.length === 0) {
-        return "{}";
-      }
-      const pairs = [] as string[];
-      for (const entry of entries) {
-        pairs.push(`${JSON.stringify(entry[0])}${": "}${formatCompactInline(entry[1])}`);
-      }
-      return `${"{ "}${pairs.join(", ")}${" }"}`;
+    const entries = Object.entries((value as Record<string, unknown>));
+    if (entries.length === 0) {
+      return "{}";
     }
+    const pairs = [] as string[];
+    for (const entry of entries) {
+      pairs.push(`${JSON.stringify(entry[0])}${": "}${formatCompactInline(entry[1])}`);
+    }
+    return `${"{ "}${pairs.join(", ")}${" }"}`;
   }
   return JSON.stringify(value);
 };
@@ -287,45 +263,39 @@ const shouldExpandLionArray = (arr: readonly unknown[], depth: number): boolean 
 
 const formatCompactNode = (value: unknown, indent: number, maxInlineWidth: number, depth: number): string => {
   if (Array.isArray(value)) {
-    {
-      if (value.length === 0) {
-        return "[]";
-      }
-      if (!(shouldExpandLionArray(value, depth))) {
-        {
-          const inline = formatCompactInline(value);
-          if ((indent + inline.length) <= maxInlineWidth) {
-            return inline;
-          }
-        }
-      }
-      const pad = (" ").repeat((indent + 2));
-      const closePad = (" ").repeat(indent);
-      const items = [] as string[];
-      for (const item of value) {
-        items.push(`${pad}${formatCompactNode(item, (indent + 2), maxInlineWidth, (depth + 1))}`);
-      }
-      return `${"[\n"}${items.join(",\n")}${"\n"}${closePad}${"]"}`;
+    if (value.length === 0) {
+      return "[]";
     }
-  }
-  if (((typeof value) === "object") && (value !== null)) {
-    {
-      const entries = Object.entries((value as Record<string, unknown>));
-      if (entries.length === 0) {
-        return "{}";
-      }
+    if (!(shouldExpandLionArray(value, depth))) {
       const inline = formatCompactInline(value);
       if ((indent + inline.length) <= maxInlineWidth) {
         return inline;
       }
-      const pad = (" ").repeat((indent + 2));
-      const closePad = (" ").repeat(indent);
-      const props = [] as string[];
-      for (const entry of entries) {
-        props.push(`${pad}${JSON.stringify(entry[0])}${": "}${formatCompactNode(entry[1], (indent + 2), maxInlineWidth, (depth + 1))}`);
-      }
-      return `${"{\n"}${props.join(",\n")}${"\n"}${closePad}${"}"}`;
     }
+    const pad = (" ").repeat((indent + 2));
+    const closePad = (" ").repeat(indent);
+    const items = [] as string[];
+    for (const item of value) {
+      items.push(`${pad}${formatCompactNode(item, (indent + 2), maxInlineWidth, (depth + 1))}`);
+    }
+    return `${"[\n"}${items.join(",\n")}${"\n"}${closePad}${"]"}`;
+  }
+  if (((typeof value) === "object") && (value !== null)) {
+    const entries = Object.entries((value as Record<string, unknown>));
+    if (entries.length === 0) {
+      return "{}";
+    }
+    const inline = formatCompactInline(value);
+    if ((indent + inline.length) <= maxInlineWidth) {
+      return inline;
+    }
+    const pad = (" ").repeat((indent + 2));
+    const closePad = (" ").repeat(indent);
+    const props = [] as string[];
+    for (const entry of entries) {
+      props.push(`${pad}${JSON.stringify(entry[0])}${": "}${formatCompactNode(entry[1], (indent + 2), maxInlineWidth, (depth + 1))}`);
+    }
+    return `${"{\n"}${props.join(",\n")}${"\n"}${closePad}${"}"}`;
   }
   return JSON.stringify(value);
 };
@@ -387,14 +357,12 @@ export const mergeFrictionJsonTexts = (baseText: string, oursText: string, their
 
 const messageRuleFactKey = (fact: unknown): string => {
   if (Array.isArray(fact) && ((typeof fact[0]) === "string")) {
-    {
-      const head = fact[0] as string;
-      if (((head === "stated") || (head === "kept")) && ((typeof fact[1]) === "string")) {
-        return `${head}${":"}${(fact[1] as string)}`;
-      }
-      if (head === "reads") {
-        return `${"reads:"}${JSON.stringify(fact[1])}`;
-      }
+    const head = fact[0] as string;
+    if (((head === "stated") || (head === "kept")) && ((typeof fact[1]) === "string")) {
+      return `${head}${":"}${(fact[1] as string)}`;
+    }
+    if (head === "reads") {
+      return `${"reads:"}${JSON.stringify(fact[1])}`;
     }
   }
   return `${"raw:"}${JSON.stringify(fact)}`;
@@ -408,12 +376,10 @@ export const mergeMessageRulesJson = (baseText: string | undefined, oursText: st
 
 const findRunsTableHeaderIdx = (lines: readonly string[], runsHeadingIdx: number): number => {
   for (let i = runsHeadingIdx + 1; i < lines.length - 1; i += 1) {
-    {
-      const line = lines[i] ?? "";
-      const next = lines[(i + 1)] ?? "";
-      if ((line.trimStart()).startsWith("|") && MARKDOWN_TABLE_SEP_RE.test(next.trim())) {
-        return i;
-      }
+    const line = lines[i] ?? "";
+    const next = lines[(i + 1)] ?? "";
+    if ((line.trimStart()).startsWith("|") && MARKDOWN_TABLE_SEP_RE.test(next.trim())) {
+      return i;
     }
   }
   return -1;
@@ -423,14 +389,10 @@ const parseResearchReadme = (text: string): ParsedResearchReadme | undefined => 
   const lines = text.split("\n");
   let runsHeadingIdx = -1;
   for (let i = 0; i < lines.length; i += 1) {
-    {
-      const line = lines[i] ?? "";
-      if (line.trim() === "## Runs") {
-        {
-          runsHeadingIdx = i;
-          break;
-        }
-      }
+    const line = lines[i] ?? "";
+    if (line.trim() === "## Runs") {
+      runsHeadingIdx = i;
+      break;
     }
   }
   if (runsHeadingIdx === -1) {
@@ -445,20 +407,18 @@ const parseResearchReadme = (text: string): ParsedResearchReadme | undefined => 
   const rows = [] as ResearchReadmeRow[];
   const seenKeys = new Set<string>();
   while (rowEndIdx < lines.length) {
-    {
-      const line = lines[rowEndIdx] ?? "";
-      if (!((line.trimStart()).startsWith("|"))) {
-        break;
-      }
-      const match = RESEARCH_ROW_KEY_RE.exec(line.trimStart());
-      const key = match === null ? undefined : match[1];
-      if ((key === undefined) || seenKeys.has(key)) {
-        return undefined;
-      }
-      seenKeys.add(key);
-      rows.push({ "item": line, key });
-      rowEndIdx += 1;
+    const line = lines[rowEndIdx] ?? "";
+    if (!((line.trimStart()).startsWith("|"))) {
+      break;
     }
+    const match = RESEARCH_ROW_KEY_RE.exec(line.trimStart());
+    const key = match === null ? undefined : match[1];
+    if ((key === undefined) || seenKeys.has(key)) {
+      return undefined;
+    }
+    seenKeys.add(key);
+    rows.push({ "item": line, key });
+    rowEndIdx += 1;
   }
   const suffix = rowEndIdx < lines.length ? (lines.slice(rowEndIdx)).join("\n") : null;
   return { "prefix": (lines.slice(0, (sepIdx + 1))).join("\n"), rows, suffix };
@@ -505,13 +465,11 @@ const extractRelationKeyIndices = (form: readonly unknown[]): { readonly indices
   const cols = form[2] as readonly unknown[];
   const indices = [] as number[];
   for (const col of metaKey) {
-    {
-      const idx = cols.indexOf(col);
-      if (idx < 0) {
-        return undefined;
-      }
-      indices.push(idx);
+    const idx = cols.indexOf(col);
+    if (idx < 0) {
+      return undefined;
     }
+    indices.push(idx);
   }
   return { indices, "name": (form[1] as string) };
 };
@@ -525,50 +483,42 @@ const nonFactKeyOf = (section: ProgramSection, form: readonly unknown[]): string
 
 const parseLionProgram = (text: string): ParsedLionProgram | undefined => {
   try {
-    {
-      const parsed = JSON.parse(text);
-      if (!(Array.isArray(parsed)) || (parsed[0] !== "begin") || (parsed.length < 2)) {
+    const parsed = JSON.parse(text);
+    if (!(Array.isArray(parsed)) || (parsed[0] !== "begin") || (parsed.length < 2)) {
+      return undefined;
+    }
+    const factBlocks = [] as ProgramFactBlock[];
+    const keyIndices = new Map<string, readonly number[]>();
+    const nonFacts = [] as ProgramNonFact[];
+    let trailing = { "present": false } as ProgramTrailing;
+    for (let i = 1; i < parsed.length; i += 1) {
+      const form = parsed[i];
+      if (!(Array.isArray(form))) {
+        if (i !== (parsed.length - 1)) {
+          return undefined;
+        }
+        trailing = { "present": true, "value": form };
+        continue;
+      }
+      const head = form[0];
+      if (head === "fact") {
+        const atoms = form.slice(1);
+        const firstAtom = atoms[0];
+        const group = Array.isArray(firstAtom) && ((typeof firstAtom[0]) === "string") ? (firstAtom[0] as string) : `${"block-"}${factBlocks.length.toString()}`;
+        factBlocks.push({ atoms, group });
+        continue;
+      }
+      if (((typeof head) !== "string") || !(PROGRAM_SECTION_HEADS.has((head as string)))) {
         return undefined;
       }
-      const factBlocks = [] as ProgramFactBlock[];
-      const keyIndices = new Map<string, readonly number[]>();
-      const nonFacts = [] as ProgramNonFact[];
-      let trailing = { "present": false } as ProgramTrailing;
-      for (let i = 1; i < parsed.length; i += 1) {
-        {
-          const form = parsed[i];
-          if (!(Array.isArray(form))) {
-            {
-              if (i !== (parsed.length - 1)) {
-                return undefined;
-              }
-              trailing = { "present": true, "value": form };
-              continue;
-            }
-          }
-          const head = form[0];
-          if (head === "fact") {
-            {
-              const atoms = form.slice(1);
-              const firstAtom = atoms[0];
-              const group = Array.isArray(firstAtom) && ((typeof firstAtom[0]) === "string") ? (firstAtom[0] as string) : `${"block-"}${factBlocks.length.toString()}`;
-              factBlocks.push({ atoms, group });
-              continue;
-            }
-          }
-          if (((typeof head) !== "string") || !(PROGRAM_SECTION_HEADS.has((head as string)))) {
-            return undefined;
-          }
-          const section = head as ProgramSection;
-          const relKey = extractRelationKeyIndices(form);
-          if (relKey !== undefined) {
-            keyIndices.set(relKey.name, relKey.indices);
-          }
-          nonFacts.push({ form, "key": nonFactKeyOf(section, form), section });
-        }
+      const section = head as ProgramSection;
+      const relKey = extractRelationKeyIndices(form);
+      if (relKey !== undefined) {
+        keyIndices.set(relKey.name, relKey.indices);
       }
-      return { factBlocks, keyIndices, nonFacts, trailing };
+      nonFacts.push({ form, "key": nonFactKeyOf(section, form), section });
     }
+    return { factBlocks, keyIndices, nonFacts, trailing };
   } catch (_err) {
     return undefined;
   }
@@ -576,29 +526,23 @@ const parseLionProgram = (text: string): ParsedLionProgram | undefined => {
 
 const deriveProgramFactKey = (atom: unknown, keyIndices: ReadonlyMap<string, readonly number[]>, options?: LionProgramMergeOptions): string => {
   if ((options !== undefined) && (options.factKeyOf !== undefined)) {
-    {
-      const custom = options.factKeyOf(atom);
-      if (custom !== undefined) {
-        return custom;
-      }
+    const custom = options.factKeyOf(atom);
+    if (custom !== undefined) {
+      return custom;
     }
   }
   if (Array.isArray(atom) && ((typeof atom[0]) === "string")) {
-    {
-      const rel = atom[0] as string;
-      if ((options !== undefined) && (options.singletonFactRelations !== undefined) && options.singletonFactRelations.has(rel)) {
-        return `${"threshold:"}${rel}`;
+    const rel = atom[0] as string;
+    if ((options !== undefined) && (options.singletonFactRelations !== undefined) && options.singletonFactRelations.has(rel)) {
+      return `${"threshold:"}${rel}`;
+    }
+    const indices = keyIndices.get(rel);
+    if (indices !== undefined) {
+      const keyVals = [] as unknown[];
+      for (const idx of indices) {
+        keyVals.push(atom[(idx + 1)]);
       }
-      const indices = keyIndices.get(rel);
-      if (indices !== undefined) {
-        {
-          const keyVals = [] as unknown[];
-          for (const idx of indices) {
-            keyVals.push(atom[(idx + 1)]);
-          }
-          return `${"fact:"}${rel}${":"}${JSON.stringify(keyVals)}`;
-        }
-      }
+      return `${"fact:"}${rel}${":"}${JSON.stringify(keyVals)}`;
     }
   }
   return `${"fact:"}${JSON.stringify(atom)}`;
@@ -612,12 +556,10 @@ const flattenProgramFacts = (doc: ParsedLionProgram | undefined, keyIndices: Rea
   }
   for (const block of doc.factBlocks) {
     for (const atom of block.atoms) {
-      {
-        const key = deriveProgramFactKey(atom, keyIndices, options);
-        entries.push({ "item": atom, key });
-        if (!(groups.has(key))) {
-          groups.set(key, block.group);
-        }
+      const key = deriveProgramFactKey(atom, keyIndices, options);
+      entries.push({ "item": atom, key });
+      if (!(groups.has(key))) {
+        groups.set(key, block.group);
       }
     }
   }
@@ -628,27 +570,21 @@ const groupMergedFacts = (mergedAtoms: readonly unknown[], keyIndices: ReadonlyM
   const byGroup = new Map<string, unknown[]>();
   const groupOrder = [] as string[];
   for (const atom of mergedAtoms) {
-    {
-      const key = deriveProgramFactKey(atom, keyIndices, options);
-      let group = undefined as string | undefined;
-      for (const gm of groupMaps) {
-        {
-          group = gm.get(key);
-          if (group !== undefined) {
-            break;
-          }
-        }
+    const key = deriveProgramFactKey(atom, keyIndices, options);
+    let group = undefined as string | undefined;
+    for (const gm of groupMaps) {
+      group = gm.get(key);
+      if (group !== undefined) {
+        break;
       }
-      const resolvedGroup = group ?? "facts";
-      const list = byGroup.get(resolvedGroup);
-      if (list === undefined) {
-        {
-          groupOrder.push(resolvedGroup);
-          byGroup.set(resolvedGroup, [atom]);
-        }
-      } else {
-        list.push(atom);
-      }
+    }
+    const resolvedGroup = group ?? "facts";
+    const list = byGroup.get(resolvedGroup);
+    if (list === undefined) {
+      groupOrder.push(resolvedGroup);
+      byGroup.set(resolvedGroup, [atom]);
+    } else {
+      list.push(atom);
     }
   }
   const blocks = [] as unknown[];
@@ -696,11 +632,9 @@ export const mergeLionProgramJson = (baseText: string | undefined, oursText: str
   const mergedBySection = new Map<ProgramSection, readonly unknown[]>();
   const conflicts = [] as string[];
   for (const section of PROGRAM_SECTION_ORDER) {
-    {
-      const res = mergeOrderedKeyedEntries(pickProgramSectionEntries(base, section), pickProgramSectionEntries(ours, section), pickProgramSectionEntries(theirs, section), preferOurs);
-      conflicts.push(...(res.conflicts));
-      mergedBySection.set(section, res.merged);
-    }
+    const res = mergeOrderedKeyedEntries(pickProgramSectionEntries(base, section), pickProgramSectionEntries(ours, section), pickProgramSectionEntries(theirs, section), preferOurs);
+    conflicts.push(...(res.conflicts));
+    mergedBySection.set(section, res.merged);
   }
   const baseFacts = flattenProgramFacts(base, keyIndices, options);
   const oursFacts = flattenProgramFacts(ours, keyIndices, options);
@@ -755,13 +689,11 @@ export const mergeDocsModelPageJson = (baseText: string | undefined, oursText: s
 
 const parsePlainJsonObject = (text: string): Record<string, unknown> | undefined => {
   try {
-    {
-      const parsed = JSON.parse(text);
-      if (((typeof parsed) === "object") && (parsed !== null) && !(Array.isArray(parsed))) {
-        return parsed as Record<string, unknown>;
-      }
-      return undefined;
+    const parsed = JSON.parse(text);
+    if (((typeof parsed) === "object") && (parsed !== null) && !(Array.isArray(parsed))) {
+      return parsed as Record<string, unknown>;
     }
+    return undefined;
   } catch (_err) {
     return undefined;
   }
@@ -791,10 +723,8 @@ export const mergePackageJsonExports = (baseText: string | undefined, oursText: 
   if (obj !== undefined) {
     for (const k of Object.keys(obj)) {
       if (!(seenKeys.has(k))) {
-        {
-          seenKeys.add(k);
-          keyOrder.push(k);
-        }
+        seenKeys.add(k);
+        keyOrder.push(k);
       }
     }
   }
@@ -805,40 +735,34 @@ export const mergePackageJsonExports = (baseText: string | undefined, oursText: 
   const merged = {  } as Record<string, unknown>;
   const conflicts = [] as string[];
   for (const k of keyOrder) {
-    {
-      const bVal = base === undefined ? undefined : base[k];
-      const oVal = ours[k];
-      const tVal = theirs[k];
-      if ((k === "exports") && ((typeof oVal) === "object") && (oVal !== null) && !(Array.isArray(oVal)) && ((typeof tVal) === "object") && (tVal !== null) && !(Array.isArray(tVal)) && ((bVal === undefined) || (((typeof bVal) === "object") && (bVal !== null) && !(Array.isArray(bVal))))) {
-        {
-          const bExp = bVal as Record<string, unknown> | undefined;
-          const oExp = oVal as Record<string, unknown>;
-          const tExp = tVal as Record<string, unknown>;
-          const expKeys = ([...(new Set<string>([...((bExp === undefined ? [] : Object.keys(bExp))), ...(Object.keys(oExp)), ...(Object.keys(tExp))]))]).sort();
-          const mergedExp = {  } as Record<string, unknown>;
-          for (const ek of expKeys) {
-            {
-              const be = bExp === undefined ? undefined : bExp[ek];
-              const beSer = be === undefined ? undefined : JSON.stringify(be);
-              const eRes = resolveThreeWayItem(beSer, oExp[ek], tExp[ek], preferOurs);
-              if (!(eRes.ok)) {
-                conflicts.push(`${"exports."}${ek}`);
-              } else if (eRes.item !== undefined) {
-                mergedExp[ek] = eRes.item;
-              }
-            }
-          }
-          merged[k] = mergedExp;
-          continue;
+    const bVal = base === undefined ? undefined : base[k];
+    const oVal = ours[k];
+    const tVal = theirs[k];
+    if ((k === "exports") && ((typeof oVal) === "object") && (oVal !== null) && !(Array.isArray(oVal)) && ((typeof tVal) === "object") && (tVal !== null) && !(Array.isArray(tVal)) && ((bVal === undefined) || (((typeof bVal) === "object") && (bVal !== null) && !(Array.isArray(bVal))))) {
+      const bExp = bVal as Record<string, unknown> | undefined;
+      const oExp = oVal as Record<string, unknown>;
+      const tExp = tVal as Record<string, unknown>;
+      const expKeys = ([...(new Set<string>([...((bExp === undefined ? [] : Object.keys(bExp))), ...(Object.keys(oExp)), ...(Object.keys(tExp))]))]).sort();
+      const mergedExp = {  } as Record<string, unknown>;
+      for (const ek of expKeys) {
+        const be = bExp === undefined ? undefined : bExp[ek];
+        const beSer = be === undefined ? undefined : JSON.stringify(be);
+        const eRes = resolveThreeWayItem(beSer, oExp[ek], tExp[ek], preferOurs);
+        if (!(eRes.ok)) {
+          conflicts.push(`${"exports."}${ek}`);
+        } else if (eRes.item !== undefined) {
+          mergedExp[ek] = eRes.item;
         }
       }
-      const bSer = bVal === undefined ? undefined : JSON.stringify(bVal);
-      const kRes = resolveThreeWayItem(bSer, oVal, tVal, preferOurs);
-      if (!(kRes.ok)) {
-        conflicts.push(k);
-      } else if (kRes.item !== undefined) {
-        merged[k] = kRes.item;
-      }
+      merged[k] = mergedExp;
+      continue;
+    }
+    const bSer = bVal === undefined ? undefined : JSON.stringify(bVal);
+    const kRes = resolveThreeWayItem(bSer, oVal, tVal, preferOurs);
+    if (!(kRes.ok)) {
+      conflicts.push(k);
+    } else if (kRes.item !== undefined) {
+      merged[k] = kRes.item;
     }
   }
   if (conflicts.length > 0) {

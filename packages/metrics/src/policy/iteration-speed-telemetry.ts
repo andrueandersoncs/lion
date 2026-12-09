@@ -16,16 +16,14 @@ export const collectIterationSpeedTelemetryAtoms = (repoRoot: string): readonly 
   const atoms = [] as unknown[];
   const root = resolve(repoRoot);
   for (const chk of REQUIRED_ITERATION_CHECKS) {
-    {
-      const full = join(root, chk.file);
-      if (!(existsSync(full))) {
-        atoms.push(["iteration_speed_telemetry_problem", ["quote", chk.file], ["quote", chk.label], ["quote", "required file is missing"]]);
-        continue;
-      }
-      const src = readFileSync(full, "utf8");
-      if (!(src.includes(chk.needle))) {
-        atoms.push(["iteration_speed_telemetry_problem", ["quote", chk.file], ["quote", chk.label], ["quote", `missing required marker "${chk.needle}"`]]);
-      }
+    const full = join(root, chk.file);
+    if (!(existsSync(full))) {
+      atoms.push(["iteration_speed_telemetry_problem", ["quote", chk.file], ["quote", chk.label], ["quote", "required file is missing"]]);
+      continue;
+    }
+    const src = readFileSync(full, "utf8");
+    if (!(src.includes(chk.needle))) {
+      atoms.push(["iteration_speed_telemetry_problem", ["quote", chk.file], ["quote", chk.label], ["quote", `missing required marker "${chk.needle}"`]]);
     }
   }
   return atoms;

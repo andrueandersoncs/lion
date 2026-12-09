@@ -23,12 +23,10 @@ const hostInterop = await Effect.runPromise(run(["clamp", 0, 100, "reading"], { 
 const output = { "examples": results, hostInterop };
 
 for (const __item0 of examples) {
-  {
-    const expression = __item0.expression;
-    const name = __item0.name;
-    const result = await Effect.runPromise(run(expression, stdlib));
-    results.push({ name, result });
-  }
+  const expression = __item0.expression;
+  const name = __item0.name;
+  const result = await Effect.runPromise(run(expression, stdlib));
+  results.push({ name, result });
 }
 
 process.stdout.write(`${JSON.stringify(output, null, 2)}\n`);

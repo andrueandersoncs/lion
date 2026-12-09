@@ -21,40 +21,32 @@ export const measureGuidelineLineLengths = (jsonText: string): readonly Guidelin
   try {
     parsed = JSON.parse(jsonText);
   } catch (err) {
-    {
-      return [];
-    }
+    return [];
   }
   if (!(Array.isArray(parsed))) {
     return [];
   }
   const records = [] as GuidelineLineRecord[];
   for (let i = 1; i < parsed.length; i += 1) {
-    {
-      const block = parsed[i];
-      if (!(Array.isArray(block)) || (block[0] !== "fact")) {
+    const block = parsed[i];
+    if (!(Array.isArray(block)) || (block[0] !== "fact")) {
+      continue;
+    }
+    for (let j = 1; j < block.length; j += 1) {
+      const fact = block[j];
+      if (!(Array.isArray(fact)) || (fact[0] !== "guideline") || (fact.length < 8) || ((typeof fact[1]) !== "string")) {
         continue;
       }
-      for (let j = 1; j < block.length; j += 1) {
-        {
-          const fact = block[j];
-          if (!(Array.isArray(fact)) || (fact[0] !== "guideline") || (fact.length < 8) || ((typeof fact[1]) !== "string")) {
-            continue;
-          }
-          const id = fact[1] as string;
-          const bodyQuote = fact[7];
-          if (!(Array.isArray(bodyQuote)) || !(Array.isArray(bodyQuote[1]))) {
-            continue;
-          }
-          const lines = bodyQuote[1] as readonly unknown[];
-          for (let k = 0; k < lines.length; k += 1) {
-            {
-              const line = lines[k];
-              if ((typeof line) === "string") {
-                records.push({ "chars": line.length, "ref": `${id}[${k}]` });
-              }
-            }
-          }
+      const id = fact[1] as string;
+      const bodyQuote = fact[7];
+      if (!(Array.isArray(bodyQuote)) || !(Array.isArray(bodyQuote[1]))) {
+        continue;
+      }
+      const lines = bodyQuote[1] as readonly unknown[];
+      for (let k = 0; k < lines.length; k += 1) {
+        const line = lines[k];
+        if ((typeof line) === "string") {
+          records.push({ "chars": line.length, "ref": `${id}[${k}]` });
         }
       }
     }
@@ -70,18 +62,14 @@ export const collectDocsModelMergeSafetyAtoms = (repoRoot: string): readonly unk
   const files = ((readdirSync(dir)).filter(((f) => f.endsWith(".json")))).sort();
   const atoms = [] as unknown[];
   for (const file of files) {
-    {
-      const rel = `docs-model/repo/${file}`;
-      const raw = readFileSync(join(dir, file), "utf8");
-      const selfMerge = mergeDocsModelRepoJson(raw, raw, raw);
-      const ok = selfMerge.ok && (selfMerge.merged === raw);
-      atoms.push(["docs_model_merge_status", ["quote", rel], ok]);
-      if (file === "guidelines.json") {
-        for (const rec of measureGuidelineLineLengths(raw)) {
-          {
-            atoms.push(["guideline_line_length", ["quote", rec.ref], rec.chars]);
-          }
-        }
+    const rel = `docs-model/repo/${file}`;
+    const raw = readFileSync(join(dir, file), "utf8");
+    const selfMerge = mergeDocsModelRepoJson(raw, raw, raw);
+    const ok = selfMerge.ok && (selfMerge.merged === raw);
+    atoms.push(["docs_model_merge_status", ["quote", rel], ok]);
+    if (file === "guidelines.json") {
+      for (const rec of measureGuidelineLineLengths(raw)) {
+        atoms.push(["guideline_line_length", ["quote", rec.ref], rec.chars]);
       }
     }
   }

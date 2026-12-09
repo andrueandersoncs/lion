@@ -233,12 +233,6 @@
       "typeNames": [
         "ExternalMergeQueueLockInfo"
       ]
-    },
-    {
-      "from": "./work-queue-sqlite.ts",
-      "names": [
-        "querySqliteQueueSnapshot"
-      ]
     }
   ],
   "interfaces": {
@@ -1720,143 +1714,6 @@
               ]
             ],
             [
-              "begin",
-              [
-                "define",
-                "sqHbSnap",
-                [
-                  "querySqliteQueueSnapshot",
-                  "resolvedStore",
-                  [
-                    ".call",
-                    [
-                      "global",
-                      "Date"
-                    ],
-                    "now"
-                  ]
-                ]
-              ],
-              [
-                "if",
-                [
-                  ".",
-                  "sqHbSnap",
-                  "bootstrapped"
-                ],
-                [
-                  "for-of",
-                  "sqHb",
-                  [
-                    ".",
-                    "sqHbSnap",
-                    "heartbeats"
-                  ],
-                  [
-                    ".call",
-                    "hbRows",
-                    "push",
-                    "sqHb"
-                  ]
-                ],
-                [
-                  "if",
-                  [
-                    ".call",
-                    [
-                      ".",
-                      [
-                        ".",
-                        [
-                          ".",
-                          "handle",
-                          "session"
-                        ],
-                        "database"
-                      ],
-                      "relations"
-                    ],
-                    "has",
-                    [
-                      "quote",
-                      "work/worker_heartbeat"
-                    ]
-                  ],
-                  [
-                    "block",
-                    [
-                      "define",
-                      "rawHbs",
-                      [
-                        "ts/await",
-                        [
-                          "queryRows",
-                          [
-                            ".",
-                            "handle",
-                            "session"
-                          ],
-                          [
-                            "array/make",
-                            [
-                              "quote",
-                              "query"
-                            ],
-                            [
-                              "array/make",
-                              [
-                                "quote",
-                                "work/worker_heartbeat"
-                              ],
-                              [
-                                "quote",
-                                "?agent"
-                              ],
-                              [
-                                "quote",
-                                "?task"
-                              ],
-                              [
-                                "quote",
-                                "?epoch"
-                              ],
-                              [
-                                "quote",
-                                "?pid"
-                              ],
-                              [
-                                "quote",
-                                "?branch"
-                              ],
-                              [
-                                "quote",
-                                "?phase"
-                              ],
-                              [
-                                "quote",
-                                "?updated_at"
-                              ]
-                            ]
-                          ]
-                        ]
-                      ]
-                    ],
-                    [
-                      "for-of",
-                      "hbr",
-                      "rawHbs",
-                      [
-                        ".call",
-                        "hbRows",
-                        "push",
-                        "hbr"
-                      ]
-                    ]
-                  ]
-                ]
-              ]
-            ],
-            [
               "if",
               [
                 ".call",
@@ -1876,7 +1733,126 @@
                 "has",
                 [
                   "quote",
-                  "work/board_post"
+                  "work/worker_heartbeat"
+                ]
+              ],
+              [
+                "block",
+                [
+                  "define",
+                  "rawHbs",
+                  [
+                    "ts/await",
+                    [
+                      "queryRows",
+                      [
+                        ".",
+                        "handle",
+                        "session"
+                      ],
+                      [
+                        "array/make",
+                        [
+                          "quote",
+                          "query"
+                        ],
+                        [
+                          "array/make",
+                          [
+                            "quote",
+                            "work/worker_heartbeat"
+                          ],
+                          [
+                            "quote",
+                            "?agent"
+                          ],
+                          [
+                            "quote",
+                            "?task"
+                          ],
+                          [
+                            "quote",
+                            "?epoch"
+                          ],
+                          [
+                            "quote",
+                            "?pid"
+                          ],
+                          [
+                            "quote",
+                            "?branch"
+                          ],
+                          [
+                            "quote",
+                            "?phase"
+                          ],
+                          [
+                            "quote",
+                            "?updated_at"
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "for-of",
+                  "hbr",
+                  "rawHbs",
+                  [
+                    ".call",
+                    "hbRows",
+                    "push",
+                    "hbr"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "or",
+                [
+                  ".call",
+                  [
+                    ".",
+                    [
+                      ".",
+                      [
+                        ".",
+                        "handle",
+                        "session"
+                      ],
+                      "database"
+                    ],
+                    "relations"
+                  ],
+                  "has",
+                  [
+                    "quote",
+                    "board/message"
+                  ]
+                ],
+                [
+                  ".call",
+                  [
+                    ".",
+                    [
+                      ".",
+                      [
+                        ".",
+                        "handle",
+                        "session"
+                      ],
+                      "database"
+                    ],
+                    "relations"
+                  ],
+                  "has",
+                  [
+                    "quote",
+                    "work/board_post"
+                  ]
                 ]
               ],
               [
@@ -3168,6 +3144,14 @@
               ]
             ],
             [
+              "define",
+              "expiredLeaseByTask",
+              [
+                "new",
+                "Map<string, { readonly agent: string; readonly epoch: number }>"
+              ]
+            ],
+            [
               "for-of",
               "wt",
               [
@@ -3182,30 +3166,49 @@
                 ]
               ],
               [
-                "if",
-                [
-                  "not",
-                  [
-                    ".call",
-                    "leaseByTask",
-                    "has",
-                    "wt"
-                  ]
-                ],
+                "block",
                 [
                   ".call",
                   "expiredSet",
                   "add",
                   "wt"
+                ],
+                [
+                  "define",
+                  "staleLive",
+                  [
+                    ".call",
+                    "leaseByTask",
+                    "get",
+                    "wt"
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "!=",
+                    "staleLive",
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    "block",
+                    [
+                      ".call",
+                      "expiredLeaseByTask",
+                      "set",
+                      "wt",
+                      "staleLive"
+                    ],
+                    [
+                      ".call",
+                      "leaseByTask",
+                      "delete",
+                      "wt"
+                    ]
+                  ]
                 ]
-              ]
-            ],
-            [
-              "define",
-              "expiredLeaseByTask",
-              [
-                "new",
-                "Map<string, { readonly agent: string; readonly epoch: number }>"
               ]
             ],
             [

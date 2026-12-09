@@ -39,28 +39,22 @@ const isProofForm = (x: unknown): boolean => {
 /** Reattaches proof/* forms from oldForm onto newForm when both are begin forms and newForm omits proofs. */
 export const reattachHiddenProofs = (oldForm: unknown, newForm: unknown): unknown => {
   if (Array.isArray(oldForm) && (oldForm[0] === "begin") && Array.isArray(newForm) && (newForm[0] === "begin")) {
-    {
-      const oldProofs = [] as unknown[];
-      for (let i = 1; i < oldForm.length; i += 1) {
-        {
-          const item = oldForm[i];
-          if (isProofForm(item)) {
-            oldProofs.push(item);
-          }
-        }
+    const oldProofs = [] as unknown[];
+    for (let i = 1; i < oldForm.length; i += 1) {
+      const item = oldForm[i];
+      if (isProofForm(item)) {
+        oldProofs.push(item);
       }
-      let hasNewProofs = false;
-      for (let i = 1; i < newForm.length; i += 1) {
-        if (isProofForm(newForm[i])) {
-          {
-            hasNewProofs = true;
-            break;
-          }
-        }
+    }
+    let hasNewProofs = false;
+    for (let i = 1; i < newForm.length; i += 1) {
+      if (isProofForm(newForm[i])) {
+        hasNewProofs = true;
+        break;
       }
-      if ((oldProofs.length > 0) && !(hasNewProofs)) {
-        return ["begin", ...(newForm.slice(1)), ...(oldProofs)];
-      }
+    }
+    if ((oldProofs.length > 0) && !(hasNewProofs)) {
+      return ["begin", ...(newForm.slice(1)), ...(oldProofs)];
     }
   }
   return newForm;
@@ -76,11 +70,9 @@ export const arityOfDefine = (form: unknown): number | undefined => {
 const convertBrokenCallsToPendingHoles = (node: unknown, fnName: string, expectedArity: number, counter: number[]): unknown =>
   mapLionAst(node, ((cur) => {
   if (Array.isArray(cur) && (cur[0] === fnName) && ((cur.length - 1) !== expectedArity)) {
-    {
-      const nextCount = (counter[0] ?? 0) + 1;
-      (counter)[0] = nextCount;
-      return { "handled": true, "value": ["func/hole", `pending_${nextCount}`, null, ["quote", { "was": cur, "why": `call to ${fnName}: expects ${expectedArity} argument(s), got ${cur.length - 1}` }]] };
-    }
+    const nextCount = (counter[0] ?? 0) + 1;
+    (counter)[0] = nextCount;
+    return { "handled": true, "value": ["func/hole", `pending_${nextCount}`, null, ["quote", { "was": cur, "why": `call to ${fnName}: expects ${expectedArity} argument(s), got ${cur.length - 1}` }]] };
   }
   return undefined;
 }), { "trackScope": false });
@@ -103,18 +95,14 @@ export const applyFormUpdate = (forms: unknown[], defs: readonly NamedFormDef[],
   if ((targetName !== undefined) && (targetName.length > 0)) {
     for (let i = 0; i < defs.length; i += 1) {
       if (((defs[i] as NamedFormDef)).name === targetName) {
-        {
-          idx = i;
-          break;
-        }
+        idx = i;
+        break;
       }
     }
   }
   if (idx < 0) {
-    {
-      forms.push(incomingForm);
-      return 0;
-    }
+    forms.push(incomingForm);
+    return 0;
   }
   const oldForm = forms[idx];
   const mergedForm = options.proofs === true ? incomingForm : reattachHiddenProofs(oldForm, incomingForm);
@@ -143,29 +131,23 @@ const renameLambda = (program: readonly unknown[], oldName: string, newName: str
   if ((typeof params) === "string") {
     nextShadow.add((params as string));
   } else if (Array.isArray(params)) {
-    {
-      const outParams = [] as unknown[];
-      for (const p of params) {
-        if ((typeof p) === "string") {
-          {
-            nextShadow.add((p as string));
-            outParams.push(p);
-          }
-        } else if (Array.isArray(p) && ((typeof p[0]) === "string")) {
-          {
-            nextShadow.add((p[0] as string));
-            if (p.length >= 2) {
-              outParams.push([p[0], renameSymbol(p[1], oldName, newName, shadowed)]);
-            } else {
-              outParams.push(p);
-            }
-          }
+    const outParams = [] as unknown[];
+    for (const p of params) {
+      if ((typeof p) === "string") {
+        nextShadow.add((p as string));
+        outParams.push(p);
+      } else if (Array.isArray(p) && ((typeof p[0]) === "string")) {
+        nextShadow.add((p[0] as string));
+        if (p.length >= 2) {
+          outParams.push([p[0], renameSymbol(p[1], oldName, newName, shadowed)]);
         } else {
           outParams.push(p);
         }
+      } else {
+        outParams.push(p);
       }
-      mappedParams = outParams;
     }
+    mappedParams = outParams;
   }
   const mappedBody = renameSymbol(program[2], oldName, newName, nextShadow);
   if (program.length >= 4) {
@@ -181,28 +163,24 @@ export const renameSymbol = (program: unknown, oldName: string, newName: string,
     return (program === oldName) && !(seenShadow.has(oldName)) ? newName : program;
   }
   if (Array.isArray(program)) {
-    {
-      if ((program.length === 0) || (program[0] === "quote")) {
-        return program;
-      }
-      if ((program[0] === "lambda") && (program.length >= 3)) {
-        return renameLambda(program, oldName, newName, seenShadow);
-      }
-      const mapped = [] as unknown[];
-      for (const item of program) {
-        mapped.push(renameSymbol(item, oldName, newName, seenShadow));
-      }
-      return mapped;
+    if ((program.length === 0) || (program[0] === "quote")) {
+      return program;
     }
+    if ((program[0] === "lambda") && (program.length >= 3)) {
+      return renameLambda(program, oldName, newName, seenShadow);
+    }
+    const mapped = [] as unknown[];
+    for (const item of program) {
+      mapped.push(renameSymbol(item, oldName, newName, seenShadow));
+    }
+    return mapped;
   }
   if ((program !== null) && ((typeof program) === "object")) {
-    {
-      const entries = [] as [string, unknown][];
-      for (const pair of Object.entries((program as Record<string, unknown>))) {
-        entries.push([pair[0], renameSymbol(pair[1], oldName, newName, seenShadow)]);
-      }
-      return Object.fromEntries(entries);
+    const entries = [] as [string, unknown][];
+    for (const pair of Object.entries((program as Record<string, unknown>))) {
+      entries.push([pair[0], renameSymbol(pair[1], oldName, newName, seenShadow)]);
     }
+    return Object.fromEntries(entries);
   }
   return program;
 };
@@ -214,10 +192,8 @@ export const moveDefinitionWithExtract = (srcProgram: unknown, name: string, dst
   let idx = -1;
   for (let i = 0; i < defs.length; i += 1) {
     if (((defs[i] as NamedFormDef)).name === name) {
-      {
-        idx = i;
-        break;
-      }
+      idx = i;
+      break;
     }
   }
   if (idx === -1) {
@@ -270,22 +246,20 @@ const mergeBeginForms = (b: readonly unknown[], o: readonly unknown[], t: readon
   const order = [...(orderSet)] as string[];
   const mergedForms = [] as unknown[];
   for (let i = 0; i < order.length; i += 1) {
-    {
-      const name = order[i] as string;
-      const bf = bMap.get(name);
-      const ofVal = oMap.get(name);
-      const tf = tMap.get(name);
-      if ((ofVal === undefined) && (tf !== undefined)) {
-        if ((bf === undefined) || !(deepEq(bf, tf))) {
-          mergedForms.push(tf);
-        }
-      } else if ((tf === undefined) && (ofVal !== undefined)) {
-        if ((bf === undefined) || !(deepEq(bf, ofVal))) {
-          mergedForms.push(ofVal);
-        }
-      } else {
-        mergedForms.push(mergeAstNode(bf, ofVal, tf, [...(path), (i + 1)], extractDefs, conflicts, seqCounter));
+    const name = order[i] as string;
+    const bf = bMap.get(name);
+    const ofVal = oMap.get(name);
+    const tf = tMap.get(name);
+    if ((ofVal === undefined) && (tf !== undefined)) {
+      if ((bf === undefined) || !(deepEq(bf, tf))) {
+        mergedForms.push(tf);
       }
+    } else if ((tf === undefined) && (ofVal !== undefined)) {
+      if ((bf === undefined) || !(deepEq(bf, ofVal))) {
+        mergedForms.push(ofVal);
+      }
+    } else {
+      mergedForms.push(mergeAstNode(bf, ofVal, tf, [...(path), (i + 1)], extractDefs, conflicts, seqCounter));
     }
   }
   return ["begin", ...(mergedForms)];
@@ -305,35 +279,31 @@ const mergeAstNode = (b: unknown, o: unknown, t: unknown, path: readonly (string
     return mergeBeginForms((b as readonly unknown[]), (o as readonly unknown[]), (t as readonly unknown[]), path, extractDefs, conflicts, seqCounter);
   }
   if (Array.isArray(b) && Array.isArray(o) && Array.isArray(t) && (b.length === o.length) && (b.length === t.length)) {
-    {
-      const outArr = [] as unknown[];
-      for (let i = 0; i < b.length; i += 1) {
-        outArr.push(mergeAstNode(b[i], o[i], t[i], [...(path), i], extractDefs, conflicts, seqCounter));
-      }
-      return outArr;
+    const outArr = [] as unknown[];
+    for (let i = 0; i < b.length; i += 1) {
+      outArr.push(mergeAstNode(b[i], o[i], t[i], [...(path), i], extractDefs, conflicts, seqCounter));
     }
+    return outArr;
   }
   if (isPlainRecord(b) && isPlainRecord(o) && isPlainRecord(t)) {
-    {
-      const bRec = b as Record<string, unknown>;
-      const oRec = o as Record<string, unknown>;
-      const tRec = t as Record<string, unknown>;
-      const keys = new Set<string>();
-      for (const k of Object.keys(bRec)) {
-        keys.add(k);
-      }
-      for (const k of Object.keys(oRec)) {
-        keys.add(k);
-      }
-      for (const k of Object.keys(tRec)) {
-        keys.add(k);
-      }
-      const entries = [] as [string, unknown][];
-      for (const k of keys) {
-        entries.push([k, mergeAstNode(bRec[k], oRec[k], tRec[k], [...(path), k], extractDefs, conflicts, seqCounter)]);
-      }
-      return Object.fromEntries(entries);
+    const bRec = b as Record<string, unknown>;
+    const oRec = o as Record<string, unknown>;
+    const tRec = t as Record<string, unknown>;
+    const keys = new Set<string>();
+    for (const k of Object.keys(bRec)) {
+      keys.add(k);
     }
+    for (const k of Object.keys(oRec)) {
+      keys.add(k);
+    }
+    for (const k of Object.keys(tRec)) {
+      keys.add(k);
+    }
+    const entries = [] as [string, unknown][];
+    for (const k of keys) {
+      entries.push([k, mergeAstNode(bRec[k], oRec[k], tRec[k], [...(path), k], extractDefs, conflicts, seqCounter)]);
+    }
+    return Object.fromEntries(entries);
   }
   const nextSeq = (seqCounter[0] ?? 0) + 1;
   (seqCounter)[0] = nextSeq;

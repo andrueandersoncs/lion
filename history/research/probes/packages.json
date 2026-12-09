@@ -110,7 +110,7 @@
         "define",
         "v",
         [
-          "repo/read",
+          "repo/read-closure",
           "packages/ui/src/verify.ts"
         ]
       ],
@@ -265,7 +265,7 @@
         "define",
         "v",
         [
-          "repo/read",
+          "repo/read-closure",
           "packages/ui/src/verify.ts"
         ]
       ],

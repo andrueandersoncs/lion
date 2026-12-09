@@ -62,44 +62,40 @@ export const collectWorkspacePackageDeps = (repoRoot: string): ReadonlyMap<strin
     return result;
   }
   for (const entry of (readdirSync(packagesDir, { "withFileTypes": true })).sort(((a, b) => a.name.localeCompare(b.name)))) {
-    {
-      if (!(entry.isDirectory())) {
-        continue;
-      }
-      const pkgJsonPath = join(packagesDir, entry.name, "package.json");
-      if (!(existsSync(pkgJsonPath))) {
-        continue;
-      }
-      let manifest = undefined as PkgManifestShape | undefined;
-      try {
-        manifest = JSON.parse(readFileSync(pkgJsonPath, "utf8")) as PkgManifestShape;
-      } catch (err) {
-        {
-          continue;
-        }
-      }
-      if (!(manifest) || ((typeof manifest.name) !== "string")) {
-        continue;
-      }
-      const pkgName = manifest.name as string;
-      const hasDistExports = valueHasDistExportTarget(manifest.exports) || valueHasDistExportTarget(manifest.main) || valueHasDistExportTarget(manifest.module) || valueHasDistExportTarget(manifest.bin);
-      const depsSet = new Set<string>();
-      if (manifest.dependencies) {
-        for (const d of Object.keys(manifest.dependencies)) {
-          if (d.startsWith("@lionlang/") && (d !== pkgName)) {
-            depsSet.add(d);
-          }
-        }
-      }
-      if (manifest.devDependencies) {
-        for (const d of Object.keys(manifest.devDependencies)) {
-          if (d.startsWith("@lionlang/") && (d !== pkgName)) {
-            depsSet.add(d);
-          }
-        }
-      }
-      result.set(pkgName, { hasDistExports, "internalDeps": (Array.from(depsSet)).sort(), "name": pkgName });
+    if (!(entry.isDirectory())) {
+      continue;
     }
+    const pkgJsonPath = join(packagesDir, entry.name, "package.json");
+    if (!(existsSync(pkgJsonPath))) {
+      continue;
+    }
+    let manifest = undefined as PkgManifestShape | undefined;
+    try {
+      manifest = JSON.parse(readFileSync(pkgJsonPath, "utf8")) as PkgManifestShape;
+    } catch (err) {
+      continue;
+    }
+    if (!(manifest) || ((typeof manifest.name) !== "string")) {
+      continue;
+    }
+    const pkgName = manifest.name as string;
+    const hasDistExports = valueHasDistExportTarget(manifest.exports) || valueHasDistExportTarget(manifest.main) || valueHasDistExportTarget(manifest.module) || valueHasDistExportTarget(manifest.bin);
+    const depsSet = new Set<string>();
+    if (manifest.dependencies) {
+      for (const d of Object.keys(manifest.dependencies)) {
+        if (d.startsWith("@lionlang/") && (d !== pkgName)) {
+          depsSet.add(d);
+        }
+      }
+    }
+    if (manifest.devDependencies) {
+      for (const d of Object.keys(manifest.devDependencies)) {
+        if (d.startsWith("@lionlang/") && (d !== pkgName)) {
+          depsSet.add(d);
+        }
+      }
+    }
+    result.set(pkgName, { hasDistExports, "internalDeps": (Array.from(depsSet)).sort(), "name": pkgName });
   }
   return result;
 };
@@ -109,29 +105,25 @@ export const auditTurboTestDeps = (tasks: Readonly<Record<string, TurboTaskShape
   const audits = [] as TurboTestDepAudit[];
   const taskNames = (Object.keys(tasks)).sort();
   for (const taskName of taskNames) {
-    {
-      if (!(isCustomPkgTestTask(taskName))) {
+    if (!(isCustomPkgTestTask(taskName))) {
+      continue;
+    }
+    const cfg = tasks[taskName];
+    if (!(cfg) || !(Array.isArray(cfg.dependsOn))) {
+      continue;
+    }
+    const pkgName = extractPkgNameFromTestTask(taskName);
+    const pkgInfo = pkgMap.get(pkgName);
+    if (!(pkgInfo)) {
+      continue;
+    }
+    const declared = cfg.dependsOn;
+    for (const dep of pkgInfo.internalDeps) {
+      const depInfo = pkgMap.get(dep);
+      if (!(depInfo) || !(depInfo.hasDistExports)) {
         continue;
       }
-      const cfg = tasks[taskName];
-      if (!(cfg) || !(Array.isArray(cfg.dependsOn))) {
-        continue;
-      }
-      const pkgName = extractPkgNameFromTestTask(taskName);
-      const pkgInfo = pkgMap.get(pkgName);
-      if (!(pkgInfo)) {
-        continue;
-      }
-      const declared = cfg.dependsOn;
-      for (const dep of pkgInfo.internalDeps) {
-        {
-          const depInfo = pkgMap.get(dep);
-          if (!(depInfo) || !(depInfo.hasDistExports)) {
-            continue;
-          }
-          audits.push({ "covered": isBuildDepCovered(declared, dep), dep, "task": taskName });
-        }
-      }
+      audits.push({ "covered": isBuildDepCovered(declared, dep), dep, "task": taskName });
     }
   }
   return audits;
@@ -146,9 +138,7 @@ export const collectTurboTestDepsAtoms = (repoRoot: string): readonly unknown[] 
   try {
     parsed = JSON.parse(readFileSync(turboPath, "utf8")) as TurboConfigShape;
   } catch (err) {
-    {
-      return [];
-    }
+    return [];
   }
   if (!(parsed) || !(parsed.tasks)) {
     return [];

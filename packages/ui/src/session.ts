@@ -65,19 +65,13 @@ const resolveVerifyConfig = (option: UiSessionVerifyMode | undefined): {
   readonly treeOptions: VerifyUiTreeOptions;
 } => {
   if (!(option)) {
-    {
-      return { "enabled": false, "mode": "report", "treeOptions": {  } };
-    }
+    return { "enabled": false, "mode": "report", "treeOptions": {  } };
   }
   if ((option === true) || (option === "report")) {
-    {
-      return { "enabled": true, "mode": "report", "treeOptions": {  } };
-    }
+    return { "enabled": true, "mode": "report", "treeOptions": {  } };
   }
   if (option === "strict") {
-    {
-      return { "enabled": true, "mode": "strict", "treeOptions": {  } };
-    }
+    return { "enabled": true, "mode": "strict", "treeOptions": {  } };
   }
   const mode = option.mode ?? "report";
   const treeOptions = Object.fromEntries((Object.entries(option)).filter(((__p0) => {
@@ -101,17 +95,13 @@ export const createUiSession = (options: UiSessionOptions = {  }): UiSession => 
   const hasView = () => database.definitions.has("view");
   const runVerification = (value: unknown, overrideOptions?: VerifyUiTreeOptions, enforceStrict = false): Effect.Effect<UiUxVerificationResult | null, unknown> => Effect.gen(function* () {
   if (!(isUiNode(value))) {
-    {
-      return null;
-    }
+    return null;
   }
   const report = yield* verifyUiTree(value, { ...(verifyConfig.treeOptions), ...(overrideOptions) });
   lastVerification = report;
   (options.onVerification)?.(report);
   if (enforceStrict && !(report.hardPassed)) {
-    {
-      return yield* Effect.fail(formatStrictError(report));
-    }
+    return yield* Effect.fail(formatStrictError(report));
   }
   return report;
 });
@@ -125,21 +115,15 @@ export const createUiSession = (options: UiSessionOptions = {  }): UiSession => 
   lastVerification = null;
   const result = yield* run(program, baseEnv, { database });
   if (options.invariants && (options.invariants.length > 0)) {
-    {
-      yield* run(["begin", ...(options.invariants)], baseEnv, { database });
-    }
+    yield* run(["begin", ...(options.invariants)], baseEnv, { database });
   }
   if (isUiNode(result)) {
-    {
-      lastResult = result;
-      return yield* maybeAutoVerify(result);
-    }
+    lastResult = result;
+    return yield* maybeAutoVerify(result);
   }
   if (hasView()) {
-    {
-      const rendered = yield* renderCurrent();
-      return yield* maybeAutoVerify(rendered);
-    }
+    const rendered = yield* renderCurrent();
+    return yield* maybeAutoVerify(rendered);
   }
   lastResult = result;
   return result;
@@ -148,10 +132,8 @@ export const createUiSession = (options: UiSessionOptions = {  }): UiSession => 
   const form = yield* decodeInput(input);
   const result = yield* run(form, baseEnv, { database });
   if (hasView()) {
-    {
-      const rendered = yield* renderCurrent();
-      return yield* maybeAutoVerify(rendered);
-    }
+    const rendered = yield* renderCurrent();
+    return yield* maybeAutoVerify(rendered);
   }
   lastResult = result;
   return result;

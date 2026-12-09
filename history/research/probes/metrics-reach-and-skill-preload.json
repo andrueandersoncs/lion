@@ -51,7 +51,7 @@
     "program": [
       "begin",
       ["define", "lionHelper", ["repo/read", "packages/metrics/src/lion.ts"]],
-      ["define", "test", ["repo/read", "packages/metrics/src/tests/research-skill.test.ts"]],
+      ["define", "test", ["repo/read-closure", "packages/metrics/src/tests/research-skill.test.ts"]],
       [
         "cond",
         [

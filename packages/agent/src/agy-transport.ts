@@ -59,38 +59,34 @@ export const createAgySubprocessRunner = (cfg: AgySubprocessRunnerConfig): AgySu
   let pendingTurn = null as { accumText: string; readonly reject: (e: Error) => void; readonly resolve: (v: { readonly result: string; readonly usage: { readonly cachedTokens: number; readonly completionTokens: number; readonly promptTokens: number; readonly reasoningTokens: number } }) => void; readonly timer: ReturnType<typeof setTimeout> | undefined } | null;
   const closeSession = (): void => {
   if (pendingTurn !== null) {
-    {
-      const pt = pendingTurn;
-      pendingTurn = null;
-      if (pt.timer !== undefined) {
-        clearTimeout(pt.timer);
-      }
-      pt.reject(new Error("Agy persistent stream-json session closed."));
+    const pt = pendingTurn;
+    pendingTurn = null;
+    if (pt.timer !== undefined) {
+      clearTimeout(pt.timer);
     }
+    pt.reject(new Error("Agy persistent stream-json session closed."));
   }
   if (activeChild !== null) {
-    {
-      const ch = activeChild;
-      activeChild = null;
-      try {
-        if ((ch.stdin !== null) && (ch.stdin !== undefined)) {
-          ch.stdin.end();
-        }
-      } catch (_e1) {
-        undefined;
+    const ch = activeChild;
+    activeChild = null;
+    try {
+      if ((ch.stdin !== null) && (ch.stdin !== undefined)) {
+        ch.stdin.end();
       }
-      try {
-        if ((ch.exitCode === null) && !(ch.killed)) {
-          ch.kill("SIGTERM");
-        }
-      } catch (_e2) {
-        undefined;
+    } catch (_e1) {
+      undefined;
+    }
+    try {
+      if ((ch.exitCode === null) && !(ch.killed)) {
+        ch.kill("SIGTERM");
       }
-      try {
-        ch.unref();
-      } catch (_e3) {
-        undefined;
-      }
+    } catch (_e2) {
+      undefined;
+    }
+    try {
+      ch.unref();
+    } catch (_e3) {
+      undefined;
     }
   }
 };
@@ -100,67 +96,59 @@ export const createAgySubprocessRunner = (cfg: AgySubprocessRunnerConfig): AgySu
     return;
   }
   try {
-    {
-      const ev = JSON.parse(line) as Record<string, unknown>;
-      const evType = ev["event"];
-      if ((typeof evType) !== "string") {
+    const ev = JSON.parse(line) as Record<string, unknown>;
+    const evType = ev["event"];
+    if ((typeof evType) !== "string") {
+      return;
+    }
+    if ((typeof ev.conversation_id) === "string") {
+      conversationId = ev.conversation_id as string;
+    }
+    if ((evType === "step_update") && (pendingTurn !== null)) {
+      const su = (ev.step_update ?? {  }) as Record<string, unknown>;
+      if ((typeof su.text_delta) === "string") {
+        pendingTurn.accumText = `${pendingTurn.accumText}${su.text_delta as string}`;
+      }
+    }
+    if ((evType === "result") && (pendingTurn !== null)) {
+      const pt = pendingTurn;
+      pendingTurn = null;
+      if (pt.timer !== undefined) {
+        clearTimeout(pt.timer);
+      }
+      if (activeChild !== null) {
+        try {
+          activeChild.unref();
+        } catch (_uErr) {
+          undefined;
+        }
+      }
+      const r = (ev.result ?? {  }) as Record<string, unknown>;
+      if ((typeof r.conversation_id) === "string") {
+        conversationId = r.conversation_id as string;
+      }
+      const rStatus = (typeof r.status) === "string" ? (r.status as string) : "SUCCESS";
+      const rErr = (typeof r.error) === "string" ? (r.error as string) : "";
+      if ((rStatus === "ERROR") || (rErr.length > 0)) {
+        pt.reject(new Error(`agy stream-json turn error: ${rErr.length > 0 ? rErr : rStatus}`));
         return;
       }
-      if ((typeof ev.conversation_id) === "string") {
-        conversationId = ev.conversation_id as string;
-      }
-      if ((evType === "step_update") && (pendingTurn !== null)) {
-        {
-          const su = (ev.step_update ?? {  }) as Record<string, unknown>;
-          if ((typeof su.text_delta) === "string") {
-            pendingTurn.accumText = `${pendingTurn.accumText}${su.text_delta as string}`;
-          }
-        }
-      }
-      if ((evType === "result") && (pendingTurn !== null)) {
-        {
-          const pt = pendingTurn;
-          pendingTurn = null;
-          if (pt.timer !== undefined) {
-            clearTimeout(pt.timer);
-          }
-          if (activeChild !== null) {
-            try {
-              activeChild.unref();
-            } catch (_uErr) {
-              undefined;
-            }
-          }
-          const r = (ev.result ?? {  }) as Record<string, unknown>;
-          if ((typeof r.conversation_id) === "string") {
-            conversationId = r.conversation_id as string;
-          }
-          const rStatus = (typeof r.status) === "string" ? (r.status as string) : "SUCCESS";
-          const rErr = (typeof r.error) === "string" ? (r.error as string) : "";
-          if ((rStatus === "ERROR") || (rErr.length > 0)) {
-            {
-              pt.reject(new Error(`agy stream-json turn error: ${rErr.length > 0 ? rErr : rStatus}`));
-              return;
-            }
-          }
-          const structured = r.structured_output;
-          const resultText = (structured !== undefined) && (structured !== null) ? ((typeof structured) === "string" ? (structured as string) : JSON.stringify(structured)) : ((typeof r.response) === "string" ? (r.response as string) : pt.accumText);
-          const u = (r.usage ?? {  }) as Record<string, unknown>;
-          const currPrompt = Number((u.input_tokens ?? 0));
-          const currComp = Number((u.output_tokens ?? 0));
-          const currCache = Number((u.cache_read_tokens ?? 0));
-          const currReason = Number((u.thinking_tokens ?? 0));
-          const deltaPrompt = computeAgyUsageDelta(currPrompt, prevPromptTok);
-          const deltaComp = computeAgyUsageDelta(currComp, prevCompTok);
-          const deltaCache = computeAgyUsageDelta(currCache, prevCacheTok);
-          const deltaReason = computeAgyUsageDelta(currReason, prevReasonTok);
-          prevPromptTok = Math.max(prevPromptTok, currPrompt);
-          prevCompTok = Math.max(prevCompTok, currComp);
-          prevCacheTok = Math.max(prevCacheTok, currCache);
-          prevReasonTok = Math.max(prevReasonTok, currReason);
-          pt.resolve({ "result": resultText, "usage": { "cachedTokens": deltaCache, "completionTokens": deltaComp, "promptTokens": deltaPrompt, "reasoningTokens": deltaReason } });
-        }
-      }
+      const structured = r.structured_output;
+      const resultText = (structured !== undefined) && (structured !== null) ? ((typeof structured) === "string" ? (structured as string) : JSON.stringify(structured)) : ((typeof r.response) === "string" ? (r.response as string) : pt.accumText);
+      const u = (r.usage ?? {  }) as Record<string, unknown>;
+      const currPrompt = Number((u.input_tokens ?? 0));
+      const currComp = Number((u.output_tokens ?? 0));
+      const currCache = Number((u.cache_read_tokens ?? 0));
+      const currReason = Number((u.thinking_tokens ?? 0));
+      const deltaPrompt = computeAgyUsageDelta(currPrompt, prevPromptTok);
+      const deltaComp = computeAgyUsageDelta(currComp, prevCompTok);
+      const deltaCache = computeAgyUsageDelta(currCache, prevCacheTok);
+      const deltaReason = computeAgyUsageDelta(currReason, prevReasonTok);
+      prevPromptTok = Math.max(prevPromptTok, currPrompt);
+      prevCompTok = Math.max(prevCompTok, currComp);
+      prevCacheTok = Math.max(prevCacheTok, currCache);
+      prevReasonTok = Math.max(prevReasonTok, currReason);
+      pt.resolve({ "result": resultText, "usage": { "cachedTokens": deltaCache, "completionTokens": deltaComp, "promptTokens": deltaPrompt, "reasoningTokens": deltaReason } });
     }
   } catch (_ndErr) {
     undefined;
@@ -211,14 +199,12 @@ export const createAgySubprocessRunner = (cfg: AgySubprocessRunnerConfig): AgySu
     activeChild = null;
   }
   if (pendingTurn !== null) {
-    {
-      const pt = pendingTurn;
-      pendingTurn = null;
-      if (pt.timer !== undefined) {
-        clearTimeout(pt.timer);
-      }
-      pt.reject(e);
+    const pt = pendingTurn;
+    pendingTurn = null;
+    if (pt.timer !== undefined) {
+      clearTimeout(pt.timer);
     }
+    pt.reject(e);
   }
 }));
   ch.on("close", ((code: number | null) => {
@@ -226,23 +212,19 @@ export const createAgySubprocessRunner = (cfg: AgySubprocessRunnerConfig): AgySu
     return;
   }
   if (stdoutBuf.length > 0) {
-    {
-      processNdjsonLine(stdoutBuf);
-      stdoutBuf = "";
-    }
+    processNdjsonLine(stdoutBuf);
+    stdoutBuf = "";
   }
   if (activeChild === ch) {
     activeChild = null;
   }
   if (pendingTurn !== null) {
-    {
-      const pt = pendingTurn;
-      pendingTurn = null;
-      if (pt.timer !== undefined) {
-        clearTimeout(pt.timer);
-      }
-      pt.reject(new Error(`agy persistent stream-json exited with code ${code ?? -1}: ${errOut.slice(0, 500)}`));
+    const pt = pendingTurn;
+    pendingTurn = null;
+    if (pt.timer !== undefined) {
+      clearTimeout(pt.timer);
     }
+    pt.reject(new Error(`agy persistent stream-json exited with code ${code ?? -1}: ${errOut.slice(0, 500)}`));
   }
 }));
   return ch;
@@ -256,20 +238,16 @@ export const createAgySubprocessRunner = (cfg: AgySubprocessRunnerConfig): AgySu
   }
   const timer = timeoutMs > 0 ? setTimeout((() => {
   if (pendingTurn !== null) {
-    {
-      const pt = pendingTurn;
-      pendingTurn = null;
-      closeSession();
-      pt.reject(new Error(`agy persistent stream-json timed out after ${timeoutMs}ms`));
-    }
+    const pt = pendingTurn;
+    pendingTurn = null;
+    closeSession();
+    pt.reject(new Error(`agy persistent stream-json timed out after ${timeoutMs}ms`));
   }
 }), timeoutMs) : undefined;
   pendingTurn = { "accumText": "", reject, resolve, timer };
   if (ch.stdin === null) {
-    {
-      closeSession();
-      return;
-    }
+    closeSession();
+    return;
   }
   return ch.stdin.write(formatAgyStreamInputLine(promptText));
 }));
@@ -281,11 +259,9 @@ export const createAgySubprocessRunner = (cfg: AgySubprocessRunnerConfig): AgySu
   let settled: boolean = false;
   const timer = timeoutMs > 0 ? setTimeout((() => {
   if (!(settled)) {
-    {
-      settled = true;
-      child.kill("SIGKILL");
-      reject(new Error(`agy CLI timed out after ${timeoutMs}ms`));
-    }
+    settled = true;
+    child.kill("SIGKILL");
+    reject(new Error(`agy CLI timed out after ${timeoutMs}ms`));
   }
 }), timeoutMs) : undefined;
   child.stdout.on("data", ((chunk: Buffer) => {
@@ -304,30 +280,24 @@ export const createAgySubprocessRunner = (cfg: AgySubprocessRunnerConfig): AgySu
 }));
   child.on("error", ((e: Error) => {
   if (!(settled)) {
-    {
-      settled = true;
-      if (timer !== undefined) {
-        clearTimeout(timer);
-      }
-      reject(e);
+    settled = true;
+    if (timer !== undefined) {
+      clearTimeout(timer);
     }
+    reject(e);
   }
 }));
   return child.on("close", ((code: number | null) => {
   if (!(settled)) {
-    {
-      settled = true;
-      if (timer !== undefined) {
-        clearTimeout(timer);
-      }
-      if (code !== 0) {
-        reject(new Error(`agy CLI exited with code ${code ?? -1}: ${oneErr.slice(0, 500)}`));
-      } else {
-        {
-          const parsed = parseAgyStreamJsonOutput(out);
-          resolve({ "result": parsed.result, "usage": parsed.usage });
-        }
-      }
+    settled = true;
+    if (timer !== undefined) {
+      clearTimeout(timer);
+    }
+    if (code !== 0) {
+      reject(new Error(`agy CLI exited with code ${code ?? -1}: ${oneErr.slice(0, 500)}`));
+    } else {
+      const parsed = parseAgyStreamJsonOutput(out);
+      resolve({ "result": parsed.result, "usage": parsed.usage });
     }
   }
 }));

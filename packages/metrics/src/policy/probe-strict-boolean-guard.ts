@@ -32,38 +32,26 @@ const STRICT_GUARD_OPS = new Set(["repo/files", "array/length", "array/empty?", 
 
 const scanExpr = (expr: unknown, pointer: string, findings: StrictBooleanGuardFinding[]): SubtreeFlags => {
   if (!(Array.isArray(expr)) || (expr.length === 0)) {
-    {
-      return { "hasGuard": false, "hasRead": false };
-    }
+    return { "hasGuard": false, "hasRead": false };
   }
   const head = expr[0];
   if (head === "quote") {
-    {
-      return { "hasGuard": false, "hasRead": false };
-    }
+    return { "hasGuard": false, "hasRead": false };
   }
   let hasGuard = ((typeof head) === "string") && STRICT_GUARD_OPS.has(head);
   let hasRead = ((typeof head) === "string") && STRICT_READ_OPS.has(head);
   const startIdx = (typeof head) === "string" ? 1 : 0;
   for (let i = startIdx; i < expr.length; i += 1) {
-    {
-      const child = scanExpr(expr[i], `${pointer}/${i}`, findings);
-      if (child.hasGuard) {
-        {
-          hasGuard = true;
-        }
-      }
-      if (child.hasRead) {
-        {
-          hasRead = true;
-        }
-      }
+    const child = scanExpr(expr[i], `${pointer}/${i}`, findings);
+    if (child.hasGuard) {
+      hasGuard = true;
+    }
+    if (child.hasRead) {
+      hasRead = true;
     }
   }
   if (((((typeof head) === "string") && STRICT_BOOLEAN_OPS.has(head)) && hasGuard) && hasRead) {
-    {
-      findings.push({ "at": (pointer === "" ? "/" : pointer), "op": (head as "boolean/and" | "boolean/or") });
-    }
+    findings.push({ "at": (pointer === "" ? "/" : pointer), "op": (head as "boolean/and" | "boolean/or") });
   }
   return { hasGuard, hasRead };
 };
@@ -76,14 +64,10 @@ export const findStrictBooleanGuards = (program: unknown): readonly StrictBoolea
 
 const probeNameOf = (entry: Record<string, unknown>, index: number): string => {
   if (((typeof entry.case) === "string") && (entry.case.length > 0)) {
-    {
-      return entry.case;
-    }
+    return entry.case;
   }
   if (((typeof entry.feature) === "string") && (entry.feature.length > 0)) {
-    {
-      return entry.feature;
-    }
+    return entry.feature;
   }
   return `#${index}`;
 };
@@ -91,52 +75,34 @@ const probeNameOf = (entry: Record<string, unknown>, index: number): string => {
 export const collectProbeStrictBooleanGuards = (repoRoot: string): readonly ProbeStrictBooleanGuardRecord[] => {
   const probesDir = join(repoRoot, "history/research/probes");
   if (!(existsSync(probesDir))) {
-    {
-      return [];
-    }
+    return [];
   }
   const files = ((readdirSync(probesDir)).filter(((file) => file.endsWith(".json")))).sort();
   const records = [] as ProbeStrictBooleanGuardRecord[];
   for (const file of files) {
-    {
-      const rel = `history/research/probes/${file}`;
-      let parsed: unknown;
-      try {
-        {
-          parsed = JSON.parse(readFileSync(join(probesDir, file), "utf8"));
-        }
-      } catch (_err) {
-        {
-          continue;
-        }
+    const rel = `history/research/probes/${file}`;
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(readFileSync(join(probesDir, file), "utf8"));
+    } catch (_err) {
+      continue;
+    }
+    if (!(Array.isArray(parsed))) {
+      continue;
+    }
+    for (let i = 0; i < parsed.length; i += 1) {
+      const entry = parsed[i];
+      if ((((typeof entry) !== "object") || (entry === null)) || Array.isArray(entry)) {
+        continue;
       }
-      if (!(Array.isArray(parsed))) {
-        {
-          continue;
-        }
+      const rec = entry as Record<string, unknown>;
+      const findings = findStrictBooleanGuards(rec.program);
+      if (findings.length === 0) {
+        continue;
       }
-      for (let i = 0; i < parsed.length; i += 1) {
-        {
-          const entry = parsed[i];
-          if ((((typeof entry) !== "object") || (entry === null)) || Array.isArray(entry)) {
-            {
-              continue;
-            }
-          }
-          const rec = entry as Record<string, unknown>;
-          const findings = findStrictBooleanGuards(rec.program);
-          if (findings.length === 0) {
-            {
-              continue;
-            }
-          }
-          const ref = `${rel}#${probeNameOf(rec, i)}`;
-          for (const hit of findings) {
-            {
-              records.push({ "detail": `${hit.at}: ${hit.op}`, "probeRef": ref });
-            }
-          }
-        }
+      const ref = `${rel}#${probeNameOf(rec, i)}`;
+      for (const hit of findings) {
+        records.push({ "detail": `${hit.at}: ${hit.op}`, "probeRef": ref });
       }
     }
   }

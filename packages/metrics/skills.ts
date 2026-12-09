@@ -23,49 +23,39 @@ export const runSkillsCli = (argv: readonly string[], repoRoot: string = REPOSIT
   const asJson = args.flag("json");
   const cmd = args.rest[0] !== undefined ? args.rest[0] : "list";
   if (args.flag("help") || (cmd === "help")) {
-    {
-      console.log(SKILLS_CLI_USAGE);
-      return 0;
-    }
+    console.log(SKILLS_CLI_USAGE);
+    return 0;
   }
   const catalog = discoverSkills(repoRoot);
   if (cmd === "list") {
-    {
-      if (asJson) {
-        console.log(JSON.stringify(catalog, null, 2));
-      } else {
-        for (const s of catalog) {
-          console.log(`${s.name} (${s.lineCount} lines) — ${s.path}`);
-        }
+    if (asJson) {
+      console.log(JSON.stringify(catalog, null, 2));
+    } else {
+      for (const s of catalog) {
+        console.log(`${s.name} (${s.lineCount} lines) — ${s.path}`);
       }
-      return 0;
     }
+    return 0;
   }
   if (cmd === "route") {
-    {
-      const query = (args.rest.slice(1)).join(" ");
-      const maxOpt = args.option("max");
-      const maxNum = maxOpt !== undefined ? Number(maxOpt) : MAX_ACTIVE_SKILLS;
-      const res = routeSkillsDeterministic(query, catalog, maxNum);
-      console.log(JSON.stringify(res, null, 2));
-      return 0;
-    }
+    const query = (args.rest.slice(1)).join(" ");
+    const maxOpt = args.option("max");
+    const maxNum = maxOpt !== undefined ? Number(maxOpt) : MAX_ACTIVE_SKILLS;
+    const res = routeSkillsDeterministic(query, catalog, maxNum);
+    console.log(JSON.stringify(res, null, 2));
+    return 0;
   }
   if (cmd === "benchmark") {
-    {
-      const report = benchmarkSkillRouter(catalog);
-      console.log(JSON.stringify(report, null, 2));
-      return 0;
-    }
+    const report = benchmarkSkillRouter(catalog);
+    console.log(JSON.stringify(report, null, 2));
+    return 0;
   }
   if (cmd === "audit") {
-    {
-      const docAudits = catalog.map(((s) => auditSkillDocument(s.dirName, s.path, readFileSync(join(repoRoot, s.path), "utf8"))));
-      const manifestAudit = auditSkillManifests(repoRoot, catalog.map(((s) => s.dirName)));
-      const ok = docAudits.every(((a) => a.ok)) && manifestAudit.ok;
-      console.log(JSON.stringify({ docAudits, manifestAudit, ok }, null, 2));
-      return ok ? 0 : 1;
-    }
+    const docAudits = catalog.map(((s) => auditSkillDocument(s.dirName, s.path, readFileSync(join(repoRoot, s.path), "utf8"))));
+    const manifestAudit = auditSkillManifests(repoRoot, catalog.map(((s) => s.dirName)));
+    const ok = docAudits.every(((a) => a.ok)) && manifestAudit.ok;
+    console.log(JSON.stringify({ docAudits, manifestAudit, ok }, null, 2));
+    return ok ? 0 : 1;
   }
   console.error(`Unknown skills subcommand: ${cmd}\n${SKILLS_CLI_USAGE}`);
   return 1;

@@ -62,7 +62,7 @@
     "program": [
       "begin",
       ["define", "inv", ["repo/read", "policy/repo-invariants.json"]],
-      ["define", "pol", ["repo/read", "packages/metrics/src/policy.ts"]],
+      ["define", "pol", ["repo/read-closure", "packages/metrics/src/policy.ts"]],
       [
         "cond",
         [

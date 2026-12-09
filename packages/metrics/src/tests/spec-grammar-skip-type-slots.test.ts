@@ -1,44 +1,28 @@
 import { describe, expect, it } from "@effect/vitest";
-import { Arbitrary, Schema } from "effect";
-import type { LionModuleSpec } from "../extract-ts-core.ts";
 import { SKIP_SPEC_HEADS } from "../spec-grammar-helpers.ts";
 import {
-  type ArityRange,
   SPECIAL_WALKER_HEADS,
   validateSpecAst,
 } from "../spec-grammar-rules.ts";
 import { safeIdentArb } from "./policy-test-helpers.ts";
-
-const OPTIONS = { arbitrary: { runs: 40 } };
-
-const simpleBindHeadArb = Arbitrary.schema(
-  Schema.Literals(["define", "let"] as const)
-);
-
-const destrBindHeadArb = Arbitrary.schema(
-  Schema.Literals(["define-destr", "let-destr"] as const)
-);
-
-const patKindArb = Arbitrary.schema(
-  Schema.Literals(["object", "tuple"] as const)
-);
-
-const bareGlobalArb = Arbitrary.schema(
-  Schema.Literals(["Array", "JSON", "Math", "Object", "Promise"] as const)
-);
-
-const bareNullishArb = Arbitrary.schema(
-  Schema.Literals(["undefined", "null"] as const)
-);
-
-const makeBaseSpec = (modSlug: string): LionModuleSpec => ({
-  description: "spec-grammar-rules skipped type-slot property test",
-  functions: [],
-  module: `skip-type-slots-${modSlug}`,
-  target: `packages/metrics/src/skip-type-slots-${modSlug}.ts`,
-  theorems: [],
-  tier: "compiled-module",
-});
+import {
+  bareGlobalArb,
+  bareNullishArb,
+  buildDestrBindSpecs,
+  buildExprTypeSlotSpecs,
+  buildLetDeclSpecs,
+  buildSimpleBindSpecs,
+  buildTsCallAndInstSpecs,
+  destrBindHeadArb,
+  expectedDottedLocalDiag,
+  exprTypeSlotArityArb,
+  exprTypeSlotHeadArb,
+  makeSkipTypeSlotsBaseSpec,
+  otherBareNullish,
+  patKindArb,
+  SKIP_TYPE_SLOTS_OPTIONS,
+  simpleBindHeadArb,
+} from "./spec-grammar-skip-type-slots-helpers.ts";
 
 describe("walkSpecExpr SPECIAL_WALKERS skip non-expression type annotation and type-arg slots", () => {
   it.prop(
@@ -51,87 +35,24 @@ describe("walkSpecExpr SPECIAL_WALKERS skip non-expression type annotation and t
       propSlug: safeIdentArb,
       typeMemberSlug: safeIdentArb,
     },
-    ({ bindHead, fnSlug, localSlug, modSlug, propSlug, typeMemberSlug }) => {
-      const fnName = `fn_${fnSlug}`;
-      const paramName = `ns_${localSlug}`;
-      const varName = `v_${localSlug}`;
-      const dottedType = `${paramName}.${typeMemberSlug}`;
-      const dottedBadInit = `${paramName}.${propSlug}`;
-      const base = makeBaseSpec(modSlug);
+    (input) => {
+      const { badInitSpec, dottedBadInit, fnName, okSpec, paramName } =
+        buildSimpleBindSpecs(input);
 
       // 1. Dotted type annotation matching shadowed local passes cleanly in function, method, top-level stmt, and for-init
-      const okSpec: LionModuleSpec = {
-        ...base,
-        classes: [
-          {
-            export: true,
-            methods: [
-              {
-                body: [
-                  "begin",
-                  [bindHead, varName, paramName, dottedType],
-                  [
-                    "for",
-                    ["let", `${varName}_i`, 0, dottedType],
-                    false,
-                    ["set!", `${varName}_i`, 1],
-                    ["break"],
-                  ],
-                  ["return", varName],
-                ],
-                name: `m_${fnSlug}`,
-                params: [[paramName, "unknown"]],
-                returns: "unknown",
-              },
-            ],
-            name: `Cls_${fnSlug}`,
-          },
-        ],
-        functions: [
-          {
-            body: [
-              "begin",
-              [bindHead, varName, paramName, dottedType],
-              ["return", varName],
-            ],
-            export: true,
-            name: fnName,
-            params: [[paramName, "unknown"]],
-            returns: "unknown",
-            runtimeOnly: true,
-          },
-        ],
-        statements: [
-          ["define", paramName, 1],
-          [bindHead, varName, paramName, dottedType],
-        ],
-      };
       expect(validateSpecAst(okSpec, new Map())).toEqual([]);
 
       // 2. Dotted string in the initializer slot (expr[2]) is STILL rejected even when expr[3] is a valid type annotation
-      const badInitSpec: LionModuleSpec = {
-        ...base,
-        functions: [
-          {
-            body: [
-              "begin",
-              [bindHead, varName, dottedBadInit, dottedType],
-              ["return", varName],
-            ],
-            export: true,
-            name: fnName,
-            params: [[paramName, "unknown"]],
-            returns: "unknown",
-            runtimeOnly: true,
-          },
-        ],
-      };
-      const errs = validateSpecAst(badInitSpec, new Map());
-      expect(errs).toEqual([
-        `function ${fnName}: bare dotted string "${dottedBadInit}" looks like property access on local "${paramName}" (use [".", "${paramName}", "${propSlug}"] or ["quote", "${dottedBadInit}"] for a literal string)`,
+      expect(validateSpecAst(badInitSpec, new Map())).toEqual([
+        expectedDottedLocalDiag(
+          fnName,
+          dottedBadInit,
+          paramName,
+          input.propSlug
+        ),
       ]);
     },
-    OPTIONS
+    SKIP_TYPE_SLOTS_OPTIONS
   );
 
   it.prop(
@@ -145,71 +66,24 @@ describe("walkSpecExpr SPECIAL_WALKERS skip non-expression type annotation and t
       propSlug: safeIdentArb,
       typeMemberSlug: safeIdentArb,
     },
-    ({
-      destrHead,
-      fnSlug,
-      localSlug,
-      modSlug,
-      patKind,
-      propSlug,
-      typeMemberSlug,
-    }) => {
-      const fnName = `fn_${fnSlug}`;
-      const paramName = `ns_${localSlug}`;
-      const boundName = `b_${localSlug}`;
-      const pat = patKind === "object" ? `{ ${boundName} }` : `[${boundName}]`;
-      const dottedType = `${paramName}.${typeMemberSlug}`;
-      const dottedBadInit = `${paramName}.${propSlug}`;
-      const base = makeBaseSpec(modSlug);
+    (input) => {
+      const { badInitSpec, dottedBadInit, fnName, okSpec, paramName } =
+        buildDestrBindSpecs(input);
 
       // 1. Dotted type annotation in expr[4] is skipped cleanly
-      const okSpec: LionModuleSpec = {
-        ...base,
-        functions: [
-          {
-            body: [
-              "begin",
-              [destrHead, pat, [boundName], paramName, dottedType],
-              ["return", boundName],
-            ],
-            export: true,
-            name: fnName,
-            params: [[paramName, "unknown"]],
-            returns: "unknown",
-            runtimeOnly: true,
-          },
-        ],
-        statements: [
-          ["define", paramName, 1],
-          [destrHead, pat, [boundName], paramName, dottedType],
-        ],
-      };
       expect(validateSpecAst(okSpec, new Map())).toEqual([]);
 
       // 2. Dotted string or invalid operator in expr[3] initializer is STILL caught while expr[4] is ignored
-      const badInitSpec: LionModuleSpec = {
-        ...base,
-        functions: [
-          {
-            body: [
-              "begin",
-              [destrHead, pat, [boundName], dottedBadInit, dottedType],
-              ["return", boundName],
-            ],
-            export: true,
-            name: fnName,
-            params: [[paramName, "unknown"]],
-            returns: "unknown",
-            runtimeOnly: true,
-          },
-        ],
-      };
-      const errs = validateSpecAst(badInitSpec, new Map());
-      expect(errs).toEqual([
-        `function ${fnName}: bare dotted string "${dottedBadInit}" looks like property access on local "${paramName}" (use [".", "${paramName}", "${propSlug}"] or ["quote", "${dottedBadInit}"] for a literal string)`,
+      expect(validateSpecAst(badInitSpec, new Map())).toEqual([
+        expectedDottedLocalDiag(
+          fnName,
+          dottedBadInit,
+          paramName,
+          input.propSlug
+        ),
       ]);
     },
-    OPTIONS
+    SKIP_TYPE_SLOTS_OPTIONS
   );
 
   it.prop(
@@ -223,125 +97,32 @@ describe("walkSpecExpr SPECIAL_WALKERS skip non-expression type annotation and t
       modSlug: safeIdentArb,
       typeMemberSlug: safeIdentArb,
     },
-    ({
-      argSlug,
-      bareGlobal,
-      calleeSlug,
-      fnSlug,
-      localSlug,
-      modSlug,
-      typeMemberSlug,
-    }) => {
+    (input) => {
       expect(SPECIAL_WALKER_HEADS.has("ts/call-t")).toBe(true);
       expect(SPECIAL_WALKER_HEADS.has("ts/inst")).toBe(true);
 
-      const fnName = `fn_${fnSlug}`;
-      const helperName = `helper_${calleeSlug}`;
-      const paramName = `ns_${localSlug}`;
-      const argProp = `p_${argSlug}`;
-      const dottedType = `${paramName}.${typeMemberSlug}`;
-      const dottedBadExpr = `${paramName}.${argProp}`;
-      const base = makeBaseSpec(modSlug);
-      const arities = new Map<string, ArityRange>([[helperName, [1, 2]]]);
+      const {
+        arities,
+        badCallTSpec,
+        badInstSpec,
+        dottedBadExpr,
+        dottedType,
+        helperName,
+        okSpec,
+        truncatedSpec,
+      } = buildTsCallAndInstSpecs(input);
 
       // 1. Valid ts/call-t and ts/inst with dotted local namespace type-arg pass in both function body and constant
-      const okSpec: LionModuleSpec = {
-        ...base,
-        constants: [
-          {
-            afterFunctions: true,
-            export: true,
-            name: `INST_${fnSlug}`,
-            runtimeOnly: true,
-            value: ["ts/inst", helperName, dottedType],
-          },
-          {
-            afterFunctions: true,
-            export: true,
-            name: `CALLT_${fnSlug}`,
-            runtimeOnly: true,
-            value: ["ts/call-t", helperName, dottedType, 1],
-          },
-        ],
-        functions: [
-          {
-            body: ["return", "x"],
-            export: true,
-            name: helperName,
-            params: [
-              ["x", "unknown"],
-              ["y?", "unknown"],
-            ],
-            returns: "unknown",
-            runtimeOnly: true,
-          },
-          {
-            body: [
-              "begin",
-              [
-                "define",
-                "res",
-                ["ts/call-t", helperName, dottedType, paramName],
-              ],
-              ["define", "inst", ["ts/inst", helperName, dottedType]],
-              ["return", ["array/make", "res", "inst"]],
-            ],
-            export: true,
-            name: fnName,
-            params: [[paramName, "unknown"]],
-            returns: "unknown",
-            runtimeOnly: true,
-          },
-        ],
-      };
       expect(validateSpecAst(okSpec, arities)).toEqual([]);
 
       // 2. ts/call-t still validates callee (expr[1]), call args (expr[3..]), arity, and bare globals while skipping expr[2]
-      const badCallTSpec: LionModuleSpec = {
-        ...base,
-        functions: [
-          {
-            body: ["return", "x"],
-            export: true,
-            name: helperName,
-            params: [
-              ["x", "unknown"],
-              ["y?", "unknown"],
-            ],
-            returns: "unknown",
-            runtimeOnly: true,
-          },
-          {
-            body: [
-              "begin",
-              ["define", "a", ["ts/call-t", dottedBadExpr, dottedType, 1]],
-              [
-                "define",
-                "b",
-                ["ts/call-t", helperName, dottedType, dottedBadExpr],
-              ],
-              ["define", "c", ["ts/call-t", helperName, dottedType]],
-              ["define", "d", ["ts/call-t", bareGlobal, dottedType, 1]],
-              ["return", ["array/make", "a", "b", "c", "d"]],
-            ],
-            export: true,
-            name: fnName,
-            params: [[paramName, "unknown"]],
-            returns: "unknown",
-            runtimeOnly: true,
-          },
-        ],
-      };
       const callTErrs = validateSpecAst(badCallTSpec, arities);
-      // Zero errors for dottedType in expr[2]
       expect(callTErrs.some((e) => e.includes(dottedType))).toBe(false);
-      // Callee dotted error + arg dotted error (2 occurrences)
       expect(
         callTErrs.filter((e) =>
           e.includes(`bare dotted string "${dottedBadExpr}"`)
         ).length
       ).toBe(2);
-      // Arity error for 0-arg ts/call-t to helperName (expects 1..2)
       expect(
         callTErrs.some(
           (e) =>
@@ -349,44 +130,13 @@ describe("walkSpecExpr SPECIAL_WALKERS skip non-expression type annotation and t
             e.includes("1..2")
         )
       ).toBe(true);
-      // Bare global error in ts/call-t
       expect(
         callTErrs.some((e) =>
-          e.includes(`bare global "${bareGlobal}" in "ts/call-t"`)
+          e.includes(`bare global "${input.bareGlobal}" in "ts/call-t"`)
         )
       ).toBe(true);
 
       // 3. ts/inst validates callee (expr[1]) and bare globals, skips expr[2], and does NOT trigger call arity errors
-      const badInstSpec: LionModuleSpec = {
-        ...base,
-        functions: [
-          {
-            body: ["return", "x"],
-            export: true,
-            name: helperName,
-            params: [
-              ["x", "unknown"],
-              ["y?", "unknown"],
-            ],
-            returns: "unknown",
-            runtimeOnly: true,
-          },
-          {
-            body: [
-              "begin",
-              ["define", "a", ["ts/inst", dottedBadExpr, dottedType]],
-              ["define", "b", ["ts/inst", bareGlobal, dottedType]],
-              ["define", "c", ["ts/inst", helperName, dottedType]],
-              ["return", ["array/make", "a", "b", "c"]],
-            ],
-            export: true,
-            name: fnName,
-            params: [[paramName, "unknown"]],
-            returns: "unknown",
-            runtimeOnly: true,
-          },
-        ],
-      };
       const instErrs = validateSpecAst(badInstSpec, arities);
       expect(instErrs.some((e) => e.includes(dottedType))).toBe(false);
       expect(instErrs.some((e) => e.includes("passes"))).toBe(false);
@@ -397,33 +147,14 @@ describe("walkSpecExpr SPECIAL_WALKERS skip non-expression type annotation and t
       ).toBe(1);
       expect(
         instErrs.some((e) =>
-          e.includes(`bare global "${bareGlobal}" in "ts/inst"`)
+          e.includes(`bare global "${input.bareGlobal}" in "ts/inst"`)
         )
       ).toBe(true);
 
       // 4. Truncated ts/call-t and ts/inst forms do not throw
-      const truncatedSpec: LionModuleSpec = {
-        ...base,
-        functions: [
-          {
-            body: [
-              "begin",
-              ["define", "a", ["ts/call-t"]],
-              ["define", "b", ["ts/inst"]],
-              ["define", "c", ["ts/inst", paramName]],
-              ["return", ["array/make", "a", "b", "c"]],
-            ],
-            export: true,
-            name: fnName,
-            params: [[paramName, "unknown"]],
-            returns: "unknown",
-            runtimeOnly: true,
-          },
-        ],
-      };
       expect(validateSpecAst(truncatedSpec, arities)).toEqual([]);
     },
-    OPTIONS
+    SKIP_TYPE_SLOTS_OPTIONS
   );
 
   it.prop(
@@ -436,118 +167,34 @@ describe("walkSpecExpr SPECIAL_WALKERS skip non-expression type annotation and t
       propSlug: safeIdentArb,
       typeMemberSlug: safeIdentArb,
     },
-    ({ bareNullish, fnSlug, localSlug, modSlug, propSlug, typeMemberSlug }) => {
+    (input) => {
       expect(SPECIAL_WALKER_HEADS.has("let-decl")).toBe(true);
       expect(SKIP_SPEC_HEADS.has("let-decl")).toBe(false);
 
-      const fnName = `fn_${fnSlug}`;
-      const paramName = `ns_${localSlug}`;
-      const varName = `v_${localSlug}`;
-      const dottedType = `${paramName}.${typeMemberSlug}`;
-      const dottedBadExpr = `${paramName}.${propSlug}`;
-      const base = makeBaseSpec(modSlug);
+      const {
+        badAfterSpec,
+        dottedBadExpr,
+        exprPosSpec,
+        fnName,
+        okSpec,
+        paramName,
+        truncatedSpec,
+      } = buildLetDeclSpecs(input);
 
       // 1. Valid let-decl with dotted local-namespace type and bare nullish type passes across function, method, and top-level statements
-      const okSpec: LionModuleSpec = {
-        ...base,
-        classes: [
-          {
-            export: true,
-            methods: [
-              {
-                body: [
-                  "begin",
-                  ["let-decl", varName, dottedType],
-                  ["let-decl", `${varName}_n`, bareNullish],
-                  ["set!", varName, paramName],
-                  ["set!", `${varName}_n`, [bareNullish]],
-                  ["return", varName],
-                ],
-                name: `m_${fnSlug}`,
-                params: [[paramName, "unknown"]],
-                returns: "unknown",
-              },
-            ],
-            name: `Cls_${fnSlug}`,
-          },
-        ],
-        functions: [
-          {
-            body: [
-              "begin",
-              ["let-decl", varName, dottedType],
-              ["let-decl", `${varName}_n`, bareNullish],
-              ["set!", varName, paramName],
-              ["set!", `${varName}_n`, [bareNullish]],
-              ["return", varName],
-            ],
-            export: true,
-            name: fnName,
-            params: [[paramName, "unknown"]],
-            returns: "unknown",
-            runtimeOnly: true,
-          },
-        ],
-        statements: [
-          ["define", paramName, 1],
-          ["let-decl", varName, dottedType],
-          ["let-decl", `${varName}_n`, bareNullish],
-          ["set!", varName, paramName],
-          ["set!", `${varName}_n`, [bareNullish]],
-        ],
-      };
       expect(validateSpecAst(okSpec, new Map())).toEqual([]);
 
       // 2. Subsequent real expressions in the same block are still validated while let-decl's type slot is skipped
-      const badAfterSpec: LionModuleSpec = {
-        ...base,
-        functions: [
-          {
-            body: [
-              "begin",
-              ["let-decl", varName, dottedType],
-              ["set!", varName, dottedBadExpr],
-              ["return", varName],
-            ],
-            export: true,
-            name: fnName,
-            params: [[paramName, "unknown"]],
-            returns: "unknown",
-            runtimeOnly: true,
-          },
-        ],
-      };
-      const badAfterErrs = validateSpecAst(badAfterSpec, new Map());
-      expect(badAfterErrs).toEqual([
-        `function ${fnName}: bare dotted string "${dottedBadExpr}" looks like property access on local "${paramName}" (use [".", "${paramName}", "${propSlug}"] or ["quote", "${dottedBadExpr}"] for a literal string)`,
+      expect(validateSpecAst(badAfterSpec, new Map())).toEqual([
+        expectedDottedLocalDiag(
+          fnName,
+          dottedBadExpr,
+          paramName,
+          input.propSlug
+        ),
       ]);
 
       // 3. Statement-only enforcement still rejects let-decl in expression position (return, binding init, constant value)
-      const exprPosSpec: LionModuleSpec = {
-        ...base,
-        constants: [
-          {
-            export: true,
-            name: `C_${fnSlug}`,
-            runtimeOnly: true,
-            value: ["let-decl", varName, dottedType],
-          },
-        ],
-        functions: [
-          {
-            body: [
-              "begin",
-              ["define", "x", ["let-decl", varName, dottedType]],
-              ["return", ["let-decl", `${varName}_r`, dottedType]],
-            ],
-            export: true,
-            name: fnName,
-            params: [[paramName, "unknown"]],
-            returns: "unknown",
-            runtimeOnly: true,
-          },
-        ],
-      };
       const exprPosErrs = validateSpecAst(exprPosSpec, new Map());
       expect(
         exprPosErrs.filter((e) =>
@@ -558,26 +205,40 @@ describe("walkSpecExpr SPECIAL_WALKERS skip non-expression type annotation and t
       ).toBe(3);
 
       // 4. Truncated let-decl forms in statement position do not throw
-      const truncatedSpec: LionModuleSpec = {
-        ...base,
-        functions: [
-          {
-            body: [
-              "begin",
-              ["let-decl"],
-              ["let-decl", varName],
-              ["return", paramName],
-            ],
-            export: true,
-            name: fnName,
-            params: [[paramName, "unknown"]],
-            returns: "unknown",
-            runtimeOnly: true,
-          },
-        ],
-      };
       expect(validateSpecAst(truncatedSpec, new Map())).toEqual([]);
     },
-    OPTIONS
+    SKIP_TYPE_SLOTS_OPTIONS
+  );
+
+  it.prop(
+    "skip-type-slots helper invariants: otherBareNullish is an involution, base specs stay well-formed, and badArityAndValueSpec is emitted iff arity is invalid with argCount >= 1",
+    {
+      argCount: exprTypeSlotArityArb,
+      bareNullish: bareNullishArb,
+      fnSlug: safeIdentArb,
+      head: exprTypeSlotHeadArb,
+      localSlug: safeIdentArb,
+      modSlug: safeIdentArb,
+      propSlug: safeIdentArb,
+      typeMemberSlug: safeIdentArb,
+    },
+    (input) => {
+      expect(otherBareNullish(input.bareNullish)).not.toBe(input.bareNullish);
+      expect(otherBareNullish(otherBareNullish(input.bareNullish))).toBe(
+        input.bareNullish
+      );
+
+      const base = makeSkipTypeSlotsBaseSpec(input.modSlug);
+      expect(base.module).toBe(`skip-type-slots-${input.modSlug}`);
+      expect(base.target).toBe(
+        `packages/metrics/src/skip-type-slots-${input.modSlug}.ts`
+      );
+
+      const built = buildExprTypeSlotSpecs(input);
+      expect(built.badArityAndValueSpec !== undefined).toBe(
+        !built.arityValid && input.argCount >= 1
+      );
+    },
+    SKIP_TYPE_SLOTS_OPTIONS
   );
 });

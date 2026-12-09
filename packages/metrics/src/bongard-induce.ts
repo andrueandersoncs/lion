@@ -59,9 +59,7 @@ export type SeparatorLiteral = | { readonly op: "="; readonly prop: string; read
 const matchesLiteral = (row: EntityRow, lit: SeparatorLiteral): boolean => {
   const v = row.attributes[lit.prop];
   if (v === undefined) {
-    {
-      return false;
-    }
+    return false;
   }
   return lit.op === "=" ? (v === lit.value) : (lit.op === "!=" ? (v !== lit.value) : (lit.op === "<=" ? (((typeof v) === "number") && (v <= (lit.value as number))) : (lit.op === ">=" ? (((typeof v) === "number") && (v >= (lit.value as number))) : false)));
 };
@@ -76,23 +74,19 @@ export const buildLionRuleAst = (targetRelation: string, relationName: string, c
   const usedProps = new Set(literals.map(((l) => l.prop)));
   const rowPattern = [relationName, "?id"];
   for (const col of columns) {
-    {
-      rowPattern.push((usedProps.has(col) ? `?${col}` : "?_"));
-    }
+    rowPattern.push((usedProps.has(col) ? `?${col}` : "?_"));
   }
   const constraints = [] as unknown[];
   for (const lit of literals) {
-    {
-      const varName = `?${lit.prop}`;
-      if (lit.op === "=") {
-        constraints.push(["=", varName, quoteLit(lit.value)]);
-      } else if (lit.op === "!=") {
-        constraints.push(["not", ["=", varName, quoteLit(lit.value)]]);
-      } else if (lit.op === "<=") {
-        constraints.push(["number/lessThanOrEqualTo", varName, lit.value]);
-      } else if (lit.op === ">=") {
-        constraints.push(["number/greaterThanOrEqualTo", varName, lit.value]);
-      }
+    const varName = `?${lit.prop}`;
+    if (lit.op === "=") {
+      constraints.push(["=", varName, quoteLit(lit.value)]);
+    } else if (lit.op === "!=") {
+      constraints.push(["not", ["=", varName, quoteLit(lit.value)]]);
+    } else if (lit.op === "<=") {
+      constraints.push(["number/lessThanOrEqualTo", varName, lit.value]);
+    } else if (lit.op === ">=") {
+      constraints.push(["number/greaterThanOrEqualTo", varName, lit.value]);
     }
   }
   return ["rule", [targetRelation, "?id"], rowPattern, ...(constraints)];
@@ -102,9 +96,7 @@ const medianOf = (nums: readonly number[]): number => {
   const sorted = ([...(nums)]).sort(((a, b) => a - b));
   const mid = Math.floor((sorted.length / 2));
   if ((sorted.length % 2) === 1) {
-    {
-      return sorted[mid] ?? 0;
-    }
+    return sorted[mid] ?? 0;
   }
   return ((sorted[(mid - 1)] ?? 0) + (sorted[mid] ?? 0)) / 2;
 };
@@ -112,25 +104,17 @@ const medianOf = (nums: readonly number[]): number => {
 const collectNumericRangeLiterals = (columns: readonly string[], positives: readonly EntityRow[], negatives: readonly EntityRow[]): readonly SeparatorLiteral[] => {
   const out = [] as SeparatorLiteral[];
   for (const col of columns) {
-    {
-      const posNums = (positives.map(((r) => r.attributes[col]))).filter(((v) => (typeof v) === "number"));
-      const negNums = (negatives.map(((r) => r.attributes[col]))).filter(((v) => (typeof v) === "number"));
-      if ((posNums.length === 0) || (negNums.length === 0)) {
-        {
-          continue;
-        }
-      }
-      const posMed = medianOf(posNums);
-      const negMed = medianOf(negNums);
-      if (posMed < negMed) {
-        {
-          out.push({ "op": "<=", "prop": col, "value": Math.max(...(posNums)) });
-        }
-      } else if (posMed > negMed) {
-        {
-          out.push({ "op": ">=", "prop": col, "value": Math.min(...(posNums)) });
-        }
-      }
+    const posNums = (positives.map(((r) => r.attributes[col]))).filter(((v) => (typeof v) === "number"));
+    const negNums = (negatives.map(((r) => r.attributes[col]))).filter(((v) => (typeof v) === "number"));
+    if ((posNums.length === 0) || (negNums.length === 0)) {
+      continue;
+    }
+    const posMed = medianOf(posNums);
+    const negMed = medianOf(negNums);
+    if (posMed < negMed) {
+      out.push({ "op": "<=", "prop": col, "value": Math.max(...(posNums)) });
+    } else if (posMed > negMed) {
+      out.push({ "op": ">=", "prop": col, "value": Math.min(...(posNums)) });
     }
   }
   return out;
@@ -139,26 +123,18 @@ const collectNumericRangeLiterals = (columns: readonly string[], positives: read
 const collectNegatedLiterals = (columns: readonly string[], positives: readonly EntityRow[], negatives: readonly EntityRow[]): readonly SeparatorLiteral[] => {
   const refNeg = negatives[0];
   if (refNeg === undefined) {
-    {
-      return [];
-    }
+    return [];
   }
   const out = [] as SeparatorLiteral[];
   for (const col of columns) {
-    {
-      const val = refNeg.attributes[col];
-      if (val === undefined) {
-        {
-          continue;
-        }
-      }
-      const allNegMatch = negatives.every(((r) => r.attributes[col] === val));
-      const noPosMatch = positives.every(((r) => r.attributes[col] !== val));
-      if (allNegMatch && noPosMatch) {
-        {
-          out.push({ "op": "!=", "prop": col, "value": val });
-        }
-      }
+    const val = refNeg.attributes[col];
+    if (val === undefined) {
+      continue;
+    }
+    const allNegMatch = negatives.every(((r) => r.attributes[col] === val));
+    const noPosMatch = positives.every(((r) => r.attributes[col] !== val));
+    if (allNegMatch && noPosMatch) {
+      out.push({ "op": "!=", "prop": col, "value": val });
     }
   }
   return out;
@@ -179,22 +155,14 @@ const collectViablePairs = (singleEqs: readonly {
   const viablePairsCount = (viable.length * (viable.length - 1)) / 2;
   const pairs = [] as (readonly [SeparatorLiteral, SeparatorLiteral])[];
   for (let i = 0; i < viable.length; i += 1) {
-    {
-      const first = viable[i];
-      if (first === undefined) {
-        {
-          continue;
-        }
-      }
-      for (let j = i + 1; j < viable.length; j += 1) {
-        {
-          const second = viable[j];
-          if (second !== undefined) {
-            {
-              pairs.push([first.lit, second.lit]);
-            }
-          }
-        }
+    const first = viable[i];
+    if (first === undefined) {
+      continue;
+    }
+    for (let j = i + 1; j < viable.length; j += 1) {
+      const second = viable[j];
+      if (second !== undefined) {
+        pairs.push([first.lit, second.lit]);
       }
     }
   }
@@ -203,19 +171,13 @@ const collectViablePairs = (singleEqs: readonly {
 
 const compareCandidates = (a: InducedRuleCandidate, b: InducedRuleCandidate): number => {
   if (a.exact !== b.exact) {
-    {
-      return a.exact ? -1 : 1;
-    }
+    return a.exact ? -1 : 1;
   }
   if (b.score !== a.score) {
-    {
-      return b.score - a.score;
-    }
+    return b.score - a.score;
   }
   if (a.literals.length !== b.literals.length) {
-    {
-      return a.literals.length - b.literals.length;
-    }
+    return a.literals.length - b.literals.length;
   }
   return (JSON.stringify(a.ruleAst)).localeCompare(JSON.stringify(b.ruleAst));
 };
@@ -229,9 +191,7 @@ export const induceBongardRules = (rows: readonly EntityRow[], columns: readonly
   const negatives = rows.filter(((r) => !(r.positive)));
   const refPos = positives[0];
   if (refPos === undefined) {
-    {
-      return { "candidates": [], "prunedSpecializations": 0, "testedCandidates": 0 };
-    }
+    return { "candidates": [], "prunedSpecializations": 0, "testedCandidates": 0 };
   }
   let testedCandidates = 0;
   const evaluateCandidate = (literals: readonly SeparatorLiteral[]) => {
@@ -251,39 +211,27 @@ export const induceBongardRules = (rows: readonly EntityRow[], columns: readonly
     readonly lit: SeparatorLiteral;
   }[];
   for (const col of columns) {
-    {
-      const val = refPos.attributes[col];
-      if (val === undefined) {
-        {
-          continue;
-        }
-      }
-      const lit = { "op": "=", "prop": col, "value": val } as SeparatorLiteral;
-      const cand = evaluateCandidate([lit]);
-      results.push(cand);
-      singleEqs.push({ cand, lit });
+    const val = refPos.attributes[col];
+    if (val === undefined) {
+      continue;
     }
+    const lit = { "op": "=", "prop": col, "value": val } as SeparatorLiteral;
+    const cand = evaluateCandidate([lit]);
+    results.push(cand);
+    singleEqs.push({ cand, lit });
   }
   const __d0 = collectViablePairs(singleEqs, positives.length);
   const pairs = __d0.pairs;
   const pruned = __d0.pruned;
   for (const pair of pairs) {
-    {
-      results.push(evaluateCandidate(pair));
-    }
+    results.push(evaluateCandidate(pair));
   }
   if (negatives.length > 0) {
-    {
-      for (const lit of collectNumericRangeLiterals(columns, positives, negatives)) {
-        {
-          results.push(evaluateCandidate([lit]));
-        }
-      }
-      for (const lit of collectNegatedLiterals(columns, positives, negatives)) {
-        {
-          results.push(evaluateCandidate([lit]));
-        }
-      }
+    for (const lit of collectNumericRangeLiterals(columns, positives, negatives)) {
+      results.push(evaluateCandidate([lit]));
+    }
+    for (const lit of collectNegatedLiterals(columns, positives, negatives)) {
+      results.push(evaluateCandidate([lit]));
     }
   }
   results.sort(compareCandidates);

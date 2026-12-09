@@ -71,9 +71,7 @@ export const probeEnvironment = (repository: string, folder: string = RESEARCH) 
 
 const saidBy = (probe: Probe, is: string, value: unknown): Said | undefined => {
   if (!(isFeature(probe))) {
-    {
-      return { "area": probe.area, "behavior": probe.case, is };
-    }
+    return { "area": probe.area, "behavior": probe.case, is };
   }
   return (typeof value) === "boolean" ? { "feature": probe.feature, "kind": probe.kind, "present": value } : undefined;
 };
@@ -81,10 +79,8 @@ const saidBy = (probe: Probe, is: string, value: unknown): Said | undefined => {
 export const observe = (probe: Probe, environment: Record<string, unknown> = stdlib): Effect.Effect<Observation> =>
   (Effect.suspend((() => run((probe.program as never), (environment as never), { "database": new LogicDatabase() })))).pipe(Effect.exit, Effect.map(((exit) => {
   if (Exit.isSuccess(exit)) {
-    {
-      const is = wordOf(exit.value);
-      return { is, "line": `result: ${JSON.stringify(exit.value)}`, probe, "says": saidBy(probe, is, exit.value) };
-    }
+    const is = wordOf(exit.value);
+    return { is, "line": `result: ${JSON.stringify(exit.value)}`, probe, "says": saidBy(probe, is, exit.value) };
   }
   const error = Cause.squash(exit.cause);
   const message = firstLine((error instanceof Error ? error.message : String(error)));
@@ -99,35 +95,25 @@ export const runId = (probe: Probe) =>
 
 export const validateProbeFilePayload = (filePath: string, parsed: unknown): Probe[] => {
   if (!(Array.isArray(parsed))) {
-    {
-      const foundDesc = (parsed !== null) && ((typeof parsed) === "object") ? `object with keys [${((Object.keys((parsed as Record<string, unknown>))).map(((k) => JSON.stringify(k)))).join(", ")}] — unwrap to a top-level JSON array [...]` : (typeof parsed);
-      throw new Error(`${filePath}: probe file must be a top-level JSON array [...] (found ${foundDesc}). Expected entries like {"area": "<Area>", "case": "<word>", "program": [...]} or {"feature": "<word>", "kind": "<FeatureKind>", "program": [...]}; scaffold a valid note + probe pair with \`bun run history new-note <topic>\`.`);
-    }
+    const foundDesc = (parsed !== null) && ((typeof parsed) === "object") ? `object with keys [${((Object.keys((parsed as Record<string, unknown>))).map(((k) => JSON.stringify(k)))).join(", ")}] — unwrap to a top-level JSON array [...]` : (typeof parsed);
+    throw new Error(`${filePath}: probe file must be a top-level JSON array [...] (found ${foundDesc}). Expected entries like {"area": "<Area>", "case": "<word>", "program": [...]} or {"feature": "<word>", "kind": "<FeatureKind>", "program": [...]}; scaffold a valid note + probe pair with \`bun run history new-note <topic>\`.`);
   }
   const validated = [] as Probe[];
   for (let i = 0; i < parsed.length; i += 1) {
-    {
-      const entry = parsed[i];
-      if (((entry === null) || ((typeof entry) !== "object")) || Array.isArray(entry)) {
-        {
-          throw new Error(`${filePath}[${i}]: expected a probe object, got ${Array.isArray(entry) ? "array" : (typeof entry)}.`);
-        }
-      }
-      const rec = entry as Record<string, unknown>;
-      if (!(("program" in rec))) {
-        {
-          throw new Error(`${filePath}[${i}]: probe entry is missing required "program" field.`);
-        }
-      }
-      const isBehavior = ((((typeof rec.case) === "string") && (rec.case.length > 0)) && ((typeof rec.area) === "string")) && (rec.area.length > 0);
-      const isFeat = ((((typeof rec.feature) === "string") && (rec.feature.length > 0)) && ((typeof rec.kind) === "string")) && (rec.kind.length > 0);
-      if (!((isBehavior || isFeat))) {
-        {
-          throw new Error(`${filePath}[${i}]: probe entry must specify either {"area", "case", "program"} (behavior probe) or {"feature", "kind", "program"} (feature probe).`);
-        }
-      }
-      validated.push((entry as Probe));
+    const entry = parsed[i];
+    if (((entry === null) || ((typeof entry) !== "object")) || Array.isArray(entry)) {
+      throw new Error(`${filePath}[${i}]: expected a probe object, got ${Array.isArray(entry) ? "array" : (typeof entry)}.`);
     }
+    const rec = entry as Record<string, unknown>;
+    if (!(("program" in rec))) {
+      throw new Error(`${filePath}[${i}]: probe entry is missing required "program" field.`);
+    }
+    const isBehavior = ((((typeof rec.case) === "string") && (rec.case.length > 0)) && ((typeof rec.area) === "string")) && (rec.area.length > 0);
+    const isFeat = ((((typeof rec.feature) === "string") && (rec.feature.length > 0)) && ((typeof rec.kind) === "string")) && (rec.kind.length > 0);
+    if (!((isBehavior || isFeat))) {
+      throw new Error(`${filePath}[${i}]: probe entry must specify either {"area", "case", "program"} (behavior probe) or {"feature", "kind", "program"} (feature probe).`);
+    }
+    validated.push((entry as Probe));
   }
   return validated;
 };
@@ -136,23 +122,17 @@ export const readProbes = (repository: string, folder: string = RESEARCH): Probe
   const probes = [] as Probe[];
   const dir = join(repository, folder, "probes");
   if (existsSync(dir)) {
-    {
-      const files = ((readdirSync(dir)).filter(((name) => name.endsWith(".json")))).sort();
-      for (const name of files) {
-        {
-          const fullPath = join(dir, name);
-          const parsed = JSON.parse(readFileSync(fullPath, "utf8")) as unknown;
-          probes.push(...(validateProbeFilePayload(`${folder}/probes/${name}`, parsed)));
-        }
-      }
+    const files = ((readdirSync(dir)).filter(((name) => name.endsWith(".json")))).sort();
+    for (const name of files) {
+      const fullPath = join(dir, name);
+      const parsed = JSON.parse(readFileSync(fullPath, "utf8")) as unknown;
+      probes.push(...(validateProbeFilePayload(`${folder}/probes/${name}`, parsed)));
     }
   }
   const single = join(repository, folder, "probes.json");
   if (existsSync(single)) {
-    {
-      const parsed = JSON.parse(readFileSync(single, "utf8")) as unknown;
-      probes.push(...(validateProbeFilePayload(`${folder}/probes.json`, parsed)));
-    }
+    const parsed = JSON.parse(readFileSync(single, "utf8")) as unknown;
+    probes.push(...(validateProbeFilePayload(`${folder}/probes.json`, parsed)));
   }
   return probes;
 };
@@ -171,60 +151,44 @@ export const mergeProbeSets = (existingByFile: ReadonlyMap<string, readonly Prob
   const files = new Map<string, Probe[]>();
   const existingKeys = new Set<string>();
   for (const __item0 of existingByFile) {
-    {
-      const file = __item0[0];
-      const list = __item0[1];
-      files.set(file, [...(list)]);
-      for (const probe of list) {
-        {
-          existingKeys.add(probeKey(probe));
-        }
-      }
+    const file = __item0[0];
+    const list = __item0[1];
+    files.set(file, [...(list)]);
+    for (const probe of list) {
+      existingKeys.add(probeKey(probe));
     }
   }
   const incomingUpdates = new Map<string, Probe>();
   const incomingAdditions = [] as Probe[];
   for (const probe of incoming) {
-    {
-      const key = probeKey(probe);
-      if (!(existingKeys.has(key))) {
-        {
-          incomingAdditions.push(probe);
-          existingKeys.add(key);
-        }
-      } else if ((baseByKey === undefined) || (JSON.stringify(baseByKey.get(key)) !== JSON.stringify(probe))) {
-        {
-          incomingUpdates.set(key, probe);
-        }
-      }
+    const key = probeKey(probe);
+    if (!(existingKeys.has(key))) {
+      incomingAdditions.push(probe);
+      existingKeys.add(key);
+    } else if ((baseByKey === undefined) || (JSON.stringify(baseByKey.get(key)) !== JSON.stringify(probe))) {
+      incomingUpdates.set(key, probe);
     }
   }
   let updated = 0;
   for (const __item1 of files) {
-    {
-      const file = __item1[0];
-      const list = __item1[1];
-      files.set(file, list.map(((probe) => {
+    const file = __item1[0];
+    const list = __item1[1];
+    files.set(file, list.map(((probe) => {
   const replacement = incomingUpdates.get(probeKey(probe));
   if ((replacement !== undefined) && (JSON.stringify(replacement) !== JSON.stringify(probe))) {
-    {
-      updated += 1;
-      return replacement;
-    }
+    updated += 1;
+    return replacement;
   }
   return probe;
 })));
-    }
   }
   let added = 0;
   for (const probe of incomingAdditions) {
-    {
-      const file = probeAreaFile(probe);
-      const list = files.get(file) ?? [];
-      list.push(probe);
-      files.set(file, list);
-      added += 1;
-    }
+    const file = probeAreaFile(probe);
+    const list = files.get(file) ?? [];
+    list.push(probe);
+    files.set(file, list);
+    added += 1;
   }
   return { added, files, updated };
 };
@@ -232,9 +196,7 @@ export const mergeProbeSets = (existingByFile: ReadonlyMap<string, readonly Prob
 const readGitJsonProbes = (repository: string, ref: string, relPath: string): Probe[] | undefined => {
   const ran = spawnSync("git", ["show", `${ref}:${relPath}`], { "cwd": repository, "encoding": "utf8", "env": ownEnvironment(), "maxBuffer": ((64 * 1024) * 1024) });
   if (ran.status !== 0) {
-    {
-      return undefined;
-    }
+    return undefined;
   }
   const parsed = JSON.parse(ran.stdout) as unknown;
   return Array.isArray(parsed) ? (parsed as Probe[]) : undefined;
@@ -244,9 +206,7 @@ export const mergeProbesFromRef = (repository: string, ref: string, baseRef?: st
   const relLegacy = `${folder}/probes.json`;
   const incoming = readGitJsonProbes(repository, ref, relLegacy);
   if (incoming === undefined) {
-    {
-      return { "added": 0, "updated": 0 };
-    }
+    return { "added": 0, "updated": 0 };
   }
   const mergeBase = baseRef ?? ((spawnSync("git", ["merge-base", "HEAD", ref], { "cwd": repository, "encoding": "utf8", "env": ownEnvironment() })).stdout).trim();
   const baseProbes = mergeBase.length > 0 ? readGitJsonProbes(repository, mergeBase, relLegacy) : undefined;
@@ -255,18 +215,14 @@ export const mergeProbesFromRef = (repository: string, ref: string, baseRef?: st
   mkdirSync(dir, { "recursive": true });
   const existingByFile = new Map<string, readonly Probe[]>();
   for (const name of ((readdirSync(dir)).filter(((f) => f.endsWith(".json")))).sort()) {
-    {
-      const parsed = JSON.parse(readFileSync(join(dir, name), "utf8")) as unknown;
-      existingByFile.set(name, validateProbeFilePayload(`${folder}/probes/${name}`, parsed));
-    }
+    const parsed = JSON.parse(readFileSync(join(dir, name), "utf8")) as unknown;
+    existingByFile.set(name, validateProbeFilePayload(`${folder}/probes/${name}`, parsed));
   }
   const merged = mergeProbeSets(existingByFile, incoming, baseByKey);
   for (const __item2 of merged.files) {
-    {
-      const file = __item2[0];
-      const list = __item2[1];
-      writeHistoryFileAtomic(join(dir, file), `${JSON.stringify(list, null, 2)}\n`);
-    }
+    const file = __item2[0];
+    const list = __item2[1];
+    writeHistoryFileAtomic(join(dir, file), `${JSON.stringify(list, null, 2)}\n`);
   }
   return { "added": merged.added, "updated": merged.updated };
 };
@@ -276,9 +232,7 @@ export const probeConcurrency = (): number =>
 
 export const writeIfChanged = (file: string, content: string): boolean => {
   if (existsSync(file) && (readFileSync(file, "utf8") === content)) {
-    {
-      return false;
-    }
+    return false;
   }
   writeHistoryFileAtomic(file, content);
   return true;
@@ -292,9 +246,7 @@ export const writeObservations = (repository: string, published: number, folder:
   const probes = listed.filter(((probe) => {
   const fresh = !(ids.has(runId(probe)));
   if (!(fresh)) {
-    {
-      problems.push(`probes.json: more than one probe answers for ${subjectOf(probe)}.`);
-    }
+    problems.push(`probes.json: more than one probe answers for ${subjectOf(probe)}.`);
   }
   ids.add(runId(probe));
   return fresh;
@@ -309,35 +261,25 @@ export const writeObservations = (repository: string, published: number, folder:
   const fingerprint = useCache ? probeFingerprint(repository, probe, hashMemo) : undefined;
   const hit = fingerprint === undefined ? undefined : priorCache[id];
   if (((hit !== undefined) && (hit.fingerprint === fingerprint)) && shouldCacheProbeObservation(hit)) {
-    {
-      nextCache[id] = hit;
-      return Effect.succeed({ "is": hit.is, "line": hit.line, probe, "says": hit.says });
-    }
+    nextCache[id] = hit;
+    return Effect.succeed({ "is": hit.is, "line": hit.line, probe, "says": hit.says });
   }
   return (observe(probe, environment)).pipe(Effect.tap(((observation) => Effect.sync((() => {
   if ((fingerprint !== undefined) && shouldCacheProbeObservation(observation)) {
-    {
-      nextCache[id] = { fingerprint, "is": observation.is, "line": observation.line, "says": observation.says };
-    }
+    nextCache[id] = { fingerprint, "is": observation.is, "line": observation.line, "says": observation.says };
   }
 })))));
 }), { "concurrency": probeConcurrency() });
   if (useCache) {
-    {
-      writeProbeCache(repository, nextCache, folder);
-    }
+    writeProbeCache(repository, nextCache, folder);
   }
   for (const __item4 of observations) {
-    {
-      const line = __item4.line;
-      const probe = __item4.probe;
-      const says = __item4.says;
-      writeIfChanged(join(repository, folder, "sources", `${runId(probe)}.txt`), `A probe of ${subjectOf(probe)}, run on Lion at HEAD.\nprogram: ${JSON.stringify(probe.program)}\n${line}\n`);
-      if (says === undefined) {
-        {
-          problems.push(`probes.json: the probe of ${subjectOf(probe)} gave neither true nor false (${line}).`);
-        }
-      }
+    const line = __item4.line;
+    const probe = __item4.probe;
+    const says = __item4.says;
+    writeIfChanged(join(repository, folder, "sources", `${runId(probe)}.txt`), `A probe of ${subjectOf(probe)}, run on Lion at HEAD.\nprogram: ${JSON.stringify(probe.program)}\n${line}\n`);
+    if (says === undefined) {
+      problems.push(`probes.json: the probe of ${subjectOf(probe)} gave neither true nor false (${line}).`);
     }
   }
   const said = observations.flatMap(((__p0) => {
@@ -363,9 +305,7 @@ export const suggestPlanArea = (raw: string, allowedAreas: readonly string[]): s
   const trimmed = (raw.trim()).toLowerCase();
   const alias = AREA_ALIAS_HINTS[trimmed];
   if ((alias !== undefined) && allowedAreas.includes(alias)) {
-    {
-      return alias;
-    }
+    return alias;
   }
   return allowedAreas.find(((candidate) => candidate.startsWith(trimmed) || ((trimmed.length >= 3) && candidate.includes(trimmed))));
 };

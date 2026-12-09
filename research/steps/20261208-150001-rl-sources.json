@@ -1,0 +1,1386 @@
+[
+ "begin",
+ [
+  "fact",
+  [
+   "source",
+   [
+    "quote",
+    "rl-odersky-wadler-wehr-1995"
+   ],
+   [
+    "quote",
+    "https://publikationen.bibliothek.kit.edu/368296/774443"
+   ],
+   [
+    "quote",
+    "A Second Look at Overloading (FPCA '95, DOI 10.1145/224164.224195, KITopen OA PDF)"
+   ],
+   [
+    "quote",
+    "ACM FPCA '95 (Odersky, Wadler, Wehr)"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    19950626000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "rl-haskell2010-ch4"
+   ],
+   [
+    "quote",
+    "https://www.haskell.org/onlinereport/haskell2010/haskellch4.html"
+   ],
+   [
+    "quote",
+    "Haskell 2010 Language Report — Chapter 4: Declarations and Bindings (§4.3 Type Classes and Overloading, §4.5.5 Monomorphism Restriction)"
+   ],
+   [
+    "quote",
+    "Haskell 2010 Committee"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20100701000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "rl-scala3-typeclasses"
+   ],
+   [
+    "quote",
+    "https://docs.scala-lang.org/scala3/reference/contextual/type-classes.html"
+   ],
+   [
+    "quote",
+    "Scala 3 Reference 3.10.1 — Contextual Abstractions: Implementing Type Classes"
+   ],
+   [
+    "quote",
+    "EPFL Scala 3"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20260101000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "rl-clojure-protocols"
+   ],
+   [
+    "quote",
+    "https://clojure.org/reference/protocols"
+   ],
+   [
+    "quote",
+    "Clojure Reference: Protocols"
+   ],
+   [
+    "quote",
+    "Clojure Project"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261204000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "rl-clojure-multimethods"
+   ],
+   [
+    "quote",
+    "https://clojure.org/reference/multimethods"
+   ],
+   [
+    "quote",
+    "Clojure Reference: Multimethods and Hierarchies"
+   ],
+   [
+    "quote",
+    "Clojure Project"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261204000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "rl-racket-generics"
+   ],
+   [
+    "quote",
+    "https://docs.racket-lang.org/reference/struct-generics.html"
+   ],
+   [
+    "quote",
+    "The Racket Reference §5.4: Generic Interfaces (racket/generic)"
+   ],
+   [
+    "quote",
+    "Racket"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20260101000000
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "rl-s1"
+   ],
+   [
+    "quote",
+    "rl-odersky-wadler-wehr-1995"
+   ],
+   [
+    "quote",
+    "variable a each overloaded op erator must have a typ e of the form a t where t may itself involve a"
+   ],
+   [
+    "quote",
+    {
+     "covers": "open-world first-argument schema-dispatched overloading with untyped dynamic semantics and zero ambiguity",
+     "by": "lexically scoped first-argument schema-dispatched overloading (System O extend)",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "rl-s1"
+   ],
+   [
+    "quote",
+    "Page 2, Introduction — Restricting type classes"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "rl-s2"
+   ],
+   [
+    "quote",
+    "rl-odersky-wadler-wehr-1995"
+   ],
+   [
+    "quote",
+    "ambiguity can arise hence typ e soundness and the strong form of principal typ es do hold"
+   ],
+   [
+    "quote",
+    {
+     "defines": "System O first-argument overloading soundness and zero ambiguity"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "rl-s2"
+   ],
+   [
+    "quote",
+    "Page 2, Introduction — Restricting type classes"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "rl-s3"
+   ],
+   [
+    "quote",
+    "rl-odersky-wadler-wehr-1995"
+   ],
+   [
+    "quote",
+    "neg and show satisfy this restriction while fromInteger showList and read do not"
+   ],
+   [
+    "quote",
+    {
+     "covers": "rl-c-no-return-type-overloading",
+     "by": "lexically scoped first-argument schema-dispatched overloading (System O extend)",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "rl-s3"
+   ],
+   [
+    "quote",
+    "Page 2, Introduction — Restricting type classes"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "rl-s4"
+   ],
+   [
+    "quote",
+    "rl-odersky-wadler-wehr-1995"
+   ],
+   [
+    "quote",
+    "We solve this problem by getting rid of class declarations"
+   ],
+   [
+    "quote",
+    {
+     "designed": "lexically scoped first-argument schema-dispatched overloading (System O extend)",
+     "in": "System O"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "rl-s4"
+   ],
+   [
+    "quote",
+    "Page 2, Generalising type classes"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "rl-s5"
+   ],
+   [
+    "quote",
+    "rl-odersky-wadler-wehr-1995"
+   ],
+   [
+    "quote",
+    "overloading may b e implemented by runtime branching"
+   ],
+   [
+    "quote",
+    {
+     "covers": "rl-c-linear-extend-dispatch-overhead",
+     "by": "lexically scoped first-argument schema-dispatched overloading (System O extend)",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "rl-s5"
+   ],
+   [
+    "quote",
+    "Page 2, Introduction — Restricting type classes"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "rl-s6"
+   ],
+   [
+    "quote",
+    "rl-clojure-protocols"
+   ],
+   [
+    "quote",
+    "Avoid the 'expression problem' by allowing independent extension of the set of types, protocols, and implementations of protocols on types, by different parties"
+   ],
+   [
+    "quote",
+    {
+     "covers": "open-world first-argument schema-dispatched overloading with untyped dynamic semantics and zero ambiguity",
+     "by": "lexically scoped first-argument schema-dispatched overloading (System O extend)",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "rl-s6"
+   ],
+   [
+    "quote",
+    "Motivation & Basics"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "rl-s7"
+   ],
+   [
+    "quote",
+    "rl-clojure-protocols"
+   ],
+   [
+    "quote",
+    "The resulting functions dispatch on the type of their first argument, and thus must have at least one argument"
+   ],
+   [
+    "quote",
+    {
+     "adopted": "lexically scoped first-argument schema-dispatched overloading (System O extend)",
+     "in": "Clojure Protocols"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "rl-s7"
+   ],
+   [
+    "quote",
+    "Basics"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "rl-s8"
+   ],
+   [
+    "quote",
+    "rl-racket-generics"
+   ],
+   [
+    "quote",
+    "A generic interface allows per-type methods to be associated with generic functions. Generic functions are defined using a define-generics form."
+   ],
+   [
+    "quote",
+    {
+     "covers": "open-world first-argument schema-dispatched overloading with untyped dynamic semantics and zero ambiguity",
+     "by": "lexically scoped first-argument schema-dispatched overloading (System O extend)",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "rl-s8"
+   ],
+   [
+    "quote",
+    "§5.4 Generic Interfaces"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "rl-s9"
+   ],
+   [
+    "quote",
+    "rl-racket-generics"
+   ],
+   [
+    "quote",
+    "The #:fast-defaults option may be provided at most once. It works the same as #:defaults , except the fast-pred? s are checked before dispatching to the generic method table."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "lexically scoped first-argument schema-dispatched overloading (System O extend)",
+     "in": "Racket racket/generic"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "rl-s9"
+   ],
+   [
+    "quote",
+    "§5.4 Generic Interfaces — #:fast-defaults"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "rl-s10"
+   ],
+   [
+    "quote",
+    "rl-odersky-wadler-wehr-1995"
+   ],
+   [
+    "quote",
+    "Records can help to contain the number of overloaded"
+   ],
+   [
+    "quote",
+    {
+     "covers": "reusable schema-contracted algebraic dictionary records with completeness checks and proof/valid? law certificates",
+     "by": "schema-contracted dictionary-record bundles with required-method checks and solver-certified algebraic laws",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "rl-s10"
+   ],
+   [
+    "quote",
+    "Page 9, Relationship with Record Typing"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "rl-s11"
+   ],
+   [
+    "quote",
+    "rl-odersky-wadler-wehr-1995"
+   ],
+   [
+    "quote",
+    "of this scheme with resp ect to Haskells class declarations concerns sub classing"
+   ],
+   [
+    "quote",
+    {
+     "covers": "rl-c-no-implicit-record-subclass-coercion",
+     "by": "schema-contracted dictionary-record bundles with required-method checks and solver-certified algebraic laws",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "rl-s11"
+   ],
+   [
+    "quote",
+    "Page 9, Relationship with Record Typing"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "rl-s12"
+   ],
+   [
+    "quote",
+    "rl-scala3-typeclasses"
+   ],
+   [
+    "quote",
+    "A type class is an abstract, parameterized type that lets you add new behavior to any closed data type without using sub-typing."
+   ],
+   [
+    "quote",
+    {
+     "covers": "reusable schema-contracted algebraic dictionary records with completeness checks and proof/valid? law certificates",
+     "by": "schema-contracted dictionary-record bundles with required-method checks and solver-certified algebraic laws",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "rl-s12"
+   ],
+   [
+    "quote",
+    "Implementing Type classes & Summary"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "rl-s13"
+   ],
+   [
+    "quote",
+    "rl-scala3-typeclasses"
+   ],
+   [
+    "quote",
+    "The type class solution takes more effort to set up, but is more extensible: Adding a new interface to a class requires changing the source code of that class. But contrast, instances for type classes can be defined anywhere."
+   ],
+   [
+    "quote",
+    {
+     "covers": "rl-c-dictionary-passing-ergonomic-verbosity",
+     "by": "schema-contracted dictionary-record bundles with required-method checks and solver-certified algebraic laws",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "rl-s13"
+   ],
+   [
+    "quote",
+    "Summary"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "rl-s14"
+   ],
+   [
+    "quote",
+    "rl-scala3-typeclasses"
+   ],
+   [
+    "quote",
+    "Therefore in Scala 3, type classes are just traits with one or more parameters whose implementations are not defined through the extends keyword, but by given instances ."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "schema-contracted dictionary-record bundles with required-method checks and solver-certified algebraic laws",
+     "in": "Scala 3"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "rl-s14"
+   ],
+   [
+    "quote",
+    "Implementing Type classes"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "rl-s15"
+   ],
+   [
+    "quote",
+    "rl-racket-generics"
+   ],
+   [
+    "quote",
+    "The #:requires option may be provided at most once. When it is provided, any instance of the generic interface must supply an implementation of the specified required-method-id s. Otherwise, a compile-time error is raised."
+   ],
+   [
+    "quote",
+    {
+     "covers": "reusable schema-contracted algebraic dictionary records with completeness checks and proof/valid? law certificates",
+     "by": "schema-contracted dictionary-record bundles with required-method checks and solver-certified algebraic laws",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "rl-s15"
+   ],
+   [
+    "quote",
+    "§5.4 Generic Interfaces — #:requires & id/c"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "rl-s16"
+   ],
+   [
+    "quote",
+    "rl-racket-generics"
+   ],
+   [
+    "quote",
+    "id /c as a contract combinator that recognizes instances of structure types which implement the gen: id generic interface. The combinator takes pairs of method-id s and contracts. The contracts will be applied to each of the corresponding method implementations."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "schema-contracted dictionary-record bundles with required-method checks and solver-certified algebraic laws",
+     "in": "Racket racket/generic"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "rl-s16"
+   ],
+   [
+    "quote",
+    "§5.4 Generic Interfaces — id/c contract combinator"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "rl-s17"
+   ],
+   [
+    "quote",
+    "rl-odersky-wadler-wehr-1995"
+   ],
+   [
+    "quote",
+    "three prop erties First overloaded instances must work uni formly for all arguments of a given typ e constructor Second"
+   ],
+   [
+    "quote",
+    {
+     "covers": "static lion check verification of non-overlapping overload instances and structurally decreasing recursive dispatch",
+     "by": "static schema-disjointness and component-smaller recursion lint for overloaded instances",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "rl-s17"
+   ],
+   [
+    "quote",
+    "Page 5, Type System — INST syntactic restrictions"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "rl-s18"
+   ],
+   [
+    "quote",
+    "rl-haskell2010-ch4"
+   ],
+   [
+    "quote",
+    "A type may not be declared as an instance of a particular class more than once in the program."
+   ],
+   [
+    "quote",
+    {
+     "covers": "static lion check verification of non-overlapping overload instances and structurally decreasing recursive dispatch",
+     "by": "static schema-disjointness and component-smaller recursion lint for overloaded instances",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "rl-s18"
+   ],
+   [
+    "quote",
+    "§4.3.2 Instance Declarations"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "rl-s19"
+   ],
+   [
+    "quote",
+    "rl-haskell2010-ch4"
+   ],
+   [
+    "quote",
+    "The type ( T u 1 … u k ) must take the form of a type constructor T applied to simple type variables u 1 , … u k ; furthermore, T must not be a type synonym , and the u i must all be distinct."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "static schema-disjointness and component-smaller recursion lint for overloaded instances",
+     "in": "Haskell 2010"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "rl-s19"
+   ],
+   [
+    "quote",
+    "§4.3.2 Instance Declarations"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "rl-s20"
+   ],
+   [
+    "quote",
+    "rl-odersky-wadler-wehr-1995"
+   ],
+   [
+    "quote",
+    "This section studies the dictionary passing transform fromSystem O to the HindleyMil ner system Its central idea is"
+   ],
+   [
+    "quote",
+    {
+     "covers": "compile-time AST-site dictionary specialization eliding runtime tag dispatch when argument schemas are statically known",
+     "by": "AST-site-keyed compile-time dictionary specialization preserving dynamic extend semantics",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "rl-s20"
+   ],
+   [
+    "quote",
+    "Page 7, Translation — Dictionary Passing Transform"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "rl-s21"
+   ],
+   [
+    "quote",
+    "rl-scala3-typeclasses"
+   ],
+   [
+    "quote",
+    "In the case of a type class , its implementation for a concrete type is expressed through a given instance definition, which is supplied as an implicit argument alongside the value it acts upon."
+   ],
+   [
+    "quote",
+    {
+     "covers": "compile-time AST-site dictionary specialization eliding runtime tag dispatch when argument schemas are statically known",
+     "by": "AST-site-keyed compile-time dictionary specialization preserving dynamic extend semantics",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "rl-s21"
+   ],
+   [
+    "quote",
+    "Summary"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "rl-s22"
+   ],
+   [
+    "quote",
+    "rl-odersky-wadler-wehr-1995"
+   ],
+   [
+    "quote",
+    "Although the ab ove claim seems clearly correct its formalpro of is not trivial Note that coherence of the translationwould follow immediately from the ab ove conjecture"
+   ],
+   [
+    "quote",
+    {
+     "covers": "rl-c-dictionary-coherence-proof-obligation",
+     "by": "AST-site-keyed compile-time dictionary specialization preserving dynamic extend semantics",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "rl-s22"
+   ],
+   [
+    "quote",
+    "Page 8, Translation — Conjecture 1 (Coherence)"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "rl-s23"
+   ],
+   [
+    "quote",
+    "rl-clojure-multimethods"
+   ],
+   [
+    "quote",
+    "defmulti creates new multimethods, defmethod creates and installs a new method of multimethod associated with a dispatch-value, remove-method removes the method associated with a dispatch-value and prefer-method creates an ordering between methods when they would otherwise be ambiguous."
+   ],
+   [
+    "quote",
+    {
+     "covers": "globally mutable runtime method registration mutating shared dispatch tables across modules and rules",
+     "by": "global mutable runtime dispatch registry (Clojure defmethod/extend-type mutation)",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "rl-s23"
+   ],
+   [
+    "quote",
+    "Multimethods API"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "rl-s24"
+   ],
+   [
+    "quote",
+    "rl-clojure-protocols"
+   ],
+   [
+    "quote",
+    "If you are a library developer, you should not extend if you own neither the protocol nor the target"
+   ],
+   [
+    "quote",
+    {
+     "covers": "rl-c-ambiguous-orphan-coherence-break",
+     "by": "overlapping non-disjoint instance resolution with ad-hoc priority heuristics",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "rl-s24"
+   ],
+   [
+    "quote",
+    "Guidelines for extension"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "rl-s25"
+   ],
+   [
+    "quote",
+    "rl-clojure-protocols"
+   ],
+   [
+    "quote",
+    "if one interface is derived from the other, the more derived is used, else which one is used is unspecified."
+   ],
+   [
+    "quote",
+    {
+     "covers": "unrestricted overlapping overload instances resolved by runtime priority heuristics",
+     "by": "overlapping non-disjoint instance resolution with ad-hoc priority heuristics",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "rl-s25"
+   ],
+   [
+    "quote",
+    "Basics — interface extension"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "rl-s26"
+   ],
+   [
+    "quote",
+    "rl-clojure-multimethods"
+   ],
+   [
+    "quote",
+    "Multiple methods in multimethod 'bar' match dispatch value:"
+   ],
+   [
+    "quote",
+    {
+     "disables": "deterministic order-independent dispatch and proof/valid? coherence",
+     "by": "overlapping non-disjoint instance resolution with ad-hoc priority heuristics",
+     "scope": "always_on"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "rl-s26"
+   ],
+   [
+    "quote",
+    "isa? based dispatch — ambiguity error"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "rl-s27"
+   ],
+   [
+    "quote",
+    "rl-odersky-wadler-wehr-1995"
+   ],
+   [
+    "quote",
+    "Figures and present typ e reconstruction and unicationalgorithm for System O Compared to Milners algorithm W"
+   ],
+   [
+    "quote",
+    {
+     "covers": "full ahead-of-time Hindley-Milner constrained type reconstruction inside @lionlang/core",
+     "by": "ahead-of-time Hindley-Milner Algorithm W constrained unification (mk_inst/skolemize/gen) inside @lionlang/core",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "rl-s27"
+   ],
+   [
+    "quote",
+    "Page 9, Type Reconstruction"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "rl-s28"
+   ],
+   [
+    "quote",
+    "rl-odersky-wadler-wehr-1995"
+   ],
+   [
+    "quote",
+    "cannot even formulate such a result for typ e classes as no"
+   ],
+   [
+    "quote",
+    {
+     "covers": "untyped dynamic compositional semantics for return-type and nullary type-class overloading",
+     "by": "unrestricted return-type and nullary type-class overloading (Haskell 2010 fromInteger/read/defaulting)",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "rl-s28"
+   ],
+   [
+    "quote",
+    "Page 1, Introduction"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "rl-s29"
+   ],
+   [
+    "quote",
+    "rl-haskell2010-ch4"
+   ],
+   [
+    "quote",
+    "A problem inherent with Haskell-style overloading is the possibility of an ambiguous type ."
+   ],
+   [
+    "quote",
+    {
+     "covers": "untyped dynamic compositional semantics for return-type and nullary type-class overloading",
+     "by": "unrestricted return-type and nullary type-class overloading (Haskell 2010 fromInteger/read/defaulting)",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "rl-s29"
+   ],
+   [
+    "quote",
+    "§4.3.4 Ambiguous Types, and Defaults for Overloaded Numeric Operations"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "rl-s30"
+   ],
+   [
+    "quote",
+    "rl-haskell2010-ch4"
+   ],
+   [
+    "quote",
+    "Ambiguous types can only be circumvented by input from the user."
+   ],
+   [
+    "quote",
+    {
+     "needs": "a type checker that runs before the program",
+     "by": "unrestricted return-type and nullary type-class overloading (Haskell 2010 fromInteger/read/defaulting)"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "rl-s30"
+   ],
+   [
+    "quote",
+    "§4.3.4 Ambiguous Types"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "rl-s31"
+   ],
+   [
+    "quote",
+    "rl-odersky-wadler-wehr-1995"
+   ],
+   [
+    "quote",
+    "typ e system can b e generalized to typ e constructors"
+   ],
+   [
+    "quote",
+    {
+     "raises": "generalizing System O overloading to higher-kinded type constructors"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "rl-s31"
+   ],
+   [
+    "quote",
+    "Page 3, Related work"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "rl-s32"
+   ],
+   [
+    "quote",
+    "rl-odersky-wadler-wehr-1995"
+   ],
+   [
+    "quote",
+    "It remains to b e seen whether a moregeneral system is feasible that lifts these restrictions"
+   ],
+   [
+    "quote",
+    {
+     "covers": "rl-c-undecidable-predicate-overlap",
+     "by": "static schema-disjointness and component-smaller recursion lint for overloaded instances",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "rl-s32"
+   ],
+   [
+    "quote",
+    "Page 10, Type Reconstruction — Termination restrictions"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "rl-s33"
+   ],
+   [
+    "quote",
+    "rl-odersky-wadler-wehr-1995"
+   ],
+   [
+    "quote",
+    "The case of binding a typ e variable in the unication algorithm is extended"
+   ],
+   [
+    "quote",
+    {
+     "covers": "rl-c-dual-path-static-hm-core-bloat",
+     "by": "ahead-of-time Hindley-Milner Algorithm W constrained unification (mk_inst/skolemize/gen) inside @lionlang/core",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "rl-s33"
+   ],
+   [
+    "quote",
+    "Page 9, Type Reconstruction"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "rl-s34"
+   ],
+   [
+    "quote",
+    "rl-clojure-protocols"
+   ],
+   [
+    "quote",
+    "If you don’t own the protocol or the target type, you should only extend in app (not public lib) code, and expect to maybe be broken by either owner."
+   ],
+   [
+    "quote",
+    {
+     "covers": "results independent of rule order",
+     "by": "global mutable runtime dispatch registry (Clojure defmethod/extend-type mutation)",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "rl-s34"
+   ],
+   [
+    "quote",
+    "Guidelines for extension"
+   ]
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "rl-odersky-wadler-wehr-1995"
+   ],
+   [
+    "quote",
+    "rl-lead-primary-system-o"
+   ],
+   99
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "rl-haskell2010-ch4"
+   ],
+   [
+    "quote",
+    "rl-lead-corroborating-polymorphism"
+   ],
+   100
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "rl-scala3-typeclasses"
+   ],
+   [
+    "quote",
+    "rl-lead-corroborating-polymorphism"
+   ],
+   101
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "rl-clojure-protocols"
+   ],
+   [
+    "quote",
+    "rl-lead-corroborating-polymorphism"
+   ],
+   102
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "rl-clojure-multimethods"
+   ],
+   [
+    "quote",
+    "rl-lead-corroborating-polymorphism"
+   ],
+   103
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "rl-racket-generics"
+   ],
+   [
+    "quote",
+    "rl-lead-corroborating-polymorphism"
+   ],
+   104
+  ]
+ ],
+ "recorded"
+]

@@ -194,20 +194,16 @@ export const lowerCraftTokensToFacts = (opts: {
 
 const emitInputAndIconCraftFacts = (viewId: string, nodeId: string, node: UiNode, accessibleName: string, facts: unknown[]): void => {
   if (FORM_INPUT_KINDS.has(node.$ui)) {
-    {
-      const hasVisibleLabel = ((typeof node.props.label) === "string") && ((node.props.label.trim()).length > 0);
-      const hasPlaceholder = ((typeof node.props.placeholder) === "string") && ((node.props.placeholder.trim()).length > 0);
-      if (!(hasVisibleLabel) && hasPlaceholder) {
-        facts.push(["ui_placeholder_only", viewId, nodeId]);
-      }
+    const hasVisibleLabel = ((typeof node.props.label) === "string") && ((node.props.label.trim()).length > 0);
+    const hasPlaceholder = ((typeof node.props.placeholder) === "string") && ((node.props.placeholder.trim()).length > 0);
+    if (!(hasVisibleLabel) && hasPlaceholder) {
+      facts.push(["ui_placeholder_only", viewId, nodeId]);
     }
   }
   if (ICON_GUARDED_KINDS.has(node.$ui)) {
-    {
-      const iconText = (typeof node.props.icon) === "string" ? node.props.icon : "";
-      if (containsEmoji(accessibleName) || containsEmoji(iconText)) {
-        facts.push(["ui_emoji_icon", viewId, nodeId]);
-      }
+    const iconText = (typeof node.props.icon) === "string" ? node.props.icon : "";
+    if (containsEmoji(accessibleName) || containsEmoji(iconText)) {
+      facts.push(["ui_emoji_icon", viewId, nodeId]);
     }
   }
 };
@@ -215,18 +211,14 @@ const emitInputAndIconCraftFacts = (viewId: string, nodeId: string, node: UiNode
 export const emitCraftNodeFacts = (viewId: string, nodeId: string, node: UiNode, accessibleName: string, facts: unknown[]): void => {
   emitInputAndIconCraftFacts(viewId, nodeId, node, accessibleName, facts);
   if (STATUS_KINDS.has(node.$ui)) {
-    {
-      const tone = (typeof node.props.tone) === "string" ? node.props.tone : "";
-      if (SEMANTIC_TONES.has(tone) && (accessibleName.length === 0)) {
-        facts.push(["ui_color_only_status", viewId, nodeId, tone]);
-      }
+    const tone = (typeof node.props.tone) === "string" ? node.props.tone : "";
+    if (SEMANTIC_TONES.has(tone) && (accessibleName.length === 0)) {
+      facts.push(["ui_color_only_status", viewId, nodeId, tone]);
     }
   }
   if ((node.$ui === "nav") && (node.props.placement === "bottom")) {
-    {
-      const directItems = (node.children.filter(((c) => ((typeof c) === "object") && (c !== null)))).length;
-      facts.push(["ui_bottom_nav", viewId, nodeId, directItems]);
-    }
+    const directItems = (node.children.filter(((c) => ((typeof c) === "object") && (c !== null)))).length;
+    facts.push(["ui_bottom_nav", viewId, nodeId, directItems]);
   }
   for (const [flag, message] of ANTI_SLOP_FLAGS) {
     if (node.props[flag] === true) {

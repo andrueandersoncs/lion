@@ -127,41 +127,34 @@ export const reconcileOpsZeroClickAutonomyTick = async (repoRoot: string, storeP
   const capturedQaVideos = [] as string[];
   let prunedMergeItems: number = 0;
   try {
-    {
-      const iterSummary = readIterationSpeedSummary(effectiveStorePath, 500);
-      const velIds = await withSharedQueueRetry(repoRoot, effectiveStorePath, (async (h: SharedQueueSessionHandle) => await enqueueVelocityBottleneckTasksOnSession(h.session, iterSummary)));
-      for (const vid of velIds) {
-        enqueuedVelocityTasks.push(vid);
-      }
+    const iterSummary = readIterationSpeedSummary(effectiveStorePath, 500);
+    const velIds = await withSharedQueueRetry(repoRoot, effectiveStorePath, (async (h: SharedQueueSessionHandle) => await enqueueVelocityBottleneckTasksOnSession(h.session, iterSummary)));
+    for (const vid of velIds) {
+      enqueuedVelocityTasks.push(vid);
     }
   } catch (_velErr) {
     undefined;
   }
   try {
-    {
-      const sbDrain = await withSharedQueueRetry(repoRoot, effectiveStorePath, (async (h: SharedQueueSessionHandle) => await drainPendingSessionBottlenecksOnSession(h.session, effectiveStorePath)));
-      for (const sid of sbDrain.enqueuedTaskIds) {
-        enqueuedSessionBottlenecks.push(sid);
-      }
+    const sbDrain = await withSharedQueueRetry(repoRoot, effectiveStorePath, (async (h: SharedQueueSessionHandle) => await drainPendingSessionBottlenecksOnSession(h.session, effectiveStorePath)));
+    for (const sid of sbDrain.enqueuedTaskIds) {
+      enqueuedSessionBottlenecks.push(sid);
     }
   } catch (_sbErr) {
     undefined;
   }
   try {
-    {
-      const ccDrain = await withSharedQueueRetry(repoRoot, effectiveStorePath, (async (h: SharedQueueSessionHandle) => await drainConsolidationOpportunitiesOnSession(h.session, repoRoot, 1, nowMs, force)));
-      for (const cid of ccDrain.enqueuedTaskIds) {
-        enqueuedConsolidationTasks.push(cid);
-      }
+    const ccDrain = await withSharedQueueRetry(repoRoot, effectiveStorePath, (async (h: SharedQueueSessionHandle) => await drainConsolidationOpportunitiesOnSession(h.session, repoRoot, 1, nowMs, force)));
+    for (const cid of ccDrain.enqueuedTaskIds) {
+      enqueuedConsolidationTasks.push(cid);
     }
   } catch (_ccErr) {
     undefined;
   }
   try {
-    {
-      const goals = snap.autonomyData?.goals ?? ([] as readonly { readonly currentValue: number | null; readonly direction: string; readonly goalId: string; readonly metricName: string; readonly status: string; readonly targetValue: number; readonly title: string }[]);
-      if (goals.length > 0) {
-        await withSharedQueueRetry(repoRoot, effectiveStorePath, (async (h: SharedQueueSessionHandle) => {
+    const goals = snap.autonomyData?.goals ?? ([] as readonly { readonly currentValue: number | null; readonly direction: string; readonly goalId: string; readonly metricName: string; readonly status: string; readonly targetValue: number; readonly title: string }[]);
+    if (goals.length > 0) {
+      await withSharedQueueRetry(repoRoot, effectiveStorePath, (async (h: SharedQueueSessionHandle) => {
   const allTasks = await queryRows(h.session, ["query", ["work/task", "?id", "?_t", "?_m", "?status", "?at"]]);
   const provs = await queryTaskProvenance(h.session);
   const statusById = new Map<string, string>();
@@ -170,140 +163,118 @@ export const reconcileOpsZeroClickAutonomyTick = async (repoRoot: string, storeP
   }
   const activeGoals = new Set<string>();
   for (const pr of provs) {
-    {
-      const st = statusById.get(pr.taskId) ?? "";
-      if ((st.length > 0) && (st !== "done")) {
-        activeGoals.add(pr.goalId);
-      }
+    const st = statusById.get(pr.taskId) ?? "";
+    if ((st.length > 0) && (st !== "done")) {
+      activeGoals.add(pr.goalId);
     }
   }
   for (const g of goals) {
-    {
-      if (enqueuedGoalTasks.length >= MAX_AUTO_GOAL_TASKS_PER_TICK) {
-        break;
-      }
-      if ((g.goalId === "iteration-speed-fast") || (g.goalId === "iteration-landing-latency-sla") || (g.goalId === "power-density-100") || (g.goalId === "zero-dead-surface") || (g.goalId === "command-surface-parsimony-100") || (g.goalId === "zero-unjustified-scripts")) {
-        continue;
-      }
-      const cur = g.currentValue === null ? -1 : g.currentValue;
-      const dirCode = g.direction === "down" ? -1 : 1;
-      const slug = (normalizeBranchSlug(g.goalId)).slice(0, 28);
-      const hillPrefix = `hill-${slug}`;
-      let hasActive: boolean = activeGoals.has(g.goalId);
-      let doneCount: number = 0;
-      for (const tr of allTasks) {
-        {
-          const rid = String((tr["id"] ?? ""));
-          if ((rid !== hillPrefix) && !(rid.startsWith(`${hillPrefix}-r`))) {
-            continue;
-          }
-          const st = String((tr["status"] ?? ""));
-          if (st === "done") {
-            doneCount += 1;
-          } else {
-            hasActive = true;
-          }
-        }
-      }
-      if (!(shouldAutoHillClimbGoal((g.status === "active"), dirCode, cur, g.targetValue, hasActive))) {
-        continue;
-      }
-      const nextId = doneCount === 0 ? hillPrefix : `${hillPrefix}-r${doneCount + 1}`;
-      await enqueueWorkTask(h.session, { "createdAtMs": nowMs, "id": nextId, "magnitude": "M", "provenance": { "enqueuedBy": "ops-zero-click-conductor", "goalId": g.goalId, "originKind": "goal_optimization", "originRef": g.goalId, "rationale": `Zero-click conductor detected lagging goal ${g.goalId} (${g.metricName}=${cur} vs target ${g.targetValue})` }, "title": `Hill-climb goal ${g.goalId} (${g.metricName} ${cur} -> ${g.targetValue}): ${g.title} [qa:auto]` });
-      enqueuedGoalTasks.push(nextId);
-      activeGoals.add(g.goalId);
+    if (enqueuedGoalTasks.length >= MAX_AUTO_GOAL_TASKS_PER_TICK) {
+      break;
     }
+    if ((g.goalId === "iteration-speed-fast") || (g.goalId === "iteration-landing-latency-sla") || (g.goalId === "power-density-100") || (g.goalId === "zero-dead-surface") || (g.goalId === "command-surface-parsimony-100") || (g.goalId === "zero-unjustified-scripts")) {
+      continue;
+    }
+    const cur = g.currentValue === null ? -1 : g.currentValue;
+    const dirCode = g.direction === "down" ? -1 : 1;
+    const slug = (normalizeBranchSlug(g.goalId)).slice(0, 28);
+    const hillPrefix = `hill-${slug}`;
+    let hasActive: boolean = activeGoals.has(g.goalId);
+    let doneCount: number = 0;
+    for (const tr of allTasks) {
+      const rid = String((tr["id"] ?? ""));
+      if ((rid !== hillPrefix) && !(rid.startsWith(`${hillPrefix}-r`))) {
+        continue;
+      }
+      const st = String((tr["status"] ?? ""));
+      if (st === "done") {
+        doneCount += 1;
+      } else {
+        hasActive = true;
+      }
+    }
+    if (!(shouldAutoHillClimbGoal((g.status === "active"), dirCode, cur, g.targetValue, hasActive))) {
+      continue;
+    }
+    const nextId = doneCount === 0 ? hillPrefix : `${hillPrefix}-r${doneCount + 1}`;
+    await enqueueWorkTask(h.session, { "createdAtMs": nowMs, "id": nextId, "magnitude": "M", "provenance": { "enqueuedBy": "ops-zero-click-conductor", "goalId": g.goalId, "originKind": "goal_optimization", "originRef": g.goalId, "rationale": `Zero-click conductor detected lagging goal ${g.goalId} (${g.metricName}=${cur} vs target ${g.targetValue})` }, "title": `Hill-climb goal ${g.goalId} (${g.metricName} ${cur} -> ${g.targetValue}): ${g.title} [qa:auto]` });
+    enqueuedGoalTasks.push(nextId);
+    activeGoals.add(g.goalId);
   }
 }));
-      }
     }
   } catch (_goalErr) {
     undefined;
   }
   try {
-    {
-      const details = snap.branches?.workerBranchDetails ?? ([] as readonly OpsWorkerBranchDetail[]);
-      const doneTaskSlugs = new Set<string>();
-      for (const tk of snap.tasks ?? []) {
-        if (tk.status === "done") {
-          doneTaskSlugs.add(normalizeBranchSlug(tk.id));
-        }
+    const details = snap.branches?.workerBranchDetails ?? ([] as readonly OpsWorkerBranchDetail[]);
+    const doneTaskSlugs = new Set<string>();
+    for (const tk of snap.tasks ?? []) {
+      if (tk.status === "done") {
+        doneTaskSlugs.add(normalizeBranchSlug(tk.id));
       }
-      const activeMergeSlugs = new Set<string>();
-      for (const mi of snap.mergeItems ?? []) {
-        if ((mi.status === "queued") || (mi.status === "testing") || (mi.status === "bisected")) {
-          activeMergeSlugs.add(normalizeBranchSlug(mi.branch));
-        }
-      }
-      const maxEpochBySlug = new Map<string, number>();
-      for (const bdAll of details) {
-        {
-          if (!(bdAll.branch.startsWith("worker/"))) {
-            continue;
-          }
-          const slAll = normalizeBranchSlug(bdAll.branch);
-          const epAll = extractBranchEpoch(bdAll.branch);
-          const prevEp = maxEpochBySlug.get(slAll) ?? 0;
-          if (epAll > prevEp) {
-            maxEpochBySlug.set(slAll, epAll);
-          }
-        }
-      }
-      const toQueue = [] as { readonly baseSha: string; readonly branch: string; readonly headSha: string; readonly id: string }[];
-      const queuedSlugs = new Set<string>();
-      for (const bd of details) {
-        {
-          if (!(bd.branch.startsWith("worker/")) || (bd.status !== "orphan")) {
-            continue;
-          }
-          const slug = normalizeBranchSlug(bd.branch);
-          const ep = extractBranchEpoch(bd.branch);
-          const maxEp = maxEpochBySlug.get(slug) ?? ep;
-          const isSuperseded = (ep > 0) && (maxEp > ep);
-          const isDone = doneTaskSlugs.has(slug);
-          if ((bd.ahead === 0) || isSuperseded || isDone) {
-            {
-              const delRes = gitExec(repoRoot, ["branch", "-D", bd.branch]);
-              if (delRes.ok) {
-                prunedBranches.push(bd.branch);
-              }
-            }
-          } else if (!(activeMergeSlugs.has(slug)) && !(queuedSlugs.has(slug))) {
-            {
-              const baseSha = resolveGitSha(repoRoot, "main");
-              const headSha = resolveGitSha(repoRoot, bd.branch);
-              const subjRes = gitExec(repoRoot, ["log", "-1", "--format=%s", bd.branch]);
-              const isPartialWip = subjRes.ok && (subjRes.stdout.trim()).startsWith("wip(worker):");
-              if (!(isPartialWip) && (headSha.length > 0) && (headSha !== baseSha)) {
-                {
-                  queuedSlugs.add(slug);
-                  toQueue.push({ baseSha, "branch": bd.branch, headSha, "id": `mq-auto-${bd.branch.slice(7)}` });
-                }
-              }
-            }
-          }
-        }
-      }
-      if (toQueue.length > 0) {
-        await withSharedQueueRetry(repoRoot, effectiveStorePath, (async (h: SharedQueueSessionHandle) => {
-  for (const q of toQueue) {
-    {
-      await enqueueMergeItem(h.session, { "baseSha": q.baseSha, "branch": q.branch, "epoch": 1, "headSha": q.headSha, "id": q.id, "status": "queued" });
-      enqueuedOrphanBranches.push(q.branch);
     }
+    const activeMergeSlugs = new Set<string>();
+    for (const mi of snap.mergeItems ?? []) {
+      if ((mi.status === "queued") || (mi.status === "testing") || (mi.status === "bisected")) {
+        activeMergeSlugs.add(normalizeBranchSlug(mi.branch));
+      }
+    }
+    const maxEpochBySlug = new Map<string, number>();
+    for (const bdAll of details) {
+      if (!(bdAll.branch.startsWith("worker/"))) {
+        continue;
+      }
+      const slAll = normalizeBranchSlug(bdAll.branch);
+      const epAll = extractBranchEpoch(bdAll.branch);
+      const prevEp = maxEpochBySlug.get(slAll) ?? 0;
+      if (epAll > prevEp) {
+        maxEpochBySlug.set(slAll, epAll);
+      }
+    }
+    const toQueue = [] as { readonly baseSha: string; readonly branch: string; readonly headSha: string; readonly id: string }[];
+    const queuedSlugs = new Set<string>();
+    for (const bd of details) {
+      if (!(bd.branch.startsWith("worker/")) || (bd.status !== "orphan")) {
+        continue;
+      }
+      const slug = normalizeBranchSlug(bd.branch);
+      const ep = extractBranchEpoch(bd.branch);
+      const maxEp = maxEpochBySlug.get(slug) ?? ep;
+      const isSuperseded = (ep > 0) && (maxEp > ep);
+      const isDone = doneTaskSlugs.has(slug);
+      if ((bd.ahead === 0) || isSuperseded || isDone) {
+        const delRes = gitExec(repoRoot, ["branch", "-D", bd.branch]);
+        if (delRes.ok) {
+          prunedBranches.push(bd.branch);
+        }
+      } else if (!(activeMergeSlugs.has(slug)) && !(queuedSlugs.has(slug))) {
+        const baseSha = resolveGitSha(repoRoot, "main");
+        const headSha = resolveGitSha(repoRoot, bd.branch);
+        const subjRes = gitExec(repoRoot, ["log", "-1", "--format=%s", bd.branch]);
+        const isPartialWip = subjRes.ok && (subjRes.stdout.trim()).startsWith("wip(worker):");
+        if (!(isPartialWip) && (headSha.length > 0) && (headSha !== baseSha)) {
+          queuedSlugs.add(slug);
+          toQueue.push({ baseSha, "branch": bd.branch, headSha, "id": `mq-auto-${bd.branch.slice(7)}` });
+        }
+      }
+    }
+    if (toQueue.length > 0) {
+      await withSharedQueueRetry(repoRoot, effectiveStorePath, (async (h: SharedQueueSessionHandle) => {
+  for (const q of toQueue) {
+    await enqueueMergeItem(h.session, { "baseSha": q.baseSha, "branch": q.branch, "epoch": 1, "headSha": q.headSha, "id": q.id, "status": "queued" });
+    enqueuedOrphanBranches.push(q.branch);
   }
 }));
-      }
-      if ((prunedBranches.length > 0) || (enqueuedOrphanBranches.length > 0)) {
-        clearOpsBranchCache();
-      }
+    }
+    if ((prunedBranches.length > 0) || (enqueuedOrphanBranches.length > 0)) {
+      clearOpsBranchCache();
     }
   } catch (_brErr) {
     undefined;
   }
   try {
-    {
-      const closedIds = await withSharedQueueRetry(repoRoot, effectiveStorePath, (async (h: SharedQueueSessionHandle) => {
+    const closedIds = await withSharedQueueRetry(repoRoot, effectiveStorePath, (async (h: SharedQueueSessionHandle) => {
   const baseRev = h.session.revision;
   const rows = await queryRows(h.session, ["query", ["work/merge_item", "?id", "?branch", "?base_sha", "?head_sha", "?epoch", "?status"]]);
   const mergedSet = new Set<string>();
@@ -314,28 +285,24 @@ export const reconcileOpsZeroClickAutonomyTick = async (repoRoot: string, storeP
   }
   const retracts = [] as unknown[];
   for (const r of rows) {
-    {
-      if (String((r["status"] ?? "")) !== "rejected") {
-        continue;
+    if (String((r["status"] ?? "")) !== "rejected") {
+      continue;
+    }
+    const br = String((r["branch"] ?? ""));
+    const isManaged = br.startsWith("worker/") || br.startsWith("research/auto/");
+    const refCheck = gitExec(repoRoot, ["rev-parse", "--verify", `refs/heads/${br}`]);
+    const brExists = (br.length > 0) && refCheck.ok;
+    let cAhead: number = 0;
+    if (brExists) {
+      const cnt = gitExec(repoRoot, ["rev-list", "--count", `main..${br}`]);
+      const parsed = cnt.ok ? Number.parseInt(cnt.stdout.trim(), 10) : 0;
+      if (Number.isFinite(parsed) && (parsed > 0)) {
+        cAhead = parsed;
       }
-      const br = String((r["branch"] ?? ""));
-      const isManaged = br.startsWith("worker/") || br.startsWith("research/auto/");
-      const refCheck = gitExec(repoRoot, ["rev-parse", "--verify", `refs/heads/${br}`]);
-      const brExists = (br.length > 0) && refCheck.ok;
-      let cAhead: number = 0;
-      if (brExists) {
-        {
-          const cnt = gitExec(repoRoot, ["rev-list", "--count", `main..${br}`]);
-          const parsed = cnt.ok ? Number.parseInt(cnt.stdout.trim(), 10) : 0;
-          if (Number.isFinite(parsed) && (parsed > 0)) {
-            cAhead = parsed;
-          }
-        }
-      }
-      const cls = classifyRejectedMergeItem("rejected", isManaged, brExists, cAhead, mergedSet.has(br));
-      if ((cls === "closed_gone") || (cls === "already_landed") || (cls === "superseded_merged")) {
-        retracts.push(["retract", ["work/merge_item", ["quote", String((r["id"] ?? ""))], ["quote", br], ["quote", String((r["base_sha"] ?? ""))], ["quote", String((r["head_sha"] ?? ""))], Number((r["epoch"] ?? 1)), ["quote", "rejected"]]]);
-      }
+    }
+    const cls = classifyRejectedMergeItem("rejected", isManaged, brExists, cAhead, mergedSet.has(br));
+    if ((cls === "closed_gone") || (cls === "already_landed") || (cls === "superseded_merged")) {
+      retracts.push(["retract", ["work/merge_item", ["quote", String((r["id"] ?? ""))], ["quote", br], ["quote", String((r["base_sha"] ?? ""))], ["quote", String((r["head_sha"] ?? ""))], Number((r["epoch"] ?? 1)), ["quote", "rejected"]]]);
     }
   }
   if (retracts.length > 0) {
@@ -343,30 +310,25 @@ export const reconcileOpsZeroClickAutonomyTick = async (repoRoot: string, storeP
   }
   return retracts.length;
 }));
-      prunedMergeItems = closedIds;
-    }
+    prunedMergeItems = closedIds;
   } catch (_pruneErr) {
     undefined;
   }
   try {
-    {
-      const qaPending = snap.alignment?.pendingQaItems ?? ([] as readonly OpsPendingQaItem[]);
-      const qaMap = snap.autonomyData?.qaMediaByTask ?? ({  } as Readonly<Record<string, OpsQaMediaSummary>>);
-      for (const qi of qaPending) {
-        {
-          const tid = qi.taskId;
-          const key = `${effectiveStorePath}:${tid}`;
-          const media = qaMap[tid];
-          const hasVid = (media !== undefined) && (media.videoUrl !== undefined) && (media.videoUrl.length > 0);
-          if (!(shouldAutoCaptureQaVideo(true, hasVid, ZERO_CLICK_QA_ATTEMPTED_KEYS.has(key)))) {
-            continue;
-          }
-          ZERO_CLICK_QA_ATTEMPTED_KEYS.add(key);
-          await withSharedQueueRetry(repoRoot, effectiveStorePath, (async (h: SharedQueueSessionHandle) => await captureQaVideoForTask(h.session, { "commitSha": (qi.commitSha ?? "HEAD"), "epoch": (qi.epoch ?? 1), repoRoot, "storePath": effectiveStorePath, "surface": (qi.surface ?? "ui"), "taskId": tid })));
-          capturedQaVideos.push(tid);
-          break;
-        }
+    const qaPending = snap.alignment?.pendingQaItems ?? ([] as readonly OpsPendingQaItem[]);
+    const qaMap = snap.autonomyData?.qaMediaByTask ?? ({  } as Readonly<Record<string, OpsQaMediaSummary>>);
+    for (const qi of qaPending) {
+      const tid = qi.taskId;
+      const key = `${effectiveStorePath}:${tid}`;
+      const media = qaMap[tid];
+      const hasVid = (media !== undefined) && (media.videoUrl !== undefined) && (media.videoUrl.length > 0);
+      if (!(shouldAutoCaptureQaVideo(true, hasVid, ZERO_CLICK_QA_ATTEMPTED_KEYS.has(key)))) {
+        continue;
       }
+      ZERO_CLICK_QA_ATTEMPTED_KEYS.add(key);
+      await withSharedQueueRetry(repoRoot, effectiveStorePath, (async (h: SharedQueueSessionHandle) => await captureQaVideoForTask(h.session, { "commitSha": (qi.commitSha ?? "HEAD"), "epoch": (qi.epoch ?? 1), repoRoot, "storePath": effectiveStorePath, "surface": (qi.surface ?? "ui"), "taskId": tid })));
+      capturedQaVideos.push(tid);
+      break;
     }
   } catch (_qaErr) {
     undefined;

@@ -24,19 +24,20 @@
       ]
     },
     {
-      "from": "./work-queue-sqlite.ts",
+      "from": "./work-queue-kernel.ts",
+      "fromSpec": "specs/metrics/work-queue-kernel.lion.json",
       "names": [
-        "mirrorSessionMergeDelete",
-        "mirrorSessionMergeEnqueue"
+        "nextLeaseEpoch"
+      ],
+      "typeNames": [
+        "WorkMergeItemInput",
+        "WorkMergeItemRow",
+        "WorkMergeRejectionInput",
+        "WorkMergeRequeueInput"
       ]
     }
   ],
-  "interfaces": {
-    "WorkMergeItemInput": "{\n  readonly baseSha: string;\n  readonly branch: string;\n  readonly epoch: number;\n  readonly headSha: string;\n  readonly id: string;\n  readonly status?: \"bisected\" | \"merged\" | \"queued\" | \"rejected\" | \"testing\";\n}",
-    "WorkMergeItemRow": "{\n  readonly baseSha: string;\n  readonly branch: string;\n  readonly epoch: number;\n  readonly headSha: string;\n  readonly id: string;\n  readonly status: string;\n}",
-    "WorkMergeRejectionInput": "{\n  readonly branch: string;\n  readonly conflictedFiles?: readonly string[] | undefined;\n  readonly epoch: number;\n  readonly itemId: string;\n  readonly reason: string;\n  readonly updatedAtMs?: number | undefined;\n}",
-    "WorkMergeRequeueInput": "{\n  readonly baseSha: string;\n  readonly branch: string;\n  readonly headSha: string;\n  readonly id?: string | undefined;\n}"
-  },
+  "interfaces": {},
   "constants": [],
   "functions": [
     {
@@ -903,38 +904,6 @@
           ]
         ],
         [
-          "mirrorSessionMergeEnqueue",
-          "session",
-          {
-            "baseSha": [
-              ".",
-              "item",
-              "baseSha"
-            ],
-            "branch": [
-              ".",
-              "item",
-              "branch"
-            ],
-            "epoch": [
-              ".",
-              "item",
-              "epoch"
-            ],
-            "headSha": [
-              ".",
-              "item",
-              "headSha"
-            ],
-            "id": [
-              ".",
-              "item",
-              "id"
-            ],
-            "status": "nextStatus"
-          }
-        ],
-        [
           "return",
           [
             "ts/call",
@@ -1763,11 +1732,6 @@
           ]
         ],
         [
-          "mirrorSessionMergeDelete",
-          "session",
-          "idOrBranch"
-        ],
-        [
           "if",
           [
             "=",
@@ -2027,9 +1991,8 @@
           "define",
           "nextEp",
           [
-            "number/add",
-            "maxEp",
-            1
+            "nextLeaseEpoch",
+            "maxEp"
           ]
         ],
         [
@@ -2659,5 +2622,16 @@
       ]
     }
   ],
-  "theorems": []
+  "theorems": [],
+  "reExports": [
+    {
+      "from": "./work-queue-kernel.ts",
+      "typeNames": [
+        "WorkMergeItemInput",
+        "WorkMergeItemRow",
+        "WorkMergeRejectionInput",
+        "WorkMergeRequeueInput"
+      ]
+    }
+  ]
 }

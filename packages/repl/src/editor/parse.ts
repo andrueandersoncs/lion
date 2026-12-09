@@ -24,9 +24,7 @@ export const rangeForPath = (tree: JsonNode, path: StructuralPath): SourceRange 
 
 const meaningText = (meaning: StringMeaning | undefined) => {
   if (meaning === undefined) {
-    {
-      return "";
-    }
+    return "";
   }
   return "binding" in meaning ? `${meaning.kind} ${meaning.binding.kind}` : meaning.kind;
 };
@@ -51,18 +49,14 @@ const flattenIndexed = (root: SemanticNode, tree: JsonNode) => {
 const findSemanticNode = (root: SemanticNode, path: StructuralPath): SemanticNode | null => {
   let current = root;
   for (const segment of path) {
-    {
-      const next = (current.children.find(((__p0) => {
+    const next = (current.children.find(((__p0) => {
   const node = __p0.node;
   return node.path.at(-1) === segment;
 })))?.node;
-      if (!(next)) {
-        {
-          return null;
-        }
-      }
-      current = next;
+    if (!(next)) {
+      return null;
     }
+    current = next;
   }
   return current;
 };
@@ -74,15 +68,11 @@ export const analyzeSource = (sourceText: string, revision: number, extraBinding
   const errors = [] as ParseError[];
   const tree = parseTree(sourceText, errors, { "allowEmptyContent": false, "allowTrailingComma": false, "disallowComments": true });
   if (!(tree) || (errors.length > 0)) {
-    {
-      return { revision, "status": "invalid-json", "rootId": null, "nodes": [], "diagnostics": jsonDiagnostics(errors), "analyzedAt": performance.now() };
-    }
+    return { revision, "status": "invalid-json", "rootId": null, "nodes": [], "diagnostics": jsonDiagnostics(errors), "analyzedAt": performance.now() };
   }
   const value = getNodeValue(tree);
   if (!((Schema.is(LionExpressionSchema))(value))) {
-    {
-      return { revision, "status": "invalid-lion", "rootId": null, "nodes": [], "diagnostics": [{ "category": "lion-schema", "message": "JSON is valid, but it contains an empty or forbidden object key.", "from": tree.offset, "to": (tree.offset + tree.length) }], "analyzedAt": performance.now() };
-    }
+    return { revision, "status": "invalid-lion", "rootId": null, "nodes": [], "diagnostics": [{ "category": "lion-schema", "message": "JSON is valid, but it contains an empty or forbidden object key.", "from": tree.offset, "to": (tree.offset + tree.length) }], "analyzedAt": performance.now() };
   }
   const baseEnv = analysisEnvironment(value);
   const env = extraBindings.length === 0 ? baseEnv : { ...(baseEnv), ...(Object.fromEntries(extraBindings.map(((name) => [name, null])))) };
@@ -93,9 +83,7 @@ export const analyzeSource = (sourceText: string, revision: number, extraBinding
   return kind === "invalid-call";
 }));
   if (invalidNodes.length > 0) {
-    {
-      return { revision, "status": "invalid-lion", "rootId": nodeId([]), nodes, "diagnostics": invalidNodes.map(((node) => ({ "category": "lion-structure", "message": node.diagnostic ?? "Invalid Lion call structure.", ...(node.range) }))), "analyzedAt": performance.now() };
-    }
+    return { revision, "status": "invalid-lion", "rootId": nodeId([]), nodes, "diagnostics": invalidNodes.map(((node) => ({ "category": "lion-structure", "message": node.diagnostic ?? "Invalid Lion call structure.", ...(node.range) }))), "analyzedAt": performance.now() };
   }
   return { revision, "status": "valid", "rootId": nodeId([]), nodes, "diagnostics": [], "analyzedAt": performance.now() };
 };
@@ -103,9 +91,7 @@ export const analyzeSource = (sourceText: string, revision: number, extraBinding
 export const searchProjection = (projection: DocumentProjection, query: string): readonly SearchMatch[] => {
   const normalized = (query.trim()).toLocaleLowerCase();
   if (!(normalized)) {
-    {
-      return [];
-    }
+    return [];
   }
   const nodes = projection.nodes;
   if (nodes.length === 0) {
@@ -114,33 +100,25 @@ export const searchProjection = (projection: DocumentProjection, query: string):
   const index = new LexicalIndex({ "kind": "identifier", "version": 1 });
   const byId = new Map<string, (typeof nodes)[number]>();
   for (const node of nodes) {
-    {
-      byId.set(node.id, node);
-      index.addDocument(node.id, node.searchText);
-    }
+    byId.set(node.id, node);
+    index.addDocument(node.id, node.searchText);
   }
   const bm25Hits = index.searchBm25(normalized, { "limit": nodes.length });
   const rankedHits = bm25Hits.length > 0 ? bm25Hits : index.searchFuzzy(normalized, { "fuzziness": 1, "limit": nodes.length });
   const seen = new Set<string>();
   const out = [] as SearchMatch[];
   for (const hit of rankedHits) {
-    {
-      const hid = String(hit.id);
-      const node = byId.get(hid);
-      if ((node !== undefined) && !(seen.has(hid))) {
-        {
-          seen.add(hid);
-          out.push({ "id": node.id, "label": node.label, "pointer": node.pointer, "range": node.range });
-        }
-      }
+    const hid = String(hit.id);
+    const node = byId.get(hid);
+    if ((node !== undefined) && !(seen.has(hid))) {
+      seen.add(hid);
+      out.push({ "id": node.id, "label": node.label, "pointer": node.pointer, "range": node.range });
     }
   }
   for (const node of nodes) {
     if (!(seen.has(node.id)) && node.searchText.includes(normalized)) {
-      {
-        seen.add(node.id);
-        out.push({ "id": node.id, "label": node.label, "pointer": node.pointer, "range": node.range });
-      }
+      seen.add(node.id);
+      out.push({ "id": node.id, "label": node.label, "pointer": node.pointer, "range": node.range });
     }
   }
   return out;

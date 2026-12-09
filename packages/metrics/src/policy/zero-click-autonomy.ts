@@ -20,24 +20,20 @@ const REQUIRED_ZERO_CLICK_MARKERS: readonly { readonly file: string; readonly la
 
 const scanAppUiButtonActions = (node: unknown, out: string[]): void => {
   if (Array.isArray(node)) {
-    {
-      if ((node[0] === "ui/button") && (node.length > 1) && ((typeof node[1]) === "object") && (node[1] !== null)) {
-        {
-          const props = node[1] as Record<string, unknown>;
-          const act = props["action"] as Record<string, unknown> | undefined;
-          const rawType = act !== undefined ? act["type"] : undefined;
-          if (Array.isArray(rawType) && (rawType[0] === "quote") && ((typeof rawType[1]) === "string")) {
-            out.push((rawType[1] as string));
-          } else {
-            out.push("unknown");
-          }
-        }
+    if ((node[0] === "ui/button") && (node.length > 1) && ((typeof node[1]) === "object") && (node[1] !== null)) {
+      const props = node[1] as Record<string, unknown>;
+      const act = props["action"] as Record<string, unknown> | undefined;
+      const rawType = act !== undefined ? act["type"] : undefined;
+      if (Array.isArray(rawType) && (rawType[0] === "quote") && ((typeof rawType[1]) === "string")) {
+        out.push((rawType[1] as string));
+      } else {
+        out.push("unknown");
       }
-      for (const child of node) {
-        scanAppUiButtonActions(child, out);
-      }
-      return;
     }
+    for (const child of node) {
+      scanAppUiButtonActions(child, out);
+    }
+    return;
   }
   if (((typeof node) === "object") && (node !== null)) {
     for (const val of Object.values((node as Record<string, unknown>))) {
@@ -48,29 +44,23 @@ const scanAppUiButtonActions = (node: unknown, out: string[]): void => {
 
 const scanAppDeadConfigControls = (node: unknown, out: string[]): void => {
   if (Array.isArray(node)) {
-    {
-      if (((node[0] === "ui/select") || (node[0] === "ui/toggle")) && (node.length > 1) && ((typeof node[1]) === "object") && (node[1] !== null)) {
-        {
-          const props = node[1] as Record<string, unknown>;
-          const rawId = props["id"];
-          if (Array.isArray(rawId) && (rawId[0] === "quote") && ((typeof rawId[1]) === "string")) {
-            {
-              const cid = rawId[1] as string;
-              if (FORBIDDEN_DEAD_CONFIG_CONTROL_IDS.includes(cid)) {
-                out.push(cid);
-              }
-            }
-          }
-          if ((node[0] === "ui/select") && (JSON.stringify((props["options"] ?? null))).includes("\"agy\"")) {
-            out.push("legacy-agy-runner-option");
-          }
+    if (((node[0] === "ui/select") || (node[0] === "ui/toggle")) && (node.length > 1) && ((typeof node[1]) === "object") && (node[1] !== null)) {
+      const props = node[1] as Record<string, unknown>;
+      const rawId = props["id"];
+      if (Array.isArray(rawId) && (rawId[0] === "quote") && ((typeof rawId[1]) === "string")) {
+        const cid = rawId[1] as string;
+        if (FORBIDDEN_DEAD_CONFIG_CONTROL_IDS.includes(cid)) {
+          out.push(cid);
         }
       }
-      for (const child of node) {
-        scanAppDeadConfigControls(child, out);
+      if ((node[0] === "ui/select") && (JSON.stringify((props["options"] ?? null))).includes("\"agy\"")) {
+        out.push("legacy-agy-runner-option");
       }
-      return;
     }
+    for (const child of node) {
+      scanAppDeadConfigControls(child, out);
+    }
+    return;
   }
   if (((typeof node) === "object") && (node !== null)) {
     for (const val of Object.values((node as Record<string, unknown>))) {
@@ -86,34 +76,26 @@ export const collectZeroClickAutonomyAtoms = (repoRoot: string): readonly unknow
   const appFile = join(root, "packages/metrics/ops/app.lion.json");
   if (existsSync(appFile)) {
     try {
-      {
-        const parsed = loadOpsAppProgram(root);
-        const actions = [] as string[];
-        scanAppUiButtonActions(parsed, actions);
-        const seenBad = new Set<string>();
-        for (const actType of actions) {
-          {
-            const isChore = FORBIDDEN_CHORE_BUTTON_ACTIONS.includes(actType);
-            const isAllowed = ALLOWED_UI_BUTTON_ACTIONS.includes(actType);
-            const cls = isChore ? "autonomous_chore" : (isAllowed ? "allowed" : "unknown");
-            if ((isChore || !(isAllowed)) && !(seenBad.has(actType))) {
-              {
-                seenBad.add(actType);
-                atoms.push(["zero_click_autonomy_problem", ["quote", "packages/metrics/ops/app.lion.json"], ["quote", "forbidden-chore-button"], ["quote", `manual ui/button action "${actType}" (${cls}) must run autonomously without clicking`]]);
-              }
-            }
-          }
+      const parsed = loadOpsAppProgram(root);
+      const actions = [] as string[];
+      scanAppUiButtonActions(parsed, actions);
+      const seenBad = new Set<string>();
+      for (const actType of actions) {
+        const isChore = FORBIDDEN_CHORE_BUTTON_ACTIONS.includes(actType);
+        const isAllowed = ALLOWED_UI_BUTTON_ACTIONS.includes(actType);
+        const cls = isChore ? "autonomous_chore" : (isAllowed ? "allowed" : "unknown");
+        if ((isChore || !(isAllowed)) && !(seenBad.has(actType))) {
+          seenBad.add(actType);
+          atoms.push(["zero_click_autonomy_problem", ["quote", "packages/metrics/ops/app.lion.json"], ["quote", "forbidden-chore-button"], ["quote", `manual ui/button action "${actType}" (${cls}) must run autonomously without clicking`]]);
         }
-        const deadControls = [] as string[];
-        scanAppDeadConfigControls(parsed, deadControls);
-        const seenDead = new Set<string>();
-        for (const dc of deadControls) {
-          if (!(seenDead.has(dc))) {
-            {
-              seenDead.add(dc);
-              atoms.push(["zero_click_autonomy_problem", ["quote", "packages/metrics/ops/app.lion.json"], ["quote", "forbidden-dead-config-control"], ["quote", `dead operational config control "${dc}" violates always-max-parallelism + Lion Agent runner + zero-timeout policy`]]);
-            }
-          }
+      }
+      const deadControls = [] as string[];
+      scanAppDeadConfigControls(parsed, deadControls);
+      const seenDead = new Set<string>();
+      for (const dc of deadControls) {
+        if (!(seenDead.has(dc))) {
+          seenDead.add(dc);
+          atoms.push(["zero_click_autonomy_problem", ["quote", "packages/metrics/ops/app.lion.json"], ["quote", "forbidden-dead-config-control"], ["quote", `dead operational config control "${dc}" violates always-max-parallelism + Lion Agent runner + zero-timeout policy`]]);
         }
       }
     } catch (_parseErr) {
@@ -121,16 +103,14 @@ export const collectZeroClickAutonomyAtoms = (repoRoot: string): readonly unknow
     }
   }
   for (const chk of REQUIRED_ZERO_CLICK_MARKERS) {
-    {
-      const full = join(root, chk.file);
-      if (!(existsSync(full))) {
-        atoms.push(["zero_click_autonomy_problem", ["quote", chk.file], ["quote", chk.label], ["quote", "required file is missing"]]);
-        continue;
-      }
-      const src = readFileSync(full, "utf8");
-      if (!(src.includes(chk.needle))) {
-        atoms.push(["zero_click_autonomy_problem", ["quote", chk.file], ["quote", chk.label], ["quote", `missing required marker "${chk.needle}"`]]);
-      }
+    const full = join(root, chk.file);
+    if (!(existsSync(full))) {
+      atoms.push(["zero_click_autonomy_problem", ["quote", chk.file], ["quote", chk.label], ["quote", "required file is missing"]]);
+      continue;
+    }
+    const src = readFileSync(full, "utf8");
+    if (!(src.includes(chk.needle))) {
+      atoms.push(["zero_click_autonomy_problem", ["quote", chk.file], ["quote", chk.label], ["quote", `missing required marker "${chk.needle}"`]]);
     }
   }
   return atoms;

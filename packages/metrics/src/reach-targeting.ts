@@ -74,14 +74,12 @@ const envTargetsRepository = (invocation: CommandInvocation, inRepo: (target: st
     return false;
   }
   for (const pair of Object.entries(gitEnv)) {
-    {
-      const key = pair[0];
-      const value = pair[1];
-      const entries = key === "GIT_ALTERNATE_OBJECT_DIRECTORIES" ? value.split(delimiter) : [value];
-      for (const entry of entries) {
-        if ((entry.length > 0) && inRepo(resolve(invocation.cwd, entry))) {
-          return true;
-        }
+    const key = pair[0];
+    const value = pair[1];
+    const entries = key === "GIT_ALTERNATE_OBJECT_DIRECTORIES" ? value.split(delimiter) : [value];
+    for (const entry of entries) {
+      if ((entry.length > 0) && inRepo(resolve(invocation.cwd, entry))) {
+        return true;
       }
     }
   }
@@ -95,11 +93,9 @@ const argCandidates = (arg: string, currentCwd: string): string[] => {
   }
   const eq = arg.indexOf("=");
   if (eq >= 0) {
-    {
-      const val = arg.slice((eq + 1));
-      if (val.length > 0) {
-        out.push(resolve(currentCwd, val));
-      }
+    const val = arg.slice((eq + 1));
+    if (val.length > 0) {
+      out.push(resolve(currentCwd, val));
     }
   }
   return out;
@@ -107,26 +103,20 @@ const argCandidates = (arg: string, currentCwd: string): string[] => {
 
 const stepArg = (arg: string, next: string | undefined, currentCwd: string): ArgStep => {
   if ((arg === "-C") && (next !== undefined)) {
-    {
-      const cwd = resolve(currentCwd, next);
-      return { cwd, "paths": [cwd], "skip": 1 };
-    }
+    const cwd = resolve(currentCwd, next);
+    return { cwd, "paths": [cwd], "skip": 1 };
   }
   if (arg.startsWith("-C") && (arg.length > 2)) {
-    {
-      const cwd = resolve(currentCwd, arg.slice(2));
-      return { cwd, "paths": [cwd], "skip": 0 };
-    }
+    const cwd = resolve(currentCwd, arg.slice(2));
+    return { cwd, "paths": [cwd], "skip": 0 };
   }
   if (PATH_VALUE_FLAGS.has(arg) && (next !== undefined)) {
     return { "cwd": currentCwd, "paths": [resolve(currentCwd, next)], "skip": 1 };
   }
   for (const flag of PATH_PREFIX_FLAGS) {
     if (arg.startsWith(flag)) {
-      {
-        const val = arg.slice(flag.length);
-        return { "cwd": currentCwd, "paths": (val.length > 0 ? [resolve(currentCwd, val)] : []), "skip": 0 };
-      }
+      const val = arg.slice(flag.length);
+      return { "cwd": currentCwd, "paths": (val.length > 0 ? [resolve(currentCwd, val)] : []), "skip": 0 };
     }
   }
   return { "cwd": currentCwd, "paths": argCandidates(arg, currentCwd), "skip": 0 };
@@ -137,16 +127,14 @@ const argsTargetRepository = (invocation: CommandInvocation, inRepo: (target: st
   let currentCwd = invocation.cwd;
   let i = 0;
   while (i < args.length) {
-    {
-      const step = stepArg((args[i] ?? ""), args[(i + 1)], currentCwd);
-      currentCwd = step.cwd;
-      for (const p of step.paths) {
-        if (inRepo(p)) {
-          return true;
-        }
+    const step = stepArg((args[i] ?? ""), args[(i + 1)], currentCwd);
+    currentCwd = step.cwd;
+    for (const p of step.paths) {
+      if (inRepo(p)) {
+        return true;
       }
-      i += (step.skip + 1);
     }
+    i += (step.skip + 1);
   }
   return false;
 };
@@ -164,25 +152,21 @@ export const touchesRepositoryWithCanonical = (root: string, traced: Pick<Traced
   return isWithinPath(canonRoot, canonTarget) || ((canonCommon !== undefined) && isWithinPath(canonCommon, canonTarget));
 };
   for (const invocation of invocations) {
-    {
-      if (!(isGitInvocation(invocation))) {
-        continue;
-      }
-      if (inRepo(invocation.cwd) || envTargetsRepository(invocation, inRepo)) {
+    if (!(isGitInvocation(invocation))) {
+      continue;
+    }
+    if (inRepo(invocation.cwd) || envTargetsRepository(invocation, inRepo)) {
+      return true;
+    }
+    if (invocation.shell === true) {
+      const cmd = invocation.command;
+      if (GIT_SHELL_REDIRECT.test(cmd) || cmd.includes(root) || cmd.includes(canonRoot) || ((commonDir !== undefined) && cmd.includes(commonDir)) || ((canonCommon !== undefined) && cmd.includes(canonCommon))) {
         return true;
       }
-      if (invocation.shell === true) {
-        {
-          const cmd = invocation.command;
-          if (GIT_SHELL_REDIRECT.test(cmd) || cmd.includes(root) || cmd.includes(canonRoot) || ((commonDir !== undefined) && cmd.includes(commonDir)) || ((canonCommon !== undefined) && cmd.includes(canonCommon))) {
-            return true;
-          }
-          continue;
-        }
-      }
-      if (argsTargetRepository(invocation, inRepo)) {
-        return true;
-      }
+      continue;
+    }
+    if (argsTargetRepository(invocation, inRepo)) {
+      return true;
     }
   }
   return false;
@@ -225,17 +209,15 @@ export const reachedOfWithHelpers = (root: string, folder: string, traced: Trace
   const tracer = relative(root, tracerAbsPath);
   const allLocations = [...(traced.scripts), ...(traced.read)] as string[];
   for (const location of allLocations) {
-    {
-      const path = repositoryPath(root, location);
-      if ((path === undefined) || (path === tracer)) {
-        continue;
-      }
-      const source = sourceOf(path, exists);
-      if (((source as { readonly file?: string })).file !== undefined) {
-        files.add((((source as { readonly file?: string })).file as string));
-      } else {
-        packages.add((((source as { readonly package?: string })).package as string));
-      }
+    const path = repositoryPath(root, location);
+    if ((path === undefined) || (path === tracer)) {
+      continue;
+    }
+    const source = sourceOf(path, exists);
+    if (((source as { readonly file?: string })).file !== undefined) {
+      files.add((((source as { readonly file?: string })).file as string));
+    } else {
+      packages.add((((source as { readonly package?: string })).package as string));
     }
   }
   const functions = new Set<string>();
@@ -243,19 +225,17 @@ export const reachedOfWithHelpers = (root: string, folder: string, traced: Trace
   const atLoadEntries = Object.entries((traced.atLoad ?? {  }));
   const allFnEntries = [...(ranEntries), ...(atLoadEntries)];
   for (const entry of allFnEntries) {
-    {
-      const location = entry[0];
-      const names = entry[1];
-      const path = repositoryPath(root, location);
-      if (path === undefined) {
-        continue;
-      }
-      const source = sourceOf(path, exists);
-      const srcFile = ((source as { readonly file?: string })).file;
-      if (srcFile !== undefined) {
-        for (const name of names) {
-          functions.add(JSON.stringify([srcFile, plainName(name)]));
-        }
+    const location = entry[0];
+    const names = entry[1];
+    const path = repositoryPath(root, location);
+    if (path === undefined) {
+      continue;
+    }
+    const source = sourceOf(path, exists);
+    const srcFile = ((source as { readonly file?: string })).file;
+    if (srcFile !== undefined) {
+      for (const name of names) {
+        functions.add(JSON.stringify([srcFile, plainName(name)]));
       }
     }
   }
@@ -280,13 +260,11 @@ export const testScript = (script: string): { readonly commands: readonly string
   const commands = [] as string[];
   let vitest = false;
   for (const raw of rawParts) {
-    {
-      const part = raw.trim();
-      if (part === "vitest run") {
-        vitest = true;
-      } else if (part !== "") {
-        commands.push(part);
-      }
+    const part = raw.trim();
+    if (part === "vitest run") {
+      vitest = true;
+    } else if (part !== "") {
+      commands.push(part);
     }
   }
   return { commands, vitest };
@@ -307,13 +285,11 @@ export const partitionPackageTasks = (specs: readonly PackageTestSpec[]): { read
   const commands = [] as { readonly command: string; readonly folder: string }[];
   const vitestFolders = [] as string[];
   for (const spec of sorted) {
-    {
-      for (const command of spec.commands) {
-        commands.push({ command, "folder": spec.folder });
-      }
-      if (spec.vitest) {
-        vitestFolders.push(spec.folder);
-      }
+    for (const command of spec.commands) {
+      commands.push({ command, "folder": spec.folder });
+    }
+    if (spec.vitest) {
+      vitestFolders.push(spec.folder);
     }
   }
   return { commands, vitestFolders };
@@ -324,13 +300,11 @@ export const selectPackagesToTrace = (vitestFolders: readonly string[], checkpoi
   const reusable = [] as Reached[];
   const toTrace = [] as string[];
   for (const folder of vitestFolders) {
-    {
-      const checkpoint = resume ? checkpoints.get(folder) : undefined;
-      if ((checkpoint !== undefined) && (checkpoint.commit === commit) && (checkpoint.reached.length > 0)) {
-        reusable.push(...(checkpoint.reached));
-      } else {
-        toTrace.push(folder);
-      }
+    const checkpoint = resume ? checkpoints.get(folder) : undefined;
+    if ((checkpoint !== undefined) && (checkpoint.commit === commit) && (checkpoint.reached.length > 0)) {
+      reusable.push(...(checkpoint.reached));
+    } else {
+      toTrace.push(folder);
     }
   }
   return { reusable, toTrace };

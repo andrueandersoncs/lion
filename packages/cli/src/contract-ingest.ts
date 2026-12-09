@@ -84,27 +84,23 @@ export const convertJsonSchemaToLionSchema = (raw: unknown): unknown => {
   }
   const props = rec["properties"];
   if ((t === "object") || isPlainObject(props)) {
-    {
-      const reqArr = rec["required"];
-      const reqSet = new Set<string>();
-      if (Array.isArray(reqArr)) {
-        for (const rq of reqArr) {
-          reqSet.add(String(rq));
-        }
+    const reqArr = rec["required"];
+    const reqSet = new Set<string>();
+    if (Array.isArray(reqArr)) {
+      for (const rq of reqArr) {
+        reqSet.add(String(rq));
       }
-      const shape = {  } as Record<string, unknown>;
-      if (isPlainObject(props)) {
-        for (const entry of Object.entries((props as Record<string, unknown>))) {
-          {
-            const k = entry[0];
-            const v = entry[1];
-            const sub = convertJsonSchemaToLionSchema(v);
-            shape[k] = reqSet.has(k) ? sub : ["schema/optional", sub];
-          }
-        }
-      }
-      return shape;
     }
+    const shape = {  } as Record<string, unknown>;
+    if (isPlainObject(props)) {
+      for (const entry of Object.entries((props as Record<string, unknown>))) {
+        const k = entry[0];
+        const v = entry[1];
+        const sub = convertJsonSchemaToLionSchema(v);
+        shape[k] = reqSet.has(k) ? sub : ["schema/optional", sub];
+      }
+    }
+    return shape;
   }
   return "value/any?";
 };
@@ -124,13 +120,11 @@ export const convertAvroToLionSchema = (raw: unknown): unknown => {
     return "value/boolean?";
   }
   if (Array.isArray(raw)) {
-    {
-      const arr = raw as unknown[];
-      const hasNull = arr.includes("null");
-      const nonNull = arr.filter(((x: unknown) => x !== "null"));
-      const inner = nonNull.length === 1 ? convertAvroToLionSchema(nonNull[0]) : "value/any?";
-      return hasNull ? ["schema/optional", inner] : inner;
-    }
+    const arr = raw as unknown[];
+    const hasNull = arr.includes("null");
+    const nonNull = arr.filter(((x: unknown) => x !== "null"));
+    const inner = nonNull.length === 1 ? convertAvroToLionSchema(nonNull[0]) : "value/any?";
+    return hasNull ? ["schema/optional", inner] : inner;
   }
   if (!(isPlainObject(raw))) {
     return "value/any?";
@@ -138,35 +132,29 @@ export const convertAvroToLionSchema = (raw: unknown): unknown => {
   const rec = raw as Record<string, unknown>;
   const t = rec["type"];
   if (t === "enum") {
-    {
-      const syms = rec["symbols"];
-      if (Array.isArray(syms)) {
-        return ["schema/oneOf", ...(syms.map(((s: unknown) => ["quote", String(s)])))];
-      }
+    const syms = rec["symbols"];
+    if (Array.isArray(syms)) {
+      return ["schema/oneOf", ...(syms.map(((s: unknown) => ["quote", String(s)])))];
     }
   }
   if (t === "array") {
     return ["schema/arrayOf", convertAvroToLionSchema(rec["items"])];
   }
   if (t === "record") {
-    {
-      const fields = rec["fields"];
-      const shape = {  } as Record<string, unknown>;
-      if (Array.isArray(fields)) {
-        for (const f of fields) {
-          if (isPlainObject(f)) {
-            {
-              const fRec = f as Record<string, unknown>;
-              const fName = String((fRec["name"] ?? ""));
-              if (fName.length > 0) {
-                shape[fName] = convertAvroToLionSchema(fRec["type"]);
-              }
-            }
+    const fields = rec["fields"];
+    const shape = {  } as Record<string, unknown>;
+    if (Array.isArray(fields)) {
+      for (const f of fields) {
+        if (isPlainObject(f)) {
+          const fRec = f as Record<string, unknown>;
+          const fName = String((fRec["name"] ?? ""));
+          if (fName.length > 0) {
+            shape[fName] = convertAvroToLionSchema(fRec["type"]);
           }
         }
       }
-      return shape;
     }
+    return shape;
   }
   return convertAvroToLionSchema(t);
 };
@@ -176,43 +164,33 @@ export const collectContractFindings = (doc: unknown, sourceUri: string): readon
   const findings = [] as ContractIngestFinding[];
   const stack = [{ "node": doc, "path": "$" }] as { readonly node: unknown; readonly path: string }[];
   while (stack.length > 0) {
-    {
-      const cur = stack.pop();
-      if (cur === undefined) {
-        continue;
+    const cur = stack.pop();
+    if (cur === undefined) {
+      continue;
+    }
+    const node = cur.node;
+    const p = cur.path;
+    if (Array.isArray(node)) {
+      let idx: number = 0;
+      for (const item of node) {
+        stack.push({ "node": item, "path": `${p}[${idx}]` });
+        idx += 1;
       }
-      const node = cur.node;
-      const p = cur.path;
-      if (Array.isArray(node)) {
-        {
-          let idx: number = 0;
-          for (const item of node) {
-            {
-              stack.push({ "node": item, "path": `${p}[${idx}]` });
-              idx += 1;
-            }
+    } else if (isPlainObject(node)) {
+      for (const entry of Object.entries((node as Record<string, unknown>))) {
+        const k = entry[0];
+        const v = entry[1];
+        const childPath = `${p}.${k}`;
+        if ((k === "$ref") && ((typeof v) === "string")) {
+          const diag = classifyRefDiagnostic(v);
+          if (shouldEmitRefFinding(diag)) {
+            findings.push({ "detail": `Unresolved $ref (${diag}): ${v}`, "kind": (diag === "local_file" ? "unresolved_local_ref" : "external_ref_blocked"), "path": childPath, sourceUri });
           }
         }
-      } else if (isPlainObject(node)) {
-        for (const entry of Object.entries((node as Record<string, unknown>))) {
-          {
-            const k = entry[0];
-            const v = entry[1];
-            const childPath = `${p}.${k}`;
-            if ((k === "$ref") && ((typeof v) === "string")) {
-              {
-                const diag = classifyRefDiagnostic(v);
-                if (shouldEmitRefFinding(diag)) {
-                  findings.push({ "detail": `Unresolved $ref (${diag}): ${v}`, "kind": (diag === "local_file" ? "unresolved_local_ref" : "external_ref_blocked"), "path": childPath, sourceUri });
-                }
-              }
-            }
-            if (k.startsWith("x-")) {
-              findings.push({ "detail": `Preserved vendor extension ${k}`, "kind": "vendor_extension_preserved", "path": childPath, sourceUri });
-            }
-            stack.push({ "node": v, "path": childPath });
-          }
+        if (k.startsWith("x-")) {
+          findings.push({ "detail": `Preserved vendor extension ${k}`, "kind": "vendor_extension_preserved", "path": childPath, sourceUri });
         }
+        stack.push({ "node": v, "path": childPath });
       }
     }
   }
@@ -246,84 +224,64 @@ export const ingestContractSpecDocument = (doc: unknown, sourceUri: string = "in
     findings.push({ "detail": "Document does not match AsyncAPI 3.0, OpenAPI 3.1, Avro 1.12, or JSON Schema", "kind": "unsupported_spec", "path": "$", sourceUri });
   }
   if (kind === "asyncapi") {
-    {
-      const channelsObj = rec["channels"];
-      if (isPlainObject(channelsObj)) {
-        for (const chEntry of Object.entries((channelsObj as Record<string, unknown>))) {
-          {
-            const chName = chEntry[0];
-            const chVal = chEntry[1];
-            if (isPlainObject(chVal)) {
-              {
-                const chRec = chVal as Record<string, unknown>;
-                const msgsObj = chRec["messages"];
-                if (isPlainObject(msgsObj)) {
-                  for (const mEntry of Object.entries((msgsObj as Record<string, unknown>))) {
-                    {
-                      const mName = mEntry[0];
-                      const mVal = mEntry[1];
-                      const payload = isPlainObject(mVal) ? ((mVal as Record<string, unknown>))["payload"] : undefined;
-                      const lionSch = convertJsonSchemaToLionSchema(payload);
-                      schemas[mName] = lionSch;
-                      messages.push({ "channel": chName, "id": mName, "lionSchema": lionSch, "rawSchema": (isPlainObject(payload) ? (payload as Record<string, unknown>) : undefined), "serviceId": svcId });
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-      const opsObj = rec["operations"];
-      if (isPlainObject(opsObj)) {
-        for (const opEntry of Object.entries((opsObj as Record<string, unknown>))) {
-          {
-            const opName = opEntry[0];
-            const opVal = opEntry[1];
-            if (isPlainObject(opVal)) {
-              {
-                const opRec = opVal as Record<string, unknown>;
-                const act = String((opRec["action"] ?? "send"));
-                const chRefObj = opRec["channel"];
-                const chRef = isPlainObject(chRefObj) && ((typeof ((chRefObj as Record<string, unknown>))["$ref"]) === "string") ? (String(((chRefObj as Record<string, unknown>))["$ref"])).replace("#/channels/", "") : opName;
-                const role = act === "receive" ? "receive" : "send";
-                edges.push({ "channel": chRef, "from": (role === "send" ? svcId : chRef), "messageId": opName, "presence": classifyContractEdgePresence(false), role, "to": (role === "send" ? chRef : svcId) });
-              }
+    const channelsObj = rec["channels"];
+    if (isPlainObject(channelsObj)) {
+      for (const chEntry of Object.entries((channelsObj as Record<string, unknown>))) {
+        const chName = chEntry[0];
+        const chVal = chEntry[1];
+        if (isPlainObject(chVal)) {
+          const chRec = chVal as Record<string, unknown>;
+          const msgsObj = chRec["messages"];
+          if (isPlainObject(msgsObj)) {
+            for (const mEntry of Object.entries((msgsObj as Record<string, unknown>))) {
+              const mName = mEntry[0];
+              const mVal = mEntry[1];
+              const payload = isPlainObject(mVal) ? ((mVal as Record<string, unknown>))["payload"] : undefined;
+              const lionSch = convertJsonSchemaToLionSchema(payload);
+              schemas[mName] = lionSch;
+              messages.push({ "channel": chName, "id": mName, "lionSchema": lionSch, "rawSchema": (isPlainObject(payload) ? (payload as Record<string, unknown>) : undefined), "serviceId": svcId });
             }
           }
         }
       }
     }
-  }
-  if (kind === "openapi") {
-    {
-      const comps = rec["components"];
-      if (isPlainObject(comps) && isPlainObject(((comps as Record<string, unknown>))["schemas"])) {
-        for (const sEntry of Object.entries((((comps as Record<string, unknown>))["schemas"] as Record<string, unknown>))) {
-          {
-            const sName = sEntry[0];
-            const sVal = sEntry[1];
-            const lionSch = convertJsonSchemaToLionSchema(sVal);
-            schemas[sName] = lionSch;
-            messages.push({ "channel": "http", "id": sName, "lionSchema": lionSch, "rawSchema": (isPlainObject(sVal) ? (sVal as Record<string, unknown>) : undefined), "serviceId": svcId });
-          }
+    const opsObj = rec["operations"];
+    if (isPlainObject(opsObj)) {
+      for (const opEntry of Object.entries((opsObj as Record<string, unknown>))) {
+        const opName = opEntry[0];
+        const opVal = opEntry[1];
+        if (isPlainObject(opVal)) {
+          const opRec = opVal as Record<string, unknown>;
+          const act = String((opRec["action"] ?? "send"));
+          const chRefObj = opRec["channel"];
+          const chRef = isPlainObject(chRefObj) && ((typeof ((chRefObj as Record<string, unknown>))["$ref"]) === "string") ? (String(((chRefObj as Record<string, unknown>))["$ref"])).replace("#/channels/", "") : opName;
+          const role = act === "receive" ? "receive" : "send";
+          edges.push({ "channel": chRef, "from": (role === "send" ? svcId : chRef), "messageId": opName, "presence": classifyContractEdgePresence(false), role, "to": (role === "send" ? chRef : svcId) });
         }
       }
-      const pathsObj = rec["paths"];
-      if (isPlainObject(pathsObj)) {
-        for (const pEntry of Object.entries((pathsObj as Record<string, unknown>))) {
-          {
-            const route = pEntry[0];
-            const pVal = pEntry[1];
-            if (isPlainObject(pVal)) {
-              for (const mEntry of Object.entries((pVal as Record<string, unknown>))) {
-                {
-                  const meth = mEntry[0];
-                  if ((meth !== "parameters") && !(meth.startsWith("x-"))) {
-                    edges.push({ "channel": route, "from": svcId, "messageId": `${meth.toUpperCase()} ${route}`, "presence": classifyContractEdgePresence(false), "role": "http_operation", "to": route });
-                  }
-                }
-              }
+    }
+  }
+  if (kind === "openapi") {
+    const comps = rec["components"];
+    if (isPlainObject(comps) && isPlainObject(((comps as Record<string, unknown>))["schemas"])) {
+      for (const sEntry of Object.entries((((comps as Record<string, unknown>))["schemas"] as Record<string, unknown>))) {
+        const sName = sEntry[0];
+        const sVal = sEntry[1];
+        const lionSch = convertJsonSchemaToLionSchema(sVal);
+        schemas[sName] = lionSch;
+        messages.push({ "channel": "http", "id": sName, "lionSchema": lionSch, "rawSchema": (isPlainObject(sVal) ? (sVal as Record<string, unknown>) : undefined), "serviceId": svcId });
+      }
+    }
+    const pathsObj = rec["paths"];
+    if (isPlainObject(pathsObj)) {
+      for (const pEntry of Object.entries((pathsObj as Record<string, unknown>))) {
+        const route = pEntry[0];
+        const pVal = pEntry[1];
+        if (isPlainObject(pVal)) {
+          for (const mEntry of Object.entries((pVal as Record<string, unknown>))) {
+            const meth = mEntry[0];
+            if ((meth !== "parameters") && !(meth.startsWith("x-"))) {
+              edges.push({ "channel": route, "from": svcId, "messageId": `${meth.toUpperCase()} ${route}`, "presence": classifyContractEdgePresence(false), "role": "http_operation", "to": route });
             }
           }
         }
@@ -331,18 +289,14 @@ export const ingestContractSpecDocument = (doc: unknown, sourceUri: string = "in
     }
   }
   if (kind === "avro") {
-    {
-      const lionSch = convertAvroToLionSchema(rec);
-      schemas[svcId] = lionSch;
-      messages.push({ "channel": svcDomain, "id": svcId, "lionSchema": lionSch, "rawSchema": rec, "serviceId": svcId });
-    }
+    const lionSch = convertAvroToLionSchema(rec);
+    schemas[svcId] = lionSch;
+    messages.push({ "channel": svcDomain, "id": svcId, "lionSchema": lionSch, "rawSchema": rec, "serviceId": svcId });
   }
   if (kind === "json-schema") {
-    {
-      const lionSch = convertJsonSchemaToLionSchema(rec);
-      schemas[svcId] = lionSch;
-      messages.push({ "channel": svcDomain, "id": svcId, "lionSchema": lionSch, "rawSchema": rec, "serviceId": svcId });
-    }
+    const lionSch = convertJsonSchemaToLionSchema(rec);
+    schemas[svcId] = lionSch;
+    messages.push({ "channel": svcDomain, "id": svcId, "lionSchema": lionSch, "rawSchema": rec, "serviceId": svcId });
   }
   const program = ["begin", ["relation", "contract_source", ["uri", "kind", "sha256"]], ["relation", "contract_service", ["id", "domain", "owner", "version", "kind"]], ["relation", "contract_message", ["id", "service", "channel"]], ["relation", "contract_edge", ["from", "to", "role", "channel", "presence"]], ["relation", "ingest_finding", ["source", "kind", "path", "detail"]], ["fact", ["contract_source", sourceUri, kind, digest]]] as unknown[];
   for (const s of services) {
@@ -381,13 +335,11 @@ const resolveJsonPointerSegment = (doc: unknown, pointer: string): unknown => {
   const parts = clean.split("/");
   let cur: unknown = doc;
   for (const seg of parts) {
-    {
-      if (!(isPlainObject(cur))) {
-        return undefined;
-      }
-      const unesc = (seg.replaceAll("~1", "/")).replaceAll("~0", "~");
-      cur = ((cur as Record<string, unknown>))[unesc];
+    if (!(isPlainObject(cur))) {
+      return undefined;
     }
+    const unesc = (seg.replaceAll("~1", "/")).replaceAll("~0", "~");
+    cur = ((cur as Record<string, unknown>))[unesc];
   }
   return cur;
 };
@@ -406,49 +358,37 @@ export const resolveLocalRefsWithinRoot = (node: unknown, currentFile: string, r
   const rec = node as Record<string, unknown>;
   const rawRef = rec["$ref"];
   if ((typeof rawRef) === "string") {
-    {
-      const diag = classifyRefDiagnostic(rawRef);
-      if (diag === "local_file") {
-        {
-          const hashIdx = rawRef.indexOf("#");
-          const filePart = hashIdx >= 0 ? rawRef.slice(0, hashIdx) : rawRef;
-          const ptrPart = hashIdx >= 0 ? rawRef.slice((hashIdx + 1)) : "";
-          const candPath = resolve(dirname(currentFile), filePart);
-          if (!(existsSync(candPath))) {
-            {
-              findings.push({ "detail": `Missing local $ref target: ${rawRef}`, "kind": "unresolved_local_ref", "path": "$ref", "sourceUri": currentFile });
-              return node;
-            }
-          }
-          const realRoot = (realpathSync(resolve(rootDir))).replaceAll("\\", "/");
-          const realCand = (realpathSync(candPath)).replaceAll("\\", "/");
-          if (!(isPathContainedInRoot(realRoot, realCand))) {
-            {
-              findings.push({ "detail": `Blocked symlink/root-escape local $ref: ${rawRef}`, "kind": "external_ref_blocked", "path": "$ref", "sourceUri": currentFile });
-              return node;
-            }
-          }
-          const visitKey = `${realCand}#${ptrPart}`;
-          if (visited.has(visitKey)) {
-            {
-              findings.push({ "detail": `Cyclic local $ref stopped: ${rawRef}`, "kind": "unresolved_local_ref", "path": "$ref", "sourceUri": currentFile });
-              return node;
-            }
-          }
-          const nextVisited = new Set<string>(visited);
-          nextVisited.add(visitKey);
-          const targetText = readFileSync(realCand, "utf8");
-          const targetDoc = parseContractSourceText(targetText);
-          const resolvedSub = resolveJsonPointerSegment(targetDoc, ptrPart);
-          if (resolvedSub === undefined) {
-            {
-              findings.push({ "detail": `Unresolved JSON pointer in local $ref: ${rawRef}`, "kind": "unresolved_local_ref", "path": "$ref", "sourceUri": currentFile });
-              return node;
-            }
-          }
-          return resolveLocalRefsWithinRoot(resolvedSub, realCand, rootDir, findings, nextVisited, (depth + 1));
-        }
+    const diag = classifyRefDiagnostic(rawRef);
+    if (diag === "local_file") {
+      const hashIdx = rawRef.indexOf("#");
+      const filePart = hashIdx >= 0 ? rawRef.slice(0, hashIdx) : rawRef;
+      const ptrPart = hashIdx >= 0 ? rawRef.slice((hashIdx + 1)) : "";
+      const candPath = resolve(dirname(currentFile), filePart);
+      if (!(existsSync(candPath))) {
+        findings.push({ "detail": `Missing local $ref target: ${rawRef}`, "kind": "unresolved_local_ref", "path": "$ref", "sourceUri": currentFile });
+        return node;
       }
+      const realRoot = (realpathSync(resolve(rootDir))).replaceAll("\\", "/");
+      const realCand = (realpathSync(candPath)).replaceAll("\\", "/");
+      if (!(isPathContainedInRoot(realRoot, realCand))) {
+        findings.push({ "detail": `Blocked symlink/root-escape local $ref: ${rawRef}`, "kind": "external_ref_blocked", "path": "$ref", "sourceUri": currentFile });
+        return node;
+      }
+      const visitKey = `${realCand}#${ptrPart}`;
+      if (visited.has(visitKey)) {
+        findings.push({ "detail": `Cyclic local $ref stopped: ${rawRef}`, "kind": "unresolved_local_ref", "path": "$ref", "sourceUri": currentFile });
+        return node;
+      }
+      const nextVisited = new Set<string>(visited);
+      nextVisited.add(visitKey);
+      const targetText = readFileSync(realCand, "utf8");
+      const targetDoc = parseContractSourceText(targetText);
+      const resolvedSub = resolveJsonPointerSegment(targetDoc, ptrPart);
+      if (resolvedSub === undefined) {
+        findings.push({ "detail": `Unresolved JSON pointer in local $ref: ${rawRef}`, "kind": "unresolved_local_ref", "path": "$ref", "sourceUri": currentFile });
+        return node;
+      }
+      return resolveLocalRefsWithinRoot(resolvedSub, realCand, rootDir, findings, nextVisited, (depth + 1));
     }
   }
   const out = {  } as Record<string, unknown>;

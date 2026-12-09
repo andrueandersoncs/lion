@@ -73,11 +73,9 @@ export const changedFilesForPackageScope = (against: string | undefined, deps: P
   }
   const liveMerge = deps.detectLiveMerge();
   if (!(((liveMerge) === undefined))) {
-    {
-      const sets = deps.classifyLiveMerge(liveMerge.mergeBase, liveMerge.mergeHead);
-      const merged = [...(new Set([...(sets.conflict), ...(sets.head)]))];
-      return deps.expandSpecTargets(merged);
-    }
+    const sets = deps.classifyLiveMerge(liveMerge.mergeBase, liveMerge.mergeHead);
+    const merged = [...(new Set([...(sets.conflict), ...(sets.head)]))];
+    return deps.expandSpecTargets(merged);
   }
   return deps.expandSpecTargets(deps.changedSince(deps.mergeBaseMain()));
 };

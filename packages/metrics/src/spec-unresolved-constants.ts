@@ -30,16 +30,14 @@ const BUILTIN_SCREAMING_CONSTANTS: ReadonlySet<string> = new Set(["MAX_SAFE_INTE
 
 const addPatternBoundNames = (pat: unknown, scope: Set<string>): void => {
   if (Array.isArray(pat) && ((pat).at(0) === "destr") && ((pat).at(1) !== null) && ((typeof (pat).at(1)) === "object") && !(Array.isArray((pat).at(1)))) {
-    {
-      for (const entry of Object.entries(((pat).at(1) as Record<string, unknown>))) {
-        if ((typeof (entry).at(1)) === "string") {
-          scope.add(((entry).at(1) as string));
-        } else {
-          scope.add(((entry).at(0) as string));
-        }
+    for (const entry of Object.entries(((pat).at(1) as Record<string, unknown>))) {
+      if ((typeof (entry).at(1)) === "string") {
+        scope.add(((entry).at(1) as string));
+      } else {
+        scope.add(((entry).at(0) as string));
       }
-      return;
     }
+    return;
   }
   for (const bn of extractBoundNames(pat)) {
     scope.add(bn);
@@ -48,12 +46,10 @@ const addPatternBoundNames = (pat: unknown, scope: Set<string>): void => {
 
 const addLoopBoundNames = (pat: unknown, scope: Set<string>): void => {
   if (Array.isArray(pat) && (((pat as readonly unknown[])).length > 0) && ((pat).at(0) !== "destr") && ((pat as readonly unknown[])).every(((item) => (typeof item) === "string"))) {
-    {
-      for (const item of pat as readonly string[]) {
-        addPatternBoundNames(item, scope);
-      }
-      return;
+    for (const item of pat as readonly string[]) {
+      addPatternBoundNames(item, scope);
     }
+    return;
   }
   addPatternBoundNames(pat, scope);
 };
@@ -65,24 +61,20 @@ const addStmtDeclNames = (st: unknown, scope: Set<string>): void => {
   const arr = st as readonly unknown[];
   const h = (arr).at(0);
   if ((h === "define") || (h === "let") || (h === "let-decl") || (h === "const")) {
-    {
-      addPatternBoundNames((arr).at(1), scope);
-      return;
-    }
+    addPatternBoundNames((arr).at(1), scope);
+    return;
   }
   if ((h === "define-destr") || (h === "let-destr")) {
-    {
-      if (Array.isArray((arr).at(2))) {
-        for (const item of (arr).at(2) as readonly unknown[]) {
-          addPatternBoundNames(item, scope);
-        }
-      } else if (((arr).at(1) !== null) && ((typeof (arr).at(1)) === "object")) {
-        for (const entry of Object.entries(((arr).at(1) as Record<string, unknown>))) {
-          if ((typeof (entry).at(1)) === "string") {
-            scope.add(((entry).at(1) as string));
-          } else {
-            scope.add(((entry).at(0) as string));
-          }
+    if (Array.isArray((arr).at(2))) {
+      for (const item of (arr).at(2) as readonly unknown[]) {
+        addPatternBoundNames(item, scope);
+      }
+    } else if (((arr).at(1) !== null) && ((typeof (arr).at(1)) === "object")) {
+      for (const entry of Object.entries(((arr).at(1) as Record<string, unknown>))) {
+        if ((typeof (entry).at(1)) === "string") {
+          scope.add(((entry).at(1) as string));
+        } else {
+          scope.add(((entry).at(0) as string));
         }
       }
     }
@@ -101,37 +93,31 @@ const collectModuleConstantScope = (specObj: Record<string, unknown>): Set<strin
   const scope = new Set<string>(["this", "arguments"]);
   const imports = Array.isArray(specObj.imports) ? (specObj.imports as readonly Record<string, unknown>[]) : ([] as readonly Record<string, unknown>[]);
   for (const imp of imports) {
-    {
-      if (((typeof imp.defaultName) === "string") && (((imp.defaultName as string)).length > 0)) {
-        scope.add((imp.defaultName as string));
-      }
-      if (((typeof imp.default) === "string") && (((imp.default as string)).length > 0)) {
-        scope.add((imp.default as string));
-      }
-      if (((typeof imp.namespace) === "string") && (((imp.namespace as string)).length > 0)) {
-        scope.add((imp.namespace as string));
-      }
-      if (Array.isArray(imp.names)) {
-        for (const n of imp.names as readonly unknown[]) {
-          if ((typeof n) === "string") {
-            {
-              const loc = importLocalBindingName((n as string));
-              if (loc.length > 0) {
-                scope.add(loc);
-              }
-            }
+    if (((typeof imp.defaultName) === "string") && (((imp.defaultName as string)).length > 0)) {
+      scope.add((imp.defaultName as string));
+    }
+    if (((typeof imp.default) === "string") && (((imp.default as string)).length > 0)) {
+      scope.add((imp.default as string));
+    }
+    if (((typeof imp.namespace) === "string") && (((imp.namespace as string)).length > 0)) {
+      scope.add((imp.namespace as string));
+    }
+    if (Array.isArray(imp.names)) {
+      for (const n of imp.names as readonly unknown[]) {
+        if ((typeof n) === "string") {
+          const loc = importLocalBindingName((n as string));
+          if (loc.length > 0) {
+            scope.add(loc);
           }
         }
       }
-      if (Array.isArray(imp.typeNames)) {
-        for (const tn of imp.typeNames as readonly unknown[]) {
-          if ((typeof tn) === "string") {
-            {
-              const tloc = importLocalBindingName((tn as string));
-              if (tloc.length > 0) {
-                scope.add(tloc);
-              }
-            }
+    }
+    if (Array.isArray(imp.typeNames)) {
+      for (const tn of imp.typeNames as readonly unknown[]) {
+        if ((typeof tn) === "string") {
+          const tloc = importLocalBindingName((tn as string));
+          if (tloc.length > 0) {
+            scope.add(tloc);
           }
         }
       }
@@ -164,89 +150,69 @@ const collectModuleConstantScope = (specObj: Record<string, unknown>): Set<strin
 const walkSeqUnresolved = (items: readonly unknown[], startIdx: number, scope: ReadonlySet<string>, futureScope: ReadonlySet<string>, where: string, hits: UnresolvedSpecConstantFinding[], seen: Set<string>): void => {
   const local = new Set<string>(scope);
   for (let i = startIdx; i < items.length; i += 1) {
-    {
-      const st = (items).at(i);
-      const nextFuture = new Set<string>(futureScope);
-      for (let j = i + 1; j < items.length; j += 1) {
-        addStmtDeclNames((items).at(j), nextFuture);
-      }
-      if (Array.isArray(st)) {
-        {
-          const stArr = st as readonly unknown[];
-          const sh = (stArr).at(0);
-          if ((sh === "define") || (sh === "let") || (sh === "const")) {
-            {
-              const rhs = (stArr).at(2);
-              if (isRecursiveLambdaRhs(rhs)) {
-                {
-                  addStmtDeclNames(stArr, local);
-                  walkExprUnresolvedConstants(rhs, local, nextFuture, where, hits, seen);
-                }
-              } else {
-                {
-                  if (stArr.length > 2) {
-                    walkExprUnresolvedConstants(rhs, local, nextFuture, where, hits, seen);
-                  }
-                  addStmtDeclNames(stArr, local);
-                }
-              }
-            }
-          } else if ((sh === "define-destr") || (sh === "let-destr")) {
-            {
-              if (stArr.length > 3) {
-                walkExprUnresolvedConstants((stArr).at(3), local, nextFuture, where, hits, seen);
-              }
-              addStmtDeclNames(stArr, local);
-            }
-          } else if (sh === "let-decl") {
-            addStmtDeclNames(stArr, local);
-          } else {
-            walkExprUnresolvedConstants(stArr, local, nextFuture, where, hits, seen);
+    const st = (items).at(i);
+    const nextFuture = new Set<string>(futureScope);
+    for (let j = i + 1; j < items.length; j += 1) {
+      addStmtDeclNames((items).at(j), nextFuture);
+    }
+    if (Array.isArray(st)) {
+      const stArr = st as readonly unknown[];
+      const sh = (stArr).at(0);
+      if ((sh === "define") || (sh === "let") || (sh === "const")) {
+        const rhs = (stArr).at(2);
+        if (isRecursiveLambdaRhs(rhs)) {
+          addStmtDeclNames(stArr, local);
+          walkExprUnresolvedConstants(rhs, local, nextFuture, where, hits, seen);
+        } else {
+          if (stArr.length > 2) {
+            walkExprUnresolvedConstants(rhs, local, nextFuture, where, hits, seen);
           }
+          addStmtDeclNames(stArr, local);
         }
+      } else if ((sh === "define-destr") || (sh === "let-destr")) {
+        if (stArr.length > 3) {
+          walkExprUnresolvedConstants((stArr).at(3), local, nextFuture, where, hits, seen);
+        }
+        addStmtDeclNames(stArr, local);
+      } else if (sh === "let-decl") {
+        addStmtDeclNames(stArr, local);
       } else {
-        walkExprUnresolvedConstants(st, local, nextFuture, where, hits, seen);
+        walkExprUnresolvedConstants(stArr, local, nextFuture, where, hits, seen);
       }
+    } else {
+      walkExprUnresolvedConstants(st, local, nextFuture, where, hits, seen);
     }
   }
 };
 
 const walkExprUnresolvedConstants = (node: unknown, scope: ReadonlySet<string>, futureScope: ReadonlySet<string>, where: string, hits: UnresolvedSpecConstantFinding[], seen: Set<string>): void => {
   if ((typeof node) === "string") {
-    {
-      const raw = node as string;
-      const base = extractDottedBaseName(raw);
-      const isScreamingHit = shouldFlagUnresolvedConstant(SCREAMING_CONST_RE.test(base), scope.has(base), BUILTIN_SCREAMING_CONSTANTS.has(base));
-      const isCamel = CAMEL_IDENT_RE.test(raw);
-      const isPascal = PASCAL_IDENT_RE.test(raw);
-      const isForwardLocal = PLAIN_IDENT_RE.test(raw) && futureScope.has(raw);
-      const rawInScope = scope.has(raw);
-      const effectiveInScope = isScreamingHit ? false : rawInScope;
-      if (shouldFlagUnresolvedIdentifier(isScreamingHit, isCamel, isPascal, isForwardLocal, effectiveInScope, false)) {
-        {
-          const kind = classifyUnresolvedIdentifier(isScreamingHit, isCamel, isPascal, isForwardLocal, effectiveInScope, false) as UnresolvedSpecIdentifierKind;
-          const sym = kind === "constant" ? base : raw;
-          const dedupKey = `${where}:${kind}:${sym}`;
-          if (!(seen.has(dedupKey))) {
-            {
-              seen.add(dedupKey);
-              hits.push({ kind, raw, "symbol": sym, where });
-            }
-          }
-        }
+    const raw = node as string;
+    const base = extractDottedBaseName(raw);
+    const isScreamingHit = shouldFlagUnresolvedConstant(SCREAMING_CONST_RE.test(base), scope.has(base), BUILTIN_SCREAMING_CONSTANTS.has(base));
+    const isCamel = CAMEL_IDENT_RE.test(raw);
+    const isPascal = PASCAL_IDENT_RE.test(raw);
+    const isForwardLocal = PLAIN_IDENT_RE.test(raw) && futureScope.has(raw);
+    const rawInScope = scope.has(raw);
+    const effectiveInScope = isScreamingHit ? false : rawInScope;
+    if (shouldFlagUnresolvedIdentifier(isScreamingHit, isCamel, isPascal, isForwardLocal, effectiveInScope, false)) {
+      const kind = classifyUnresolvedIdentifier(isScreamingHit, isCamel, isPascal, isForwardLocal, effectiveInScope, false) as UnresolvedSpecIdentifierKind;
+      const sym = kind === "constant" ? base : raw;
+      const dedupKey = `${where}:${kind}:${sym}`;
+      if (!(seen.has(dedupKey))) {
+        seen.add(dedupKey);
+        hits.push({ kind, raw, "symbol": sym, where });
       }
-      return;
     }
+    return;
   }
   if (!(Array.isArray(node))) {
-    {
-      if ((node !== null) && ((typeof node) === "object")) {
-        for (const v of Object.values((node as Record<string, unknown>))) {
-          walkExprUnresolvedConstants(v, scope, futureScope, where, hits, seen);
-        }
+    if ((node !== null) && ((typeof node) === "object")) {
+      for (const v of Object.values((node as Record<string, unknown>))) {
+        walkExprUnresolvedConstants(v, scope, futureScope, where, hits, seen);
       }
-      return;
     }
+    return;
   }
   const arr = node as readonly unknown[];
   if (arr.length === 0) {
@@ -257,280 +223,222 @@ const walkExprUnresolvedConstants = (node: unknown, scope: ReadonlySet<string>, 
     return;
   }
   if ((head === "as") || (head === "ts/satisfies") || (head === "ts/inst") || (head === "instanceof") || (head === ".") || (head === "?.") || (head === "ts/opt-prop") || (head === "ts/prop") || (head === "map/from") || (head === "set/from")) {
-    {
-      if (arr.length > 1) {
-        walkExprUnresolvedConstants((arr).at(1), scope, futureScope, where, hits, seen);
-      }
-      return;
+    if (arr.length > 1) {
+      walkExprUnresolvedConstants((arr).at(1), scope, futureScope, where, hits, seen);
     }
+    return;
   }
   if (head === "ts/call-t") {
-    {
-      if (arr.length > 1) {
-        walkExprUnresolvedConstants((arr).at(1), scope, futureScope, where, hits, seen);
-      }
-      for (let i = 3; i < arr.length; i += 1) {
-        walkExprUnresolvedConstants((arr).at(i), scope, futureScope, where, hits, seen);
-      }
-      return;
+    if (arr.length > 1) {
+      walkExprUnresolvedConstants((arr).at(1), scope, futureScope, where, hits, seen);
     }
+    for (let i = 3; i < arr.length; i += 1) {
+      walkExprUnresolvedConstants((arr).at(i), scope, futureScope, where, hits, seen);
+    }
+    return;
   }
   if ((head === ".call") || (head === "ts/opt-mcall") || (head === "ts/mcall-t")) {
-    {
-      if (arr.length > 1) {
-        walkExprUnresolvedConstants((arr).at(1), scope, futureScope, where, hits, seen);
-      }
-      const argStart = head === "ts/mcall-t" ? 4 : 3;
-      for (let i = argStart; i < arr.length; i += 1) {
-        walkExprUnresolvedConstants((arr).at(i), scope, futureScope, where, hits, seen);
-      }
-      return;
+    if (arr.length > 1) {
+      walkExprUnresolvedConstants((arr).at(1), scope, futureScope, where, hits, seen);
     }
+    const argStart = head === "ts/mcall-t" ? 4 : 3;
+    for (let i = argStart; i < arr.length; i += 1) {
+      walkExprUnresolvedConstants((arr).at(i), scope, futureScope, where, hits, seen);
+    }
+    return;
   }
   if (head === "set-prop!") {
-    {
-      if (arr.length > 1) {
-        walkExprUnresolvedConstants((arr).at(1), scope, futureScope, where, hits, seen);
-      }
-      if (arr.length > 3) {
-        walkExprUnresolvedConstants((arr).at(3), scope, futureScope, where, hits, seen);
-      }
-      return;
+    if (arr.length > 1) {
+      walkExprUnresolvedConstants((arr).at(1), scope, futureScope, where, hits, seen);
     }
+    if (arr.length > 3) {
+      walkExprUnresolvedConstants((arr).at(3), scope, futureScope, where, hits, seen);
+    }
+    return;
   }
   if (head === "object/spread") {
-    {
-      for (let i = 1; i < arr.length; i += 1) {
-        {
-          const e = (arr).at(i);
-          if (Array.isArray(e) && ((typeof (e).at(0)) === "string")) {
-            {
-              const tag = (e).at(0) as string;
-              if ((tag === "kv") || (tag === "prop") || (tag === "getter")) {
-                if (e.length >= 3) {
-                  walkExprUnresolvedConstants((e).at(2), scope, futureScope, where, hits, seen);
-                }
-              } else if ((tag === "when") || (tag === "unless")) {
-                {
-                  walkExprUnresolvedConstants((e).at(1), scope, futureScope, where, hits, seen);
-                  if (e.length >= 4) {
-                    walkExprUnresolvedConstants((e).at(3), scope, futureScope, where, hits, seen);
-                  }
-                }
-              } else if (tag === "computed") {
-                {
-                  walkExprUnresolvedConstants((e).at(1), scope, futureScope, where, hits, seen);
-                  if (e.length >= 3) {
-                    walkExprUnresolvedConstants((e).at(2), scope, futureScope, where, hits, seen);
-                  }
-                }
-              } else if (tag === "...") {
-                walkExprUnresolvedConstants((e).at(1), scope, futureScope, where, hits, seen);
-              } else {
-                walkExprUnresolvedConstants(e, scope, futureScope, where, hits, seen);
-              }
-            }
-          } else {
-            walkExprUnresolvedConstants(e, scope, futureScope, where, hits, seen);
+    for (let i = 1; i < arr.length; i += 1) {
+      const e = (arr).at(i);
+      if (Array.isArray(e) && ((typeof (e).at(0)) === "string")) {
+        const tag = (e).at(0) as string;
+        if ((tag === "kv") || (tag === "prop") || (tag === "getter")) {
+          if (e.length >= 3) {
+            walkExprUnresolvedConstants((e).at(2), scope, futureScope, where, hits, seen);
           }
-        }
-      }
-      return;
-    }
-  }
-  if ((head === "begin") || (head === "block") || (head === "effect/gen")) {
-    {
-      walkSeqUnresolved(arr, 1, scope, futureScope, where, hits, seen);
-      return;
-    }
-  }
-  if (head === "effect/gen-self") {
-    {
-      if (arr.length > 1) {
-        walkExprUnresolvedConstants((arr).at(1), scope, futureScope, where, hits, seen);
-      }
-      walkSeqUnresolved(arr, 2, scope, futureScope, where, hits, seen);
-      return;
-    }
-  }
-  if (head === "while") {
-    {
-      if (arr.length > 1) {
-        walkExprUnresolvedConstants((arr).at(1), scope, futureScope, where, hits, seen);
-      }
-      walkSeqUnresolved(arr, 2, scope, futureScope, where, hits, seen);
-      return;
-    }
-  }
-  if ((head === "define") || (head === "let") || (head === "const") || (head === "set!")) {
-    {
-      if (arr.length > 2) {
-        walkExprUnresolvedConstants((arr).at(2), scope, futureScope, where, hits, seen);
-      }
-      return;
-    }
-  }
-  if ((head === "define-destr") || (head === "let-destr")) {
-    {
-      if (arr.length > 3) {
-        walkExprUnresolvedConstants((arr).at(3), scope, futureScope, where, hits, seen);
-      }
-      return;
-    }
-  }
-  if ((head === "lambda") || (head === "ts/async-lambda") || (head === "ts/fn") || (head === "ts/gen") || (head === "ts/gen-lambda")) {
-    {
-      const local = new Set<string>(scope);
-      if (Array.isArray((arr).at(1))) {
-        for (const p of (arr).at(1) as readonly unknown[]) {
-          {
-            if (Array.isArray(p) && (p.length >= 3) && ((p).at(0) !== "destr")) {
-              walkExprUnresolvedConstants((p).at(2), local, futureScope, where, hits, seen);
-            }
-            addPatternBoundNames(p, local);
+        } else if ((tag === "when") || (tag === "unless")) {
+          walkExprUnresolvedConstants((e).at(1), scope, futureScope, where, hits, seen);
+          if (e.length >= 4) {
+            walkExprUnresolvedConstants((e).at(3), scope, futureScope, where, hits, seen);
           }
-        }
-      }
-      const bodyIdx = (arr.length >= 4) && ((typeof (arr).at(2)) === "string") ? 3 : 2;
-      if (arr.length > bodyIdx) {
-        walkExprUnresolvedConstants((arr).at(bodyIdx), local, futureScope, where, hits, seen);
-      }
-      return;
-    }
-  }
-  if ((head === "for-of") || (head === "for-await") || (head === "for-in")) {
-    {
-      if (arr.length > 2) {
-        walkExprUnresolvedConstants((arr).at(2), scope, futureScope, where, hits, seen);
-      }
-      const local = new Set<string>(scope);
-      addLoopBoundNames((arr).at(1), local);
-      walkSeqUnresolved(arr, 3, local, futureScope, where, hits, seen);
-      return;
-    }
-  }
-  if (head === "for-range") {
-    {
-      if (arr.length > 2) {
-        walkExprUnresolvedConstants((arr).at(2), scope, futureScope, where, hits, seen);
-      }
-      if (arr.length > 3) {
-        walkExprUnresolvedConstants((arr).at(3), scope, futureScope, where, hits, seen);
-      }
-      const local = new Set<string>(scope);
-      addLoopBoundNames((arr).at(1), local);
-      walkSeqUnresolved(arr, 4, local, futureScope, where, hits, seen);
-      return;
-    }
-  }
-  if (head === "for") {
-    {
-      const local = new Set<string>(scope);
-      const initSt = (arr).at(1);
-      if (Array.isArray(initSt) && (((initSt).at(0) === "let") || ((initSt).at(0) === "define"))) {
-        {
-          walkExprUnresolvedConstants((initSt).at(2), local, futureScope, where, hits, seen);
-          addStmtDeclNames(initSt, local);
+        } else if (tag === "computed") {
+          walkExprUnresolvedConstants((e).at(1), scope, futureScope, where, hits, seen);
+          if (e.length >= 3) {
+            walkExprUnresolvedConstants((e).at(2), scope, futureScope, where, hits, seen);
+          }
+        } else if (tag === "...") {
+          walkExprUnresolvedConstants((e).at(1), scope, futureScope, where, hits, seen);
+        } else {
+          walkExprUnresolvedConstants(e, scope, futureScope, where, hits, seen);
         }
       } else {
-        walkExprUnresolvedConstants(initSt, local, futureScope, where, hits, seen);
+        walkExprUnresolvedConstants(e, scope, futureScope, where, hits, seen);
       }
-      if (arr.length > 2) {
-        walkExprUnresolvedConstants((arr).at(2), local, futureScope, where, hits, seen);
-      }
-      if (arr.length > 3) {
-        walkExprUnresolvedConstants((arr).at(3), local, futureScope, where, hits, seen);
-      }
-      walkSeqUnresolved(arr, 4, local, futureScope, where, hits, seen);
-      return;
     }
+    return;
+  }
+  if ((head === "begin") || (head === "block") || (head === "effect/gen")) {
+    walkSeqUnresolved(arr, 1, scope, futureScope, where, hits, seen);
+    return;
+  }
+  if (head === "effect/gen-self") {
+    if (arr.length > 1) {
+      walkExprUnresolvedConstants((arr).at(1), scope, futureScope, where, hits, seen);
+    }
+    walkSeqUnresolved(arr, 2, scope, futureScope, where, hits, seen);
+    return;
+  }
+  if (head === "while") {
+    if (arr.length > 1) {
+      walkExprUnresolvedConstants((arr).at(1), scope, futureScope, where, hits, seen);
+    }
+    walkSeqUnresolved(arr, 2, scope, futureScope, where, hits, seen);
+    return;
+  }
+  if ((head === "define") || (head === "let") || (head === "const") || (head === "set!")) {
+    if (arr.length > 2) {
+      walkExprUnresolvedConstants((arr).at(2), scope, futureScope, where, hits, seen);
+    }
+    return;
+  }
+  if ((head === "define-destr") || (head === "let-destr")) {
+    if (arr.length > 3) {
+      walkExprUnresolvedConstants((arr).at(3), scope, futureScope, where, hits, seen);
+    }
+    return;
+  }
+  if ((head === "lambda") || (head === "ts/async-lambda") || (head === "ts/fn") || (head === "ts/gen") || (head === "ts/gen-lambda")) {
+    const local = new Set<string>(scope);
+    if (Array.isArray((arr).at(1))) {
+      for (const p of (arr).at(1) as readonly unknown[]) {
+        if (Array.isArray(p) && (p.length >= 3) && ((p).at(0) !== "destr")) {
+          walkExprUnresolvedConstants((p).at(2), local, futureScope, where, hits, seen);
+        }
+        addPatternBoundNames(p, local);
+      }
+    }
+    const bodyIdx = (arr.length >= 4) && ((typeof (arr).at(2)) === "string") ? 3 : 2;
+    if (arr.length > bodyIdx) {
+      walkExprUnresolvedConstants((arr).at(bodyIdx), local, futureScope, where, hits, seen);
+    }
+    return;
+  }
+  if ((head === "for-of") || (head === "for-await") || (head === "for-in")) {
+    if (arr.length > 2) {
+      walkExprUnresolvedConstants((arr).at(2), scope, futureScope, where, hits, seen);
+    }
+    const local = new Set<string>(scope);
+    addLoopBoundNames((arr).at(1), local);
+    walkSeqUnresolved(arr, 3, local, futureScope, where, hits, seen);
+    return;
+  }
+  if (head === "for-range") {
+    if (arr.length > 2) {
+      walkExprUnresolvedConstants((arr).at(2), scope, futureScope, where, hits, seen);
+    }
+    if (arr.length > 3) {
+      walkExprUnresolvedConstants((arr).at(3), scope, futureScope, where, hits, seen);
+    }
+    const local = new Set<string>(scope);
+    addLoopBoundNames((arr).at(1), local);
+    walkSeqUnresolved(arr, 4, local, futureScope, where, hits, seen);
+    return;
+  }
+  if (head === "for") {
+    const local = new Set<string>(scope);
+    const initSt = (arr).at(1);
+    if (Array.isArray(initSt) && (((initSt).at(0) === "let") || ((initSt).at(0) === "define"))) {
+      walkExprUnresolvedConstants((initSt).at(2), local, futureScope, where, hits, seen);
+      addStmtDeclNames(initSt, local);
+    } else {
+      walkExprUnresolvedConstants(initSt, local, futureScope, where, hits, seen);
+    }
+    if (arr.length > 2) {
+      walkExprUnresolvedConstants((arr).at(2), local, futureScope, where, hits, seen);
+    }
+    if (arr.length > 3) {
+      walkExprUnresolvedConstants((arr).at(3), local, futureScope, where, hits, seen);
+    }
+    walkSeqUnresolved(arr, 4, local, futureScope, where, hits, seen);
+    return;
   }
   if (head === "try") {
-    {
-      if (arr.length > 1) {
-        walkExprUnresolvedConstants((arr).at(1), scope, futureScope, where, hits, seen);
-      }
-      const local = new Set<string>(scope);
-      addPatternBoundNames((arr).at(2), local);
-      if (arr.length > 3) {
-        walkExprUnresolvedConstants((arr).at(3), local, futureScope, where, hits, seen);
-      }
-      if (arr.length > 4) {
-        walkExprUnresolvedConstants((arr).at(4), scope, futureScope, where, hits, seen);
-      }
-      return;
+    if (arr.length > 1) {
+      walkExprUnresolvedConstants((arr).at(1), scope, futureScope, where, hits, seen);
     }
+    const local = new Set<string>(scope);
+    addPatternBoundNames((arr).at(2), local);
+    if (arr.length > 3) {
+      walkExprUnresolvedConstants((arr).at(3), local, futureScope, where, hits, seen);
+    }
+    if (arr.length > 4) {
+      walkExprUnresolvedConstants((arr).at(4), scope, futureScope, where, hits, seen);
+    }
+    return;
   }
   if (head === "try-finally") {
-    {
-      if (arr.length > 1) {
-        walkExprUnresolvedConstants((arr).at(1), scope, futureScope, where, hits, seen);
-      }
-      if (arr.length > 2) {
-        walkExprUnresolvedConstants((arr).at(2), scope, futureScope, where, hits, seen);
-      }
-      return;
+    if (arr.length > 1) {
+      walkExprUnresolvedConstants((arr).at(1), scope, futureScope, where, hits, seen);
     }
+    if (arr.length > 2) {
+      walkExprUnresolvedConstants((arr).at(2), scope, futureScope, where, hits, seen);
+    }
+    return;
   }
   if (head === "switch") {
-    {
-      if (arr.length > 1) {
-        walkExprUnresolvedConstants((arr).at(1), scope, futureScope, where, hits, seen);
-      }
-      for (let i = 2; i < arr.length; i += 1) {
-        {
-          const cl = (arr).at(i);
-          if (Array.isArray(cl)) {
-            if ((cl).at(0) === "case") {
-              walkSeqUnresolved((cl as readonly unknown[]), 2, scope, futureScope, where, hits, seen);
-            } else if ((cl).at(0) === "default") {
-              walkSeqUnresolved((cl as readonly unknown[]), 1, scope, futureScope, where, hits, seen);
-            }
-          }
+    if (arr.length > 1) {
+      walkExprUnresolvedConstants((arr).at(1), scope, futureScope, where, hits, seen);
+    }
+    for (let i = 2; i < arr.length; i += 1) {
+      const cl = (arr).at(i);
+      if (Array.isArray(cl)) {
+        if ((cl).at(0) === "case") {
+          walkSeqUnresolved((cl as readonly unknown[]), 2, scope, futureScope, where, hits, seen);
+        } else if ((cl).at(0) === "default") {
+          walkSeqUnresolved((cl as readonly unknown[]), 1, scope, futureScope, where, hits, seen);
         }
       }
-      return;
     }
+    return;
   }
   if (head === "cond") {
-    {
-      for (let i = 1; i < arr.length; i += 1) {
-        {
-          const br = (arr).at(i);
-          if (Array.isArray(br)) {
-            {
-              const brArr = br as readonly unknown[];
-              if ((brArr).at(0) !== "else") {
-                walkExprUnresolvedConstants((brArr).at(0), scope, futureScope, where, hits, seen);
-              }
-              for (let j = 1; j < brArr.length; j += 1) {
-                walkExprUnresolvedConstants((brArr).at(j), scope, futureScope, where, hits, seen);
-              }
-            }
-          }
+    for (let i = 1; i < arr.length; i += 1) {
+      const br = (arr).at(i);
+      if (Array.isArray(br)) {
+        const brArr = br as readonly unknown[];
+        if ((brArr).at(0) !== "else") {
+          walkExprUnresolvedConstants((brArr).at(0), scope, futureScope, where, hits, seen);
+        }
+        for (let j = 1; j < brArr.length; j += 1) {
+          walkExprUnresolvedConstants((brArr).at(j), scope, futureScope, where, hits, seen);
         }
       }
-      return;
     }
+    return;
   }
   if (head === "new") {
-    {
-      if ((arr.length > 1) && ((typeof (arr).at(1)) !== "string")) {
-        walkExprUnresolvedConstants((arr).at(1), scope, futureScope, where, hits, seen);
-      }
-      for (let i = 2; i < arr.length; i += 1) {
-        walkExprUnresolvedConstants((arr).at(i), scope, futureScope, where, hits, seen);
-      }
-      return;
+    if ((arr.length > 1) && ((typeof (arr).at(1)) !== "string")) {
+      walkExprUnresolvedConstants((arr).at(1), scope, futureScope, where, hits, seen);
     }
+    for (let i = 2; i < arr.length; i += 1) {
+      walkExprUnresolvedConstants((arr).at(i), scope, futureScope, where, hits, seen);
+    }
+    return;
   }
   if (head === "ts/call") {
-    {
-      for (let i = 1; i < arr.length; i += 1) {
-        walkExprUnresolvedConstants((arr).at(i), scope, futureScope, where, hits, seen);
-      }
-      return;
+    for (let i = 1; i < arr.length; i += 1) {
+      walkExprUnresolvedConstants((arr).at(i), scope, futureScope, where, hits, seen);
     }
+    return;
   }
   const startIdx = (typeof head) === "string" ? 1 : 0;
   for (let i = startIdx; i < arr.length; i += 1) {
@@ -555,66 +463,56 @@ export const findUnresolvedSpecConstants = (spec: unknown): readonly UnresolvedS
   }
   if (Array.isArray(specObj.functions)) {
     for (const f of specObj.functions as readonly Record<string, unknown>[]) {
-      {
-        const fnScope = new Set<string>(moduleScope);
-        if (Array.isArray(f.localNames)) {
-          for (const ln of f.localNames as readonly unknown[]) {
-            if ((typeof ln) === "string") {
-              fnScope.add((ln as string));
-            }
+      const fnScope = new Set<string>(moduleScope);
+      if (Array.isArray(f.localNames)) {
+        for (const ln of f.localNames as readonly unknown[]) {
+          if ((typeof ln) === "string") {
+            fnScope.add((ln as string));
           }
         }
-        const fnWhere = `function ${String((f.name ?? "?"))}`;
-        if (Array.isArray(f.params)) {
-          for (const p of f.params as readonly unknown[]) {
-            {
-              if (Array.isArray(p) && (p.length >= 3) && ((p).at(0) !== "destr")) {
-                walkExprUnresolvedConstants((p).at(2), fnScope, emptyFuture, fnWhere, hits, seen);
-              }
-              addPatternBoundNames(p, fnScope);
-            }
-          }
-        }
-        walkExprUnresolvedConstants(f.body, fnScope, emptyFuture, fnWhere, hits, seen);
       }
+      const fnWhere = `function ${String((f.name ?? "?"))}`;
+      if (Array.isArray(f.params)) {
+        for (const p of f.params as readonly unknown[]) {
+          if (Array.isArray(p) && (p.length >= 3) && ((p).at(0) !== "destr")) {
+            walkExprUnresolvedConstants((p).at(2), fnScope, emptyFuture, fnWhere, hits, seen);
+          }
+          addPatternBoundNames(p, fnScope);
+        }
+      }
+      walkExprUnresolvedConstants(f.body, fnScope, emptyFuture, fnWhere, hits, seen);
     }
   }
   if (Array.isArray(specObj.classes)) {
     for (const cls of specObj.classes as readonly Record<string, unknown>[]) {
-      {
-        const clsName = String((cls.name ?? "?"));
-        if (Array.isArray(cls.fields)) {
-          for (const field of cls.fields as readonly Record<string, unknown>[]) {
-            if (field.init !== undefined) {
-              walkExprUnresolvedConstants(field.init, moduleScope, emptyFuture, `field ${clsName}.${String((field.name ?? "?"))}`, hits, seen);
-            }
+      const clsName = String((cls.name ?? "?"));
+      if (Array.isArray(cls.fields)) {
+        for (const field of cls.fields as readonly Record<string, unknown>[]) {
+          if (field.init !== undefined) {
+            walkExprUnresolvedConstants(field.init, moduleScope, emptyFuture, `field ${clsName}.${String((field.name ?? "?"))}`, hits, seen);
           }
         }
-        if (Array.isArray(cls.methods)) {
-          for (const m of cls.methods as readonly Record<string, unknown>[]) {
-            {
-              const mScope = new Set<string>(moduleScope);
-              if (Array.isArray(m.localNames)) {
-                for (const ln of m.localNames as readonly unknown[]) {
-                  if ((typeof ln) === "string") {
-                    mScope.add((ln as string));
-                  }
-                }
+      }
+      if (Array.isArray(cls.methods)) {
+        for (const m of cls.methods as readonly Record<string, unknown>[]) {
+          const mScope = new Set<string>(moduleScope);
+          if (Array.isArray(m.localNames)) {
+            for (const ln of m.localNames as readonly unknown[]) {
+              if ((typeof ln) === "string") {
+                mScope.add((ln as string));
               }
-              const mWhere = `method ${clsName}.${String((m.name ?? "?"))}`;
-              if (Array.isArray(m.params)) {
-                for (const p of m.params as readonly unknown[]) {
-                  {
-                    if (Array.isArray(p) && (p.length >= 3) && ((p).at(0) !== "destr")) {
-                      walkExprUnresolvedConstants((p).at(2), mScope, emptyFuture, mWhere, hits, seen);
-                    }
-                    addPatternBoundNames(p, mScope);
-                  }
-                }
-              }
-              walkExprUnresolvedConstants(m.body, mScope, emptyFuture, mWhere, hits, seen);
             }
           }
+          const mWhere = `method ${clsName}.${String((m.name ?? "?"))}`;
+          if (Array.isArray(m.params)) {
+            for (const p of m.params as readonly unknown[]) {
+              if (Array.isArray(p) && (p.length >= 3) && ((p).at(0) !== "destr")) {
+                walkExprUnresolvedConstants((p).at(2), mScope, emptyFuture, mWhere, hits, seen);
+              }
+              addPatternBoundNames(p, mScope);
+            }
+          }
+          walkExprUnresolvedConstants(m.body, mScope, emptyFuture, mWhere, hits, seen);
         }
       }
     }

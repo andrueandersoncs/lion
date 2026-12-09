@@ -101,9 +101,7 @@ const runExampleBlock = async (pageId: string, block: DocBlock) => {
   const expectMode = (typeof block.payload.expect) === "string" ? block.payload.expect : undefined;
   const source = (typeof block.payload.source) === "string" ? block.payload.source : JSON.stringify(block.payload.program, null, 2);
   if (!(name)) {
-    {
-      return fail(`An example block in "${pageId}" (seq ${block.seq}) has no name.`);
-    }
+    return fail(`An example block in "${pageId}" (seq ${block.seq}) has no name.`);
   }
   const runTimed = async () => {
   const cpuStart = process.cpuUsage();
@@ -118,34 +116,24 @@ const runExampleBlock = async (pageId: string, block: DocBlock) => {
   let response = best.res;
   const where = `Example "${name}" in "${pageId}"`;
   if ((expectMode === "error") && response.ok) {
-    {
-      return fail(`${where} should fail, but returned ${response.value}.`);
-    }
+    return fail(`${where} should fail, but returned ${response.value}.`);
   }
   if ((expectMode !== "error") && !(response.ok)) {
-    {
-      return fail(`${where} failed: ${response.error}`);
-    }
+    return fail(`${where} failed: ${response.error}`);
   }
   const SLOW_EXAMPLE_MS = slowExampleBudgetMs();
   for (let attempt = 0; ((best.effectiveMs > SLOW_EXAMPLE_MS) && (best.wallMs <= HARD_WALL_EXAMPLE_MS)) && (attempt < MAX_SLOW_EXAMPLE_RETRIES); attempt += 1) {
-    {
-      await sleepMs(slowExampleRetryDelayMs(attempt));
-      attempts += 1;
-      const retry = await runTimed();
-      if ((retry.res.ok === response.ok) && (retry.effectiveMs < best.effectiveMs)) {
-        {
-          best = retry;
-          response = retry.res;
-        }
-      }
+    await sleepMs(slowExampleRetryDelayMs(attempt));
+    attempts += 1;
+    const retry = await runTimed();
+    if ((retry.res.ok === response.ok) && (retry.effectiveMs < best.effectiveMs)) {
+      best = retry;
+      response = retry.res;
     }
   }
   const ms = best.effectiveMs;
   if (ms > SLOW_EXAMPLE_MS) {
-    {
-      return fail(`${where} took ${formatSlowExampleDetail({ attempts, "cpuMs": best.cpuMs, "effectiveMs": ms, "wallMs": best.wallMs })} (budget ${SLOW_EXAMPLE_MS} ms), too slow for the browser.`);
-    }
+    return fail(`${where} took ${formatSlowExampleDetail({ attempts, "cpuMs": best.cpuMs, "effectiveMs": ms, "wallMs": best.wallMs })} (budget ${SLOW_EXAMPLE_MS} ms), too slow for the browser.`);
   }
   return { name, response, source };
 };
@@ -170,9 +158,7 @@ const identify = (doc: BuiltDoc, used: Set<string>, search: SearchEntry[]) => {
   const unique = (wanted: string) => {
   let id = wanted;
   for (let n = 2; used.has(id); n += 1) {
-    {
-      id = `${wanted}-${n}`;
-    }
+    id = `${wanted}-${n}`;
   }
   used.add(id);
   return id;
@@ -183,9 +169,7 @@ const identify = (doc: BuiltDoc, used: Set<string>, search: SearchEntry[]) => {
   const given = (attributes(attrs)).id;
   const id = given ? unique(given) : unique(`${doc.id}-${slugifyHeading(text)}`);
   if (given && (id !== given)) {
-    {
-      fail(`The id "${given}" is used twice.`);
-    }
+    fail(`The id "${given}" is used twice.`);
   }
   doc.headings.push({ "level": Number(level), id, text });
   search.push({ "t": text, "d": doc.title, "k": kind, "h": id });
@@ -215,9 +199,7 @@ const renderMap = (docs: readonly BuiltDoc[], quadrants: readonly DocQuadrant[])
 
 const renderToc = (doc: BuiltDoc) => {
   if (doc.headings.length < 2) {
-    {
-      return "";
-    }
+    return "";
   }
   const items = (doc.headings.map(((heading) => `<li class="doc-toc-level-${heading.level}"><a href="#${heading.id}">${escapeHtml(heading.text)}</a></li>`))).join("\n      ");
   return `<nav class="doc-toc" aria-label="On this page">\n    <p class="doc-toc-title">On this page</p>\n    <ul>\n      ${items}\n    </ul>\n  </nav>`;
@@ -250,9 +232,7 @@ const checkLinks = (html: string) => {
   return decodeHtmlEntities((id ?? ""));
 }))).filter(((id) => !(ids.has(id))))))];
   if (broken.length > 0) {
-    {
-      fail(`Links point at missing ids: ${(broken.map(((id) => `#${id}`))).join(", ")}`);
-    }
+    fail(`Links point at missing ids: ${(broken.map(((id) => `#${id}`))).join(", ")}`);
   }
 };
 
@@ -267,9 +247,7 @@ const stripGeneratedHeader = (markdown: string): string =>
 const checkLineBudget = (label: string, text: string) => {
   const count = (text.split("\n")).length - (text.endsWith("\n") ? 1 : 0);
   if (count >= MAX_AGENT_DOC_LINES) {
-    {
-      fail(`${label} is ${count} lines, which must stay under ${MAX_AGENT_DOC_LINES} lines.`);
-    }
+    fail(`${label} is ${count} lines, which must stay under ${MAX_AGENT_DOC_LINES} lines.`);
   }
 };
 
@@ -323,9 +301,7 @@ const expandSingleBlock = async (pageId: string, block: DocBlock, database: Awai
 const expandPageBlocks = async (page: DocPage, database: Awaited<ReturnType<typeof loadDocsModel>>["database"]) => {
   const acc: ExpandedBlocks = { "examples": [], "htmlParts": [], "rawParts": [], "uiMarkdown": [] };
   for (const block of page.blocks) {
-    {
-      await expandSingleBlock(page.id, block, database, acc);
-    }
+    await expandSingleBlock(page.id, block, database, acc);
   }
   return { "body": acc.htmlParts.join("\n"), "examples": acc.examples, "rawBody": acc.rawParts.join("\n"), "uiMarkdown": acc.uiMarkdown };
 };
@@ -333,10 +309,8 @@ const expandPageBlocks = async (page: DocPage, database: Awaited<ReturnType<type
 const build = async () => {
   const model = await loadDocsModel(REPOSITORY);
   if (model.violations.length > 0) {
-    {
-      const lines = model.violations.map(((v) => `  - [${v.kind}] ${v.subject} (${v.detail})`));
-      fail(`Lion docs-model Datalog violations:\n${lines.join("\n")}`);
-    }
+    const lines = model.violations.map(((v) => `  - [${v.kind}] ${v.subject} (${v.detail})`));
+    fail(`Lion docs-model Datalog violations:\n${lines.join("\n")}`);
   }
   checkLineBudget("AGENTS.md", model.repo.agents);
   checkLineBudget("CLAUDE.md", model.repo.claude);
@@ -347,26 +321,20 @@ const build = async () => {
   const llmsDocs: LlmsDoc[] = [] as LlmsDoc[];
   await warmupEvaluator();
   for (let i = 0; i < model.pages.length; i += 1) {
-    {
-      const page = model.pages[i];
-      const doc = docs[i];
-      if (!((page && doc))) {
-        {
-          continue;
-        }
-      }
-      search.push({ "t": doc.title, "d": doc.title, "k": (doc.kind?.id ?? "overview"), "h": doc.id });
-      const expanded = await expandPageBlocks(page, model.database);
-      doc.body = expanded.body;
-      llmsDocs.push({ "examples": expanded.examples, "id": doc.id, "kindLabel": (doc.kind?.label ?? "Overview"), "kindTitle": (doc.kind?.title ?? "Overview"), "rawBody": expanded.rawBody, "summary": doc.summary, "title": doc.title, "uiMarkdown": expanded.uiMarkdown });
+    const page = model.pages[i];
+    const doc = docs[i];
+    if (!((page && doc))) {
+      continue;
     }
+    search.push({ "t": doc.title, "d": doc.title, "k": (doc.kind?.id ?? "overview"), "h": doc.id });
+    const expanded = await expandPageBlocks(page, model.database);
+    doc.body = expanded.body;
+    llmsDocs.push({ "examples": expanded.examples, "id": doc.id, "kindLabel": (doc.kind?.label ?? "Overview"), "kindTitle": (doc.kind?.title ?? "Overview"), "rawBody": expanded.rawBody, "summary": doc.summary, "title": doc.title, "uiMarkdown": expanded.uiMarkdown });
   }
   const mapHtml = renderMap(docs, model.quadrants);
   for (const doc of docs) {
-    {
-      doc.body = doc.body.replace("<docs-map></docs-map>", mapHtml);
-      identify(doc, used, search);
-    }
+    doc.body = doc.body.replace("<docs-map></docs-map>", mapHtml);
+    identify(doc, used, search);
   }
   const version = assetVersion();
   const packageVersions = readPackageVersions();
@@ -388,13 +356,9 @@ const build = async () => {
 
 const currentOf = (path: string) => {
   try {
-    {
-      return readFileSync(join(REPOSITORY, path), "utf8");
-    }
+    return readFileSync(join(REPOSITORY, path), "utf8");
   } catch (_err) {
-    {
-      return "";
-    }
+    return "";
   }
 };
 
@@ -403,46 +367,30 @@ const built = await build();
 const written: readonly (readonly [path: string, text: string])[] = [["docs/index.html", built.indexHtml], ["docs/docs.html", built.html], ...(built.blogFiles), ["docs/improvement.html", built.improvementHtml], ["docs/updates.html", built.updatesHtml], ["docs/llms.txt", built.llmsTxt], ["docs/llms-full.txt", built.llmsFullTxt], ["README.md", built.repo.readme], ["packages/core/README.md", packageReadme(stripGeneratedHeader(built.repo.readme))], ["AGENTS.md", built.repo.agents], ["CLAUDE.md", built.repo.claude], ...(built.repo.guidelines.map(((g) => [g.path, g.content] as readonly [string, string])))];
 
 for (const __item0 of written) {
-  {
-    const path = __item0[0];
-    const text = __item0[1];
-    const current = currentOf(path) === text;
-    if (process.argv.includes("--check")) {
-      {
-        if (current) {
-          {
-            console.log(`${path} is current.`);
-          }
-        } else {
-          {
-            console.error(`${path} is out of date. Run \`bun run docs\` and commit the result.`);
-            process.exitCode = 1;
-          }
-        }
-      }
-    } else if (current) {
-      {
-        console.log(`${path} is already current.`);
-      }
+  const path = __item0[0];
+  const text = __item0[1];
+  const current = currentOf(path) === text;
+  if (process.argv.includes("--check")) {
+    if (current) {
+      console.log(`${path} is current.`);
     } else {
-      {
-        const full = join(REPOSITORY, path);
-        mkdirSync(dirname(full), { "recursive": true });
-        writeFileSync(full, text);
-        changedPaths.push(path);
-        console.log(`Wrote ${path}.`);
-      }
+      console.error(`${path} is out of date. Run \`bun run docs\` and commit the result.`);
+      process.exitCode = 1;
     }
+  } else if (current) {
+    console.log(`${path} is already current.`);
+  } else {
+    const full = join(REPOSITORY, path);
+    mkdirSync(dirname(full), { "recursive": true });
+    writeFileSync(full, text);
+    changedPaths.push(path);
+    console.log(`Wrote ${path}.`);
   }
 }
 
 if (changedPaths.length > 0) {
-  {
-    const affected = findDocProbes(readRepoDocProbes(REPOSITORY), changedPaths);
-    for (const line of formatDocProbeNotice(affected)) {
-      {
-        console.log(line);
-      }
-    }
+  const affected = findDocProbes(readRepoDocProbes(REPOSITORY), changedPaths);
+  for (const line of formatDocProbeNotice(affected)) {
+    console.log(line);
   }
 }
