@@ -2286,6 +2286,33 @@
                         "ghost"
                       ]
                     }
+                  ],
+                  [
+                    "ui/button",
+                    {
+                      "action": {
+                        "preset": [
+                          "quote",
+                          "spine-utf16-bounds-smt"
+                        ],
+                        "type": [
+                          "quote",
+                          "board-eval-preset"
+                        ]
+                      },
+                      "id": [
+                        "quote",
+                        "ops-bp-spine-utf16-smt"
+                      ],
+                      "label": [
+                        "quote",
+                        "Spine UTF-16 SMT"
+                      ],
+                      "variant": [
+                        "quote",
+                        "ghost"
+                      ]
+                    }
                   ]
                 ],
                 [
