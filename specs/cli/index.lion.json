@@ -1860,20 +1860,11 @@
     {
       "from": "./ast-commands.ts",
       "names": [
-        "abortCommand",
-        "checkCertificateCommand",
+        "astCommand",
         "docCommand",
-        "doneCommand",
-        "editCommand",
-        "findCommand",
         "holesCommand",
-        "mergeFileCommand",
-        "moveCommand",
-        "refsCommand",
-        "renameCommand",
         "skillCommand",
-        "verifyCommand",
-        "viewCommand"
+        "verifyCommand"
       ]
     },
     {
@@ -1923,8 +1914,7 @@
     {
       "from": "./hook-commands.ts",
       "names": [
-        "hookCommand",
-        "hooksCommand"
+        "hookCommand"
       ]
     },
     {
@@ -1941,8 +1931,7 @@
         "mcpCommand",
         "ossieCommand",
         "schemaCommand",
-        "serveCommand",
-        "traceCommand"
+        "serveCommand"
       ]
     },
     {
@@ -5505,13 +5494,6 @@
             ]
           },
           {
-            "command": "viewCommand",
-            "name": [
-              "quote",
-              "view"
-            ]
-          },
-          {
             "command": "holesCommand",
             "name": [
               "quote",
@@ -5519,59 +5501,10 @@
             ]
           },
           {
-            "command": "editCommand",
+            "command": "astCommand",
             "name": [
               "quote",
-              "edit"
-            ]
-          },
-          {
-            "command": "doneCommand",
-            "name": [
-              "quote",
-              "done"
-            ]
-          },
-          {
-            "command": "abortCommand",
-            "name": [
-              "quote",
-              "abort"
-            ]
-          },
-          {
-            "command": "renameCommand",
-            "name": [
-              "quote",
-              "rename"
-            ]
-          },
-          {
-            "command": "moveCommand",
-            "name": [
-              "quote",
-              "move"
-            ]
-          },
-          {
-            "command": "findCommand",
-            "name": [
-              "quote",
-              "find"
-            ]
-          },
-          {
-            "command": "refsCommand",
-            "name": [
-              "quote",
-              "refs"
-            ]
-          },
-          {
-            "command": "mergeFileCommand",
-            "name": [
-              "quote",
-              "merge-file"
+              "ast"
             ]
           },
           {
@@ -5579,13 +5512,6 @@
             "name": [
               "quote",
               "verify"
-            ]
-          },
-          {
-            "command": "checkCertificateCommand",
-            "name": [
-              "quote",
-              "check-certificate"
             ]
           },
           {
@@ -5638,13 +5564,6 @@
             ]
           },
           {
-            "command": "traceCommand",
-            "name": [
-              "quote",
-              "trace"
-            ]
-          },
-          {
             "command": "memoryCommand",
             "name": [
               "quote",
@@ -5691,13 +5610,6 @@
             "name": [
               "quote",
               "hook"
-            ]
-          },
-          {
-            "command": "hooksCommand",
-            "name": [
-              "quote",
-              "hooks"
             ]
           }
         ],

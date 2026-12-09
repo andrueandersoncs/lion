@@ -47,7 +47,7 @@ export const DEFAULT_OPS_PROOF_WAIT_TIMEOUT_MS: number = 120_000;
 
 export const DEFAULT_OPS_PROOF_POLL_MS: number = 100;
 
-export const DEFAULT_OPS_PROOF_MAX_ENTRIES: number = 64;
+export const DEFAULT_OPS_PROOF_MAX_ENTRIES: number = 512;
 
 const CACHED_CORE_HASHES: Map<string, string> = new Map<string, string>();
 
@@ -145,58 +145,44 @@ export const isLockHolderPidAlive = (pid: number): boolean => {
     return false;
   }
   try {
-    {
-      process.kill(pid, 0);
-      return true;
-    }
+    process.kill(pid, 0);
+    return true;
   } catch (err) {
-    {
-      const code = ((err as { readonly code?: string }))?.code;
-      return code === "EPERM";
-    }
+    const code = ((err as { readonly code?: string }))?.code;
+    return code === "EPERM";
   }
 };
 
 const pruneOpsProofCacheDir = (cacheDir: string, maxEntries: number): void => {
   try {
-    {
-      const files = [] as { readonly mtimeMs: number; readonly path: string }[];
-      for (const name of readdirSync(cacheDir)) {
-        if (name.endsWith(".json") && !(name.includes(".tmp."))) {
-          {
-            const full = join(cacheDir, name);
-            try {
-              files.push({ "mtimeMs": (statSync(full)).mtimeMs, "path": full });
-            } catch (_statErr) {
-              {
+    const files = [] as { readonly mtimeMs: number; readonly path: string }[];
+    for (const name of readdirSync(cacheDir)) {
+      if (name.endsWith(".json") && !(name.includes(".tmp."))) {
+        const full = join(cacheDir, name);
+        try {
+          files.push({ "mtimeMs": (statSync(full)).mtimeMs, "path": full });
+        } catch (_statErr) {
 
-              }
-            }
-          }
         }
       }
-      if (files.length <= maxEntries) {
-        return;
-      }
-      files.sort(((a: { readonly mtimeMs: number }, b: { readonly mtimeMs: number }) => a.mtimeMs - b.mtimeMs));
-      const excess = files.length - maxEntries;
-      for (let i = 0; i < excess; i += 1) {
-        const entry = files[i];
-        if (entry !== undefined) {
-          try {
-            rmSync(entry.path, { "force": true });
-          } catch (_rmErr) {
-            {
+    }
+    if (files.length <= maxEntries) {
+      return;
+    }
+    files.sort(((a: { readonly mtimeMs: number }, b: { readonly mtimeMs: number }) => a.mtimeMs - b.mtimeMs));
+    const excess = files.length - maxEntries;
+    for (let i = 0; i < excess; i += 1) {
+      const entry = files[i];
+      if (entry !== undefined) {
+        try {
+          rmSync(entry.path, { "force": true });
+        } catch (_rmErr) {
 
-            }
-          }
         }
       }
     }
   } catch (_pruneErr) {
-    {
 
-    }
   }
 };
 
@@ -221,20 +207,16 @@ export const readCachedOpsProofProgram = (programBytes: string, repoRoot: string
     return { cacheKey, "hit": false };
   }
   try {
-    {
-      const parsed = JSON.parse(readFileSync(cachePath, "utf8")) as Record<string, unknown>;
-      const keyMatches = (parsed["version"] === OPS_PROOF_CACHE_VERSION) && (parsed["cacheKey"] === cacheKey);
-      const rawChecks = parsed["checks"];
-      const entryValid = isValidOpsProofCheckArray(rawChecks);
-      if (shouldServeCachedProof(force, disabled, keyMatches, entryValid)) {
-        {
-          const checks = rawChecks as readonly OpsProofCheckEntry[];
-          MEMORY_PROOF_CACHE.set(cacheKey, checks);
-          return { cacheKey, "hit": true, "results": checks };
-        }
-      }
-      return { cacheKey, "hit": false };
+    const parsed = JSON.parse(readFileSync(cachePath, "utf8")) as Record<string, unknown>;
+    const keyMatches = (parsed["version"] === OPS_PROOF_CACHE_VERSION) && (parsed["cacheKey"] === cacheKey);
+    const rawChecks = parsed["checks"];
+    const entryValid = isValidOpsProofCheckArray(rawChecks);
+    if (shouldServeCachedProof(force, disabled, keyMatches, entryValid)) {
+      const checks = rawChecks as readonly OpsProofCheckEntry[];
+      MEMORY_PROOF_CACHE.set(cacheKey, checks);
+      return { cacheKey, "hit": true, "results": checks };
     }
+    return { cacheKey, "hit": false };
   } catch (_readErr) {
     return { cacheKey, "hit": false };
   }
@@ -253,39 +235,31 @@ export const writeCachedOpsProofProgram = (cacheKey: string, coreHash: string, c
   const cachePath = join(cacheDir, `${cacheKey}.json`);
   const tmpPath = `${cachePath}.tmp.${process.pid}.${Date.now()}.${((Math.random()).toString(16)).slice(2)}`;
   try {
-    {
-      mkdirSync(cacheDir, { "mode": 448, "recursive": true });
-      const payload = JSON.stringify({ cacheKey, checks, coreHash, "version": OPS_PROOF_CACHE_VERSION, "writtenAtMs": Date.now() });
-      writeFileSync(tmpPath, payload, { "encoding": "utf8", "mode": 384 });
-      renameSync(tmpPath, cachePath);
-      pruneOpsProofCacheDir(cacheDir, (options?.maxEntries ?? DEFAULT_OPS_PROOF_MAX_ENTRIES));
-      return true;
-    }
+    mkdirSync(cacheDir, { "mode": 448, "recursive": true });
+    const payload = JSON.stringify({ cacheKey, checks, coreHash, "version": OPS_PROOF_CACHE_VERSION, "writtenAtMs": Date.now() });
+    writeFileSync(tmpPath, payload, { "encoding": "utf8", "mode": 384 });
+    renameSync(tmpPath, cachePath);
+    pruneOpsProofCacheDir(cacheDir, (options?.maxEntries ?? DEFAULT_OPS_PROOF_MAX_ENTRIES));
+    return true;
   } catch (_writeErr) {
-    {
-      try {
-        rmSync(tmpPath, { "force": true });
-      } catch (_cleanErr) {
-        {
+    try {
+      rmSync(tmpPath, { "force": true });
+    } catch (_cleanErr) {
 
-        }
-      }
-      return false;
     }
+    return false;
   }
 };
 
 const readLockMetadata = (lockPath: string): { readonly createdAtMs: number; readonly pid: number } | undefined => {
   try {
-    {
-      const parsed = JSON.parse(readFileSync(lockPath, "utf8")) as Record<string, unknown>;
-      const pid = parsed["pid"];
-      const createdAtMs = parsed["createdAtMs"];
-      if (((typeof pid) === "number") && ((typeof createdAtMs) === "number")) {
-        return { createdAtMs, pid };
-      }
-      return undefined;
+    const parsed = JSON.parse(readFileSync(lockPath, "utf8")) as Record<string, unknown>;
+    const pid = parsed["pid"];
+    const createdAtMs = parsed["createdAtMs"];
+    if (((typeof pid) === "number") && ((typeof createdAtMs) === "number")) {
+      return { createdAtMs, pid };
     }
+    return undefined;
   } catch (_lockReadErr) {
     return undefined;
   }
@@ -293,10 +267,8 @@ const readLockMetadata = (lockPath: string): { readonly createdAtMs: number; rea
 
 const tryAcquireProofLock = (lockPath: string): boolean => {
   try {
-    {
-      writeFileSync(lockPath, JSON.stringify({ "createdAtMs": Date.now(), "pid": process.pid }), { "encoding": "utf8", "flag": "wx", "mode": 384 });
-      return true;
-    }
+    writeFileSync(lockPath, JSON.stringify({ "createdAtMs": Date.now(), "pid": process.pid }), { "encoding": "utf8", "flag": "wx", "mode": 384 });
+    return true;
   } catch (_lockErr) {
     return false;
   }
@@ -313,11 +285,9 @@ export const runCachedOpsProofProgram = (programBytes: string, evaluate: () => r
   }
   const cacheKey = lookup.cacheKey;
   if (disabled || force) {
-    {
-      const direct = evaluate();
-      writeCachedOpsProofProgram(cacheKey, coreHash, direct, options);
-      return direct;
-    }
+    const direct = evaluate();
+    writeCachedOpsProofProgram(cacheKey, coreHash, direct, options);
+    return direct;
   }
   const cacheDir = resolveOpsProofCacheDir(options?.cacheDir);
   try {
@@ -332,33 +302,25 @@ export const runCachedOpsProofProgram = (programBytes: string, evaluate: () => r
   while (Date.now() < deadlineMs) {
     if (tryAcquireProofLock(lockPath)) {
       try {
-        {
-          const recheck = readCachedOpsProofProgram(programBytes, repoRoot, { cacheDir, coreHash, "disableDiskCache": false, "force": false });
-          if (recheck.hit && (recheck.results !== undefined)) {
-            return recheck.results;
-          }
-          const computed = evaluate();
-          writeCachedOpsProofProgram(cacheKey, coreHash, computed, options);
-          return computed;
+        const recheck = readCachedOpsProofProgram(programBytes, repoRoot, { cacheDir, coreHash, "disableDiskCache": false, "force": false });
+        if (recheck.hit && (recheck.results !== undefined)) {
+          return recheck.results;
         }
+        const computed = evaluate();
+        writeCachedOpsProofProgram(cacheKey, coreHash, computed, options);
+        return computed;
       } catch (_evalErr) {
-        {
-          try {
-            rmSync(lockPath, { "force": true });
-          } catch (_rmLockErr) {
-            {
+        try {
+          rmSync(lockPath, { "force": true });
+        } catch (_rmLockErr) {
 
-            }
-          }
-          throw _evalErr;
         }
+        throw _evalErr;
       } finally {
         try {
           rmSync(lockPath, { "force": true });
         } catch (_finallyRmErr) {
-          {
 
-          }
         }
       }
     }
@@ -368,33 +330,25 @@ export const runCachedOpsProofProgram = (programBytes: string, evaluate: () => r
     }
     const meta = readLockMetadata(lockPath);
     if (existsSync(lockPath)) {
-      {
-        let ageMs: number = staleThresholdMs;
-        if (meta !== undefined) {
-          ageMs = Date.now() - meta.createdAtMs;
-        } else {
-          try {
-            ageMs = Date.now() - (statSync(lockPath)).mtimeMs;
-          } catch (_lockStatErr) {
-            {
+      let ageMs: number = staleThresholdMs;
+      if (meta !== undefined) {
+        ageMs = Date.now() - meta.createdAtMs;
+      } else {
+        try {
+          ageMs = Date.now() - (statSync(lockPath)).mtimeMs;
+        } catch (_lockStatErr) {
 
-            }
-          }
         }
-        const holderAlive = meta === undefined ? (ageMs < 1000) : isLockHolderPidAlive(meta.pid);
-        const action = decideProofLockAction(true, holderAlive, ageMs, staleThresholdMs);
-        if (action === 2) {
-          {
-            try {
-              rmSync(lockPath, { "force": true });
-            } catch (_reclaimErr) {
-              {
+      }
+      const holderAlive = meta === undefined ? (ageMs < 1000) : isLockHolderPidAlive(meta.pid);
+      const action = decideProofLockAction(true, holderAlive, ageMs, staleThresholdMs);
+      if (action === 2) {
+        try {
+          rmSync(lockPath, { "force": true });
+        } catch (_reclaimErr) {
 
-              }
-            }
-            continue;
-          }
         }
+        continue;
       }
     }
     sleepSyncMs(pollMs);

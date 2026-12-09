@@ -142,22 +142,20 @@ export const resolveOpsConductorLeasePath = (repoRoot: string, storePath: string
 
 const readRawConductorLease = (leasePath: string): OpsConductorLeaseRecord | undefined => {
   try {
-    {
-      if (!(existsSync(leasePath))) {
-        return undefined;
-      }
-      const raw = JSON.parse(readFileSync(leasePath, "utf8")) as Record<string, unknown>;
-      const pid = Number((raw["pid"] ?? 0));
-      const port = Number((raw["port"] ?? 0));
-      const acquiredAtMs = Number((raw["acquiredAtMs"] ?? 0));
-      const renewedAtMs = Number((raw["renewedAtMs"] ?? 0));
-      const expiresAtMs = Number((raw["expiresAtMs"] ?? 0));
-      const worktree = String((raw["worktree"] ?? ""));
-      if (!(Number.isInteger(pid)) || (pid <= 0)) {
-        return undefined;
-      }
-      return { acquiredAtMs, expiresAtMs, pid, port, renewedAtMs, worktree };
+    if (!(existsSync(leasePath))) {
+      return undefined;
     }
+    const raw = JSON.parse(readFileSync(leasePath, "utf8")) as Record<string, unknown>;
+    const pid = Number((raw["pid"] ?? 0));
+    const port = Number((raw["port"] ?? 0));
+    const acquiredAtMs = Number((raw["acquiredAtMs"] ?? 0));
+    const renewedAtMs = Number((raw["renewedAtMs"] ?? 0));
+    const expiresAtMs = Number((raw["expiresAtMs"] ?? 0));
+    const worktree = String((raw["worktree"] ?? ""));
+    if (!(Number.isInteger(pid)) || (pid <= 0)) {
+      return undefined;
+    }
+    return { acquiredAtMs, expiresAtMs, pid, port, renewedAtMs, worktree };
   } catch (readErr) {
     return undefined;
   }
@@ -190,12 +188,10 @@ export const tryAcquireOrRenewOpsConductor = (repoRoot: string, storePath: strin
   const tookOver = (ownerPid > 0) && (ownerPid !== selfPid);
   const nextRec = { "acquiredAtMs": ((existing !== undefined) && (ownerPid === selfPid) ? existing.acquiredAtMs : nowMs), "expiresAtMs": nextExp, "pid": selfPid, port, "renewedAtMs": nowMs, "worktree": worktreeName };
   try {
-    {
-      mkdirSync(dirname(leasePath), { "recursive": true });
-      const tmp = `${leasePath}.tmp-${selfPid}`;
-      writeFileSync(tmp, `${JSON.stringify(nextRec, null, 2)}\n`, "utf8");
-      renameSync(tmp, leasePath);
-    }
+    mkdirSync(dirname(leasePath), { "recursive": true });
+    const tmp = `${leasePath}.tmp-${selfPid}`;
+    writeFileSync(tmp, `${JSON.stringify(nextRec, null, 2)}\n`, "utf8");
+    renameSync(tmp, leasePath);
   } catch (wrErr) {
     return { expiresAtMs, "isConductor": false, leasePath, ownerAlive, ownerPid, "ownerPort": (existing !== undefined ? existing.port : 0), "ownerWorktree": (existing !== undefined ? existing.worktree : ""), "tookOver": false };
   }
@@ -205,15 +201,13 @@ export const tryAcquireOrRenewOpsConductor = (repoRoot: string, storePath: strin
 /** Releases the Mission Control active-conductor lease file iff it is still owned by selfPid. */
 export const releaseOpsConductorLease = (repoRoot: string, storePath: string | undefined = undefined, selfPid: number = process.pid): boolean => {
   try {
-    {
-      const leasePath = resolveOpsConductorLeasePath(repoRoot, storePath);
-      const rec = readRawConductorLease(leasePath);
-      if ((rec === undefined) || (rec.pid !== selfPid)) {
-        return false;
-      }
-      unlinkSync(leasePath);
-      return true;
+    const leasePath = resolveOpsConductorLeasePath(repoRoot, storePath);
+    const rec = readRawConductorLease(leasePath);
+    if ((rec === undefined) || (rec.pid !== selfPid)) {
+      return false;
     }
+    unlinkSync(leasePath);
+    return true;
   } catch (relErr) {
     return false;
   }
@@ -225,16 +219,14 @@ export const resolveOpsEvalHistoryPath = (repoRoot: string, storePath: string | 
 
 const readOpsEvalEntries = (histPath: string): readonly OpsSelfEvalEntry[] => {
   try {
-    {
-      if (!(existsSync(histPath))) {
-        return [];
-      }
-      const parsed = JSON.parse(readFileSync(histPath, "utf8"));
-      if (Array.isArray(parsed)) {
-        return parsed as readonly OpsSelfEvalEntry[];
-      }
+    if (!(existsSync(histPath))) {
       return [];
     }
+    const parsed = JSON.parse(readFileSync(histPath, "utf8"));
+    if (Array.isArray(parsed)) {
+      return parsed as readonly OpsSelfEvalEntry[];
+    }
+    return [];
   } catch (eErr) {
     return [];
   }
@@ -267,14 +259,12 @@ const dedupeProcEntriesByTaskCount = (entries: readonly OpsSelfEvalEntry[]): rea
   const out = [] as OpsSelfEvalEntry[];
   for (const e of entries) {
     if ((e.procTaskCount > 0) && (e.procPassBps > 0)) {
-      {
-        const len = out.length;
-        const last = len > 0 ? out[(len - 1)] : undefined;
-        if ((last !== undefined) && (last.procTaskCount === e.procTaskCount)) {
-          out[(len - 1)] = e;
-        } else {
-          out.push(e);
-        }
+      const len = out.length;
+      const last = len > 0 ? out[(len - 1)] : undefined;
+      if ((last !== undefined) && (last.procTaskCount === e.procTaskCount)) {
+        out[(len - 1)] = e;
+      } else {
+        out.push(e);
       }
     }
   }
@@ -282,15 +272,15 @@ const dedupeProcEntriesByTaskCount = (entries: readonly OpsSelfEvalEntry[]): rea
 };
 
 /** Computes rolling-window proc-eval baseline bps, new-failure delta, and consecutive degraded check streak across recent distinct positive-sample history entries. */
-const summarizeProcEvalWindow = (entries: readonly OpsSelfEvalEntry[], procTaskCount: number, procPassBps: number, toleranceBps: number, explicitFailedCount: number | undefined): { readonly consecutiveDrops: number; readonly currFailedCount: number; readonly newFailures: number; readonly rollingBaselineBps: number } => {
+const summarizeProcEvalWindow = (entries: readonly OpsSelfEvalEntry[], procTaskCount: number, procPassBps: number, toleranceBps: number, explicitFailedCount: number | undefined): { readonly consecutiveDrops: number; readonly currFailedCount: number; readonly droppedFromPrev: boolean; readonly newFailures: number; readonly rollingBaselineBps: number } => {
   const currFailedCount = inferEntryFailedCount(procTaskCount, procPassBps, explicitFailedCount);
   const priorProc = dedupeProcEntriesByTaskCount(entries);
   if ((procTaskCount <= 0) || (priorProc.length === 0)) {
-    return { "consecutiveDrops": 0, currFailedCount, "newFailures": 0, "rollingBaselineBps": 0 };
+    return { "consecutiveDrops": 0, currFailedCount, "droppedFromPrev": false, "newFailures": 0, "rollingBaselineBps": 0 };
   }
   const prevProc = priorProc[(priorProc.length - 1)];
   if ((prevProc === undefined) || (procTaskCount < prevProc.procTaskCount)) {
-    return { "consecutiveDrops": 0, currFailedCount, "newFailures": 0, "rollingBaselineBps": 0 };
+    return { "consecutiveDrops": 0, currFailedCount, "droppedFromPrev": false, "newFailures": 0, "rollingBaselineBps": 0 };
   }
   const win = priorProc.slice((0 - DEFAULT_PROC_EVAL_WINDOW_SIZE));
   let sumBps: number = 0;
@@ -302,28 +292,30 @@ const summarizeProcEvalWindow = (entries: readonly OpsSelfEvalEntry[], procTaskC
   const newFailures = Math.max(0, (currFailedCount - prevFailedCount));
   const prevDrops = prevProc.procConsecutiveDrops ?? 0;
   if ((procTaskCount === prevProc.procTaskCount) && (newFailures === 0)) {
-    return { "consecutiveDrops": prevDrops, currFailedCount, "newFailures": 0, rollingBaselineBps };
+    return { "consecutiveDrops": prevDrops, currFailedCount, "droppedFromPrev": false, "newFailures": 0, rollingBaselineBps };
   }
-  const droppedNow = detectEvalRegression(rollingBaselineBps, procPassBps, toleranceBps);
+  const droppedFromPrev = procPassBps < prevProc.procPassBps;
+  const droppedNow = droppedFromPrev && detectEvalRegression(rollingBaselineBps, procPassBps, toleranceBps);
   const consecutiveDrops = droppedNow ? (newFailures > 0 ? (prevDrops + 1) : prevDrops) : 0;
-  return { consecutiveDrops, currFailedCount, newFailures, rollingBaselineBps };
+  return { consecutiveDrops, currFailedCount, droppedFromPrev, newFailures, rollingBaselineBps };
 };
 
 /** Records one self-eval measurement, checks single-run Pareto quality regressions via detectEvalRegression and rolling-window/multi-failure proc-eval regressions via detectProcEvalRegression, and auto-enqueues a deduplicated fix-eval-regression-<shortSha> task on regression. */
 export const recordAndCheckOpsSelfEval = async (repoRoot: string, storePath: string | undefined, headSha: string, healthPct: number, procPassPct: number, procTaskCount = 0, toleranceBps: number = DEFAULT_SELF_EVAL_TOLERANCE_BPS, enqueueFix = true, procFailedCount: number | undefined = undefined): Promise<OpsSelfEvalEntry> => {
   const histPath = resolveOpsEvalHistoryPath(repoRoot, storePath);
   const entries = [...(readOpsEvalEntries(histPath))];
-  const prev = entries.length > 0 ? entries[(entries.length - 1)] : undefined;
   const healthBps = Math.round((healthPct * 100));
   const procPassBps = Math.round((procPassPct * 100));
-  const prevHealthBps = prev !== undefined ? prev.healthBps : 0;
+  const positiveHealthEntries = entries.filter(((e: OpsSelfEvalEntry) => e.healthBps > 0));
+  const prevHealthEntry = positiveHealthEntries.length > 0 ? positiveHealthEntries[(positiveHealthEntries.length - 1)] : undefined;
+  const prevHealthBps = prevHealthEntry !== undefined ? prevHealthEntry.healthBps : 0;
   const procWindow = summarizeProcEvalWindow(entries, procTaskCount, procPassBps, toleranceBps, procFailedCount);
-  const healthReg = detectEvalRegression(prevHealthBps, healthBps, toleranceBps);
-  const procReg = (procTaskCount > 0) && detectProcEvalRegression(procWindow.rollingBaselineBps, procPassBps, toleranceBps, procWindow.newFailures, DEFAULT_PROC_EVAL_MIN_NEW_FAILURES, procWindow.consecutiveDrops, DEFAULT_PROC_EVAL_MIN_CONSECUTIVE_DROPS);
+  const healthReg = (healthBps > 0) && detectEvalRegression(prevHealthBps, healthBps, toleranceBps);
+  const procReg = (procTaskCount > 0) && procWindow.droppedFromPrev && detectProcEvalRegression(procWindow.rollingBaselineBps, procPassBps, toleranceBps, procWindow.newFailures, DEFAULT_PROC_EVAL_MIN_NEW_FAILURES, procWindow.consecutiveDrops, DEFAULT_PROC_EVAL_MIN_CONSECUTIVE_DROPS);
   const regressionDetected = healthReg || procReg;
   const reasons = [] as string[];
   if (healthReg) {
-    reasons.push(`Pareto health dropped ${((prev !== undefined ? prev.healthPct : 0)).toFixed(2)}% -> ${healthPct.toFixed(2)}%`);
+    reasons.push(`Pareto health dropped ${((prevHealthEntry !== undefined ? prevHealthEntry.healthPct : 0)).toFixed(2)}% -> ${healthPct.toFixed(2)}%`);
   }
   if (procReg) {
     reasons.push(`proc-eval pass rate dropped ${((procWindow.rollingBaselineBps / 100)).toFixed(1)}% -> ${procPassPct.toFixed(1)}% (+${procWindow.newFailures} failures, streak=${procWindow.consecutiveDrops})`);
@@ -332,20 +324,21 @@ export const recordAndCheckOpsSelfEval = async (repoRoot: string, storePath: str
   let enqueuedTaskId: string | undefined = undefined;
   if (regressionDetected && enqueueFix) {
     try {
-      {
-        const shortSha = ((headSha.length > 0 ? headSha : "head")).slice(0, 8);
-        const taskId = `fix-eval-regression-${shortSha}`;
-        const title = `Investigate and fix self-eval regression at ${shortSha}: ${regressionSummary} [scope:write:packages/metrics]`;
-        await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => {
-  const existing = await queryRows(h.session, ["query", ["work/task", ["quote", taskId], "?_t", "?_m", "?_s", "?_ts"]]);
+      const shortSha = ((headSha.length > 0 ? headSha : "head")).slice(0, 8);
+      const taskId = `fix-eval-regression-${shortSha}`;
+      const title = `Investigate and fix self-eval regression at ${shortSha}: ${regressionSummary} [scope:write:packages/metrics]`;
+      await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => {
+  const allTasks = await queryRows(h.session, ["query", ["work/task", "?id", "?_t", "?_m", "?st", "?_ts"]]);
+  const existing = allTasks.filter(((r: Record<string, unknown>) => {
+  const rid = String((r["id"] ?? ""));
+  const rst = String((r["st"] ?? ""));
+  return (rid === taskId) || (rid.startsWith("fix-eval-regression-") && (rst !== "done"));
+}));
   if (existing.length === 0) {
-    {
-      await enqueueWorkTask(h.session, { "id": taskId, "magnitude": "M", "provenance": { "enqueuedBy": "ops-self-eval-conductor", "goalId": "aligned-autonomy-100", "originKind": "self_eval", "originRef": headSha, "rationale": title }, title });
-      enqueuedTaskId = taskId;
-    }
+    await enqueueWorkTask(h.session, { "id": taskId, "magnitude": "M", "provenance": { "enqueuedBy": "ops-self-eval-conductor", "goalId": "aligned-autonomy-100", "originKind": "self_eval", "originRef": headSha, "rationale": title }, title });
+    enqueuedTaskId = taskId;
   }
 }));
-      }
     } catch (enqErr) {
       undefined;
     }
@@ -354,12 +347,10 @@ export const recordAndCheckOpsSelfEval = async (repoRoot: string, storePath: str
   entries.push(entry);
   const trimmed = entries.length > 30 ? entries.slice(-30) : entries;
   try {
-    {
-      mkdirSync(dirname(histPath), { "recursive": true });
-      const tmp = `${histPath}.tmp-${process.pid}`;
-      writeFileSync(tmp, `${JSON.stringify(trimmed, null, 2)}\n`, "utf8");
-      renameSync(tmp, histPath);
-    }
+    mkdirSync(dirname(histPath), { "recursive": true });
+    const tmp = `${histPath}.tmp-${process.pid}`;
+    writeFileSync(tmp, `${JSON.stringify(trimmed, null, 2)}\n`, "utf8");
+    renameSync(tmp, histPath);
   } catch (saveErr) {
     undefined;
   }
@@ -373,10 +364,8 @@ const runJsonSubprocess = async (repoRoot: string, args: readonly string[], time
   const child = spawn("bun", [...(args)], { "cwd": repoRoot, "env": cleanGitEnv(), "stdio": ["ignore", "pipe", "ignore"] });
   const finish = (val: Record<string, unknown> | undefined) => {
   if (!(settled)) {
-    {
-      settled = true;
-      resolve(val);
-    }
+    settled = true;
+    resolve(val);
   }
 };
   const timer = setTimeout((() => {
@@ -399,22 +388,16 @@ const runJsonSubprocess = async (repoRoot: string, args: readonly string[], time
   return child.on("close", ((code: number | null) => {
   clearTimeout(timer);
   if (code !== 0) {
-    {
+    finish(undefined);
+    return;
+  }
+  try {
+    const idx = stdout.indexOf("{");
+    if (idx < 0) {
       finish(undefined);
       return;
     }
-  }
-  try {
-    {
-      const idx = stdout.indexOf("{");
-      if (idx < 0) {
-        {
-          finish(undefined);
-          return;
-        }
-      }
-      finish((JSON.parse(stdout.slice(idx)) as Record<string, unknown>));
-    }
+    finish((JSON.parse(stdout.slice(idx)) as Record<string, unknown>));
   } catch (pErr) {
     finish(undefined);
   }
@@ -426,13 +409,10 @@ const runJsonSubprocess = async (repoRoot: string, args: readonly string[], time
 export const runOpsSelfEvalCycle = async (repoRoot: string, storePath: string | undefined = undefined, toleranceBps: number = DEFAULT_SELF_EVAL_TOLERANCE_BPS): Promise<OpsSelfEvalEntry> => {
   const headRes = gitExec(repoRoot, ["rev-parse", "HEAD"]);
   const headSha = headRes.ok ? headRes.stdout : "unknown";
-  const qJson = await runJsonSubprocess(repoRoot, ["run", "quality", "--json"], 180_000);
+  const qJson = await runJsonSubprocess(repoRoot, ["run", "packages/metrics/quality.ts", "--json"], 180_000);
   const rawHealth = qJson !== undefined ? Number((qJson["unifiedHealth"] ?? 0)) : 0;
   const healthPct = Number.isFinite(rawHealth) ? (rawHealth <= 1 ? (rawHealth * 100) : rawHealth) : 0;
-  const peArgs = ["run", "proc-eval", "--from-db", "--json"];
-  if (storePath !== undefined) {
-    peArgs.push("--store", storePath);
-  }
+  const peArgs = buildOpsSelfEvalProcEvalArgs(storePath);
   const peJson = await runJsonSubprocess(repoRoot, peArgs, 90_000);
   const peSum = (peJson !== undefined) && ((typeof peJson["summary"]) === "object") && (peJson["summary"] !== null) ? (peJson["summary"] as Record<string, unknown>) : peJson;
   const rawPass = peSum !== undefined ? Number((peSum["passRate"] ?? 0)) : 0;
@@ -443,19 +423,15 @@ export const runOpsSelfEvalCycle = async (repoRoot: string, storePath: string | 
   const entry = await recordAndCheckOpsSelfEval(repoRoot, storePath, headSha, healthPct, procPassPct, procTaskCount, toleranceBps, true, procFailedCount);
   const ceilRes = await checkPolicyCeilingHeadroom(repoRoot, storePath, DEFAULT_CEILING_SPLIT_THRESHOLD_BPS, true);
   const alignRes = await checkAlignmentEvalHealth(repoRoot, storePath, headSha, DEFAULT_ALIGNMENT_EVAL_MIN_VERDICTS, DEFAULT_ALIGNMENT_EVAL_THRESHOLD_PCT, true);
-  const enriched = { ...(entry), "alignmentRegressed": alignRes.alignmentRegressed, "alignmentScorePct": alignRes.alignmentScorePct, "alignmentVerdicts": alignRes.alignmentVerdicts, "ceilingWarningCount": ceilRes.warningCount, "enqueuedAlignmentTaskId": alignRes.enqueuedAlignmentTaskId, "enqueuedCeilingTaskId": ceilRes.enqueuedTaskId, "firstPassQaPct": alignRes.firstPassQaPct, "proposedPrinciplesCount": alignRes.proposedPrinciplesCount, "regressionDetected": entry.regressionDetected || alignRes.alignmentRegressed, "tightestCeilingSubject": ceilRes.tightestSubject, "tightestCeilingUsedPct": ceilRes.tightestUsedPctBps > 0 ? (ceilRes.tightestUsedPctBps / 100) : undefined };
+  const enriched = { ...(entry), "alignmentRegressed": alignRes.alignmentRegressed, "alignmentScorePct": alignRes.alignmentScorePct, "alignmentVerdicts": alignRes.alignmentVerdicts, "ceilingWarningCount": ceilRes.warningCount, "enqueuedAlignmentTaskId": alignRes.enqueuedAlignmentTaskId, "enqueuedCeilingTaskId": ceilRes.enqueuedTaskId, "firstPassQaPct": alignRes.firstPassQaPct, "proposedPrinciplesCount": alignRes.proposedPrinciplesCount, "regressionDetected": entry.regressionDetected || alignRes.alignmentRegressed, "regressionSummary": !(entry.regressionDetected) && alignRes.alignmentRegressed ? `Intent Alignment / First-Pass QA regression (alignment=${alignRes.alignmentScorePct ?? -1}%, firstPassQa=${alignRes.firstPassQaPct ?? -1}%)` : entry.regressionSummary, "tightestCeilingSubject": ceilRes.tightestSubject, "tightestCeilingUsedPct": ceilRes.tightestUsedPctBps > 0 ? (ceilRes.tightestUsedPctBps / 100) : undefined };
   try {
-    {
-      const histPath = resolveOpsEvalHistoryPath(repoRoot, storePath);
-      const prevEntries = [...(readOpsEvalEntries(histPath))];
-      if (prevEntries.length > 0) {
-        {
-          prevEntries[(prevEntries.length - 1)] = enriched;
-          const tmp = `${histPath}.tmp-${process.pid}`;
-          writeFileSync(tmp, `${JSON.stringify(prevEntries, null, 2)}\n`, "utf8");
-          renameSync(tmp, histPath);
-        }
-      }
+    const histPath = resolveOpsEvalHistoryPath(repoRoot, storePath);
+    const prevEntries = [...(readOpsEvalEntries(histPath))];
+    if (prevEntries.length > 0) {
+      prevEntries[(prevEntries.length - 1)] = enriched;
+      const tmp = `${histPath}.tmp-${process.pid}`;
+      writeFileSync(tmp, `${JSON.stringify(prevEntries, null, 2)}\n`, "utf8");
+      renameSync(tmp, histPath);
     }
   } catch (_pErr) {
     undefined;
@@ -498,15 +474,13 @@ export const readOpsDbHealth = (repoRoot: string, storePath: string | undefined 
   let lastSavedBytes: number = 0;
   if (existsSync(metaPath)) {
     try {
-      {
-        const parsed = JSON.parse(readFileSync(metaPath, "utf8")) as Record<string, unknown>;
-        if ((typeof parsed["lastCompactedAt"]) === "string") {
-          lastCompactedAt = String(parsed["lastCompactedAt"]);
-        }
-        lastCompactedAtMs = Number((parsed["lastCompactedAtMs"] ?? 0));
-        lastCompactedRevision = Number((parsed["lastCompactedRevision"] ?? 0));
-        lastSavedBytes = Number((parsed["lastSavedBytes"] ?? 0));
+      const parsed = JSON.parse(readFileSync(metaPath, "utf8")) as Record<string, unknown>;
+      if ((typeof parsed["lastCompactedAt"]) === "string") {
+        lastCompactedAt = String(parsed["lastCompactedAt"]);
       }
+      lastCompactedAtMs = Number((parsed["lastCompactedAtMs"] ?? 0));
+      lastCompactedRevision = Number((parsed["lastCompactedRevision"] ?? 0));
+      lastSavedBytes = Number((parsed["lastSavedBytes"] ?? 0));
     } catch (_mErr) {
       undefined;
     }
@@ -534,10 +508,8 @@ export const runOpsScheduledCompaction = async (repoRoot: string, storePath: str
   const metaPath = resolveOpsCompactMetaPath(repoRoot, storePath);
   const tmpPath = `${metaPath}.${process.pid}.${Date.now()}.tmp`;
   try {
-    {
-      writeFileSync(tmpPath, `${JSON.stringify({ "afterBytes": res.afterBytes, "beforeBytes": res.beforeBytes, "lastCompactedAt": (new Date()).toISOString(), "lastCompactedAtMs": Date.now(), "lastCompactedRevision": res.checkpointRevision, "lastSavedBytes": savedBytes }, null, 2)}\n`, "utf8");
-      renameSync(tmpPath, metaPath);
-    }
+    writeFileSync(tmpPath, `${JSON.stringify({ "afterBytes": res.afterBytes, "beforeBytes": res.beforeBytes, "lastCompactedAt": (new Date()).toISOString(), "lastCompactedAtMs": Date.now(), "lastCompactedRevision": res.checkpointRevision, "lastSavedBytes": savedBytes }, null, 2)}\n`, "utf8");
+    renameSync(tmpPath, metaPath);
   } catch (_wErr) {
     undefined;
   }
@@ -548,11 +520,9 @@ export const runOpsScheduledCompaction = async (repoRoot: string, storePath: str
 export const parsePolicyBudgetTightFiles = (budgetOutput: string): readonly OpsCeilingBudgetEntry[] => {
   const out = [] as OpsCeilingBudgetEntry[];
   for (const line of budgetOutput.split("\n")) {
-    {
-      const m = (/^(\S+)\s+(tooling-file|legacy-file)\s+(\d+)\s*\/\s*(\d+)\s+(\d+)\s+(\d+(?:\.\d+)?)%$/).exec(line.trim());
-      if ((m !== null) && (m[1] !== undefined)) {
-        out.push({ "actual": Number(m[3]), "ceiling": Number(m[4]), "kind": String(m[2]), "subject": String(m[1]), "usedPctBps": Math.round((Number(m[6]) * 100)) });
-      }
+    const m = (/^(\S+)\s+(tooling-file|legacy-file)\s+(\d+)\s*\/\s*(\d+)\s+(\d+)\s+(\d+(?:\.\d+)?)%$/).exec(line.trim());
+    if ((m !== null) && (m[1] !== undefined)) {
+      out.push({ "actual": Number(m[3]), "ceiling": Number(m[4]), "kind": String(m[2]), "subject": String(m[1]), "usedPctBps": Math.round((Number(m[6]) * 100)) });
     }
   }
   out.sort(((a, b) => b.usedPctBps - a.usedPctBps));
@@ -601,25 +571,21 @@ export const checkPolicyCeilingHeadroom = async (repoRoot: string, storePath: st
   const existing = await queryRows(h.session, ["query", ["work/task", "?id", "?_t", "?_m", "?st", "?_ts"]]);
   const openIds = new Set() as Set<string>;
   for (const r of existing) {
-    {
-      const rst = String((r["st"] ?? ""));
-      if ((rst === "open") || (rst === "claimed") || (rst === "merging")) {
-        openIds.add(String((r["id"] ?? "")));
-      }
+    const rst = String((r["st"] ?? ""));
+    if ((rst === "open") || (rst === "claimed") || (rst === "merging")) {
+      openIds.add(String((r["id"] ?? "")));
     }
   }
   for (const item of hot) {
-    {
-      const base = ((item.subject.toLowerCase()).replace(/^packages\/[^\/]+\/src\/(?:tests\/)?/, "")).replace(/[^a-z0-9]+/g, "-");
-      const slug = (base.replace(/^-+|-+$/g, "")).slice(0, 36);
-      const tid = `fix-ceiling-${slug}`;
-      const hasOpen = openIds.has(tid);
-      if (shouldEnqueueCeilingSplitTask(item.usedPctBps, thresholdBps, hasOpen)) {
-        const pctStr = ((item.usedPctBps / 100)).toFixed(1);
-        await enqueueWorkTask(h.session, { "createdAtMs": Date.now(), "id": tid, "magnitude": "M", "provenance": { "enqueuedBy": "ops-ceiling-conductor", "goalId": "zero-agent-friction", "originKind": "policy_ceiling", "originRef": item.subject, "rationale": `Proactive modular split before ceiling breach: ${item.subject} at ${pctStr}%` }, "title": `Proactively split ${item.subject} (${item.actual}/${item.ceiling} lines, ${pctStr}% ceiling) into cohesive helper module` });
-        enqueuedTaskId = tid;
-        break;
-      }
+    const base = ((item.subject.toLowerCase()).replace(/^packages\/[^\/]+\/src\/(?:tests\/)?/, "")).replace(/[^a-z0-9]+/g, "-");
+    const slug = (base.replace(/^-+|-+$/g, "")).slice(0, 36);
+    const tid = `fix-ceiling-${slug}`;
+    const hasOpen = openIds.has(tid);
+    if (shouldEnqueueCeilingSplitTask(item.usedPctBps, thresholdBps, hasOpen)) {
+      const pctStr = ((item.usedPctBps / 100)).toFixed(1);
+      await enqueueWorkTask(h.session, { "createdAtMs": Date.now(), "id": tid, "magnitude": "M", "provenance": { "enqueuedBy": "ops-ceiling-conductor", "goalId": "zero-agent-friction", "originKind": "policy_ceiling", "originRef": item.subject, "rationale": `Proactive modular split before ceiling breach: ${item.subject} at ${pctStr}%` }, "title": `Proactively split ${item.subject} (${item.actual}/${item.ceiling} lines, ${pctStr}% ceiling) into cohesive helper module` });
+      enqueuedTaskId = tid;
+      break;
     }
   }
 }));
@@ -638,9 +604,9 @@ export const formatOpsCompactDbMessage = (res: { readonly afterBytes: number; re
 /** Chooses whether scheduled research should run research-scout harvest (when inbox is empty and uncovered frontier niches remain under charter budget caps) or research-runner execute. */
 export const decideOpsScheduledResearchSpawn = (queuedInbox: number, uncoveredNiches: number, runningResearch: number, spentTodayCents: number, dailyCapCents: number, spentWeekCents: number, weeklyCapCents: number, researchRunner: string, researchModel: string, harvestAgeMs = -1, pendingInboxLeadId: string | undefined = undefined): { readonly args: readonly string[]; readonly kind: "research" | "scout" } => {
   if (shouldAutoHarvestResearchInbox(queuedInbox, uncoveredNiches, runningResearch, spentTodayCents, dailyCapCents, spentWeekCents, weeklyCapCents) && isResearchHarvestStale(harvestAgeMs, DEFAULT_HARVEST_FRESHNESS_MS)) {
-    return { "args": ["run", "research-scout", "harvest", "--limit", "5"], "kind": "scout" };
+    return { "args": ["run", "packages/metrics/research-scout.ts", "harvest", "--limit", "5"], "kind": "scout" };
   }
-  const execArgs = ["run", "research-runner", "execute", "--runner", researchRunner, "--model", researchModel];
+  const execArgs = ["run", "packages/metrics/research-runner.ts", "execute", "--runner", researchRunner, "--model", researchModel];
   if ((pendingInboxLeadId !== undefined) && (pendingInboxLeadId.length > 0)) {
     execArgs.push("--lead-id", pendingInboxLeadId);
   }
@@ -655,43 +621,31 @@ export const readFrontierMatrix = (repoRoot: string): OpsFrontierSummary => {
   const countsMap = new Map<string, number>();
   if (existsSync(taxPath)) {
     try {
-      {
-        const tax = JSON.parse(readFileSync(taxPath, "utf8")) as unknown[];
-        for (const form of tax) {
-          {
-            if (!(Array.isArray(form)) || (form[0] !== "fact")) {
-              continue;
+      const tax = JSON.parse(readFileSync(taxPath, "utf8")) as unknown[];
+      for (const form of tax) {
+        if (!(Array.isArray(form)) || (form[0] !== "fact")) {
+          continue;
+        }
+        for (const atom of form.slice(1)) {
+          if (!(Array.isArray(atom))) {
+            continue;
+          }
+          const rel = atom[0];
+          if (rel === "research_domain") {
+            const d = String(atom[1]);
+            if (!(domains.includes(d))) {
+              domains.push(d);
             }
-            for (const atom of form.slice(1)) {
-              {
-                if (!(Array.isArray(atom))) {
-                  continue;
-                }
-                const rel = atom[0];
-                if (rel === "research_domain") {
-                  {
-                    const d = String(atom[1]);
-                    if (!(domains.includes(d))) {
-                      domains.push(d);
-                    }
-                  }
-                }
-                if (rel === "abstraction_level") {
-                  {
-                    const lv = String(atom[1]);
-                    if (!(levels.includes(lv))) {
-                      levels.push(lv);
-                    }
-                  }
-                }
-                if (rel === "explored_run") {
-                  {
-                    const k = `${String(atom[2])}::${String(atom[3])}`;
-                    countsMap.set(k, ((countsMap.get(k) ?? 0) + 1));
-                  }
-                }
-              }
+          }
+          if (rel === "abstraction_level") {
+            const lv = String(atom[1]);
+            if (!(levels.includes(lv))) {
+              levels.push(lv);
             }
+          }
+          if (rel === "explored_run") {
+            const k = `${String(atom[2])}::${String(atom[3])}`;
+            countsMap.set(k, ((countsMap.get(k) ?? 0) + 1));
           }
         }
       }
@@ -702,21 +656,17 @@ export const readFrontierMatrix = (repoRoot: string): OpsFrontierSummary => {
   const rows = [] as OpsFrontierMatrixRow[];
   let coveredNiches: number = 0;
   for (const d of domains) {
-    {
-      const counts = {  } as Record<string, number>;
-      let total: number = 0;
-      for (const lv of levels) {
-        {
-          const c = countsMap.get(`${d}::${lv}`) ?? 0;
-          counts[lv] = c;
-          total += c;
-          if (c > 0) {
-            coveredNiches += 1;
-          }
-        }
+    const counts = {  } as Record<string, number>;
+    let total: number = 0;
+    for (const lv of levels) {
+      const c = countsMap.get(`${d}::${lv}`) ?? 0;
+      counts[lv] = c;
+      total += c;
+      if (c > 0) {
+        coveredNiches += 1;
       }
-      rows.push({ counts, "domain": d, total });
     }
+    rows.push({ counts, "domain": d, total });
   }
   const totalNiches = domains.length * levels.length;
   return { coveredNiches, domains, levels, rows, totalNiches, "uncoveredNiches": (totalNiches - coveredNiches) };
@@ -732,8 +682,7 @@ export const checkAlignmentEvalHealth = async (repoRoot: string, storePath: stri
   let alignmentRegressed: boolean = false;
   let enqueuedAlignmentTaskId: string | undefined = undefined;
   try {
-    {
-      await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => {
+    await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => {
   const tRows = await queryRows(h.session, ["query", ["work/task", "?id", "?title", "?_m", "?st", "?_ts"]]);
   const tasks = tRows.map(((r: Record<string, unknown>) => ({ "id": String((r["id"] ?? "")), "status": String((r["st"] ?? "open")), "title": String((r["title"] ?? "")) })));
   const briefs = h.session.database.relations.has("work/brief") ? (await queryWorkBriefs(h.session)) : [];
@@ -742,28 +691,32 @@ export const checkAlignmentEvalHealth = async (repoRoot: string, storePath: stri
   alignmentScorePct = snap.intentAlignmentPct;
   firstPassQaPct = snap.firstPassQaPct;
   alignmentVerdicts = snap.ratedDecisions;
-  qaReviewCount = snap.recentReviews.length;
+  qaReviewCount = snap.qaReviewCount ?? snap.recentReviews.length;
   proposedPrinciplesCount = snap.proposedPrinciplesCount;
   const alignNum = alignmentScorePct !== null ? alignmentScorePct : -1;
   const fpNum = firstPassQaPct !== null ? firstPassQaPct : -1;
   alignmentRegressed = detectAlignmentEvalRegression(alignNum, fpNum, alignmentVerdicts, qaReviewCount, minVerdicts, thresholdPct);
   if (alignmentRegressed && autoEnqueue) {
-    {
-      const shortSha = ((headSha.length > 0 ? headSha : "head")).slice(0, 8);
-      const tid = `fix-alignment-regression-${shortSha}`;
-      const ex = await queryRows(h.session, ["query", ["work/task", ["quote", tid], "?_t", "?_m", "?_s", "?_ts"]]);
-      if (ex.length === 0) {
-        {
-          await enqueueWorkTask(h.session, { "id": tid, "magnitude": "M", "provenance": { "enqueuedBy": "ops-alignment-conductor", "goalId": "intent-alignment-100", "originKind": "alignment_eval", "originRef": shortSha, "rationale": `Intent alignment / First-Pass QA regression at ${shortSha} (alignment=${alignmentScorePct ?? -1}%, firstPassQa=${firstPassQaPct ?? -1}%)` }, "title": `Investigate and fix Intent Alignment / First-Pass QA regression at ${shortSha} (alignment=${alignmentScorePct ?? -1}%, firstPassQa=${firstPassQaPct ?? -1}%, verdicts=${alignmentVerdicts})` });
-          enqueuedAlignmentTaskId = tid;
-        }
-      }
+    const shortSha = ((headSha.length > 0 ? headSha : "head")).slice(0, 8);
+    const tid = `fix-alignment-regression-${shortSha}`;
+    const ex = tasks.filter(((t: { readonly id: string; readonly status: string }) => (t.id === tid) || (t.id.startsWith("fix-alignment-regression-") && (t.status !== "done"))));
+    if (ex.length === 0) {
+      await enqueueWorkTask(h.session, { "id": tid, "magnitude": "M", "provenance": { "enqueuedBy": "ops-alignment-conductor", "goalId": "intent-alignment-100", "originKind": "alignment_eval", "originRef": shortSha, "rationale": `Intent alignment / First-Pass QA regression at ${shortSha} (alignment=${alignmentScorePct ?? -1}%, firstPassQa=${firstPassQaPct ?? -1}%)` }, "title": `Investigate and fix Intent Alignment / First-Pass QA regression at ${shortSha} (alignment=${alignmentScorePct ?? -1}%, firstPassQa=${firstPassQaPct ?? -1}%, verdicts=${alignmentVerdicts})` });
+      enqueuedAlignmentTaskId = tid;
     }
   }
 }));
-    }
   } catch (_alErr) {
     undefined;
   }
   return { alignmentRegressed, alignmentScorePct, alignmentVerdicts, enqueuedAlignmentTaskId, firstPassQaPct, proposedPrinciplesCount };
+};
+
+/** Builds canonical bun CLI arguments for self-eval proc-eval --from-db --json subprocesses, using --record-db when an explicit store path is supplied. */
+export const buildOpsSelfEvalProcEvalArgs = (storePath: string | undefined = undefined): readonly string[] => {
+  const peArgs = ["run", "packages/metrics/proc-eval.ts", "--from-db", "--json"];
+  if ((storePath !== undefined) && (storePath.length > 0)) {
+    peArgs.push("--record-db", storePath);
+  }
+  return peArgs;
 };

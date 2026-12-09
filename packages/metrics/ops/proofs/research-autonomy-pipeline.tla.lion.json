@@ -14,7 +14,6 @@
             ["=", ["object/get", "s", "harvestFresh"], 0],
             ["=", ["object/get", "s", "running"], 0],
             ["=", ["object/get", "s", "executed"], 0],
-            ["=", ["object/get", "s", "spent"], 0],
             ["=", ["object/get", "s", "zombie"], 0]
           ]
         ],
@@ -28,9 +27,6 @@
             ["number/greaterThanOrEqualTo", ["object/get", "s", "running"], 0],
             ["number/lessThanOrEqualTo", ["object/get", "s", "running"], 1],
             ["number/greaterThanOrEqualTo", ["object/get", "s", "executed"], 0],
-            ["number/lessThanOrEqualTo", ["object/get", "s", "executed"], 2],
-            ["number/greaterThanOrEqualTo", ["object/get", "s", "spent"], 0],
-            ["number/lessThanOrEqualTo", ["object/get", "s", "spent"], 1200],
             ["number/greaterThanOrEqualTo", ["object/get", "s", "zombie"], 0],
             ["number/lessThanOrEqualTo", ["object/get", "s", "zombie"], 1]
           ]
@@ -48,7 +44,6 @@
               ["=", ["object/get", "s2", "harvestFresh"], 1],
               ["=", ["object/get", "s2", "running"], 0],
               ["=", ["object/get", "s2", "executed"], ["object/get", "s", "executed"]],
-              ["=", ["object/get", "s2", "spent"], ["object/get", "s", "spent"]],
               ["=", ["object/get", "s2", "zombie"], 0]
             ],
             [
@@ -56,23 +51,17 @@
               ["=", ["object/get", "s", "harvestFresh"], 1],
               ["=", ["object/get", "s", "running"], 0],
               ["=", ["object/get", "s", "zombie"], 0],
-              ["number/lessThan", ["object/get", "s", "executed"], 2],
-              ["number/lessThanOrEqualTo", ["number/add", ["object/get", "s", "spent"], 400], 1200],
               ["=", ["object/get", "s2", "harvestFresh"], 1],
               ["=", ["object/get", "s2", "running"], 1],
               ["=", ["object/get", "s2", "executed"], ["object/get", "s", "executed"]],
-              ["=", ["object/get", "s2", "spent"], ["object/get", "s", "spent"]],
               ["=", ["object/get", "s2", "zombie"], 0]
             ],
             [
               "and",
               ["=", ["object/get", "s", "running"], 1],
-              ["number/lessThan", ["object/get", "s", "executed"], 2],
-              ["number/lessThanOrEqualTo", ["number/add", ["object/get", "s", "spent"], 400], 1200],
               ["=", ["object/get", "s2", "harvestFresh"], ["object/get", "s", "harvestFresh"]],
               ["=", ["object/get", "s2", "running"], 0],
               ["=", ["object/get", "s2", "executed"], ["number/add", ["object/get", "s", "executed"], 1]],
-              ["=", ["object/get", "s2", "spent"], ["number/add", ["object/get", "s", "spent"], 400]],
               ["=", ["object/get", "s2", "zombie"], 0]
             ],
             [
@@ -81,18 +70,15 @@
               ["=", ["object/get", "s2", "harvestFresh"], ["object/get", "s", "harvestFresh"]],
               ["=", ["object/get", "s2", "running"], 0],
               ["=", ["object/get", "s2", "executed"], ["object/get", "s", "executed"]],
-              ["=", ["object/get", "s2", "spent"], ["object/get", "s", "spent"]],
               ["=", ["object/get", "s2", "zombie"], 1]
             ],
             [
               "and",
               ["=", ["object/get", "s", "zombie"], 1],
               ["=", ["object/get", "s", "running"], 0],
-              ["number/lessThanOrEqualTo", ["number/add", ["object/get", "s", "spent"], 400], 1200],
               ["=", ["object/get", "s2", "harvestFresh"], ["object/get", "s", "harvestFresh"]],
               ["=", ["object/get", "s2", "running"], 0],
               ["=", ["object/get", "s2", "executed"], ["object/get", "s", "executed"]],
-              ["=", ["object/get", "s2", "spent"], ["number/add", ["object/get", "s", "spent"], 400]],
               ["=", ["object/get", "s2", "zombie"], 0]
             ]
           ]
@@ -101,7 +87,6 @@
           "executed": "value/integer?",
           "harvestFresh": "value/integer?",
           "running": "value/integer?",
-          "spent": "value/integer?",
           "zombie": "value/integer?"
         }
       }
@@ -248,7 +233,7 @@
   [
     "array/make",
     {
-      "detail": ["quote", "Autonomous research safety invariant: zero overlap, daily deep-dive cap <= 2, spend <= daily cap, and bounded zombie recovery"],
+      "detail": ["quote", "Autonomous research safety invariant: zero overlap (running in [0, 1]), monotonic uncapped deep-dive execution (executed >= 0), and bounded zombie recovery"],
       "holds": ["object/get", "p_res_inv", "proved"],
       "kind": ["quote", "proof/invariant"],
       "name": ["quote", "tla:research_autonomy_invariant"],

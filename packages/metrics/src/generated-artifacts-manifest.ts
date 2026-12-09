@@ -1,6 +1,6 @@
 // Generated from specs/metrics/generated-artifacts-manifest.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Single-source-of-truth synchronizer and auditor deriving .gitattributes, biome.jsonc, and .husky/pre-commit generated-artifact blocks directly from policy/generated-artifacts.json.
+ * Single-source-of-truth synchronizer and auditor deriving .gitattributes and biome.jsonc generated-artifact blocks directly from policy/generated-artifacts.json.
  *
  * Formally verified in Lion (`proof/valid?` = true):
  */
@@ -27,19 +27,9 @@ export const BIOME_GENERATED_BEGIN = "// BEGIN LION-GENERATED-ARTIFACTS (managed
 
 export const BIOME_GENERATED_END = "// END LION-GENERATED-ARTIFACTS";
 
-export const PRECOMMIT_DOCS_BEGIN = "# BEGIN LION-DOCS-CHECK-TRIGGER (managed by `bun run regen` from policy/generated-artifacts.json)";
-
-export const PRECOMMIT_DOCS_END = "# END LION-DOCS-CHECK-TRIGGER";
-
-const REGEX_ESCAPE_RE = /[.+*?^${}()|[\]\\]/g;
-
 const TRAILING_SLASH_RE = /\/+$/;
 
 const GENERATED_MARKER_RE = /Generated (?:from Lion|by @lionlang|by `bun run)/;
-
-const escapeEreLiteral = (value: string): string => {
-  return value.replace(REGEX_ESCAPE_RE, "\\$&");
-};
 
 /** Renders the managed .gitattributes block for all history and docs generated outputs declared in policy/generated-artifacts.json. */
 export const renderGitattributesGeneratedBlock = (manifest: GeneratedArtifactsManifest): string => {
@@ -91,26 +81,6 @@ export const syncBiomeGeneratedArtifacts = (currentText: string, manifest: Gener
   return currentText;
 };
 
-/** Builds the exact POSIX ERE regex for .husky/pre-commit matching every docs-owned output and prefix in policy/generated-artifacts.json while excluding history and artifact outputs. */
-export const buildPreCommitDocsRegex = (manifest: GeneratedArtifactsManifest): string => {
-  const docsFiles = ([...((manifest.docsFiles ?? []))]).sort();
-  const docsPrefixes = ([...((manifest.docsPrefixes ?? []))]).sort();
-  const parts = ["docs-model/", ...(docsFiles.map(((f) => `${escapeEreLiteral(f)}$`))), ...(docsPrefixes.map(((p) => escapeEreLiteral(p)))), "packages/(core|cli|site-runtime)/", "specs/"];
-  return `^(${parts.join("|")})`;
-};
-
-/** Updates the managed LION-DOCS-CHECK-TRIGGER block in .husky/pre-commit from policy/generated-artifacts.json. */
-export const syncPreCommitDocsTrigger = (currentText: string, manifest: GeneratedArtifactsManifest): string => {
-  const regex = buildPreCommitDocsRegex(manifest);
-  const block = ([PRECOMMIT_DOCS_BEGIN, `if printf '%s\\n' "$STAGED_FILES" | grep -qE '${regex}'; then`, "  DOCS_TREE=$(git write-tree 2>/dev/null || true)", PRECOMMIT_DOCS_END]).join("\n");
-  const startIdx = currentText.indexOf(PRECOMMIT_DOCS_BEGIN);
-  const endIdx = currentText.indexOf(PRECOMMIT_DOCS_END);
-  if ((startIdx >= 0) && (endIdx > startIdx)) {
-    return `${currentText.slice(0, startIdx)}${block}${currentText.slice((endIdx + PRECOMMIT_DOCS_END.length))}`;
-  }
-  return currentText;
-};
-
 const syncManagedText = (absPath: string, relPath: string, expected: string, checkOnly: boolean, drift: string[]): void => {
   const current = existsSync(absPath) ? readFileSync(absPath, "utf8") : "";
   if (current === expected) {
@@ -123,7 +93,7 @@ const syncManagedText = (absPath: string, relPath: string, expected: string, che
   }
 };
 
-/** Checks or synchronizes .gitattributes, biome.jsonc, and .husky/pre-commit directly from policy/generated-artifacts.json. */
+/** Checks or synchronizes .gitattributes and biome.jsonc directly from policy/generated-artifacts.json. */
 export const syncGeneratedArtifactsManifest = (repoRoot: string, checkOnly: boolean): GeneratedArtifactsSyncResult => {
   const manifestPath = join(repoRoot, GENERATED_ARTIFACTS_MANIFEST_FILE);
   if (!(existsSync(manifestPath))) {
@@ -138,10 +108,6 @@ export const syncGeneratedArtifactsManifest = (repoRoot: string, checkOnly: bool
   const biomePath = join(repoRoot, "biome.jsonc");
   if (existsSync(biomePath)) {
     syncManagedText(biomePath, "biome.jsonc", syncBiomeGeneratedArtifacts(readFileSync(biomePath, "utf8"), manifest), checkOnly, drift);
-  }
-  const precommitPath = join(repoRoot, ".husky/pre-commit");
-  if (existsSync(precommitPath)) {
-    syncManagedText(precommitPath, ".husky/pre-commit", syncPreCommitDocsTrigger(readFileSync(precommitPath, "utf8"), manifest), checkOnly, drift);
   }
   return { drift, "ok": (drift.length === 0) };
 };

@@ -7,7 +7,7 @@
 
 import { spawn } from "node:child_process";
 import { timingSafeEqual } from "node:crypto";
-import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { dirname, join } from "node:path";
 import { classifyLoopbackHttpAdmission, isAllowedCorsOrigin, isCrossSiteFetchMetadata, isExactLoopbackHostHeader, isSameLoopbackOrigin, type LionRuntimeSession, parseCookieValue } from "@lionlang/cli/runtime";
@@ -26,8 +26,10 @@ import { REPOSITORY } from "./sources.ts";
 import { approveWorkBrief, decideWorkChildApproval, dismissMergeItem, postBoardMessage, requeueMergeItem } from "./work-queue.ts";
 import { formatOpsProofsBadge, isOpsProofsWarming, type OpsToastItem, shouldBroadcastTabUpdate } from "./ops-kernel.ts";
 import { computeCoreVerifierFingerprint, readCachedOpsProofProgram, runCachedOpsProofProgram } from "./ops-proof-cache.ts";
+import { loadOpsAppProgram } from "./ops-app-loader.ts";
 
 export interface OpsAutonomyState {
+  readonly asyncVerifyIntervalMin?: number | undefined;
   readonly autoDrainCircuitTripped?: boolean | undefined;
   readonly autoDrainFastFailures?: number | undefined;
   readonly autoDrainLastCrash?: string | undefined;
@@ -146,8 +148,6 @@ export interface OpsUiState {
 
 const UI_BINDINGS: Record<string, unknown> = makeUiBindings();
 
-const CACHED_LION_PROGRAMS: Map<string, { readonly mtimeMs: number; readonly program: unknown }> = new Map<string, { readonly mtimeMs: number; readonly program: unknown }>();
-
 const INFLIGHT_PROOF_RUNS: Map<string, Promise<readonly OpsProofCheckResult[]>> = new Map<string, Promise<readonly OpsProofCheckResult[]>>();
 
 export const OPS_INDEX_HTML: string = "<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\" />\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />\n  <title>Lion Mission Control</title>\n  <link rel=\"stylesheet\" href=\"/ui-styles.css\" />\n</head>\n<body>\n  <main id=\"lion-live-root\" data-api-base=\"/api/ops\" data-lion-tab-hash=\"1\" data-theme=\"light\"></main>\n  <script src=\"/ops-shell.js\" defer></script>\n</body>\n</html>\n";
@@ -159,24 +159,9 @@ const resolveLionProgramPath = (repoRoot: string, relPath: string): string => {
   return existsSync(localPath) ? localPath : join(REPOSITORY, relPath);
 };
 
-const loadLionProgram = (repoRoot: string, relPath: string): unknown => {
-  const fullPath = resolveLionProgramPath(repoRoot, relPath);
-  const mtimeMs = existsSync(fullPath) ? (statSync(fullPath)).mtimeMs : 0;
-  const cached = CACHED_LION_PROGRAMS.get(fullPath);
-  if ((cached !== undefined) && (cached.mtimeMs === mtimeMs)) {
-    return cached.program;
-  }
-  const program = JSON.parse(readFileSync(fullPath, "utf8"));
-  if (CACHED_LION_PROGRAMS.size > 16) {
-    CACHED_LION_PROGRAMS.clear();
-  }
-  CACHED_LION_PROGRAMS.set(fullPath, { mtimeMs, program });
-  return program;
-};
-
 /** Returns the initial interactive form and tab state for Lion Mission Control. */
 export const createDefaultOpsUiState = (): OpsUiState =>
-  ({ "activeTab": "overview", "autonomy": { "autoDrainCircuitTripped": false, "autoDrainFastFailures": 0, "autoDrainLastCrash": "", "autoDrainWorkers": true, "autoLandBranches": true, "autoPushMain": true, "autoUpgradeOnCodeChange": true, "lastAutoDrainAtMs": 0, "lastAutoLandAtMs": 0, "lastMergeCrashAtMs": 0, "lastMergeSweepAtMs": 0, "lastResearchCrashAtMs": 0, "lastSelfEvalAtMs": 0, "lastSelfEvalHeadSha": "", "lastTriggeredAtMs": 0, "mergeCircuitTripped": false, "mergeFastFailures": 0, "mergeLastCrash": "", "mergeSweepIntervalMin": 0, "researchCircuitTripped": false, "researchFastFailures": 0, "researchIntervalMin": 60, "researchLastCrash": "", "selfEvalIntervalMin": 60 }, "drafts": { "boardDraftBody": "", "boardDraftTaskId": "", "inboxDomain": "ai_agents_neurosymbolic", "inboxLevel": "system", "inboxNotes": "", "inboxRelatedUrls": "", "inboxTitle": "", "inboxUrl": "", "mergeSweepScheduleMin": "0", "principleStatement": "", "principleTitle": "", "qaMismatchKind": "wrong_intent", "qaNote": "", "queueFilter": "all", "researchModel": "gemini-4-neon-high", "researchRunner": "lion", "researchScheduleMin": "60", "roadmapRunFilter": "all", "selectedQaTaskId": "", "signalNote": "", "taskBlockedBy": "", "taskGoalId": "aligned-autonomy-100", "taskId": "", "taskMagnitude": "M", "taskOriginKind": "human", "taskOriginRef": "", "taskRationale": "", "taskTitle": "", "workerConcurrency": "2", "workerDrainMerge": true, "workerEffort": "high", "workerModel": "gemini-4-neon-high", "workerOnce": true, "workerRunner": "lion", "workerStrictProcedure": true, "workerTimeoutSec": "0", "workerVerifyGate": true, "workerWatch": false, "boardAuthor": "operator", "boardBody": "", "boardChannel": "general", "boardChannelFilter": "all", "boardClaimTopic": "", "boardEvalQuery": "[\"query\", [\"board/open_item\", \"?msg_id\", \"?channel\", \"?author\", \"?kind\", \"?body\", \"?task_id\"]]", "boardKind": "note", "boardMentions": "", "boardPath": "", "boardProofProgram": "", "boardReplyTo": "", "boardRequireProof": false, "boardTaskId": "" }, "roadmapLoading": false, "selectedLiveWorkerId": undefined, "selectedProcessId": undefined, "selectedResearchRunId": undefined, "selectedRunId": undefined, "toast": undefined, "toasts": [], "boardEvalResult": undefined, "pageSizes": {  }, "pages": {  } });
+  ({ "activeTab": "overview", "autonomy": { "asyncVerifyIntervalMin": 15, "autoDrainCircuitTripped": false, "autoDrainFastFailures": 0, "autoDrainLastCrash": "", "autoDrainWorkers": true, "autoLandBranches": true, "autoPushMain": true, "autoUpgradeOnCodeChange": true, "lastAutoDrainAtMs": 0, "lastAutoLandAtMs": 0, "lastMergeCrashAtMs": 0, "lastMergeSweepAtMs": 0, "lastResearchCrashAtMs": 0, "lastSelfEvalAtMs": 0, "lastSelfEvalHeadSha": "", "lastTriggeredAtMs": 0, "mergeCircuitTripped": false, "mergeFastFailures": 0, "mergeLastCrash": "", "mergeSweepIntervalMin": 0, "researchCircuitTripped": false, "researchFastFailures": 0, "researchIntervalMin": 60, "researchLastCrash": "", "selfEvalIntervalMin": 60 }, "drafts": { "boardDraftBody": "", "boardDraftTaskId": "", "inboxDomain": "ai_agents_neurosymbolic", "inboxLevel": "system", "inboxNotes": "", "inboxRelatedUrls": "", "inboxTitle": "", "inboxUrl": "", "mergeSweepScheduleMin": "0", "principleStatement": "", "principleTitle": "", "qaMismatchKind": "wrong_intent", "qaNote": "", "queueFilter": "all", "researchModel": "gemini-4-neon-high", "researchRunner": "lion", "researchScheduleMin": "60", "roadmapRunFilter": "all", "selectedQaTaskId": "", "signalNote": "", "taskBlockedBy": "", "taskGoalId": "aligned-autonomy-100", "taskId": "", "taskMagnitude": "M", "taskOriginKind": "human", "taskOriginRef": "", "taskRationale": "", "taskTitle": "", "workerConcurrency": "16", "workerDrainMerge": true, "workerEffort": "high", "workerModel": "gemini-4-neon-high", "workerOnce": true, "workerRunner": "lion", "workerStrictProcedure": false, "workerTimeoutSec": "0", "workerVerifyGate": true, "workerWatch": false, "boardAuthor": "operator", "boardBody": "", "boardChannel": "general", "boardChannelFilter": "all", "boardClaimTopic": "", "boardEvalQuery": "[\"query\", [\"board/open_item\", \"?msg_id\", \"?channel\", \"?author\", \"?kind\", \"?body\", \"?task_id\"]]", "boardKind": "note", "boardMentions": "", "boardPath": "", "boardProofProgram": "", "boardReplyTo": "", "boardRequireProof": false, "boardTaskId": "" }, "roadmapLoading": false, "selectedLiveWorkerId": undefined, "selectedProcessId": undefined, "selectedResearchRunId": undefined, "selectedRunId": undefined, "toast": undefined, "toasts": [], "boardEvalResult": undefined, "pageSizes": {  }, "pages": {  } });
 
 /** Discovers Mission Control's root formal-spec.lion.json, tla-model.lion.json, and all modular proof shards under packages/metrics/ops/proofs/*.lion.json in deterministic sorted order so new proofs avoid append-only monolith contention. */
 export const discoverOpsProofPaths = (repoRoot: string = REPOSITORY): readonly string[] => {
@@ -189,11 +174,9 @@ export const discoverOpsProofPaths = (repoRoot: string = REPOSITORY): readonly s
     }
   }
   for (const coreProofRel of ["packages/core/typed-hole/formal-spec.lion.json", "packages/core/typed-hole/tla-model.lion.json"]) {
-    {
-      const coreProofAbs = join(repoRoot, coreProofRel);
-      if (existsSync(coreProofAbs)) {
-        paths.push(coreProofAbs);
-      }
+    const coreProofAbs = join(repoRoot, coreProofRel);
+    if (existsSync(coreProofAbs)) {
+      paths.push(coreProofAbs);
     }
   }
   return paths;
@@ -205,12 +188,10 @@ export const runOpsFormalVerification = (repoRoot: string = REPOSITORY, force: b
   const coreHash = computeCoreVerifierFingerprint(repoRoot);
   const combined = [] as OpsProofCheckResult[];
   for (const proofPath of proofPaths) {
-    {
-      const bytes = readFileSync(proofPath, "utf8");
-      const res = runCachedOpsProofProgram(bytes, (() => Effect.runSync(run(JSON.parse(bytes), stdlib)) as readonly OpsProofCheckResult[]), repoRoot, { coreHash, force });
-      for (const item of res) {
-        combined.push(item);
-      }
+    const bytes = readFileSync(proofPath, "utf8");
+    const res = runCachedOpsProofProgram(bytes, (() => Effect.runSync(run(JSON.parse(bytes), stdlib)) as readonly OpsProofCheckResult[]), repoRoot, { coreHash, force });
+    for (const item of res) {
+      combined.push(item);
     }
   }
   return combined;
@@ -224,17 +205,15 @@ export const runOpsFormalVerificationAsync = async (repoRoot: string = REPOSITOR
   const cachedCombined = [] as OpsProofCheckResult[];
   let allHit: boolean = !(force);
   for (const proofPath of proofPaths) {
-    {
-      const bytes = readFileSync(proofPath, "utf8");
-      const lookup = readCachedOpsProofProgram(bytes, repoRoot, { coreHash, force });
-      cacheKeys.push(lookup.cacheKey);
-      if (allHit && lookup.hit && (lookup.results !== undefined)) {
-        for (const item of lookup.results) {
-          cachedCombined.push(item);
-        }
-      } else {
-        allHit = false;
+    const bytes = readFileSync(proofPath, "utf8");
+    const lookup = readCachedOpsProofProgram(bytes, repoRoot, { coreHash, force });
+    cacheKeys.push(lookup.cacheKey);
+    if (allHit && lookup.hit && (lookup.results !== undefined)) {
+      for (const item of lookup.results) {
+        cachedCombined.push(item);
       }
+    } else {
+      allHit = false;
     }
   }
   if (allHit) {
@@ -250,10 +229,8 @@ export const runOpsFormalVerificationAsync = async (repoRoot: string = REPOSITOR
   const child = spawn("bun", ["-e", evalScript, repoRoot, (force ? "1" : "0")], { "cwd": REPOSITORY, "env": cleanGitEnv(), "stdio": ["ignore", "pipe", "pipe"] });
   const chunks = [] as string[];
   if (child.stdout !== null) {
-    {
-      child.stdout.setEncoding("utf8");
-      child.stdout.on("data", ((c: unknown) => chunks.push(String(c))));
-    }
+    child.stdout.setEncoding("utf8");
+    child.stdout.on("data", ((c: unknown) => chunks.push(String(c))));
   }
   let settled: boolean = false;
   const done = (res: readonly OpsProofCheckResult[]) => {
@@ -267,19 +244,15 @@ export const runOpsFormalVerificationAsync = async (repoRoot: string = REPOSITOR
   child.on("error", (() => done(runOpsFormalVerification(repoRoot, force))));
   return child.on("close", ((code: number | null) => {
   try {
-    {
-      if (code !== 0) {
-        {
-          done(runOpsFormalVerification(repoRoot, force));
-          return;
-        }
-      }
-      const parsed = JSON.parse(chunks.join("")) as readonly OpsProofCheckResult[];
-      if (Array.isArray(parsed)) {
-        done(parsed);
-      } else {
-        done(runOpsFormalVerification(repoRoot, force));
-      }
+    if (code !== 0) {
+      done(runOpsFormalVerification(repoRoot, force));
+      return;
+    }
+    const parsed = JSON.parse(chunks.join("")) as readonly OpsProofCheckResult[];
+    if (Array.isArray(parsed)) {
+      done(parsed);
+    } else {
+      done(runOpsFormalVerification(repoRoot, force));
     }
   } catch (parseErr) {
     done(runOpsFormalVerification(repoRoot, force));
@@ -292,7 +265,7 @@ export const runOpsFormalVerificationAsync = async (repoRoot: string = REPOSITOR
 
 /** Evaluates Lion Mission Control (packages/metrics/ops/app.lion.json) directly inside Lion's in-memory LogicDatabase + @lionlang/ui bindings over the live snapshot and formal proof verdicts. */
 export const buildOpsDashboardUi = (snap: OpsSnapshot, state: OpsUiState, proofChecks: readonly OpsProofCheckResult[] = [], repoRoot: string = REPOSITORY): UiNode => {
-  const appProg = loadLionProgram(repoRoot, "packages/metrics/ops/app.lion.json") as readonly unknown[];
+  const appProg = loadOpsAppProgram((existsSync(join(repoRoot, "packages/metrics/ops/app.lion.json")) ? repoRoot : REPOSITORY));
   const factStmts = [] as unknown[];
   for (const t of snap.tasks) {
     factStmts.push(["fact", ["ops/task", ["quote", t.id], ["quote", t.status], t.isBlocked, t.hasExpiredLease, (t.leaseAgent !== undefined)]]);
@@ -306,7 +279,6 @@ export const buildOpsDashboardUi = (snap: OpsSnapshot, state: OpsUiState, proofC
   for (const pr of proofChecks) {
     factStmts.push(["fact", ["ops/proof_check", ["quote", pr.name], ["quote", pr.kind], pr.holds, pr.valid, ["quote", pr.detail]]]);
   }
-  factStmts.push(["fact", ["ops/budget", snap.budget.spentTodayCents, snap.budget.dailyCapCents, snap.budget.spentWeekCents, snap.budget.weeklyCapCents]]);
   for (const bm of snap.board?.messages ?? []) {
     factStmts.push(["fact", ["ops/board_message", ["quote", bm.id], ["quote", bm.channel], ["quote", bm.kind], bm.resolved, ((bm.proof !== undefined) && bm.proof.holds && bm.proof.valid)]]);
   }
@@ -332,21 +304,19 @@ export const writeInboxItems = (repoRoot: string, items: readonly OpsInboxItem[]
 /** Parses and validates the ?tab= query parameter from a Mission Control request URL. */
 export const parseOpsQueryTab = (rawUrl: string): OpsUiState["activeTab"] | undefined => {
   try {
-    {
-      const qIdx = rawUrl.indexOf("?");
-      if (qIdx < 0) {
-        return undefined;
-      }
-      const rawTab = (new URLSearchParams(rawUrl.slice((qIdx + 1)))).get("tab");
-      if (rawTab === null) {
-        return undefined;
-      }
-      const s = (rawTab.trim()).toLowerCase();
-      if ((s === "overview") || (s === "queue") || (s === "workers") || (s === "researchers") || (s === "merge") || (s === "proofs") || (s === "board")) {
-        return s as OpsUiState["activeTab"];
-      }
+    const qIdx = rawUrl.indexOf("?");
+    if (qIdx < 0) {
       return undefined;
     }
+    const rawTab = (new URLSearchParams(rawUrl.slice((qIdx + 1)))).get("tab");
+    if (rawTab === null) {
+      return undefined;
+    }
+    const s = (rawTab.trim()).toLowerCase();
+    if ((s === "overview") || (s === "queue") || (s === "workers") || (s === "researchers") || (s === "merge") || (s === "proofs") || (s === "board")) {
+      return s as OpsUiState["activeTab"];
+    }
+    return undefined;
   } catch (qErr) {
     return undefined;
   }
@@ -371,17 +341,15 @@ export const readOpsRequestBody = (req: IncomingMessage): Promise<string> =>
 /** Extracts an optional ?token= bootstrap secret from a Mission Control document request URL (used only on GET / to establish an HttpOnly SameSite=Strict session cookie). */
 export const parseOpsQueryToken = (rawUrl: string): string => {
   try {
-    {
-      const qIdx = rawUrl.indexOf("?");
-      if (qIdx < 0) {
-        return "";
-      }
-      const rawTok = (new URLSearchParams(rawUrl.slice((qIdx + 1)))).get("token");
-      if (rawTok === null) {
-        return "";
-      }
-      return rawTok.trim();
+    const qIdx = rawUrl.indexOf("?");
+    if (qIdx < 0) {
+      return "";
     }
+    const rawTok = (new URLSearchParams(rawUrl.slice((qIdx + 1)))).get("token");
+    if (rawTok === null) {
+      return "";
+    }
+    return rawTok.trim();
   } catch (tErr) {
     return "";
   }
@@ -396,41 +364,29 @@ export const renderOpsIndexHtml = (authToken: string): string => {
 /** Serves static GET routes (/, /index.html, /ops-shell.js, /ui-styles.css, /api/ops/research-explorer/:runId) with security headers and optional authenticated root cookie bootstrap, returning true if handled. */
 export const tryServeOpsStaticGet = (res: ServerResponse, pathOnly: string, repoRoot: string, shellJsPath: string, uiCssPath: string, allowedCorsOrigin: string | undefined, authToken?: string): boolean => {
   if ((pathOnly === "/") || (pathOnly === "/index.html")) {
-    {
-      if ((authToken !== undefined) && (authToken.length > 0)) {
-        {
-          sendOpsRootHtml(res, authToken);
-          return true;
-        }
-      }
-      sendOpsStaticAsset(res, "text/html; charset=utf-8", OPS_INDEX_HTML);
+    if ((authToken !== undefined) && (authToken.length > 0)) {
+      sendOpsRootHtml(res, authToken);
       return true;
     }
+    sendOpsStaticAsset(res, "text/html; charset=utf-8", OPS_INDEX_HTML);
+    return true;
   }
   if (pathOnly === "/ops-shell.js") {
-    {
-      if (!(existsSync(shellJsPath))) {
-        {
-          sendOpsJson(res, 503, { "error": "Missing packages/ui/dist/live-shell.js — run bun run build first." }, allowedCorsOrigin);
-          return true;
-        }
-      }
-      sendOpsStaticAsset(res, "application/javascript; charset=utf-8", readFileSync(shellJsPath, "utf8"));
+    if (!(existsSync(shellJsPath))) {
+      sendOpsJson(res, 503, { "error": "Missing packages/ui/dist/live-shell.js — run bun run build first." }, allowedCorsOrigin);
       return true;
     }
+    sendOpsStaticAsset(res, "application/javascript; charset=utf-8", readFileSync(shellJsPath, "utf8"));
+    return true;
   }
   if (pathOnly === "/ui-styles.css") {
-    {
-      const baseCss = existsSync(uiCssPath) ? readFileSync(uiCssPath, "utf8") : "";
-      sendOpsStaticAsset(res, "text/css; charset=utf-8", `${baseCss}${OPS_EXTRA_CSS}`);
-      return true;
-    }
+    const baseCss = existsSync(uiCssPath) ? readFileSync(uiCssPath, "utf8") : "";
+    sendOpsStaticAsset(res, "text/css; charset=utf-8", `${baseCss}${OPS_EXTRA_CSS}`);
+    return true;
   }
   if (pathOnly.startsWith("/api/ops/research-explorer/")) {
-    {
-      serveOpsResearchExplorer(res, repoRoot, pathOnly.slice(27), allowedCorsOrigin);
-      return true;
-    }
+    serveOpsResearchExplorer(res, repoRoot, pathOnly.slice(27), allowedCorsOrigin);
+    return true;
   }
   if (pathOnly.startsWith("/docs/")) {
     return serveOpsDocsAsset(res, repoRoot, pathOnly.slice(6), allowedCorsOrigin);
@@ -442,10 +398,8 @@ export const tryServeOpsStaticGet = (res: ServerResponse, pathOnly: string, repo
 export const serveOpsResearchExplorer = (res: ServerResponse, repoRoot: string, runIdParam: string, allowedCorsOrigin: string | undefined): void => {
   const exp = readResearchExplorerHtml(repoRoot, runIdParam);
   if (exp.status !== 200) {
-    {
-      sendOpsJson(res, exp.status, { "error": (exp.error ?? "Unavailable") }, allowedCorsOrigin);
-      return;
-    }
+    sendOpsJson(res, exp.status, { "error": (exp.error ?? "Unavailable") }, allowedCorsOrigin);
+    return;
   }
   sendOpsStaticAsset(res, "text/html; charset=utf-8", (exp.html ?? ""));
 };
@@ -460,12 +414,10 @@ export const sendOpsJson = (res: ServerResponse, status: number, payload: unknow
   res.setHeader("X-Frame-Options", "DENY");
   res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
   if ((allowedCorsOrigin !== undefined) && (allowedCorsOrigin.length > 0) && (allowedCorsOrigin !== "*")) {
-    {
-      res.setHeader("Access-Control-Allow-Origin", allowedCorsOrigin);
-      res.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type, X-Lion-Ops");
-      res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-      res.setHeader("Vary", "Origin");
-    }
+    res.setHeader("Access-Control-Allow-Origin", allowedCorsOrigin);
+    res.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type, X-Lion-Ops");
+    res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+    res.setHeader("Vary", "Origin");
   }
   res.end(JSON.stringify(payload));
   return;
@@ -474,27 +426,23 @@ export const sendOpsJson = (res: ServerResponse, status: number, payload: unknow
 /** Handles Mission Control operator approve-brief, approve-child, deny-child, and post-board mutations against the shared SQLite Project DB session. */
 export const handleOpsTeamworkAction = async (session: LionRuntimeSession, type: string, action: Record<string, unknown>, drafts: OpsDraftState): Promise<string> => {
   if ((type === "approve-child") || (type === "deny-child")) {
-    {
-      const reqId = (String((action["requestId"] ?? ""))).trim();
-      if (reqId.length === 0) {
-        throw new Error(`Missing requestId for ${type}.`);
-      }
-      const dec = type === "deny-child" ? "deny" : "approve";
-      const note = (String((action["note"] ?? ""))).trim();
-      await decideWorkChildApproval(session, reqId, dec, "human-ops", note);
-      return `Child approval ${reqId} -> ${dec}`;
+    const reqId = (String((action["requestId"] ?? ""))).trim();
+    if (reqId.length === 0) {
+      throw new Error(`Missing requestId for ${type}.`);
     }
+    const dec = type === "deny-child" ? "deny" : "approve";
+    const note = (String((action["note"] ?? ""))).trim();
+    await decideWorkChildApproval(session, reqId, dec, "human-ops", note);
+    return `Child approval ${reqId} -> ${dec}`;
   }
   if (type === "approve-brief") {
-    {
-      const briefId = (String((action["briefId"] ?? ""))).trim();
-      if (briefId.length === 0) {
-        throw new Error("Missing briefId for approve-brief.");
-      }
-      const dec = action["decision"] === "rejected" ? "rejected" : "approved";
-      await approveWorkBrief(session, briefId, "human-ops", dec);
-      return `Brief ${briefId} ${dec}`;
+    const briefId = (String((action["briefId"] ?? ""))).trim();
+    if (briefId.length === 0) {
+      throw new Error("Missing briefId for approve-brief.");
     }
+    const dec = action["decision"] === "rejected" ? "rejected" : "approved";
+    await approveWorkBrief(session, briefId, "human-ops", dec);
+    return `Brief ${briefId} ${dec}`;
   }
   const taskId = (String((action["taskId"] ?? (drafts.boardDraftTaskId ?? "general")))).trim();
   const body = (String((action["body"] ?? (drafts.boardDraftBody ?? "")))).trim();
@@ -579,24 +527,18 @@ export const archiveWorkerRunReportFiles = (repoRoot: string, taskId: string, ep
   const base = `${slug}-e${epoch}`;
   let moved: boolean = false;
   for (const runsDir of dirs) {
-    {
-      const archDir = join(runsDir, "archived");
-      const jsonSrc = join(runsDir, `${base}.json`);
-      const logSrc = join(runsDir, `${base}.log`);
-      if (existsSync(jsonSrc)) {
-        {
-          mkdirSync(archDir, { "recursive": true });
-          renameSync(jsonSrc, join(archDir, `${base}.json`));
-          moved = true;
-        }
-      }
-      if (existsSync(logSrc)) {
-        {
-          mkdirSync(archDir, { "recursive": true });
-          renameSync(logSrc, join(archDir, `${base}.log`));
-          moved = true;
-        }
-      }
+    const archDir = join(runsDir, "archived");
+    const jsonSrc = join(runsDir, `${base}.json`);
+    const logSrc = join(runsDir, `${base}.log`);
+    if (existsSync(jsonSrc)) {
+      mkdirSync(archDir, { "recursive": true });
+      renameSync(jsonSrc, join(archDir, `${base}.json`));
+      moved = true;
+    }
+    if (existsSync(logSrc)) {
+      mkdirSync(archDir, { "recursive": true });
+      renameSync(logSrc, join(archDir, `${base}.log`));
+      moved = true;
     }
   }
   return moved;
@@ -605,23 +547,17 @@ export const archiveWorkerRunReportFiles = (repoRoot: string, taskId: string, ep
 /** Writes the canonical 421, 403, or 401 fail-closed response for a rejected loopback HTTP admission verdict. */
 export const sendOpsAdmissionRejection = (res: ServerResponse, verdict: string, isDocRoot: boolean, tokenFilePath: string): void => {
   if (verdict === "reject_host_421") {
-    {
-      sendOpsJson(res, 421, { "error": "Rejected untrusted Host header on loopback Mission Control server." }, undefined);
-      return;
-    }
+    sendOpsJson(res, 421, { "error": "Rejected untrusted Host header on loopback Mission Control server." }, undefined);
+    return;
   }
   if ((verdict === "reject_cross_site_403") || (verdict === "reject_origin_403")) {
-    {
-      sendOpsJson(res, 403, { "error": "Rejected cross-site or cross-origin browser request on loopback Mission Control server." }, undefined);
-      return;
-    }
+    sendOpsJson(res, 403, { "error": "Rejected cross-site or cross-origin browser request on loopback Mission Control server." }, undefined);
+    return;
   }
   res.setHeader("WWW-Authenticate", "Bearer realm=\"lion-ops\"");
   if (isDocRoot) {
-    {
-      sendOpsUnauthorizedHtml(res, tokenFilePath);
-      return;
-    }
+    sendOpsUnauthorizedHtml(res, tokenFilePath);
+    return;
   }
   sendOpsJson(res, 401, { "error": "Missing or invalid Mission Control bearer token." }, undefined);
   return;
@@ -649,7 +585,7 @@ export const resolveOpsActionMeta = (actType: string, queryTab: OpsUiState["acti
 
 /** Builds CLI arguments for spawning a generic oldest-first FIFO Mission Control worker pool subprocess. */
 export const buildOpsWorkerCmdArgs = (d: OpsDraftState, conc: string, storePath: string | undefined): string[] => {
-  const cmdArgs = ["run", "worker", "--concurrency", conc, "--runner", d.workerRunner, "--model", (d.workerModel ?? "gemini-4-neon-high"), "--effort", (d.workerEffort ?? "high"), "--print-timeout", `${d.workerTimeoutSec ?? "0"}s`];
+  const cmdArgs = ["run", "packages/metrics/worker.ts", "--concurrency", conc, "--runner", "lion", "--model", (d.workerModel ?? "gemini-4-neon-high"), "--effort", (((d.workerModel ?? "")).endsWith("-xhigh") ? "xhigh" : (((d.workerModel ?? "")).endsWith("-medium") ? "medium" : (((d.workerModel ?? "")).endsWith("-low") ? "low" : (((d.workerModel ?? "")).endsWith("-high") ? "high" : (d.workerEffort ?? "high"))))), "--print-timeout", "0s"];
   if (storePath !== undefined) {
     cmdArgs.push("--store", storePath);
   }
@@ -672,33 +608,29 @@ export const buildOpsWorkerCmdArgs = (d: OpsDraftState, conc: string, storePath:
 
 /** Builds and validates CLI arguments for running or auto-resolving the speculative merge queue from Mission Control. */
 export const buildOpsMergeQueueArgs = (type: string, action: Record<string, unknown>, storePath: string | undefined, autoPushMain: boolean = false): readonly string[] => {
-  const mqArgs = ["run", "merge-queue", "--drain-all"];
+  const mqArgs = ["run", "packages/metrics/merge-queue.ts", "--drain-all"];
   if (storePath !== undefined) {
     mqArgs.push("--store", storePath);
   }
   if (type === "auto-resolve-branch") {
-    {
-      const br = (String((action["branch"] ?? ""))).trim();
-      if (!(br.startsWith("worker/")) && !(br.startsWith("research/auto/"))) {
-        throw new Error("Only worker/* or research/auto/* branches may be auto-resolved from Mission Control.");
-      }
-      mqArgs.push("--branches", br, "--auto-resolve-conflicts");
-      if (autoPushMain) {
-        mqArgs.push("--auto-push");
-      }
+    const br = (String((action["branch"] ?? ""))).trim();
+    if (!(br.startsWith("worker/")) && !(br.startsWith("research/auto/"))) {
+      throw new Error("Only worker/* or research/auto/* branches may be auto-resolved from Mission Control.");
+    }
+    mqArgs.push("--branches", br, "--auto-resolve-conflicts");
+    if (autoPushMain) {
+      mqArgs.push("--auto-push");
     }
   } else {
-    {
-      const isDry = action["dryRun"] === true;
-      if (isDry) {
-        mqArgs.push("--dry-run");
-      }
-      if (action["autoResolve"] === true) {
-        mqArgs.push("--auto-resolve-conflicts");
-      }
-      if (autoPushMain && !(isDry)) {
-        mqArgs.push("--auto-push");
-      }
+    const isDry = action["dryRun"] === true;
+    if (isDry) {
+      mqArgs.push("--dry-run");
+    }
+    if (action["autoResolve"] === true) {
+      mqArgs.push("--auto-resolve-conflicts");
+    }
+    if (autoPushMain && !(isDry)) {
+      mqArgs.push("--auto-push");
     }
   }
   return mqArgs;
@@ -739,8 +671,8 @@ export const evaluateOpsRequestAdmission = (req: IncomingMessage, boundPort: num
 };
 
 /** Builds bounded single-wave CLI arguments for Mission Control's generic oldest-first FIFO background worker drain loop. */
-export const buildOpsAutoDrainCmdArgs = (d: OpsDraftState, slots: number, storePath: string | undefined): string[] => {
-  const cmdArgs = ["run", "worker", "--concurrency", String(slots), "--once", "--runner", d.workerRunner, "--model", (d.workerModel ?? "gemini-4-neon-high"), "--effort", (d.workerEffort ?? "high"), "--print-timeout", `${d.workerTimeoutSec ?? "0"}s`];
+export const buildOpsAutoDrainCmdArgs = (d: OpsDraftState, slots: number, storePath: string | undefined, suppressMergeDrain = false, wavePrefix: string | undefined = undefined): string[] => {
+  const cmdArgs = ["run", "packages/metrics/worker.ts", "--concurrency", String(slots), "--once", "--runner", "lion", "--model", (d.workerModel ?? "gemini-4-neon-high"), "--effort", (((d.workerModel ?? "")).endsWith("-xhigh") ? "xhigh" : (((d.workerModel ?? "")).endsWith("-medium") ? "medium" : (((d.workerModel ?? "")).endsWith("-low") ? "low" : (((d.workerModel ?? "")).endsWith("-high") ? "high" : (d.workerEffort ?? "high"))))), "--print-timeout", "0s"];
   if (storePath !== undefined) {
     cmdArgs.push("--store", storePath);
   }
@@ -750,8 +682,11 @@ export const buildOpsAutoDrainCmdArgs = (d: OpsDraftState, slots: number, storeP
   if (d.workerVerifyGate === false) {
     cmdArgs.push("--no-default-validate");
   }
-  if (d.workerDrainMerge === false) {
+  if (suppressMergeDrain || (d.workerDrainMerge === false)) {
     cmdArgs.push("--no-drain-merge-queue");
+  }
+  if ((wavePrefix !== undefined) && (wavePrefix.length > 0)) {
+    cmdArgs.push("--prefix", wavePrefix);
   }
   return cmdArgs;
 };
@@ -759,17 +694,15 @@ export const buildOpsAutoDrainCmdArgs = (d: OpsDraftState, slots: number, storeP
 /** Handles Mission Control requeue-merge-item and dismiss-merge-item mutations against the shared SQLite Project DB session. */
 export const handleOpsMergeItemAction = async (session: LionRuntimeSession, repoRoot: string, type: string, action: Record<string, unknown>): Promise<string> => {
   if (type === "requeue-merge-item") {
-    {
-      const br = (String((action["branch"] ?? ""))).trim();
-      if (br.length === 0) {
-        throw new Error("Missing branch for requeue-merge-item.");
-      }
-      const baseSha = resolveGitSha(repoRoot, "HEAD");
-      const headSha = resolveGitSha(repoRoot, br);
-      const idOpt = (String((action["id"] ?? ""))).trim();
-      const rq = await requeueMergeItem(session, { baseSha, "branch": br, headSha, "id": (idOpt.length > 0 ? idOpt : undefined) });
-      return `Requeued ${br} at epoch ${rq.epoch}`;
+    const br = (String((action["branch"] ?? ""))).trim();
+    if (br.length === 0) {
+      throw new Error("Missing branch for requeue-merge-item.");
     }
+    const baseSha = resolveGitSha(repoRoot, "HEAD");
+    const headSha = resolveGitSha(repoRoot, br);
+    const idOpt = (String((action["id"] ?? ""))).trim();
+    const rq = await requeueMergeItem(session, { baseSha, "branch": br, headSha, "id": (idOpt.length > 0 ? idOpt : undefined) });
+    return `Requeued ${br} at epoch ${rq.epoch}`;
   }
   const target = (String(((action["branch"] ?? action["id"]) ?? ""))).trim();
   if (target.length === 0) {
@@ -787,10 +720,8 @@ export const serveOpsDocsAsset = (res: ServerResponse, repoRoot: string, fileNam
   }
   const fullPath = resolveLionProgramPath(repoRoot, `docs/${fileName}`);
   if (!(existsSync(fullPath))) {
-    {
-      sendOpsJson(res, 404, { "error": `Docs asset not found: docs/${fileName}` }, allowedCorsOrigin);
-      return true;
-    }
+    sendOpsJson(res, 404, { "error": `Docs asset not found: docs/${fileName}` }, allowedCorsOrigin);
+    return true;
   }
   sendOpsStaticAsset(res, contentType, readFileSync(fullPath, "utf8"));
   return true;
@@ -798,27 +729,25 @@ export const serveOpsDocsAsset = (res: ServerResponse, repoRoot: string, fileNam
 
 /** Computes a deterministic tab-scoped fingerprint covering only the header counters and snapshot slices rendered by the given tab so unrelated worker log churn never re-evaluates app.lion.json on unchanged tabs. */
 export const computeOpsTabFingerprint = (snap: OpsSnapshot, state: OpsUiState, proofChecks: readonly OpsProofCheckResult[], tab: OpsUiState["activeTab"]): string => {
+  const normTab = tab === "merge" ? "queue" : tab;
   const cond = snap.conductor;
   const dbH = snap.dbHealth;
   const proofPassCount = (proofChecks.filter(((p) => p.holds && p.valid))).length;
-  const header = { "activeTab": tab, "autonomyIdx": (snap.autonomyData !== undefined ? snap.autonomyData.alignedAutonomyIndexPct : -1), "autonomyEvents": (snap.autonomyData !== undefined ? snap.autonomyData.agentEvents.length : 0), "autonomyGoals": (snap.autonomyData !== undefined ? snap.autonomyData.goals.length : 0), "autonomyQaMedia": (snap.autonomyData !== undefined ? snap.autonomyData.qaArtifacts.length : 0), "pages": state.pages, "pageSizes": state.pageSizes, "autonomy": { "autoDrainCircuitTripped": (state.autonomy.autoDrainCircuitTripped === true), "autoDrainFastFailures": (state.autonomy.autoDrainFastFailures ?? 0), "autoDrainWorkers": state.autonomy.autoDrainWorkers, "autoLandBranches": state.autonomy.autoLandBranches, "autoPushMain": state.autonomy.autoPushMain, "autoUpgradeOnCodeChange": state.autonomy.autoUpgradeOnCodeChange, "researchCircuitTripped": (state.autonomy.researchCircuitTripped === true), "researchFastFailures": (state.autonomy.researchFastFailures ?? 0), "researchIntervalMin": state.autonomy.researchIntervalMin, "yieldBreakerTripped": (snap.budget.yieldBreakerTripped === true) }, "claimable": snap.claimableCount, "conductor": (cond === undefined ? undefined : { "isConductor": cond.isConductor, "ownerAlive": cond.ownerAlive, "ownerPid": cond.ownerPid, "ownerPort": cond.ownerPort }), "dailyDeepDiveCap": (snap.budget.dailyDeepDiveCap ?? 2), "inboxQueued": (snap.inboxItems.filter(((i) => (i.status === "pending") || (i.status === "queued")))).length, "runsToday": (snap.budget.runsToday ?? 0), "liveAlive": (((snap.liveWorkers ?? [])).filter(((w) => w.alive))).length, "mergeOpen": (snap.mergeItems.filter(((m) => (m.status !== "merged") && (m.status !== "dismissed")))).length, "proofPass": proofPassCount, "proofTotal": proofChecks.length, "proofsBadge": formatOpsProofsBadge(proofPassCount, proofChecks.length), "proofsWarming": isOpsProofsWarming(proofChecks.length), "runningProcs": (snap.processes.filter(((p) => p.status === "running"))).length, "spentToday": snap.budget.spentTodayCents, "toast": state.toast, "toasts": state.toasts, "totalTasks": snap.tasks.length };
-  if (tab === "proofs") {
-    return JSON.stringify({ "dbHealth": (dbH === undefined ? undefined : { "dbBytes": dbH.dbBytes, "lastCompactedAt": dbH.lastCompactedAt, "lastSavedBytes": dbH.lastSavedBytes, "needsCompact": dbH.needsCompact, "uncompactedRevisions": dbH.uncompactedRevisions, "walBytes": dbH.walBytes }), header, "proofSig": (proofChecks.map(((p) => `${p.name}:${p.holds}:${p.valid}`))).join("|"), "selfEval": snap.selfEval });
+  const header = { "activeTab": tab, "autonomyIdx": (snap.autonomyData !== undefined ? snap.autonomyData.alignedAutonomyIndexPct : -1), "autonomyEvents": (snap.autonomyData !== undefined ? snap.autonomyData.agentEvents.length : 0), "autonomyGoals": (snap.autonomyData !== undefined ? snap.autonomyData.goals.length : 0), "autonomyQaMedia": (snap.autonomyData !== undefined ? snap.autonomyData.qaArtifacts.length : 0), "pages": state.pages, "pageSizes": state.pageSizes, "autonomy": { "autoDrainCircuitTripped": (state.autonomy.autoDrainCircuitTripped === true), "autoDrainFastFailures": (state.autonomy.autoDrainFastFailures ?? 0), "autoDrainWorkers": state.autonomy.autoDrainWorkers, "autoLandBranches": state.autonomy.autoLandBranches, "autoPushMain": state.autonomy.autoPushMain, "autoUpgradeOnCodeChange": state.autonomy.autoUpgradeOnCodeChange, "researchCircuitTripped": (state.autonomy.researchCircuitTripped === true), "researchFastFailures": (state.autonomy.researchFastFailures ?? 0), "researchIntervalMin": state.autonomy.researchIntervalMin, "yieldBreakerTripped": (snap.budget.yieldBreakerTripped === true) }, "claimable": snap.claimableCount, "conductor": (cond === undefined ? undefined : { "isConductor": cond.isConductor, "ownerAlive": cond.ownerAlive, "ownerPid": cond.ownerPid, "ownerPort": cond.ownerPort }), "inboxQueued": (snap.inboxItems.filter(((i) => (i.status === "pending") || (i.status === "queued") || (i.status === "retrying")))).length, "runsToday": (snap.budget.runsToday ?? 0), "liveAlive": (((snap.liveWorkers ?? [])).filter(((w) => w.alive))).length, "mergeOpen": (snap.mergeItems.filter(((m) => (m.status !== "merged") && (m.status !== "dismissed")))).length, "proofPass": proofPassCount, "proofTotal": proofChecks.length, "proofsBadge": formatOpsProofsBadge(proofPassCount, proofChecks.length), "proofsWarming": isOpsProofsWarming(proofChecks.length), "runningProcs": (snap.processes.filter(((p) => p.status === "running"))).length, "spentToday": snap.budget.spentTodayCents, "toast": state.toast, "toasts": state.toasts, "totalTasks": snap.tasks.length };
+  if (normTab === "proofs") {
+    return JSON.stringify({ "consolidation": snap.autonomyData?.consolidation, "dbHealth": (dbH === undefined ? undefined : { "dbBytes": dbH.dbBytes, "lastCompactedAt": dbH.lastCompactedAt, "lastSavedBytes": dbH.lastSavedBytes, "needsCompact": dbH.needsCompact, "uncompactedRevisions": dbH.uncompactedRevisions, "walBytes": dbH.walBytes }), header, "proofSig": (proofChecks.map(((p) => `${p.name}:${p.holds}:${p.valid}`))).join("|"), "selfEval": snap.selfEval });
   }
-  if (tab === "merge") {
-    return JSON.stringify({ "branches": snap.branches, header, "mergeItems": snap.mergeItems, "verificationGates": snap.verificationGates });
+  if (normTab === "overview") {
+    return JSON.stringify({ "alignment": snap.alignment, "consolidationScore": snap.autonomyData?.consolidation?.powerDensityScore, "drafts": state.drafts, "frontier": { "covered": snap.frontier.coveredNiches, "total": snap.frontier.totalNiches }, header, "liveSummary": ((snap.liveWorkers ?? [])).map(((w) => `${w.taskId}:${w.phase}:${w.alive}`)), "pendingApprovals": ((snap.pendingChildApprovals ?? [])).length, "procsSummary": snap.processes.map(((p) => `${p.id}:${p.status}:${p.exitCode ?? 0}`)), "tasksSummary": snap.tasks.map(((t) => `${t.id}:${t.status}:${t.hasExpiredLease}`)) });
   }
-  if (tab === "overview") {
-    return JSON.stringify({ "alignment": snap.alignment, "budget": snap.budget, "drafts": state.drafts, "dbHealth": dbH, "frontier": { "covered": snap.frontier.coveredNiches, "total": snap.frontier.totalNiches }, header, "liveSummary": ((snap.liveWorkers ?? [])).map(((w) => `${w.taskId}:${w.phase}:${w.alive}`)), "pendingApprovals": ((snap.pendingChildApprovals ?? [])).length, "procsSummary": snap.processes.map(((p) => `${p.id}:${p.status}:${p.exitCode ?? 0}`)), "selfEval": snap.selfEval, "tasksSummary": snap.tasks.map(((t) => `${t.id}:${t.status}:${t.hasExpiredLease}`)) });
+  if (normTab === "queue") {
+    return JSON.stringify({ "alignment": snap.alignment, "boardPosts": snap.boardPosts, "branches": snap.branches, "childApprovalDecisions": snap.childApprovalDecisions, "drafts": state.drafts, "expediteMaxStreak": (snap.expediteMaxStreak ?? 3), "expediteStreak": (snap.expediteStreak ?? 0), "expediteYielding": (snap.expediteYielding === true), header, "mergeItems": snap.mergeItems, "pendingChildApprovals": snap.pendingChildApprovals, "scopeLocks": snap.scopeLocks, "stalledTasks": snap.stalledTasks, "tasks": snap.tasks, "verificationGates": snap.verificationGates, "workBriefs": snap.workBriefs, "externalMergeLock": snap.externalMergeLock });
   }
-  if (tab === "queue") {
-    return JSON.stringify({ "alignment": snap.alignment, "branches": snap.branches, "drafts": state.drafts, "expediteMaxStreak": (snap.expediteMaxStreak ?? 3), "expediteStreak": (snap.expediteStreak ?? 0), "expediteYielding": (snap.expediteYielding === true), header, "mergeItems": snap.mergeItems, "scopeLocks": snap.scopeLocks, "stalledTasks": snap.stalledTasks, "tasks": snap.tasks, "verificationGates": snap.verificationGates });
-  }
-  if (tab === "researchers") {
+  if (normTab === "researchers") {
     return JSON.stringify({ "budget": snap.budget, "drafts": state.drafts, "frontier": snap.frontier, header, "inboxItems": snap.inboxItems, "researchRuns": snap.researchRuns, "roadmap": snap.roadmap, "roadmapLoaded": snap.roadmapLoaded, "roadmapLoading": state.roadmapLoading, "scoutLeads": snap.scoutLeads, "selectedResearchRunId": state.selectedResearchRunId });
   }
-  if (tab === "board") {
-    return JSON.stringify({ "board": snap.board, "boardPosts": snap.boardPosts, "childApprovalDecisions": snap.childApprovalDecisions, "drafts": state.drafts, header, "milestones": snap.milestones, "pendingChildApprovals": snap.pendingChildApprovals, "workBriefs": snap.workBriefs, "boardEvalResult": state.boardEvalResult });
+  if (normTab === "board") {
+    return JSON.stringify({ "board": snap.board, "boardEvalResult": state.boardEvalResult, "drafts": state.drafts, header });
   }
   return JSON.stringify({ "drafts": state.drafts, "frictionEvents": snap.frictionEvents, header, "liveWorkers": snap.liveWorkers, "processes": snap.processes, "selectedLiveWorkerId": state.selectedLiveWorkerId, "selectedProcessId": state.selectedProcessId, "selectedRunId": state.selectedRunId, "telemetry": snap.telemetry, "traceMemory": snap.traceMemory, "workerRuns": snap.workerRuns });
 };
@@ -838,19 +767,17 @@ export const broadcastOpsSseClients = (sseClients: Map<ServerResponse, OpsUiStat
   return built;
 };
   for (const entry of sseClients.entries()) {
-    {
-      const client = entry[0];
-      const clientTab = entry[1];
-      if ((tabFilter !== undefined) && !(tabFilter.has(clientTab))) {
-        continue;
-      }
-      getTreeForTab(clientTab);
-      const frame = framesByTab.get(clientTab) ?? "";
-      try {
-        client.write(frame);
-      } catch (writeErr) {
-        sseClients.delete(client);
-      }
+    const client = entry[0];
+    const clientTab = entry[1];
+    if ((tabFilter !== undefined) && !(tabFilter.has(clientTab))) {
+      continue;
+    }
+    getTreeForTab(clientTab);
+    const frame = framesByTab.get(clientTab) ?? "";
+    try {
+      client.write(frame);
+    } catch (writeErr) {
+      sseClients.delete(client);
     }
   }
   return getTreeForTab(targetTab);
@@ -864,15 +791,13 @@ export const computeDirtyOpsSseTabs = (sseClients: Map<ServerResponse, OpsUiStat
     countsByTab.set(t, ((countsByTab.get(t) ?? 0) + 1));
   }
   for (const pair of countsByTab.entries()) {
-    {
-      const ctab = pair[0];
-      const cnt = pair[1];
-      const nextK = computeOpsTabFingerprint(snap, state, proofChecks, ctab);
-      const changed = nextK !== lastTabKeys.get(ctab);
-      if (shouldBroadcastTabUpdate(changed, forceAll, cnt)) {
-        lastTabKeys.set(ctab, nextK);
-        dirtyTabs.add(ctab);
-      }
+    const ctab = pair[0];
+    const cnt = pair[1];
+    const nextK = computeOpsTabFingerprint(snap, state, proofChecks, ctab);
+    const changed = nextK !== lastTabKeys.get(ctab);
+    if (shouldBroadcastTabUpdate(changed, forceAll, cnt)) {
+      lastTabKeys.set(ctab, nextK);
+      dirtyTabs.add(ctab);
     }
   }
   return dirtyTabs;
@@ -881,15 +806,15 @@ export const computeDirtyOpsSseTabs = (sseClients: Map<ServerResponse, OpsUiStat
 /** Builds managed subprocess spawn arguments and operator message for Mission Control research/scout/digest actions. */
 export const buildOpsResearchSpawnSpec = (type: string, drafts: OpsUiState["drafts"], action: Record<string, unknown>, storePath: string | undefined): { readonly args: readonly string[]; readonly kind: "digest" | "research" | "scout"; readonly label: string; readonly openWorkersTab: boolean } | undefined => {
   if (type === "run-research-cycle") {
-    const rcArgs = ["run", "research-runner", "execute", "--runner", drafts.researchRunner, "--model", drafts.researchModel];
+    const rcArgs = ["run", "packages/metrics/research-runner.ts", "execute", "--runner", "lion", "--model", drafts.researchModel, "--print-timeout", "0s"];
     if (storePath !== undefined) {
       rcArgs.push("--store", storePath);
     }
-    return { "args": rcArgs, "kind": "research", "label": `autonomous deep research with ${drafts.researchRunner} / ${drafts.researchModel}`, "openWorkersTab": true };
+    return { "args": rcArgs, "kind": "research", "label": `autonomous deep research with lion / ${drafts.researchModel}`, "openWorkersTab": true };
   }
   if (type === "run-inbox-research") {
     const lid = String((action["leadId"] ?? ""));
-    const execArgs = ["run", "research-runner", "execute", "--runner", drafts.researchRunner, "--model", drafts.researchModel];
+    const execArgs = ["run", "packages/metrics/research-runner.ts", "execute", "--runner", "lion", "--model", drafts.researchModel, "--print-timeout", "0s"];
     if (lid.length > 0) {
       execArgs.push("--lead-id", lid);
     }
@@ -899,10 +824,10 @@ export const buildOpsResearchSpawnSpec = (type: string, drafts: OpsUiState["draf
     return { "args": execArgs, "kind": "research", "label": `autonomous deep research for ${lid}`, "openWorkersTab": true };
   }
   if (type === "run-scout-harvest") {
-    return { "args": ["run", "research-scout", "harvest", "--limit", "5"], "kind": "scout", "label": "research scout harvest", "openWorkersTab": false };
+    return { "args": ["run", "packages/metrics/research-scout.ts", "harvest", "--limit", "5"], "kind": "scout", "label": "research scout harvest", "openWorkersTab": false };
   }
   if (type === "run-research-digest") {
-    return { "args": ["run", "research-runner", "digest", "--cadence", "daily"], "kind": "digest", "label": "daily research digest", "openWorkersTab": false };
+    return { "args": ["run", "packages/metrics/research-runner.ts", "digest", "--cadence", "daily"], "kind": "digest", "label": "daily research digest", "openWorkersTab": false };
   }
   return undefined;
 };

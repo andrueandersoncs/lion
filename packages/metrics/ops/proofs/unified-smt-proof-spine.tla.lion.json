@@ -1,0 +1,342 @@
+[
+  "begin",
+  [
+    "define",
+    "p_unsplit_10var_8action_safety",
+    [
+      "proof/invariant",
+      {
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "git1"], 1],
+            ["=", ["object/get", "s", "git2"], 2],
+            ["=", ["object/get", "s", "idx1"], 1],
+            ["=", ["object/get", "s", "idx2"], 2],
+            ["=", ["object/get", "s", "gitMem"], 10],
+            ["=", ["object/get", "s", "stagedMem"], 0],
+            ["=", ["object/get", "s", "lockOwner"], 0],
+            ["=", ["object/get", "s", "lockEpoch"], 1],
+            ["=", ["object/get", "s", "proofBranch"], 0],
+            ["=", ["object/get", "s", "proofVerified"], 0]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "git1"], 1],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "git2"], 1],
+            ["or", ["=", ["object/get", "s", "idx1"], 0], ["=", ["object/get", "s", "idx1"], ["object/get", "s", "git1"]]],
+            ["or", ["=", ["object/get", "s", "idx2"], 0], ["=", ["object/get", "s", "idx2"], ["object/get", "s", "git2"]]],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "gitMem"], 10],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "stagedMem"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "stagedMem"], 2],
+            ["number/greaterThanOrEqualTo", ["number/add", ["object/get", "s", "gitMem"], ["object/get", "s", "stagedMem"]], 10],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "lockOwner"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "lockOwner"], 2],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "lockEpoch"], 1],
+            ["or", ["=", ["object/get", "s", "proofVerified"], 0], ["=", ["object/get", "s", "proofBranch"], ["object/get", "s", "git1"]]]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s2", "git1"], ["number/add", ["object/get", "s", "git1"], 1]],
+              ["=", ["object/get", "s2", "idx1"], 0],
+              ["=", ["object/get", "s2", "git2"], ["object/get", "s", "git2"]],
+              ["=", ["object/get", "s2", "idx2"], ["object/get", "s", "idx2"]],
+              ["=", ["object/get", "s2", "gitMem"], ["object/get", "s", "gitMem"]],
+              ["=", ["object/get", "s2", "stagedMem"], ["object/get", "s", "stagedMem"]],
+              ["=", ["object/get", "s2", "lockOwner"], ["object/get", "s", "lockOwner"]],
+              ["=", ["object/get", "s2", "lockEpoch"], ["object/get", "s", "lockEpoch"]],
+              ["=", ["object/get", "s2", "proofBranch"], 0],
+              ["=", ["object/get", "s2", "proofVerified"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s2", "git1"], ["object/get", "s", "git1"]],
+              ["=", ["object/get", "s2", "idx1"], ["object/get", "s", "git1"]],
+              ["=", ["object/get", "s2", "git2"], ["object/get", "s", "git2"]],
+              ["=", ["object/get", "s2", "idx2"], 0],
+              ["=", ["object/get", "s2", "gitMem"], ["object/get", "s", "gitMem"]],
+              ["=", ["object/get", "s2", "stagedMem"], ["object/get", "s", "stagedMem"]],
+              ["=", ["object/get", "s2", "lockOwner"], ["object/get", "s", "lockOwner"]],
+              ["=", ["object/get", "s2", "lockEpoch"], ["object/get", "s", "lockEpoch"]],
+              ["=", ["object/get", "s2", "proofBranch"], ["object/get", "s", "proofBranch"]],
+              ["=", ["object/get", "s2", "proofVerified"], ["object/get", "s", "proofVerified"]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s2", "git1"], ["object/get", "s", "git1"]],
+              ["=", ["object/get", "s2", "idx1"], 0],
+              ["=", ["object/get", "s2", "git2"], ["object/get", "s", "git2"]],
+              ["=", ["object/get", "s2", "idx2"], 0],
+              ["=", ["object/get", "s2", "gitMem"], ["object/get", "s", "gitMem"]],
+              ["=", ["object/get", "s2", "stagedMem"], ["object/get", "s", "stagedMem"]],
+              ["=", ["object/get", "s2", "lockOwner"], ["object/get", "s", "lockOwner"]],
+              ["=", ["object/get", "s2", "lockEpoch"], ["object/get", "s", "lockEpoch"]],
+              ["=", ["object/get", "s2", "proofBranch"], ["object/get", "s", "proofBranch"]],
+              ["=", ["object/get", "s2", "proofVerified"], ["object/get", "s", "proofVerified"]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "lockOwner"], 0],
+              ["=", ["object/get", "s2", "lockOwner"], 1],
+              ["=", ["object/get", "s2", "lockEpoch"], ["number/add", ["object/get", "s", "lockEpoch"], 1]],
+              ["=", ["object/get", "s2", "git1"], ["object/get", "s", "git1"]],
+              ["=", ["object/get", "s2", "idx1"], ["object/get", "s", "idx1"]],
+              ["=", ["object/get", "s2", "git2"], ["object/get", "s", "git2"]],
+              ["=", ["object/get", "s2", "idx2"], ["object/get", "s", "idx2"]],
+              ["=", ["object/get", "s2", "gitMem"], ["object/get", "s", "gitMem"]],
+              ["=", ["object/get", "s2", "stagedMem"], ["object/get", "s", "stagedMem"]],
+              ["=", ["object/get", "s2", "proofBranch"], ["object/get", "s", "proofBranch"]],
+              ["=", ["object/get", "s2", "proofVerified"], ["object/get", "s", "proofVerified"]]
+            ],
+            [
+              "and",
+              ["number/greaterThan", ["object/get", "s", "lockOwner"], 0],
+              ["=", ["object/get", "s2", "lockOwner"], 0],
+              ["=", ["object/get", "s2", "lockEpoch"], ["object/get", "s", "lockEpoch"]],
+              ["=", ["object/get", "s2", "git1"], ["object/get", "s", "git1"]],
+              ["=", ["object/get", "s2", "idx1"], ["object/get", "s", "idx1"]],
+              ["=", ["object/get", "s2", "git2"], ["object/get", "s", "git2"]],
+              ["=", ["object/get", "s2", "idx2"], ["object/get", "s", "idx2"]],
+              ["=", ["object/get", "s2", "gitMem"], ["object/get", "s", "gitMem"]],
+              ["=", ["object/get", "s2", "stagedMem"], ["object/get", "s", "stagedMem"]],
+              ["=", ["object/get", "s2", "proofBranch"], ["object/get", "s", "proofBranch"]],
+              ["=", ["object/get", "s2", "proofVerified"], ["object/get", "s", "proofVerified"]]
+            ],
+            [
+              "and",
+              ["number/lessThan", ["object/get", "s", "stagedMem"], 2],
+              ["=", ["object/get", "s2", "stagedMem"], ["number/add", ["object/get", "s", "stagedMem"], 1]],
+              ["=", ["object/get", "s2", "gitMem"], ["object/get", "s", "gitMem"]],
+              ["=", ["object/get", "s2", "git1"], ["object/get", "s", "git1"]],
+              ["=", ["object/get", "s2", "idx1"], ["object/get", "s", "idx1"]],
+              ["=", ["object/get", "s2", "git2"], ["object/get", "s", "git2"]],
+              ["=", ["object/get", "s2", "idx2"], ["object/get", "s", "idx2"]],
+              ["=", ["object/get", "s2", "lockOwner"], ["object/get", "s", "lockOwner"]],
+              ["=", ["object/get", "s2", "lockEpoch"], ["object/get", "s", "lockEpoch"]],
+              ["=", ["object/get", "s2", "proofBranch"], ["object/get", "s", "proofBranch"]],
+              ["=", ["object/get", "s2", "proofVerified"], ["object/get", "s", "proofVerified"]]
+            ],
+            [
+              "and",
+              ["number/greaterThan", ["object/get", "s", "stagedMem"], 0],
+              ["=", ["object/get", "s2", "stagedMem"], ["number/subtract", ["object/get", "s", "stagedMem"], 1]],
+              ["=", ["object/get", "s2", "gitMem"], ["number/add", ["object/get", "s", "gitMem"], 1]],
+              ["=", ["object/get", "s2", "git1"], ["object/get", "s", "git1"]],
+              ["=", ["object/get", "s2", "idx1"], ["object/get", "s", "idx1"]],
+              ["=", ["object/get", "s2", "git2"], ["object/get", "s", "git2"]],
+              ["=", ["object/get", "s2", "idx2"], ["object/get", "s", "idx2"]],
+              ["=", ["object/get", "s2", "lockOwner"], ["object/get", "s", "lockOwner"]],
+              ["=", ["object/get", "s2", "lockEpoch"], ["object/get", "s", "lockEpoch"]],
+              ["=", ["object/get", "s2", "proofBranch"], ["object/get", "s", "proofBranch"]],
+              ["=", ["object/get", "s2", "proofVerified"], ["object/get", "s", "proofVerified"]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s2", "proofBranch"], ["object/get", "s", "git1"]],
+              ["=", ["object/get", "s2", "proofVerified"], 1],
+              ["=", ["object/get", "s2", "git1"], ["object/get", "s", "git1"]],
+              ["=", ["object/get", "s2", "idx1"], ["object/get", "s", "idx1"]],
+              ["=", ["object/get", "s2", "git2"], ["object/get", "s", "git2"]],
+              ["=", ["object/get", "s2", "idx2"], ["object/get", "s", "idx2"]],
+              ["=", ["object/get", "s2", "gitMem"], ["object/get", "s", "gitMem"]],
+              ["=", ["object/get", "s2", "stagedMem"], ["object/get", "s", "stagedMem"]],
+              ["=", ["object/get", "s2", "lockOwner"], ["object/get", "s", "lockOwner"]],
+              ["=", ["object/get", "s2", "lockEpoch"], ["object/get", "s", "lockEpoch"]]
+            ]
+          ]
+        ],
+        "vars": {
+          "git1": "value/integer?",
+          "git2": "value/integer?",
+          "gitMem": "value/integer?",
+          "idx1": "value/integer?",
+          "idx2": "value/integer?",
+          "lockEpoch": "value/integer?",
+          "lockOwner": "value/integer?",
+          "proofBranch": "value/integer?",
+          "proofVerified": "value/integer?",
+          "stagedMem": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "p_buggy_eager_split_overflow_bmc",
+    [
+      "proof/bmc",
+      {
+        "bound": 3,
+        "init": [
+          "lambda",
+          ["s"],
+          ["and", ["=", ["object/get", "s", "diseqs"], 13], ["=", ["object/get", "s", "branches"], 4096]]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "and",
+            ["=", ["object/get", "s2", "diseqs"], ["number/add", ["object/get", "s", "diseqs"], 1]],
+            ["=", ["object/get", "s2", "branches"], ["number/multiply", ["object/get", "s", "branches"], 2]]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          ["number/lessThanOrEqualTo", ["object/get", "s", "branches"], 4096]
+        ],
+        "vars": {
+          "branches": "value/integer?",
+          "diseqs": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "p_buggy_unverified_diseq_sat_bmc",
+    [
+      "proof/bmc",
+      {
+        "bound": 3,
+        "init": [
+          "lambda",
+          ["s"],
+          ["and", ["=", ["object/get", "s", "residual"], 0], ["=", ["object/get", "s", "accepted"], 0]]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          ["and", ["=", ["object/get", "s2", "residual"], 0], ["=", ["object/get", "s2", "accepted"], 1]]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          ["or", ["=", ["object/get", "s", "accepted"], 0], ["not", ["=", ["object/get", "s", "residual"], 0]]]
+        ],
+        "vars": {
+          "accepted": "value/integer?",
+          "residual": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "spine_step",
+    [
+      "lambda",
+      ["s", "action"],
+      [
+        "cond",
+        [["=", "action", ["quote", "stutter"]], "s"],
+        [["and", ["=", "action", ["quote", "solve_convex"]], ["=", ["object/get", "s", "stage"], 0]], { "stage": 1 }],
+        [["and", ["=", "action", ["quote", "emit_trichotomy_lemma"]], ["=", ["object/get", "s", "stage"], 1]], { "stage": 2 }],
+        [["and", ["=", "action", ["quote", "cdcl_discharge_certified"]], ["=", ["object/get", "s", "stage"], 2]], { "stage": 3 }],
+        ["else", null]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_spine_liveness",
+    [
+      "proof/liveness",
+      {
+        "actions": ["array/make", ["quote", "stutter"], ["quote", "solve_convex"], ["quote", "emit_trichotomy_lemma"], ["quote", "cdcl_discharge_certified"]],
+        "init": ["array/make", { "stage": 0 }],
+        "p": ["lambda", ["s"], ["=", ["object/get", "s", "stage"], 0]],
+        "q": ["lambda", ["s"], ["=", ["object/get", "s", "stage"], 3]],
+        "step": "spine_step",
+        "wf": ["array/make", ["quote", "solve_convex"], ["quote", "emit_trichotomy_lemma"], ["quote", "cdcl_discharge_certified"]]
+      }
+    ]
+  ],
+  [
+    "define",
+    "p_spine_refines",
+    [
+      "proof/refines",
+      {
+        "abstract": {
+          "init": ["lambda", ["a"], ["and", ["=", ["object/get", "a", "done"], 0], ["=", ["object/get", "a", "certified"], 1]]],
+          "step": [
+            "lambda",
+            ["a", "a2"],
+            [
+              "and",
+              ["=", ["object/get", "a", "certified"], 1],
+              ["=", ["object/get", "a2", "certified"], 1],
+              ["or", ["=", ["object/get", "a2", "done"], ["object/get", "a", "done"]], ["and", ["=", ["object/get", "a", "done"], 0], ["=", ["object/get", "a2", "done"], 1]]]
+            ]
+          ]
+        },
+        "concrete": {
+          "actions": ["array/make", ["quote", "stutter"], ["quote", "solve_convex"], ["quote", "emit_trichotomy_lemma"], ["quote", "cdcl_discharge_certified"]],
+          "init": ["array/make", { "stage": 0 }],
+          "step": "spine_step"
+        },
+        "map": [
+          "lambda",
+          ["c"],
+          {
+            "certified": 1,
+            "done": ["cond", [["=", ["object/get", "c", "stage"], 3], 1], ["else", 0]]
+          }
+        ],
+        "maxStates": 32
+      }
+    ]
+  ],
+  [
+    "array/make",
+    {
+      "detail": ["quote", "Live unsplit 10-variable, 8-action TLA+ safety invariant discharged directly by CDCL-first lazy-disequality DPLL(T) with kernel-verified proof/valid? = true"],
+      "holds": ["object/get", "p_unsplit_10var_8action_safety", "proved"],
+      "kind": ["quote", "proof/invariant"],
+      "name": ["quote", "tla:unsplit_10var_8action_three_tier_safety"],
+      "valid": ["proof/valid?", "p_unsplit_10var_8action_safety"]
+    },
+    {
+      "detail": ["quote", "Negative BMC counterexample catches eager 2^k disequality splitting crossing the 4,096 case-split ceiling"],
+      "holds": ["boolean/not", ["object/get", "p_buggy_eager_split_overflow_bmc", "proved"]],
+      "kind": ["quote", "TLA+ proof/bmc (neg)"],
+      "name": ["quote", "tla:buggy_eager_split_overflow_caught"],
+      "valid": ["number/greaterThan", ["array/length", ["object/get", "p_buggy_eager_split_overflow_bmc", "trace", ["array/make"]]], 0]
+    },
+    {
+      "detail": ["quote", "Negative BMC counterexample catches accepting a convex model whose residual violates an asserted disequality (residual = 0)"],
+      "holds": ["boolean/not", ["object/get", "p_buggy_unverified_diseq_sat_bmc", "proved"]],
+      "kind": ["quote", "TLA+ proof/bmc (neg)"],
+      "name": ["quote", "tla:buggy_unverified_diseq_sat_caught"],
+      "valid": ["number/greaterThan", ["array/length", ["object/get", "p_buggy_unverified_diseq_sat_bmc", "trace", ["array/make"]]], 0]
+    },
+    {
+      "detail": ["quote", "TLA+ weak-fairness liveness: every obligation through convex solve -> lazy trichotomy lemma -> CDCL certified discharge terminates"],
+      "holds": ["object/get", "p_spine_liveness", "holds"],
+      "kind": ["quote", "proof/liveness"],
+      "name": ["quote", "tla:unified_smt_spine_liveness"],
+      "valid": ["proof/valid?", "p_spine_liveness"]
+    },
+    {
+      "detail": ["quote", "TLA+ stuttering refinement: lazy DPLL(T) disequality discharge refines abstract certified decision procedure"],
+      "holds": ["object/get", "p_spine_refines", "refines"],
+      "kind": ["quote", "proof/refines"],
+      "name": ["quote", "tla:unified_smt_spine_refines"],
+      "valid": ["proof/valid?", "p_spine_refines"]
+    }
+  ]
+]

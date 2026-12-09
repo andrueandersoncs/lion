@@ -1,0 +1,18 @@
+Lion Project Written Governance & Charter Extract at commit 7732a9e1 (2026-12-08)
+
+== 1. AGENTS.md — Goal #9, #10, #11, #12, #13, #14, #15, #16
+9. **Persist all Lion-relevant research with a Lion proof of comprehensiveness.** Any Lion-relevant research MUST run via `skills/lion-research/SKILL.md`, be stored in `research/` (never left as an ephemeral chat-only answer), and include a kernel-verified Lion **proof of comprehensiveness** (`proof/prove` + `proof/valid? = true`) over the grounded scope universe (0 unaccounted scope items, disjoint coverage partition, universal omission sensitivity, and counterfactual retraction check), registered via `comprehensiveness_proof` and enforced by `bun run policy`.
+10. **Always propose and implement structural, class-eliminating solutions — never small-minded point fixes.** Trace every bug, merge conflict, or friction to its underlying structural class (universal engine, compiler/DSL boundary, modular directory sharding by construction, single source of truth, universal verifier) and eliminate the entire class permanently.
+12. **Zero-Click Autonomy — immediately wire & dogfood every new feature in Mission Control and `AGENTS.md` with ZERO manual chore buttons.** NEVER add manual operational-chore buttons (`Optimize`, `Hill-Climb`, `Run Now`, `Prune`, `Compact`, `Capture`, `Reset`, etc.) to Mission Control — every operational loop MUST run autonomously in the active Conductor (`ops-zero-click-autonomy.lion.json`, enforced by `policy/invariants/zero-click-autonomy.json`), leaving UI controls strictly for human intent steering, QA video review, read-only inspection, and emergency stops.
+13. **Use the universal "define then enumerate" approach — prove comprehensiveness/exhaustiveness recursively from intensional definitions in Lion.**
+15. **Continuously consolidate at zero capability loss — hill-climb whole-repo Power Density (`P(R) / C(R)`).**
+16. **NEVER allow backwards compatibility — delete legacy code, flags, aliases, and superseded semantics outright.** Backwards-compatibility shims, deprecated CLI flags, legacy aliases, dual-path fallbacks, compatibility re-exports, and grandfathered formats rot into dangling dead code, split semantics, and hidden maintenance traps. Whenever you rename, unify, change defaults, or replace a feature, flag, schema, or API, migrate every caller, spec, doc, and test atomically in the same change and **immediately delete** the old path — never preserve code, flags, or behavior "for backwards compatibility".
+
+== 2. guidelines/designing-features.md — No Backwards Compatibility Rule
+- **No backwards compatibility — delete legacy code and superseded semantics immediately:** Never keep compatibility shims, deprecated CLI flags, legacy aliases, dual-path fallbacks, compatibility re-exports, or grandfathered formats when renaming, unifying, or changing defaults. Migrate every caller, spec, doc, and test atomically in the same change and delete the old path outright.
+
+== 3. research/charter.json — Autonomous Research Charter
+"mode": "branch_isolated_auto_land"
+"allowAutoMergeToMain": true
+"autoPromoteToQueue": true
+"budget": { "circuitBreakerMinPromotions": 1, "circuitBreakerWindow": 3 }

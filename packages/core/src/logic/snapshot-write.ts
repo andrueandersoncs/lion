@@ -103,10 +103,8 @@ export const saveDatabase = (database: LogicDatabase, options: SnapshotOptions =
 const formatCanonicalFactLines = (factForm: readonly unknown[], comma: string, lines: string[]): void => {
   lines.push("  [\"fact\",");
   for (let j = 1; j < factForm.length; j += 1) {
-    {
-      const fc = (j + 1) < factForm.length ? "," : "";
-      lines.push(`    ${JSON.stringify(factForm[j])}${fc}`);
-    }
+    const fc = (j + 1) < factForm.length ? "," : "";
+    lines.push(`    ${JSON.stringify(factForm[j])}${fc}`);
   }
   lines.push(`  ]${comma}`);
 };
@@ -114,14 +112,12 @@ const formatCanonicalFactLines = (factForm: readonly unknown[], comma: string, l
 const formatCanonicalBeginProgram = (forms: readonly unknown[]): string => {
   const lines = ["[", "  \"begin\","];
   for (let i = 0; i < forms.length; i += 1) {
-    {
-      const f = forms[i];
-      const comma = (i + 1) < forms.length ? "," : "";
-      if (Array.isArray(f) && (f[0] === "fact") && (f.length > 2)) {
-        formatCanonicalFactLines(f, comma, lines);
-      } else {
-        lines.push(`  ${JSON.stringify(f)}${comma}`);
-      }
+    const f = forms[i];
+    const comma = (i + 1) < forms.length ? "," : "";
+    if (Array.isArray(f) && (f[0] === "fact") && (f.length > 2)) {
+      formatCanonicalFactLines(f, comma, lines);
+    } else {
+      lines.push(`  ${JSON.stringify(f)}${comma}`);
     }
   }
   lines.push("]");

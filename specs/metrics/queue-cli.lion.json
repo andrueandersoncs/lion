@@ -117,10 +117,21 @@
       "names": [
         "clampWorkerConcurrency as clampOccRetries"
       ]
+    },
+    {
+      "from": "./datalog-rpc.ts",
+      "names": [
+        "getInProcessDatalogHost",
+        "isDatalogRpcRetryableError",
+        "migrateAndDropLegacySqliteWorkTables",
+        "shouldFallbackToDirectSqliteWriter",
+        "tryCompactViaRemoteDatalogRpc",
+        "tryOpenRemoteDatalogSessionWithRetry"
+      ]
     }
   ],
   "interfaces": {
-    "SharedQueueSessionOptions": "{\n  readonly readOnly?: boolean;\n}",
+    "SharedQueueSessionOptions": "{\n  readonly forceDirect?: boolean;\n  readonly readOnly?: boolean;\n}",
     "SharedQueueSessionHandle": "{\n  readonly close: () => void;\n  readonly session: LionRuntimeSession;\n  readonly storePath: string;\n}",
     "QueueStatusSnapshot": "{\n  readonly claimable: readonly WorkClaimableTask[];\n  readonly expiredLeases: readonly Record<string, unknown>[];\n  readonly liveLeases: readonly Record<string, unknown>[];\n  readonly mergeItems: readonly Record<string, unknown>[];\n  readonly scopeLocks: readonly Record<string, unknown>[];\n  readonly storePath: string;\n  readonly tasks: readonly Record<string, unknown>[];\n}",
     "QueueCliOptions": "{\n  readonly agentId?: string | undefined;\n  readonly baseSha?: string | undefined;\n  readonly blockedBy: readonly string[];\n  readonly branch?: string | undefined;\n  readonly category?: string | undefined;\n  readonly command: string;\n  readonly enqueuedBy?: string | undefined;\n  readonly epoch?: number | undefined;\n  readonly expedite?: boolean | undefined;\n  readonly goalId?: string | undefined;\n  readonly headSha?: string | undefined;\n  readonly help: boolean;\n  readonly intervalMs?: number | undefined;\n  readonly iterations?: number | undefined;\n  readonly json: boolean;\n  readonly magnitude: \"XS\" | \"S\" | \"M\" | \"L\" | \"P-N\";\n  readonly next: boolean;\n  readonly nowMs?: number | undefined;\n  readonly originKind?: string | undefined;\n  readonly originRef?: string | undefined;\n  readonly rationale?: string | undefined;\n  readonly reason?: string | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly scopes: readonly string[];\n  readonly sinceTx?: number | undefined;\n  readonly source: \"agent\" | \"human\";\n  readonly storePath?: string | undefined;\n  readonly summary?: string | undefined;\n  readonly targetId?: string | undefined;\n  readonly title?: string | undefined;\n  readonly ttlMs?: number | undefined;\n  readonly turn: number;\n  readonly unknownFlags: readonly string[];\n}"
@@ -530,7 +541,7 @@
     },
     {
       "name": "openSharedQueueSession",
-      "doc": "Opens the lightweight shared SQLite WAL session hosting policy/project-db.json and policy/work-queue.json. Pass `{ readOnly: true }` for status/watch commands so they read via replica mode without claiming a writer epoch or writing WAL entries.",
+      "doc": "Opens the shared pure-Lion-Datalog Project DB session. When forceDirect is not set, reuses an in-process Conductor writer host or connects to the live single-writer Datalog RPC (<1ms, 0 writer fencing), falling back cleanly to direct local ObjectStoreJournalStore access when standalone.",
       "export": true,
       "async": true,
       "params": [
@@ -583,6 +594,128 @@
           "storePath",
           "readOnly",
           "repoRoot"
+        ],
+        [
+          "if",
+          [
+            "!=",
+            [
+              ".",
+              "options",
+              "forceDirect"
+            ],
+            true
+          ],
+          [
+            "block",
+            [
+              "define",
+              "inProcHost",
+              [
+                "getInProcessDatalogHost",
+                "storePath"
+              ]
+            ],
+            [
+              "if",
+              [
+                "!=",
+                "inProcHost",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "return",
+                {
+                  "close": [
+                    "lambda",
+                    [],
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  "session": [
+                    ".call",
+                    "inProcHost",
+                    "getSession"
+                  ],
+                  "storePath": "storePath"
+                }
+              ]
+            ],
+            [
+              "define",
+              "remoteRes",
+              [
+                "ts/await",
+                [
+                  "tryOpenRemoteDatalogSessionWithRetry",
+                  "storePath",
+                  [
+                    "if",
+                    "readOnly",
+                    3,
+                    6
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "!=",
+                [
+                  ".",
+                  "remoteRes",
+                  "handle"
+                ],
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "return",
+                [
+                  ".",
+                  "remoteRes",
+                  "handle"
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "and",
+                [
+                  "not",
+                  "readOnly"
+                ],
+                [
+                  "not",
+                  [
+                    "shouldFallbackToDirectSqliteWriter",
+                    [
+                      ".",
+                      "remoteRes",
+                      "endpointPresent"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "throw",
+                [
+                  "new",
+                  "Error",
+                  [
+                    "quote",
+                    "Live Mission Control Datalog RPC host is busy; refusing direct SQLite writer fallback"
+                  ]
+                ]
+              ]
+            ]
+          ]
         ],
         [
           "mkdirSync",
@@ -653,7 +786,7 @@
                         "compactEvery": [
                           "clampCompactEvery",
                           "readOnly",
-                          20
+                          200
                         ],
                         "objectStoreJournal": "journal",
                         "replica": "readOnly",
@@ -791,6 +924,15 @@
                       ]
                     ]
                   ]
+                ],
+                [
+                  "ts/await",
+                  [
+                    "migrateAndDropLegacySqliteWorkTables",
+                    "storePath",
+                    "session",
+                    "readOnly"
+                  ]
                 ]
               ]
             ],
@@ -829,7 +971,7 @@
     },
     {
       "name": "withSharedQueueRetry",
-      "doc": "Executes a writable shared-SQLite queue action serialized across processes via a short-TTL PID-stamped .write.lock and bounded retry on transient writer-epoch fencing or CAS contention.",
+      "doc": "Executes a writable pure-Lion-Datalog queue mutation: runs in-process on the active Conductor writer when hosted locally, routes over <1ms authenticated loopback Datalog RPC when Mission Control is live, or falls back to .write.lock-serialized direct local JournaledDatabase access with bounded OCC/fence retry.",
       "export": true,
       "async": true,
       "typeParams": "T",
@@ -870,6 +1012,268 @@
           "storeKey",
           false,
           "repoRoot"
+        ],
+        [
+          "begin",
+          [
+            "define",
+            "inProc",
+            [
+              "getInProcessDatalogHost",
+              "storeKey"
+            ]
+          ],
+          [
+            "if",
+            [
+              "!=",
+              "inProc",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "return",
+              [
+                "ts/await",
+                [
+                  ".call",
+                  "inProc",
+                  "runSerialized",
+                  "fn"
+                ]
+              ]
+            ]
+          ],
+          [
+            "define",
+            "remoteInit",
+            [
+              "ts/await",
+              [
+                "tryOpenRemoteDatalogSessionWithRetry",
+                "storeKey",
+                6
+              ]
+            ]
+          ],
+          [
+            "if",
+            [
+              "!=",
+              [
+                ".",
+                "remoteInit",
+                "handle"
+              ],
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "block",
+              [
+                "let",
+                "remoteHandle",
+                [
+                  ".",
+                  "remoteInit",
+                  "handle"
+                ]
+              ],
+              [
+                "for-range",
+                "rpcAttempt",
+                0,
+                "maxAttempts",
+                [
+                  "try",
+                  [
+                    "block",
+                    [
+                      "define",
+                      "rpcOut",
+                      [
+                        "ts/await",
+                        [
+                          "fn",
+                          "remoteHandle"
+                        ]
+                      ]
+                    ],
+                    [
+                      ".call",
+                      "remoteHandle",
+                      "close"
+                    ],
+                    [
+                      "return",
+                      "rpcOut"
+                    ]
+                  ],
+                  "rpcErr",
+                  [
+                    "block",
+                    [
+                      ".call",
+                      "remoteHandle",
+                      "close"
+                    ],
+                    [
+                      "if",
+                      [
+                        "or",
+                        [
+                          "not",
+                          [
+                            "isDatalogRpcRetryableError",
+                            "rpcErr"
+                          ]
+                        ],
+                        [
+                          "number/greaterThanOrEqualTo",
+                          [
+                            "number/add",
+                            "rpcAttempt",
+                            1
+                          ],
+                          "maxAttempts"
+                        ]
+                      ],
+                      [
+                        "throw",
+                        "rpcErr"
+                      ]
+                    ],
+                    [
+                      "ts/await",
+                      [
+                        "sleepWatchMs",
+                        [
+                          "computeSharedQueueBackoffMs",
+                          "rpcAttempt",
+                          [
+                            ".call",
+                            [
+                              "global",
+                              "Math"
+                            ],
+                            "floor",
+                            [
+                              "number/multiply",
+                              [
+                                ".call",
+                                [
+                                  "global",
+                                  "Math"
+                                ],
+                                "random"
+                              ],
+                              25
+                            ]
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "define",
+                      "nextRemote",
+                      [
+                        "ts/await",
+                        [
+                          "tryOpenRemoteDatalogSessionWithRetry",
+                          "storeKey",
+                          4
+                        ]
+                      ]
+                    ],
+                    [
+                      "if",
+                      [
+                        "!=",
+                        [
+                          ".",
+                          "nextRemote",
+                          "handle"
+                        ],
+                        [
+                          "undefined"
+                        ]
+                      ],
+                      [
+                        "block",
+                        [
+                          "set!",
+                          "remoteHandle",
+                          [
+                            ".",
+                            "nextRemote",
+                            "handle"
+                          ]
+                        ],
+                        [
+                          "continue"
+                        ]
+                      ]
+                    ],
+                    [
+                      "if",
+                      [
+                        "not",
+                        [
+                          "shouldFallbackToDirectSqliteWriter",
+                          [
+                            ".",
+                            "nextRemote",
+                            "endpointPresent"
+                          ]
+                        ]
+                      ],
+                      [
+                        "throw",
+                        [
+                          "new",
+                          "Error",
+                          [
+                            "quote",
+                            "Live Mission Control Datalog RPC host is busy; refusing direct SQLite writer fallback"
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "break"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "not",
+                [
+                  "shouldFallbackToDirectSqliteWriter",
+                  [
+                    ".",
+                    "remoteInit",
+                    "endpointPresent"
+                  ]
+                ]
+              ],
+              [
+                "throw",
+                [
+                  "new",
+                  "Error",
+                  [
+                    "quote",
+                    "Live Mission Control Datalog RPC host is busy; refusing direct SQLite writer fallback"
+                  ]
+                ]
+              ]
+            ]
+          ]
         ],
         [
           "define",
@@ -1019,7 +1423,10 @@
                       [
                         "openSharedQueueSession",
                         "repoRoot",
-                        "overrideStorePath"
+                        "overrideStorePath",
+                        {
+                          "forceDirect": true
+                        }
                       ]
                     ]
                   ],
@@ -1090,7 +1497,7 @@
                       [
                         "not",
                         [
-                          "isTransientWalFenceError",
+                          "isDatalogRpcRetryableError",
                           "err"
                         ]
                       ],
@@ -1202,6 +1609,63 @@
           "targetPath",
           false,
           "repoRoot"
+        ],
+        [
+          "begin",
+          [
+            "define",
+            "inProcCmp",
+            [
+              "getInProcessDatalogHost",
+              "targetPath"
+            ]
+          ],
+          [
+            "if",
+            [
+              "!=",
+              "inProcCmp",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "return",
+              [
+                "ts/await",
+                [
+                  ".call",
+                  "inProcCmp",
+                  "compact"
+                ]
+              ]
+            ]
+          ],
+          [
+            "define",
+            "remoteCmp",
+            [
+              "ts/await",
+              [
+                "tryCompactViaRemoteDatalogRpc",
+                "targetPath"
+              ]
+            ]
+          ],
+          [
+            "if",
+            [
+              "!=",
+              "remoteCmp",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "return",
+              "remoteCmp"
+            ]
+          ]
         ],
         [
           "define",
@@ -1588,7 +2052,7 @@
                 "req",
                 "maxRetries"
               ],
-              4
+              16
             ]
           ]
         ],
@@ -1643,9 +2107,181 @@
             ]
           ],
           [
+            "let",
+            "ordered",
+            "claimable"
+          ],
+          [
+            "define",
+            "firstCand",
+            [
+              "index",
+              "claimable",
+              0
+            ]
+          ],
+          [
+            "if",
+            [
+              "and",
+              [
+                "number/greaterThan",
+                "attempt",
+                0
+              ],
+              [
+                "number/greaterThan",
+                [
+                  ".",
+                  "claimable",
+                  "length"
+                ],
+                1
+              ],
+              [
+                "!=",
+                "firstCand",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    ".",
+                    "firstCand",
+                    "expedited"
+                  ],
+                  true
+                ]
+              ]
+            ],
+            [
+              "block",
+              [
+                "let",
+                "h",
+                0
+              ],
+              [
+                "for-range",
+                "ci",
+                0,
+                [
+                  ".",
+                  [
+                    ".",
+                    "req",
+                    "agentId"
+                  ],
+                  "length"
+                ],
+                [
+                  "set!",
+                  "h",
+                  [
+                    "number/add",
+                    [
+                      "number/multiply",
+                      "h",
+                      31
+                    ],
+                    [
+                      ".call",
+                      [
+                        ".",
+                        "req",
+                        "agentId"
+                      ],
+                      "charCodeAt",
+                      "ci"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "spread",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Math"
+                  ],
+                  "min",
+                  [
+                    ".",
+                    "claimable",
+                    "length"
+                  ],
+                  16
+                ]
+              ],
+              [
+                "define",
+                "offset",
+                [
+                  "number/remainder",
+                  [
+                    "number/add",
+                    [
+                      ".call",
+                      [
+                        "global",
+                        "Math"
+                      ],
+                      "abs",
+                      "h"
+                    ],
+                    "attempt"
+                  ],
+                  "spread"
+                ]
+              ],
+              [
+                "set!",
+                "ordered",
+                [
+                  "array/make",
+                  [
+                    "spread",
+                    [
+                      ".call",
+                      "claimable",
+                      "slice",
+                      "offset",
+                      "spread"
+                    ]
+                  ],
+                  [
+                    "spread",
+                    [
+                      ".call",
+                      "claimable",
+                      "slice",
+                      0,
+                      "offset"
+                    ]
+                  ],
+                  [
+                    "spread",
+                    [
+                      ".call",
+                      "claimable",
+                      "slice",
+                      "spread"
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ],
+          [
             "for-of",
             "candidate",
-            "claimable",
+            "ordered",
             [
               "define",
               "candidateLocks",
@@ -1724,6 +2360,74 @@
                   [
                     "throw",
                     "err"
+                  ]
+                ],
+                [
+                  "try",
+                  [
+                    "ts/await",
+                    [
+                      ".call",
+                      "Effect",
+                      "runPromise",
+                      [
+                        ".call",
+                        "session",
+                        "syncReplica"
+                      ]
+                    ]
+                  ],
+                  "_syncErr",
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "isDatalogRpcRetryableError",
+                    "err"
+                  ],
+                  [
+                    "block",
+                    [
+                      "ts/await",
+                      [
+                        "sleepWatchMs",
+                        [
+                          "number/add",
+                          15,
+                          [
+                            "number/multiply",
+                            "attempt",
+                            10
+                          ],
+                          [
+                            ".call",
+                            [
+                              "global",
+                              "Math"
+                            ],
+                            "floor",
+                            [
+                              "number/multiply",
+                              [
+                                ".call",
+                                [
+                                  "global",
+                                  "Math"
+                                ],
+                                "random"
+                              ],
+                              35
+                            ]
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "break"
+                    ]
                   ]
                 ],
                 [
@@ -3243,27 +3947,61 @@
                     "provenance": {
                       "enqueuedBy": [
                         "??",
-                        [".", "args", "enqueuedBy"],
-                        ["??", [".", "args", "agentId"], ["quote", "queue-cli"]]
+                        [
+                          ".",
+                          "args",
+                          "enqueuedBy"
+                        ],
+                        [
+                          "??",
+                          [
+                            ".",
+                            "args",
+                            "agentId"
+                          ],
+                          [
+                            "quote",
+                            "queue-cli"
+                          ]
+                        ]
                       ],
                       "goalId": [
                         "??",
-                        [".", "args", "goalId"],
+                        [
+                          ".",
+                          "args",
+                          "goalId"
+                        ],
                         "DEFAULT_NORTH_STAR_GOAL_ID"
                       ],
                       "originKind": [
                         "normalizeTaskOriginKind",
-                        [".", "args", "originKind"],
-                        ["quote", "human"]
+                        [
+                          ".",
+                          "args",
+                          "originKind"
+                        ],
+                        [
+                          "quote",
+                          "human"
+                        ]
                       ],
                       "originRef": [
                         "??",
-                        [".", "args", "originRef"],
+                        [
+                          ".",
+                          "args",
+                          "originRef"
+                        ],
                         "id"
                       ],
                       "rationale": [
                         "??",
-                        [".", "args", "rationale"],
+                        [
+                          ".",
+                          "args",
+                          "rationale"
+                        ],
                         "title"
                       ]
                     },
@@ -5089,6 +5827,7 @@
                     "storePath"
                   ],
                   {
+                    "forceDirect": true,
                     "readOnly": true
                   }
                 ]

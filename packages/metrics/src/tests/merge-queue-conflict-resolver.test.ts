@@ -33,7 +33,7 @@ import {
   completeMergedWorkTask,
   enqueueWorkTask,
   markWorkTaskMerging,
-  reopenOrQuarantineWorkTask,
+  reopenWorkTaskForContinuousRetry,
 } from "../work-queue.ts";
 import { shouldRunConflictResolve } from "../worker-procedure-kernel.ts";
 
@@ -296,7 +296,7 @@ describe("schema-evolution preservation, bounded conflict resolution, merge swee
         maxResolves
       );
       const expectedResolve =
-        hasConflict && attempt >= 0 && maxResolves > 0 && maxResolves <= 2
+        hasConflict && attempt >= 0 && maxResolves > 0
           ? attempt < maxResolves
           : false;
       expect(canResolve).toBe(expectedResolve);
@@ -617,7 +617,7 @@ describe("schema-evolution preservation, bounded conflict resolution, merge swee
   );
 
   it.effect.prop(
-    "reopenOrQuarantineWorkTask preserves existing Kleppmann lease holder at matching epoch and never regresses done tasks",
+    "reopenWorkTaskForContinuousRetry preserves existing Kleppmann lease holder at matching epoch and never regresses done tasks",
     {
       slug: slugArb,
     },
@@ -649,25 +649,28 @@ describe("schema-evolution preservation, bounded conflict resolution, merge swee
             });
 
             // Reopening via merge-queue at epoch 1 must preserve worker-1 lease holder (never violate Kleppmann fence)
-            const reopened = await reopenOrQuarantineWorkTask(h.session, {
+            const reopened = await reopenWorkTaskForContinuousRetry(h.session, {
               agentId: "merge-queue",
               epoch: 1,
-              maxAttempts: 3,
               reason: "conflict",
               taskId: tid,
             });
-            expect(reopened.quarantined).toBe(false);
+            expect(reopened.rotatedCreatedAt).toBeGreaterThan(
+              1_700_000_000_000
+            );
 
-            // Once marked done, reopenOrQuarantineWorkTask must be a no-op and preserve done status
+            // Once marked done, reopenWorkTaskForContinuousRetry must be a no-op and preserve done status
             await completeMergedWorkTask(h.session, tid);
-            const afterDone = await reopenOrQuarantineWorkTask(h.session, {
-              agentId: "merge-queue",
-              epoch: 1,
-              maxAttempts: 3,
-              reason: "stale-reject",
-              taskId: tid,
-            });
-            expect(afterDone.quarantined).toBe(false);
+            const afterDone = await reopenWorkTaskForContinuousRetry(
+              h.session,
+              {
+                agentId: "merge-queue",
+                epoch: 1,
+                reason: "stale-reject",
+                taskId: tid,
+              }
+            );
+            expect(afterDone.revision).toBeGreaterThan(0);
             const rows = (
               await Effect.runPromise(
                 h.session.evalReadOnly([

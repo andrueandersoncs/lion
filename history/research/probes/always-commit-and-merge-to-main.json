@@ -1,0 +1,29 @@
+[
+  {
+    "area": "process",
+    "case": "always-commit-and-merge-to-main-rule",
+    "program": [
+      "begin",
+      ["define", "agents", ["repo/read", "AGENTS.md"]],
+      ["define", "claude", ["repo/read", "CLAUDE.md"]],
+      ["define", "opProc", ["repo/read", "guidelines/operating-procedure.md"]],
+      ["define", "agentsSrc", ["repo/read", "docs-model/repo/agents.json"]],
+      ["define", "guidelinesSrc", ["repo/read", "docs-model/repo/guidelines.json"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "agents", ["quote", "NEVER leave uncommitted work on a branch"]],
+            ["string/includes", "claude", ["quote", "NEVER leave uncommitted work on a branch"]],
+            ["string/includes", "opProc", ["quote", "Never leave uncommitted work on a branch"]],
+            ["string/includes", "agentsSrc", ["quote", "NEVER leave uncommitted work on a branch"]],
+            ["string/includes", "guidelinesSrc", ["quote", "Never leave uncommitted work on a branch"]]
+          ],
+          ["quote", "enforced"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

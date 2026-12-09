@@ -45,6 +45,7 @@ export interface LionAgentWorktreeTaskOptions {
   readonly seedMemoryForms?: readonly unknown[] | undefined;
   readonly shell?: ShellAdapter | undefined;
   readonly systemPrompt?: string | undefined;
+  readonly timeoutMs?: number | undefined;
   readonly workspace?: WorkspaceAdapter | undefined;
 }
 
@@ -105,7 +106,7 @@ const resolveDogfoodModelAdapter = (options: LionAgentWorktreeTaskOptions): { re
   if (prov === "fireworks") {
     return { "model": createFireworksModelAdapter({ "enableShellExec": options.enableShellExec !== false, ...(options.modelId !== undefined ? { "modelId": options.modelId } : {}), ...(options.systemPrompt !== undefined ? { "systemPrompt": options.systemPrompt } : {}) }), "pricing": options.pricingPerMillionTokens };
   }
-  return { "model": createAgyModelAdapter({ ...(options.agyBin !== undefined ? { "agyBin": options.agyBin } : {}), "cwd": options.cwd, ...(options.effort !== undefined ? { "effort": options.effort } : {}), "enableShellExec": options.enableShellExec !== false, "modelId": options.modelId ?? AGY_DEFAULT_MODEL_ID, ...(options.onLogChunk !== undefined ? { "onLogChunk": options.onLogChunk } : {}), ...(options.systemPrompt !== undefined ? { "systemPrompt": options.systemPrompt } : {}) }), "pricing": (options.pricingPerMillionTokens ?? AGY_NEON_PRICING_PER_MILLION) };
+  return { "model": createAgyModelAdapter({ ...(options.agyBin !== undefined ? { "agyBin": options.agyBin } : {}), "cwd": options.cwd, ...(options.effort !== undefined ? { "effort": options.effort } : {}), "enableShellExec": options.enableShellExec !== false, "modelId": options.modelId ?? AGY_DEFAULT_MODEL_ID, ...(options.onLogChunk !== undefined ? { "onLogChunk": options.onLogChunk } : {}), ...(options.systemPrompt !== undefined ? { "systemPrompt": options.systemPrompt } : {}), "timeoutMs": options.timeoutMs ?? 0 }), "pricing": (options.pricingPerMillionTokens ?? AGY_NEON_PRICING_PER_MILLION) };
 };
 
 /** Executes an autonomous coding task using Lion's own @lionlang/agent inside an isolated git worktree, seeding preloaded Lion trace memories before turn 1, streaming live tool progress, and exporting a lossless ATIF-v1.6 trajectory. */
@@ -121,11 +122,9 @@ export const runLionAgentWorktreeTask = async (options: LionAgentWorktreeTaskOpt
   const emitLog = options.onLogChunk;
   const hooks = [{ "name": "dogfood-tool-telemetry", "onEvent": ((ctx: HookContext) => {
   if ((ctx.stage === "ToolExecComplete") && (ctx.toolName !== undefined)) {
-    {
-      toolCalls.push(ctx.toolName);
-      if (emitLog !== undefined) {
-        emitLog("stdout", `{"type":"tool_use","name":${JSON.stringify(ctx.toolName)},"ok":${ctx.error === undefined ? "true" : "false"}}\n`);
-      }
+    toolCalls.push(ctx.toolName);
+    if (emitLog !== undefined) {
+      emitLog("stdout", `{"type":"tool_use","name":${JSON.stringify(ctx.toolName)},"ok":${ctx.error === undefined ? "true" : "false"}}\n`);
     }
   }
   if ((ctx.stage === "LLMQueryEnter") && shouldWarnDogfoodToolStepBudget(toolCalls.length, maxToolSteps)) {
@@ -140,9 +139,7 @@ export const runLionAgentWorktreeTask = async (options: LionAgentWorktreeTaskOpt
   const host = await Effect.runPromise(createAgentHost({ ...(options.agentId !== undefined ? { "agentId": options.agentId } : {}), "autoCompactMode": options.autoCompactMode ?? "overflow_only", ...(resolvedBoard !== undefined ? { "board": resolvedBoard } : {}), budgetPool, "compactThreshold": options.compactThreshold ?? SUBQ_DEFAULT_COMPACT_THRESHOLD, "contextLimit": options.contextLimit ?? SUBQ_DEFAULT_CONTEXT_LIMIT, "contextWindow": options.contextWindow ?? 1_000_000, hooks, "maxToolOutputChars": 24_000, maxToolSteps, "model": resolved.model, ...(resolved.pricing !== undefined ? { "pricingPerMillionTokens": resolved.pricing } : {}), ...(shell !== undefined ? { shell } : {}), "systemPrompt": sysPrompt, workspace }));
   if (resolvedBoard !== undefined) {
     try {
-      {
-        await resolvedBoard.setPresence({ "agentId": (options.agentId ?? "lion-worker"), "channel": "coordination", "role": "worker", "status": "active" });
-      }
+      await resolvedBoard.setPresence({ "agentId": (options.agentId ?? "lion-worker"), "channel": "coordination", "role": "worker", "status": "active" });
     } catch (presErr) {
       undefined;
     }
@@ -153,9 +150,7 @@ export const runLionAgentWorktreeTask = async (options: LionAgentWorktreeTaskOpt
   }
   if ((options.seedMemoryForms !== undefined) && (options.seedMemoryForms.length > 0)) {
     try {
-      {
-        host.commitMemory(["begin", ...(options.seedMemoryForms)]);
-      }
+      host.commitMemory(["begin", ...(options.seedMemoryForms)]);
     } catch (seedErr) {
       undefined;
     }
@@ -165,22 +160,18 @@ export const runLionAgentWorktreeTask = async (options: LionAgentWorktreeTaskOpt
   let errMsg = undefined as string | undefined;
   let latency: AgentPhaseLatency = createEmptyPhaseLatency();
   try {
-    {
-      const turnRes = await host.submitUserMessage(options.prompt, { "maxSteps": reconcileMaxSteps });
-      latency = turnRes.latency ?? createEmptyPhaseLatency();
-      const lastMsg = turnRes.assistantMessages.at(-1);
-      finalText = lastMsg?.content ?? "";
-      if (emitLog !== undefined) {
-        emitLog("stdout", `${JSON.stringify({ "latency": { "modelMs": latency.modelMs, "parallelReadCalls": latency.parallelReadCalls, "parallelReadWaves": latency.parallelReadWaves, "reconcileMs": latency.reconcileMs, "toolMs": latency.toolMs, "totalTurns": latency.totalTurns }, "subtype": "success", "type": "result" })}\n`);
-      }
+    const turnRes = await host.submitUserMessage(options.prompt, { "maxSteps": reconcileMaxSteps });
+    latency = turnRes.latency ?? createEmptyPhaseLatency();
+    const lastMsg = turnRes.assistantMessages.at(-1);
+    finalText = lastMsg?.content ?? "";
+    if (emitLog !== undefined) {
+      emitLog("stdout", `${JSON.stringify({ "latency": { "modelMs": latency.modelMs, "parallelReadCalls": latency.parallelReadCalls, "parallelReadWaves": latency.parallelReadWaves, "reconcileMs": latency.reconcileMs, "toolMs": latency.toolMs, "totalTurns": latency.totalTurns }, "subtype": "success", "type": "result" })}\n`);
     }
   } catch (runErr) {
-    {
-      ok = false;
-      errMsg = runErr instanceof Error ? runErr.message : String(runErr);
-      if (emitLog !== undefined) {
-        emitLog("stderr", `lion-agent error: ${errMsg}\n`);
-      }
+    ok = false;
+    errMsg = runErr instanceof Error ? runErr.message : String(runErr);
+    if (emitLog !== undefined) {
+      emitLog("stderr", `lion-agent error: ${errMsg}\n`);
     }
   } finally {
     if ((options.modelAdapter === undefined) && (resolved.model.close !== undefined)) {
@@ -189,13 +180,11 @@ export const runLionAgentWorktreeTask = async (options: LionAgentWorktreeTaskOpt
   }
   const atif = host.exportAtif();
   if (ok && ((finalText.trim()).length === 0) && (atif.failedActs.length > 0)) {
-    {
-      const lastFail = atif.failedActs.at(-1);
-      ok = false;
-      errMsg = lastFail?.error ?? "Agent turn failed with no final assistant reply.";
-      if (emitLog !== undefined) {
-        emitLog("stderr", `lion-agent failed act: ${errMsg}\n`);
-      }
+    const lastFail = atif.failedActs.at(-1);
+    ok = false;
+    errMsg = lastFail?.error ?? "Agent turn failed with no final assistant reply.";
+    if (emitLog !== undefined) {
+      emitLog("stderr", `lion-agent failed act: ${errMsg}\n`);
     }
   }
   const snap = budgetPool.getSnapshot();

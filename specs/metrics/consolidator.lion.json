@@ -1,0 +1,785 @@
+{
+  "module": "metrics-consolidator",
+  "target": "packages/metrics/src/consolidator.ts",
+  "tier": "compiled-module",
+  "description": "Live whole-repo Power-Density measurement, executable Capability Manifest evaluator, 4-miner consolidation opportunity engine, 6x5 MAP-Elites Consolidation Frontier, strict keep-or-revert verifier, and zero-click Conductor drainer.",
+  "imports": [
+    {
+      "from": "node:fs",
+      "names": ["existsSync", "readdirSync", "readFileSync"]
+    },
+    {
+      "from": "node:path",
+      "names": ["join", "resolve"]
+    },
+    {
+      "from": "node:zlib",
+      "names": ["gzipSync"]
+    },
+    {
+      "from": "@lionlang/cli/runtime",
+      "typeNames": ["LionRuntimeSession"]
+    },
+    {
+      "from": "@lionlang/rex",
+      "names": ["computeSupervisionProgress"]
+    },
+    {
+      "from": "./command-surface.ts",
+      "fromSpec": "specs/metrics/command-surface.lion.json",
+      "names": ["auditCommandSurface"],
+      "typeNames": ["CommandSurfaceAuditReport"]
+    },
+    {
+      "from": "./consolidator-kernel.ts",
+      "fromSpec": "specs/metrics/consolidator-kernel.lion.json",
+      "names": [
+        "classifyConsolidationOutcome",
+        "computeComplexityVectorScore",
+        "computeConsolidationRoi",
+        "computePowerDensityScore",
+        "CONSOLIDATION_COOLDOWN_MS",
+        "CONSOLIDATION_FRONTIER_CELLS",
+        "isParetoSimplification",
+        "isZeroLossRefinement",
+        "MAX_ACTIVE_CONSOLIDATION_TASKS",
+        "MIN_CONSOLIDATION_ROI",
+        "shouldAutoTightenRatchet",
+        "shouldQueueConsolidationOpportunity"
+      ]
+    },
+    {
+      "from": "./merge-queue-recovery.ts",
+      "names": ["normalizeBranchSlug"]
+    },
+    {
+      "from": "./work-queue.ts",
+      "names": ["enqueueWorkTask", "queryRows"]
+    },
+    {
+      "from": "./ops-app-loader.ts",
+      "fromSpec": "specs/metrics/ops-app-loader.lion.json",
+      "names": ["readOpsAppSourceBundle"]
+    }
+  ],
+  "interfaces": {
+    "CapabilityManifestEntry": "{\n  readonly anchor: string;\n  readonly id: string;\n  readonly kind: \"dir-min-files\" | \"file-marker\";\n  readonly layer: string;\n  readonly minFiles?: number | undefined;\n  readonly target: string;\n  readonly title: string;\n}",
+    "CapabilityKeepDistinctEntry": "{\n  readonly id: string;\n  readonly reason: string;\n}",
+    "CapabilityManifestFile": "{\n  readonly capabilities: readonly CapabilityManifestEntry[];\n  readonly description: string;\n  readonly keepDistinct: readonly CapabilityKeepDistinctEntry[];\n  readonly layers: readonly string[];\n  readonly minCapabilityFloor: number;\n  readonly operators: readonly string[];\n  readonly version: number;\n}",
+    "CapabilityEvaluationResult": "{\n  readonly corpusTaskCount: number;\n  readonly minCapabilityFloor: number;\n  readonly missingCapabilities: readonly string[];\n  readonly totalCapabilities: number;\n  readonly verifiedCapabilities: number;\n  readonly witnessedDistinctIds: readonly string[];\n  readonly zeroLossHolds: boolean;\n  readonly zeroLossIntegrityPct: number;\n}",
+    "WholeRepoComplexityVector": "{\n  readonly cognitiveUnits: number;\n  readonly compressedAstKb: number;\n  readonly deadSurfaceCount: number;\n  readonly normalizedComplexityUnits: number;\n  readonly opsAppBytes: number;\n  readonly opsCardCount: number;\n  readonly opsTableCount: number;\n  readonly rawBytes: number;\n  readonly schemaOverlapCount: number;\n  readonly totalFiles: number;\n  readonly uiDuplicationCount: number;\n}",
+    "ConsolidationOpportunity": "{\n  readonly autoLandEligible: boolean;\n  readonly blastRadiusFiles: number;\n  readonly evidence: string;\n  readonly id: string;\n  readonly layer: string;\n  readonly operator: string;\n  readonly predictedDeltaC: number;\n  readonly predictedDeltaP: number;\n  readonly roi: number;\n  readonly title: string;\n  readonly witnessed: boolean;\n}",
+    "ConsolidationFrontierCell": "{\n  readonly clean: boolean;\n  readonly layer: string;\n  readonly operator: string;\n  readonly opportunities: number;\n}",
+    "OpsConsolidationSummary": "{\n  readonly activeOpportunityCount: number;\n  readonly cleanFrontierCells: number;\n  readonly complexityVector: WholeRepoComplexityVector;\n  readonly corpusTaskCount: number;\n  readonly frontier: readonly ConsolidationFrontierCell[];\n  readonly frontierCoveragePct: number;\n  readonly opportunities: readonly ConsolidationOpportunity[];\n  readonly powerDensityScore: number;\n  readonly surfaceParsimony?: CommandSurfaceAuditReport | undefined;\n  readonly totalFrontierCells: number;\n  readonly totalManifestCapabilities: number;\n  readonly verifiedCapabilities: number;\n  readonly zeroLossHolds: boolean;\n  readonly zeroLossIntegrityPct: number;\n}",
+    "ConsolidationGateSignals": "{\n  readonly failedChecks: number;\n  readonly mutKilledAfter: number;\n  readonly mutKilledBefore: number;\n  readonly proofFailures: number;\n  readonly worstOtherLayerDelta: number;\n}",
+    "ConsolidationVerifyReport": "{\n  readonly afterPowerDensity: number;\n  readonly beforePowerDensity: number;\n  readonly deltaCapabilities: number;\n  readonly deltaComplexity: number;\n  readonly details: string;\n  readonly outcome: \"keep_and_ratchet\" | \"revert_capability_loss\" | \"revert_no_simplification\" | \"revert_smuggling\";\n  readonly shouldTightenRatchet: boolean;\n  readonly zeroLossHolds: boolean;\n}",
+    "ConsolidationDrainResult": "{\n  readonly deduplicated: number;\n  readonly enqueuedTaskIds: readonly string[];\n  readonly skippedCapped: number;\n  readonly skippedLowRoi: number;\n  readonly skippedWitnessed: number;\n}"
+  },
+  "constants": [
+    {
+      "name": "CONSOLIDATION_LAYERS",
+      "export": true,
+      "type": "readonly string[]",
+      "runtimeOnly": true,
+      "value": [
+        "array/make",
+        ["quote", "core_language"],
+        ["quote", "compiler_specs"],
+        ["quote", "unified_db_schema"],
+        ["quote", "cli_mcp"],
+        ["quote", "mission_control_ui"],
+        ["quote", "docs_verification"]
+      ]
+    },
+    {
+      "name": "CONSOLIDATION_OPERATORS",
+      "export": true,
+      "type": "readonly string[]",
+      "runtimeOnly": true,
+      "value": [
+        "array/make",
+        ["quote", "dead_surface_removal"],
+        ["quote", "schema_unification"],
+        ["quote", "ui_single_home_collapse"],
+        ["quote", "general_rule_replacement"],
+        ["quote", "clone_boilerplate_folding"]
+      ]
+    },
+    {
+      "name": "SKIP_SCAN_DIRS",
+      "export": false,
+      "runtimeOnly": true,
+      "value": [
+        "new",
+        "Set<string>",
+        [
+          "array/make",
+          ["quote", "node_modules"],
+          ["quote", "dist"],
+          ["quote", "dist-ssr"],
+          ["quote", ".git"],
+          ["quote", ".turbo"],
+          ["quote", ".cache"],
+          ["quote", "out"],
+          ["quote", "coverage"],
+          ["quote", "tests"]
+        ]
+      ]
+    },
+    {
+      "name": "BRANCH_TOKEN_RE",
+      "export": false,
+      "runtimeOnly": true,
+      "value": ["regex", "\\b(?:if|cond|switch|for|while|catch)\\b|\\?\\s", "g"]
+    },
+    {
+      "name": "REV_SUFFIX_RE",
+      "export": false,
+      "runtimeOnly": true,
+      "value": ["regex", "^[0-9]+$"]
+    },
+    {
+      "name": "CONSOLIDATION_LAST_DRAIN_BY_ROOT",
+      "export": false,
+      "runtimeOnly": true,
+      "value": ["new", "Map<string, number>"]
+    },
+    {
+      "name": "CONSOLIDATION_SUMMARY_CACHE",
+      "export": false,
+      "runtimeOnly": true,
+      "value": ["new", "Map<string, { readonly atMs: number; readonly summary: OpsConsolidationSummary }>"]
+    }
+  ],
+  "functions": [
+    {
+      "name": "countJsonFilesRecursive",
+      "export": false,
+      "doc": "Counts .json files recursively under dirPath.",
+      "params": [["dirPath", "string"]],
+      "returns": "number",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["not", ["existsSync", "dirPath"]], ["return", 0]],
+        ["let", "total", 0, "number"],
+        ["define", "stack", ["as", ["array/make", "dirPath"], "string[]"]],
+        [
+          "while",
+          ["number/greaterThan", [".", "stack", "length"], 0],
+          [
+            "begin",
+            ["define", "cur", [".call", "stack", "pop"]],
+            ["if", ["=", "cur", ["undefined"]], ["continue"]],
+            ["define", "entries", ["readdirSync", "cur", { "withFileTypes": true }]],
+            [
+              "for-of",
+              "entry",
+              "entries",
+              [
+                "begin",
+                ["define", "full", ["join", "cur", [".", "entry", "name"]]],
+                [
+                  "if",
+                  [".call", "entry", "isDirectory"],
+                  [".call", "stack", "push", "full"],
+                  ["if", [".call", [".", "entry", "name"], "endsWith", ["quote", ".json"]], ["set!", "total", ["number/add", "total", 1]]]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["return", "total"]
+      ]
+    },
+    {
+      "name": "collectCodeFilesRecursive",
+      "export": false,
+      "doc": "Collects sorted non-test source files matching suffix under dirPath.",
+      "params": [
+        ["dirPath", "string"],
+        ["suffix", "string"]
+      ],
+      "returns": "string[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "out", ["as", ["array/make"], "string[]"]],
+        ["if", ["not", ["existsSync", "dirPath"]], ["return", "out"]],
+        ["define", "stack", ["as", ["array/make", "dirPath"], "string[]"]],
+        [
+          "while",
+          ["number/greaterThan", [".", "stack", "length"], 0],
+          [
+            "begin",
+            ["define", "cur", [".call", "stack", "pop"]],
+            ["if", ["=", "cur", ["undefined"]], ["continue"]],
+            ["define", "entries", ["readdirSync", "cur", { "withFileTypes": true }]],
+            [
+              "for-of",
+              "entry",
+              "entries",
+              [
+                "begin",
+                ["define", "name", [".", "entry", "name"]],
+                ["if", [".call", "SKIP_SCAN_DIRS", "has", "name"], ["continue"]],
+                ["define", "full", ["join", "cur", "name"]],
+                [
+                  "if",
+                  [".call", "entry", "isDirectory"],
+                  [".call", "stack", "push", "full"],
+                  [
+                    "if",
+                    [
+                      "and",
+                      [".call", "name", "endsWith", "suffix"],
+                      ["not", [".call", "name", "endsWith", ["quote", ".test.ts"]]],
+                      ["not", [".call", "name", "endsWith", ["quote", ".test.tsx"]]],
+                      ["not", [".call", "name", "endsWith", ["quote", ".d.ts"]]]
+                    ],
+                    [".call", "out", "push", "full"]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [".call", "out", "sort"],
+        ["return", "out"]
+      ]
+    },
+    {
+      "name": "countOccurrences",
+      "export": false,
+      "doc": "Counts non-overlapping literal occurrences of needle in haystack.",
+      "params": [
+        ["haystack", "string"],
+        ["needle", "string"]
+      ],
+      "returns": "number",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["=", [".", "needle", "length"], 0], ["return", 0]],
+        ["return", ["number/subtract", [".", [".call", "haystack", "split", "needle"], "length"], 1]]
+      ]
+    },
+    {
+      "name": "evaluateCapabilityManifest",
+      "export": true,
+      "doc": "Evaluates policy/capabilities-manifest.json and packages/metrics/corpus/tasks live against disk to compute verified capability count P(R) and the hard zero-loss floor.",
+      "params": [["repoRoot", "string"]],
+      "returns": "CapabilityEvaluationResult",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "root", ["resolve", "repoRoot"]],
+        ["define", "manifestPath", ["join", "root", ["quote", "policy/capabilities-manifest.json"]]],
+        ["define", "corpusTaskCount", ["countJsonFilesRecursive", ["join", "root", ["quote", "packages/metrics/corpus/tasks"]]]],
+        [
+          "if",
+          ["not", ["existsSync", "manifestPath"]],
+          ["return", { "corpusTaskCount": "corpusTaskCount", "minCapabilityFloor": 1, "missingCapabilities": ["array/make", ["quote", "policy/capabilities-manifest.json"]], "totalCapabilities": 0, "verifiedCapabilities": 0, "witnessedDistinctIds": ["array/make"], "zeroLossHolds": false, "zeroLossIntegrityPct": 0 }]
+        ],
+        ["define", "manifest", ["as", [".call", ["global", "JSON"], "parse", ["readFileSync", "manifestPath", ["quote", "utf8"]]], "CapabilityManifestFile"]],
+        ["define", "missing", ["as", ["array/make"], "string[]"]],
+        ["let", "verified", 0, "number"],
+        [
+          "for-of",
+          "cap",
+          [".", "manifest", "capabilities"],
+          [
+            "begin",
+            ["define", "full", ["join", "root", [".", "cap", "target"]]],
+            [
+              "if",
+              ["=", [".", "cap", "kind"], ["quote", "dir-min-files"]],
+              [
+                "begin",
+                ["define", "cnt", ["countJsonFilesRecursive", "full"]],
+                ["define", "minReq", ["??", [".", "cap", "minFiles"], 1]],
+                ["if", ["number/greaterThanOrEqualTo", "cnt", "minReq"], ["set!", "verified", ["number/add", "verified", 1]], [".call", "missing", "push", [".", "cap", "id"]]]
+              ],
+              [
+                "begin",
+                [
+                  "if",
+                  ["and", ["existsSync", "full"], [".call", ["readFileSync", "full", ["quote", "utf8"]], "includes", [".", "cap", "anchor"]]],
+                  ["set!", "verified", ["number/add", "verified", 1]],
+                  [".call", "missing", "push", [".", "cap", "id"]]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["define", "total", [".", [".", "manifest", "capabilities"], "length"]],
+        ["define", "floor", ["??", [".", "manifest", "minCapabilityFloor"], 1]],
+        ["define", "witnessed", [".call", ["??", [".", "manifest", "keepDistinct"], ["array/make"]], "map", ["lambda", ["w"], [".", "w", "id"]]]],
+        ["define", "zeroLossHolds", ["and", ["=", [".", "missing", "length"], 0], ["number/greaterThanOrEqualTo", "verified", "floor"]]],
+        ["return", { "corpusTaskCount": "corpusTaskCount", "minCapabilityFloor": "floor", "missingCapabilities": "missing", "totalCapabilities": "total", "verifiedCapabilities": "verified", "witnessedDistinctIds": "witnessed", "zeroLossHolds": "zeroLossHolds", "zeroLossIntegrityPct": ["computeSupervisionProgress", "verified", "total"] }]
+      ]
+    },
+    {
+      "name": "mineConsolidationOpportunities",
+      "export": true,
+      "doc": "Runs deterministic whole-repo consolidation miners (Dead-Surface, UI Single-Home, Schema Unification, Drift/Hotspot Folding) grounded on disk, honoring keepDistinct witnesses.",
+      "params": [
+        ["repoRoot", "string"],
+        ["witnessedIds", "readonly string[]", ["array/make"]]
+      ],
+      "returns": "readonly ConsolidationOpportunity[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "root", ["resolve", "repoRoot"]],
+        ["define", "witnessSet", ["new", "Set<string>", "witnessedIds"]],
+        ["define", "opps", ["as", ["array/make"], "ConsolidationOpportunity[]"]],
+        [
+          "define",
+          "pushOpp",
+          [
+            "lambda",
+            [
+              ["id", "string"],
+              ["layer", "string"],
+              ["operator", "string"],
+              ["title", "string"],
+              ["evidence", "string"],
+              ["predictedDeltaC", "number"],
+              ["predictedDeltaP", "number"],
+              ["blastRadiusFiles", "number"],
+              ["autoLandEligible", "boolean"]
+            ],
+            [
+              "begin",
+              ["define", "wit", [".call", "witnessSet", "has", "id"]],
+              ["define", "roi", ["computeConsolidationRoi", "predictedDeltaC", "predictedDeltaP", "blastRadiusFiles"]],
+              [".call", "opps", "push", { "autoLandEligible": "autoLandEligible", "blastRadiusFiles": "blastRadiusFiles", "evidence": "evidence", "id": "id", "layer": "layer", "operator": "operator", "predictedDeltaC": "predictedDeltaC", "predictedDeltaP": "predictedDeltaP", "roi": "roi", "title": "title", "witnessed": "wit" }]
+            ]
+          ]
+        ],
+        ["define", "appPath", ["join", "root", ["quote", "packages/metrics/ops/app.lion.json"]]],
+        ["define", "appSrc", ["cond", [["existsSync", "appPath"], [".", ["readOpsAppSourceBundle", "root"], "combinedText"]], ["else", ["quote", ""]]]],
+        ["define", "opsUiPath", ["join", "root", ["quote", "packages/metrics/src/ops-ui.ts"]]],
+        ["define", "opsUiSrc", ["cond", [["existsSync", "opsUiPath"], ["readFileSync", "opsUiPath", ["quote", "utf8"]]], ["else", ["quote", ""]]]],
+        ["if", ["or", [".call", "appSrc", "includes", ["quote", "workerWatch"]], [".call", "appSrc", "includes", ["quote", "workerOnce"]]], ["pushOpp", ["quote", "ops-dead-worker-toggles"], ["quote", "mission_control_ui"], ["quote", "dead_surface_removal"], ["quote", "Remove dead workerWatch/workerOnce toggles ignored by auto-drain"], ["quote", "app.lion.json renders workerWatch/workerOnce toggles never read by buildOpsAutoDrainCmdArgs"], 80, 0, 2, true]],
+        ["if", ["or", [".call", "appSrc", "includes", ["quote", "Auto-dispatched"]], [".call", "appSrc", "includes", ["quote", "Audit required · Auto-cleaned"]]], ["pushOpp", ["quote", "ops-ghost-static-columns"], ["quote", "mission_control_ui"], ["quote", "dead_surface_removal"], ["quote", "Remove static placeholder action columns left behind by zero-click cleanup"], ["quote", "app.lion.json renders static Auto-dispatched / Audit required · Auto-cleaned columns"], 70, 0, 1, true]],
+        ["if", [".call", "appSrc", "includes", ["quote", "ops/budget_alert"]], ["pushOpp", ["quote", "ops-legacy-usd-budget-rules"], ["quote", "mission_control_ui"], ["quote", "dead_surface_removal"], ["quote", "Remove retired USD cent-cap ops/budget_alert Datalog rules"], ["quote", "app.lion.json still asserts legacy USD spend cap alerts in uncapped subscription mode"], 45, 0, 2, true]],
+        ["if", ["number/greaterThan", ["countOccurrences", "appSrc", ["quote", "build_agent_activity_section"]], 2], ["pushOpp", ["quote", "ops-duplicate-agent-activity-section"], ["quote", "mission_control_ui"], ["quote", "ui_single_home_collapse"], ["quote", "Give Full Live Agent Activity a single canonical home on Workers tab"], ["quote", "build_agent_activity_section is rendered verbatim on both Overview and Workers tabs"], 140, 0, 1, false]],
+        ["if", [".call", "appSrc", "includes", ["quote", "ops-ov-runs-table"]], ["pushOpp", ["quote", "ops-duplicate-overview-runs-table"], ["quote", "mission_control_ui"], ["quote", "ui_single_home_collapse"], ["quote", "Remove duplicate Recent Worker Runs table from Overview (canonical home: Workers)"], ["quote", "ops-ov-runs-table duplicates ops-runs-table (165 worker runs) on Overview"], 110, 0, 1, false]],
+        ["if", ["number/greaterThan", ["countOccurrences", "appSrc", ["quote", "\"Intent Alignment\""]], 1], ["pushOpp", ["quote", "ops-duplicate-alignment-kpis"], ["quote", "mission_control_ui"], ["quote", "ui_single_home_collapse"], ["quote", "Collapse duplicate Intent Alignment and First-Pass QA KPI cards on Overview"], ["quote", "Overview stacks two adjacent KPI cards repeating Intent Alignment and First-Pass QA"], 90, 0, 1, false]],
+        ["if", [".call", "appSrc", "includes", ["quote", "ops-w-effort"]], ["pushOpp", ["quote", "ops-redundant-effort-selector"], ["quote", "mission_control_ui"], ["quote", "schema_unification"], ["quote", "Derive reasoning effort from Model selector instead of duplicate effort picker"], ["quote", "Workers config renders both Model (with effort in label) and separate Reasoning Effort select"], 55, 0, 2, true]],
+        ["if", ["and", [".call", "appSrc", "includes", ["quote", "ops-worker-leases-table"]], [".call", "appSrc", "includes", ["quote", "ops-active-workers-table"]]], ["pushOpp", ["quote", "ops-duplicate-worker-leases-table"], ["quote", "mission_control_ui"], ["quote", "ui_single_home_collapse"], ["quote", "Merge redundant Active Worker Leases table into Active Workers"], ["quote", "Workers tab renders Active Workers and Active Worker Leases showing identical active tasks"], 85, 0, 1, false]],
+        ["if", [".call", "opsUiSrc", "includes", ["quote", "if (tab === \"merge\")"]], ["pushOpp", ["quote", "ops-legacy-merge-tab-fingerprint"], ["quote", "cli_mcp"], ["quote", "dead_surface_removal"], ["quote", "Normalize legacy merge tab alias in computeOpsTabFingerprint and fix drifted slices"], ["quote", "ops-ui.ts keeps a dead tab === merge branch and fingerprints moved cards on stale tabs"], 60, 0, 2, true]],
+        ["define", "wqPath", ["join", "root", ["quote", "policy/work-queue.json"]]],
+        ["define", "boardOntPath", ["join", "root", ["quote", "packages/agent/src/board-ontology.json"]]],
+        [
+          "if",
+          ["and", ["existsSync", "wqPath"], ["existsSync", "boardOntPath"], [".call", ["readFileSync", "wqPath", ["quote", "utf8"]], "includes", ["quote", "work/board_post"]], [".call", ["readFileSync", "boardOntPath", ["quote", "utf8"]], "includes", ["quote", "board/message"]]],
+          ["pushOpp", ["quote", "db-unify-dual-board-schemas"], ["quote", "unified_db_schema"], ["quote", "schema_unification"], ["quote", "Unify legacy work/board_post feed into canonical board/message ontology"], ["quote", "Both work/board_post (policy/work-queue.json) and board/message (board-ontology.json) store parallel agent messages"], 120, 1, 5, false]
+        ],
+        ["define", "pkgFiles", ["collectCodeFilesRecursive", ["join", "root", ["quote", "packages"]], ["quote", ".ts"]]],
+        ["let", "oversizedCount", 0, "number"],
+        ["let", "worstFile", ["quote", ""], "string"],
+        ["let", "worstLines", 0, "number"],
+        [
+          "for-of",
+          "pf",
+          "pkgFiles",
+          [
+            "begin",
+            ["define", "lineCnt", [".", [".call", ["readFileSync", "pf", ["quote", "utf8"]], "split", ["quote", "\n"]], "length"]],
+            [
+              "if",
+              ["number/greaterThan", "lineCnt", 920],
+              [
+                "begin",
+                ["set!", "oversizedCount", ["number/add", "oversizedCount", 1]],
+                [
+                  "if",
+                  ["number/greaterThan", "lineCnt", "worstLines"],
+                  [
+                    "begin",
+                    ["set!", "worstLines", "lineCnt"],
+                    ["set!", "worstFile", [".call", "pf", "slice", ["number/add", [".", "root", "length"], 1]]]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["if", ["number/greaterThan", "oversizedCount", 0], ["pushOpp", ["quote", "compiler-fold-oversized-modules"], ["quote", "compiler_specs"], ["quote", "clone_boilerplate_folding"], ["template", ["quote", "Fold and split "], "oversizedCount", ["quote", " oversized source modules (>920 LOC)"]], ["template", ["quote", "Largest: "], "worstFile", ["quote", " ("], "worstLines", ["quote", " lines)"]], ["number/multiply", "oversizedCount", 15], 0, 3, true]],
+        ["define", "surfAudit", ["auditCommandSurface", "root"]],
+        [
+          "if",
+          ["not", [".", "surfAudit", "clean"]],
+          [
+            "pushOpp",
+            ["quote", "cli-command-surface-parsimony"],
+            ["quote", "cli_mcp"],
+            ["quote", "dead_surface_removal"],
+            ["template", ["quote", "Eliminate "], [".", "surfAudit", "unjustifiedTotalCount"], ["quote", " unjustified scripts/commands and "], [".", "surfAudit", "defectCount"], ["quote", " command surface defect(s)"]],
+            ["template", ["quote", "Surface Parsimony="], [".", "surfAudit", "parsimonyPct"], ["quote", "% (root "], [".", "surfAudit", "rootScriptsActual"], ["quote", "/"], [".", "surfAudit", "rootScriptsExplicitlyNeeded"], ["quote", ", ws "], [".", "surfAudit", "workspaceScriptsActual"], ["quote", "/"], [".", "surfAudit", "workspaceScriptsExplicitlyNeeded"], ["quote", ", cli "], [".", "surfAudit", "cliCommandsActual"], ["quote", "/"], [".", "surfAudit", "cliCommandsExplicitlyNeeded"], ["quote", ")"]],
+            ["number/add", ["number/multiply", [".", "surfAudit", "unjustifiedTotalCount"], 15], ["number/multiply", [".", "surfAudit", "defectCount"], 20]],
+            0,
+            2,
+            true
+          ]
+        ],
+        [
+          ".call",
+          "opps",
+          "sort",
+          [
+            "lambda",
+            ["a", "b"],
+            [
+              "cond",
+              [["!=", [".", "b", "roi"], [".", "a", "roi"]], ["number/subtract", [".", "b", "roi"], [".", "a", "roi"]]],
+              ["else", [".call", [".", "a", "id"], "localeCompare", [".", "b", "id"]]]
+            ]
+          ]
+        ],
+        ["return", "opps"]
+      ]
+    },
+    {
+      "name": "measureWholeRepoComplexity",
+      "export": true,
+      "doc": "Measures whole-repo compressed AST MDL (KB), cognitive branching units, dead surface count, UI multi-homing count, and schema overlap count across all packages, specs, and Mission Control.",
+      "params": [
+        ["repoRoot", "string"],
+        ["opportunities", "readonly ConsolidationOpportunity[]"]
+      ],
+      "returns": "WholeRepoComplexityVector",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "root", ["resolve", "repoRoot"]],
+        ["define", "tsFiles", ["collectCodeFilesRecursive", ["join", "root", ["quote", "packages"]], ["quote", ".ts"]]],
+        ["define", "specFiles", ["collectCodeFilesRecursive", ["join", "root", ["quote", "specs"]], ["quote", ".lion.json"]]],
+        ["define", "appPath", ["join", "root", ["quote", "packages/metrics/ops/app.lion.json"]]],
+        ["let", "rawBytes", 0, "number"],
+        ["let", "compressedBytes", 0, "number"],
+        ["let", "rawBranches", 0, "number"],
+        [
+          "for-of",
+          "fp",
+          [".call", "tsFiles", "concat", "specFiles"],
+          [
+            "begin",
+            ["define", "buf", ["readFileSync", "fp"]],
+            ["set!", "rawBytes", ["number/add", "rawBytes", [".", "buf", "length"]]],
+            ["set!", "compressedBytes", ["number/add", "compressedBytes", [".", ["gzipSync", "buf", { "level": 1 }], "length"]]],
+            ["define", "txt", [".call", "buf", "toString", ["quote", "utf8"]]],
+            ["define", "m", [".call", "txt", "match", "BRANCH_TOKEN_RE"]],
+            ["if", ["!=", "m", null], ["set!", "rawBranches", ["number/add", "rawBranches", [".", "m", "length"]]]]
+          ]
+        ],
+        ["let", "opsAppBytes", 0, "number"],
+        ["let", "opsCardCount", 0, "number"],
+        ["let", "opsTableCount", 0, "number"],
+        [
+          "if",
+          ["existsSync", "appPath"],
+          [
+            "begin",
+            ["define", "appBuf", [".call", ["global", "Buffer"], "from", [".", ["readOpsAppSourceBundle", "root"], "combinedText"], ["quote", "utf8"]]],
+            ["define", "appTxt", [".call", "appBuf", "toString", ["quote", "utf8"]]],
+            ["set!", "opsAppBytes", [".", "appBuf", "length"]],
+            ["set!", "rawBytes", ["number/add", "rawBytes", "opsAppBytes"]],
+            ["set!", "compressedBytes", ["number/add", "compressedBytes", [".", ["gzipSync", "appBuf", { "level": 1 }], "length"]]],
+            ["set!", "opsCardCount", ["countOccurrences", "appTxt", ["quote", "\"ui/card\""]]],
+            ["set!", "opsTableCount", ["number/add", ["countOccurrences", "appTxt", ["quote", "\"ui/table\""]], ["countOccurrences", "appTxt", ["quote", "\"paginate_table\""]]]]
+          ]
+        ],
+        ["let", "deadCount", 0, "number"],
+        ["let", "uiDupCount", 0, "number"],
+        ["let", "schemaCount", 0, "number"],
+        [
+          "for-of",
+          "opp",
+          "opportunities",
+          [
+            "begin",
+            ["if", [".", "opp", "witnessed"], ["continue"]],
+            ["if", ["=", [".", "opp", "operator"], ["quote", "dead_surface_removal"]], ["set!", "deadCount", ["number/add", "deadCount", 1]]],
+            ["if", ["=", [".", "opp", "operator"], ["quote", "ui_single_home_collapse"]], ["set!", "uiDupCount", ["number/add", "uiDupCount", 1]]],
+            ["if", ["=", [".", "opp", "operator"], ["quote", "schema_unification"]], ["set!", "schemaCount", ["number/add", "schemaCount", 1]]]
+          ]
+        ],
+        ["define", "compressedAstKb", [".call", ["global", "Math"], "max", 1, [".call", ["global", "Math"], "round", ["number/divide", "compressedBytes", 1024]]]],
+        ["define", "cognitiveUnits", [".call", ["global", "Math"], "round", ["number/divide", "rawBranches", 25]]],
+        ["define", "normalizedComplexityUnits", ["computeComplexityVectorScore", "compressedAstKb", "cognitiveUnits", "deadCount", "uiDupCount", "schemaCount"]],
+        ["return", { "cognitiveUnits": "cognitiveUnits", "compressedAstKb": "compressedAstKb", "deadSurfaceCount": "deadCount", "normalizedComplexityUnits": "normalizedComplexityUnits", "opsAppBytes": "opsAppBytes", "opsCardCount": "opsCardCount", "opsTableCount": "opsTableCount", "rawBytes": "rawBytes", "schemaOverlapCount": "schemaCount", "totalFiles": ["number/add", [".", "tsFiles", "length"], [".", "specFiles", "length"], ["cond", [["existsSync", "appPath"], 1], ["else", 0]]], "uiDuplicationCount": "uiDupCount" }]
+      ]
+    },
+    {
+      "name": "summarizeConsolidationState",
+      "export": true,
+      "doc": "Produces the live whole-repo OpsConsolidationSummary: Power Density P(R)/C(R), Zero-Loss Integrity, Complexity Vector, 6x5 MAP-Elites Consolidation Frontier, and ROI-ranked opportunities.",
+      "params": [["repoRoot", "string"]],
+      "returns": "OpsConsolidationSummary",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "caps", ["evaluateCapabilityManifest", "repoRoot"]],
+        ["define", "opportunities", ["mineConsolidationOpportunities", "repoRoot", [".", "caps", "witnessedDistinctIds"]]],
+        ["define", "vec", ["measureWholeRepoComplexity", "repoRoot", "opportunities"]],
+        ["define", "frontier", ["as", ["array/make"], "ConsolidationFrontierCell[]"]],
+        ["let", "cleanCells", 0, "number"],
+        [
+          "for-of",
+          "layer",
+          "CONSOLIDATION_LAYERS",
+          [
+            "for-of",
+            "op",
+            "CONSOLIDATION_OPERATORS",
+            [
+              "begin",
+              ["let", "cnt", 0, "number"],
+              [
+                "for-of",
+                "o",
+                "opportunities",
+                ["if", ["and", ["not", [".", "o", "witnessed"]], ["=", [".", "o", "layer"], "layer"], ["=", [".", "o", "operator"], "op"]], ["set!", "cnt", ["number/add", "cnt", 1]]]
+              ],
+              ["define", "clean", ["=", "cnt", 0]],
+              ["if", "clean", ["set!", "cleanCells", ["number/add", "cleanCells", 1]]],
+              [".call", "frontier", "push", { "clean": "clean", "layer": "layer", "operator": "op", "opportunities": "cnt" }]
+            ]
+          ]
+        ],
+        ["define", "surfaceParsimony", ["auditCommandSurface", "repoRoot"]],
+        ["define", "activeOpportunities", [".call", "opportunities", "filter", ["lambda", ["o"], ["not", [".", "o", "witnessed"]]]]],
+        ["define", "totalCapUnits", ["number/add", [".", "caps", "verifiedCapabilities"], [".", "caps", "corpusTaskCount"]]],
+        ["define", "powerDensityScore", ["cond", [[".", "caps", "zeroLossHolds"], ["computePowerDensityScore", "totalCapUnits", [".", "vec", "normalizedComplexityUnits"]]], ["else", 0]]],
+        ["return", { "activeOpportunityCount": [".", "activeOpportunities", "length"], "cleanFrontierCells": "cleanCells", "complexityVector": "vec", "corpusTaskCount": [".", "caps", "corpusTaskCount"], "frontier": "frontier", "frontierCoveragePct": ["computeSupervisionProgress", "cleanCells", "CONSOLIDATION_FRONTIER_CELLS"], "opportunities": "opportunities", "powerDensityScore": "powerDensityScore", "surfaceParsimony": "surfaceParsimony", "totalFrontierCells": "CONSOLIDATION_FRONTIER_CELLS", "totalManifestCapabilities": [".", "caps", "totalCapabilities"], "verifiedCapabilities": [".", "caps", "verifiedCapabilities"], "zeroLossHolds": [".", "caps", "zeroLossHolds"], "zeroLossIntegrityPct": [".", "caps", "zeroLossIntegrityPct"] }]
+      ]
+    },
+    {
+      "name": "summarizeConsolidationStateCached",
+      "export": true,
+      "doc": "TTL-cached wrapper over summarizeConsolidationState so Mission Control's 2.5s poll loop stays sub-millisecond while refreshing live Power Density every ttlMs.",
+      "params": [
+        ["repoRoot", "string"],
+        ["ttlMs", "number", 30000]
+      ],
+      "returns": "OpsConsolidationSummary",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "root", ["resolve", "repoRoot"]],
+        ["define", "nowMs", [".call", ["global", "Date"], "now"]],
+        ["define", "hit", [".call", "CONSOLIDATION_SUMMARY_CACHE", "get", "root"]],
+        ["if", ["and", ["!=", "hit", ["undefined"]], ["number/lessThan", ["number/subtract", "nowMs", [".", "hit", "atMs"]], "ttlMs"]], ["return", [".", "hit", "summary"]]],
+        ["define", "fresh", ["summarizeConsolidationState", "root"]],
+        [".call", "CONSOLIDATION_SUMMARY_CACHE", "set", "root", { "atMs": "nowMs", "summary": "fresh" }],
+        ["return", "fresh"]
+      ]
+    },
+    {
+      "name": "verifyConsolidationCandidate",
+      "export": true,
+      "doc": "Evaluates a before/after consolidation candidate strictly through the formally verified Pareto zero-loss oracle and shrink-only ratchet gate.",
+      "params": [
+        ["before", "OpsConsolidationSummary"],
+        ["after", "OpsConsolidationSummary"],
+        ["gates", "ConsolidationGateSignals"],
+        ["targetBefore", "number"],
+        ["targetAfter", "number"]
+      ],
+      "returns": "ConsolidationVerifyReport",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "capBefore", ["number/add", [".", "before", "verifiedCapabilities"], [".", "before", "corpusTaskCount"]]],
+        ["define", "capAfter", ["number/add", [".", "after", "verifiedCapabilities"], [".", "after", "corpusTaskCount"]]],
+        ["define", "beforeTotal", [".", [".", "before", "complexityVector"], "normalizedComplexityUnits"]],
+        ["define", "afterTotal", [".", [".", "after", "complexityVector"], "normalizedComplexityUnits"]],
+        ["define", "zeroLoss", ["and", [".", "after", "zeroLossHolds"], ["isZeroLossRefinement", "capBefore", "capAfter", [".", "gates", "failedChecks"], [".", "gates", "mutKilledBefore"], [".", "gates", "mutKilledAfter"], [".", "gates", "proofFailures"]]]],
+        ["define", "effectiveFailed", ["cond", [["not", [".", "after", "zeroLossHolds"]], ["number/add", [".", "gates", "failedChecks"], 1]], ["else", [".", "gates", "failedChecks"]]]],
+        ["define", "outcome", ["classifyConsolidationOutcome", "beforeTotal", "afterTotal", "targetBefore", "targetAfter", "capBefore", "capAfter", "effectiveFailed", [".", "gates", "mutKilledBefore"], [".", "gates", "mutKilledAfter"], [".", "gates", "proofFailures"], [".", "gates", "worstOtherLayerDelta"]]],
+        ["define", "isKeep", ["and", ["=", "outcome", ["quote", "keep_and_ratchet"]], ["isParetoSimplification", "beforeTotal", "afterTotal", "targetBefore", "targetAfter", "capBefore", "capAfter", "effectiveFailed", [".", "gates", "mutKilledBefore"], [".", "gates", "mutKilledAfter"], [".", "gates", "proofFailures"], [".", "gates", "worstOtherLayerDelta"]]]],
+        ["define", "tighten", ["shouldAutoTightenRatchet", "isKeep", "beforeTotal", "afterTotal"]],
+        ["define", "deltaC", ["number/subtract", "afterTotal", "beforeTotal"]],
+        ["define", "deltaP", ["number/subtract", "capAfter", "capBefore"]],
+        ["define", "details", ["template", ["quote", "outcome="], "outcome", ["quote", " | PowerDensity "], [".", "before", "powerDensityScore"], ["quote", " -> "], [".", "after", "powerDensityScore"], ["quote", " | deltaC="], "deltaC", ["quote", " | deltaP="], "deltaP", ["quote", " | zeroLoss="], "zeroLoss"]],
+        ["return", { "afterPowerDensity": [".", "after", "powerDensityScore"], "beforePowerDensity": [".", "before", "powerDensityScore"], "deltaCapabilities": "deltaP", "deltaComplexity": "deltaC", "details": "details", "outcome": "outcome", "shouldTightenRatchet": "tighten", "zeroLossHolds": "zeroLoss" }]
+      ]
+    },
+    {
+      "name": "buildConsolidationTaskId",
+      "export": true,
+      "doc": "Builds the deterministic consolidate-<slug>[-r<N>] task ID for a mined consolidation opportunity.",
+      "params": [
+        ["opportunityId", "string"],
+        ["doneCount", "number", 0]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "slug", [".call", ["normalizeBranchSlug", "opportunityId"], "slice", 0, 36]],
+        ["define", "base", ["template", ["quote", "consolidate-"], ["cond", [["number/greaterThan", [".", "slug", "length"], 0], "slug"], ["else", ["quote", "repo"]]]]],
+        ["if", ["number/lessThanOrEqualTo", "doneCount", 0], ["return", "base"]],
+        ["return", ["template", "base", ["quote", "-r"], ["number/add", "doneCount", 1]]]
+      ]
+    },
+    {
+      "name": "drainConsolidationOpportunitiesOnSession",
+      "export": true,
+      "async": true,
+      "doc": "Zero-click Conductor drainer: mines highest-ROI whole-repo consolidation opportunities and auto-enqueues deduplicated, concurrency-capped consolidate-* tasks into work/task traced to power-density-100 with explicit before-complexity and zero-loss capability floor.",
+      "params": [
+        ["session", "LionRuntimeSession"],
+        ["repoRoot", "string"],
+        ["maxPerTick", "number", 1],
+        ["nowMs", "number", [".call", ["global", "Date"], "now"]],
+        ["force", "boolean", false]
+      ],
+      "returns": "Promise<ConsolidationDrainResult>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "root", ["resolve", "repoRoot"]],
+        ["define", "lastMs", ["??", [".call", "CONSOLIDATION_LAST_DRAIN_BY_ROOT", "get", "root"], 0]],
+        ["define", "cooldownElapsed", ["or", "force", ["number/greaterThanOrEqualTo", ["number/subtract", "nowMs", "lastMs"], "CONSOLIDATION_COOLDOWN_MS"]]],
+        ["define", "summary", ["summarizeConsolidationState", "root"]],
+        ["define", "enqueuedTaskIds", ["as", ["array/make"], "string[]"]],
+        ["let", "deduplicated", 0, "number"],
+        ["let", "skippedWitnessed", 0, "number"],
+        ["let", "skippedLowRoi", 0, "number"],
+        ["let", "skippedCapped", 0, "number"],
+        ["if", ["=", [".", [".", "summary", "opportunities"], "length"], 0], ["return", { "deduplicated": 0, "enqueuedTaskIds": "enqueuedTaskIds", "skippedCapped": 0, "skippedLowRoi": 0, "skippedWitnessed": 0 }]],
+        ["define", "allTasks", ["ts/await", ["queryRows", "session", ["array/make", ["quote", "query"], ["array/make", ["quote", "work/task"], ["quote", "?id"], ["quote", "?_t"], ["quote", "?_m"], ["quote", "?status"], ["quote", "?at"]]]]]],
+        ["define", "activeByBase", ["new", "Set<string>"]],
+        ["define", "doneCountByBase", ["new", "Map<string, number>"]],
+        ["let", "activeConsolidationCount", 0, "number"],
+        [
+          "for-of",
+          "row",
+          "allTasks",
+          [
+            "begin",
+            ["define", "rid", ["ts/call", ["global", "String"], ["??", ["index", "row", ["quote", "id"]], ["quote", ""]]]],
+            ["if", ["not", [".call", "rid", "startsWith", ["quote", "consolidate-"]]], ["continue"]],
+            ["define", "rIdx", [".call", "rid", "lastIndexOf", ["quote", "-r"]]],
+            ["define", "base", ["cond", [["and", ["number/greaterThan", "rIdx", 12], [".call", "REV_SUFFIX_RE", "test", [".call", "rid", "slice", ["number/add", "rIdx", 2]]]], [".call", "rid", "slice", 0, "rIdx"]], ["else", "rid"]]],
+            ["define", "st", ["ts/call", ["global", "String"], ["??", ["index", "row", ["quote", "status"]], ["quote", ""]]]],
+            [
+              "if",
+              ["=", "st", ["quote", "done"]],
+              [".call", "doneCountByBase", "set", "base", ["number/add", ["??", [".call", "doneCountByBase", "get", "base"], 0], 1]],
+              [
+                "begin",
+                [".call", "activeByBase", "add", "base"],
+                ["set!", "activeConsolidationCount", ["number/add", "activeConsolidationCount", 1]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          "opp",
+          [".", "summary", "opportunities"],
+          [
+            "begin",
+            ["if", ["number/greaterThanOrEqualTo", [".", "enqueuedTaskIds", "length"], "maxPerTick"], ["break"]],
+            ["define", "baseId", ["buildConsolidationTaskId", [".", "opp", "id"], 0]],
+            ["define", "hasActive", [".call", "activeByBase", "has", "baseId"]],
+            [
+              "if",
+              [".", "opp", "witnessed"],
+              [
+                "begin",
+                ["set!", "skippedWitnessed", ["number/add", "skippedWitnessed", 1]],
+                ["continue"]
+              ]
+            ],
+            [
+              "if",
+              "hasActive",
+              [
+                "begin",
+                ["set!", "deduplicated", ["number/add", "deduplicated", 1]],
+                ["continue"]
+              ]
+            ],
+            [
+              "if",
+              ["number/lessThan", [".", "opp", "roi"], "MIN_CONSOLIDATION_ROI"],
+              [
+                "begin",
+                ["set!", "skippedLowRoi", ["number/add", "skippedLowRoi", 1]],
+                ["continue"]
+              ]
+            ],
+            [
+              "if",
+              ["not", ["shouldQueueConsolidationOpportunity", [".", "opp", "roi"], "MIN_CONSOLIDATION_ROI", "hasActive", [".", "opp", "witnessed"], "cooldownElapsed", "activeConsolidationCount", "MAX_ACTIVE_CONSOLIDATION_TASKS", false]],
+              [
+                "begin",
+                ["set!", "skippedCapped", ["number/add", "skippedCapped", 1]],
+                ["continue"]
+              ]
+            ],
+            ["define", "doneCnt", ["??", [".call", "doneCountByBase", "get", "baseId"], 0]],
+            ["define", "taskId", ["buildConsolidationTaskId", [".", "opp", "id"], "doneCnt"]],
+            ["define", "title", ["template", ["quote", "[consolidation] "], [".", "opp", "title"], ["quote", " (layer="], [".", "opp", "layer"], ["quote", ", op="], [".", "opp", "operator"], ["quote", ", ROI="], [".", "opp", "roi"], ["quote", ", C_before="], [".", [".", "summary", "complexityVector"], "normalizedComplexityUnits"], ["quote", ", P_floor="], [".", "summary", "verifiedCapabilities"], ["quote", "/"], [".", "summary", "totalManifestCapabilities"], ["quote", ")"]]],
+            [
+              "ts/await",
+              [
+                "enqueueWorkTask",
+                "session",
+                {
+                  "createdAtMs": "nowMs",
+                  "id": "taskId",
+                  "magnitude": ["quote", "M"],
+                  "provenance": {
+                    "enqueuedBy": ["quote", "ops-consolidator"],
+                    "goalId": ["quote", "power-density-100"],
+                    "originKind": ["quote", "metric_hill_climb"],
+                    "originRef": [".", "opp", "id"],
+                    "rationale": ["template", ["quote", "Zero-loss consolidation: "], [".", "opp", "evidence"], ["quote", " (predicted deltaC=-"], [".", "opp", "predictedDeltaC"], ["quote", ", blastRadius="], [".", "opp", "blastRadiusFiles"], ["quote", " files)"]]
+                  },
+                  "title": "title"
+                }
+              ]
+            ],
+            [".call", "enqueuedTaskIds", "push", "taskId"],
+            [".call", "activeByBase", "add", "baseId"],
+            ["set!", "activeConsolidationCount", ["number/add", "activeConsolidationCount", 1]],
+            [".call", "CONSOLIDATION_LAST_DRAIN_BY_ROOT", "set", "root", "nowMs"]
+          ]
+        ],
+        ["return", { "deduplicated": "deduplicated", "enqueuedTaskIds": "enqueuedTaskIds", "skippedCapped": "skippedCapped", "skippedLowRoi": "skippedLowRoi", "skippedWitnessed": "skippedWitnessed" }]
+      ]
+    },
+    {
+      "name": "formatConsolidationReport",
+      "export": true,
+      "doc": "Formats an OpsConsolidationSummary into a concise CLI report showing Power Density, Zero-Loss Integrity, Complexity Vector, 6x5 Frontier, and ranked opportunities.",
+      "params": [["summary", "OpsConsolidationSummary"]],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "v", [".", "summary", "complexityVector"]],
+        ["define", "lines", ["as", ["array/make"], "string[]"]],
+        [".call", "lines", "push", ["template", ["quote", "Lion Continuous Zero-Loss Consolidator — Power Density: "], [".", "summary", "powerDensityScore"], ["quote", "% | Zero-Loss Integrity: "], [".", "summary", "zeroLossIntegrityPct"], ["quote", "% (manifest "], [".", "summary", "verifiedCapabilities"], ["quote", "/"], [".", "summary", "totalManifestCapabilities"], ["quote", " + "], [".", "summary", "corpusTaskCount"], ["quote", " corpus tasks)"]]],
+        [".call", "lines", "push", ["template", ["quote", "Complexity Vector C(R)="], [".", "v", "normalizedComplexityUnits"], ["quote", " | MDL="], [".", "v", "compressedAstKb"], ["quote", " KB gzip | Cognitive="], [".", "v", "cognitiveUnits"], ["quote", " | Dead="], [".", "v", "deadSurfaceCount"], ["quote", " | UI-Dup="], [".", "v", "uiDuplicationCount"], ["quote", " | Schema-Overlap="], [".", "v", "schemaOverlapCount"], ["quote", " | app.lion.json="], [".call", ["global", "Math"], "round", ["number/divide", [".", "v", "opsAppBytes"], 1024]], ["quote", " KB ("], [".", "v", "opsCardCount"], ["quote", " cards, "], [".", "v", "opsTableCount"], ["quote", " tables)"]]],
+        [".call", "lines", "push", ["template", ["quote", "6x5 Consolidation Frontier: "], [".", "summary", "cleanFrontierCells"], ["quote", "/"], [".", "summary", "totalFrontierCells"], ["quote", " clean cells ("], [".", "summary", "frontierCoveragePct"], ["quote", "%) | Active Opportunities: "], [".", "summary", "activeOpportunityCount"]]],
+        [
+          "for-of",
+          "opp",
+          [".", "summary", "opportunities"],
+          [".call", "lines", "push", ["template", ["quote", "  ["], ["cond", [[".", "opp", "witnessed"], ["quote", "WITNESSED"]], ["else", ["template", ["quote", "ROI="], [".", "opp", "roi"]]]], ["quote", "] "], [".", "opp", "id"], ["quote", " ("], [".", "opp", "layer"], ["quote", " / "], [".", "opp", "operator"], ["quote", ") — "], [".", "opp", "title"]]]
+        ],
+        ["return", [".call", "lines", "join", ["quote", "\n"]]]
+      ]
+    }
+  ],
+  "theorems": []
+}

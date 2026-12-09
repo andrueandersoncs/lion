@@ -7,7 +7,6 @@
     {
       "from": "node:fs",
       "names": [
-        "existsSync",
         "mkdirSync",
         "mkdtempSync",
         "readFileSync",
@@ -101,7 +100,6 @@
     {
       "from": "./queue-cli.ts",
       "names": [
-        "isProcessAlive",
         "openSharedQueueSession",
         "queryQueueStatus",
         "releasePidLockFile",
@@ -193,8 +191,11 @@
       "names": [
         "batchKey",
         "cleanupDetachedWorktree",
+        "compareMergeCandidatePriority",
         "emitMergeQueueProgress",
         "formatMergeQueueProgressLine",
+        "isExternalMergeQueueLockActive",
+        "listBranchTouchedPaths",
         "refreshResearchProbesAfterMerge",
         "resolveGitSha",
         "validateBatchInWorktree"
@@ -244,11 +245,17 @@
       "names": [
         "appendCoordAgentEvent"
       ]
+    },
+    {
+      "from": "./datalog-rpc.ts",
+      "names": [
+        "hasLegacySqliteWorkTables"
+      ]
     }
   ],
   "interfaces": {
     "GitMergeCycleReport": "{\n  readonly closedReconciles?: readonly string[] | undefined;\n  readonly conflictResolutions?: number | undefined;\n  readonly cycle: MergeCycleResult;\n  readonly dryRun: boolean;\n  readonly enqueuedReconciles?: readonly string[] | undefined;\n  readonly finalTargetSha: string;\n  readonly initialTargetSha: string;\n  readonly probesRefreshed?: boolean | undefined;\n  readonly promotedTasks?: readonly string[] | undefined;\n  readonly prunedBranches?: readonly string[] | undefined;\n  readonly prunedPhantoms?: readonly string[] | undefined;\n  readonly pushError?: string | undefined;\n  readonly pushed?: boolean | undefined;\n  readonly recoveredTesting?: readonly string[] | undefined;\n  readonly skippedBusy?: boolean | undefined;\n  readonly supersededMerged?: readonly string[] | undefined;\n  readonly targetBranch: string;\n}",
-    "MergeQueueCliOptions": "{\n  readonly autoPush?: boolean | undefined;\n  readonly autoResolveConflicts?: boolean | undefined;\n  readonly branches: readonly string[];\n  readonly conflictEffort?: string | undefined;\n  readonly conflictModel?: string | undefined;\n  readonly conflictRunner?: AgentRunnerKind | undefined;\n  readonly drainAll?: boolean | undefined;\n  readonly dryRun: boolean;\n  readonly help: boolean;\n  readonly json: boolean;\n  readonly maxAttempts?: number | undefined;\n  readonly maxConflictResolves?: number | undefined;\n  readonly maxWindow: number;\n  readonly minEpoch: number;\n  readonly noDefaultValidate?: boolean | undefined;\n  readonly noRefreshProbes?: boolean | undefined;\n  readonly regenCmd?: string | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly requireVerificationGate?: boolean | undefined;\n  readonly statusOnly: boolean;\n  readonly storePath?: string | undefined;\n  readonly targetBranch: string;\n  readonly unknownFlags: readonly string[];\n  readonly validateCmd?: string | undefined;\n  readonly window: number;\n}"
+    "MergeQueueCliOptions": "{\n  readonly autoPush?: boolean | undefined;\n  readonly autoResolveConflicts?: boolean | undefined;\n  readonly branches: readonly string[];\n  readonly conflictEffort?: string | undefined;\n  readonly conflictModel?: string | undefined;\n  readonly conflictRunner?: AgentRunnerKind | undefined;\n  readonly drainAll?: boolean | undefined;\n  readonly dryRun: boolean;\n  readonly help: boolean;\n  readonly json: boolean;\n  readonly maxConflictResolves?: number | undefined;\n  readonly maxWindow: number;\n  readonly minEpoch: number;\n  readonly noDefaultValidate?: boolean | undefined;\n  readonly noRefreshProbes?: boolean | undefined;\n  readonly regenCmd?: string | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly requireVerificationGate?: boolean | undefined;\n  readonly statusOnly: boolean;\n  readonly storePath?: string | undefined;\n  readonly targetBranch: string;\n  readonly unknownFlags: readonly string[];\n  readonly validateCmd?: string | undefined;\n  readonly window: number;\n}"
   },
   "constants": [
     {
@@ -257,7 +264,7 @@
       "type": "string",
       "value": [
         "quote",
-        "bun run extract --check && bun run typecheck && bun run policy && bun run check && bun run history check && bun run affected --run"
+        "bun run extract --changed --check && bun run typecheck && bun run check"
       ]
     },
     {
@@ -275,7 +282,7 @@
       "type": "string",
       "value": [
         "quote",
-        "Usage: bun run merge-queue [options]\n\nOptions:\n  --branches <b1,b2,...>      Explicit branch list (default: queued work/merge_item rows from Project DB)\n  --target <branch>           Target branch to advance atomically (default: main)\n  --window <n>                Initial AIMD batch window (1..16, default: 4)\n  --max-window <n>            Maximum AIMD batch window (1..16, default: 8)\n  --min-epoch <n>             Minimum accepted fencing epoch (default: 1)\n  --max-attempts <n>          Quarantine tasks after N rejected merge attempts (default: 3)\n  --no-drain-all              Run a single speculative batch instead of draining all queued items (default: drain-all ON)\n  --no-auto-push              Skip pushing target branch to origin after successful landings (default: auto-push ON)\n  --no-auto-resolve-conflicts Skip bounded (<= 2) agent conflict-rebase passes on handwritten spec conflicts (default: ON)\n  --max-conflict-resolves <n> Max bounded handwritten conflict-resolve passes per branch (0..2, default: 2)\n  --runner <lion|agy|cmd>     Agent runner for conflict resolution (default: lion)\n  --model <id>                Model for conflict resolution (default: gemini-4-neon-high)\n  --effort <level>            Reasoning effort for conflict resolution (default: high)\n  --require-verification-gate Require a passed current-epoch work/verification_gate row before landing\n  --no-refresh-probes         Skip post-merge research/model.json capability probe refresh\n  --validate-cmd <cmd>        Shell command executed in detached worktree to validate each batch (runs AFTER regen)\n  --no-default-validate       Disable default Lion repo validation gate on passing merge batches\n  --regen-cmd <cmd>           Single-batch regen command run BEFORE validation on each batch\n  --store <path>              Override shared SQLite WAL path\n  --status                    Show queued/testing/merged/rejected work/merge_item rows\n  --dry-run                   Validate speculative batch merge without advancing target branch or mutating DB\n  --json                      Emit structured JSON output\n  --help                      Show this help message\n"
+        "Usage: bun run merge-queue [options]\n\nOptions:\n  --branches <b1,b2,...>      Explicit branch list (default: queued work/merge_item rows from Project DB)\n  --target <branch>           Target branch to advance atomically (default: main)\n  --window <n>                Initial AIMD batch window (1..16, default: 4)\n  --max-window <n>            Maximum AIMD batch window (1..16, default: 8)\n  --min-epoch <n>             Minimum accepted fencing epoch (default: 1)\n  --no-drain-all              Run a single speculative batch instead of draining all queued items (default: drain-all ON)\n  --no-auto-push              Skip pushing target branch to origin after successful landings (default: auto-push ON)\n  --no-auto-resolve-conflicts Skip agent conflict-rebase passes on handwritten spec conflicts (default: ON)\n  --max-conflict-resolves <n> Max handwritten conflict-resolve passes per branch per cycle (default: 3)\n  --runner <lion|agy|cmd>     Agent runner for conflict resolution (default: lion)\n  --model <id>                Model for conflict resolution (default: gemini-4-neon-high)\n  --effort <level>            Reasoning effort for conflict resolution (default: high)\n  --require-verification-gate Require a passed current-epoch work/verification_gate row before landing\n  --no-refresh-probes         Skip post-merge research/model.json capability probe refresh\n  --validate-cmd <cmd>        Shell command executed in detached worktree to validate each batch (runs AFTER regen)\n  --no-default-validate       Disable default Lion repo validation gate on passing merge batches\n  --regen-cmd <cmd>           Single-batch regen command run BEFORE validation on each batch\n  --store <path>              Override shared SQLite WAL path\n  --status                    Show queued/testing/merged/rejected work/merge_item rows\n  --dry-run                   Validate speculative batch merge without advancing target branch or mutating DB\n  --json                      Emit structured JSON output\n  --help                      Show this help message\n"
       ]
     }
   ],
@@ -312,203 +319,6 @@
         [
           "else",
           "total"
-        ]
-      ]
-    },
-    {
-      "name": "listBranchTouchedPaths",
-      "doc": "Returns the relative repository paths modified by branch relative to targetBranch.",
-      "export": true,
-      "params": [
-        [
-          "repoRoot",
-          "string"
-        ],
-        [
-          "targetBranch",
-          "string"
-        ],
-        [
-          "branch",
-          "string"
-        ]
-      ],
-      "returns": "readonly string[]",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        [
-          "define",
-          "res",
-          [
-            "gitExec",
-            "repoRoot",
-            [
-              "array/make",
-              [
-                "quote",
-                "diff"
-              ],
-              [
-                "quote",
-                "--name-only"
-              ],
-              [
-                "template",
-                "targetBranch",
-                [
-                  "quote",
-                  "..."
-                ],
-                "branch"
-              ]
-            ]
-          ]
-        ],
-        [
-          "if",
-          [
-            "or",
-            [
-              "not",
-              [
-                ".",
-                "res",
-                "ok"
-              ]
-            ],
-            [
-              "=",
-              [
-                ".",
-                [
-                  ".",
-                  "res",
-                  "stdout"
-                ],
-                "length"
-              ],
-              0
-            ]
-          ],
-          [
-            "return",
-            [
-              "array/make"
-            ]
-          ]
-        ],
-        [
-          "define",
-          "allPaths",
-          [
-            ".call",
-            [
-              ".call",
-              [
-                ".call",
-                [
-                  ".",
-                  "res",
-                  "stdout"
-                ],
-                "split",
-                [
-                  "quote",
-                  "\n"
-                ]
-              ],
-              "map",
-              [
-                "lambda",
-                [
-                  "line"
-                ],
-                [
-                  ".call",
-                  "line",
-                  "trim"
-                ]
-              ]
-            ],
-            "filter",
-            [
-              "lambda",
-              [
-                "line"
-              ],
-              [
-                "number/greaterThan",
-                [
-                  ".",
-                  "line",
-                  "length"
-                ],
-                0
-              ]
-            ]
-          ]
-        ],
-        [
-          "define",
-          "genSet",
-          [
-            "new",
-            "Set<string>",
-            [
-              "generatedPathsOf",
-              "repoRoot"
-            ]
-          ]
-        ],
-        [
-          ".call",
-          "genSet",
-          "add",
-          [
-            "quote",
-            "packages/examples/capability-atlas.json"
-          ]
-        ],
-        [
-          "define",
-          "semanticPaths",
-          [
-            ".call",
-            "allPaths",
-            "filter",
-            [
-              "lambda",
-              [
-                "p"
-              ],
-              [
-                "not",
-                [
-                  "isGeneratedPath",
-                  "p",
-                  "genSet"
-                ]
-              ]
-            ]
-          ]
-        ],
-        [
-          "return",
-          [
-            "if",
-            [
-              "number/greaterThan",
-              [
-                ".",
-                "semanticPaths",
-                "length"
-              ],
-              0
-            ],
-            "semanticPaths",
-            "allPaths"
-          ]
         ]
       ]
     },
@@ -1119,6 +929,18 @@
                   ],
                   "stringify",
                   {
+                    "heartbeatAtMs": [
+                      ".call",
+                      [
+                        "global",
+                        "Date"
+                      ],
+                      "now"
+                    ],
+                    "holder": [
+                      "quote",
+                      "merge-queue"
+                    ],
                     "pid": [
                       ".",
                       [
@@ -1230,7 +1052,7 @@
                           ]
                         ]
                       ],
-                      "{ readonly pid?: unknown; readonly startedAtMs?: unknown }"
+                      "{ readonly heartbeatAtMs?: unknown; readonly pid?: unknown; readonly startedAtMs?: unknown }"
                     ]
                   ],
                   [
@@ -1259,9 +1081,17 @@
                         "Number"
                       ],
                       [
-                        ".",
-                        "parsed",
-                        "startedAtMs"
+                        "??",
+                        [
+                          ".",
+                          "parsed",
+                          "heartbeatAtMs"
+                        ],
+                        [
+                          ".",
+                          "parsed",
+                          "startedAtMs"
+                        ]
                       ]
                     ]
                   ],
@@ -1447,10 +1277,6 @@
         [
           "seenIds",
           "Set<string>"
-        ],
-        [
-          "maxAttempts",
-          "number = 3"
         ]
       ],
       "returns": "Promise<readonly string[]>",
@@ -1756,7 +1582,6 @@
                           "epoch": "epoch",
                           "headSha": "rawHeadSha",
                           "id": "id",
-                          "maxAttempts": "maxAttempts",
                           "outcome": [
                             "quote",
                             "rejected"
@@ -2029,26 +1854,6 @@
         ],
         [
           "define",
-          "maxAttempts",
-          [
-            "number/max",
-            1,
-            [
-              "number/floor",
-              [
-                "??",
-                [
-                  ".",
-                  "options",
-                  "maxAttempts"
-                ],
-                3
-              ]
-            ]
-          ]
-        ],
-        [
-          "define",
           "repoGeneratedTargets",
           [
             "generatedPathsOf",
@@ -2169,6 +1974,50 @@
             "string[]"
           ],
           "string[]"
+        ],
+        [
+          "if",
+          [
+            "and",
+            "useDb",
+            [
+              "not",
+              "dryRun"
+            ],
+            [
+              "hasLegacySqliteWorkTables",
+              [
+                "resolveSharedProjectDbPath",
+                "repoRoot",
+                [
+                  ".",
+                  "options",
+                  "storePath"
+                ]
+              ]
+            ]
+          ],
+          [
+            "ts/await",
+            [
+              "withSharedQueueRetry",
+              "repoRoot",
+              [
+                ".",
+                "options",
+                "storePath"
+              ],
+              [
+                "ts/async-lambda",
+                [
+                  "_h"
+                ],
+                [
+                  "return"
+                ]
+              ]
+            ]
+          ]
         ],
         [
           "if",
@@ -2316,8 +2165,7 @@
                     "storePath"
                   ],
                   "targetBranch",
-                  "slotDir",
-                  "maxAttempts"
+                  "slotDir"
                 ]
               ]
             ],
@@ -2607,7 +2455,7 @@
                 [
                   "begin",
                   [
-                    "define",
+                    "let",
                     "rows",
                     [
                       "as",
@@ -2684,7 +2532,8 @@
                         ]
                       ],
                       "readonly Record<string, unknown>[]"
-                    ]
+                    ],
+                    "readonly Record<string, unknown>[]"
                   ],
                   [
                     "set!",
@@ -2852,7 +2701,7 @@
                     ]
                   ],
                   [
-                    "define",
+                    "let",
                     "leaseRows",
                     [
                       "as",
@@ -2914,7 +2763,8 @@
                         ]
                       ],
                       "readonly Record<string, unknown>[]"
-                    ]
+                    ],
+                    "readonly Record<string, unknown>[]"
                   ],
                   [
                     "define",
@@ -3530,8 +3380,7 @@
                         ],
                         "testingRows",
                         "candidates",
-                        "seenIds",
-                        "maxAttempts"
+                        "seenIds"
                       ]
                     ]
                   ]
@@ -3562,6 +3411,197 @@
             ],
             "count": 0
           }
+        ],
+        [
+          "begin",
+          [
+            "define",
+            "behindByBranch",
+            [
+              "new",
+              "Map<string, number>"
+            ]
+          ],
+          [
+            "for-of",
+            "cand",
+            "candidates",
+            [
+              "block",
+              [
+                "define",
+                "behindRes",
+                [
+                  "gitExec",
+                  "repoRoot",
+                  [
+                    "array/make",
+                    [
+                      "quote",
+                      "rev-list"
+                    ],
+                    [
+                      "quote",
+                      "--count"
+                    ],
+                    [
+                      "template",
+                      [
+                        ".",
+                        "cand",
+                        "branch"
+                      ],
+                      [
+                        "quote",
+                        ".."
+                      ],
+                      "targetBranch"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "behindN",
+                [
+                  "if",
+                  [
+                    ".",
+                    "behindRes",
+                    "ok"
+                  ],
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Number"
+                    ],
+                    "parseInt",
+                    [
+                      ".call",
+                      [
+                        ".",
+                        "behindRes",
+                        "stdout"
+                      ],
+                      "trim"
+                    ],
+                    10
+                  ],
+                  0
+                ]
+              ],
+              [
+                ".call",
+                "behindByBranch",
+                "set",
+                [
+                  ".",
+                  "cand",
+                  "branch"
+                ],
+                [
+                  "if",
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Number"
+                    ],
+                    "isFinite",
+                    "behindN"
+                  ],
+                  "behindN",
+                  0
+                ]
+              ]
+            ]
+          ],
+          [
+            ".call",
+            "candidates",
+            "sort",
+            [
+              "lambda",
+              [
+                [
+                  "a",
+                  "MergeQueueCandidate"
+                ],
+                [
+                  "b",
+                  "MergeQueueCandidate"
+                ]
+              ],
+              [
+                "compareMergeCandidatePriority",
+                [
+                  ".call",
+                  [
+                    ".",
+                    "a",
+                    "branch"
+                  ],
+                  "startsWith",
+                  [
+                    "quote",
+                    "research/"
+                  ]
+                ],
+                [
+                  "??",
+                  [
+                    ".call",
+                    "behindByBranch",
+                    "get",
+                    [
+                      ".",
+                      "a",
+                      "branch"
+                    ]
+                  ],
+                  0
+                ],
+                [
+                  ".",
+                  "a",
+                  "id"
+                ],
+                [
+                  ".call",
+                  [
+                    ".",
+                    "b",
+                    "branch"
+                  ],
+                  "startsWith",
+                  [
+                    "quote",
+                    "research/"
+                  ]
+                ],
+                [
+                  "??",
+                  [
+                    ".call",
+                    "behindByBranch",
+                    "get",
+                    [
+                      ".",
+                      "b",
+                      "branch"
+                    ]
+                  ],
+                  0
+                ],
+                [
+                  ".",
+                  "b",
+                  "id"
+                ]
+              ]
+            ]
+          ]
         ],
         [
           "if",
@@ -4263,7 +4303,6 @@
                                       "mergedItem",
                                       "id"
                                     ],
-                                    "maxAttempts": "maxAttempts",
                                     "touchedPaths": [
                                       ".",
                                       "mergedItem",
@@ -4455,7 +4494,6 @@
                                         "item",
                                         "id"
                                       ],
-                                      "maxAttempts": "maxAttempts",
                                       "outcome": [
                                         "quote",
                                         "rejected"
@@ -5010,7 +5048,7 @@
                           [
                             "canEnqueueReconcile",
                             "nextAttempt",
-                            2
+                            0
                           ]
                         ],
                         [
@@ -6154,154 +6192,6 @@
       ]
     },
     {
-      "name": "isExternalMergeQueueLockActive",
-      "doc": "Returns true when another live OS process currently holds the shared merge-queue PID lock (<storePath>.merge.lock), preventing cross-process reconciler races between batches and redundant Mission Control merge-queue spawns.",
-      "export": true,
-      "params": [
-        [
-          "repoRoot",
-          "string",
-          "REPOSITORY"
-        ],
-        [
-          "storePath",
-          "string | undefined",
-          [
-            "undefined"
-          ]
-        ]
-      ],
-      "returns": "boolean",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        [
-          "define",
-          "lockPath",
-          [
-            "template",
-            [
-              "resolveSharedProjectDbPath",
-              "repoRoot",
-              "storePath"
-            ],
-            [
-              "quote",
-              ".merge.lock"
-            ]
-          ]
-        ],
-        [
-          "if",
-          [
-            "not",
-            [
-              "existsSync",
-              "lockPath"
-            ]
-          ],
-          [
-            "return",
-            false
-          ]
-        ],
-        [
-          "try",
-          [
-            "begin",
-            [
-              "define",
-              "parsed",
-              [
-                "as",
-                [
-                  ".call",
-                  [
-                    "global",
-                    "JSON"
-                  ],
-                  "parse",
-                  [
-                    "readFileSync",
-                    "lockPath",
-                    [
-                      "quote",
-                      "utf8"
-                    ]
-                  ]
-                ],
-                "{ readonly pid?: unknown }"
-              ]
-            ],
-            [
-              "define",
-              "pid",
-              [
-                "if",
-                [
-                  "=",
-                  [
-                    "typeof",
-                    [
-                      ".",
-                      "parsed",
-                      "pid"
-                    ]
-                  ],
-                  [
-                    "quote",
-                    "number"
-                  ]
-                ],
-                [
-                  "as",
-                  [
-                    ".",
-                    "parsed",
-                    "pid"
-                  ],
-                  "number"
-                ],
-                -1
-              ]
-            ],
-            [
-              "return",
-              [
-                "and",
-                [
-                  "number/greaterThan",
-                  "pid",
-                  0
-                ],
-                [
-                  "!=",
-                  "pid",
-                  [
-                    ".",
-                    [
-                      "global",
-                      "process"
-                    ],
-                    "pid"
-                  ]
-                ],
-                [
-                  "isProcessAlive",
-                  "pid"
-                ]
-              ]
-            ]
-          ],
-          "lockErr",
-          [
-            "return",
-            false
-          ]
-        ]
-      ]
-    },
-    {
       "name": "reconcileMergeQueueInRepo",
       "doc": "Single blessed reconciler for crashed testing/bisected merge items and orphaned merging tasks in a repository: skips writer acquisition on idle queues via a fast read-only probe, checks both live merge-queue compute slots and external merge PID locks before touching testing rows, and prunes stale worktrees safely.",
       "export": true,
@@ -6333,11 +6223,6 @@
           [
             "undefined"
           ]
-        ],
-        [
-          "maxAttempts",
-          "number",
-          3
         ]
       ],
       "returns": "Promise<ReconcileStuckMergeResult>",
@@ -6349,13 +6234,6 @@
           "empty",
           {
             "completedTasks": [
-              "as",
-              [
-                "array/make"
-              ],
-              "string[]"
-            ],
-            "quarantinedTasks": [
               "as",
               [
                 "array/make"
@@ -6860,8 +6738,7 @@
                           ],
                           "ok"
                         ]
-                      ],
-                      "maxAttempts": "maxAttempts"
+                      ]
                     }
                   ]
                 ]
@@ -7065,6 +6942,129 @@
           ]
         ],
         [
+          "define",
+          "lockStartedAtMs",
+          [
+            ".call",
+            [
+              "global",
+              "Date"
+            ],
+            "now"
+          ]
+        ],
+        [
+          "define",
+          "heartbeatTimer",
+          [
+            "if",
+            [
+              "not",
+              [
+                "=",
+                "lockPath",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "ts/call",
+              [
+                "global",
+                "setInterval"
+              ],
+              [
+                "lambda",
+                [],
+                [
+                  "try",
+                  [
+                    "writeFileSync",
+                    "lockPath",
+                    [
+                      ".call",
+                      [
+                        "global",
+                        "JSON"
+                      ],
+                      "stringify",
+                      {
+                        "heartbeatAtMs": [
+                          ".call",
+                          [
+                            "global",
+                            "Date"
+                          ],
+                          "now"
+                        ],
+                        "holder": [
+                          "quote",
+                          "merge-queue"
+                        ],
+                        "pid": [
+                          ".",
+                          [
+                            "global",
+                            "process"
+                          ],
+                          "pid"
+                        ],
+                        "startedAtMs": "lockStartedAtMs"
+                      }
+                    ],
+                    [
+                      "quote",
+                      "utf8"
+                    ]
+                  ],
+                  "_hbErr",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
+              60000
+            ],
+            [
+              "undefined"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              "!=",
+              "heartbeatTimer",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "=",
+              [
+                "typeof",
+                [
+                  ".",
+                  "heartbeatTimer",
+                  "unref"
+                ]
+              ],
+              [
+                "quote",
+                "function"
+              ]
+            ]
+          ],
+          [
+            ".call",
+            "heartbeatTimer",
+            "unref"
+          ]
+        ],
+        [
           "try",
           [
             "begin",
@@ -7082,6 +7082,24 @@
                   "useDb",
                   "initialTargetSha"
                 ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "!=",
+                "heartbeatTimer",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "ts/call",
+                [
+                  "global",
+                  "clearInterval"
+                ],
+                "heartbeatTimer"
               ]
             ],
             [
@@ -7109,6 +7127,24 @@
           "cycleErr",
           [
             "block",
+            [
+              "if",
+              [
+                "!=",
+                "heartbeatTimer",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "ts/call",
+                [
+                  "global",
+                  "clearInterval"
+                ],
+                "heartbeatTimer"
+              ]
+            ],
             [
               "if",
               [
@@ -7476,11 +7512,6 @@
                   ".",
                   "args",
                   "dryRun"
-                ],
-                "maxAttempts": [
-                  ".",
-                  "args",
-                  "maxAttempts"
                 ],
                 "maxConflictResolves": [
                   ".",
@@ -8636,8 +8667,15 @@
     {
       "from": "./merge-queue-cli-helpers.ts",
       "names": [
+        "computeExternalMergeLockElapsedMs",
+        "formatExternalMergeLockDuration",
         "formatMergeQueueProgressLine",
+        "isExternalMergeLockVisible",
+        "isExternalMergeQueueLockActive",
         "labelGateCommand",
+        "listBranchTouchedPaths",
+        "normalizeExternalMergeLockHolder",
+        "readExternalMergeQueueLock",
         "refreshResearchProbesAfterMerge",
         "resolveGitSha",
         "resolveHandwrittenMergeConflicts",
@@ -8646,6 +8684,7 @@
       ],
       "typeNames": [
         "ConflictResolveContext",
+        "ExternalMergeQueueLockInfo",
         "GitMergeCycleOptions"
       ]
     }

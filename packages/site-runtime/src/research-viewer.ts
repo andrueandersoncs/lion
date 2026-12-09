@@ -491,17 +491,15 @@ export const buildResearchRunShards = (corpus: ResearchCorpus): ResearchShardBun
   const shards = [] as ResearchRunShard[];
   const manifestEntries = [] as Record<string, unknown>[];
   for (const r of corpus.runs) {
-    {
-      const filename = shardFilenameForRun(r.id);
-      if (filename.length === 0) {
-        continue;
-      }
-      const content = `${JSON.stringify({ "baseline": r.baseline, "id": r.id, "sections": r.sections, "sourcesNote": r.sourcesNote, "supplementary": r.supplementary })}${"\n"}`;
-      const sha256 = ((createHash("sha256")).update(content, "utf8")).digest("hex");
-      const bytes = Buffer.byteLength(content, "utf8");
-      shards.push({ bytes, content, filename, "id": r.id, sha256 });
-      manifestEntries.push({ bytes, filename, "id": r.id, sha256 });
+    const filename = shardFilenameForRun(r.id);
+    if (filename.length === 0) {
+      continue;
     }
+    const content = `${JSON.stringify({ "baseline": r.baseline, "id": r.id, "sections": r.sections, "sourcesNote": r.sourcesNote, "supplementary": r.supplementary })}${"\n"}`;
+    const sha256 = ((createHash("sha256")).update(content, "utf8")).digest("hex");
+    const bytes = Buffer.byteLength(content, "utf8");
+    shards.push({ bytes, content, filename, "id": r.id, sha256 });
+    manifestEntries.push({ bytes, filename, "id": r.id, sha256 });
   }
   const manifestJson = `${JSON.stringify({ "entries": manifestEntries, "runCount": shards.length, "version": 1 }, null, 2)}${"\n"}`;
   return { manifestJson, shards };
@@ -533,10 +531,8 @@ export const buildResearchArtifactOutputs = (options: BuildResearchPageOptions, 
   const corpus = options.corpus;
   const out = [] as ResearchArtifactOutput[];
   if (!(sharded)) {
-    {
-      out.push({ "content": buildResearchPageHtml(options), "path": join(docsDir, "research.html") });
-      return out;
-    }
+    out.push({ "content": buildResearchPageHtml(options), "path": join(docsDir, "research.html") });
+    return out;
   }
   const allIds = corpus.runs.map(((r: ResearchRunEntry) => r.id));
   const firstId = corpus.runs[0]?.id ?? "";

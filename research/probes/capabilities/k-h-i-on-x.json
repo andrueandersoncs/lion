@@ -1,0 +1,206 @@
+[
+  {
+    "id": "cap-khio-reactive-reconciler-and-refinement-baseline",
+    "run": "k-h-i-on-x",
+    "feature": "declarative pure-to-effectful agent reconciliation with counterfactual assuming preview, stuttering refinement proof, and verified permission precedence",
+    "program": [
+      "begin",
+      ["define", "recFiles", ["repo/files", "packages/core/src/logic/reconcile.ts"]],
+      ["define", "refFiles", ["repo/files", "packages/agent/src/contract-refinement.json"]],
+      ["define", "permFiles", ["repo/files", "packages/agent/src/harness-permissions-kernel.ts"]],
+      [
+        "cond",
+        [
+          [
+            "or",
+            ["=", ["array/length", "recFiles"], 0],
+            ["=", ["array/length", "refFiles"], 0],
+            ["=", ["array/length", "permFiles"], 0]
+          ],
+          false
+        ],
+        [
+          "else",
+          [
+            "begin",
+            ["define", "recSrc", ["repo/read", "packages/core/src/logic/reconcile.ts"]],
+            ["define", "refSrc", ["repo/read", "packages/agent/src/contract-refinement.json"]],
+            ["define", "permSrc", ["repo/read", "packages/agent/src/harness-permissions-kernel.ts"]],
+            [
+              "and",
+              ["string/includes", "recSrc", "export const previewActs"],
+              ["string/includes", "refSrc", ["quote", "proof/refines"]],
+              ["string/includes", "permSrc", "export const resolvePermissionDecisionRank"]
+            ]
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "cap-khio-dependent-polynomial-tool-interface-tree",
+    "run": "k-h-i-on-x",
+    "feature": "state-indexed polynomial agent tool interfaces with per-tool typed response schemas and epoch-gated reshaping",
+    "program": [
+      "begin",
+      ["define", "ctxFiles", ["repo/files", "packages/agent/src/context-helpers.ts"]],
+      ["define", "hFiles", ["repo/files", "packages/agent/src/harness.json"]],
+      [
+        "cond",
+        [
+          ["or", ["=", ["array/length", "ctxFiles"], 0], ["=", ["array/length", "hFiles"], 0]],
+          false
+        ],
+        [
+          "else",
+          [
+            "begin",
+            ["define", "ctxSrc", ["repo/read", "packages/agent/src/context-helpers.ts"]],
+            ["define", "hSrc", ["repo/read", "packages/agent/src/harness.json"]],
+            [
+              "and",
+              ["string/includes", "ctxSrc", "directionSchema"],
+              ["string/includes", "hSrc", "polynomial_interface_state"]
+            ]
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "cap-khio-protocol-refinement-and-capability-verifier",
+    "run": "k-h-i-on-x",
+    "feature": "verified multi-turn PolyTr protocol refinement checking forward tool narrowing and contravariant response coverage for subagents",
+    "program": [
+      "begin",
+      ["define", "moFiles", ["repo/files", "packages/agent/src/meta-optimize.ts"]],
+      ["define", "dwFiles", ["repo/files", "packages/agent/src/declarative-workflow.ts"]],
+      [
+        "cond",
+        [
+          ["or", ["=", ["array/length", "moFiles"], 0], ["=", ["array/length", "dwFiles"], 0]],
+          false
+        ],
+        [
+          "else",
+          [
+            "begin",
+            ["define", "moSrc", ["repo/read", "packages/agent/src/meta-optimize.ts"]],
+            ["define", "dwSrc", ["repo/read", "packages/agent/src/declarative-workflow.ts"]],
+            [
+              "or",
+              ["string/includes", "moSrc", "verifyProtocolRefinement"],
+              ["string/includes", "dwSrc", "verifyProtocolRefinement"]
+            ]
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "cap-khio-parametrized-bidirectional-workflow-optics",
+    "run": "k-h-i-on-x",
+    "feature": "compositional parametrized bidirectional workflow optics with backward feedback routing and reparametrization 2-cells",
+    "program": [
+      "begin",
+      ["define", "dwFiles", ["repo/files", "packages/agent/src/declarative-workflow.ts"]],
+      [
+        "cond",
+        [["=", ["array/length", "dwFiles"], 0], false],
+        [
+          "else",
+          [
+            "begin",
+            ["define", "dwSrc", ["repo/read", "packages/agent/src/declarative-workflow.ts"]],
+            [
+              "and",
+              ["string/includes", "dwSrc", "coplay"],
+              ["string/includes", "dwSrc", "reparametrize"]
+            ]
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "cap-khio-selection-relation-equilibrium-auditor",
+    "run": "k-h-i-on-x",
+    "feature": "formal multi-agent selection-relation and Nash vs Hicks equilibrium auditing over composed agent protocols",
+    "program": [
+      "begin",
+      ["define", "bFiles", ["repo/files", "packages/agent/src/board-ontology.json"]],
+      ["define", "gFiles", ["repo/files", "packages/agent/src/governance.ts"]],
+      [
+        "cond",
+        [
+          ["or", ["=", ["array/length", "bFiles"], 0], ["=", ["array/length", "gFiles"], 0]],
+          false
+        ],
+        [
+          "else",
+          [
+            "begin",
+            ["define", "bSrc", ["repo/read", "packages/agent/src/board-ontology.json"]],
+            ["define", "gSrc", ["repo/read", "packages/agent/src/governance.ts"]],
+            [
+              "or",
+              ["string/includes", "bSrc", "nash_equilibrium"],
+              ["string/includes", "gSrc", "auditSelectionEquilibrium"]
+            ]
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "cap-khio-unguarded-mid-turn-interface-reshaping",
+    "run": "k-h-i-on-x",
+    "feature": "mid-turn unapproved dynamic tool-schema mutation during active inference",
+    "program": [
+      "begin",
+      ["define", "rFiles", ["repo/files", "packages/agent/src/runtime.ts"]],
+      [
+        "cond",
+        [["=", ["array/length", "rFiles"], 0], false],
+        [
+          "else",
+          [
+            "begin",
+            ["define", "rSrc", ["repo/read", "packages/agent/src/runtime.ts"]],
+            ["string/includes", "rSrc", ["quote", "notifications/tools/list_changed"]]
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "cap-khio-full-bicategory-polytr-and-chu-in-core",
+    "run": "k-h-i-on-x",
+    "feature": "general coinductive PolyTr_U bicategory and Chu(C, d) star-autonomous algebra inside @lionlang/core",
+    "program": [
+      "begin",
+      ["define", "catFiles", ["repo/files", "packages/core/src/**/*polytr*"]],
+      ["define", "chuFiles", ["repo/files", "packages/core/src/**/*chu*"]],
+      [
+        "or",
+        ["number/greaterThan", ["array/length", "catFiles"], 0],
+        ["number/greaterThan", ["array/length", "chuFiles"], 0]
+      ]
+    ]
+  },
+  {
+    "id": "cap-khio-graphical-string-diagram-and-live-optic-in-core",
+    "run": "k-h-i-on-x",
+    "feature": "native graphical string-diagram syntax and live LLM cybernetic loop inside @lionlang/core",
+    "program": [
+      "begin",
+      ["define", "sdFiles", ["repo/files", "packages/core/src/**/*string-diagram*"]],
+      ["define", "loFiles", ["repo/files", "packages/core/src/**/*live-optic*"]],
+      [
+        "or",
+        ["number/greaterThan", ["array/length", "sdFiles"], 0],
+        ["number/greaterThan", ["array/length", "loFiles"], 0]
+      ]
+    ]
+  }
+]

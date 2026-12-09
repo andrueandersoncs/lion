@@ -79,12 +79,10 @@ export const singleGraphemeWidth = (cluster: string): number => {
   }
   let maxW = 0;
   for (const ch of cluster) {
-    {
-      const cp = ch.codePointAt(0) ?? 0;
-      const w = codePointRenderWidth(cp);
-      if (w > maxW) {
-        maxW = w;
-      }
+    const cp = ch.codePointAt(0) ?? 0;
+    const w = codePointRenderWidth(cp);
+    if (w > maxW) {
+      maxW = w;
     }
   }
   return maxW;
@@ -103,13 +101,11 @@ export const graphemeRenderWidth = (text: string): number => {
 export const segmentLineCells = (lineText: string): readonly GraphemeCell[] => {
   const cells = [] as GraphemeCell[];
   for (const seg of GRAPHEME_SEGMENTER.segment(lineText)) {
-    {
-      const raw = seg.segment;
-      const start = seg.index;
-      const end = start + raw.length;
-      const display = raw === "\t" ? "  " : raw;
-      cells.push({ end, start, "text": display, "width": singleGraphemeWidth(raw) });
-    }
+    const raw = seg.segment;
+    const start = seg.index;
+    const end = start + raw.length;
+    const display = raw === "\t" ? "  " : raw;
+    cells.push({ end, start, "text": display, "width": singleGraphemeWidth(raw) });
   }
   return cells;
 };
@@ -122,38 +118,28 @@ export const lineAndColumnAtOffset = (source: string, rawOffset: number): { read
   let lineStart = 0;
   let i = 0;
   while (i < offset) {
-    {
-      const ch = source.charCodeAt(i);
-      if (ch === 10) {
-        {
-          line += 1;
-          lineStart = i + 1;
-        }
-      } else if (ch === 13) {
-        {
-          if (((i + 1) < offset) && (source.charCodeAt((i + 1)) === 10)) {
-            i += 1;
-          }
-          line += 1;
-          lineStart = i + 1;
-        }
+    const ch = source.charCodeAt(i);
+    if (ch === 10) {
+      line += 1;
+      lineStart = i + 1;
+    } else if (ch === 13) {
+      if (((i + 1) < offset) && (source.charCodeAt((i + 1)) === 10)) {
+        i += 1;
       }
-      i += 1;
+      line += 1;
+      lineStart = i + 1;
     }
+    i += 1;
   }
   let lineEnd = len;
   let j = lineStart;
   while (j < len) {
-    {
-      const c2 = source.charCodeAt(j);
-      if ((c2 === 10) || (c2 === 13)) {
-        {
-          lineEnd = j;
-          break;
-        }
-      }
-      j += 1;
+    const c2 = source.charCodeAt(j);
+    if ((c2 === 10) || (c2 === 13)) {
+      lineEnd = j;
+      break;
     }
+    j += 1;
   }
   return { "column": ((offset - lineStart) + 1), line, lineEnd, lineStart };
 };
@@ -164,20 +150,16 @@ export const offsetAtLineAndColumn = (source: string, targetLine: number, target
   let i = 0;
   const len = source.length;
   while ((i < len) && (line < targetLine)) {
-    {
-      const ch = source.charCodeAt(i);
-      if (ch === 10) {
-        line += 1;
-      } else if (ch === 13) {
-        {
-          if (((i + 1) < len) && (source.charCodeAt((i + 1)) === 10)) {
-            i += 1;
-          }
-          line += 1;
-        }
+    const ch = source.charCodeAt(i);
+    if (ch === 10) {
+      line += 1;
+    } else if (ch === 13) {
+      if (((i + 1) < len) && (source.charCodeAt((i + 1)) === 10)) {
+        i += 1;
       }
-      i += 1;
+      line += 1;
     }
+    i += 1;
   }
   const colOff = targetCol > 1 ? (targetCol - 1) : 0;
   const res = i + colOff;
@@ -190,46 +172,38 @@ export const clipLineWindow = (cells: readonly GraphemeCell[], relStart: number,
   let totalW = 0;
   let errCell = n;
   for (let idx = 0; idx < n; idx += 1) {
-    {
-      const c = cells[idx];
-      if (c === undefined) {
-        continue;
-      }
-      totalW += c.width;
-      if ((errCell === n) && (c.end > relStart)) {
-        errCell = idx;
-      }
+    const c = cells[idx];
+    if (c === undefined) {
+      continue;
+    }
+    totalW += c.width;
+    if ((errCell === n) && (c.end > relStart)) {
+      errCell = idx;
     }
   }
   let lo = 0;
   let hi = n;
   if (totalW > maxWidth) {
-    {
-      const budget = maxWidth > 10 ? (maxWidth - 6) : maxWidth;
-      const half = Math.floor((budget / 2));
-      const anchor = errCell < n ? errCell : (n > 0 ? (n - 1) : 0);
-      lo = anchor;
-      let leftW = 0;
-      while ((lo > 0) && (leftW < half)) {
-        {
-          lo -= 1;
-          const loCell = cells[lo];
-          leftW += (loCell !== undefined ? loCell.width : 0);
-        }
+    const budget = maxWidth > 10 ? (maxWidth - 6) : maxWidth;
+    const half = Math.floor((budget / 2));
+    const anchor = errCell < n ? errCell : (n > 0 ? (n - 1) : 0);
+    lo = anchor;
+    let leftW = 0;
+    while ((lo > 0) && (leftW < half)) {
+      lo -= 1;
+      const loCell = cells[lo];
+      leftW += (loCell !== undefined ? loCell.width : 0);
+    }
+    hi = lo;
+    let usedW = 0;
+    while (hi < n) {
+      const hiCell = cells[hi];
+      const hiW = hiCell !== undefined ? hiCell.width : 0;
+      if ((usedW + hiW) > budget) {
+        break;
       }
-      hi = lo;
-      let usedW = 0;
-      while (hi < n) {
-        {
-          const hiCell = cells[hi];
-          const hiW = hiCell !== undefined ? hiCell.width : 0;
-          if ((usedW + hiW) > budget) {
-            break;
-          }
-          usedW += hiW;
-          hi += 1;
-        }
-      }
+      usedW += hiW;
+      hi += 1;
     }
   }
   const leftEllipsis = lo > 0 ? "..." : "";
@@ -238,17 +212,15 @@ export const clipLineWindow = (cells: readonly GraphemeCell[], relStart: number,
   let caretOffset = leftEllipsis.length;
   let caretWidth = 0;
   for (let k = lo; k < hi; k += 1) {
-    {
-      const cell = cells[k];
-      if (cell === undefined) {
-        continue;
-      }
-      parts.push(cell.text);
-      if (cell.end <= relStart) {
-        caretOffset += cell.width;
-      } else if (cell.start < relEnd) {
-        caretWidth += cell.width;
-      }
+    const cell = cells[k];
+    if (cell === undefined) {
+      continue;
+    }
+    parts.push(cell.text);
+    if (cell.end <= relStart) {
+      caretOffset += cell.width;
+    } else if (cell.start < relEnd) {
+      caretWidth += cell.width;
     }
   }
   parts.push(rightEllipsis);
@@ -283,13 +255,11 @@ export const skipJsonWhitespace = (source: string, pos: number): number => {
   let i = pos;
   const len = source.length;
   while (i < len) {
-    {
-      const c = source.charCodeAt(i);
-      if ((c === 32) || (c === 9) || (c === 10) || (c === 13)) {
-        i += 1;
-      } else {
-        break;
-      }
+    const c = source.charCodeAt(i);
+    if ((c === 32) || (c === 9) || (c === 10) || (c === 13)) {
+      i += 1;
+    } else {
+      break;
     }
   }
   return i;
@@ -300,22 +270,18 @@ export const scanJsonStringToken = (source: string, start: number): JsonScanToke
   let i = start + 1;
   const len = source.length;
   while (i < len) {
-    {
-      const c = source.charCodeAt(i);
-      if (c === 92) {
-        {
-          i += 2;
-          continue;
-        }
-      }
-      if (c === 34) {
-        return { "end": (i + 1), "kind": "string", start, "text": source.slice(start, (i + 1)) };
-      }
-      if (c < 32) {
-        return { "end": (i + 1), "kind": "invalid", "start": i, "text": source.slice(i, (i + 1)) };
-      }
-      i += 1;
+    const c = source.charCodeAt(i);
+    if (c === 92) {
+      i += 2;
+      continue;
     }
+    if (c === 34) {
+      return { "end": (i + 1), "kind": "string", start, "text": source.slice(start, (i + 1)) };
+    }
+    if (c < 32) {
+      return { "end": (i + 1), "kind": "invalid", "start": i, "text": source.slice(i, (i + 1)) };
+    }
+    i += 1;
   }
   return { "end": len, "kind": "invalid", start, "text": source.slice(start, len) };
 };
@@ -361,10 +327,8 @@ export const nextJsonToken = (source: string, pos: number): JsonScanToken => {
   }
   const numMatch = NUMBER_TOKEN_RE.exec(rest);
   if (numMatch !== null) {
-    {
-      const rawNum = numMatch[0];
-      return { "end": (start + rawNum.length), "kind": "number", start, "text": rawNum };
-    }
+    const rawNum = numMatch[0];
+    return { "end": (start + rawNum.length), "kind": "number", start, "text": rawNum };
   }
   return { "end": (start + 1), "kind": "invalid", start, "text": ch };
 };
@@ -400,29 +364,25 @@ export const scanJsonArraySpan = (source: string, openTok: JsonScanToken, segmen
   let matched = undefined as { readonly end: number; readonly start: number } | undefined;
   const wantIdx = depth < segments.length ? segments[depth] : undefined;
   while (true) {
-    {
-      const follow = (wantIdx !== undefined) && (String(idx) === wantIdx);
-      const child = scanJsonValueSpan(source, cur, (follow ? segments : []), (follow ? (depth + 1) : 1));
-      if (child.errorAt !== undefined) {
-        return child;
-      }
-      if (follow && (child.matched !== undefined)) {
-        matched = child.matched;
-      }
-      cur = child.end;
-      const sep = nextJsonToken(source, cur);
-      if (sep.kind === "comma") {
-        {
-          cur = sep.end;
-          idx += 1;
-          continue;
-        }
-      }
-      if (sep.kind === "rbracket") {
-        return { "end": sep.end, "matched": (isTarget ? { "end": sep.end, "start": openTok.start } : matched), "start": openTok.start };
-      }
-      return { "end": sep.end, "errorAt": sep.start, "start": openTok.start };
+    const follow = (wantIdx !== undefined) && (String(idx) === wantIdx);
+    const child = scanJsonValueSpan(source, cur, (follow ? segments : []), (follow ? (depth + 1) : 1));
+    if (child.errorAt !== undefined) {
+      return child;
     }
+    if (follow && (child.matched !== undefined)) {
+      matched = child.matched;
+    }
+    cur = child.end;
+    const sep = nextJsonToken(source, cur);
+    if (sep.kind === "comma") {
+      cur = sep.end;
+      idx += 1;
+      continue;
+    }
+    if (sep.kind === "rbracket") {
+      return { "end": sep.end, "matched": (isTarget ? { "end": sep.end, "start": openTok.start } : matched), "start": openTok.start };
+    }
+    return { "end": sep.end, "errorAt": sep.start, "start": openTok.start };
   }
 };
 
@@ -437,37 +397,33 @@ export const scanJsonObjectSpan = (source: string, openTok: JsonScanToken, segme
   let matched = undefined as { readonly end: number; readonly start: number } | undefined;
   const wantKey = depth < segments.length ? segments[depth] : undefined;
   while (true) {
-    {
-      const keyTok = nextJsonToken(source, cur);
-      if (keyTok.kind !== "string") {
-        return { "end": keyTok.end, "errorAt": keyTok.start, "start": openTok.start };
-      }
-      const colonTok = nextJsonToken(source, keyTok.end);
-      if (colonTok.kind !== "colon") {
-        return { "end": colonTok.end, "errorAt": colonTok.start, "start": openTok.start };
-      }
-      const keyName = JSON.parse(keyTok.text) as string;
-      const follow = (wantKey !== undefined) && (keyName === wantKey);
-      const valRes = scanJsonValueSpan(source, colonTok.end, (follow ? segments : []), (follow ? (depth + 1) : 1));
-      if (valRes.errorAt !== undefined) {
-        return valRes;
-      }
-      if (follow && (valRes.matched !== undefined)) {
-        matched = valRes.matched;
-      }
-      cur = valRes.end;
-      const sep = nextJsonToken(source, cur);
-      if (sep.kind === "comma") {
-        {
-          cur = sep.end;
-          continue;
-        }
-      }
-      if (sep.kind === "rbrace") {
-        return { "end": sep.end, "matched": (isTarget ? { "end": sep.end, "start": openTok.start } : matched), "start": openTok.start };
-      }
-      return { "end": sep.end, "errorAt": sep.start, "start": openTok.start };
+    const keyTok = nextJsonToken(source, cur);
+    if (keyTok.kind !== "string") {
+      return { "end": keyTok.end, "errorAt": keyTok.start, "start": openTok.start };
     }
+    const colonTok = nextJsonToken(source, keyTok.end);
+    if (colonTok.kind !== "colon") {
+      return { "end": colonTok.end, "errorAt": colonTok.start, "start": openTok.start };
+    }
+    const keyName = JSON.parse(keyTok.text) as string;
+    const follow = (wantKey !== undefined) && (keyName === wantKey);
+    const valRes = scanJsonValueSpan(source, colonTok.end, (follow ? segments : []), (follow ? (depth + 1) : 1));
+    if (valRes.errorAt !== undefined) {
+      return valRes;
+    }
+    if (follow && (valRes.matched !== undefined)) {
+      matched = valRes.matched;
+    }
+    cur = valRes.end;
+    const sep = nextJsonToken(source, cur);
+    if (sep.kind === "comma") {
+      cur = sep.end;
+      continue;
+    }
+    if (sep.kind === "rbrace") {
+      return { "end": sep.end, "matched": (isTarget ? { "end": sep.end, "start": openTok.start } : matched), "start": openTok.start };
+    }
+    return { "end": sep.end, "errorAt": sep.start, "start": openTok.start };
   }
 };
 
@@ -526,20 +482,18 @@ export const formatAnalysisFindingsWithCarets = (source: string, items: readonly
   const blocks = [] as string[];
   const limit = 5;
   for (const item of items) {
-    {
-      const msg = item.error ?? item.warning;
-      if (msg === undefined) {
-        continue;
-      }
-      if (blocks.length >= limit) {
-        break;
-      }
-      const span = locateJsonPointerSpan(source, item.at);
-      if (span === undefined) {
-        blocks.push(`${item.at}${": "}${msg}`);
-      } else {
-        blocks.push((formatSpanCaretDiagnostic(source, span.offset, span.length, `${"("}${item.at}${") "}${msg}`, { label })).rendered);
-      }
+    const msg = item.error ?? item.warning;
+    if (msg === undefined) {
+      continue;
+    }
+    if (blocks.length >= limit) {
+      break;
+    }
+    const span = locateJsonPointerSpan(source, item.at);
+    if (span === undefined) {
+      blocks.push(`${item.at}${": "}${msg}`);
+    } else {
+      blocks.push((formatSpanCaretDiagnostic(source, span.offset, span.length, `${"("}${item.at}${") "}${msg}`, { label })).rendered);
     }
   }
   return blocks.join("\n\n");

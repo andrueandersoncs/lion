@@ -141,34 +141,24 @@ export interface GenericOracleRunReport {
 
 export const DEFAULT_STRESS_STRINGS: readonly string[] = ["", "OK", "Donaudampfschifffahrtsgesellschaftskapitän", "إعدادات الحساب والأمان والخصوصية", "非常に長い日本語のボタンラベルでレイアウト折り返しを検証します", "Save changes & confirm permanent archive (irreversible action #999999999)"];
 
-export const BROWSER_SNAPSHOT_SCRIPT = "(function (snapshotId, rootSelector) {\n  var vw = window.innerWidth || document.documentElement.clientWidth || 0;\n  var vh = window.innerHeight || document.documentElement.clientHeight || 0;\n  var scrollW = Math.max(\n    document.documentElement.scrollWidth || 0,\n    document.body ? document.body.scrollWidth || 0 : 0\n  );\n  if (!window.__lionOracleNodeIds) {\n    window.__lionOracleNodeIds = new WeakMap();\n    window.__lionOracleNextId = 1;\n  }\n  var nodeIds = window.__lionOracleNodeIds;\n  var getInstanceId = function (el) {\n    var existing = nodeIds.get(el);\n    if (!existing) {\n      existing = window.__lionOracleNextId++;\n      nodeIds.set(el, existing);\n    }\n    return existing;\n  };\n  var isScrollableX = function (el, st) {\n    var cs = st || window.getComputedStyle(el);\n    return (cs.overflowX === 'auto' || cs.overflowX === 'scroll') && (el.scrollWidth || 0) > (el.clientWidth || 0) + 1;\n  };\n  var isClippedX = function (st) {\n    return st.overflowX === 'hidden' || st.overflowX === 'clip';\n  };\n  var isInsideScrollableOrClipped = function (el, stopAt) {\n    var cur = el.parentElement;\n    while (cur && cur !== document.documentElement) {\n      var cs = window.getComputedStyle(cur);\n      if (isScrollableX(cur, cs) || isClippedX(cs)) return true;\n      if (cur === stopAt) break;\n      cur = cur.parentElement;\n    }\n    return false;\n  };\n  var describeEl = function (el, fallbackIdx) {\n    if (el.id) return el.id;\n    var uiKey = el.getAttribute && el.getAttribute('data-ui-key');\n    if (uiKey) return uiKey;\n    var cls = typeof el.className === 'string'\n      ? el.className.trim().split(/\\s+/).filter(Boolean).slice(0, 2).join('.')\n      : '';\n    return el.tagName.toLowerCase() + (cls ? '.' + cls : '') + '-' + fallbackIdx;\n  };\n  var interactiveSelector = 'button, a[href], input, select, textarea, [tabindex], [role=\"button\"], [role=\"link\"], [role=\"dialog\"]';\n  var openDialogs = Array.prototype.slice.call(\n    document.querySelectorAll('[role=\"dialog\"], dialog[open]')\n  ).filter(function (el) {\n    var st = window.getComputedStyle(el);\n    return st.display !== 'none' && st.visibility !== 'hidden' && !el.hidden;\n  });\n  var openDialogIds = openDialogs.map(function (el, idx) {\n    return el.id || ('dialog-' + idx);\n  });\n  var active = document.activeElement;\n  var activeId = active && active !== document.body ? (active.id || active.getAttribute('data-ui-key') || active.tagName.toLowerCase()) : null;\n\n  var containerSelector = '.lion-ui-metric, .lion-ui-metric-value, .lion-ui-card, .lion-ui-alert, .lion-ui-badge, .lion-ui-proof, .lion-ui-proof-note';\n  var all = document.querySelectorAll('h1,h2,h3,h4,h5,h6,nav,form,[role=\"dialog\"],dialog,' + containerSelector + ',' + interactiveSelector);\n  var nodes = [];\n  var emittedOverflowEls = new WeakSet();\n  for (var i = 0; i < all.length; i++) {\n    var el = all[i];\n    var rect = el.getBoundingClientRect();\n    var style = window.getComputedStyle(el);\n    var visible = style.display !== 'none' && style.visibility !== 'hidden' && rect.width > 0 && rect.height > 0;\n    var interactive = el.matches ? el.matches(interactiveSelector) : false;\n    var disabled = Boolean(el.disabled) || el.getAttribute('aria-disabled') === 'true';\n    var name = (\n      el.getAttribute('aria-label') ||\n      (el.getAttribute('aria-labelledby') && document.getElementById(el.getAttribute('aria-labelledby')) ? document.getElementById(el.getAttribute('aria-labelledby')).textContent : '') ||\n      el.textContent ||\n      el.getAttribute('placeholder') ||\n      ''\n    ).trim();\n    var occluded = false;\n    if (visible && interactive && !disabled && document.elementFromPoint) {\n      var cx = rect.left + rect.width / 2;\n      var cy = rect.top + rect.height / 2;\n      if (cx >= 0 && cy >= 0 && cx <= vw && cy <= vh) {\n        var top = document.elementFromPoint(cx, cy);\n        if (top && top !== el && !el.contains(top)) {\n          occluded = true;\n        }\n      }\n    }\n    var inOpenDialog = openDialogs.some(function (dlg) { return dlg === el || dlg.contains(el); });\n    var scrollableX = style.overflowX === 'auto' || style.overflowX === 'scroll';\n    var clippedX = isClippedX(style);\n    var insideScrollOrClip = isInsideScrollableOrClipped(el, document.body);\n    var elScrollW = (scrollableX || clippedX || insideScrollOrClip) ? 0 : Math.round(el.scrollWidth || 0);\n    var elClientW = (scrollableX || clippedX || insideScrollOrClip) ? 0 : Math.round(el.clientWidth || 0);\n    var parentCard = el.parentElement && el.parentElement.closest ? el.parentElement.closest('.lion-ui-metric, .lion-ui-card, .lion-ui-alert, .lion-ui-proof, .lion-ui-accordion, .lion-ui-kv-item') : null;\n    var parentRight = 0;\n    if (parentCard && parentCard !== el && !isInsideScrollableOrClipped(el, parentCard)) {\n      var pStyle = window.getComputedStyle(parentCard);\n      if (pStyle.overflowX !== 'auto' && pStyle.overflowX !== 'scroll' && pStyle.overflowX !== 'hidden' && pStyle.overflowX !== 'clip') {\n        parentRight = parentCard.getBoundingClientRect().right;\n      }\n    }\n    var overflowsContainer = visible && !scrollableX && !clippedX && !insideScrollOrClip && (\n      (elClientW > 0 && elScrollW > elClientW + 2) ||\n      (parentRight > 0 && rect.right > parentRight + 2)\n    );\n    if (overflowsContainer) {\n      emittedOverflowEls.add(el);\n    }\n    nodes.push({\n      id: el.id || el.getAttribute('data-ui-key') || (el.tagName.toLowerCase() + '-' + i),\n      domInstanceId: getInstanceId(el),\n      tag: el.tagName.toLowerCase(),\n      role: el.getAttribute('role') || el.tagName.toLowerCase(),\n      name: name,\n      interactive: interactive,\n      visible: visible,\n      disabled: disabled,\n      occluded: occluded,\n      inOpenDialog: inOpenDialog,\n      scrollWidth: elScrollW,\n      clientWidth: elClientW,\n      parentRight: parentRight,\n      overflowsContainer: overflowsContainer,\n      fontSize: parseFloat(style.fontSize || '16') || 16,\n      zIndex: parseInt(style.zIndex || '0', 10) || 0,\n      box: { x: rect.left, y: rect.top, width: rect.width, height: rect.height }\n    });\n  }\n\n  // Universal element & painted text-glyph overflow sweep across the entire DOM tree\n  var scanRoot = (rootSelector && document.querySelector(rootSelector)) ||\n    document.querySelector('#pg-preview, #lion-artifact-root, main, .lion-ui-stack') ||\n    document.body;\n  var extraIdx = 0;\n  var pushOverflowNode = function (el, elScrollW, elClientW, ancRight, label) {\n    if (emittedOverflowEls.has(el)) return;\n    emittedOverflowEls.add(el);\n    extraIdx += 1;\n    var r = el.getBoundingClientRect();\n    var st = window.getComputedStyle(el);\n    nodes.push({\n      id: 'overflow:' + describeEl(el, extraIdx),\n      domInstanceId: getInstanceId(el),\n      tag: el.tagName.toLowerCase(),\n      role: el.getAttribute('role') || el.tagName.toLowerCase(),\n      name: (label || el.textContent || '').trim().slice(0, 120),\n      interactive: false,\n      visible: true,\n      disabled: false,\n      occluded: false,\n      inOpenDialog: openDialogs.some(function (dlg) { return dlg === el || dlg.contains(el); }),\n      scrollWidth: Math.round(elScrollW),\n      clientWidth: Math.round(elClientW),\n      parentRight: Math.round(ancRight),\n      overflowsContainer: true,\n      fontSize: parseFloat(st.fontSize || '16') || 16,\n      zIndex: parseInt(st.zIndex || '0', 10) || 0,\n      box: { x: r.left, y: r.top, width: r.width, height: r.height }\n    });\n  };\n  if (scanRoot && scanRoot.querySelectorAll) {\n    var everyEl = scanRoot.querySelectorAll('*');\n    for (var j = 0; j < everyEl.length; j++) {\n      var uEl = everyEl[j];\n      if (typeof SVGElement !== 'undefined' && uEl instanceof SVGElement) continue;\n      var uCs = window.getComputedStyle(uEl);\n      if (uCs.display === 'none' || uCs.visibility === 'hidden' || uCs.opacity === '0') continue;\n      var uRect = uEl.getBoundingClientRect();\n      if (uRect.width === 0 || uRect.height === 0) continue;\n      if (isInsideScrollableOrClipped(uEl, scanRoot)) continue;\n      if (!isScrollableX(uEl, uCs) && !isClippedX(uCs) && uEl.clientWidth > 0 && uEl.scrollWidth > uEl.clientWidth + 2) {\n        pushOverflowNode(uEl, uEl.scrollWidth, uEl.clientWidth, 0, uEl.textContent);\n        continue;\n      }\n      var anc = uEl.parentElement;\n      while (anc && anc !== document.documentElement) {\n        var acs = window.getComputedStyle(anc);\n        if (isScrollableX(anc, acs) || isClippedX(acs)) break;\n        var ar = anc.getBoundingClientRect();\n        if (ar.width > 0 && uRect.right > ar.right + 2) {\n          pushOverflowNode(uEl, uEl.scrollWidth || uRect.width, uEl.clientWidth || uRect.width, ar.right, uEl.textContent);\n          break;\n        }\n        if (anc === scanRoot) break;\n        anc = anc.parentElement;\n      }\n    }\n    if (document.createTreeWalker && document.createRange) {\n      var walker = document.createTreeWalker(scanRoot, NodeFilter.SHOW_TEXT);\n      var tNode;\n      while ((tNode = walker.nextNode())) {\n        var txt = (tNode.nodeValue || '').trim();\n        if (!txt) continue;\n        var tParent = tNode.parentElement;\n        if (!tParent || (typeof SVGElement !== 'undefined' && tParent instanceof SVGElement)) continue;\n        var tpCs = window.getComputedStyle(tParent);\n        if (tpCs.display === 'none' || tpCs.visibility === 'hidden' || tpCs.opacity === '0') continue;\n        if (isScrollableX(tParent, tpCs) || isClippedX(tpCs) || isInsideScrollableOrClipped(tParent, scanRoot)) continue;\n        var range = document.createRange();\n        range.selectNodeContents(tNode);\n        var rects = range.getClientRects();\n        var maxGlyphRight = 0;\n        for (var k = 0; k < rects.length; k++) {\n          if (rects[k].width > 0 && rects[k].height > 0 && rects[k].right > maxGlyphRight) {\n            maxGlyphRight = rects[k].right;\n          }\n        }\n        if (maxGlyphRight === 0) continue;\n        var tAnc = tParent;\n        while (tAnc && tAnc !== document.documentElement) {\n          var tAcs = window.getComputedStyle(tAnc);\n          if (isScrollableX(tAnc, tAcs) || isClippedX(tAcs)) break;\n          var tAr = tAnc.getBoundingClientRect();\n          if (tAr.width > 0 && maxGlyphRight > tAr.right + 2) {\n            var pr = tParent.getBoundingClientRect();\n            pushOverflowNode(tParent, Math.max(tParent.scrollWidth || 0, maxGlyphRight - pr.left), tParent.clientWidth || pr.width, tAr.right, txt);\n            break;\n          }\n          if (tAnc === scanRoot) break;\n          tAnc = tAnc.parentElement;\n        }\n      }\n    }\n  }\n  return {\n    id: snapshotId || ('snap-' + vw + 'x' + vh),\n    viewport: { width: vw, height: vh },\n    horizontalOverflow: scrollW > vw + 1,\n    activeElementId: activeId,\n    openDialogIds: openDialogIds,\n    nodes: nodes\n  };\n})";
+export const BROWSER_SNAPSHOT_SCRIPT = "(function (snapshotId, rootSelector) {\n  var vw = window.innerWidth || document.documentElement.clientWidth || 0;\n  var vh = window.innerHeight || document.documentElement.clientHeight || 0;\n  var scrollW = Math.max(\n    document.documentElement.scrollWidth || 0,\n    document.body ? document.body.scrollWidth || 0 : 0\n  );\n  if (!window.__lionOracleNodeIds) {\n    window.__lionOracleNodeIds = new WeakMap();\n    window.__lionOracleNextId = 1;\n  }\n  var nodeIds = window.__lionOracleNodeIds;\n  var getInstanceId = function (el) {\n    var existing = nodeIds.get(el);\n    if (!existing) {\n      existing = window.__lionOracleNextId++;\n      nodeIds.set(el, existing);\n    }\n    return existing;\n  };\n  var isScrollableX = function (el, st) {\n    var cs = st || window.getComputedStyle(el);\n    return (cs.overflowX === 'auto' || cs.overflowX === 'scroll') && (el.scrollWidth || 0) > (el.clientWidth || 0) + 1;\n  };\n  var isClippedX = function (st) {\n    return st.overflowX === 'hidden' || st.overflowX === 'clip';\n  };\n  var isInsideScrollableOrClipped = function (el, stopAt) {\n    var cur = el.parentElement;\n    while (cur && cur !== document.documentElement) {\n      var cs = window.getComputedStyle(cur);\n      if (isScrollableX(cur, cs) || isClippedX(cs)) return true;\n      if (cur === stopAt) break;\n      cur = cur.parentElement;\n    }\n    return false;\n  };\n  var describeEl = function (el, fallbackIdx) {\n    if (el.id) return el.id;\n    var uiKey = el.getAttribute && el.getAttribute('data-ui-key');\n    if (uiKey) return uiKey;\n    var cls = typeof el.className === 'string'\n      ? el.className.trim().split(/\\s+/).filter(Boolean).slice(0, 2).join('.')\n      : '';\n    return el.tagName.toLowerCase() + (cls ? '.' + cls : '') + '-' + fallbackIdx;\n  };\n  var interactiveSelector = 'button, a[href], input, select, textarea, [tabindex], [role=\"button\"], [role=\"link\"], [role=\"dialog\"]';\n  var openDialogs = Array.prototype.slice.call(\n    document.querySelectorAll('[role=\"dialog\"], dialog[open]')\n  ).filter(function (el) {\n    var st = window.getComputedStyle(el);\n    return st.display !== 'none' && st.visibility !== 'hidden' && !el.hidden;\n  });\n  var openDialogIds = openDialogs.map(function (el, idx) {\n    return el.id || ('dialog-' + idx);\n  });\n  var active = document.activeElement;\n  var activeId = active && active !== document.body ? (active.id || active.getAttribute('data-ui-key') || active.tagName.toLowerCase()) : null;\n\n  var containerSelector = '.lion-ui-metric, .lion-ui-metric-value, .lion-ui-card, .lion-ui-alert, .lion-ui-badge, .lion-ui-proof, .lion-ui-proof-note';\n  var all = document.querySelectorAll('h1,h2,h3,h4,h5,h6,nav,form,[role=\"dialog\"],dialog,' + containerSelector + ',' + interactiveSelector);\n  var nodes = [];\n  var emittedOverflowEls = new WeakSet();\n  for (var i = 0; i < all.length; i++) {\n    var el = all[i];\n    var rect = el.getBoundingClientRect();\n    var style = window.getComputedStyle(el);\n    var visible = style.display !== 'none' && style.visibility !== 'hidden' && rect.width > 0 && rect.height > 0;\n    var interactive = el.matches ? el.matches(interactiveSelector) : false;\n    var disabled = Boolean(el.disabled) || el.getAttribute('aria-disabled') === 'true';\n    var name = (\n      el.getAttribute('aria-label') ||\n      (el.getAttribute('aria-labelledby') && document.getElementById(el.getAttribute('aria-labelledby')) ? document.getElementById(el.getAttribute('aria-labelledby')).textContent : '') ||\n      el.textContent ||\n      el.getAttribute('placeholder') ||\n      ''\n    ).trim();\n    var occluded = false;\n    if (visible && interactive && !disabled && document.elementFromPoint) {\n      var cx = rect.left + rect.width / 2;\n      var cy = rect.top + rect.height / 2;\n      if (cx >= 0 && cy >= 0 && cx <= vw && cy <= vh) {\n        var top = document.elementFromPoint(cx, cy);\n        if (top && top !== el && !el.contains(top)) {\n          occluded = true;\n        }\n      }\n    }\n    var inOpenDialog = openDialogs.some(function (dlg) { return dlg === el || dlg.contains(el); });\n    var scrollableX = style.overflowX === 'auto' || style.overflowX === 'scroll';\n    var clippedX = isClippedX(style);\n    var insideScrollOrClip = isInsideScrollableOrClipped(el, document.body);\n    var elScrollW = (scrollableX || clippedX || insideScrollOrClip) ? 0 : Math.round(el.scrollWidth || 0);\n    var elClientW = (scrollableX || clippedX || insideScrollOrClip) ? 0 : Math.round(el.clientWidth || 0);\n    var parentCard = el.parentElement && el.parentElement.closest ? el.parentElement.closest('.lion-ui-metric, .lion-ui-card, .lion-ui-alert, .lion-ui-proof, .lion-ui-accordion, .lion-ui-kv-item') : null;\n    var parentRight = 0;\n    if (parentCard && parentCard !== el && !isInsideScrollableOrClipped(el, parentCard)) {\n      var pStyle = window.getComputedStyle(parentCard);\n      if (pStyle.overflowX !== 'auto' && pStyle.overflowX !== 'scroll' && pStyle.overflowX !== 'hidden' && pStyle.overflowX !== 'clip') {\n        parentRight = parentCard.getBoundingClientRect().right;\n      }\n    }\n    var overflowsContainer = visible && !scrollableX && !clippedX && !insideScrollOrClip && (\n      (elClientW > 0 && elScrollW > elClientW + 2) ||\n      (parentRight > 0 && rect.right > parentRight + 2)\n    );\n    if (overflowsContainer) {\n      emittedOverflowEls.add(el);\n    }\n    nodes.push({\n      id: el.id || el.getAttribute('data-ui-key') || (el.tagName.toLowerCase() + '-' + i),\n      domInstanceId: getInstanceId(el),\n      tag: el.tagName.toLowerCase(),\n      role: el.getAttribute('role') || el.tagName.toLowerCase(),\n      name: name,\n      interactive: interactive,\n      visible: visible,\n      disabled: disabled,\n      occluded: occluded,\n      inOpenDialog: inOpenDialog,\n      scrollWidth: elScrollW,\n      clientWidth: elClientW,\n      parentRight: parentRight,\n      overflowsContainer: overflowsContainer,\n      fontSize: parseFloat(style.fontSize || '16') || 16,\n      zIndex: parseInt(style.zIndex || '0', 10) || 0,\n      box: { x: rect.left, y: rect.top, width: rect.width, height: rect.height }\n    });\n  }\n\n  // Universal element & painted text-glyph overflow sweep across the entire DOM tree\n  var scanRoot = (rootSelector && document.querySelector(rootSelector)) ||\n    document.querySelector('#pg-preview, #lion-artifact-root, main, .lion-ui-stack') ||\n    document.body;\n  var extraIdx = 0;\n  var pushOverflowNode = function (el, elScrollW, elClientW, ancRight, label) {\n    if (emittedOverflowEls.has(el)) return;\n    emittedOverflowEls.add(el);\n    extraIdx += 1;\n    var r = el.getBoundingClientRect();\n    var st = window.getComputedStyle(el);\n    nodes.push({\n      id: 'overflow:' + describeEl(el, extraIdx),\n      domInstanceId: getInstanceId(el),\n      tag: el.tagName.toLowerCase(),\n      role: el.getAttribute('role') || el.tagName.toLowerCase(),\n      name: (label || el.textContent || '').trim().slice(0, 120),\n      interactive: false,\n      visible: true,\n      disabled: false,\n      occluded: false,\n      inOpenDialog: openDialogs.some(function (dlg) { return dlg === el || dlg.contains(el); }),\n      scrollWidth: Math.round(elScrollW),\n      clientWidth: Math.round(elClientW),\n      parentRight: Math.round(ancRight),\n      overflowsContainer: true,\n      fontSize: parseFloat(st.fontSize || '16') || 16,\n      zIndex: parseInt(st.zIndex || '0', 10) || 0,\n      box: { x: r.left, y: r.top, width: r.width, height: r.height }\n    });\n  };\n  if (scanRoot && scanRoot.querySelectorAll) {\n    var everyEl = scanRoot.querySelectorAll('*');\n    for (var j = 0; j < everyEl.length; j++) {\n      var uEl = everyEl[j];\n      if (typeof SVGElement !== 'undefined' && uEl instanceof SVGElement) continue;\n      if (uEl.getAttribute && uEl.getAttribute('aria-hidden') === 'true' && (uEl.childElementCount === 0 || (uEl.childElementCount === undefined && (!uEl.children || uEl.children.length === 0))) && !(uEl.textContent || '').trim()) continue;\n      var uCs = window.getComputedStyle(uEl);\n      if (uCs.display === 'none' || uCs.visibility === 'hidden' || uCs.opacity === '0') continue;\n      var uRect = uEl.getBoundingClientRect();\n      if (uRect.width === 0 || uRect.height === 0) continue;\n      if (isInsideScrollableOrClipped(uEl, scanRoot)) continue;\n      if (!isScrollableX(uEl, uCs) && !isClippedX(uCs) && uEl.clientWidth > 0 && uEl.scrollWidth > uEl.clientWidth + 2) {\n        pushOverflowNode(uEl, uEl.scrollWidth, uEl.clientWidth, 0, uEl.textContent);\n        continue;\n      }\n      var anc = uEl.parentElement;\n      while (anc && anc !== document.documentElement) {\n        var acs = window.getComputedStyle(anc);\n        if (isScrollableX(anc, acs) || isClippedX(acs)) break;\n        var ar = anc.getBoundingClientRect();\n        if (ar.width > 0 && uRect.right > ar.right + 2) {\n          pushOverflowNode(uEl, uEl.scrollWidth || uRect.width, uEl.clientWidth || uRect.width, ar.right, uEl.textContent);\n          break;\n        }\n        if (anc === scanRoot) break;\n        anc = anc.parentElement;\n      }\n    }\n    if (document.createTreeWalker && document.createRange) {\n      var walker = document.createTreeWalker(scanRoot, NodeFilter.SHOW_TEXT);\n      var tNode;\n      while ((tNode = walker.nextNode())) {\n        var txt = (tNode.nodeValue || '').trim();\n        if (!txt) continue;\n        var tParent = tNode.parentElement;\n        if (!tParent || (typeof SVGElement !== 'undefined' && tParent instanceof SVGElement)) continue;\n        var tpCs = window.getComputedStyle(tParent);\n        if (tpCs.display === 'none' || tpCs.visibility === 'hidden' || tpCs.opacity === '0') continue;\n        if (isScrollableX(tParent, tpCs) || isClippedX(tpCs) || isInsideScrollableOrClipped(tParent, scanRoot)) continue;\n        var range = document.createRange();\n        range.selectNodeContents(tNode);\n        var rects = range.getClientRects();\n        var maxGlyphRight = 0;\n        for (var k = 0; k < rects.length; k++) {\n          if (rects[k].width > 0 && rects[k].height > 0 && rects[k].right > maxGlyphRight) {\n            maxGlyphRight = rects[k].right;\n          }\n        }\n        if (maxGlyphRight === 0) continue;\n        var tAnc = tParent;\n        while (tAnc && tAnc !== document.documentElement) {\n          var tAcs = window.getComputedStyle(tAnc);\n          if (isScrollableX(tAnc, tAcs) || isClippedX(tAcs)) break;\n          var tAr = tAnc.getBoundingClientRect();\n          if (tAr.width > 0 && maxGlyphRight > tAr.right + 2) {\n            var pr = tParent.getBoundingClientRect();\n            pushOverflowNode(tParent, Math.max(tParent.scrollWidth || 0, maxGlyphRight - pr.left), tParent.clientWidth || pr.width, tAr.right, txt);\n            break;\n          }\n          if (tAnc === scanRoot) break;\n          tAnc = tAnc.parentElement;\n        }\n      }\n    }\n  }\n  return {\n    id: snapshotId || ('snap-' + vw + 'x' + vh),\n    viewport: { width: vw, height: vh },\n    horizontalOverflow: scrollW > vw + 1,\n    activeElementId: activeId,\n    openDialogIds: openDialogIds,\n    nodes: nodes\n  };\n})";
 
 const applyTransitionLocally = (state: Readonly<Record<string, number | boolean | string>>, t: TransitionDescriptor): Record<string, number | boolean | string> | null => {
   for (const __item0 of Object.entries(t.guard)) {
-    {
-      const k = __item0[0];
-      const expected = __item0[1];
-      if (state[k] !== expected) {
-        {
-          return null;
-        }
-      }
+    const k = __item0[0];
+    const expected = __item0[1];
+    if (state[k] !== expected) {
+      return null;
     }
   }
   const next = { ...(state) };
   for (const __item1 of Object.entries(t.update)) {
-    {
-      const k = __item1[0];
-      const upd = __item1[1];
-      if ((((typeof upd) === "object") && (upd !== null)) && ("op" in upd)) {
-        {
-          next[k] = upd.op === "add" ? (Number((state[k] ?? 0)) + upd.value) : (Number((state[k] ?? 0)) - upd.value);
-        }
-      } else {
-        {
-          next[k] = upd;
-        }
-      }
+    const k = __item1[0];
+    const upd = __item1[1];
+    if ((((typeof upd) === "object") && (upd !== null)) && ("op" in upd)) {
+      next[k] = upd.op === "add" ? (Number((state[k] ?? 0)) + upd.value) : (Number((state[k] ?? 0)) - upd.value);
+    } else {
+      next[k] = upd;
     }
   }
   return next;
@@ -177,9 +167,7 @@ const applyTransitionLocally = (state: Readonly<Record<string, number | boolean 
 const initialFlowState = (flow: NonNullable<UiUxSpec["flow"]>): Record<string, number | boolean | string> => {
   const initial = {  } as Record<string, number | boolean | string>;
   for (const v of flow.vars) {
-    {
-      initial[v] = ((flow.initialValues ?? ({  } as Record<string, number | boolean | string>)))[v] ?? (!(((flow.stateSchema ?? ({  } as Record<string, number | boolean | string>)))[v] === "bool") && 0);
-    }
+    initial[v] = ((flow.initialValues ?? ({  } as Record<string, number | boolean | string>)))[v] ?? (!(((flow.stateSchema ?? ({  } as Record<string, number | boolean | string>)))[v] === "bool") && 0);
   }
   return initial;
 };
@@ -187,41 +175,29 @@ const initialFlowState = (flow: NonNullable<UiUxSpec["flow"]>): Record<string, n
 const generateFlowCases = (spec: UiUxSpec, vpMin: number, maxFlowDepth: number, maxStates: number): readonly GeneratedOracleCase[] => {
   const descriptors = spec.flow?.transitionDescriptors ?? [];
   if (!(spec.flow) || (descriptors.length === 0)) {
-    {
-      return [];
-    }
+    return [];
   }
   const initial = initialFlowState(spec.flow);
   const out = [] as GeneratedOracleCase[];
   const seen = new Set<string>([JSON.stringify(initial)]);
   const queue = [{ "actions": ([] as string[]), "state": initial }];
   while ((queue.length > 0) && (seen.size < maxStates)) {
-    {
-      const current = queue.shift();
-      if (!(current) || (current.actions.length >= maxFlowDepth)) {
-        {
-          continue;
-        }
+    const current = queue.shift();
+    if (!(current) || (current.actions.length >= maxFlowDepth)) {
+      continue;
+    }
+    for (const desc of descriptors) {
+      const next = applyTransitionLocally(current.state, desc);
+      const trace = [...(current.actions), desc.name];
+      if (next === null) {
+        out.push({ "actions": trace, "id": `adversarial-${current.actions.join("_") || "init"}-${desc.name}`, "kind": "adversarial-action", "sampleText": "Adversarial probe", "viewport": { "height": 800, "width": Math.max(vpMin, 1024) } });
+        continue;
       }
-      for (const desc of descriptors) {
-        {
-          const next = applyTransitionLocally(current.state, desc);
-          const trace = [...(current.actions), desc.name];
-          if (next === null) {
-            {
-              out.push({ "actions": trace, "id": `adversarial-${current.actions.join("_") || "init"}-${desc.name}`, "kind": "adversarial-action", "sampleText": "Adversarial probe", "viewport": { "height": 800, "width": Math.max(vpMin, 1024) } });
-              continue;
-            }
-          }
-          const key = JSON.stringify(next);
-          if (!(seen.has(key))) {
-            {
-              seen.add(key);
-              out.push({ "actions": trace, "id": `flow-${trace.join("_")}`, "kind": "flow-trace", "sampleText": "Flow probe", "viewport": { "height": 800, "width": Math.max(vpMin, 1024) } });
-              queue.push({ "actions": trace, "state": next });
-            }
-          }
-        }
+      const key = JSON.stringify(next);
+      if (!(seen.has(key))) {
+        seen.add(key);
+        out.push({ "actions": trace, "id": `flow-${trace.join("_")}`, "kind": "flow-trace", "sampleText": "Flow probe", "viewport": { "height": 800, "width": Math.max(vpMin, 1024) } });
+        queue.push({ "actions": trace, "state": next });
       }
     }
   }
@@ -241,9 +217,7 @@ export const generateOracleCases = (spec: UiUxSpec, options: { readonly maxFlowD
 
 const emitContainerOverflowFact = (snapId: string, node: BrowserNodeFact, facts: unknown[]): void => {
   if ((((node.overflowsContainer === undefined) && (node.scrollWidth === undefined)) && (node.clientWidth === undefined)) && (node.parentRight === undefined)) {
-    {
-      return;
-    }
+    return;
   }
   const overflows = node.overflowsContainer ?? elementOverflowsContainerX((node.scrollWidth ?? 0), (node.clientWidth ?? 0), 1);
   facts.push(["dom_container_overflow", snapId, node.id, (node.scrollWidth ?? 0), (node.clientWidth ?? 0), (node.parentRight ?? 0), (overflows ? 1 : 0)]);
@@ -251,31 +225,23 @@ const emitContainerOverflowFact = (snapId: string, node: BrowserNodeFact, facts:
 
 const lowerSnapshotNodes = (snapId: string, nodes: readonly BrowserNodeFact[], facts: unknown[]): void => {
   for (const node of nodes) {
-    {
-      facts.push(["dom_node", snapId, node.id, node.tag, node.role, node.name, (node.interactive ? 1 : 0), (node.visible ? 1 : 0), (node.disabled ? 1 : 0), (node.occluded ? 1 : 0), (node.inOpenDialog ? 1 : 0)]);
-      facts.push(["dom_box", snapId, node.id, node.box.x, node.box.y, node.box.width, node.box.height]);
-      if (node.domInstanceId !== undefined) {
-        {
-          facts.push(["dom_instance", snapId, node.id, node.domInstanceId]);
-        }
-      }
-      emitContainerOverflowFact(snapId, node, facts);
+    facts.push(["dom_node", snapId, node.id, node.tag, node.role, node.name, (node.interactive ? 1 : 0), (node.visible ? 1 : 0), (node.disabled ? 1 : 0), (node.occluded ? 1 : 0), (node.inOpenDialog ? 1 : 0)]);
+    facts.push(["dom_box", snapId, node.id, node.box.x, node.box.y, node.box.width, node.box.height]);
+    if (node.domInstanceId !== undefined) {
+      facts.push(["dom_instance", snapId, node.id, node.domInstanceId]);
     }
+    emitContainerOverflowFact(snapId, node, facts);
   }
 };
 
 const lowerSnapshotsToFacts = (spec: UiUxSpec, snapshots: readonly BrowserSnapshot[]): readonly unknown[] => {
   const facts = [["oracle_budget", "minTouchTarget", spec.tokens.minTouchTarget], ["oracle_budget", "maxSimultaneousDialogs", (spec.budgets?.maxSimultaneousDialogs ?? 1)], ["oracle_budget", "minInteractiveGap", (spec.budgets?.minInteractiveGap ?? 0)]];
   for (const snap of snapshots) {
-    {
-      facts.push(["snap_meta", snap.id, snap.viewport.width, snap.viewport.height, (snap.horizontalOverflow ? 1 : 0), snap.openDialogIds.length, (snap.activeElementId ?? "")]);
-      if (snap.previousSnapshotId !== undefined) {
-        {
-          facts.push(["snap_transition", snap.previousSnapshotId, snap.id, (snap.interactionTargetId ?? "")]);
-        }
-      }
-      lowerSnapshotNodes(snap.id, snap.nodes, facts);
+    facts.push(["snap_meta", snap.id, snap.viewport.width, snap.viewport.height, (snap.horizontalOverflow ? 1 : 0), snap.openDialogIds.length, (snap.activeElementId ?? "")]);
+    if (snap.previousSnapshotId !== undefined) {
+      facts.push(["snap_transition", snap.previousSnapshotId, snap.id, (snap.interactionTargetId ?? "")]);
     }
+    lowerSnapshotNodes(snap.id, snap.nodes, facts);
   }
   return facts;
 };
@@ -294,10 +260,8 @@ export const verifyBrowserSnapshots = (spec: UiUxSpec, snapshots: readonly Brows
     }[];
   const violations = [] as BrowserViolation[];
   for (const v of raw) {
-    {
-      const whyTree = yield* run(["why", ["browser_violation", v.rule, v.snapshotId, v.nodeId, v.message]], env, { "database": db });
-      violations.push({ "message": v.message, "nodeId": v.nodeId, "rule": v.rule, "snapshotId": v.snapshotId, "why": whyTree });
-    }
+    const whyTree = yield* run(["why", ["browser_violation", v.rule, v.snapshotId, v.nodeId, v.message]], env, { "database": db });
+    violations.push({ "message": v.message, "nodeId": v.nodeId, "rule": v.rule, "snapshotId": v.snapshotId, "why": whyTree });
   }
   return { "passed": (violations.length === 0), "snapshotCount": snapshots.length, violations };
 });
@@ -305,14 +269,10 @@ export const verifyBrowserSnapshots = (spec: UiUxSpec, snapshots: readonly Brows
 const combineInvariants = (invariants: Readonly<Record<string, unknown>>): unknown | undefined => {
   const entries = Object.values(invariants);
   if (entries.length === 0) {
-    {
-      return undefined;
-    }
+    return undefined;
   }
   if (entries.length === 1) {
-    {
-      return entries[0];
-    }
+    return entries[0];
   }
   return ["lambda", ["s"], ["and", ...(entries.map(((inv) => [inv, "s"])))]];
 };
@@ -327,9 +287,7 @@ const formatTraceVerification = (res: Record<string, unknown>): BrowserTraceVeri
 export const verifyBrowserTrace = (spec: UiUxSpec, trace: readonly TraceEvent[]): Effect.Effect<BrowserTraceVerification, unknown> =>
   Effect.gen(function* () {
   if (!(spec.flow)) {
-    {
-      return { "certificate": null, "kernelValid": true, "proved": true };
-    }
+    return { "certificate": null, "kernelValid": true, "proved": true };
   }
   const flow = spec.flow;
   const combinedInvariant = combineInvariants(flow.invariants);
@@ -345,18 +303,12 @@ const dispatchPageActions = async (page: PlaywrightLikePage, actions: readonly s
   const trace = [] as TraceEvent[];
   const initialState = (await page.evaluate("typeof window.__lionUxState === \"function\" ? window.__lionUxState() : null")) as Readonly<Record<string, unknown>> | null;
   if (initialState) {
-    {
-      trace.push({ "state": initialState });
-    }
+    trace.push({ "state": initialState });
   }
   for (const action of actions) {
-    {
-      const nextState = (await page.evaluate(`(function (act) { return typeof window.__lionUxDispatch === "function" ? window.__lionUxDispatch(act) : null; })(${JSON.stringify(action)})`)) as Readonly<Record<string, unknown>> | null;
-      if (nextState) {
-        {
-          trace.push({ action, "state": nextState });
-        }
-      }
+    const nextState = (await page.evaluate(`(function (act) { return typeof window.__lionUxDispatch === "function" ? window.__lionUxDispatch(act) : null; })(${JSON.stringify(action)})`)) as Readonly<Record<string, unknown>> | null;
+    if (nextState) {
+      trace.push({ action, "state": nextState });
     }
   }
   return trace;
@@ -382,20 +334,14 @@ export const runGenericBrowserOracle = (spec: UiUxSpec, driver: BrowserOracleDri
       readonly result: BrowserTraceVerification;
     }>;
   for (const c of cases) {
-    {
-      const captured = yield* driver.capture(c);
-      if (captured.beforeSnapshot) {
-        {
-          snapshots.push(captured.beforeSnapshot);
-        }
-      }
-      snapshots.push(captured.snapshot);
-      if (captured.trace && (captured.trace.length > 0)) {
-        {
-          const traceResult = yield* verifyBrowserTrace(spec, captured.trace);
-          traceReports.push({ "caseId": c.id, "result": traceResult });
-        }
-      }
+    const captured = yield* driver.capture(c);
+    if (captured.beforeSnapshot) {
+      snapshots.push(captured.beforeSnapshot);
+    }
+    snapshots.push(captured.snapshot);
+    if (captured.trace && (captured.trace.length > 0)) {
+      const traceResult = yield* verifyBrowserTrace(spec, captured.trace);
+      traceReports.push({ "caseId": c.id, "result": traceResult });
     }
   }
   const snapshotReport = yield* verifyBrowserSnapshots(spec, snapshots);

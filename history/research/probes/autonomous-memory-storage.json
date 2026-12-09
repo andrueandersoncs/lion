@@ -4,19 +4,72 @@
     "case": "ops-autonomous-memory-storage",
     "program": [
       "begin",
-      ["define", "kern", ["repo/read", ["quote", "packages/metrics/src/worker-memory-loop-kernel.ts"]]],
-      ["define", "loop", ["repo/read", ["quote", "packages/metrics/src/worker-memory-loop.ts"]]],
+      [
+        "define",
+        "kern",
+        [
+          "repo/read",
+          [
+            "quote",
+            "packages/metrics/src/worker-memory-loop-kernel.ts"
+          ]
+        ]
+      ],
+      [
+        "define",
+        "loop",
+        [
+          "repo/read",
+          [
+            "quote",
+            "packages/metrics/src/worker-memory-loop.ts"
+          ]
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["repo/includes-tokens?", "kern", ["quote", ["shouldAutoStoreWorkerProcedure", "shouldAutoStoreContrastiveProcedure", "classifyPendingMemoryProposalAction", "shouldAutoDemoteNoisyGuardrail"]]],
-            ["repo/includes-tokens?", "loop", ["quote", ["shouldAutoStoreWorkerProcedure", "shouldAutoStoreContrastiveProcedure", "buildAutonomousMemoryReconcileProgram", "reconcileAutonomousTraceMemoriesOnSession"]]]
+            [
+              "repo/includes-tokens?",
+              "kern",
+              [
+                "quote",
+                [
+                  "shouldAutoStoreWorkerProcedure",
+                  "shouldAutoStoreContrastiveProcedure",
+                  "classifyPendingMemoryProposalAction",
+                  "shouldAutoDemoteNoisyGuardrail"
+                ]
+              ]
+            ],
+            [
+              "repo/includes-tokens?",
+              "loop",
+              [
+                "quote",
+                [
+                  "shouldAutoStoreWorkerProcedure",
+                  "shouldAutoStoreContrastiveProcedure",
+                  "buildAutonomousMemoryReconcileProgram",
+                  "reconcileAutonomousTraceMemoriesOnSession"
+                ]
+              ]
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -25,19 +78,111 @@
     "case": "ops-autonomous-memory-reconcile-and-ui",
     "program": [
       "begin",
-      ["define", "srv", ["repo/read", ["quote", "packages/metrics/src/ops-server.ts"]]],
-      ["define", "app", ["repo/read", ["quote", "packages/metrics/ops/app.lion.json"]]],
+      [
+        "define",
+        "srv",
+        [
+          "repo/read",
+          [
+            "quote",
+            "packages/metrics/src/ops-server.ts"
+          ]
+        ]
+      ],
+      [
+        "define",
+        "app",
+        [
+          "string/concat",
+          [
+            "repo/read",
+            [
+              "quote",
+              "packages/metrics/ops/app.lion.json"
+            ]
+          ],
+          [
+            "repo/read",
+            [
+              "quote",
+              "packages/metrics/ops/tabs/board.lion.json"
+            ]
+          ],
+          [
+            "repo/read",
+            [
+              "quote",
+              "packages/metrics/ops/tabs/overview.lion.json"
+            ]
+          ],
+          [
+            "repo/read",
+            [
+              "quote",
+              "packages/metrics/ops/tabs/proofs.lion.json"
+            ]
+          ],
+          [
+            "repo/read",
+            [
+              "quote",
+              "packages/metrics/ops/tabs/queue.lion.json"
+            ]
+          ],
+          [
+            "repo/read",
+            [
+              "quote",
+              "packages/metrics/ops/tabs/researchers.lion.json"
+            ]
+          ],
+          [
+            "repo/read",
+            [
+              "quote",
+              "packages/metrics/ops/tabs/workers.lion.json"
+            ]
+          ]
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "srv", ["quote", "reconcileOpsAutonomousMemoriesOnStore"]],
-            ["repo/includes-tokens?", "app", ["quote", ["Autonomous Trace Memory", "Automatic storage active", "Untrusted external memory quarantine"]]]
+            [
+              "string/includes",
+              "srv",
+              [
+                "quote",
+                "reconcileOpsAutonomousMemoriesOnStore"
+              ]
+            ],
+            [
+              "repo/includes-tokens?",
+              "app",
+              [
+                "quote",
+                [
+                  "Autonomous Trace Memory",
+                  "Automatic storage active",
+                  "Untrusted external memory quarantine"
+                ]
+              ]
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -46,23 +191,108 @@
     "case": "ops-autonomous-memory-proofs-and-policy",
     "program": [
       "begin",
-      ["define", "fs", ["repo/read", ["quote", "packages/metrics/ops/formal-spec.lion.json"]]],
-      ["define", "tla", ["repo/read", ["quote", "packages/metrics/ops/tla-model.lion.json"]]],
-      ["define", "polFiles", ["repo/files", ["quote", "policy/invariants"]]],
-      ["define", "mut", ["repo/read", ["quote", "packages/metrics/src/mutations.ts"]]],
+      [
+        "define",
+        "fs",
+        [
+          "repo/read",
+          [
+            "quote",
+            "packages/metrics/ops/formal-spec.lion.json"
+          ]
+        ]
+      ],
+      [
+        "define",
+        "tla",
+        [
+          "repo/read",
+          [
+            "quote",
+            "packages/metrics/ops/tla-model.lion.json"
+          ]
+        ]
+      ],
+      [
+        "define",
+        "polFiles",
+        [
+          "repo/files",
+          [
+            "quote",
+            "policy/invariants"
+          ]
+        ]
+      ],
+      [
+        "define",
+        "mut",
+        [
+          "repo/read",
+          [
+            "quote",
+            "packages/metrics/src/mutations.ts"
+          ]
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["repo/includes-tokens?", "fs", ["quote", ["autonomous_memory_storage_sound", "autonomous_memory_auto_decay_sound"]]],
-            ["repo/includes-tokens?", "tla", ["quote", ["autonomous_memory_lifecycle_safety", "autonomous_memory_taint_bypass_bug_caught", "autonomous_memory_storage_liveness", "autonomous_memory_storage_refinement"]]],
-            ["array/includes?", "polFiles", ["quote", "policy/invariants/autonomous-memory-storage.json"]],
-            ["string/includes", "mut", ["quote", "classifyPendingMemoryProposalAction"]]
+            [
+              "repo/includes-tokens?",
+              "fs",
+              [
+                "quote",
+                [
+                  "autonomous_memory_storage_sound",
+                  "autonomous_memory_auto_decay_sound"
+                ]
+              ]
+            ],
+            [
+              "repo/includes-tokens?",
+              "tla",
+              [
+                "quote",
+                [
+                  "autonomous_memory_lifecycle_safety",
+                  "autonomous_memory_taint_bypass_bug_caught",
+                  "autonomous_memory_storage_liveness",
+                  "autonomous_memory_storage_refinement"
+                ]
+              ]
+            ],
+            [
+              "array/includes?",
+              "polFiles",
+              [
+                "quote",
+                "policy/invariants/autonomous-memory-storage.json"
+              ]
+            ],
+            [
+              "string/includes",
+              "mut",
+              [
+                "quote",
+                "classifyPendingMemoryProposalAction"
+              ]
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   }

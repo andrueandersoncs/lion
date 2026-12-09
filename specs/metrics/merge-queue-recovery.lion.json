@@ -50,7 +50,7 @@
         "extractTaskIdFromMergeItem",
         "pruneOrphanMergeRejections",
         "queryRows",
-        "reopenOrQuarantineWorkTask"
+        "reopenWorkTaskForContinuousRetry"
       ]
     },
     {
@@ -76,7 +76,15 @@
     {
       "from": "./ops-kernel.ts",
       "names": [
-        "canPruneTempWorktree"
+        "canPruneTempWorktree",
+        "isActiveMergeItemStatus"
+      ]
+    },
+    {
+      "from": "./worktree-lifecycle.ts",
+      "names": [
+        "isWorktreeDirty",
+        "readWorktreeOwnerPid"
       ]
     }
   ],
@@ -1337,7 +1345,7 @@
                       ],
                       [
                         "quote",
-                        "?_ts"
+                        "?created"
                       ]
                     ]
                   ]
@@ -1622,6 +1630,14 @@
           ]
         ],
         [
+          "define",
+          "maxActiveEpochBySlug",
+          [
+            "new",
+            "Map<string, number>"
+          ]
+        ],
+        [
           "for-of",
           "row",
           "itemRows",
@@ -1729,6 +1745,459 @@
                   [
                     "normalizeBranchSlug",
                     "br"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "and",
+                [
+                  "isActiveMergeItemStatus",
+                  "st"
+                ],
+                [
+                  ".call",
+                  "br",
+                  "startsWith",
+                  [
+                    "quote",
+                    "worker/"
+                  ]
+                ],
+                [
+                  ".",
+                  "bState",
+                  "exists"
+                ],
+                [
+                  "not",
+                  [
+                    ".",
+                    "bState",
+                    "mergedIntoTarget"
+                  ]
+                ],
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    "bState",
+                    "ahead"
+                  ],
+                  0
+                ]
+              ],
+              [
+                "block",
+                [
+                  "define",
+                  "ep",
+                  [
+                    "extractBranchEpoch",
+                    "br"
+                  ]
+                ],
+                [
+                  "define",
+                  "sl",
+                  [
+                    "normalizeBranchSlug",
+                    "br"
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "number/greaterThan",
+                    "ep",
+                    [
+                      "??",
+                      [
+                        ".call",
+                        "maxActiveEpochBySlug",
+                        "get",
+                        "sl"
+                      ],
+                      0
+                    ]
+                  ],
+                  [
+                    ".call",
+                    "maxActiveEpochBySlug",
+                    "set",
+                    "sl",
+                    "ep"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "supersededRegressionTaskIds",
+          [
+            "new",
+            "Set<string>"
+          ]
+        ],
+        [
+          "for-of",
+          "regPrefix",
+          [
+            "array/make",
+            [
+              "quote",
+              "fix-alignment-regression-"
+            ],
+            [
+              "quote",
+              "fix-eval-regression-"
+            ]
+          ],
+          [
+            "block",
+            [
+              "let",
+              "winnerTid",
+              [
+                "quote",
+                ""
+              ],
+              "string"
+            ],
+            [
+              "let",
+              "winnerRank",
+              -1,
+              "number"
+            ],
+            [
+              "let",
+              "winnerCreated",
+              -1,
+              "number"
+            ],
+            [
+              "for-of",
+              "tRow",
+              "taskRows",
+              [
+                "block",
+                [
+                  "define",
+                  "tid",
+                  [
+                    "ts/call",
+                    [
+                      "global",
+                      "String"
+                    ],
+                    [
+                      "??",
+                      [
+                        "index",
+                        "tRow",
+                        [
+                          "quote",
+                          "id"
+                        ]
+                      ],
+                      [
+                        "quote",
+                        ""
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "tst",
+                  [
+                    "ts/call",
+                    [
+                      "global",
+                      "String"
+                    ],
+                    [
+                      "??",
+                      [
+                        "index",
+                        "tRow",
+                        [
+                          "quote",
+                          "status"
+                        ]
+                      ],
+                      [
+                        "quote",
+                        ""
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "or",
+                    [
+                      "=",
+                      "tst",
+                      [
+                        "quote",
+                        "done"
+                      ]
+                    ],
+                    [
+                      "not",
+                      [
+                        ".call",
+                        "tid",
+                        "startsWith",
+                        "regPrefix"
+                      ]
+                    ]
+                  ],
+                  [
+                    "continue"
+                  ]
+                ],
+                [
+                  "define",
+                  "rank",
+                  [
+                    "if",
+                    [
+                      "=",
+                      "tst",
+                      [
+                        "quote",
+                        "claimed"
+                      ]
+                    ],
+                    3,
+                    [
+                      "if",
+                      [
+                        "=",
+                        "tst",
+                        [
+                          "quote",
+                          "merging"
+                        ]
+                      ],
+                      2,
+                      1
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "created",
+                  [
+                    "ts/call",
+                    [
+                      "global",
+                      "Number"
+                    ],
+                    [
+                      "??",
+                      [
+                        "index",
+                        "tRow",
+                        [
+                          "quote",
+                          "created"
+                        ]
+                      ],
+                      0
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "or",
+                    [
+                      "number/greaterThan",
+                      "rank",
+                      "winnerRank"
+                    ],
+                    [
+                      "and",
+                      [
+                        "=",
+                        "rank",
+                        "winnerRank"
+                      ],
+                      [
+                        "number/greaterThan",
+                        "created",
+                        "winnerCreated"
+                      ]
+                    ],
+                    [
+                      "and",
+                      [
+                        "=",
+                        "rank",
+                        "winnerRank"
+                      ],
+                      [
+                        "=",
+                        "created",
+                        "winnerCreated"
+                      ],
+                      [
+                        "number/greaterThan",
+                        [
+                          ".call",
+                          "tid",
+                          "localeCompare",
+                          "winnerTid"
+                        ],
+                        0
+                      ]
+                    ]
+                  ],
+                  [
+                    "block",
+                    [
+                      "set!",
+                      "winnerTid",
+                      "tid"
+                    ],
+                    [
+                      "set!",
+                      "winnerRank",
+                      "rank"
+                    ],
+                    [
+                      "set!",
+                      "winnerCreated",
+                      "created"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "number/greaterThan",
+                [
+                  ".",
+                  "winnerTid",
+                  "length"
+                ],
+                0
+              ],
+              [
+                "for-of",
+                "tRow",
+                "taskRows",
+                [
+                  "block",
+                  [
+                    "define",
+                    "tid",
+                    [
+                      "ts/call",
+                      [
+                        "global",
+                        "String"
+                      ],
+                      [
+                        "??",
+                        [
+                          "index",
+                          "tRow",
+                          [
+                            "quote",
+                            "id"
+                          ]
+                        ],
+                        [
+                          "quote",
+                          ""
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "define",
+                    "tst",
+                    [
+                      "ts/call",
+                      [
+                        "global",
+                        "String"
+                      ],
+                      [
+                        "??",
+                        [
+                          "index",
+                          "tRow",
+                          [
+                            "quote",
+                            "status"
+                          ]
+                        ],
+                        [
+                          "quote",
+                          ""
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "if",
+                    [
+                      "and",
+                      [
+                        ".call",
+                        "tid",
+                        "startsWith",
+                        "regPrefix"
+                      ],
+                      [
+                        "!=",
+                        "tid",
+                        "winnerTid"
+                      ],
+                      [
+                        "!=",
+                        "tst",
+                        [
+                          "quote",
+                          "done"
+                        ]
+                      ],
+                      [
+                        "!=",
+                        "tst",
+                        [
+                          "quote",
+                          "claimed"
+                        ]
+                      ],
+                      [
+                        "!=",
+                        "tst",
+                        [
+                          "quote",
+                          "awaiting_qa"
+                        ]
+                      ]
+                    ],
+                    [
+                      ".call",
+                      "supersededRegressionTaskIds",
+                      "add",
+                      "tid"
+                    ]
                   ]
                 ]
               ]
@@ -1946,7 +2415,76 @@
                 ]
               ],
               [
-                "continue"
+                "block",
+                [
+                  "define",
+                  "doneTid",
+                  [
+                    "extractTaskIdFromMergeItem",
+                    "id",
+                    "br"
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "and",
+                    [
+                      "!=",
+                      "doneTid",
+                      [
+                        "undefined"
+                      ]
+                    ],
+                    [
+                      "!=",
+                      [
+                        ".call",
+                        "taskStatusById",
+                        "get",
+                        "doneTid"
+                      ],
+                      [
+                        "undefined"
+                      ]
+                    ],
+                    [
+                      "!=",
+                      [
+                        ".call",
+                        "taskStatusById",
+                        "get",
+                        "doneTid"
+                      ],
+                      [
+                        "quote",
+                        "done"
+                      ]
+                    ],
+                    [
+                      "!=",
+                      [
+                        ".call",
+                        "taskStatusById",
+                        "get",
+                        "doneTid"
+                      ],
+                      [
+                        "quote",
+                        "awaiting_qa"
+                      ]
+                    ]
+                  ],
+                  [
+                    ".call",
+                    "tasksToComplete",
+                    "add",
+                    "doneTid"
+                  ]
+                ],
+                [
+                  "continue"
+                ]
               ]
             ],
             [
@@ -2126,6 +2664,240 @@
                 ],
                 [
                   "continue"
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "and",
+                [
+                  "isActiveMergeItemStatus",
+                  "st"
+                ],
+                [
+                  ".call",
+                  "br",
+                  "startsWith",
+                  [
+                    "quote",
+                    "worker/"
+                  ]
+                ]
+              ],
+              [
+                "block",
+                [
+                  "define",
+                  "activeTid",
+                  [
+                    "extractTaskIdFromMergeItem",
+                    "id",
+                    "br"
+                  ]
+                ],
+                [
+                  "define",
+                  "brEp",
+                  [
+                    "extractBranchEpoch",
+                    "br"
+                  ]
+                ],
+                [
+                  "define",
+                  "maxActiveEp",
+                  [
+                    "??",
+                    [
+                      ".call",
+                      "maxActiveEpochBySlug",
+                      "get",
+                      "slug"
+                    ],
+                    0
+                  ]
+                ],
+                [
+                  "define",
+                  "autoWipSubj",
+                  [
+                    "if",
+                    [
+                      "and",
+                      [
+                        ".call",
+                        "id",
+                        "startsWith",
+                        [
+                          "quote",
+                          "mq-auto-"
+                        ]
+                      ],
+                      [
+                        ".",
+                        "bState",
+                        "exists"
+                      ]
+                    ],
+                    [
+                      ".call",
+                      [
+                        ".",
+                        [
+                          "gitExec",
+                          "repoRoot",
+                          [
+                            "array/make",
+                            [
+                              "quote",
+                              "log"
+                            ],
+                            [
+                              "quote",
+                              "-1"
+                            ],
+                            [
+                              "quote",
+                              "--format=%s"
+                            ],
+                            "br"
+                          ]
+                        ],
+                        "stdout"
+                      ],
+                      "trim"
+                    ],
+                    [
+                      "quote",
+                      ""
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "isSupersededActive",
+                  [
+                    "or",
+                    [
+                      ".call",
+                      "autoWipSubj",
+                      "startsWith",
+                      [
+                        "quote",
+                        "wip(worker):"
+                      ]
+                    ],
+                    [
+                      "and",
+                      [
+                        "!=",
+                        "activeTid",
+                        [
+                          "undefined"
+                        ]
+                      ],
+                      [
+                        "or",
+                        [
+                          ".call",
+                          "supersededRegressionTaskIds",
+                          "has",
+                          "activeTid"
+                        ],
+                        [
+                          "and",
+                          [
+                            "or",
+                            [
+                              ".call",
+                              "activeTid",
+                              "startsWith",
+                              [
+                                "quote",
+                                "fix-alignment-regression-"
+                              ]
+                            ],
+                            [
+                              ".call",
+                              "activeTid",
+                              "startsWith",
+                              [
+                                "quote",
+                                "fix-eval-regression-"
+                              ]
+                            ]
+                          ],
+                          [
+                            "=",
+                            [
+                              ".call",
+                              "taskStatusById",
+                              "get",
+                              "activeTid"
+                            ],
+                            [
+                              "quote",
+                              "done"
+                            ]
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "and",
+                      [
+                        ".call",
+                        "id",
+                        "startsWith",
+                        [
+                          "quote",
+                          "mq-auto-"
+                        ]
+                      ],
+                      [
+                        ".call",
+                        "mergedSlugs",
+                        "has",
+                        "slug"
+                      ]
+                    ],
+                    [
+                      "and",
+                      [
+                        "number/greaterThan",
+                        "brEp",
+                        0
+                      ],
+                      [
+                        "number/greaterThan",
+                        "maxActiveEp",
+                        "brEp"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  "isSupersededActive",
+                  [
+                    "block",
+                    [
+                      ".call",
+                      "itemsToDismiss",
+                      "push",
+                      "id"
+                    ],
+                    [
+                      ".call",
+                      "supersededMerged",
+                      "push",
+                      "id"
+                    ],
+                    [
+                      "continue"
+                    ]
+                  ]
                 ]
               ]
             ],
@@ -2534,6 +3306,68 @@
                   ]
                 ]
               ]
+            ],
+            [
+              "if",
+              [
+                ".call",
+                "supersededRegressionTaskIds",
+                "has",
+                "tid"
+              ],
+              [
+                "block",
+                [
+                  ".call",
+                  "tasksToComplete",
+                  "add",
+                  "tid"
+                ],
+                [
+                  ".call",
+                  "closedReconciles",
+                  "push",
+                  "tid"
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "=",
+                "tst",
+                [
+                  "quote",
+                  "quarantined"
+                ]
+              ],
+              [
+                "if",
+                [
+                  ".call",
+                  "mergedSlugs",
+                  "has",
+                  [
+                    "normalizeBranchSlug",
+                    "tid"
+                  ]
+                ],
+                [
+                  ".call",
+                  "tasksToComplete",
+                  "add",
+                  "tid"
+                ],
+                [
+                  ".call",
+                  "phantomTasksToReopen",
+                  "push",
+                  {
+                    "epoch": 1,
+                    "taskId": "tid"
+                  }
+                ]
+              ]
             ]
           ]
         ],
@@ -2774,7 +3608,7 @@
                     [
                       "ts/await",
                       [
-                        "reopenOrQuarantineWorkTask",
+                        "reopenWorkTaskForContinuousRetry",
                         [
                           ".",
                           "h",
@@ -2855,10 +3689,198 @@
         ],
         [
           "define",
+          "updatedStatusById",
+          [
+            "new",
+            "Map<string, string>"
+          ]
+        ],
+        [
+          "for-of",
+          "upd",
+          "itemUpdates",
+          [
+            ".call",
+            "updatedStatusById",
+            "set",
+            [
+              ".",
+              "upd",
+              "id"
+            ],
+            [
+              ".",
+              "upd",
+              "status"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "dismissedIds",
+          [
+            "new",
+            "Set<string>",
+            "itemsToDismiss"
+          ]
+        ],
+        [
+          "define",
+          "activeMergeBranches",
+          [
+            "new",
+            "Set<string>"
+          ]
+        ],
+        [
+          "for-of",
+          "row",
+          "itemRows",
+          [
+            "block",
+            [
+              "define",
+              "id",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "String"
+                ],
+                [
+                  "??",
+                  [
+                    "index",
+                    "row",
+                    [
+                      "quote",
+                      "id"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    ""
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                ".call",
+                "dismissedIds",
+                "has",
+                "id"
+              ],
+              [
+                "continue"
+              ]
+            ],
+            [
+              "define",
+              "effSt",
+              [
+                "??",
+                [
+                  ".call",
+                  "updatedStatusById",
+                  "get",
+                  "id"
+                ],
+                [
+                  "ts/call",
+                  [
+                    "global",
+                    "String"
+                  ],
+                  [
+                    "??",
+                    [
+                      "index",
+                      "row",
+                      [
+                        "quote",
+                        "status"
+                      ]
+                    ],
+                    [
+                      "quote",
+                      ""
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "br",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "String"
+                ],
+                [
+                  "??",
+                  [
+                    "index",
+                    "row",
+                    [
+                      "quote",
+                      "branch"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    ""
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "and",
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    "br",
+                    "length"
+                  ],
+                  0
+                ],
+                [
+                  "isActiveMergeItemStatus",
+                  "effSt"
+                ]
+              ],
+              [
+                ".call",
+                "activeMergeBranches",
+                "add",
+                "br"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
           "activeWorkerBranches",
           [
             "new",
             "Set<string>"
+          ]
+        ],
+        [
+          "for-of",
+          "activeBr",
+          "activeMergeBranches",
+          [
+            ".call",
+            "activeWorkerBranches",
+            "add",
+            "activeBr"
           ]
         ],
         [
@@ -2992,7 +4014,8 @@
                   "pruneSupersededWorkerBranches",
                   "repoRoot",
                   "targetBranch",
-                  "taskStatusById"
+                  "taskStatusById",
+                  "activeMergeBranches"
                 ]
               ],
               [
@@ -3033,7 +4056,7 @@
     },
     {
       "name": "extractBranchEpoch",
-      "export": false,
+      "export": true,
       "doc": "Extracts trailing -e<epoch> integer suffix from a worker branch name, or 0 when absent.",
       "params": [
         [
@@ -3133,9 +4156,59 @@
       ]
     },
     {
+      "name": "canPruneWorkerBranch",
+      "export": true,
+      "doc": "Fail-closed worker branch prune guard: never deletes non-worker branches, branches checked out in an active worktree, or any branch with an active queued/testing/bisected work/merge_item even when an earlier epoch or reconcile task for the same slug is done.",
+      "params": [
+        [
+          "isWorkerBranch",
+          "boolean"
+        ],
+        [
+          "hasActiveWorktree",
+          "boolean"
+        ],
+        [
+          "hasActiveMergeItem",
+          "boolean"
+        ],
+        [
+          "isMergedIntoTarget",
+          "boolean"
+        ],
+        [
+          "isTaskDone",
+          "boolean"
+        ],
+        [
+          "isSupersededEpoch",
+          "boolean"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        "isWorkerBranch",
+        [
+          "not",
+          "hasActiveWorktree"
+        ],
+        [
+          "not",
+          "hasActiveMergeItem"
+        ],
+        [
+          "or",
+          "isMergedIntoTarget",
+          "isTaskDone",
+          "isSupersededEpoch"
+        ]
+      ]
+    },
+    {
       "name": "pruneSupersededWorkerBranches",
       "export": true,
-      "doc": "Safely deletes local worker/* branches that are not checked out in any active worktree and are already merged into targetBranch, belong to a done task, or are superseded by a higher-epoch branch.",
+      "doc": "Safely deletes local worker/* branches that are not checked out in any active worktree, have no active queued/testing/bisected work/merge_item, and are already merged into targetBranch, belong to a done task, or are superseded by a higher-epoch branch.",
       "params": [
         [
           "repoRoot",
@@ -3148,6 +4221,14 @@
         [
           "taskStatusById",
           "ReadonlyMap<string, string>"
+        ],
+        [
+          "activeMergeBranches",
+          "ReadonlySet<string>",
+          [
+            "new",
+            "Set<string>"
+          ]
         ]
       ],
       "returns": "readonly string[]",
@@ -3520,6 +4601,16 @@
             ],
             [
               "define",
+              "hasActiveMergeItem",
+              [
+                ".call",
+                "activeMergeBranches",
+                "has",
+                "br"
+              ]
+            ],
+            [
+              "define",
               "bState",
               [
                 "inspectBranchState",
@@ -3586,26 +4677,47 @@
               ]
             ],
             [
+              "define",
+              "isWorkerBranch",
+              [
+                ".call",
+                "br",
+                "startsWith",
+                [
+                  "quote",
+                  "worker/"
+                ]
+              ]
+            ],
+            [
               "if",
               [
-                "shouldPruneOrphanWorkerBranch",
+                "and",
                 [
-                  ".call",
-                  "br",
-                  "startsWith",
+                  "canPruneWorkerBranch",
+                  "isWorkerBranch",
+                  "hasActiveWorktree",
+                  "hasActiveMergeItem",
                   [
-                    "quote",
-                    "worker/"
-                  ]
+                    ".",
+                    "bState",
+                    "mergedIntoTarget"
+                  ],
+                  "isTaskDone",
+                  "isSupersededEpoch"
                 ],
-                "hasActiveWorktree",
                 [
-                  ".",
-                  "bState",
-                  "mergedIntoTarget"
-                ],
-                "isTaskDone",
-                "isSupersededEpoch"
+                  "shouldPruneOrphanWorkerBranch",
+                  "isWorkerBranch",
+                  "hasActiveWorktree",
+                  [
+                    ".",
+                    "bState",
+                    "mergedIntoTarget"
+                  ],
+                  "isTaskDone",
+                  "isSupersededEpoch"
+                ]
               ],
               [
                 "block",
@@ -4117,6 +5229,14 @@
           ]
         ],
         [
+          "define",
+          "activeMergeBranches",
+          [
+            "new",
+            "Set<string>"
+          ]
+        ],
+        [
           "for-of",
           "br",
           "mergedBranches",
@@ -4173,6 +5293,11 @@
               [
                 "begin",
                 [
+                  ".call",
+                  "activeMergeBranches",
+                  "clear"
+                ],
+                [
                   "define",
                   "mRows",
                   [
@@ -4219,6 +5344,55 @@
                           [
                             "quote",
                             "?status"
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "tRows",
+                  [
+                    "ts/await",
+                    [
+                      "queryRows",
+                      [
+                        ".",
+                        "h",
+                        "session"
+                      ],
+                      [
+                        "array/make",
+                        [
+                          "quote",
+                          "query"
+                        ],
+                        [
+                          "array/make",
+                          [
+                            "quote",
+                            "work/task"
+                          ],
+                          [
+                            "quote",
+                            "?id"
+                          ],
+                          [
+                            "quote",
+                            "?_t"
+                          ],
+                          [
+                            "quote",
+                            "?_m"
+                          ],
+                          [
+                            "quote",
+                            "?status"
+                          ],
+                          [
+                            "quote",
+                            "?_ts"
                           ]
                         ]
                       ]
@@ -4449,54 +5623,30 @@
                           "push",
                           "id"
                         ]
-                      ]
-                    ]
-                  ]
-                ],
-                [
-                  "define",
-                  "tRows",
-                  [
-                    "ts/await",
-                    [
-                      "queryRows",
-                      [
-                        ".",
-                        "h",
-                        "session"
                       ],
                       [
-                        "array/make",
+                        "if",
                         [
-                          "quote",
-                          "query"
+                          "and",
+                          [
+                            "number/greaterThan",
+                            [
+                              ".",
+                              "br",
+                              "length"
+                            ],
+                            0
+                          ],
+                          [
+                            "isActiveMergeItemStatus",
+                            "st"
+                          ]
                         ],
                         [
-                          "array/make",
-                          [
-                            "quote",
-                            "work/task"
-                          ],
-                          [
-                            "quote",
-                            "?id"
-                          ],
-                          [
-                            "quote",
-                            "?_t"
-                          ],
-                          [
-                            "quote",
-                            "?_m"
-                          ],
-                          [
-                            "quote",
-                            "?status"
-                          ],
-                          [
-                            "quote",
-                            "?_ts"
-                          ]
+                          ".call",
+                          "activeMergeBranches",
+                          "add",
+                          "br"
                         ]
                       ]
                     ]
@@ -4701,7 +5851,8 @@
                 "pruneSupersededWorkerBranches",
                 "repoRoot",
                 "targetBranch",
-                "taskStatusById"
+                "taskStatusById",
+                "activeMergeBranches"
               ]
             ],
             [
@@ -5481,6 +6632,14 @@
           ]
         ],
         [
+          "let",
+          "savedRuntimeInbox",
+          [
+            "undefined"
+          ],
+          "string | undefined"
+        ],
+        [
           "if",
           [
             "not",
@@ -5541,25 +6700,229 @@
                 ]
               ],
               [
-                "throw",
+                "block",
                 [
-                  "new",
-                  "Error",
+                  "define",
+                  "dirtyFiles",
                   [
-                    "template",
+                    ".call",
                     [
-                      "quote",
-                      "Refusing CAS update-ref for "
+                      ".call",
+                      [
+                        ".call",
+                        [
+                          ".call",
+                          [
+                            ".",
+                            "dirty",
+                            "stdout"
+                          ],
+                          "split",
+                          [
+                            "quote",
+                            "\n"
+                          ]
+                        ],
+                        "map",
+                        [
+                          "lambda",
+                          [
+                            [
+                              "l",
+                              "string"
+                            ]
+                          ],
+                          [
+                            ".call",
+                            "l",
+                            "trim"
+                          ]
+                        ]
+                      ],
+                      "filter",
+                      [
+                        "lambda",
+                        [
+                          [
+                            "l",
+                            "string"
+                          ]
+                        ],
+                        [
+                          "number/greaterThan",
+                          [
+                            ".",
+                            "l",
+                            "length"
+                          ],
+                          0
+                        ]
+                      ]
                     ],
-                    "ref",
+                    "map",
                     [
-                      "quote",
-                      ": checked-out worktree "
+                      "lambda",
+                      [
+                        [
+                          "l",
+                          "string"
+                        ]
+                      ],
+                      [
+                        ".call",
+                        [
+                          ".call",
+                          "l",
+                          "slice",
+                          2
+                        ],
+                        "trim"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "onlyInbox",
+                  [
+                    "and",
+                    [
+                      "number/greaterThan",
+                      [
+                        ".",
+                        "dirtyFiles",
+                        "length"
+                      ],
+                      0
                     ],
-                    "checkedOutWt",
+                    [
+                      ".call",
+                      "dirtyFiles",
+                      "every",
+                      [
+                        "lambda",
+                        [
+                          [
+                            "p",
+                            "string"
+                          ]
+                        ],
+                        [
+                          "=",
+                          "p",
+                          [
+                            "quote",
+                            "research/inbox.json"
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "inboxDiff",
+                  [
+                    "if",
+                    "onlyInbox",
+                    [
+                      ".",
+                      [
+                        "gitExec",
+                        "repoRoot",
+                        [
+                          "array/make",
+                          [
+                            "quote",
+                            "diff"
+                          ],
+                          [
+                            "quote",
+                            "--name-only"
+                          ],
+                          [
+                            "template",
+                            "expectedOldSha",
+                            [
+                              "quote",
+                              ".."
+                            ],
+                            "newSha"
+                          ],
+                          [
+                            "quote",
+                            "--"
+                          ],
+                          [
+                            "quote",
+                            "research/inbox.json"
+                          ]
+                        ]
+                      ],
+                      "stdout"
+                    ],
                     [
                       "quote",
-                      " has uncommitted changes."
+                      "skip"
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "and",
+                    "onlyInbox",
+                    [
+                      "=",
+                      [
+                        ".",
+                        "inboxDiff",
+                        "length"
+                      ],
+                      0
+                    ]
+                  ],
+                  [
+                    "set!",
+                    "savedRuntimeInbox",
+                    [
+                      "readFileSync",
+                      [
+                        "join",
+                        "checkedOutWt",
+                        [
+                          "quote",
+                          "research/inbox.json"
+                        ]
+                      ],
+                      [
+                        "quote",
+                        "utf8"
+                      ]
+                    ]
+                  ],
+                  [
+                    "throw",
+                    [
+                      "new",
+                      "Error",
+                      [
+                        "template",
+                        [
+                          "quote",
+                          "Refusing CAS update-ref for "
+                        ],
+                        "ref",
+                        [
+                          "quote",
+                          ": checked-out worktree "
+                        ],
+                        "checkedOutWt",
+                        [
+                          "quote",
+                          " has uncommitted changes."
+                        ]
+                      ]
                     ]
                   ]
                 ]
@@ -5633,21 +6996,50 @@
             ]
           ],
           [
-            "stmt",
+            "block",
             [
-              "gitExec",
-              "checkedOutWt",
+              "stmt",
               [
-                "array/make",
+                "gitExec",
+                "checkedOutWt",
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "reset"
+                  ],
+                  [
+                    "quote",
+                    "--hard"
+                  ],
+                  "newSha"
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "!=",
+                "savedRuntimeInbox",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "writeFileSync",
+                [
+                  "join",
+                  "checkedOutWt",
+                  [
+                    "quote",
+                    "research/inbox.json"
+                  ]
+                ],
+                "savedRuntimeInbox",
                 [
                   "quote",
-                  "reset"
-                ],
-                [
-                  "quote",
-                  "--hard"
-                ],
-                "newSha"
+                  "utf8"
+                ]
               ]
             ]
           ]
@@ -5707,6 +7099,11 @@
           [
             "undefined"
           ]
+        ],
+        [
+          "maxPrune",
+          "number",
+          0
         ]
       ],
       "returns": "{ readonly prunedBranches: readonly string[]; readonly prunedPaths: readonly string[] }",
@@ -5980,6 +7377,29 @@
           [
             "block",
             [
+              "if",
+              [
+                "and",
+                [
+                  "number/greaterThan",
+                  "maxPrune",
+                  0
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  [
+                    ".",
+                    "prunedPaths",
+                    "length"
+                  ],
+                  "maxPrune"
+                ]
+              ],
+              [
+                "break"
+              ]
+            ],
+            [
               "define",
               "dirExists",
               [
@@ -6054,54 +7474,144 @@
             ],
             [
               "define",
-              "hasActiveLease",
+              "ownerPid",
               [
                 "if",
+                "dirExists",
                 [
-                  ".",
-                  "ent",
-                  "detached"
+                  "readWorktreeOwnerPid",
+                  [
+                    ".",
+                    "ent",
+                    "path"
+                  ]
                 ],
-                "mergeLockActive",
                 [
-                  "and",
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "ownerAlive",
+              [
+                "and",
+                [
+                  "!=",
+                  "ownerPid",
                   [
-                    "number/greaterThan",
-                    [
-                      ".",
-                      [
-                        ".",
-                        "ent",
-                        "branch"
-                      ],
-                      "length"
-                    ],
-                    0
+                    "undefined"
+                  ]
+                ],
+                [
+                  "isLocalPidAlive",
+                  "ownerPid"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "hasActiveLease",
+              [
+                "or",
+                "ownerAlive",
+                [
+                  "if",
+                  [
+                    ".",
+                    "ent",
+                    "detached"
                   ],
+                  "mergeLockActive",
                   [
-                    "or",
+                    "and",
                     [
-                      ".call",
-                      "activeBranches",
-                      "has",
+                      "number/greaterThan",
                       [
                         ".",
-                        "ent",
-                        "branch"
-                      ]
+                        [
+                          ".",
+                          "ent",
+                          "branch"
+                        ],
+                        "length"
+                      ],
+                      0
                     ],
                     [
-                      ".call",
-                      "activeBranches",
-                      "has",
+                      "or",
                       [
-                        "normalizeBranchSlug",
+                        ".call",
+                        "activeBranches",
+                        "has",
                         [
                           ".",
                           "ent",
                           "branch"
                         ]
+                      ],
+                      [
+                        ".call",
+                        "activeBranches",
+                        "has",
+                        [
+                          "normalizeBranchSlug",
+                          [
+                            ".",
+                            "ent",
+                            "branch"
+                          ]
+                        ]
                       ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "not",
+                [
+                  "canPruneTempWorktree",
+                  [
+                    ".",
+                    "ent",
+                    "path"
+                  ],
+                  "tmpRoot",
+                  true,
+                  "hasActiveLease",
+                  0,
+                  true,
+                  "ageMs",
+                  "minAgeMs",
+                  "dirExists",
+                  false
+                ]
+              ],
+              [
+                "continue"
+              ]
+            ],
+            [
+              "define",
+              "dirty",
+              [
+                "and",
+                "dirExists",
+                [
+                  "and",
+                  [
+                    "not",
+                    "hasActiveLease"
+                  ],
+                  [
+                    "isWorktreeDirty",
+                    [
+                      ".",
+                      "ent",
+                      "path"
                     ]
                   ]
                 ]
@@ -6203,7 +7713,8 @@
                   "merged",
                   "ageMs",
                   "minAgeMs",
-                  "dirExists"
+                  "dirExists",
+                  "dirty"
                 ]
               ],
               [
@@ -6406,5 +7917,171 @@
       ]
     }
   ],
-  "theorems": []
+  "theorems": [
+    {
+      "name": "canPruneWorkerBranch never prunes branches with active merge items, active worktrees, or non-worker prefixes across all boolean combinations",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            "?w",
+            "?wt",
+            "?am",
+            "?m",
+            "?d",
+            "?s"
+          ],
+          [
+            "and",
+            [
+              "schema/fits?",
+              "?w",
+              "value/boolean?"
+            ],
+            [
+              "schema/fits?",
+              "?wt",
+              "value/boolean?"
+            ],
+            [
+              "schema/fits?",
+              "?am",
+              "value/boolean?"
+            ],
+            [
+              "schema/fits?",
+              "?m",
+              "value/boolean?"
+            ],
+            [
+              "schema/fits?",
+              "?d",
+              "value/boolean?"
+            ],
+            [
+              "schema/fits?",
+              "?s",
+              "value/boolean?"
+            ],
+            [
+              "=",
+              [
+                "canPruneWorkerBranch",
+                "?w",
+                "?wt",
+                "?am",
+                "?m",
+                "?d",
+                "?s"
+              ],
+              true
+            ],
+            [
+              "or",
+              [
+                "not",
+                "?w"
+              ],
+              "?wt",
+              "?am",
+              [
+                "and",
+                [
+                  "not",
+                  "?m"
+                ],
+                [
+                  "not",
+                  "?d"
+                ],
+                [
+                  "not",
+                  "?s"
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "canPruneWorkerBranch preserves active merge items even when task is done or superseded and permits pruning eligible inactive orphan worker branches",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            "?w",
+            "?wt",
+            "?am",
+            "?m",
+            "?d",
+            "?s"
+          ],
+          [
+            "and",
+            [
+              "schema/fits?",
+              "?w",
+              "value/boolean?"
+            ],
+            [
+              "schema/fits?",
+              "?wt",
+              "value/boolean?"
+            ],
+            [
+              "schema/fits?",
+              "?am",
+              "value/boolean?"
+            ],
+            [
+              "schema/fits?",
+              "?m",
+              "value/boolean?"
+            ],
+            [
+              "schema/fits?",
+              "?d",
+              "value/boolean?"
+            ],
+            [
+              "schema/fits?",
+              "?s",
+              "value/boolean?"
+            ],
+            "?w",
+            [
+              "not",
+              "?wt"
+            ],
+            [
+              "not",
+              "?am"
+            ],
+            [
+              "or",
+              "?m",
+              "?d",
+              "?s"
+            ],
+            [
+              "=",
+              [
+                "canPruneWorkerBranch",
+                "?w",
+                "?wt",
+                "?am",
+                "?m",
+                "?d",
+                "?s"
+              ],
+              false
+            ]
+          ]
+        ]
+      ]
+    }
+  ]
 }

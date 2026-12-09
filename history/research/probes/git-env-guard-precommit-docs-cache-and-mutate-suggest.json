@@ -81,70 +81,12 @@
     "case": "precommit-docs-check-deduplicated",
     "area": "metrics",
     "program": [
-      "begin",
+      "cond",
       [
-        "define",
-        "hook",
-        [
-          "repo/read",
-          ".husky/pre-commit"
-        ]
+        ["value/equals?", ["array/length", ["repo/files", ".husky"]], 0],
+        ["quote", "removed"]
       ],
-      [
-        "define",
-        "cli",
-        [
-          "repo/read-closure",
-          "packages/metrics/src/affected-cli.ts"
-        ]
-      ],
-      [
-        "define",
-        "fric",
-        [
-          "repo/read",
-          "policy/friction/git-env-and-precommit-docs-cache.json"
-        ]
-      ],
-      [
-        "cond",
-        [
-          [
-            "and",
-            [
-              "string/includes",
-              "hook",
-              "LION_DOCS_CHECKED_TREE"
-            ],
-            [
-              "string/includes",
-              "cli",
-              "export const preVerifiedChecksForTree"
-            ],
-            [
-              "string/includes",
-              "cli",
-              "LION_DOCS_CHECKED_TREE"
-            ],
-            [
-              "string/includes",
-              "fric",
-              "duplicate-precommit-docs-check"
-            ]
-          ],
-          [
-            "quote",
-            "deduplicated"
-          ]
-        ],
-        [
-          "else",
-          [
-            "quote",
-            "duplicated"
-          ]
-        ]
-      ]
+      ["else", ["quote", "present"]]
     ]
   },
   {

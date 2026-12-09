@@ -52,7 +52,7 @@
     "area": "metrics",
     "program": [
       "begin",
-      ["define", "polSrc", ["repo/read", "packages/metrics/src/policy.ts"]],
+      ["define", "polSrc", ["repo/read-closure", "packages/metrics/src/policy.ts"]],
       ["define", "polText", ["repo/read", "policy/repo-invariants.json"]],
       ["define", "pol", ["repo/json", "policy/repo-invariants.json"]],
       ["define", "mut", ["repo/read", "packages/metrics/src/mutation.ts"]],

@@ -1,0 +1,301 @@
+Article
+Log in Sign up
+Article
+Log in Sign up
+Conversation
+Log in or sign up for X
+See what’s happening and join the conversation
+Continue with phone Continue with Apple Continue with Google
+or
+Log in with username or email
+Relevant people
+Haniel Ulises @ Haniel_Ulises Follow
+cs, pure maths, analytical philosophy & engineering i guess.
+✡️
+What’s happening
+Show more
+Terms · Privacy · Cookies · Accessibility · US TIDA · Ads Info · More © 2026 X Corp.
+Haniel Ulises
+@Haniel_Ulises
+Coinduction as a proof technique: bisimulation on greatest fixed points
+11 min read
+Values of a greatest fixed point may have infinite depth, and equality on them cannot be established by structural recursion. The appropriate equality is observational, lets say, two values are equal when no finite sequence of observations distinguishes them. The coinduction principle reduces a proof of such an equality to the construction of a relation that is closed under a single step of observation. This post develops the principle generically over a base functor F, gives an elementary soundness argument in terms of finite approximants, works through several proofs on the expression functor from the earlier posts, and characterises precisely what a bounded observation such as take(k) can and cannot establish.
+The greatest fixed point of a base functor F is encoded as before:
+cpp
+template < template < typename > class F >
+struct CoFix {
+std :: function < F < CoFix < F >>()> unfold ;
+};
+Throughout, every closure stored in a CoFix is assumed to be pure: invoking unfold() twice on the same value yields layers with the same constructor, the same non-recursive data, and children that are again pure. Without this assumption a CoFix value does not denote a single behaviour, and none of the reasoning below applies. All closures in this series satisfy it.
+The generic constructions require three operations on the functor. The first is its action on morphisms, fmap. The second, zip, attempts to pair two layers position by position and succeeds exactly when the layers carry the same constructor and the same non-recursive data. The third, every, tests a predicate on all recursive positions of a layer. For the expression functor:
+cpp
+template < typename A > struct Const { int val ; };
+template < typename A > struct Add { Box < A > left , right ; };
+template < typename A > struct Mul { Box < A > left , right ; };
+template < typename A >
+using ExprF = std :: variant < Const < A >, Add < A >, Mul < A >>;
+using ExprStream = CoFix < ExprF >;
+cpp
+template < typename B , typename A , typename Fn >
+ExprF < B > fmap ( Fn f , const ExprF < A >& x ) {
+return std :: visit ( overloaded {
+[]( const Const < A >& c ) -> ExprF < B > { return Const < B >{ c . val }; },
+[&]( const Add < A >& a ) -> ExprF < B > {
+return Add < B >{ make_box < B >( f (* a . left )), make_box < B >( f (* a . right ))};
+},
+[&]( const Mul < A >& m ) -> ExprF < B > {
+return Mul < B >{ make_box < B >( f (* m . left )), make_box < B >( f (* m . right ))};
+},
+}, x );
+}
+cpp
+template < typename A , typename B >
+std :: optional < ExprF < std :: pair < A , B >>> zip ( const ExprF < A >& x , const ExprF < B >& y ) {
+using P = std :: pair < A , B >;
+using R = std :: optional < ExprF < P >>;
+if ( x . index () != y . index ()) return std :: nullopt ;
+return std :: visit ( overloaded {
+[&]( const Const < A >& c ) -> R {
+if ( c . val != std :: get < Const < B >>( y ). val ) return std :: nullopt ;
+return ExprF < P >{ Const < P >{ c . val }};
+},
+[&]( const Add < A >& a ) -> R {
+const auto & b = std :: get < Add < B >>( y );
+return ExprF < P >{ Add < P >{ make_box < P >( P {* a . left , * b . left }),
+make_box < P >( P {* a . right , * b . right })}};
+},
+[&]( const Mul < A >& a ) -> R {
+const auto & b = std :: get < Mul < B >>( y );
+return ExprF < P >{ Mul < P >{ make_box < P >( P {* a . left , * b . left }),
+make_box < P >( P {* a . right , * b . right })}};
+},
+}, x );
+}
+cpp
+template < typename A , typename Pred >
+bool every ( Pred p , const ExprF < A >& x ) {
+return std :: visit ( overloaded {
+[]( const Const < A >&) { return true ; },
+[&]( const Add < A >& a ) { return p (* a . left ) && p (* a . right ); },
+[&]( const Mul < A >& m ) { return p (* m . left ) && p (* m . right ); },
+}, x );
+}
+These three functions are the only functor-specific code in the post. Every subsequent definition is written once and applies to any functor that provides them.
+Relation lifting
+Given a relation R on CoFix<F>, its lifting relates two layers of type F<CoFix<F>> when the layers agree in constructor and data and every pair of corresponding children lies in R [5]:
+cpp
+template < typename Layer , typename Rel >
+bool lift ( const Rel & rel , const Layer & x , const Layer & y ) {
+auto z = zip ( x , y );
+return z && every ([&]( const auto & p ) { return rel ( p . first , p . second ); }, * z );
+}
+Lifting induces an operator on relations over CoFix<F>:
+Φ ( R ) = {   ( x , y ) ∣ l i f t ( R , x . u n f o l d ( ) , y . u n f o l d ( ) )   } \Phi(R) = \{\, (x, y) \mid \mathrm{lift}\bigl(R,\ x.\mathsf{unfold}(),\ y.\mathsf{unfold}()\bigr) \,\}
+Φ(R) relates two values exactly when one observation of each yields matching layers whose children are related by R. The operator is monotone
+R ⊆ S    ⟹    Φ ( R ) ⊆ Φ ( S ) R \subseteq S \;\Longrightarrow\; \Phi(R) \subseteq \Phi(S)
+since lift only ever tests membership of children in the relation.
+Bisimulation and bisimilarity
+Definition. A relation R on CoFix<F> is a bisimulation if R ⊆ Φ(R). Equivalently, R(x, y) implies lift(R, x.unfold(), y.unfold()).
+Definition. Bisimilarity, written ~, is the union of all bisimulations.
+∼    =    ⋃ {   R ∣ R ⊆ Φ ( R )   } {\sim} \;=\; \bigcup \{\, R \mid R \subseteq \Phi(R) \,\}
+Since Φ is monotone on the complete lattice of relations over CoFix<F>, the Knaster–Tarski theorem [6] gives that ~ is the greatest fixed point of Φ
+∼    =    ν Φ {\sim} \;=\; \nu \Phi
+and coincides with the union of all post-fixed points. The construction mirrors the one that produced CoFix<F> itself, the type is the greatest fixed point of F, and its equality is the greatest fixed point of the lifting of F to relations.
+Coinduction principle.
+R ⊆ Φ ( R )    ⟹    R ⊆ ∼ R \subseteq \Phi(R) \;\Longrightarrow\; R \subseteq {\sim}
+This is immediate from the definition of ~ as a union. Its content lies in the shape of the obligation. To prove x ~ y, it suffices to find some relation containing (x, y) and to check, for each of its pairs, a condition that inspects only one layer.
+Bisimilarity is an equivalence relation. Purity of the stored closures makes the identity relation a bisimulation, and since zip is symmetric up to the exchange of components, the converse of any bisimulation is again one. For transitivity, observe that in a composite of two bisimulations the intermediate value fixes a single constructor and its data, so the outer pair agrees on both and the composite is itself a bisimulation.
+Then, the relation ∼ is the appropriate equality on CoFix<F> as encoded in C++. Distinct closures with distinct code may denote the same behaviour, and std::function provides no equality. The behaviour of a value is its image in the final F-coalgebra. For functors that preserve weak pullbacks, two values have the same image if and only if they are bisimilar [1]. Every polynomial functor preserves weak pullbacks; in particular, ExprF does.
+Soundness through finite approximants
+The coinduction principle can also be justified without appeal to Knaster–Tarski, by comparison with a family of decidable approximations. Define:
+∼ 0 = C o F i x ⟨ F ⟩ × C o F i x ⟨ F ⟩ , ∼ k + 1 = Φ ( ∼ k ) {\sim_0} = \mathsf{CoFix}\langle F \rangle \times \mathsf{CoFix}\langle F \rangle,
+\qquad
+{\sim_{k+1}} = \Phi({\sim_k})
+R ⊆ Φ ( R )    ⟹    ∀ k ∈ N .    R ⊆ ∼ k R \subseteq \Phi(R) \;\Longrightarrow\; \forall k \in \mathbb{N}.\; R \subseteq {\sim_k}
+states that x and y agree on all observations of depth at most k. The definition translates directly into code, generically over F:
+cpp
+template < typename S >
+bool eq_upto ( int k , const S & x , const S & y ) {
+if ( k == 0 ) return true ;
+return lift ([&]( const S & a , const S & b ) { return eq_upto ( k - 1 , a , b ); },
+x . unfold (), y . unfold ());
+}
+For productive values, eq_upto(k, x, y) terminates for every k and decides
+x k y x ~_k y
+Proposition. If R is a bisimulation, then for every k.
+R ⊆ Φ ( R )    ⟹    ∀ k ∈ N .    R ⊆ ∼ k R \subseteq \Phi(R) \;\Longrightarrow\; \forall k \in \mathbb{N}.\; R \subseteq {\sim_k}
+Proof. By induction on k. The case k = 0 holds trivially. Assuming , monotonicity of Φ gives
+R ⊆ ∼ k    ⟹    R ⊆ Φ ( R ) ⊆ Φ ( ∼ k ) = ∼ k + 1 R \subseteq {\sim_k}
+\;\Longrightarrow\;
+R \subseteq \Phi(R) \subseteq \Phi({\sim_k}) = {\sim_{k+1}}
+R ⊆ Φ ( R ) ⊆ Φ ( k ) = k + 1 . R ⊆ Φ(R) ⊆ Φ(~_k) = ~_{k+1}.
+The proof of the coinduction principle is therefore an ordinary induction on observation depth, carried out once and for all. Each individual bisimulation proof inherits it and need not repeat it.
+The converse direction requires a property of the functor. For a polynomial functor such as ExprF, the final coalgebra is the limit of the final sequence at stage ω [7], and consequently
+∼    =    ⋂ k ∈ N ∼ k {\sim} \;=\; \bigcap_{k \in \mathbb{N}} {\sim_k}
+so two values are bisimilar exactly when they agree at every finite depth. For general finitary functors the final sequence may require stages beyond ω to stabilise [8], and the intersection of the finite approximants can then be strictly larger than ~.
+Two constructions of mul_chain
+The direct corecursive definition from the earlier posts:
+cpp
+ExprStream mul_chain ( int n ) {
+return CoFix < ExprF >{ [ n ]() -> ExprF < ExprStream > {
+return Mul < ExprStream >{
+make_box < ExprStream >( CoFix < ExprF >{[ n ]() -> ExprF < ExprStream > {
+return Const < ExprStream >{ n };
+}}),
+make_box < ExprStream >( mul_chain ( n + 1 ))
+};
+}};
+}
+The generic unfold induced by a coalgebra, and a coalgebra on an explicit seed type:
+cpp
+template < typename Seed , typename Coalg >
+ExprStream unfold ( Coalg coalg , Seed s ) {
+return ExprStream {[ coalg , s ]() -> ExprF < ExprStream > {
+return fmap < ExprStream >([&]( const Seed & t ) { return unfold ( coalg , t ); },
+coalg ( s ));
+}};
+}
+struct ChainSeed { bool leaf ; int n ; };
+auto chain = []( ChainSeed s ) -> ExprF < ChainSeed > {
+if ( s . leaf ) return Const < ChainSeed >{ s . n };
+return Mul < ChainSeed >{ make_box < ChainSeed >( ChainSeed { true , s . n }),
+make_box < ChainSeed >( ChainSeed { false , s . n + 1 })};
+};
+Claim.
+u n ∼ m u l _ c h a i n ( n ) for all n ∈ Z u_n \sim \mathsf{mul\_chain}(n) \quad \text{for all } n \in \mathbb{Z}
+where uₙ = unfold(chain, {false, n}). Write also lₙ = unfold(chain, {true, n}), and let cₙ denote the left child of mul_chain(n).unfold(). Unfolding each value once, directly from the definitions:
+u n . u n f o l d ( ) = M u l {   l n , u n + 1   } l n . u n f o l d ( ) = C o n s t {   n   } m u l _ c h a i n ( n ) . u n f o l d ( ) = M u l {   c n , m u l _ c h a i n ( n + 1 )   } c n . u n f o l d ( ) = C o n s t {   n   } \begin{aligned}
+u_n.\mathsf{unfold}() &= \mathsf{Mul}\{\, l_n,\ u_{n+1} \,\} \\
+l_n.\mathsf{unfold}() &= \mathsf{Const}\{\, n \,\} \\
+\mathsf{mul\_chain}(n).\mathsf{unfold}() &= \mathsf{Mul}\{\, c_n,\ \mathsf{mul\_chain}(n+1) \,\} \\
+c_n.\mathsf{unfold}() &= \mathsf{Const}\{\, n \,\}
+\end{aligned}
+The first line follows from the definition of unfold: chain produces Mul{ {true, n}, {false, n+1} }, and fmap replaces each seed by its unfold. Define
+R    =    {   ( u n , m u l _ c h a i n ( n ) ) ∣ n ∈ Z   }    ∪    {   ( l n , c n ) ∣ n ∈ Z   } R \;=\; \{\, (u_n,\ \mathsf{mul\_chain}(n)) \mid n \in \mathbb{Z} \,\}
+\;\cup\;
+\{\, (l_n,\ c_n) \mid n \in \mathbb{Z} \,\}
+Pairs of the first kind. Both components unfold to Mul, so zip succeeds and produces the child pairs (lₙ, cₙ) and (uₙ₊₁, mul_chain(n+1)), both in R.
+Pairs of the second kind. Both components unfold to Const{n}, so zip succeeds with identical data, and every holds vacuously since Const has no recursive positions.
+Thus, R is a bisimulation, so the result follows by coinduction. Integer overflow is not considered here, since it occurs at the same index in both definitions.
+The proof only examines one layer of each value at a time. This is sufficient because R is preserved under a single observation step. The argument from Section 4 then extends the result to arbitrary depths.
+The same proof as a coalgebra morphism
+The relation R has a particular form. Define m : ChainSeed → ExprStream by
+m ( { f a l s e , n } ) = m u l _ c h a i n ( n ) , m ( { t r u e , n } ) = c n m(\{\mathsf{false}, n\}) = \mathsf{mul\_chain}(n),
+\qquad
+m(\{\mathsf{true}, n\}) = c_n
+Then
+R = {   ( u n f o l d ( c h a i n , s ) , m ( s ) ) ∣ s ∈ C h a i n S e e d   } R = \{\, (\mathsf{unfold}(\mathsf{chain}, s),\ m(s)) \mid s \in \mathsf{ChainSeed} \,\}
+A function m of this kind is a coalgebra morphism, up to bisimilarity, from (ChainSeed, chain) to (ExprStream, unfold) when
+l i f t ( ∼ , m ( s ) . u n f o l d ( ) , f m a p ( m ) ( c h a i n ( s ) ) ) for all s \mathrm{lift}\bigl({\sim},\ m(s).\mathsf{unfold}(),\ \mathsf{fmap}(m)(\mathsf{chain}(s))\bigr)
+\quad \text{for all } s
+that is, when observing m(s) agrees with first applying the coalgebra and then mapping m over the children. For the definition above:
+m ( { f a l s e , n } ) . u n f o l d ( ) = M u l {   c n , m u l _ c h a i n ( n + 1 )   } = f m a p ( m ) ( M u l {   { t r u e , n } , { f a l s e , n + 1 }   } ) m ( { t r u e , n } ) . u n f o l d ( ) = C o n s t {   n   } = f m a p ( m ) ( C o n s t {   n   } ) \begin{aligned}
+m(\{\mathsf{false}, n\}).\mathsf{unfold}()
+&= \mathsf{Mul}\{\, c_n,\ \mathsf{mul\_chain}(n+1) \,\}
+= \mathsf{fmap}(m)\bigl(\mathsf{Mul}\{\, \{\mathsf{true}, n\},\ \{\mathsf{false}, n+1\} \,\}\bigr) \\
+m(\{\mathsf{true}, n\}).\mathsf{unfold}()
+&= \mathsf{Const}\{\, n \,\}
+= \mathsf{fmap}(m)\bigl(\mathsf{Const}\{\, n \,\}\bigr)
+\end{aligned}
+unfold(chain, ·) is a coalgebra morphism by construction, since its definition is literally fmap(unfold(chain, ·)) applied to chain(s). Any two coalgebra morphisms m, m' from the same coalgebra into CoFix<F> satisfy
+m ( s ) ∼ m ′ ( s ) for all s m(s) \sim m'(s) \quad \text{for all } s
+because the relation { (m(s), m'(s)) } is a bisimulation up to ~ in the sense of Section 8. This is the uniqueness property of the final coalgebra, read up to bisimilarity.
+This gives a reusable proof pattern. To show that a hand-written corecursive definition agrees with the unfold of a coalgebra, it is enough to establish that both definitions agree after one step. This is precisely what Section 5 verifies.
+Compositional reasoning
+Bisimulation proofs compose. Consider the operation that exchanges the children of every binary node, at every depth:
+cpp
+ExprStream mirror ( const ExprStream & x ) {
+return ExprStream {[ x ]() -> ExprF < ExprStream > {
+return std :: visit ( overloaded {
+[]( const Const < ExprStream >& c ) -> ExprF < ExprStream > {
+return Const < ExprStream >{ c . val };
+},
+[]( const Add < ExprStream >& a ) -> ExprF < ExprStream > {
+return Add < ExprStream >{ make_box < ExprStream >( mirror (* a . right )),
+make_box < ExprStream >( mirror (* a . left ))};
+},
+[]( const Mul < ExprStream >& m ) -> ExprF < ExprStream > {
+return Mul < ExprStream >{ make_box < ExprStream >( mirror (* m . right )),
+make_box < ExprStream >( mirror (* m . left ))};
+},
+}, x . unfold ());
+}};
+}
+mirror is productive because each invocation of unfold() on its result performs one observation of the argument and returns one layer.
+Proposition (involution).
+m i r r o r ( m i r r o r ( x ) ) ∼ x for all x \mathsf{mirror}(\mathsf{mirror}(x)) \sim x \quad \text{for all } x
+Proof. Let
+R = {   ( m i r r o r ( m i r r o r ( x ) ) , x ) ∣ x ∈ E x p r S t r e a m   } R = \{\, (\mathsf{mirror}(\mathsf{mirror}(x)),\ x) \mid x \in \mathsf{ExprStream} \,\}
+If x.unfold() = Const{v}, both components unfold to Const{v}. If x.unfold() = Add{a, b}, then mirror(x).unfold() = Add{mirror(b), mirror(a)}, and a second application gives
+m i r r o r ( m i r r o r ( x ) ) . u n f o l d ( ) = A d d {   m i r r o r ( m i r r o r ( a ) ) , m i r r o r ( m i r r o r ( b ) )   } \mathsf{mirror}(\mathsf{mirror}(x)).\mathsf{unfold}()
+= \mathsf{Add}\{\, \mathsf{mirror}(\mathsf{mirror}(a)),\ \mathsf{mirror}(\mathsf{mirror}(b)) \,\}
+The child pairs (mirror(mirror(a)), a) and (mirror(mirror(b)), b) lie in R. The case of Mul is identical.
+Proposition (congruence).
+x ∼ y    ⟹    m i r r o r ( x ) ∼ m i r r o r ( y ) x \sim y \;\Longrightarrow\; \mathsf{mirror}(x) \sim \mathsf{mirror}(y)
+Proof. Let
+R = {   ( m i r r o r ( x ) , m i r r o r ( y ) ) ∣ x ∼ y   } R = \{\, (\mathsf{mirror}(x),\ \mathsf{mirror}(y)) \mid x \sim y \,\}
+Since ~ is a fixed point of Φ, x ~ y gives lift(~, x.unfold(), y.unfold()) equal constructors, equal data, thus we are guaranteed bisimilar children. mirror exchanges the children of both layers in the same way, then the resulting child pairs have the form (mirror(x'), mirror(y')) with x' ~ y', and they lie in R.
+Combined with Section 5 and the transitivity of ~:
+m i r r o r ( m i r r o r ( u n ) )    ∼    u n    ∼    m u l _ c h a i n ( n ) \mathsf{mirror}(\mathsf{mirror}(u_n)) \;\sim\; u_n \;\sim\; \mathsf{mul\_chain}(n)
+Evaluation alone was not enough to establish these results. Each proof relied on a single-layer argument.
+Bisimulation up to
+For larger examples, the relation that makes a direct bisimulation proof work can become unwieldy, since every intermediate pair reachable by observation must be included explicitly. Up-to techniques weaken the obligation. A relation R is a bisimulation up to bisimilarity if
+R ⊆ Φ ( ∼ ∘ R ∘ ∼ ) R \subseteq \Phi({\sim} \circ R \circ {\sim})
+so that the children produced by one observation need only be related by R after rewriting each side along already-established bisimilarities. Every bisimulation up to ~ is contained in ~. More generally, a function g on relations yields a sound up-to technique,
+R ⊆ Φ ( g ( R ) )    ⟹    R ⊆ ∼ R \subseteq \Phi(g(R)) \;\Longrightarrow\; R \subseteq {\sim}
+whenever g is compatible with Φ, and compatible functions are closed under composition, union, and iteration [9]. Up to equivalence, up to congruence with respect to operations such as mirror, and up to ~ all arise in this way. In Section 6, the uniqueness argument for coalgebra morphisms uses exactly the up-to-~ form, since the obligation there is stated with lift(~, …).
+Bounded observation limits
+eq_upto from Section 4 is the natural executable counterpart of the proofs above, and it is the same function that the tests of a coinductive library would use. Its relationship to ~ is exact:
+¬   e q _ u p t o ( k , x , y )    ⟹    x ≁ y e q _ u p t o ( k , x , y )    ⟺    x ∼ k y x ∼ y    ⟺    ∀ k ∈ N .    e q _ u p t o ( k , x , y ) \begin{aligned}
+\neg\, \mathsf{eq\_upto}(k, x, y) &\;\Longrightarrow\; x \not\sim y \\
+\mathsf{eq\_upto}(k, x, y) &\;\Longleftrightarrow\; x \sim_k y \\
+x \sim y &\;\Longleftrightarrow\; \forall k \in \mathbb{N}.\; \mathsf{eq\_upto}(k, x, y)
+\end{aligned}
+The second point admits a uniform counterexample. A stream that coincides with mul_chain up to a chosen index and then terminates:
+cpp
+ExprStream cut_chain ( int n , int m ) {
+return CoFix < ExprF >{ [ n , m ]() -> ExprF < ExprStream > {
+if ( n == m ) return Const < ExprStream >{ 0 };
+return Mul < ExprStream >{
+make_box < ExprStream >( CoFix < ExprF >{[ n ]() -> ExprF < ExprStream > {
+return Const < ExprStream >{ n };
+}}),
+make_box < ExprStream >( cut_chain ( n + 1 , m ))
+};
+}};
+}
+Along the rightmost spine, mul_chain(1) and cut_chain(1, m) produce Mul layers with identical left children until index m, where cut_chain produces Const{0}. Consequently
+e q _ u p t o ( k , m u l _ c h a i n ( 1 ) , c u t _ c h a i n ( 1 , m ) )    ⟺    k < m \mathsf{eq\_upto}\bigl(k,\ \mathsf{mul\_chain}(1),\ \mathsf{cut\_chain}(1, m)\bigr)
+\iff k < m
+For each bound k, the value cut_chain(1, k + 1) agrees with mul_chain(1) to depth k and is not bisimilar to it.
+∀ k ∈ N .    ∃ z .    z ∼ k m u l _ c h a i n ( 1 )    ∧    z ≁ m u l _ c h a i n ( 1 ) , z = c u t _ c h a i n ( 1 , k + 1 ) \forall k \in \mathbb{N}.\; \exists z.\;
+z \sim_k \mathsf{mul\_chain}(1) \;\wedge\; z \not\sim \mathsf{mul\_chain}(1),
+\qquad z = \mathsf{cut\_chain}(1, k+1)
+The quantifiers in the characterisation of ~ therefore cannot be exchanged. For every k there is a distinguishing value, and no single k suffices for all values.
+The limitation is intrinsic. Lets see, given an arbitrary program P, a pure productive stream can emit Mul layers while simulating P step by step and emit Const{0} once P halts. That stream is bisimilar to a fixed infinite chain exactly when P does not halt. Bisimilarity of arbitrary CoFix values is therefore undecidable. Running eq_upto for increasing k semi-decides non-bisimilarity, and no procedure semi-decides bisimilarity itself in general.
+The two techniques serve different purposes. eq_upto can disprove equivalence by finding a counterexample within its bound, making it useful for testing, but it cannot establish equivalence beyond that bound. Bisimulation, on the other hand, provides a proof for all depths. As shown in Section 4, this only requires showing that the candidate relation is preserved by one unfolding step.
+Dependence on the base functor
+All definitions in this post other than fmap, zip, and every are parametric in F. For any base functor equipped with these three operations, lift, Φ, eq_upto, the coinduction principle, the coalgebra-morphism proof pattern, and the up-to techniques apply unchanged. Rose-tree layers, stream layers, and the transition layers of labelled transition systems are instances.
+The results depend on two properties of F. The first is monotonicity of the lifting defined by zip and every; this holds for every lifting of that form. The second is required only for the characterisation of ∼ as the intersection of the approximants ∼ₖ: the final sequence of F must converge at stage ω. Every polynomial functor satisfies this condition.
+References
+[1] J. J. M. M. Rutten, "Universal Coalgebra: A Theory of Systems," Theoretical Computer Science 249(1), 2000.
+[2] B. Jacobs, J. Rutten, "A Tutorial on (Co)Algebras and (Co)Induction," Bulletin of the EATCS 62, 1997.
+[3] D. Sangiorgi, Introduction to Bisimulation and Coinduction , Cambridge University Press, 2011.
+[4] T. Coquand, "Infinite Objects in Type Theory," TYPES , 1993.
+[5] C. Hermida, B. Jacobs, "Structural Induction and Coinduction in a Fibrational Setting," Information and Computation 145(2), 1998.
+[6] A. Tarski, "A Lattice-Theoretical Fixpoint Theorem and Its Applications," Pacific Journal of Mathematics 5(2), 1955.
+[7] M. Barr, "Terminal Coalgebras in Well-Founded Set Theory," Theoretical Computer Science 114(2), 1993.
+[8] J. Worrell, "On the Final Sequence of a Finitary Set Functor," Theoretical Computer Science 338(1–3), 2005.
+[9] D. Pous, D. Sangiorgi, "Enhancements of the Bisimulation Proof Method," in Advanced Topics in Bisimulation and Coinduction , Cambridge University Press, 2012.
+[10] beman.tree_algorithms . https://github.com/HanielUlises/tree_algorithms
+Haniel Ulises
+cs, pure maths, analytical philosophy & engineering i guess.
+✡️
+More Articles
+Join 1,065 followers
+7:41 AM · Dec 6, 2026 · 3,801
+Views
+1
+5
+42
+46

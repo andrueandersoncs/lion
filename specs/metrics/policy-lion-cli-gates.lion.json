@@ -225,7 +225,7 @@
             [
               "for-of",
               "tok",
-              ["array/make", ["quote", "lion fmt"], ["quote", "lion verify"], ["quote", "lion:gates"]],
+              ["array/make", ["quote", "\"policy\""], ["quote", "\"extract\""]],
               [
                 "if",
                 ["not", [".call", "pkgText", "includes", "tok"]],

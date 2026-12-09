@@ -1,0 +1,164 @@
+{
+  "module": "metrics-proof-envelope-attestation-kernel",
+  "target": "packages/metrics/src/proof-envelope-attestation-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Formally verified pure-Lion kernel governing ephemeral/env Ed25519 ProofEnvelope key management, fail-closed envelope + lion check-certificate attestation gating, zero private-key persistence, and typed lion ingest collector verdicts.",
+  "functions": [
+    {
+      "name": "selectAttestationSigningMode",
+      "doc": "Selects signing key source: prefers env-supplied JWK, falls back to runtime ephemeral Ed25519 keygen when allowed, and uses unsigned only when both are disabled (never loads committed private key files).",
+      "params": [
+        ["hasEnvKey", "boolean"],
+        ["allowEphemeral", "boolean"]
+      ],
+      "returns": "\"env-jwk\" | \"ephemeral-ed25519\" | \"unsigned\"",
+      "body": [
+        "cond",
+        ["hasEnvKey", ["quote", "env-jwk"]],
+        ["allowEphemeral", ["quote", "ephemeral-ed25519"]],
+        ["else", ["quote", "unsigned"]]
+      ]
+    },
+    {
+      "name": "shouldPersistKeyMaterial",
+      "doc": "Strictly forbids persisting private key material to disk; only public JWK verification keys may be written alongside ProofEnvelope artifacts.",
+      "params": [
+        ["isPrivateKey", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": ["not", "isPrivateKey"]
+    },
+    {
+      "name": "decideAttestationGate",
+      "doc": "Fail-closed attestation gate combining Ed25519 ProofEnvelope verification and lion check-certificate replay verification.",
+      "params": [
+        ["envelopeValid", "boolean"],
+        ["certValid", "boolean"],
+        ["requireSigned", "boolean"],
+        ["isSigned", "boolean"]
+      ],
+      "returns": "\"accept\" | \"reject-unsigned\" | \"reject-envelope\" | \"reject-certificate\"",
+      "body": [
+        "cond",
+        [["and", "requireSigned", ["not", "isSigned"]], ["quote", "reject-unsigned"]],
+        [["not", "envelopeValid"], ["quote", "reject-envelope"]],
+        [["not", "certValid"], ["quote", "reject-certificate"]],
+        ["else", ["quote", "accept"]]
+      ]
+    },
+    {
+      "name": "decideIngestCollectVerdict",
+      "doc": "Classifies typed lion ingest collector runs: fails closed on any silent data loss (lossCount > 0), rejects malformed rows when allowRejects is false, and accepts non-aborting queryable ingest_reject rows when allowRejects is true.",
+      "params": [
+        ["lossCount", "number"],
+        ["rejectCount", "number"],
+        ["allowRejects", "boolean"]
+      ],
+      "returns": "\"clean\" | \"accepted-with-rejects\" | \"failed-loss\" | \"failed-rejects\"",
+      "body": [
+        "cond",
+        [["number/greaterThan", "lossCount", 0], ["quote", "failed-loss"]],
+        [["and", ["number/greaterThan", "rejectCount", 0], ["not", "allowRejects"]], ["quote", "failed-rejects"]],
+        [["number/greaterThan", "rejectCount", 0], ["quote", "accepted-with-rejects"]],
+        ["else", ["quote", "clean"]]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "selectAttestationSigningMode prefers env-jwk then ephemeral-ed25519 and only yields unsigned when both are false",
+      "kind": "prove",
+      "goal": [
+        "and",
+        ["=", ["selectAttestationSigningMode", true, true], ["quote", "env-jwk"]],
+        ["=", ["selectAttestationSigningMode", true, false], ["quote", "env-jwk"]],
+        ["=", ["selectAttestationSigningMode", false, true], ["quote", "ephemeral-ed25519"]],
+        ["=", ["selectAttestationSigningMode", false, false], ["quote", "unsigned"]]
+      ]
+    },
+    {
+      "name": "shouldPersistKeyMaterial strictly forbids writing private key material",
+      "kind": "prove",
+      "goal": [
+        "and",
+        ["=", ["shouldPersistKeyMaterial", true], false],
+        ["=", ["shouldPersistKeyMaterial", false], true]
+      ]
+    },
+    {
+      "name": "decideAttestationGate never accepts invalid envelopes, invalid certificates, or missing required signatures",
+      "kind": "prove",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            ["?env", "value/boolean?"],
+            ["?cert", "value/boolean?"],
+            ["?req", "value/boolean?"],
+            ["?signed", "value/boolean?"]
+          ],
+          [
+            "and",
+            ["=", ["decideAttestationGate", "?env", "?cert", "?req", "?signed"], ["quote", "accept"]],
+            [
+              "or",
+              ["not", "?env"],
+              ["not", "?cert"],
+              ["and", "?req", ["not", "?signed"]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "decideAttestationGate accepts whenever envelope and certificate verify and signing requirement holds",
+      "kind": "prove",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            ["?req", "value/boolean?"],
+            ["?signed", "value/boolean?"]
+          ],
+          [
+            "and",
+            ["or", ["not", "?req"], "?signed"],
+            ["not", ["=", ["decideAttestationGate", true, true, "?req", "?signed"], ["quote", "accept"]]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "decideIngestCollectVerdict fails closed on any positive lossCount and on positive rejects when allowRejects is false",
+      "kind": "prove",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            ["?loss", "value/integer?"],
+            ["?rej", "value/integer?"],
+            ["?allow", "value/boolean?"]
+          ],
+          [
+            "or",
+            [
+              "and",
+              ["number/greaterThan", "?loss", 0],
+              ["not", ["=", ["decideIngestCollectVerdict", "?loss", "?rej", "?allow"], ["quote", "failed-loss"]]]
+            ],
+            [
+              "and",
+              ["number/lessThanOrEqualTo", "?loss", 0],
+              ["number/greaterThan", "?rej", 0],
+              ["not", "?allow"],
+              ["not", ["=", ["decideIngestCollectVerdict", "?loss", "?rej", "?allow"], ["quote", "failed-rejects"]]]
+            ]
+          ]
+        ]
+      ]
+    }
+  ]
+}

@@ -17,6 +17,12 @@
       ]
     },
     {
+      "from": "./ops-autonomy-kernel.ts",
+      "names": [
+        "computeFirstPassQaPct"
+      ]
+    },
+    {
       "from": "./ops-kernel.ts",
       "names": [
         "alignmentMisalignmentWeight",
@@ -63,7 +69,7 @@
     "OpsUserPrincipleItem": "{\n  readonly active: boolean;\n  readonly principleId: string;\n  readonly statement: string;\n  readonly status: \"active\" | \"dismissed\" | \"paused\" | \"proposed\";\n  readonly title: string;\n  readonly updatedMs: number;\n}",
     "OpsIntentSignalItem": "{\n  readonly aligned: boolean;\n  readonly kind: string;\n  readonly note: string;\n  readonly recordedMs: number;\n  readonly signalId: string;\n  readonly taskId: string;\n}",
     "OpsMismatchBreakdown": "{\n  readonly defectRegression: number;\n  readonly mentalModelGap: number;\n  readonly overengineeredScope: number;\n  readonly wrongIntent: number;\n}",
-    "OpsAlignmentSummary": "{\n  readonly alignedCount: number;\n  readonly autoDoneCount: number;\n  readonly autonomyRatePct: number | null;\n  readonly confidence: \"high\" | \"low\" | \"medium\" | \"unmeasured\";\n  readonly firstPassQaPct: number | null;\n  readonly intentAlignmentPct: number | null;\n  readonly interventionsPerLandedTask: number;\n  readonly manualQaDoneCount: number;\n  readonly mentalModelClarityPct: number | null;\n  readonly misalignedCount: number;\n  readonly mismatchBreakdown: OpsMismatchBreakdown;\n  readonly pendingQaCount: number;\n  readonly pendingQaItems: readonly OpsPendingQaItem[];\n  readonly preventableInterventionPct: number | null;\n  readonly principles: readonly OpsUserPrincipleItem[];\n  readonly proposedPrinciples: readonly OpsUserPrincipleItem[];\n  readonly proposedPrinciplesCount: number;\n  readonly ratedDecisions: number;\n  readonly recentReviews: readonly OpsQaReviewItem[];\n  readonly recentSignals: readonly OpsIntentSignalItem[];\n  readonly totalLandedCount: number;\n}"
+    "OpsAlignmentSummary": "{\n  readonly alignedCount: number;\n  readonly autoDoneCount: number;\n  readonly autonomyRatePct: number | null;\n  readonly confidence: \"high\" | \"low\" | \"medium\" | \"unmeasured\";\n  readonly firstPassQaPct: number | null;\n  readonly intentAlignmentPct: number | null;\n  readonly interventionsPerLandedTask: number;\n  readonly manualQaDoneCount: number;\n  readonly mentalModelClarityPct: number | null;\n  readonly misalignedCount: number;\n  readonly mismatchBreakdown: OpsMismatchBreakdown;\n  readonly pendingQaCount: number;\n  readonly pendingQaItems: readonly OpsPendingQaItem[];\n  readonly preventableInterventionPct: number | null;\n  readonly principles: readonly OpsUserPrincipleItem[];\n  readonly proposedPrinciples: readonly OpsUserPrincipleItem[];\n  readonly proposedPrinciplesCount: number;\n  readonly qaReviewCount?: number | undefined;\n  readonly ratedDecisions: number;\n  readonly recentReviews: readonly OpsQaReviewItem[];\n  readonly recentSignals: readonly OpsIntentSignalItem[];\n  readonly totalLandedCount: number;\n}"
   },
   "constants": [
     {
@@ -1547,7 +1553,7 @@
           "Omit<WorkMergeSettleRequest, \"outcome\"> & { readonly touchedPaths?: readonly string[] | undefined }"
         ]
       ],
-      "returns": "Promise<{ readonly quarantined: boolean; readonly revision: number; readonly taskId: string | undefined; readonly taskStatus: string | undefined }>",
+      "returns": "Promise<{ readonly revision: number; readonly taskId: string | undefined; readonly taskStatus: string | undefined }>",
       "runtimeOnly": true,
       "body": [
         "begin",
@@ -1744,11 +1750,6 @@
                   ".",
                   "req",
                   "id"
-                ],
-                "maxAttempts": [
-                  ".",
-                  "req",
-                  "maxAttempts"
                 ],
                 "outcome": [
                   "quote",
@@ -2370,7 +2371,7 @@
       "name": "failTaskQa",
       "export": true,
       "async": true,
-      "doc": "Human-only live QA rejection: records misaligned work/qa_review with structured mismatchKind, reopens work/task to open (preserving monotonic lease epoch), logs human friction for HFI, and posts verbatim feedback to work/board_post.",
+      "doc": "Human-only live QA rejection: records misaligned work/qa_review with structured mismatchKind, reopens work/task to open (preserving monotonic lease epoch), logs human friction for HFI, and posts verbatim feedback to canonical board/message.",
       "params": [
         [
           "session",
@@ -3132,7 +3133,7 @@
             "has",
             [
               "quote",
-              "work/board_post"
+              "board/message"
             ]
           ],
           [
@@ -3143,7 +3144,7 @@
               "array/make",
               [
                 "quote",
-                "work/board_post"
+                "board/message"
               ],
               [
                 "qStr",
@@ -3168,7 +3169,10 @@
               ],
               [
                 "qStr",
-                "taskId"
+                [
+                  "quote",
+                  "blockers"
+                ]
               ],
               [
                 "qStr",
@@ -3181,7 +3185,7 @@
                 "qStr",
                 [
                   "quote",
-                  "human"
+                  "alert"
                 ]
               ],
               [
@@ -3198,6 +3202,24 @@
                     "] "
                   ],
                   "cleanNote"
+                ]
+              ],
+              [
+                "qStr",
+                [
+                  "quote",
+                  ""
+                ]
+              ],
+              [
+                "qStr",
+                "taskId"
+              ],
+              [
+                "qStr",
+                [
+                  "quote",
+                  ""
                 ]
               ],
               "nowMs"
@@ -6189,15 +6211,17 @@
         ],
         [
           "let",
-          "firstPassAlignedQa",
+          "qaTotalCount",
           0,
           "number"
         ],
         [
-          "let",
-          "qaTotalCount",
-          0,
-          "number"
+          "define",
+          "firstQaReviewByTask",
+          [
+            "new",
+            "Map<string, OpsQaReviewItem>"
+          ]
         ],
         [
           "for-of",
@@ -6212,6 +6236,111 @@
                 "number/add",
                 "qaTotalCount",
                 1
+              ]
+            ],
+            [
+              "define",
+              "revTaskKey",
+              [
+                "if",
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "rev",
+                      "taskId"
+                    ],
+                    "length"
+                  ],
+                  0
+                ],
+                [
+                  ".",
+                  "rev",
+                  "taskId"
+                ],
+                [
+                  "template",
+                  "anon-",
+                  "qaTotalCount"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "prevFirstRev",
+              [
+                ".call",
+                "firstQaReviewByTask",
+                "get",
+                "revTaskKey"
+              ]
+            ],
+            [
+              "if",
+              [
+                "or",
+                [
+                  "=",
+                  "prevFirstRev",
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  "or",
+                  [
+                    "number/lessThan",
+                    [
+                      ".",
+                      "rev",
+                      "epoch"
+                    ],
+                    [
+                      ".",
+                      "prevFirstRev",
+                      "epoch"
+                    ]
+                  ],
+                  [
+                    "and",
+                    [
+                      "=",
+                      [
+                        ".",
+                        "rev",
+                        "epoch"
+                      ],
+                      [
+                        ".",
+                        "prevFirstRev",
+                        "epoch"
+                      ]
+                    ],
+                    [
+                      "number/lessThan",
+                      [
+                        ".",
+                        "rev",
+                        "reviewedMs"
+                      ],
+                      [
+                        ".",
+                        "prevFirstRev",
+                        "reviewedMs"
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                ".call",
+                "firstQaReviewByTask",
+                "set",
+                "revTaskKey",
+                "rev"
               ]
             ],
             [
@@ -6246,27 +6375,6 @@
                     "number/add",
                     "alignedWeight",
                     2
-                  ]
-                ],
-                [
-                  "if",
-                  [
-                    "=",
-                    [
-                      ".",
-                      "rev",
-                      "epoch"
-                    ],
-                    1
-                  ],
-                  [
-                    "set!",
-                    "firstPassAlignedQa",
-                    [
-                      "number/add",
-                      "firstPassAlignedQa",
-                      1
-                    ]
                   ]
                 ]
               ],
@@ -6902,33 +7010,69 @@
           ]
         ],
         [
+          "let",
+          "firstPassAlignedTasks",
+          0,
+          "number"
+        ],
+        [
+          "for-of",
+          "firstRev",
+          [
+            ".call",
+            "firstQaReviewByTask",
+            "values"
+          ],
+          [
+            "if",
+            [
+              "=",
+              [
+                ".",
+                "firstRev",
+                "verdict"
+              ],
+              [
+                "quote",
+                "aligned"
+              ]
+            ],
+            [
+              "set!",
+              "firstPassAlignedTasks",
+              [
+                "number/add",
+                "firstPassAlignedTasks",
+                1
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "rawFirstPassQa",
+          [
+            "computeFirstPassQaPct",
+            "firstPassAlignedTasks",
+            [
+              ".",
+              "firstQaReviewByTask",
+              "size"
+            ]
+          ]
+        ],
+        [
           "define",
           "firstPassQaPct",
           [
             "if",
             [
-              "number/greaterThan",
-              "qaTotalCount",
+              "number/lessThan",
+              "rawFirstPassQa",
               0
             ],
-            [
-              ".call",
-              [
-                "global",
-                "Math"
-              ],
-              "floor",
-              [
-                "number/divide",
-                [
-                  "number/multiply",
-                  "firstPassAlignedQa",
-                  100
-                ],
-                "qaTotalCount"
-              ]
-            ],
-            null
+            null,
+            "rawFirstPassQa"
           ]
         ],
         [
@@ -7143,7 +7287,8 @@
               ".",
               "proposedPrinciples",
               "length"
-            ]
+            ],
+            "qaReviewCount": "qaTotalCount"
           }
         ]
       ]

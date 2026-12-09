@@ -1,0 +1,83 @@
+{
+  "alternatives": [
+    {
+      "option": "Keep strict-procedure deliverables on every worker task and only add another caching layer around the 117MB lion_objects journal",
+      "rejected": "Leaves every routine task at 25-40 minutes touching global hot files (AGENTS.md, docs/, CHANGELOG.md), preserves single-process event-loop contention across 16 workers, and still pays 3+ minutes per merge in regen_history_write."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "We will store high-churn operational work-queue state in native SQLite WAL tables (lion_work_tasks, lion_work_leases, lion_work_merge_items, lion_work_meta) instead of replaying lion_objects behind .write.lock",
+      "says": {
+        "area": "metrics",
+        "because": "16 concurrent workers claiming, renewing heartbeats, and preloading guardrails through withSharedQueueRetry serialized 64+ full 117MB ObjectStore journal replays behind one .write.lock file, pegging 108% CPU for 5+ minutes before turn 1.",
+        "chose": "native-sqlite-operational-work-queue",
+        "decision": "sqlite-operational-work-queue",
+        "over": [
+          "journal-replay-per-claim-and-heartbeat"
+        ]
+      }
+    },
+    {
+      "quote": "We will default autonomous workers to a fast code-and-tests workflow and isolate multi-slot pools into 1 OS child process per worker slot with path-aware merge regen",
+      "says": {
+        "area": "metrics",
+        "because": "Requiring blog posts, history plans, docs rebuilds, AGENTS.md updates, and full affected runs inside every synchronous worker inflated average task duration to 37.2 minutes, caused merge conflicts on global files, and ran 3-minute history writes even on code-only merges.",
+        "chose": "fast-code-and-tests-isolated-slot-workers",
+        "decision": "fast-code-and-tests-worker-reset",
+        "over": [
+          "synchronous-per-task-ceremony-in-shared-process"
+        ]
+      }
+    },
+    {
+      "quote": "Operational task claims, lease renewals, and merge handoffs run in <1ms via lion_work_* SQLite tables",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "sqlite-operational-queue",
+            "is": "supported"
+          }
+        ],
+        "rule": "sqlite-operational-queue-invariant",
+        "statement": "work-queue-sqlite.ts provides atomic BEGIN IMMEDIATE claim, renewal, heartbeat, merging handoff, and settlement directly on native SQLite WAL tables."
+      }
+    },
+    {
+      "quote": "Workers default to the fast code-and-tests prompt and validation gate while keeping --strict-procedure as explicit opt-in",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "fast-code-and-tests-worker",
+            "is": "supported"
+          }
+        ],
+        "rule": "fast-code-and-tests-worker-invariant",
+        "statement": "worker-cli-helpers.ts defaults buildWorkerPrompt and DEFAULT_FAST_WORKER_VALIDATE_CMD to specs + targeted tests + typecheck."
+      }
+    },
+    {
+      "quote": "Multi-slot worker pools spawn isolated OS child processes per slot and merge-queue skips untouched history/docs regen",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "slot-process-isolation-and-selective-regen",
+            "is": "supported"
+          }
+        ],
+        "rule": "slot-isolation-and-selective-regen-invariant",
+        "statement": "worker-cli.ts spawns isolated OS child processes via shouldRunIsolatedSlotProcesses, regen.ts builds minimal path-aware regen commands via buildSelectiveBatchRegenCmd, and ops.ts/worker.ts resolve root entryScript paths cleanly."
+      }
+    }
+  ],
+  "consequences": "Operational task claims, lease renewals, and merge handoffs run in <1ms via lion_work_* SQLite tables. Workers default to the fast code-and-tests prompt and validation gate while keeping --strict-procedure as explicit opt-in. Multi-slot worker pools spawn isolated OS child processes per slot and merge-queue skips untouched history/docs regen, cutting startup latency from 5+ minutes to milliseconds and eliminating shared-process crashes.",
+  "context": "Empirical telemetry from lion-project.sqlite showed autonomous worker tasks averaging 37.2 minutes (max 84.5 min), merge cycles averaging 5.5 minutes (3.1 minutes in regen_history_write alone), and 16-slot waves stalling for 5+ minutes at 108% CPU replaying the 117MB lion_objects journal behind .write.lock before spawning turn 1.",
+  "decision": "We will store high-churn operational work-queue state in native SQLite WAL tables (lion_work_tasks, lion_work_leases, lion_work_merge_items, lion_work_meta) instead of replaying lion_objects behind .write.lock. We will default autonomous workers to a fast code-and-tests workflow and isolate multi-slot pools into 1 OS child process per worker slot with path-aware merge regen.",
+  "title": "First-principles fast worker queue reset (Option A)"
+}

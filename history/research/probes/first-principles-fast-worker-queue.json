@@ -1,0 +1,48 @@
+[
+  {
+    "area": "metrics",
+    "case": "fast-code-and-tests-worker",
+    "program": [
+      "begin",
+      ["define", "wch", ["repo/read", "packages/metrics/src/worker-cli-helpers.ts"]],
+      ["define", "we", ["repo/read", "packages/metrics/worker.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["repo/includes-tokens?", "wch", ["quote", ["DEFAULT_FAST_WORKER_VALIDATE_CMD", "Fast code-and-tests workflow:"]]],
+            ["repo/includes-tokens?", "we", ["quote", ["slot-child", "packages/metrics/worker.ts"]]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "slot-process-isolation-and-selective-regen",
+    "program": [
+      "begin",
+      ["define", "wc", ["repo/read", "packages/metrics/src/worker-cli.ts"]],
+      ["define", "wch", ["repo/read", "packages/metrics/src/worker-cli-helpers.ts"]],
+      ["define", "rg", ["repo/read", "packages/metrics/src/regen.ts"]],
+      ["define", "oe", ["repo/read", "packages/metrics/ops.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["repo/includes-tokens?", "wc", ["quote", ["shouldRunIsolatedSlotProcesses", "runIsolatedWorkerSlotWave"]]],
+            ["repo/includes-tokens?", "wch", ["quote", ["spawnIsolatedWorkerSlotChild"]]],
+            ["repo/includes-tokens?", "rg", ["quote", ["buildSelectiveBatchRegenCmd"]]],
+            ["repo/includes-tokens?", "oe", ["quote", ["packages/metrics/ops.ts"]]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

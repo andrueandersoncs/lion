@@ -208,12 +208,10 @@ const collectExportedNumericCeilings = (repoRoot: string, relPath: string, modul
   }
   const text = readFileSync(absPath, "utf8");
   for (const m of text.matchAll(EXPORTED_NUM_CONST_RE)) {
-    {
-      const name = m[1] ?? "";
-      const rawNum = m[2] ?? "";
-      if (name.endsWith("_CEILING") && (rawNum.length > 0)) {
-        out.push({ "direction": "ceiling", "enforces": inferConstantEnforcesTarget(moduleSlug, text, name), "id": `${"ceiling:"}${moduleSlug}${":"}${name}`, "kind": "ceiling", "source": relPath, "value": Number(rawNum) });
-      }
+    const name = m[1] ?? "";
+    const rawNum = m[2] ?? "";
+    if (name.endsWith("_CEILING") && (rawNum.length > 0)) {
+      out.push({ "direction": "ceiling", "enforces": inferConstantEnforcesTarget(moduleSlug, text, name), "id": `${"ceiling:"}${moduleSlug}${":"}${name}`, "kind": "ceiling", "source": relPath, "value": Number(rawNum) });
     }
   }
 };
@@ -234,12 +232,10 @@ export const collectToolingLegacyCeilings = (repoRoot: string): { readonly defau
   const blockMatch = text.match(LEGACY_CEILING_BLOCK_RE);
   if ((blockMatch !== null) && (blockMatch[1] !== undefined)) {
     for (const pair of blockMatch[1].matchAll(LEGACY_CEILING_PAIR_RE)) {
-      {
-        const k = pair[1];
-        const v = pair[2];
-        if ((k !== undefined) && (v !== undefined)) {
-          legacy[k] = Number(v);
-        }
+      const k = pair[1];
+      const v = pair[2];
+      if ((k !== undefined) && (v !== undefined)) {
+        legacy[k] = Number(v);
       }
     }
   }
@@ -279,32 +275,28 @@ const collectPolicyInvariantRuleEntries = (repoRoot: string, out: InvariantFloor
   }
   const files = ((readdirSync(invDir)).filter(((f) => f.endsWith(".json")))).sort();
   for (const file of files) {
-    {
-      const stem = file.slice(0, -5);
-      const relPath = `${"policy/invariants/"}${file}`;
-      const byKind = new Map<string, Set<string>>();
-      try {
-        const parsed = JSON.parse(readFileSync(join(invDir, file), "utf8")) as readonly unknown[];
-        for (const form of parsed) {
-          if (Array.isArray(form) && (form[0] === "rule") && Array.isArray(form[1]) && (form[1][0] === "policy_violation") && ((typeof form[1][1]) === "string")) {
-            const kind = form[1][1] as string;
-            const preds = byKind.get(kind) ?? new Set<string>();
-            for (const clause of form.slice(2)) {
-              collectRulePredicates(clause, preds);
-            }
-            byKind.set(kind, preds);
+    const stem = file.slice(0, -5);
+    const relPath = `${"policy/invariants/"}${file}`;
+    const byKind = new Map<string, Set<string>>();
+    try {
+      const parsed = JSON.parse(readFileSync(join(invDir, file), "utf8")) as readonly unknown[];
+      for (const form of parsed) {
+        if (Array.isArray(form) && (form[0] === "rule") && Array.isArray(form[1]) && (form[1][0] === "policy_violation") && ((typeof form[1][1]) === "string")) {
+          const kind = form[1][1] as string;
+          const preds = byKind.get(kind) ?? new Set<string>();
+          for (const clause of form.slice(2)) {
+            collectRulePredicates(clause, preds);
           }
-        }
-      } catch (_err) {
-        continue;
-      }
-      for (const pair of (Array.from(byKind.entries())).sort(((a, b) => a[0].localeCompare(b[0])))) {
-        {
-          const kind = pair[0];
-          const preds = sortUniqueStrings(Array.from(pair[1]));
-          out.push({ "direction": "floor", "enforces": `${stem}${"#"}${preds.join(",")}`, "id": `${"policy-rule:"}${stem}${":"}${kind}`, "kind": "policy-rule", "source": relPath, "value": 1 });
+          byKind.set(kind, preds);
         }
       }
+    } catch (_err) {
+      continue;
+    }
+    for (const pair of (Array.from(byKind.entries())).sort(((a, b) => a[0].localeCompare(b[0])))) {
+      const kind = pair[0];
+      const preds = sortUniqueStrings(Array.from(pair[1]));
+      out.push({ "direction": "floor", "enforces": `${stem}${"#"}${preds.join(",")}`, "id": `${"policy-rule:"}${stem}${":"}${kind}`, "kind": "policy-rule", "source": relPath, "value": 1 });
     }
   }
 };
@@ -354,59 +346,53 @@ export const verifyShrinkOnlyBaselineLedger = (ledger: ShrinkOnlyBaselineLedger,
   const seenIds = new Set<string>();
   const byScope = new Map<string, ShrinkOnlyBaselineEntry[]>();
   for (const entry of ledger.entries) {
-    {
-      if (seenIds.has(entry.id)) {
-        violations.push({ "detail": `${"duplicate baseline entry id: "}${entry.id}`, "kind": "shrink-only-baseline-hash-mismatch", "scope": entry.scope });
-      }
-      seenIds.add(entry.id);
-      const bucket = byScope.get(entry.scope) ?? ([] as ShrinkOnlyBaselineEntry[]);
-      bucket.push(entry);
-      byScope.set(entry.scope, bucket);
+    if (seenIds.has(entry.id)) {
+      violations.push({ "detail": `${"duplicate baseline entry id: "}${entry.id}`, "kind": "shrink-only-baseline-hash-mismatch", "scope": entry.scope });
     }
+    seenIds.add(entry.id);
+    const bucket = byScope.get(entry.scope) ?? ([] as ShrinkOnlyBaselineEntry[]);
+    bucket.push(entry);
+    byScope.set(entry.scope, bucket);
   }
   for (const scopePair of (Array.from(byScope.entries())).sort(((a, b) => a[0].localeCompare(b[0])))) {
-    {
-      const scope = scopePair[0];
-      const entries = scopePair[1];
-      let accumulated = null as readonly string[] | null;
-      for (const entry of entries) {
-        {
-          const sortedKeys = sortUniqueStrings(entry.keys);
-          const expectedHash = computeBaselineKeysSha256(scope, sortedKeys);
-          const hashValid = (entry.sha256.length === RATCHET_SHA256_HEX_LENGTH) && (entry.sha256 === expectedHash);
-          const widened = accumulated === null ? ([] as readonly string[]) : findWidenedKeys(sortedKeys, accumulated);
-          const requiredCitations = entry.kind === "retraction" ? (entry.targetId !== undefined ? [entry.targetId, ...(widened)] : widened) : widened;
-          const citation = (entry.kind === "retraction") || (entry.kind === "override") ? verifyHistoryDecisionCitations(repoRoot, entry.citedDecision, requiredCitations) : { "missing": [], "reason": "", "valid": false };
-          const status = classifyBaselineTransition(entry.kind, hashValid, widened.length, citation.valid, (citation.missing.length === 0));
-          if (status === "hash-mismatch") {
-            violations.push({ "detail": `${"entry "}${entry.id}${" SHA-256 mismatch (expected "}${expectedHash}${")"}`, "kind": "shrink-only-baseline-hash-mismatch", scope });
-          }
-          if (status === "retraction-blocked") {
-            violations.push({ "detail": `${"retraction "}${entry.id}${" blocked: "}${citation.reason}`, "kind": "shrink-only-baseline-retraction-blocked", scope });
-          }
-          if (status === "missing-citation") {
-            violations.push({ "detail": `${"override "}${entry.id}${" missing citation: "}${citation.reason}`, "kind": "shrink-only-baseline-missing-citation", scope });
-          }
-          if (status === "key-swap") {
-            violations.push({ "detail": `${"snapshot "}${entry.id}${" widened/swapped keys outside oldest-first intersection: "}${widened.join(", ")}`, "kind": "shrink-only-baseline-widened", scope });
-          }
-          if (status === "ok") {
-            if (entry.kind === "snapshot") {
-              accumulated = accumulated === null ? sortedKeys : intersectKeySets(accumulated, sortedKeys);
-            } else {
-              accumulated = sortedKeys;
-            }
-          }
+    const scope = scopePair[0];
+    const entries = scopePair[1];
+    let accumulated = null as readonly string[] | null;
+    for (const entry of entries) {
+      const sortedKeys = sortUniqueStrings(entry.keys);
+      const expectedHash = computeBaselineKeysSha256(scope, sortedKeys);
+      const hashValid = (entry.sha256.length === RATCHET_SHA256_HEX_LENGTH) && (entry.sha256 === expectedHash);
+      const widened = accumulated === null ? ([] as readonly string[]) : findWidenedKeys(sortedKeys, accumulated);
+      const requiredCitations = entry.kind === "retraction" ? (entry.targetId !== undefined ? [entry.targetId, ...(widened)] : widened) : widened;
+      const citation = (entry.kind === "retraction") || (entry.kind === "override") ? verifyHistoryDecisionCitations(repoRoot, entry.citedDecision, requiredCitations) : { "missing": [], "reason": "", "valid": false };
+      const status = classifyBaselineTransition(entry.kind, hashValid, widened.length, citation.valid, (citation.missing.length === 0));
+      if (status === "hash-mismatch") {
+        violations.push({ "detail": `${"entry "}${entry.id}${" SHA-256 mismatch (expected "}${expectedHash}${")"}`, "kind": "shrink-only-baseline-hash-mismatch", scope });
+      }
+      if (status === "retraction-blocked") {
+        violations.push({ "detail": `${"retraction "}${entry.id}${" blocked: "}${citation.reason}`, "kind": "shrink-only-baseline-retraction-blocked", scope });
+      }
+      if (status === "missing-citation") {
+        violations.push({ "detail": `${"override "}${entry.id}${" missing citation: "}${citation.reason}`, "kind": "shrink-only-baseline-missing-citation", scope });
+      }
+      if (status === "key-swap") {
+        violations.push({ "detail": `${"snapshot "}${entry.id}${" widened/swapped keys outside oldest-first intersection: "}${widened.join(", ")}`, "kind": "shrink-only-baseline-widened", scope });
+      }
+      if (status === "ok") {
+        if (entry.kind === "snapshot") {
+          accumulated = accumulated === null ? sortedKeys : intersectKeySets(accumulated, sortedKeys);
+        } else {
+          accumulated = sortedKeys;
         }
       }
-      const effective = accumulated ?? ([] as readonly string[]);
-      summaries.push({ "effectiveKeys": effective, "entryCount": entries.length, scope });
-      const liveKeys = liveScopes[scope];
-      if (liveKeys !== undefined) {
-        const liveWidened = findWidenedKeys(sortUniqueStrings(liveKeys), effective);
-        if (liveWidened.length > 0) {
-          violations.push({ "detail": `${"live keys outside shrink-only baseline intersection: "}${liveWidened.join(", ")}`, "kind": "shrink-only-baseline-widened", scope });
-        }
+    }
+    const effective = accumulated ?? ([] as readonly string[]);
+    summaries.push({ "effectiveKeys": effective, "entryCount": entries.length, scope });
+    const liveKeys = liveScopes[scope];
+    if (liveKeys !== undefined) {
+      const liveWidened = findWidenedKeys(sortUniqueStrings(liveKeys), effective);
+      if (liveWidened.length > 0) {
+        violations.push({ "detail": `${"live keys outside shrink-only baseline intersection: "}${liveWidened.join(", ")}`, "kind": "shrink-only-baseline-widened", scope });
       }
     }
   }
@@ -423,76 +409,70 @@ export const verifyInvariantFloorLedger = (ledger: InvariantFloorLedger, liveEnt
   const effective = new Map<string, InvariantFloorEntry>();
   const seenIds = new Set<string>();
   for (const snap of ledger.snapshots) {
-    {
-      if (seenIds.has(snap.id)) {
-        violations.push({ "detail": `${"duplicate invariant-floor snapshot id: "}${snap.id}`, "id": snap.id, "kind": "invariant-floor-hash-mismatch" });
-      }
-      seenIds.add(snap.id);
-      const expectedHash = computeFloorEntriesSha256(snap.entries);
-      const hashValid = (snap.sha256.length === RATCHET_SHA256_HEX_LENGTH) && (snap.sha256 === expectedHash);
-      if (!(hashValid)) {
-        violations.push({ "detail": `${"snapshot "}${snap.id}${" SHA-256 mismatch (expected "}${expectedHash}${")"}`, "id": snap.id, "kind": "invariant-floor-hash-mismatch" });
+    if (seenIds.has(snap.id)) {
+      violations.push({ "detail": `${"duplicate invariant-floor snapshot id: "}${snap.id}`, "id": snap.id, "kind": "invariant-floor-hash-mismatch" });
+    }
+    seenIds.add(snap.id);
+    const expectedHash = computeFloorEntriesSha256(snap.entries);
+    const hashValid = (snap.sha256.length === RATCHET_SHA256_HEX_LENGTH) && (snap.sha256 === expectedHash);
+    if (!(hashValid)) {
+      violations.push({ "detail": `${"snapshot "}${snap.id}${" SHA-256 mismatch (expected "}${expectedHash}${")"}`, "id": snap.id, "kind": "invariant-floor-hash-mismatch" });
+      continue;
+    }
+    const snapById = new Map<string, InvariantFloorEntry>();
+    for (const e of snap.entries) {
+      snapById.set(e.id, e);
+    }
+    const snapDefaultCeiling = (snapById.get("ceiling:tooling-file-size-ceiling:DEFAULT_TOOLING_FILE_LINE_CEILING"))?.value ?? 1000;
+    if (snap.kind === "retraction") {
+      const reqToks = [...((snap.targetId !== undefined ? [snap.targetId] : [])), ...((snap.retiredOrWidenedIds ?? []))];
+      const cit = verifyHistoryDecisionCitations(repoRoot, snap.citedDecision, reqToks);
+      if (!(cit.valid)) {
+        violations.push({ "detail": `${"floor retraction "}${snap.id}${" blocked: "}${cit.reason}`, "id": snap.id, "kind": "invariant-floor-retraction-blocked" });
         continue;
       }
-      const snapById = new Map<string, InvariantFloorEntry>();
-      for (const e of snap.entries) {
-        snapById.set(e.id, e);
-      }
-      const snapDefaultCeiling = (snapById.get("ceiling:tooling-file-size-ceiling:DEFAULT_TOOLING_FILE_LINE_CEILING"))?.value ?? 1000;
-      if (snap.kind === "retraction") {
-        const reqToks = [...((snap.targetId !== undefined ? [snap.targetId] : [])), ...((snap.retiredOrWidenedIds ?? []))];
-        const cit = verifyHistoryDecisionCitations(repoRoot, snap.citedDecision, reqToks);
-        if (!(cit.valid)) {
-          violations.push({ "detail": `${"floor retraction "}${snap.id}${" blocked: "}${cit.reason}`, "id": snap.id, "kind": "invariant-floor-retraction-blocked" });
-          continue;
-        }
-      }
-      const declaredOverrides = new Set<string>((snap.retiredOrWidenedIds ?? []));
-      for (const prev of effective.values()) {
-        {
-          const curr = snapById.get(prev.id);
-          let renamed = false;
-          let tightened = false;
-          if (curr !== undefined) {
-            tightened = isTighterOrEqual(prev.direction, prev.value, curr.value);
-          } else {
-            if ((prev.defaultCeiling !== undefined) && isEffectiveCeilingTightenedOnRetirement(prev.value, snapDefaultCeiling)) {
+    }
+    const declaredOverrides = new Set<string>((snap.retiredOrWidenedIds ?? []));
+    for (const prev of effective.values()) {
+      const curr = snapById.get(prev.id);
+      let renamed = false;
+      let tightened = false;
+      if (curr !== undefined) {
+        tightened = isTighterOrEqual(prev.direction, prev.value, curr.value);
+      } else {
+        if ((prev.defaultCeiling !== undefined) && isEffectiveCeilingTightenedOnRetirement(prev.value, snapDefaultCeiling)) {
+          renamed = true;
+          tightened = true;
+        } else {
+          for (const cand of snap.entries) {
+            if (canAutoRecognizeRename(prev.enforces, cand.enforces, prev.direction, prev.value, cand.value)) {
               renamed = true;
               tightened = true;
-            } else {
-              for (const cand of snap.entries) {
-                if (canAutoRecognizeRename(prev.enforces, cand.enforces, prev.direction, prev.value, cand.value)) {
-                  renamed = true;
-                  tightened = true;
-                  break;
-                }
-              }
+              break;
             }
-          }
-          let hasCited = false;
-          if (((snap.kind === "override") || (snap.kind === "retraction")) && declaredOverrides.has(prev.id)) {
-            const cit = verifyHistoryDecisionCitations(repoRoot, snap.citedDecision, [prev.id]);
-            hasCited = cit.valid;
-          }
-          const status = classifyFloorTransition(true, (curr !== undefined), renamed, tightened, hasCited);
-          if (status === "widened") {
-            violations.push({ "detail": `${"snapshot "}${snap.id}${" widened "}${prev.id}${" from "}${String(prev.value)}${" to "}${String((curr?.value ?? 0))}${" without cited decision"}`, "id": prev.id, "kind": "invariant-floor-ceiling-widened" });
-          }
-          if (status === "demoted") {
-            violations.push({ "detail": `${"snapshot "}${snap.id}${" silently removed "}${prev.id}${" without target-preserving rename or cited decision"}`, "id": prev.id, "kind": (prev.kind === "policy-rule" ? "invariant-floor-policy-demoted" : "invariant-floor-missing-citation") });
-          }
-          if ((status === "ok") && (curr === undefined)) {
-            effective.delete(prev.id);
           }
         }
       }
-      for (const entry of snap.entries) {
-        {
-          const existing = effective.get(entry.id);
-          if ((existing === undefined) || isTighterOrEqual(entry.direction, existing.value, entry.value) || (((snap.kind === "override") || (snap.kind === "retraction")) && declaredOverrides.has(entry.id))) {
-            effective.set(entry.id, entry);
-          }
-        }
+      let hasCited = false;
+      if (((snap.kind === "override") || (snap.kind === "retraction")) && declaredOverrides.has(prev.id)) {
+        const cit = verifyHistoryDecisionCitations(repoRoot, snap.citedDecision, [prev.id]);
+        hasCited = cit.valid;
+      }
+      const status = classifyFloorTransition(true, (curr !== undefined), renamed, tightened, hasCited);
+      if (status === "widened") {
+        violations.push({ "detail": `${"snapshot "}${snap.id}${" widened "}${prev.id}${" from "}${String(prev.value)}${" to "}${String((curr?.value ?? 0))}${" without cited decision"}`, "id": prev.id, "kind": "invariant-floor-ceiling-widened" });
+      }
+      if (status === "demoted") {
+        violations.push({ "detail": `${"snapshot "}${snap.id}${" silently removed "}${prev.id}${" without target-preserving rename or cited decision"}`, "id": prev.id, "kind": (prev.kind === "policy-rule" ? "invariant-floor-policy-demoted" : "invariant-floor-missing-citation") });
+      }
+      if ((status === "ok") && (curr === undefined)) {
+        effective.delete(prev.id);
+      }
+    }
+    for (const entry of snap.entries) {
+      const existing = effective.get(entry.id);
+      if ((existing === undefined) || isTighterOrEqual(entry.direction, existing.value, entry.value) || (((snap.kind === "override") || (snap.kind === "retraction")) && declaredOverrides.has(entry.id))) {
+        effective.set(entry.id, entry);
       }
     }
   }
@@ -504,36 +484,34 @@ export const verifyInvariantFloorLedger = (ledger: InvariantFloorLedger, liveEnt
   let ceilingCount = 0;
   let policyRuleCount = 0;
   for (const prev of effective.values()) {
-    {
-      if (prev.kind === "policy-rule") {
-        policyRuleCount += 1;
-      } else {
-        ceilingCount += 1;
-      }
-      const curr = liveById.get(prev.id);
-      let renamed = false;
-      let tightened = false;
-      if (curr !== undefined) {
-        tightened = isTighterOrEqual(prev.direction, prev.value, curr.value);
-      } else if ((prev.defaultCeiling !== undefined) && isEffectiveCeilingTightenedOnRetirement(prev.value, liveDefaultCeiling)) {
-        renamed = true;
-        tightened = true;
-      } else {
-        for (const cand of liveEntries) {
-          if (canAutoRecognizeRename(prev.enforces, cand.enforces, prev.direction, prev.value, cand.value)) {
-            renamed = true;
-            tightened = true;
-            break;
-          }
+    if (prev.kind === "policy-rule") {
+      policyRuleCount += 1;
+    } else {
+      ceilingCount += 1;
+    }
+    const curr = liveById.get(prev.id);
+    let renamed = false;
+    let tightened = false;
+    if (curr !== undefined) {
+      tightened = isTighterOrEqual(prev.direction, prev.value, curr.value);
+    } else if ((prev.defaultCeiling !== undefined) && isEffectiveCeilingTightenedOnRetirement(prev.value, liveDefaultCeiling)) {
+      renamed = true;
+      tightened = true;
+    } else {
+      for (const cand of liveEntries) {
+        if (canAutoRecognizeRename(prev.enforces, cand.enforces, prev.direction, prev.value, cand.value)) {
+          renamed = true;
+          tightened = true;
+          break;
         }
       }
-      const status = classifyFloorTransition(true, (curr !== undefined), renamed, tightened, false);
-      if (status === "widened") {
-        violations.push({ "detail": `${"live "}${prev.direction}${" weakened from "}${String(prev.value)}${" to "}${String((curr?.value ?? 0))}${" in "}${prev.source}${" without cited decision"}`, "id": prev.id, "kind": "invariant-floor-ceiling-widened" });
-      }
-      if (status === "demoted") {
-        violations.push({ "detail": `${"verified "}${prev.kind}${" missing from "}${prev.source}${" without target-preserving rename or cited decision"}`, "id": prev.id, "kind": (prev.kind === "policy-rule" ? "invariant-floor-policy-demoted" : "invariant-floor-ceiling-widened") });
-      }
+    }
+    const status = classifyFloorTransition(true, (curr !== undefined), renamed, tightened, false);
+    if (status === "widened") {
+      violations.push({ "detail": `${"live "}${prev.direction}${" weakened from "}${String(prev.value)}${" to "}${String((curr?.value ?? 0))}${" in "}${prev.source}${" without cited decision"}`, "id": prev.id, "kind": "invariant-floor-ceiling-widened" });
+    }
+    if (status === "demoted") {
+      violations.push({ "detail": `${"verified "}${prev.kind}${" missing from "}${prev.source}${" without target-preserving rename or cited decision"}`, "id": prev.id, "kind": (prev.kind === "policy-rule" ? "invariant-floor-policy-demoted" : "invariant-floor-ceiling-widened") });
     }
   }
   return { ceilingCount, "ok": (violations.length === 0), policyRuleCount, "snapshotCount": ledger.snapshots.length, violations };

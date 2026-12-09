@@ -65,27 +65,23 @@ export const collectSpecProofTrustAtoms = (repoRoot: string): readonly unknown[]
   const atoms = [] as unknown[];
   let wireRoundTripFound = false;
   for (const absPath of files) {
-    {
-      const specRel = (relative(repoRoot, absPath)).replaceAll("\\", "/");
-      let parsed = undefined as SpecShape | undefined;
-      try {
-        parsed = JSON.parse(readFileSync(absPath, "utf8")) as SpecShape;
-      } catch (err) {
-        {
-          continue;
-        }
-      }
-      if (parsed === undefined) {
-        continue;
-      }
-      if (specRel === "specs/wire-kernel.lion.json") {
-        wireRoundTripFound = hasWireRoundTripTheorem(parsed);
-      }
-      const targetSource = ((typeof parsed.target) === "string") && existsSync(join(repoRoot, parsed.target)) ? readFileSync(join(repoRoot, parsed.target), "utf8") : undefined;
-      const record = auditVerifiedKernelTrust(specRel, parsed, targetSource);
-      if (record !== undefined) {
-        atoms.push(["verified_kernel_trust", ["quote", record.specFile], ["quote", record.targetFile], record.theoremCount, record.runtimeOnlyCount, record.uncertifiedCount]);
-      }
+    const specRel = (relative(repoRoot, absPath)).replaceAll("\\", "/");
+    let parsed = undefined as SpecShape | undefined;
+    try {
+      parsed = JSON.parse(readFileSync(absPath, "utf8")) as SpecShape;
+    } catch (err) {
+      continue;
+    }
+    if (parsed === undefined) {
+      continue;
+    }
+    if (specRel === "specs/wire-kernel.lion.json") {
+      wireRoundTripFound = hasWireRoundTripTheorem(parsed);
+    }
+    const targetSource = ((typeof parsed.target) === "string") && existsSync(join(repoRoot, parsed.target)) ? readFileSync(join(repoRoot, parsed.target), "utf8") : undefined;
+    const record = auditVerifiedKernelTrust(specRel, parsed, targetSource);
+    if (record !== undefined) {
+      atoms.push(["verified_kernel_trust", ["quote", record.specFile], ["quote", record.targetFile], record.theoremCount, record.runtimeOnlyCount, record.uncertifiedCount]);
     }
   }
   atoms.push(["wire_kernel_roundtrip", wireRoundTripFound]);

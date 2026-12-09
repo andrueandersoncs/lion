@@ -107,10 +107,8 @@ const recordSharedVar = (name: string, col: number, sharedVarPos: Map<string, nu
   if (prev !== undefined) {
     dupChecks.push([prev, col]);
   } else {
-    {
-      sharedVarPos.set(name, col);
-      groupCols.push(col);
-    }
+    sharedVarPos.set(name, col);
+    groupCols.push(col);
   }
 };
 
@@ -129,38 +127,30 @@ const matchSelfJoinAtoms = (a1: Atom, a2: Atom, v1: string, v2: string): Matched
     const arg1 = a1.args[i];
     const arg2 = a2.args[i];
     if ((arg1 instanceof LogicVariable) && (arg2 instanceof LogicVariable)) {
-      {
-        const n1 = arg1.name;
-        const n2 = arg2.name;
-        if (isValueVarPair(n1, n2, v1, v2)) {
-          {
-            if (valueCol !== -1) {
-              return undefined;
-            }
-            valueCol = i;
-            continue;
-          }
-        }
-        if (mentionsEitherVar(n1, n2, v1, v2)) {
+      const n1 = arg1.name;
+      const n2 = arg2.name;
+      if (isValueVarPair(n1, n2, v1, v2)) {
+        if (valueCol !== -1) {
           return undefined;
         }
-        if (n1 === n2) {
-          {
-            recordSharedVar(n1, i, sharedVarPos, groupCols, dupChecks);
-            continue;
-          }
-        }
-        if (isIndependentPrivateVarPair(n1, n2, c1, c2)) {
-          continue;
-        }
-        return undefined;
-      }
-    }
-    if (isData(arg1) && isData(arg2) && sameValue(arg1, arg2)) {
-      {
-        constChecks.push([i, arg1]);
+        valueCol = i;
         continue;
       }
+      if (mentionsEitherVar(n1, n2, v1, v2)) {
+        return undefined;
+      }
+      if (n1 === n2) {
+        recordSharedVar(n1, i, sharedVarPos, groupCols, dupChecks);
+        continue;
+      }
+      if (isIndependentPrivateVarPair(n1, n2, c1, c2)) {
+        continue;
+      }
+      return undefined;
+    }
+    if (isData(arg1) && isData(arg2) && sameValue(arg1, arg2)) {
+      constChecks.push([i, arg1]);
+      continue;
     }
     return undefined;
   }
@@ -177,20 +167,16 @@ const buildSelfJoinHeadArgs = (head: Atom, sharedVarPos: ReadonlyMap<string, num
   const out = [] as SelfJoinHeadArg[];
   for (const arg of head.args) {
     if (arg instanceof LogicVariable) {
-      {
-        const col = sharedVarPos.get(arg.name);
-        if (col === undefined) {
-          return undefined;
-        }
-        out.push({ col, "isConst": false, "value": undefined });
-        continue;
+      const col = sharedVarPos.get(arg.name);
+      if (col === undefined) {
+        return undefined;
       }
+      out.push({ col, "isConst": false, "value": undefined });
+      continue;
     }
     if (isData(arg)) {
-      {
-        out.push({ "col": -1, "isConst": true, "value": arg });
-        continue;
-      }
+      out.push({ "col": -1, "isConst": true, "value": arg });
+      continue;
     }
     return undefined;
   }
@@ -277,10 +263,8 @@ export const trySelfJoinAggregateRule = (plan: SelfJoinAggregatePlan | undefined
     const gKey = groupKeyForTuple(tuple, plan.groupCols);
     const state = groups.get(gKey);
     if (state === undefined) {
-      {
-        groups.set(gKey, { "max": val, "min": val, "sample": tuple });
-        continue;
-      }
+      groups.set(gKey, { "max": val, "min": val, "sample": tuple });
+      continue;
     }
     if (compareValues(val, state.min) < 0) {
       state.min = val;
@@ -293,15 +277,11 @@ export const trySelfJoinAggregateRule = (plan: SelfJoinAggregatePlan | undefined
   const seen = new Set(([] as readonly string[]));
   for (const state of groups.values()) {
     if (compareValues(state.min, state.max) < 0) {
-      {
-        const row = projectSelfJoinHead(plan.headArgs, state.sample);
-        const rk = valueKey(row);
-        if (!(seen.has(rk))) {
-          {
-            seen.add(rk);
-            out.push(row);
-          }
-        }
+      const row = projectSelfJoinHead(plan.headArgs, state.sample);
+      const rk = valueKey(row);
+      if (!(seen.has(rk))) {
+        seen.add(rk);
+        out.push(row);
       }
     }
   }

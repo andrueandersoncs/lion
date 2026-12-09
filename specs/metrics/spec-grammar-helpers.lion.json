@@ -3,12 +3,6 @@
   "target": "packages/metrics/src/spec-grammar-helpers.ts",
   "tier": "compiled-module",
   "description": "Standalone spec AST binding extraction, const-reassignment static analyzer, and bare undefined/null string detector extracted from spec-grammar-rules to keep both modules concise and acyclic.",
-  "imports": [
-    {
-      "from": "./extract-ts-core.ts",
-      "names": ["SPEC_DIALECT_TABLE"]
-    }
-  ],
   "constants": [
     {
       "name": "IDENT_TOKEN_REGEX",
@@ -45,7 +39,11 @@
       "export": true,
       "type": "ReadonlySet<string>",
       "runtimeOnly": true,
-      "value": [".", "SPEC_DIALECT_TABLE", "skipSpecHeads"]
+      "value": [
+        ".",
+        "SPEC_DIALECT_TABLE",
+        "skipSpecHeads"
+      ]
     }
   ],
   "functions": [
@@ -1494,15 +1492,44 @@
                   [
                     "block",
                     [
-                      "walkConstReassignments",
+                      "define",
+                      "labels",
                       [
                         "index",
                         "clause",
                         1
+                      ]
+                    ],
+                    [
+                      "if",
+                      [
+                        ".call",
+                        [
+                          "global",
+                          "Array"
+                        ],
+                        "isArray",
+                        "labels"
                       ],
-                      "constSet",
-                      "where",
-                      "errors"
+                      [
+                        "for-of",
+                        "label",
+                        "labels",
+                        [
+                          "walkConstReassignments",
+                          "label",
+                          "constSet",
+                          "where",
+                          "errors"
+                        ]
+                      ],
+                      [
+                        "walkConstReassignments",
+                        "labels",
+                        "constSet",
+                        "where",
+                        "errors"
+                      ]
                     ],
                     [
                       "walkConstStatements",
@@ -2400,6 +2427,30 @@
                       "quote",
                       "ts/inst"
                     ]
+                  ],
+                  [
+                    "value/equals?",
+                    "h",
+                    [
+                      "quote",
+                      "map/from"
+                    ]
+                  ],
+                  [
+                    "value/equals?",
+                    "h",
+                    [
+                      "quote",
+                      "set/from"
+                    ]
+                  ],
+                  [
+                    "value/equals?",
+                    "h",
+                    [
+                      "quote",
+                      "instanceof"
+                    ]
                   ]
                 ],
                 [
@@ -2674,6 +2725,120 @@
                 ]
               ],
               [
+                "if",
+                [
+                  "value/equals?",
+                  "h",
+                  [
+                    "quote",
+                    "cond"
+                  ]
+                ],
+                [
+                  "block",
+                  [
+                    "for-range",
+                    "i",
+                    1,
+                    [
+                      ".",
+                      "node",
+                      "length"
+                    ],
+                    [
+                      "block",
+                      [
+                        "define",
+                        "clause",
+                        [
+                          "index",
+                          "node",
+                          "i"
+                        ]
+                      ],
+                      [
+                        "if",
+                        [
+                          ".call",
+                          [
+                            "global",
+                            "Array"
+                          ],
+                          "isArray",
+                          "clause"
+                        ],
+                        [
+                          "block",
+                          [
+                            "if",
+                            [
+                              "and",
+                              [
+                                "number/greaterThan",
+                                [
+                                  ".",
+                                  "clause",
+                                  "length"
+                                ],
+                                0
+                              ],
+                              [
+                                "not",
+                                [
+                                  "value/equals?",
+                                  [
+                                    "index",
+                                    "clause",
+                                    0
+                                  ],
+                                  [
+                                    "quote",
+                                    "else"
+                                  ]
+                                ]
+                              ]
+                            ],
+                            [
+                              "visit",
+                              [
+                                "index",
+                                "clause",
+                                0
+                              ]
+                            ]
+                          ],
+                          [
+                            "for-range",
+                            "j",
+                            1,
+                            [
+                              ".",
+                              "clause",
+                              "length"
+                            ],
+                            [
+                              "visit",
+                              [
+                                "index",
+                                "clause",
+                                "j"
+                              ]
+                            ]
+                          ]
+                        ],
+                        [
+                          "visit",
+                          "clause"
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "return"
+                  ]
+                ]
+              ],
+              [
                 "for-range",
                 "i",
                 1,
@@ -2705,5 +2870,13 @@
       ]
     }
   ],
-  "theorems": []
+  "theorems": [],
+  "imports": [
+    {
+      "from": "./extract-ts-core.ts",
+      "names": [
+        "SPEC_DIALECT_TABLE"
+      ]
+    }
+  ]
 }

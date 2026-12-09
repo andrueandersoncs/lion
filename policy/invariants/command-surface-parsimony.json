@@ -1,0 +1,32 @@
+[
+  "begin",
+  [
+    "relation",
+    "command_surface_problem",
+    ["subject", "kind", "detail"],
+    {
+      "certified": true,
+      "description": "Unjustified root/workspace package.json script, unjustified top-level @lionlang/cli subcommand, shrink-only ceiling regression, or live CLI/hook/flag/doc/manifest defect",
+      "key": ["subject", "kind", "detail"]
+    }
+  ],
+  [
+    "fact",
+    [
+      "policy_hint",
+      "command-surface-parsimony",
+      "Eliminate unjustified package.json script, CLI subcommand sprawl, or live surface defect in {subject} ({detail}); internal Mission Control engines belong in TypeScript modules, not root package.json scripts"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "command-surface-parsimony",
+      "?subject",
+      "?detail"
+    ],
+    ["command_surface_problem", "?subject", "?kind", "?msg"],
+    ["=", "?detail", ["string/concat", "?kind", ": ", "?msg"]]
+  ]
+]

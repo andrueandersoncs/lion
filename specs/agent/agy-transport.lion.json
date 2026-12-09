@@ -207,7 +207,7 @@
             [
               "null"
             ],
-            "{ accumText: string; readonly reject: (e: Error) => void; readonly resolve: (v: { readonly result: string; readonly usage: { readonly cachedTokens: number; readonly completionTokens: number; readonly promptTokens: number; readonly reasoningTokens: number } }) => void; readonly timer: ReturnType<typeof setTimeout> } | null"
+            "{ accumText: string; readonly reject: (e: Error) => void; readonly resolve: (v: { readonly result: string; readonly usage: { readonly cachedTokens: number; readonly completionTokens: number; readonly promptTokens: number; readonly reasoningTokens: number } }) => void; readonly timer: ReturnType<typeof setTimeout> | undefined } | null"
           ]
         ],
         [
@@ -242,15 +242,29 @@
                     ]
                   ],
                   [
-                    "ts/call",
+                    "if",
                     [
-                      "global",
-                      "clearTimeout"
+                      "!=",
+                      [
+                        ".",
+                        "pt",
+                        "timer"
+                      ],
+                      [
+                        "undefined"
+                      ]
                     ],
                     [
-                      ".",
-                      "pt",
-                      "timer"
+                      "ts/call",
+                      [
+                        "global",
+                        "clearTimeout"
+                      ],
+                      [
+                        ".",
+                        "pt",
+                        "timer"
+                      ]
                     ]
                   ],
                   [
@@ -646,15 +660,29 @@
                         ]
                       ],
                       [
-                        "ts/call",
+                        "if",
                         [
-                          "global",
-                          "clearTimeout"
+                          "!=",
+                          [
+                            ".",
+                            "pt",
+                            "timer"
+                          ],
+                          [
+                            "undefined"
+                          ]
                         ],
                         [
-                          ".",
-                          "pt",
-                          "timer"
+                          "ts/call",
+                          [
+                            "global",
+                            "clearTimeout"
+                          ],
+                          [
+                            ".",
+                            "pt",
+                            "timer"
+                          ]
                         ]
                       ],
                       [
@@ -1622,15 +1650,29 @@
                           ]
                         ],
                         [
-                          "ts/call",
+                          "if",
                           [
-                            "global",
-                            "clearTimeout"
+                            "!=",
+                            [
+                              ".",
+                              "pt",
+                              "timer"
+                            ],
+                            [
+                              "undefined"
+                            ]
                           ],
                           [
-                            ".",
-                            "pt",
-                            "timer"
+                            "ts/call",
+                            [
+                              "global",
+                              "clearTimeout"
+                            ],
+                            [
+                              ".",
+                              "pt",
+                              "timer"
+                            ]
                           ]
                         ],
                         [
@@ -1739,15 +1781,29 @@
                           ]
                         ],
                         [
-                          "ts/call",
+                          "if",
                           [
-                            "global",
-                            "clearTimeout"
+                            "!=",
+                            [
+                              ".",
+                              "pt",
+                              "timer"
+                            ],
+                            [
+                              "undefined"
+                            ]
                           ],
                           [
-                            ".",
-                            "pt",
-                            "timer"
+                            "ts/call",
+                            [
+                              "global",
+                              "clearTimeout"
+                            ],
+                            [
+                              ".",
+                              "pt",
+                              "timer"
+                            ]
                           ]
                         ],
                         [
@@ -1851,68 +1907,79 @@
                     "define",
                     "timer",
                     [
-                      "ts/call",
+                      "if",
                       [
-                        "global",
-                        "setTimeout"
+                        "number/greaterThan",
+                        "timeoutMs",
+                        0
                       ],
                       [
-                        "lambda",
-                        [],
+                        "ts/call",
                         [
-                          "begin",
+                          "global",
+                          "setTimeout"
+                        ],
+                        [
+                          "lambda",
+                          [],
                           [
-                            "if",
+                            "begin",
                             [
-                              "!=",
-                              "pendingTurn",
+                              "if",
                               [
-                                "null"
-                              ]
-                            ],
-                            [
-                              "block",
-                              [
-                                "define",
-                                "pt",
-                                "pendingTurn"
-                              ],
-                              [
-                                "set!",
+                                "!=",
                                 "pendingTurn",
                                 [
                                   "null"
                                 ]
                               ],
                               [
-                                "closeSession"
-                              ],
-                              [
-                                ".call",
-                                "pt",
-                                "reject",
+                                "block",
                                 [
-                                  "new",
-                                  "Error",
+                                  "define",
+                                  "pt",
+                                  "pendingTurn"
+                                ],
+                                [
+                                  "set!",
+                                  "pendingTurn",
                                   [
-                                    "template",
+                                    "null"
+                                  ]
+                                ],
+                                [
+                                  "closeSession"
+                                ],
+                                [
+                                  ".call",
+                                  "pt",
+                                  "reject",
+                                  [
+                                    "new",
+                                    "Error",
                                     [
-                                      "quote",
-                                      "agy persistent stream-json timed out after "
-                                    ],
-                                    "timeoutMs",
-                                    [
-                                      "quote",
-                                      "ms"
+                                      "template",
+                                      [
+                                        "quote",
+                                        "agy persistent stream-json timed out after "
+                                      ],
+                                      "timeoutMs",
+                                      [
+                                        "quote",
+                                        "ms"
+                                      ]
                                     ]
                                   ]
                                 ]
                               ]
                             ]
                           ]
-                        ]
+                        ],
+                        "timeoutMs"
                       ],
-                      "timeoutMs"
+                      [
+                        "undefined"
+                      ]
                     ]
                   ],
                   [
@@ -2074,60 +2141,71 @@
                     "define",
                     "timer",
                     [
-                      "ts/call",
+                      "if",
                       [
-                        "global",
-                        "setTimeout"
+                        "number/greaterThan",
+                        "timeoutMs",
+                        0
                       ],
                       [
-                        "lambda",
-                        [],
+                        "ts/call",
                         [
-                          "if",
+                          "global",
+                          "setTimeout"
+                        ],
+                        [
+                          "lambda",
+                          [],
                           [
-                            "boolean/not",
-                            "settled"
-                          ],
-                          [
-                            "block",
+                            "if",
                             [
-                              "set!",
-                              "settled",
-                              true
+                              "boolean/not",
+                              "settled"
                             ],
                             [
-                              ".call",
-                              "child",
-                              "kill",
+                              "block",
                               [
-                                "quote",
-                                "SIGKILL"
-                              ]
-                            ],
-                            [
-                              "ts/call",
-                              "reject",
+                                "set!",
+                                "settled",
+                                true
+                              ],
                               [
-                                "new",
-                                "Error",
+                                ".call",
+                                "child",
+                                "kill",
                                 [
-                                  "template",
+                                  "quote",
+                                  "SIGKILL"
+                                ]
+                              ],
+                              [
+                                "ts/call",
+                                "reject",
+                                [
+                                  "new",
+                                  "Error",
                                   [
-                                    "quote",
-                                    "agy CLI timed out after "
-                                  ],
-                                  "timeoutMs",
-                                  [
-                                    "quote",
-                                    "ms"
+                                    "template",
+                                    [
+                                      "quote",
+                                      "agy CLI timed out after "
+                                    ],
+                                    "timeoutMs",
+                                    [
+                                      "quote",
+                                      "ms"
+                                    ]
                                   ]
                                 ]
                               ]
                             ]
                           ]
-                        ]
+                        ],
+                        "timeoutMs"
                       ],
-                      "timeoutMs"
+                      [
+                        "undefined"
+                      ]
                     ]
                   ],
                   [
@@ -2300,12 +2378,22 @@
                             true
                           ],
                           [
-                            "ts/call",
+                            "if",
                             [
-                              "global",
-                              "clearTimeout"
+                              "!=",
+                              "timer",
+                              [
+                                "undefined"
+                              ]
                             ],
-                            "timer"
+                            [
+                              "ts/call",
+                              [
+                                "global",
+                                "clearTimeout"
+                              ],
+                              "timer"
+                            ]
                           ],
                           [
                             "ts/call",
@@ -2346,12 +2434,22 @@
                             true
                           ],
                           [
-                            "ts/call",
+                            "if",
                             [
-                              "global",
-                              "clearTimeout"
+                              "!=",
+                              "timer",
+                              [
+                                "undefined"
+                              ]
                             ],
-                            "timer"
+                            [
+                              "ts/call",
+                              [
+                                "global",
+                                "clearTimeout"
+                              ],
+                              "timer"
+                            ]
                           ],
                           [
                             "if",

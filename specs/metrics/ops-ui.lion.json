@@ -25,7 +25,6 @@
         "readdirSync",
         "readFileSync",
         "renameSync",
-        "statSync",
         "writeFileSync"
       ]
     },
@@ -161,10 +160,17 @@
         "readCachedOpsProofProgram",
         "runCachedOpsProofProgram"
       ]
+    },
+    {
+      "from": "./ops-app-loader.ts",
+      "fromSpec": "specs/metrics/ops-app-loader.lion.json",
+      "names": [
+        "loadOpsAppProgram"
+      ]
     }
   ],
   "interfaces": {
-    "OpsAutonomyState": "{\n  readonly autoDrainCircuitTripped?: boolean | undefined;\n  readonly autoDrainFastFailures?: number | undefined;\n  readonly autoDrainLastCrash?: string | undefined;\n  readonly autoDrainWorkers: boolean;\n  readonly autoLandBranches: boolean;\n  readonly autoPushMain: boolean;\n  readonly autoUpgradeOnCodeChange: boolean;\n  readonly lastAutoDrainAtMs: number;\n  readonly lastAutoLandAtMs: number;\n  readonly lastMergeCrashAtMs?: number | undefined;\n  readonly lastMergeSweepAtMs: number;\n  readonly lastResearchCrashAtMs?: number | undefined;\n  readonly lastSelfEvalAtMs?: number | undefined;\n  readonly lastSelfEvalHeadSha?: string | undefined;\n  readonly lastTriggeredAtMs: number;\n  readonly mergeCircuitTripped?: boolean | undefined;\n  readonly mergeFastFailures?: number | undefined;\n  readonly mergeLastCrash?: string | undefined;\n  readonly mergeSweepIntervalMin: number;\n  readonly researchCircuitTripped?: boolean | undefined;\n  readonly researchFastFailures?: number | undefined;\n  readonly researchIntervalMin: number;\n  readonly researchLastCrash?: string | undefined;\n  readonly selfEvalIntervalMin?: number | undefined;\n}",
+    "OpsAutonomyState": "{\n  readonly asyncVerifyIntervalMin?: number | undefined;\n  readonly autoDrainCircuitTripped?: boolean | undefined;\n  readonly autoDrainFastFailures?: number | undefined;\n  readonly autoDrainLastCrash?: string | undefined;\n  readonly autoDrainWorkers: boolean;\n  readonly autoLandBranches: boolean;\n  readonly autoPushMain: boolean;\n  readonly autoUpgradeOnCodeChange: boolean;\n  readonly lastAutoDrainAtMs: number;\n  readonly lastAutoLandAtMs: number;\n  readonly lastMergeCrashAtMs?: number | undefined;\n  readonly lastMergeSweepAtMs: number;\n  readonly lastResearchCrashAtMs?: number | undefined;\n  readonly lastSelfEvalAtMs?: number | undefined;\n  readonly lastSelfEvalHeadSha?: string | undefined;\n  readonly lastTriggeredAtMs: number;\n  readonly mergeCircuitTripped?: boolean | undefined;\n  readonly mergeFastFailures?: number | undefined;\n  readonly mergeLastCrash?: string | undefined;\n  readonly mergeSweepIntervalMin: number;\n  readonly researchCircuitTripped?: boolean | undefined;\n  readonly researchFastFailures?: number | undefined;\n  readonly researchIntervalMin: number;\n  readonly researchLastCrash?: string | undefined;\n  readonly selfEvalIntervalMin?: number | undefined;\n}",
     "OpsDraftState": "{\n  readonly boardAuthor: string;\n  readonly boardBody: string;\n  readonly boardChannel: string;\n  readonly boardChannelFilter: string;\n  readonly boardClaimTopic: string;\n  readonly boardEvalIncomplete?: boolean | undefined;\n  readonly boardEvalQuery: string;\n  readonly boardKind: string;\n  readonly boardMentions: string;\n  readonly boardPath: string;\n  readonly boardProofProgram: string;\n  readonly boardReplyTo: string;\n  readonly boardRequireProof: boolean;\n  readonly boardTaskId: string;\n  readonly boardDraftBody?: string | undefined;\n  readonly boardDraftTaskId?: string | undefined;\n  readonly goalDirection?: string | undefined;\n  readonly goalFeedbackAction?: string | undefined;\n  readonly goalFeedbackGoalId?: string | undefined;\n  readonly goalFeedbackNote?: string | undefined;\n  readonly goalFeedbackTarget?: string | undefined;\n  readonly goalId?: string | undefined;\n  readonly goalMetricName?: string | undefined;\n  readonly goalTargetValue?: string | undefined;\n  readonly goalTitle?: string | undefined;\n  readonly inboxDomain: string;\n  readonly inboxLevel: string;\n  readonly inboxNotes: string;\n  readonly inboxRelatedUrls: string;\n  readonly inboxTitle: string;\n  readonly inboxUrl: string;\n  readonly mergeSweepScheduleMin: string;\n  readonly principleStatement?: string | undefined;\n  readonly principleTitle?: string | undefined;\n  readonly qaMismatchKind?: string | undefined;\n  readonly qaNote?: string | undefined;\n  readonly queueFilter?: string | undefined;\n  readonly queueGoalFilter?: string | undefined;\n  readonly queueOriginFilter?: string | undefined;\n  readonly researchModel: string;\n  readonly researchRunner: \"agy\" | \"lion\";\n  readonly researchScheduleMin: string;\n  readonly roadmapRunFilter: string;\n  readonly selectedQaTaskId?: string | undefined;\n  readonly signalNote?: string | undefined;\n  readonly taskBlockedBy: string;\n  readonly taskGoalId?: string | undefined;\n  readonly taskId: string;\n  readonly taskMagnitude: \"XS\" | \"S\" | \"M\" | \"L\" | \"P-N\";\n  readonly taskOriginKind?: string | undefined;\n  readonly taskOriginRef?: string | undefined;\n  readonly taskRationale?: string | undefined;\n  readonly taskTitle: string;\n  readonly workerConcurrency: string;\n  readonly workerDrainMerge: boolean;\n  readonly workerEffort: string;\n  readonly workerModel: string;\n  readonly workerOnce: boolean;\n  readonly workerRunner: \"agy\" | \"lion\";\n  readonly workerStrictProcedure: boolean;\n  readonly workerTimeoutSec: string;\n  readonly workerVerifyGate: boolean;\n  readonly workerWatch: boolean;\n}",
     "OpsProofCheckResult": "{\n  readonly detail: string;\n  readonly holds: boolean;\n  readonly kind: string;\n  readonly name: string;\n  readonly valid: boolean;\n}",
     "OpsUiState": "{\n  readonly activeTab: \"board\" | \"merge\" | \"overview\" | \"proofs\" | \"queue\" | \"researchers\" | \"workers\";\n  readonly boardEvalResult?: OpsBoardEvalResult | undefined;\n  readonly autonomy: OpsAutonomyState;\n  readonly drafts: OpsDraftState;\n  readonly pageSizes?: Readonly<Record<string, number>> | undefined;\n  readonly pages?: Readonly<Record<string, number>> | undefined;\n  readonly roadmapLoading: boolean;\n  readonly selectedLiveWorkerId: string | undefined;\n  readonly selectedProcessId: string | undefined;\n  readonly selectedResearchRunId: string | undefined;\n  readonly selectedRunId: string | undefined;\n  readonly toast: { readonly message: string; readonly tone: \"error\" | \"ok\" | \"warn\" } | undefined;\n  readonly toasts?: readonly OpsToastItem[] | undefined;\n}"
@@ -176,16 +182,6 @@
       "type": "Record<string, unknown>",
       "value": [
         "makeUiBindings"
-      ]
-    },
-    {
-      "name": "CACHED_LION_PROGRAMS",
-      "export": false,
-      "runtimeOnly": true,
-      "type": "Map<string, { readonly mtimeMs: number; readonly program: unknown }>",
-      "value": [
-        "new",
-        "Map<string, { readonly mtimeMs: number; readonly program: unknown }>"
       ]
     },
     {
@@ -263,145 +259,6 @@
       ]
     },
     {
-      "name": "loadLionProgram",
-      "export": false,
-      "params": [
-        [
-          "repoRoot",
-          "string"
-        ],
-        [
-          "relPath",
-          "string"
-        ]
-      ],
-      "returns": "unknown",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        [
-          "define",
-          "fullPath",
-          [
-            "resolveLionProgramPath",
-            "repoRoot",
-            "relPath"
-          ]
-        ],
-        [
-          "define",
-          "mtimeMs",
-          [
-            "if",
-            [
-              "existsSync",
-              "fullPath"
-            ],
-            [
-              ".",
-              [
-                "statSync",
-                "fullPath"
-              ],
-              "mtimeMs"
-            ],
-            0
-          ]
-        ],
-        [
-          "define",
-          "cached",
-          [
-            ".call",
-            "CACHED_LION_PROGRAMS",
-            "get",
-            "fullPath"
-          ]
-        ],
-        [
-          "if",
-          [
-            "and",
-            [
-              "!=",
-              "cached",
-              [
-                "undefined"
-              ]
-            ],
-            [
-              "=",
-              [
-                ".",
-                "cached",
-                "mtimeMs"
-              ],
-              "mtimeMs"
-            ]
-          ],
-          [
-            "return",
-            [
-              ".",
-              "cached",
-              "program"
-            ]
-          ]
-        ],
-        [
-          "define",
-          "program",
-          [
-            ".call",
-            [
-              "global",
-              "JSON"
-            ],
-            "parse",
-            [
-              "readFileSync",
-              "fullPath",
-              [
-                "quote",
-                "utf8"
-              ]
-            ]
-          ]
-        ],
-        [
-          "if",
-          [
-            "number/greaterThan",
-            [
-              ".",
-              "CACHED_LION_PROGRAMS",
-              "size"
-            ],
-            16
-          ],
-          [
-            ".call",
-            "CACHED_LION_PROGRAMS",
-            "clear"
-          ]
-        ],
-        [
-          ".call",
-          "CACHED_LION_PROGRAMS",
-          "set",
-          "fullPath",
-          {
-            "mtimeMs": "mtimeMs",
-            "program": "program"
-          }
-        ],
-        [
-          "return",
-          "program"
-        ]
-      ]
-    },
-    {
       "name": "createDefaultOpsUiState",
       "export": true,
       "doc": "Returns the initial interactive form and tab state for Lion Mission Control.",
@@ -414,6 +271,7 @@
           "overview"
         ],
         "autonomy": {
+          "asyncVerifyIntervalMin": 15,
           "autoDrainCircuitTripped": false,
           "autoDrainFastFailures": 0,
           "autoDrainLastCrash": [
@@ -566,7 +424,7 @@
           ],
           "workerConcurrency": [
             "quote",
-            "2"
+            "16"
           ],
           "workerDrainMerge": true,
           "workerEffort": [
@@ -582,7 +440,7 @@
             "quote",
             "lion"
           ],
-          "workerStrictProcedure": true,
+          "workerStrictProcedure": false,
           "workerTimeoutSec": [
             "quote",
             "0"
@@ -776,14 +634,47 @@
         [
           "for-of",
           "coreProofRel",
-          ["array/make", ["quote", "packages/core/typed-hole/formal-spec.lion.json"], ["quote", "packages/core/typed-hole/tla-model.lion.json"]],
+          [
+            "array/make",
+            [
+              "quote",
+              "packages/core/typed-hole/formal-spec.lion.json"
+            ],
+            [
+              "quote",
+              "packages/core/typed-hole/tla-model.lion.json"
+            ]
+          ],
           [
             "begin",
-            ["define", "coreProofAbs", ["join", "repoRoot", "coreProofRel"]],
-            ["if", ["existsSync", "coreProofAbs"], [".call", "paths", "push", "coreProofAbs"]]
+            [
+              "define",
+              "coreProofAbs",
+              [
+                "join",
+                "repoRoot",
+                "coreProofRel"
+              ]
+            ],
+            [
+              "if",
+              [
+                "existsSync",
+                "coreProofAbs"
+              ],
+              [
+                ".call",
+                "paths",
+                "push",
+                "coreProofAbs"
+              ]
+            ]
           ]
         ],
-        ["return", "paths"]
+        [
+          "return",
+          "paths"
+        ]
       ]
     },
     {
@@ -1492,16 +1383,28 @@
           "define",
           "appProg",
           [
-            "as",
+            "loadOpsAppProgram",
             [
-              "loadLionProgram",
-              "repoRoot",
+              "cond",
               [
-                "quote",
-                "packages/metrics/ops/app.lion.json"
+                [
+                  "existsSync",
+                  [
+                    "join",
+                    "repoRoot",
+                    [
+                      "quote",
+                      "packages/metrics/ops/app.lion.json"
+                    ]
+                  ]
+                ],
+                "repoRoot"
+              ],
+              [
+                "else",
+                "REPOSITORY"
               ]
-            ],
-            "readonly unknown[]"
+            ]
           ]
         ],
         [
@@ -1828,61 +1731,6 @@
                     "detail"
                   ]
                 ]
-              ]
-            ]
-          ]
-        ],
-        [
-          ".call",
-          "factStmts",
-          "push",
-          [
-            "array/make",
-            [
-              "quote",
-              "fact"
-            ],
-            [
-              "array/make",
-              [
-                "quote",
-                "ops/budget"
-              ],
-              [
-                ".",
-                [
-                  ".",
-                  "snap",
-                  "budget"
-                ],
-                "spentTodayCents"
-              ],
-              [
-                ".",
-                [
-                  ".",
-                  "snap",
-                  "budget"
-                ],
-                "dailyCapCents"
-              ],
-              [
-                ".",
-                [
-                  ".",
-                  "snap",
-                  "budget"
-                ],
-                "spentWeekCents"
-              ],
-              [
-                ".",
-                [
-                  ".",
-                  "snap",
-                  "budget"
-                ],
-                "weeklyCapCents"
               ]
             ]
           ]
@@ -5257,7 +5105,7 @@
             ],
             [
               "quote",
-              "worker"
+              "packages/metrics/worker.ts"
             ],
             [
               "quote",
@@ -5269,9 +5117,8 @@
               "--runner"
             ],
             [
-              ".",
-              "d",
-              "workerRunner"
+              "quote",
+              "lion"
             ],
             [
               "quote",
@@ -5294,15 +5141,125 @@
               "--effort"
             ],
             [
-              "??",
+              "cond",
               [
-                ".",
-                "d",
-                "workerEffort"
+                [
+                  ".call",
+                  [
+                    "??",
+                    [
+                      ".",
+                      "d",
+                      "workerModel"
+                    ],
+                    [
+                      "quote",
+                      ""
+                    ]
+                  ],
+                  "endsWith",
+                  [
+                    "quote",
+                    "-xhigh"
+                  ]
+                ],
+                [
+                  "quote",
+                  "xhigh"
+                ]
               ],
               [
-                "quote",
-                "high"
+                [
+                  ".call",
+                  [
+                    "??",
+                    [
+                      ".",
+                      "d",
+                      "workerModel"
+                    ],
+                    [
+                      "quote",
+                      ""
+                    ]
+                  ],
+                  "endsWith",
+                  [
+                    "quote",
+                    "-medium"
+                  ]
+                ],
+                [
+                  "quote",
+                  "medium"
+                ]
+              ],
+              [
+                [
+                  ".call",
+                  [
+                    "??",
+                    [
+                      ".",
+                      "d",
+                      "workerModel"
+                    ],
+                    [
+                      "quote",
+                      ""
+                    ]
+                  ],
+                  "endsWith",
+                  [
+                    "quote",
+                    "-low"
+                  ]
+                ],
+                [
+                  "quote",
+                  "low"
+                ]
+              ],
+              [
+                [
+                  ".call",
+                  [
+                    "??",
+                    [
+                      ".",
+                      "d",
+                      "workerModel"
+                    ],
+                    [
+                      "quote",
+                      ""
+                    ]
+                  ],
+                  "endsWith",
+                  [
+                    "quote",
+                    "-high"
+                  ]
+                ],
+                [
+                  "quote",
+                  "high"
+                ]
+              ],
+              [
+                "else",
+                [
+                  "??",
+                  [
+                    ".",
+                    "d",
+                    "workerEffort"
+                  ],
+                  [
+                    "quote",
+                    "high"
+                  ]
+                ]
               ]
             ],
             [
@@ -5310,23 +5267,8 @@
               "--print-timeout"
             ],
             [
-              "template",
-              [
-                "??",
-                [
-                  ".",
-                  "d",
-                  "workerTimeoutSec"
-                ],
-                [
-                  "quote",
-                  "0"
-                ]
-              ],
-              [
-                "quote",
-                "s"
-              ]
+              "quote",
+              "0s"
             ]
           ]
         ],
@@ -5486,7 +5428,7 @@
             ],
             [
               "quote",
-              "merge-queue"
+              "packages/metrics/merge-queue.ts"
             ],
             [
               "quote",
@@ -6429,6 +6371,18 @@
         [
           "storePath",
           "string | undefined"
+        ],
+        [
+          "suppressMergeDrain",
+          "boolean",
+          false
+        ],
+        [
+          "wavePrefix",
+          "string | undefined",
+          [
+            "undefined"
+          ]
         ]
       ],
       "returns": "string[]",
@@ -6446,7 +6400,7 @@
             ],
             [
               "quote",
-              "worker"
+              "packages/metrics/worker.ts"
             ],
             [
               "quote",
@@ -6469,9 +6423,8 @@
               "--runner"
             ],
             [
-              ".",
-              "d",
-              "workerRunner"
+              "quote",
+              "lion"
             ],
             [
               "quote",
@@ -6494,15 +6447,125 @@
               "--effort"
             ],
             [
-              "??",
+              "cond",
               [
-                ".",
-                "d",
-                "workerEffort"
+                [
+                  ".call",
+                  [
+                    "??",
+                    [
+                      ".",
+                      "d",
+                      "workerModel"
+                    ],
+                    [
+                      "quote",
+                      ""
+                    ]
+                  ],
+                  "endsWith",
+                  [
+                    "quote",
+                    "-xhigh"
+                  ]
+                ],
+                [
+                  "quote",
+                  "xhigh"
+                ]
               ],
               [
-                "quote",
-                "high"
+                [
+                  ".call",
+                  [
+                    "??",
+                    [
+                      ".",
+                      "d",
+                      "workerModel"
+                    ],
+                    [
+                      "quote",
+                      ""
+                    ]
+                  ],
+                  "endsWith",
+                  [
+                    "quote",
+                    "-medium"
+                  ]
+                ],
+                [
+                  "quote",
+                  "medium"
+                ]
+              ],
+              [
+                [
+                  ".call",
+                  [
+                    "??",
+                    [
+                      ".",
+                      "d",
+                      "workerModel"
+                    ],
+                    [
+                      "quote",
+                      ""
+                    ]
+                  ],
+                  "endsWith",
+                  [
+                    "quote",
+                    "-low"
+                  ]
+                ],
+                [
+                  "quote",
+                  "low"
+                ]
+              ],
+              [
+                [
+                  ".call",
+                  [
+                    "??",
+                    [
+                      ".",
+                      "d",
+                      "workerModel"
+                    ],
+                    [
+                      "quote",
+                      ""
+                    ]
+                  ],
+                  "endsWith",
+                  [
+                    "quote",
+                    "-high"
+                  ]
+                ],
+                [
+                  "quote",
+                  "high"
+                ]
+              ],
+              [
+                "else",
+                [
+                  "??",
+                  [
+                    ".",
+                    "d",
+                    "workerEffort"
+                  ],
+                  [
+                    "quote",
+                    "high"
+                  ]
+                ]
               ]
             ],
             [
@@ -6510,23 +6573,8 @@
               "--print-timeout"
             ],
             [
-              "template",
-              [
-                "??",
-                [
-                  ".",
-                  "d",
-                  "workerTimeoutSec"
-                ],
-                [
-                  "quote",
-                  "0"
-                ]
-              ],
-              [
-                "quote",
-                "s"
-              ]
+              "quote",
+              "0s"
             ]
           ]
         ],
@@ -6591,13 +6639,17 @@
         [
           "if",
           [
-            "=",
+            "or",
+            "suppressMergeDrain",
             [
-              ".",
-              "d",
-              "workerDrainMerge"
-            ],
-            false
+              "=",
+              [
+                ".",
+                "d",
+                "workerDrainMerge"
+              ],
+              false
+            ]
           ],
           [
             ".call",
@@ -6607,6 +6659,38 @@
               "quote",
               "--no-drain-merge-queue"
             ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              "!=",
+              "wavePrefix",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "number/greaterThan",
+              [
+                ".",
+                "wavePrefix",
+                "length"
+              ],
+              0
+            ]
+          ],
+          [
+            ".call",
+            "cmdArgs",
+            "push",
+            [
+              "quote",
+              "--prefix"
+            ],
+            "wavePrefix"
           ]
         ],
         [
@@ -7170,6 +7254,31 @@
         "begin",
         [
           "define",
+          "normTab",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "tab",
+                [
+                  "quote",
+                  "merge"
+                ]
+              ],
+              [
+                "quote",
+                "queue"
+              ]
+            ],
+            [
+              "else",
+              "tab"
+            ]
+          ]
+        ],
+        [
+          "define",
           "cond",
           [
             ".",
@@ -7223,12 +7332,124 @@
           "header",
           {
             "activeTab": "tab",
-            "autonomyIdx": ["if", ["!=", [".", "snap", "autonomyData"], ["undefined"]], [".", [".", "snap", "autonomyData"], "alignedAutonomyIndexPct"], -1],
-            "autonomyEvents": ["if", ["!=", [".", "snap", "autonomyData"], ["undefined"]], [".", [".", [".", "snap", "autonomyData"], "agentEvents"], "length"], 0],
-            "autonomyGoals": ["if", ["!=", [".", "snap", "autonomyData"], ["undefined"]], [".", [".", [".", "snap", "autonomyData"], "goals"], "length"], 0],
-            "autonomyQaMedia": ["if", ["!=", [".", "snap", "autonomyData"], ["undefined"]], [".", [".", [".", "snap", "autonomyData"], "qaArtifacts"], "length"], 0],
-            "pages": [".", "state", "pages"],
-            "pageSizes": [".", "state", "pageSizes"],
+            "autonomyIdx": [
+              "if",
+              [
+                "!=",
+                [
+                  ".",
+                  "snap",
+                  "autonomyData"
+                ],
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                ".",
+                [
+                  ".",
+                  "snap",
+                  "autonomyData"
+                ],
+                "alignedAutonomyIndexPct"
+              ],
+              -1
+            ],
+            "autonomyEvents": [
+              "if",
+              [
+                "!=",
+                [
+                  ".",
+                  "snap",
+                  "autonomyData"
+                ],
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                ".",
+                [
+                  ".",
+                  [
+                    ".",
+                    "snap",
+                    "autonomyData"
+                  ],
+                  "agentEvents"
+                ],
+                "length"
+              ],
+              0
+            ],
+            "autonomyGoals": [
+              "if",
+              [
+                "!=",
+                [
+                  ".",
+                  "snap",
+                  "autonomyData"
+                ],
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                ".",
+                [
+                  ".",
+                  [
+                    ".",
+                    "snap",
+                    "autonomyData"
+                  ],
+                  "goals"
+                ],
+                "length"
+              ],
+              0
+            ],
+            "autonomyQaMedia": [
+              "if",
+              [
+                "!=",
+                [
+                  ".",
+                  "snap",
+                  "autonomyData"
+                ],
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                ".",
+                [
+                  ".",
+                  [
+                    ".",
+                    "snap",
+                    "autonomyData"
+                  ],
+                  "qaArtifacts"
+                ],
+                "length"
+              ],
+              0
+            ],
+            "pages": [
+              ".",
+              "state",
+              "pages"
+            ],
+            "pageSizes": [
+              ".",
+              "state",
+              "pageSizes"
+            ],
             "autonomy": {
               "autoDrainCircuitTripped": [
                 "=",
@@ -7381,7 +7602,6 @@
                 ]
               }
             ],
-            "dailyDeepDiveCap": ["??", [".", [".", "snap", "budget"], "dailyDeepDiveCap"], 2],
             "inboxQueued": [
               ".",
               [
@@ -7399,14 +7619,60 @@
                   ],
                   [
                     "or",
-                    ["=", [".", "i", "status"], ["quote", "pending"]],
-                    ["=", [".", "i", "status"], ["quote", "queued"]]
+                    [
+                      "=",
+                      [
+                        ".",
+                        "i",
+                        "status"
+                      ],
+                      [
+                        "quote",
+                        "pending"
+                      ]
+                    ],
+                    [
+                      "=",
+                      [
+                        ".",
+                        "i",
+                        "status"
+                      ],
+                      [
+                        "quote",
+                        "queued"
+                      ]
+                    ],
+                    [
+                      "=",
+                      [
+                        ".",
+                        "i",
+                        "status"
+                      ],
+                      [
+                        "quote",
+                        "retrying"
+                      ]
+                    ]
                   ]
                 ]
               ],
               "length"
             ],
-            "runsToday": ["??", [".", [".", "snap", "budget"], "runsToday"], 0],
+            "runsToday": [
+              "??",
+              [
+                ".",
+                [
+                  ".",
+                  "snap",
+                  "budget"
+                ],
+                "runsToday"
+              ],
+              0
+            ],
             "liveAlive": [
               ".",
               [
@@ -7577,7 +7843,7 @@
           "if",
           [
             "=",
-            "tab",
+            "normTab",
             [
               "quote",
               "proofs"
@@ -7593,6 +7859,15 @@
               ],
               "stringify",
               {
+                "consolidation": [
+                  "?.",
+                  [
+                    ".",
+                    "snap",
+                    "autonomyData"
+                  ],
+                  "consolidation"
+                ],
                 "dbHealth": [
                   "if",
                   [
@@ -7697,47 +7972,7 @@
           "if",
           [
             "=",
-            "tab",
-            [
-              "quote",
-              "merge"
-            ]
-          ],
-          [
-            "return",
-            [
-              ".call",
-              [
-                "global",
-                "JSON"
-              ],
-              "stringify",
-              {
-                "branches": [
-                  ".",
-                  "snap",
-                  "branches"
-                ],
-                "header": "header",
-                "mergeItems": [
-                  ".",
-                  "snap",
-                  "mergeItems"
-                ],
-                "verificationGates": [
-                  ".",
-                  "snap",
-                  "verificationGates"
-                ]
-              }
-            ]
-          ]
-        ],
-        [
-          "if",
-          [
-            "=",
-            "tab",
+            "normTab",
             [
               "quote",
               "overview"
@@ -7758,17 +7993,24 @@
                   "snap",
                   "alignment"
                 ],
-                "budget": [
-                  ".",
-                  "snap",
-                  "budget"
+                "consolidationScore": [
+                  "?.",
+                  [
+                    "?.",
+                    [
+                      ".",
+                      "snap",
+                      "autonomyData"
+                    ],
+                    "consolidation"
+                  ],
+                  "powerDensityScore"
                 ],
                 "drafts": [
                   ".",
                   "state",
                   "drafts"
                 ],
-                "dbHealth": "dbH",
                 "frontier": {
                   "covered": [
                     ".",
@@ -7897,11 +8139,6 @@
                     ]
                   ]
                 ],
-                "selfEval": [
-                  ".",
-                  "snap",
-                  "selfEval"
-                ],
                 "tasksSummary": [
                   ".call",
                   [
@@ -7951,7 +8188,7 @@
           "if",
           [
             "=",
-            "tab",
+            "normTab",
             [
               "quote",
               "queue"
@@ -7972,10 +8209,20 @@
                   "snap",
                   "alignment"
                 ],
+                "boardPosts": [
+                  ".",
+                  "snap",
+                  "boardPosts"
+                ],
                 "branches": [
                   ".",
                   "snap",
                   "branches"
+                ],
+                "childApprovalDecisions": [
+                  ".",
+                  "snap",
+                  "childApprovalDecisions"
                 ],
                 "drafts": [
                   ".",
@@ -8015,6 +8262,11 @@
                   "snap",
                   "mergeItems"
                 ],
+                "pendingChildApprovals": [
+                  ".",
+                  "snap",
+                  "pendingChildApprovals"
+                ],
                 "scopeLocks": [
                   ".",
                   "snap",
@@ -8034,6 +8286,16 @@
                   ".",
                   "snap",
                   "verificationGates"
+                ],
+                "workBriefs": [
+                  ".",
+                  "snap",
+                  "workBriefs"
+                ],
+                "externalMergeLock": [
+                  ".",
+                  "snap",
+                  "externalMergeLock"
                 ]
               }
             ]
@@ -8043,7 +8305,7 @@
           "if",
           [
             "=",
-            "tab",
+            "normTab",
             [
               "quote",
               "researchers"
@@ -8118,7 +8380,7 @@
           "if",
           [
             "=",
-            "tab",
+            "normTab",
             [
               "quote",
               "board"
@@ -8139,42 +8401,17 @@
                   "snap",
                   "board"
                 ],
-                "boardPosts": [
+                "boardEvalResult": [
                   ".",
-                  "snap",
-                  "boardPosts"
-                ],
-                "childApprovalDecisions": [
-                  ".",
-                  "snap",
-                  "childApprovalDecisions"
+                  "state",
+                  "boardEvalResult"
                 ],
                 "drafts": [
                   ".",
                   "state",
                   "drafts"
                 ],
-                "header": "header",
-                "milestones": [
-                  ".",
-                  "snap",
-                  "milestones"
-                ],
-                "pendingChildApprovals": [
-                  ".",
-                  "snap",
-                  "pendingChildApprovals"
-                ],
-                "workBriefs": [
-                  ".",
-                  "snap",
-                  "workBriefs"
-                ],
-                "boardEvalResult": [
-                  ".",
-                  "state",
-                  "boardEvalResult"
-                ]
+                "header": "header"
               }
             ]
           ]
@@ -8723,7 +8960,7 @@
                 ],
                 [
                   "quote",
-                  "research-runner"
+                  "packages/metrics/research-runner.ts"
                 ],
                 [
                   "quote",
@@ -8734,9 +8971,8 @@
                   "--runner"
                 ],
                 [
-                  ".",
-                  "drafts",
-                  "researchRunner"
+                  "quote",
+                  "lion"
                 ],
                 [
                   "quote",
@@ -8746,6 +8982,14 @@
                   ".",
                   "drafts",
                   "researchModel"
+                ],
+                [
+                  "quote",
+                  "--print-timeout"
+                ],
+                [
+                  "quote",
+                  "0s"
                 ]
               ]
             ],
@@ -8784,16 +9028,7 @@
                   "template",
                   [
                     "quote",
-                    "autonomous deep research with "
-                  ],
-                  [
-                    ".",
-                    "drafts",
-                    "researchRunner"
-                  ],
-                  [
-                    "quote",
-                    " / "
+                    "autonomous deep research with lion / "
                   ],
                   [
                     ".",
@@ -8855,7 +9090,7 @@
                 ],
                 [
                   "quote",
-                  "research-runner"
+                  "packages/metrics/research-runner.ts"
                 ],
                 [
                   "quote",
@@ -8866,9 +9101,8 @@
                   "--runner"
                 ],
                 [
-                  ".",
-                  "drafts",
-                  "researchRunner"
+                  "quote",
+                  "lion"
                 ],
                 [
                   "quote",
@@ -8878,6 +9112,14 @@
                   ".",
                   "drafts",
                   "researchModel"
+                ],
+                [
+                  "quote",
+                  "--print-timeout"
+                ],
+                [
+                  "quote",
+                  "0s"
                 ]
               ]
             ],
@@ -8968,7 +9210,7 @@
                 ],
                 [
                   "quote",
-                  "research-scout"
+                  "packages/metrics/research-scout.ts"
                 ],
                 [
                   "quote",
@@ -9016,7 +9258,7 @@
                 ],
                 [
                   "quote",
-                  "research-runner"
+                  "packages/metrics/research-runner.ts"
                 ],
                 [
                   "quote",

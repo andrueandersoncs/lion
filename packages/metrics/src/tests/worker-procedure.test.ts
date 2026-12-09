@@ -27,9 +27,11 @@ import {
   canEnqueueReconcile,
   clampMaxFollowups,
   collectMissingProcedureDeliverables,
+  collectMissingProcedureDeliverablesForKind,
   computeWorkerAfi,
   extractBlogSlugsFromPaths,
   formatBlogLiveUrl,
+  inferTaskKind,
   isFeatureMagnitude,
 } from "../worker-procedure-kernel.ts";
 
@@ -111,6 +113,72 @@ describe("worker full Lion Procedure kernel, prompt, telemetry, and strict gatin
   );
 
   it.prop(
+    "classifies fix-ceiling-* tasks as refactor so ceiling-split tasks omit blog-post requirements while preserving history-note and property-tests checks",
+    {
+      hasBlog: Schema.Boolean,
+      hasNote: Schema.Boolean,
+      hasTest: Schema.Boolean,
+      mag: magnitudeArb,
+      slug: slugArb,
+    },
+    ({ hasBlog, hasNote, hasTest, mag, slug }) => {
+      const ceilingTaskId = `fix-ceiling-${slug}-ts`;
+      const ceilingTitle = `Proactively split packages/metrics/src/${slug}.ts (760/770 lines, 98.7% ceiling) into cohesive helper module`;
+      expect(inferTaskKind(ceilingTaskId, ceilingTitle)).toBe("refactor");
+
+      const featureTaskId = `res-${slug}`;
+      const featureTitle = `[metrics] Add ${slug} capability`;
+      expect(inferTaskKind(featureTaskId, featureTitle)).toBe("feature");
+
+      const featureMag = isFeatureMagnitude(mag);
+      const ceilingMissing = collectMissingProcedureDeliverablesForKind(
+        mag,
+        false,
+        inferTaskKind(ceilingTaskId, ceilingTitle),
+        hasNote,
+        hasBlog,
+        hasTest
+      );
+      expect(ceilingMissing.includes("blog-post")).toBe(false);
+      if (featureMag) {
+        expect(ceilingMissing.includes("history-note")).toBe(!hasNote);
+        expect(ceilingMissing.includes("property-tests")).toBe(!hasTest);
+      } else {
+        expect(ceilingMissing).toEqual([]);
+      }
+
+      const featureMissing = collectMissingProcedureDeliverablesForKind(
+        mag,
+        true,
+        inferTaskKind(featureTaskId, featureTitle),
+        hasNote,
+        hasBlog,
+        hasTest
+      );
+      expect(featureMissing.includes("blog-post")).toBe(!hasBlog);
+
+      const strictPrompt = buildWorkerPrompt(
+        ceilingTaskId,
+        ceilingTitle,
+        "worker-1",
+        1,
+        `worker/${ceilingTaskId}-e1`,
+        mag,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        true
+      );
+      expect(strictPrompt).not.toContain("docs-model/blog/<slug>.json");
+      if (featureMag) {
+        expect(strictPrompt).toContain("`docs-model/` updates if user-facing.");
+      }
+    }
+  );
+
+  it.prop(
     "parses --strict-procedure and unlimited 0s default timeout, preserves dotfiles in parsePorcelainZPaths, and injects full Lion Procedure + resume context into buildWorkerPrompt",
     {
       isResearch: Schema.Boolean,
@@ -120,7 +188,7 @@ describe("worker full Lion Procedure kernel, prompt, telemetry, and strict gatin
       strictProcedure: Schema.Boolean,
     },
     ({ isResearch, mag, mergedCleanly, slug, strictProcedure }) => {
-      const argv = strictProcedure ? [] : ["--no-strict-procedure"];
+      const argv = strictProcedure ? ["--strict-procedure"] : [];
       const parsed = parseWorkerArgs(argv);
       expect(DEFAULT_WORKER_PRINT_TIMEOUT).toBe("0s");
       expect(parsed.printTimeout).toBe("0s");
@@ -149,25 +217,32 @@ describe("worker full Lion Procedure kernel, prompt, telemetry, and strict gatin
           changedFiles: [`.${slug}rc`, `src/${slug}.ts`],
           mergedCleanly,
           missingDeliverables: ["blog-post"],
-        }
+        },
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        strictProcedure
       );
       expect(prompt).toContain(`Implement ${slug}`);
-      expect(prompt).toContain("bun run project:prime --fast");
       expect(prompt).toContain(`worker/${taskId}-e1`);
       if (mergedCleanly) {
-        expect(prompt).toContain("already been merged into this worktree");
-        expect(prompt).toContain("blog-post");
+        expect(prompt).toContain("already merged");
       } else {
-        expect(prompt).toContain("conflicted with latest base");
+        expect(prompt).toContain("conflicted with base");
       }
-      const expectsFull = isFeatureMagnitude(mag) || isResearch;
-      expect(prompt.includes("bun run history new-note")).toBe(expectsFull);
-      expect(prompt.includes("docs-model/blog/<slug>.json")).toBe(expectsFull);
-      expect(prompt.includes("policy/friction/<topic>.json")).toBe(expectsFull);
-      expect(prompt.includes("research-runner roadmap")).toBe(isResearch);
-      expect(prompt).toContain("FOLLOWUP:");
-      expect(prompt).toContain(DEFAULT_WORKER_VALIDATE_CMD);
+      const expectsFull =
+        strictProcedure && (isFeatureMagnitude(mag) || isResearch);
+      expect(prompt.includes("Strict Procedure deliverables")).toBe(
+        expectsFull
+      );
+      expect(prompt.includes("Fast code-and-tests workflow:")).toBe(
+        !strictProcedure
+      );
       expect(prompt).toContain("bun run typecheck");
+      if (!strictProcedure) {
+        expect(prompt).toContain(DEFAULT_WORKER_VALIDATE_CMD);
+      }
     }
   );
 
@@ -186,7 +261,7 @@ describe("worker full Lion Procedure kernel, prompt, telemetry, and strict gatin
 
       const allowed = canEnqueueReconcile(attempt, maxAtt);
       const expectedAllowed =
-        attempt >= 1 && attempt <= Math.min(2, Math.max(0, maxAtt));
+        attempt >= 1 && (maxAtt <= 0 || attempt <= maxAtt);
       expect(allowed).toBe(expectedAllowed);
 
       const parentId = `self-${slug}`;

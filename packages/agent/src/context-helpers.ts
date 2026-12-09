@@ -13,6 +13,7 @@ import { safeStdlib } from "@lionlang/core/modules";
 import { filterSafeSubprocessEnv } from "@lionlang/rex/host-security";
 import { Effect } from "effect";
 import type { AgentHost, AgentModelResponse, MiddleTruncateOptions, ShellEnvironmentPolicy, ShellExecResult, SubagentInvokeRequest, ToolCatalogEntry } from "./runtime.ts";
+import { applyStructuralPatch, buildCompactAstOutline, type StructuralPatchRequest } from "../../cli/src/ast-patch-kernel.ts";
 
 export interface AgentToolCall {
   readonly args: Readonly<Record<string, unknown>>;
@@ -103,7 +104,7 @@ export interface ContextIndex {
 
 export const DEFAULT_REIFIED_SYSTEM_PROMPT: string = "You run inside Lion's declarative reactive agent loop with an immutable append-only Lion journal, safe workspace/policy enforcement, lion-eval introspection, and isolated CoW subagent-invoke delegation.";
 
-export const DEFAULT_TOOL_CATALOG: readonly ToolCatalogEntry[] = [{"description":"Atomically commit structured Lion facts, channels, presence, acknowledgments, resolutions, or deductive rules to the shared agent messaging board database (host-only board/proof is forbidden).","name":"board-commit","parametersJson":"{\"programJson\":\"string\",\"expectedRevision\":\"int|null\",\"idempotencyKey\":\"string|null\"}"},{"description":"Evaluate any read-only Lion Datalog query, why provenance, assuming counterfactual, db/search, proof/prove, proof/smt, proof/bounds, or TLA+ check over the live shared agent messaging board database.","name":"board-eval","parametersJson":"{\"programJson\":\"string\"}"},{"description":"Post a message, reply, handoff, blocker, claim, decision, acknowledgment, or resolution to the shared Lion agent messaging board with optional host-verified proof/prove or proof/smt attachment.","name":"board-post","parametersJson":"{\"body\":\"string\",\"channel\":\"string|null\",\"kind\":\"note|question|answer|handoff|claim|decision|blocker|proof|alert|resolution|null\",\"mentions\":\"string[]|null\",\"replyTo\":\"string|null\",\"taskId\":\"string|null\",\"path\":\"string|null\",\"claimTopic\":\"string|null\",\"supersedesId\":\"string|null\",\"contradictsId\":\"string|null\",\"proofProgramJson\":\"string|null\",\"requireValidProof\":\"boolean|null\",\"ackMessageId\":\"string|null\",\"resolveMessageId\":\"string|null\"}"},{"description":"Declaratively omit, replace, or restore message seqs in active context while preserving immutable L2 history.","name":"context-curate","parametersJson":"{\"action\":\"omit|replace|restore\",\"seqs\":\"int[]\",\"reason\":\"string|null\",\"summary\":\"string|null\"}"},{"description":"Edit a workspace file by replacing exactly one matching string.","name":"edit-file","parametersJson":"{\"path\":\"string\",\"old-string\":\"string\",\"new-string\":\"string\"}"},{"description":"Atomically apply multiple exact-match replacements to one workspace file (validates all edits before writing).","name":"multi-edit","parametersJson":"{\"path\":\"string\",\"edits\":\"{oldString:string,newString:string}[]\"}"},{"description":"Find files matching a glob pattern inside the confined workspace root.","name":"glob-files","parametersJson":"{\"pattern\":\"string\",\"path\":\"string|null\",\"maxResults\":\"int|null\"}"},{"description":"Search UTF-8 file contents inside the confined workspace root with a regex or substring pattern.","name":"grep-files","parametersJson":"{\"pattern\":\"string\",\"path\":\"string|null\",\"maxMatches\":\"int|null\"}"},{"description":"Create or overwrite a UTF-8 workspace file inside the confined workspace root.","name":"write-file","parametersJson":"{\"path\":\"string\",\"content\":\"string\"}"},{"description":"Statically analyze, lint, and suggest RFC 6902 patches for a Lion JSON program.","name":"lion-check","parametersJson":"{\"programJson\":\"string\",\"applyFixes\":\"boolean|null\"}"},{"description":"Evaluate a pure read-only Lion JSON program over the journal inside safeStdlib.","name":"lion-eval","parametersJson":"{\"programJson\":\"string\"}"},{"description":"Inspect column shapes, row counts, and samples of journal relations.","name":"log-describe","parametersJson":"{\"relation\":\"string|null\",\"all\":\"boolean|null\",\"limit\":\"int|null\",\"cursor\":\"int|null\",\"includeSamples\":\"boolean|null\"}"},{"description":"Read a sequence window of immutable L2 messages from the current session.","name":"log-read","parametersJson":"{\"fromSeq\":\"int|null\",\"toSeq\":\"int|null\",\"limit\":\"int|null\"}"},{"description":"Run full-text BM25 search over journal relations.","name":"log-search","parametersJson":"{\"query\":\"string\",\"relation\":\"string|null\",\"limit\":\"int|null\"}"},{"description":"Commit structured Lion facts or rules to the journaled LogicDatabase.","name":"memory-commit","parametersJson":"{\"programJson\":\"string\"}"},{"description":"Preview counterfactual changes against journal memory using assuming.","name":"memory-preview","parametersJson":"{\"changesJson\":\"string\",\"goalJson\":\"string\"}"},{"description":"Run a read-only Lion query over the journaled LogicDatabase.","name":"memory-query","parametersJson":"{\"programJson\":\"string\"}"},{"description":"List files in a workspace directory.","name":"read-directory","parametersJson":"{\"path\":\"string\"}"},{"description":"Read a UTF-8 workspace file with middle truncation and lossless spill.","name":"read-file","parametersJson":"{\"path\":\"string\"}"},{"description":"List archived prior agent sessions.","name":"sessions-list","parametersJson":"{\"limit\":\"int|null\"}"},{"description":"Read messages from an archived prior session.","name":"sessions-read","parametersJson":"{\"sessionId\":\"string\",\"fromSeq\":\"int|null\",\"toSeq\":\"int|null\",\"limit\":\"int|null\"}"},{"description":"Search archived prior session messages via full-text retrieval.","name":"sessions-search","parametersJson":"{\"query\":\"string\",\"limit\":\"int|null\"}"},{"description":"Spawn an isolated recursive CoW subagent fork with shared BudgetPool, depth/concurrency caps, optional workspaceMode (inherit vs git worktree with WIP-safe cleanup), returnSchemaJson, and lossless trajectory capture.","name":"subagent-invoke","parametersJson":"{\"task\":\"string\",\"instructions\":\"string|null\",\"inputsJson\":\"string|null\",\"returnSchemaJson\":\"string|null\",\"includeTrajectory\":\"boolean|null\",\"maxSteps\":\"int|null\",\"helperDefinitionsJson\":\"string|null\",\"workspaceMode\":\"inherit|worktree|null\"}"}];
+export const DEFAULT_TOOL_CATALOG: readonly ToolCatalogEntry[] = [{"description":"Atomically commit structured Lion facts, channels, presence, acknowledgments, resolutions, or deductive rules to the shared agent messaging board database (host-only board/proof is forbidden).","name":"board-commit","parametersJson":"{\"programJson\":\"string\",\"expectedRevision\":\"int|null\",\"idempotencyKey\":\"string|null\"}"},{"description":"Evaluate any read-only Lion Datalog query, why provenance, assuming counterfactual, db/search, proof/prove, proof/smt, proof/bounds, or TLA+ check over the live shared agent messaging board database.","name":"board-eval","parametersJson":"{\"programJson\":\"string\"}"},{"description":"Post a message, reply, handoff, blocker, claim, decision, acknowledgment, or resolution to the shared Lion agent messaging board with optional host-verified proof/prove or proof/smt attachment.","name":"board-post","parametersJson":"{\"body\":\"string\",\"channel\":\"string|null\",\"kind\":\"note|question|answer|handoff|claim|decision|blocker|proof|alert|resolution|null\",\"mentions\":\"string[]|null\",\"replyTo\":\"string|null\",\"taskId\":\"string|null\",\"path\":\"string|null\",\"claimTopic\":\"string|null\",\"supersedesId\":\"string|null\",\"contradictsId\":\"string|null\",\"proofProgramJson\":\"string|null\",\"requireValidProof\":\"boolean|null\",\"ackMessageId\":\"string|null\",\"resolveMessageId\":\"string|null\"}"},{"description":"Declaratively omit, replace, or restore message seqs in active context while preserving immutable L2 history.","name":"context-curate","parametersJson":"{\"action\":\"omit|replace|restore\",\"seqs\":\"int[]\",\"reason\":\"string|null\",\"summary\":\"string|null\"}"},{"description":"Edit a workspace file by replacing exactly one matching string.","name":"edit-file","parametersJson":"{\"path\":\"string\",\"old-string\":\"string\",\"new-string\":\"string\"}"},{"description":"Atomically apply multiple exact-match replacements to one workspace file (validates all edits before writing).","name":"multi-edit","parametersJson":"{\"path\":\"string\",\"edits\":\"{oldString:string,newString:string}[]\"}"},{"description":"Zero-echo structural JSON/Lion AST outline and patcher: set outline=true for compact symbol/UI-node RFC 6902 outline, or pass patchJson (removeUiIds, replaceUi, setUiProps, specSetFunctions, specRemoveFunctions, specSetConstants, specRemoveConstants, specAddTheorems, specAddImports, ops) to edit specs/*.lion.json, app.lion.json, or JSON without echoing old code.","name":"lion-patch","parametersJson":"{\"path\":\"string\",\"outline\":\"boolean|null\",\"maxItems\":\"int|null\",\"patchJson\":\"string|null\",\"dryRun\":\"boolean|null\"}"},{"description":"Find files matching a glob pattern inside the confined workspace root.","name":"glob-files","parametersJson":"{\"pattern\":\"string\",\"path\":\"string|null\",\"maxResults\":\"int|null\"}"},{"description":"Search UTF-8 file contents inside the confined workspace root with a regex or substring pattern.","name":"grep-files","parametersJson":"{\"pattern\":\"string\",\"path\":\"string|null\",\"maxMatches\":\"int|null\"}"},{"description":"Create or overwrite a UTF-8 workspace file inside the confined workspace root.","name":"write-file","parametersJson":"{\"path\":\"string\",\"content\":\"string\"}"},{"description":"Statically analyze, lint, and suggest RFC 6902 patches for a Lion JSON program.","name":"lion-check","parametersJson":"{\"programJson\":\"string\",\"applyFixes\":\"boolean|null\"}"},{"description":"Inspect a workspace Lion JSON program at progressive disclosure levels (0=outline map with hashes/deps/holes, 1=interfaces, 2=source) or dependency slice.","name":"lion-view","parametersJson":"{\"path\":\"string\",\"level\":\"0|1|2|null\",\"select\":\"string|null\",\"proofs\":\"boolean|null\"}"},{"description":"Atomically analyze, lint, and replace, add, or remove a top-level Lion definition in a workspace Lion JSON file (fail-closed: original file stays untouched on hard errors).","name":"lion-edit","parametersJson":"{\"path\":\"string\",\"formJson\":\"string|null\",\"name\":\"string|null\",\"remove\":\"string|null\",\"proofs\":\"boolean|null\",\"pending\":\"boolean|null\"}"},{"description":"Semantically rename a symbol in a workspace Lion JSON program respecting quotes and lexical lambda shadowing, validated with analyze before writing.","name":"lion-rename","parametersJson":"{\"path\":\"string\",\"oldName\":\"string\",\"newName\":\"string\"}"},{"description":"Find all semantic definitions and references to a symbol across workspace Lion JSON files with hash-stamped AST locations.","name":"lion-refs","parametersJson":"{\"name\":\"string\",\"path\":\"string|null\",\"paths\":\"string[]|null\",\"pattern\":\"string|null\"}"},{"description":"Semantically search top-level Lion definitions across workspace JSON files by substring or glob query and optional kind filter.","name":"lion-find","parametersJson":"{\"query\":\"string\",\"kind\":\"string|null\",\"path\":\"string|null\",\"paths\":\"string[]|null\",\"pattern\":\"string|null\"}"},{"description":"List all unfilled typed, pending-change, and merge-conflict func/hole expressions in a workspace Lion JSON file with optional live incomplete evaluation.","name":"lion-holes","parametersJson":"{\"path\":\"string\",\"live\":\"boolean|null\"}"},{"description":"Atomically move a named top-level Lion definition from srcPath to dstPath after static analysis verification.","name":"lion-move","parametersJson":"{\"srcPath\":\"string\",\"dstPath\":\"string\",\"name\":\"string\"}"},{"description":"Look up offline Lion documentation and measured stdlib Big-O Cost annotations (plus docs/llms-full.txt sections).","name":"lion-doc","parametersJson":"{\"topic\":\"string|null\"}"},{"description":"Evaluate a pure read-only Lion JSON program over the journal inside safeStdlib.","name":"lion-eval","parametersJson":"{\"programJson\":\"string\"}"},{"description":"Inspect column shapes, row counts, and samples of journal relations.","name":"log-describe","parametersJson":"{\"relation\":\"string|null\",\"all\":\"boolean|null\",\"limit\":\"int|null\",\"cursor\":\"int|null\",\"includeSamples\":\"boolean|null\"}"},{"description":"Read a sequence window of immutable L2 messages from the current session.","name":"log-read","parametersJson":"{\"fromSeq\":\"int|null\",\"toSeq\":\"int|null\",\"limit\":\"int|null\"}"},{"description":"Run full-text BM25 search over journal relations.","name":"log-search","parametersJson":"{\"query\":\"string\",\"relation\":\"string|null\",\"limit\":\"int|null\"}"},{"description":"Commit structured Lion facts or rules to the journaled LogicDatabase.","name":"memory-commit","parametersJson":"{\"programJson\":\"string\"}"},{"description":"Preview counterfactual changes against journal memory using assuming.","name":"memory-preview","parametersJson":"{\"changesJson\":\"string\",\"goalJson\":\"string\"}"},{"description":"Run a read-only Lion query over the journaled LogicDatabase.","name":"memory-query","parametersJson":"{\"programJson\":\"string\"}"},{"description":"List files in a workspace directory.","name":"read-directory","parametersJson":"{\"path\":\"string\"}"},{"description":"Read a UTF-8 workspace file with middle truncation and lossless spill.","name":"read-file","parametersJson":"{\"path\":\"string\"}"},{"description":"List archived prior agent sessions.","name":"sessions-list","parametersJson":"{\"limit\":\"int|null\"}"},{"description":"Read messages from an archived prior session.","name":"sessions-read","parametersJson":"{\"sessionId\":\"string\",\"fromSeq\":\"int|null\",\"toSeq\":\"int|null\",\"limit\":\"int|null\"}"},{"description":"Search archived prior session messages via full-text retrieval.","name":"sessions-search","parametersJson":"{\"query\":\"string\",\"limit\":\"int|null\"}"},{"description":"Spawn an isolated recursive CoW subagent fork with shared BudgetPool, depth/concurrency caps, optional workspaceMode (inherit vs git worktree with WIP-safe cleanup), returnSchemaJson, and lossless trajectory capture.","name":"subagent-invoke","parametersJson":"{\"task\":\"string\",\"instructions\":\"string|null\",\"inputsJson\":\"string|null\",\"returnSchemaJson\":\"string|null\",\"includeTrajectory\":\"boolean|null\",\"maxSteps\":\"int|null\",\"helperDefinitionsJson\":\"string|null\",\"workspaceMode\":\"inherit|worktree|null\"}"}];
 
 /** Lion proof/refines program proving that the 5-phase reactive harness refines the abstract ready <-> busy contract under stuttering. */
 export const AGENT_CONTRACT_REFINEMENT_PROGRAM: readonly unknown[] = ["begin",["define","harness_step",["lambda",["s","action"],["cond",[["boolean/and",["=","action","receive_user_infer"],["=","s","idle"]],"inferring"],[["boolean/and",["=","action","receive_user_reflex"],["=","s","idle"]],"reflexing"],[["boolean/and",["=","action","receive_user_compact"],["=","s","idle"]],"compacting"],[["boolean/and",["=","action","finish_compact"],["=","s","compacting"]],"inferring"],[["boolean/and",["=","action","finish_compact_reflex"],["=","s","compacting"]],"reflexing"],[["boolean/and",["=","action","finish_reflex_infer"],["=","s","reflexing"]],"inferring"],[["boolean/and",["=","action","finish_reflex_compact"],["=","s","reflexing"]],"compacting"],[["boolean/and",["=","action","transient_retry"],["=","s","inferring"]],"inferring"],[["boolean/and",["=","action","request_tool"],["=","s","inferring"]],"tooling"],[["boolean/and",["=","action","finish_tool_infer"],["=","s","tooling"]],"inferring"],[["boolean/and",["=","action","finish_tool_compact"],["=","s","tooling"]],"compacting"],[["boolean/and",["=","action","finish_curate"],["=","s","tooling"]],"inferring"],[["boolean/and",["=","action","overflow_compact"],["=","s","inferring"]],"compacting"],[["boolean/and",["=","action","invoke_subagent"],["=","s","tooling"]],"tooling"],[["boolean/and",["=","action","return_schema_retry"],["=","s","inferring"]],"inferring"],[["boolean/and",["=","action","budget_abort"],["=","s","inferring"]],"idle"],[["boolean/and",["=","action","finish_reply"],["=","s","inferring"]],"idle"],["else",null]]]],["define","ref_proof",["proof/refines",{"abstract":{"init":["array/make","ready"],"step":["lambda",["a1","a2"],["or",["and",["=","a1","ready"],["=","a2","busy"]],["and",["=","a1","busy"],["=","a2","ready"]]]]},"concrete":{"actions":["array/make","receive_user_infer","receive_user_reflex","receive_user_compact","finish_compact","finish_compact_reflex","finish_reflex_infer","finish_reflex_compact","transient_retry","request_tool","finish_tool_infer","finish_tool_compact","finish_curate","overflow_compact","invoke_subagent","return_schema_retry","budget_abort","finish_reply"],"init":["array/make","idle"],"step":"harness_step"},"map":["lambda",["s"],["cond",[["=","s","idle"],"ready"],["else","busy"]]]}]],{"refines":["object/get","ref_proof","refines"],"valid":["proof/valid?","ref_proof"]}];
@@ -145,11 +146,9 @@ export const listMemoryEntries = (files: ReadonlyMap<string, string>, prefix: st
   const entries = new Set<string>();
   for (const key of files.keys()) {
     if ((normalized === "") || key.startsWith(normalized)) {
-      {
-        const first = ((key.slice(normalized.length)).split("/"))[0];
-        if ((first !== undefined) && (first !== "")) {
-          (entries).add(first);
-        }
+      const first = ((key.slice(normalized.length)).split("/"))[0];
+      if ((first !== undefined) && (first !== "")) {
+        (entries).add(first);
       }
     }
   }
@@ -192,19 +191,17 @@ export const truncateMiddleWithSpill = (value: unknown, options: MiddleTruncateO
   return `${serialized.slice(0, headLen)}${marker}${serialized.slice((serialized.length - tailLen))}`;
 };
   if ((typeof value) === "string") {
-    {
-      let lo = 0;
-      let hi = Math.max(0, maxChars);
-      while (lo < hi) {
-        const mid = Math.ceil(((lo + hi) / 2));
-        if ((makeTextPreview(mid)).length <= maxChars) {
-          lo = mid;
-        } else {
-          hi = mid - 1;
-        }
+    let lo = 0;
+    let hi = Math.max(0, maxChars);
+    while (lo < hi) {
+      const mid = Math.ceil(((lo + hi) / 2));
+      if ((makeTextPreview(mid)).length <= maxChars) {
+        lo = mid;
+      } else {
+        hi = mid - 1;
       }
-      return makeTextPreview(lo);
     }
+    return makeTextPreview(lo);
   }
   const makeEnvelope = (keepBudget: number) => ({ maxChars, "originalChars": serialized.length, "preview": makeTextPreview(keepBudget), ...(spillId !== undefined ? { spillId } : {}), "truncated": true });
   let hi = Math.max(0, maxChars);
@@ -231,11 +228,9 @@ export const isBlankReasoningReply = (res: AgentModelResponse): boolean => {
 
 export const computeEpochMemory = (cutoff: number, decisions: readonly AgentMemoryDecision[], notes: readonly AgentMemoryNote[], existing: FrozenMemoryEpoch | undefined): { readonly epoch: FrozenMemoryEpoch; readonly frozenMemory: AgentMemorySnapshot; readonly memoryDelta: AgentMemorySnapshot } => {
   if ((existing === undefined) || (existing.cutoff !== cutoff)) {
-    {
-      const snapshot = { decisions, notes };
-      const epoch = { cutoff, "decisionKeys": new Map(decisions.map(((d) => [d.id, `${d.topic}\u0000${d.choice}`]))), "noteKeys": new Map(notes.map(((n) => [n.id, `${n.topic}\u0000${n.content}`]))), snapshot };
-      return { epoch, "frozenMemory": snapshot, "memoryDelta": { "decisions": [], "notes": [] } };
-    }
+    const snapshot = { decisions, notes };
+    const epoch = { cutoff, "decisionKeys": new Map(decisions.map(((d) => [d.id, `${d.topic}\u0000${d.choice}`]))), "noteKeys": new Map(notes.map(((n) => [n.id, `${n.topic}\u0000${n.content}`]))), snapshot };
+    return { epoch, "frozenMemory": snapshot, "memoryDelta": { "decisions": [], "notes": [] } };
   }
   const deltaDecisions = decisions.filter(((d) => (existing.decisionKeys).get(d.id) !== `${d.topic}\u0000${d.choice}`));
   const deltaNotes = notes.filter(((n) => (existing.noteKeys).get(n.id) !== `${n.topic}\u0000${n.content}`));
@@ -298,22 +293,18 @@ const enrichNonToolMessage = (msg: AgentContextMessage, prevMsg: AgentContextMes
   const prevTrace = (msg.role === "assistant") && (prevMsg !== undefined) ? (index.encryptedByTurn).get(prevMsg.seq) : undefined;
   const prevReqs = (msg.role === "assistant") && (prevMsg !== undefined) && !(emittedToolTurns.has(prevMsg.seq)) ? (index.reqsByTurn).get(prevMsg.seq) : undefined;
   if ((prevReqs !== undefined) && (prevMsg !== undefined)) {
-    {
-      (emittedToolTurns).add(prevMsg.seq);
-      (out).push({ ...(msg), ...(prevTrace !== undefined ? { "encryptedReasoning": prevTrace } : {}), "toolCalls": toAgentToolCalls(prevReqs) });
-      queueBlockedForTurn(prevMsg.seq, prevReqs, index, pendingBlocked);
-      return;
-    }
+    (emittedToolTurns).add(prevMsg.seq);
+    (out).push({ ...(msg), ...(prevTrace !== undefined ? { "encryptedReasoning": prevTrace } : {}), "toolCalls": toAgentToolCalls(prevReqs) });
+    queueBlockedForTurn(prevMsg.seq, prevReqs, index, pendingBlocked);
+    return;
   }
   (out).push({ ...(msg), ...(prevTrace !== undefined ? { "encryptedReasoning": prevTrace } : {}) });
   const turnReqs = (index.reqsByTurn).get(msg.seq);
   if ((turnReqs !== undefined) && !(emittedToolTurns.has(msg.seq)) && (nextMsg?.role !== "assistant")) {
-    {
-      (emittedToolTurns).add(msg.seq);
-      const trace = (index.encryptedByTurn).get(msg.seq);
-      (out).push({ "content": "", ...(trace !== undefined ? { "encryptedReasoning": trace } : {}), "role": "assistant", "seq": msg.seq, "tokens": 0, "toolCalls": toAgentToolCalls(turnReqs) });
-      queueBlockedForTurn(msg.seq, turnReqs, index, pendingBlocked);
-    }
+    (emittedToolTurns).add(msg.seq);
+    const trace = (index.encryptedByTurn).get(msg.seq);
+    (out).push({ "content": "", ...(trace !== undefined ? { "encryptedReasoning": trace } : {}), "role": "assistant", "seq": msg.seq, "tokens": 0, "toolCalls": toAgentToolCalls(turnReqs) });
+    queueBlockedForTurn(msg.seq, turnReqs, index, pendingBlocked);
   }
 };
 
@@ -325,22 +316,16 @@ export const enrichContextMessages = (rawMessages: readonly AgentContextMessage[
   for (let i = 0; i < rawMessages.length; i += 1) {
     const msg = rawMessages[i];
     if (msg !== undefined) {
-      {
-        const nextMsg = rawMessages[(i + 1)];
-        if (msg.role === "tool") {
-          {
-            const tr = (index.resultBySeq).get(msg.seq);
-            (out).push({ ...(msg), ...(tr !== undefined ? { "toolCallId": tr.call_id } : {}), ...(tr !== undefined ? { "toolName": tr.tool } : {}) });
-            if ((nextMsg === undefined) || (nextMsg.role !== "tool")) {
-              flushAllBlocked(pendingBlocked, out);
-            }
-          }
-        } else {
-          {
-            flushAllBlocked(pendingBlocked, out);
-            enrichNonToolMessage(msg, rawMessages[(i - 1)], nextMsg, index, emittedToolTurns, pendingBlocked, out);
-          }
+      const nextMsg = rawMessages[(i + 1)];
+      if (msg.role === "tool") {
+        const tr = (index.resultBySeq).get(msg.seq);
+        (out).push({ ...(msg), ...(tr !== undefined ? { "toolCallId": tr.call_id } : {}), ...(tr !== undefined ? { "toolName": tr.tool } : {}) });
+        if ((nextMsg === undefined) || (nextMsg.role !== "tool")) {
+          flushAllBlocked(pendingBlocked, out);
         }
+      } else {
+        flushAllBlocked(pendingBlocked, out);
+        enrichNonToolMessage(msg, rawMessages[(i - 1)], nextMsg, index, emittedToolTurns, pendingBlocked, out);
       }
     }
   }
@@ -350,16 +335,14 @@ export const enrichContextMessages = (rawMessages: readonly AgentContextMessage[
 
 const evaluateCheckpoint = (database: LogicDatabase, checkpoint: ConsolidationCheckpoint, limits: ExecutionLimits): boolean => {
   try {
-    {
-      const val = Effect.runSync(run(parseJsonIfString(checkpoint.goal), safeStdlib, { database, limits, "permissions": { "readOnly": true } }));
-      if (checkpoint.expected !== undefined) {
-        return JSON.stringify(val) === JSON.stringify(checkpoint.expected);
-      }
-      if ((typeof val) === "boolean") {
-        return val;
-      }
-      return Array.isArray(val) ? (val.length > 0) : (val !== null);
+    const val = Effect.runSync(run(parseJsonIfString(checkpoint.goal), safeStdlib, { database, limits, "permissions": { "readOnly": true } }));
+    if (checkpoint.expected !== undefined) {
+      return JSON.stringify(val) === JSON.stringify(checkpoint.expected);
     }
+    if ((typeof val) === "boolean") {
+      return val;
+    }
+    return Array.isArray(val) ? (val.length > 0) : (val !== null);
   } catch {
     return false;
   }
@@ -379,38 +362,28 @@ export const validateFinalReply = (params: { readonly database: LogicDatabase; r
   const parsed = tryParseJsonValue(params.rawText);
   if (params.returnSchema !== undefined) {
     try {
-      {
-        const schemaExpr = parseJsonIfString(params.returnSchema);
-        const fits = Effect.runSync(run(["schema/fits?", quoteData(parsed), schemaExpr], safeStdlib, { "database": params.database, "limits": params.limits, "permissions": { "readOnly": true } }));
-        if (fits !== true) {
-          {
-            let details = "";
-            try {
-              {
-                const problems = Effect.runSync(run(["schema/problems", quoteData(parsed), schemaExpr], safeStdlib, { "database": params.database, "limits": params.limits, "permissions": { "readOnly": true } }));
-                if (Array.isArray(problems) && (problems.length > 0)) {
-                  details = ` Problems: ${JSON.stringify(problems)}`;
-                }
-              }
-            } catch {
-              {
-
-              }
-            }
-            return { "error": `Reply did not satisfy returnSchema (${JSON.stringify(schemaExpr)}).${details}`, "ok": false, parsed };
+      const schemaExpr = parseJsonIfString(params.returnSchema);
+      const fits = Effect.runSync(run(["schema/fits?", quoteData(parsed), schemaExpr], safeStdlib, { "database": params.database, "limits": params.limits, "permissions": { "readOnly": true } }));
+      if (fits !== true) {
+        let details = "";
+        try {
+          const problems = Effect.runSync(run(["schema/problems", quoteData(parsed), schemaExpr], safeStdlib, { "database": params.database, "limits": params.limits, "permissions": { "readOnly": true } }));
+          if (Array.isArray(problems) && (problems.length > 0)) {
+            details = ` Problems: ${JSON.stringify(problems)}`;
           }
+        } catch {
+
         }
+        return { "error": `Reply did not satisfy returnSchema (${JSON.stringify(schemaExpr)}).${details}`, "ok": false, parsed };
       }
     } catch (err) {
       return { "error": `returnSchema evaluation failed: ${err instanceof Error ? err.message : String(err)}`, "ok": false, parsed };
     }
   }
   if (params.validateReturn !== undefined) {
-    {
-      const customErr = params.validateReturn(parsed, params.rawText);
-      if (((typeof customErr) === "string") && (customErr.length > 0)) {
-        return { "error": customErr, "ok": false, parsed };
-      }
+    const customErr = params.validateReturn(parsed, params.rawText);
+    if (((typeof customErr) === "string") && (customErr.length > 0)) {
+      return { "error": customErr, "ok": false, parsed };
     }
   }
   return { "ok": true, parsed };
@@ -424,4 +397,45 @@ export const makeAgentModule = (host: AgentHost): { readonly invoke: (request: S
 export const makeAgentBindings = (host: AgentHost, namespace: string = "agent"): Record<string, unknown> => {
   const mod = makeAgentModule(host);
   return { [`${namespace}/invoke`]: mod.invoke, [`${namespace}/query`]: mod.query, [`${namespace}/status`]: mod.status };
+};
+
+/** Executes the zero-echo `lion-patch` workspace tool (compact AST outline or atomic structural patch) against any WorkspaceAdapter. */
+export const executeLionPatchWorkspaceTool = (workspace: { readonly readFile: (p: string) => Effect.Effect<string, Error>; readonly writeFile?: ((p: string, c: string) => Effect.Effect<void, Error>) | undefined }, args: Readonly<Record<string, unknown>>, capAndSpillOutput: (tool: string, value: unknown) => unknown): Effect.Effect<unknown, Error> => {
+  const targetPath = String((args.path ?? ""));
+  return Effect.flatMap(workspace.readFile(targetPath), ((rawContent: string) => {
+  let doc: unknown;
+  try {
+    doc = JSON.parse(rawContent);
+  } catch (parseErr) {
+    return Effect.fail(new Error(`lion-patch invalid JSON in ${targetPath}: ${String(parseErr)}`));
+  }
+  if (args.outline === true) {
+    const limit = (typeof args.maxItems) === "number" ? args.maxItems : 250;
+    const out = buildCompactAstOutline(doc, limit);
+    return Effect.succeed(capAndSpillOutput("lion-patch", out.text));
+  }
+  const rawPatch = args.patchJson;
+  if (((typeof rawPatch) !== "string") || ((rawPatch.trim()).length === 0)) {
+    return Effect.fail(new Error("lion-patch requires either outline=true or a non-empty patchJson string."));
+  }
+  let req: StructuralPatchRequest;
+  try {
+    req = JSON.parse(rawPatch) as StructuralPatchRequest;
+  } catch (reqErr) {
+    return Effect.fail(new Error(`lion-patch invalid patchJson: ${String(reqErr)}`));
+  }
+  const res = applyStructuralPatch(doc, req);
+  if (!(res.ok)) {
+    return Effect.fail(new Error(`lion-patch rejected: ${res.errors.join("; ")}`));
+  }
+  const dryRun = args.dryRun === true;
+  if (dryRun) {
+    return Effect.succeed(capAndSpillOutput("lion-patch", JSON.stringify({ "appliedOps": res.appliedOps, "dryRun": true, "ok": true, "path": targetPath, "summary": res.summary })));
+  }
+  if (workspace.writeFile === undefined) {
+    return Effect.fail(new Error("lion-patch requires workspace.writeFile support."));
+  }
+  const formatted = `${JSON.stringify(res.next, null, 2)}\n`;
+  return Effect.map(workspace.writeFile(targetPath, formatted), (() => capAndSpillOutput("lion-patch", JSON.stringify({ "appliedOps": res.appliedOps, "dryRun": false, "ok": true, "path": targetPath, "summary": res.summary }))));
+}));
 };

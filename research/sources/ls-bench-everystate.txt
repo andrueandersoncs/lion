@@ -1,0 +1,2110 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-11-29T20:48:31.828816+00:00",
+  "commit": "9545ffd3f4342ce4b3ecb389a8380f218cd4a33b",
+  "dirty": false,
+  "dirtyPaths": [],
+  "machine": {
+    "cpu": "Apple M4 Pro",
+    "cores": 12,
+    "memoryBytes": 51539607552,
+    "os": "darwin 25.6.0 arm64"
+  },
+  "tools": {
+    "everystate": "everystate 0.4.1 - a TLA+ model checker (TLC-compatible command line)",
+    "everystateSha256": [
+      "79f06d506dd65a6ee912fcd6de55cad4bf9d961e38e85c5fddedbe405b4d4528",
+      "cab116ad730aa34832b2a796915639aae0c9a50427bd352ccc139314ee1ab519"
+    ],
+    "python": "3.15.2"
+  },
+  "config": {
+    "examples": "/Users/leostera/Developer/github.com/tlaplus/Examples/main",
+    "everystate": [
+      "/Users/leostera/Developer/github.com/leostera/spock/oracle-11/target/release/everystate",
+      "/Users/leostera/.cache/spock/everystate-0.4.1"
+    ],
+    "models": [
+      "lamport_mutex",
+      "bakery",
+      "game_of_life",
+      "paxos_commit",
+      "vote_proof",
+      "paxos",
+      "sailfish",
+      "cf1s_folklore",
+      "multi_paxos",
+      "slush",
+      "boulanger"
+    ],
+    "workers": [
+      1,
+      12
+    ],
+    "repeats": 3,
+    "deadlineSeconds": 900,
+    "engines": [
+      "everystate"
+    ]
+  },
+  "notes": [
+    "Each run is the whole command, timed with the wall clock around it.",
+    "Each point starts with one unmeasured warm-up run, then the measured runs.",
+    "everystate runs as spock_oracle runs it, `everystate -json -workers N -config CFG TLA` in a scratch directory, with -cdot for action composition, on the config as it is, SYMMETRY included.",
+    "The machine is shared: each run records the load averages at its start.",
+    "The first binary, built in ../oracle-11 at 68f7b79, was deleted while boulanger ran at 12 workers. boulanger's points are from a rebuild of the same source, kept at ~/.cache/spock/everystate-0.4.1, whose sha256 differs; each point records its binary's sha256.",
+    "These runs time everystate alone; TLC's are in 2026-11-29-3fe70cb-tlc.json, and spock's in 2026-11-29-3fe70cb-jit-vm.json.",
+    "boulanger at 12 workers ran twice on the rebuilt binary: supersededPoints holds the first, median 44.8 s, whose last run started at load 58; the point in points is the rerun, median 29.1 s, at loads 50 to 62, which include its own 12 workers."
+  ],
+  "points": [
+    {
+      "model": "three_procs",
+      "spock": "specs/lamport_mutex.spock",
+      "tla": "specifications/lamport_mutex/MCLamportMutex.tla",
+      "cfg": "specifications/lamport_mutex/MCLamportMutex.cfg",
+      "symmetry": true,
+      "engine": "everystate",
+      "workers": 1,
+      "command": [
+        "/Users/leostera/Developer/github.com/leostera/spock/oracle-11/target/release/everystate",
+        "-json",
+        "-workers",
+        "1",
+        "-config",
+        "/Users/leostera/Developer/github.com/tlaplus/Examples/main/specifications/lamport_mutex/MCLamportMutex.cfg",
+        "/Users/leostera/Developer/github.com/tlaplus/Examples/main/specifications/lamport_mutex/MCLamportMutex.tla"
+      ],
+      "warmup": {
+        "wallSeconds": 6.816264415974729,
+        "engineSeconds": null,
+        "exitCode": 0,
+        "answer": {
+          "kind": "ok",
+          "name": null,
+          "distinct": 724274,
+          "generated": 2729079,
+          "depth": 61
+        },
+        "load": [
+          12.9912109375,
+          11.40234375,
+          11.46240234375
+        ]
+      },
+      "runs": [
+        {
+          "wallSeconds": 6.8125694170594215,
+          "engineSeconds": null,
+          "exitCode": 0,
+          "answer": {
+            "kind": "ok",
+            "name": null,
+            "distinct": 724274,
+            "generated": 2729079,
+            "depth": 61
+          },
+          "load": [
+            12.35107421875,
+            11.2958984375,
+            11.42431640625
+          ]
+        },
+        {
+          "wallSeconds": 6.79489470901899,
+          "engineSeconds": null,
+          "exitCode": 0,
+          "answer": {
+            "kind": "ok",
+            "name": null,
+            "distinct": 724274,
+            "generated": 2729079,
+            "depth": 61
+          },
+          "load": [
+            10.60546875,
+            10.9560546875,
+            11.3017578125
+          ]
+        },
+        {
+          "wallSeconds": 6.912207167013548,
+          "engineSeconds": null,
+          "exitCode": 0,
+          "answer": {
+            "kind": "ok",
+            "name": null,
+            "distinct": 724274,
+            "generated": 2729079,
+            "depth": 61
+          },
+          "load": [
+            9.99609375,
+            10.82373046875,
+            11.2529296875
+          ]
+        }
+      ],
+      "everystateSha256": "79f06d506dd65a6ee912fcd6de55cad4bf9d961e38e85c5fddedbe405b4d4528"
+    },
+    {
+      "model": "three_procs",
+      "spock": "specs/lamport_mutex.spock",
+      "tla": "specifications/lamport_mutex/MCLamportMutex.tla",
+      "cfg": "specifications/lamport_mutex/MCLamportMutex.cfg",
+      "symmetry": true,
+      "engine": "everystate",
+      "workers": 12,
+      "command": [
+        "/Users/leostera/Developer/github.com/leostera/spock/oracle-11/target/release/everystate",
+        "-json",
+        "-workers",
+        "12",
+        "-config",
+        "/Users/leostera/Developer/github.com/tlaplus/Examples/main/specifications/lamport_mutex/MCLamportMutex.cfg",
+        "/Users/leostera/Developer/github.com/tlaplus/Examples/main/specifications/lamport_mutex/MCLamportMutex.tla"
+      ],
+      "warmup": {
+        "wallSeconds": 1.2670604169834405,
+        "engineSeconds": null,
+        "exitCode": 0,
+        "answer": {
+          "kind": "ok",
+          "name": null,
+          "distinct": 724274,
+          "generated": 2729079,
+          "depth": 61
+        },
+        "load": [
+          8.83349609375,
+          10.54833984375,
+          11.14990234375
+        ]
+      },
+      "runs": [
+        {
+          "wallSeconds": 1.3181176249636337,
+          "engineSeconds": null,
+          "exitCode": 0,
+          "answer": {
+            "kind": "ok",
+            "name": null,
+            "distinct": 724274,
+            "generated": 2729079,
+            "depth": 61
+          },
+          "load": [
+            8.83349609375,
+            10.54833984375,
+            11.14990234375
+          ]
+        },
+        {
+          "wallSeconds": 1.24151337496005,
+          "engineSeconds": null,
+          "exitCode": 0,
+          "answer": {
+            "kind": "ok",
+            "name": null,
+            "distinct": 724274,
+            "generated": 2729079,
+            "depth": 61
+          },
+          "load": [
+            8.83349609375,
+            10.54833984375,
+            11.14990234375
+          ]
+        },
+        {
+          "wallSeconds": 1.20627120800782,
+          "engineSeconds": null,
+          "exitCode": 0,
+          "answer": {
+            "kind": "ok",
+            "name": null,
+            "distinct": 724274,
+            "generated": 2729079,
+            "depth": 61
+          },
+          "load": [
+            8.83349609375,
+            10.54833984375,
+            11.14990234375
+          ]
+        }
+      ],
+      "everystateSha256": "79f06d506dd65a6ee912fcd6de55cad4bf9d961e38e85c5fddedbe405b4d4528"
+    },
+    {
+      "model": "two_procs",
+      "spock": "specs/bakery.spock",
+      "tla": "specifications/Bakery-Boulangerie/MCBakery.tla",
+      "cfg": "specifications/Bakery-Boulangerie/MCBakery.cfg",
+      "symmetry": true,
+      "engine": "everystate",
+      "workers": 1,
+      "command": [
+        "/Users/leostera/Developer/github.com/leostera/spock/oracle-11/target/release/everystate",
+        "-json",
+        "-workers",
+        "1",
+        "-config",
+        "/Users/leostera/Developer/github.com/tlaplus/Examples/main/specifications/Bakery-Boulangerie/MCBakery.cfg",
+        "/Users/leostera/Developer/github.com/tlaplus/Examples/main/specifications/Bakery-Boulangerie/MCBakery.tla"
+      ],
+      "warmup": {
+        "wallSeconds": 5.635880750021897,
+        "engineSeconds": null,
+        "exitCode": 0,
+        "answer": {
+          "kind": "ok",
+          "name": null,
+          "distinct": 655200,
+          "generated": 3403584,
+          "depth": 1
+        },
+        "load": [
+          9.3271484375,
+          10.6220703125,
+          11.17236328125
+        ]
+      },
+      "runs": [
+        {
+          "wallSeconds": 5.679172249976546,
+          "engineSeconds": null,
+          "exitCode": 0,
+          "answer": {
+            "kind": "ok",
+            "name": null,
+            "distinct": 655200,
+            "generated": 3403584,
+            "depth": 1
+          },
+          "load": [
+            8.900390625,
+            10.51171875,
+            11.1298828125
+          ]
+        },
+        {
+          "wallSeconds": 5.60243912495207,
+          "engineSeconds": null,
+          "exitCode": 0,
+          "answer": {
+            "kind": "ok",
+            "name": null,
+            "distinct": 655200,
+            "generated": 3403584,
+            "depth": 1
+          },
+          "load": [
+            8.587890625,
+            10.419921875,
+            11.09375
+          ]
+        },
+        {
+          "wallSeconds": 5.671146792010404,
+          "engineSeconds": null,
+          "exitCode": 0,
+          "answer": {
+            "kind": "ok",
+            "name": null,
+            "distinct": 655200,
+            "generated": 3403584,
+            "depth": 1
+          },
+          "load": [
+            8.22021484375,
+            10.31298828125,
+            11.0517578125
+          ]
+        }
+      ],
+      "everystateSha256": "79f06d506dd65a6ee912fcd6de55cad4bf9d961e38e85c5fddedbe405b4d4528"
+    },
+    {
+      "model": "two_procs",
+      "spock": "specs/bakery.spock",
+      "tla": "specifications/Bakery-Boulangerie/MCBakery.tla",
+      "cfg": "specifications/Bakery-Boulangerie/MCBakery.cfg",
+      "symmetry": true,
+      "engine": "everystate",
+      "workers": 12,
+      "command": [
+        "/Users/leostera/Developer/github.com/leostera/spock/oracle-11/target/release/everystate",
+        "-json",
+        "-workers",
+        "12",
+        "-config",
+        "/Users/leostera/Developer/github.com/tlaplus/Examples/main/specifications/Bakery-Boulangerie/MCBakery.cfg",
+        "/Users/leostera/Developer/github.com/tlaplus/Examples/main/specifications/Bakery-Boulangerie/MCBakery.tla"
+      ],
+      "warmup": {
+        "wallSeconds": 2.2580570420250297,
+        "engineSeconds": null,
+        "exitCode": 0,
+        "answer": {
+          "kind": "ok",
+          "name": null,
+          "distinct": 655200,
+          "generated": 3403584,
+          "depth": 1
+        },
+        "load": [
+          7.7216796875,
+          10.1748046875,
+          10.99853515625
+        ]
+      },
+      "runs": [
+        {
+          "wallSeconds": 2.2863125409930944,
+          "engineSeconds": null,
+          "exitCode": 0,
+          "answer": {
+            "kind": "ok",
+            "name": null,
+            "distinct": 655200,
+            "generated": 3403584,
+            "depth": 1
+          },
+          "load": [
+            7.7216796875,
+            10.1748046875,
+            10.99853515625
+          ]
+        },
+        {
+          "wallSeconds": 2.2640883749118075,
+          "engineSeconds": null,
+          "exitCode": 0,
+          "answer": {
+            "kind": "ok",
+            "name": null,
+            "distinct": 655200,
+            "generated": 3403584,
+            "depth": 1
+          },
+          "load": [
+            7.18310546875,
+            10.0224609375,
+            10.93994140625
+          ]
+        },
+        {
+          "wallSeconds": 2.4244280830025673,
+          "engineSeconds": null,
+          "exitCode": 0,
+          "answer": {
+            "kind": "ok",
+            "name": null,
+            "distinct": 655200,
+            "generated": 3403584,
+            "depth": 1
+          },
+          "load": [
+            7.18310546875,
+            10.0224609375,
+            10.93994140625
+          ]
+        }
+      ],
+      "everystateSha256": "79f06d506dd65a6ee912fcd6de55cad4bf9d961e38e85c5fddedbe405b4d4528"
+    },
+    {
+      "model": "four_by_four",
+      "spock": "specs/game_of_life.spock",
+      "tla": "specifications/GameOfLife/GameOfLife.tla",
+      "cfg": "specifications/GameOfLife/GameOfLife.cfg",
+      "symmetry": true,
+      "engine": "everystate",
+      "workers": 1,
+      "command": [
+        "/Users/leostera/Developer/github.com/leostera/spock/oracle-11/target/release/everystate",
+        "-json",
+        "-workers",
+        "1",
+        "-config",
+        "/Users/leostera/Developer/github.com/tlaplus/Examples/main/specifications/GameOfLife/GameOfLife.cfg",
+        "/Users/leostera/Developer/github.com/tlaplus/Examples/main/specifications/GameOfLife/GameOfLife.tla"
+      ],
+      "warmup": {
+        "wallSeconds": 8.04188516701106,
+        "engineSeconds": null,
+        "exitCode": 0,
+        "answer": {
+          "kind": "ok",
+          "name": null,
+          "distinct": 65536,
+          "generated": 131072,
+          "depth": 1
+        },
+        "load": [
+          6.84765625,
+          9.90576171875,
+          10.89306640625
+        ]
+      },
+      "runs": [
+        {
+          "wallSeconds": 8.1967541660415,
+          "engineSeconds": null,
+          "exitCode": 0,
+          "answer": {
+            "kind": "ok",
+            "name": null,
+            "distinct": 65536,
+            "generated": 131072,
+            "depth": 1
+          },
+          "load": [
+            6.619140625,
+            9.8076171875,
+            10.8525390625
+          ]
+        },
+        {
+          "wallSeconds": 9.425944833084941,
+          "engineSeconds": null,
+          "exitCode": 0,
+          "answer": {
+            "kind": "ok",
+            "name": null,
+            "distinct": 65536,
+            "generated": 131072,
+            "depth": 1
+          },
+          "load": [
+            6.443359375,
+            9.6650390625,
+            10.78955078125
+          ]
+        },
+        {
+          "wallSeconds": 14.414999875007197,
+          "engineSeconds": null,
+          "exitCode": 0,
+          "answer": {
+            "kind": "ok",
+            "name": null,
+            "distinct": 65536,
+            "generated": 131072,
+            "depth": 1
+          },
+          "load": [
+            7.24951171875,
+            9.72607421875,
+            10.79736328125
+          ]
+        }
+      ],
+      "everystateSha256": "79f06d506dd65a6ee912fcd6de55cad4bf9d961e38e85c5fddedbe405b4d4528"
+    },
+    {
+      "model": "four_by_four",
+      "spock": "specs/game_of_life.spock",
+      "tla": "specifications/GameOfLife/GameOfLife.tla",
+      "cfg": "specifications/GameOfLife/GameOfLife.cfg",
+      "symmetry": true,
+      "engine": "everystate",
+      "workers": 12,
+      "command": [
+        "/Users/leostera/Developer/github.com/leostera/spock/oracle-11/target/release/everystate",
+        "-json",
+        "-workers",
+        "12",
+        "-config",
+        "/Users/leostera/Developer/github.com/tlaplus/Examples/main/specifications/GameOfLife/GameOfLife.cfg",
+        "/Users/leostera/Developer/github.com/tlaplus/Examples/main/specifications/GameOfLife/GameOfLife.tla"
+      ],
+      "warmup": {
+        "wallSeconds": 8.219311332912184,
+        "engineSeconds": null,
+        "exitCode": 0,
+        "answer": {
+          "kind": "ok",
+          "name": null,
+          "distinct": 65536,
+          "generated": 131072,
+          "depth": 1
+        },
+        "load": [
+          13.244140625,
+          10.94384765625,
+          11.21337890625
+        ]
+      },
+      "runs": [
+        {
+          "wallSeconds": 8.198093749932013,
+          "engineSeconds": null,
+          "exitCode": 0,
+          "answer": {
+            "kind": "ok",
+            "name": null,
+            "distinct": 65536,
+            "generated": 131072,
+            "depth": 1
+          },
+          "load": [
+            12.1298828125,
+            10.7802734375,
+            11.15185546875
+          ]
+        },
+        {
+          "wallSeconds": 8.131764958030544,
+          "engineSeconds": null,
+          "exitCode": 0,
+          "answer": {
+            "kind": "ok",
+            "name": null,
+            "distinct": 65536,
+            "generated": 131072,
+            "depth": 1
+          },
+          "load": [
+            11.318359375,
+            10.63427734375,
+            11.09814453125
+          ]
+        },
+        {
+          "wallSeconds": 8.075656332890503,
+          "engineSeconds": null,
+          "exitCode": 0,
+          "answer": {
+            "kind": "ok",
+            "name": null,
+            "distinct": 65536,
+            "generated": 131072,
+            "depth": 1
+          },
+          "load": [
+            10.18603515625,
+            10.4150390625,
+            11.0146484375
+          ]
+        }
+      ],
+      "everystateSha256": "79f06d506dd65a6ee912fcd6de55cad4bf9d961e38e85c5fddedbe405b4d4528"
+    },
+    {
+      "model": "two_rms",
+      "spock": "specs/paxos_commit.spock",
+      "tla": "specifications/transaction_commit/PaxosCommit.tla",
+      "cfg": "specifications/transaction_commit/PaxosCommit.cfg",
+      "symmetry": true,
+      "engine": "everystate",
+      "workers": 1,
+      "command": [
+        "/Users/leostera/Developer/github.com/leostera/spock/oracle-11/target/release/everystate",
+        "-json",
+        "-workers",
+        "1",
+        "-config",
+        "/Users/leostera/Developer/github.com/tlaplus/Examples/main/specifications/transaction_commit/PaxosCommit.cfg",
+        "/Users/leostera/Developer/github.com/tlaplus/Examples/main/specifications/transaction_commit/PaxosCommit.tla"
+      ],
+      "warmup": {
+        "wallSeconds": 34.98337295802776,
+        "engineSeconds": null,
+        "exitCode": 0,
+        "answer": {
+          "kind": "ok",
+          "name": null,
+          "distinct": 1321761,
+          "generated": 16959159,
+          "depth": 28
+        },
+        "load": [
+          9.5302734375,
+          10.27490234375,
+          10.96142578125
+        ]
+      },
+      "runs": [
+        {
+          "wallSeconds": 34.76369483303279,
+          "engineSeconds": null,
+          "exitCode": 0,
+          "answer": {
+            "kind": "ok",
+            "name": null,
+            "distinct": 1321761,
+            "generated": 16959159,
+            "depth": 28
+          },
+          "load": [
+            6.904296875,
+            9.51953125,
+            10.65673828125
+          ]
+        },
+        {
+          "wallSeconds": 34.93378787499387,
+          "engineSeconds": null,
+          "exitCode": 0,
+          "answer": {
+            "kind": "ok",
+            "name": null,
+            "distinct": 1321761,
+            "generated": 16959159,
+            "depth": 28
+          },
+          "load": [
+            6.375,
+            9.08447265625,
+            10.45068359375
+          ]
+        },
+        {
+          "wallSeconds": 35.3145184579771,
+          "engineSeconds": null,
+          "exitCode": 0,
+          "answer": {
+            "kind": "ok",
+            "name": null,
+            "distinct": 1321761,
+            "generated": 16959159,
+            "depth": 28
+          },
+          "load": [
+            5.5654296875,
+            8.58349609375,
+            10.2119140625
+          ]
+        }
+      ],
+      "everystateSha256": "79f06d506dd65a6ee912fcd6de55cad4bf9d961e38e85c5fddedbe405b4d4528"
+    },
+    {
+      "model": "two_rms",
+      "spock": "specs/paxos_commit.spock",
+      "tla": "specifications/transaction_commit/PaxosCommit.tla",
+      "cfg": "specifications/transaction_commit/PaxosCommit.cfg",
+      "symmetry": true,
+      "engine": "everystate",
+      "workers": 12,
+      "command": [
+        "/Users/leostera/Developer/github.com/leostera/spock/oracle-11/target/release/everystate",
+        "-json",
+        "-workers",
+        "12",
+        "-config",
+        "/Users/leostera/Developer/github.com/tlaplus/Examples/main/specifications/transaction_commit/PaxosCommit.cfg",
+        "/Users/leostera/Developer/github.com/tlaplus/Examples/main/specifications/transaction_commit/PaxosCommit.tla"
+      ],
+      "warmup": {
+        "wallSeconds": 5.935546749969944,
+        "engineSeconds": null,
+        "exitCode": 0,
+        "answer": {
+          "kind": "ok",
+          "name": null,
+          "distinct": 1321761,
+          "generated": 16959159,
+          "depth": 28
+        },
+        "load": [
+          4.59814453125,
+          8.0234375,
+          9.9423828125
+        ]
+      },
+      "runs": [
+        {
+          "wallSeconds": 5.813074250007048,
+          "engineSeconds": null,
+          "exitCode": 0,
+          "answer": {
+            "kind": "ok",
+            "name": null,
+            "distinct": 1321761,
+            "generated": 16959159,
+            "depth": 28
+          },
+          "load": [
+            8.4580078125,
+            8.74462890625,
+            10.17578125
+          ]
+        },
+        {
+          "wallSeconds": 6.056909791892394,
+          "engineSeconds": null,
+          "exitCode": 0,
+          "answer": {
+            "kind": "ok",
+            "name": null,
+            "distinct": 1321761,
+            "generated": 16959159,
+            "depth": 28
+          },
+          "load": [
+            10.5830078125,
+            9.18017578125,
+            10.32080078125
+          ]
+        },
+        {
+          "wallSeconds": 5.999059917056002,
+          "engineSeconds": null,
+          "exitCode": 0,
+          "answer": {
+            "kind": "ok",
+            "name": null,
+            "distinct": 1321761,
+            "generated": 16959159,
+            "depth": 28
+          },
+          "load": [
+            10.2958984375,
+            9.1435546875,
+            10.30126953125
+          ]
+        }
+      ],
+      "everystateSha256": "79f06d506dd65a6ee912fcd6de55cad4bf9d961e38e85c5fddedbe405b4d4528"
+    },
+    {
+      "model": "three_acceptors",
+      "spock": "specs/vote_proof.spock",
+      "tla": "specifications/byzpaxos/VoteProof.tla",
+      "cfg": "specifications/byzpaxos/VoteProof.cfg",
+      "symmetry": true,
+      "engine": "everystate",
+      "workers": 1,
+      "command": [
+        "/Users/leostera/Developer/github.com/leostera/spock/oracle-11/target/release/everystate",
+        "-json",
+        "-workers",
+        "1",
+        "-config",
+        "/Users/leostera/Developer/github.com/tlaplus/Examples/main/specifications/byzpaxos/VoteProof.cfg",
+        "/Users/leostera/Developer/github.com/tlaplus/Examples/main/specifications/byzpaxos/VoteProof.tla"
+      ],
+      "warmup": {
+        "wallSeconds": 4.624916833010502,
+        "engineSeconds": null,
+        "exitCode": 0,
+        "answer": {
+          "kind": "ok",
+          "name": null,
+          "distinct": 6962,
+          "generated": 318877,
+          "depth": 14
+        },
+        "load": [
+          10.91259765625,
+          9.29052734375,
+          10.34619140625
+        ]
+      },
+      "runs": [
+        {
+          "wallSeconds": 4.638685125042684,
+          "engineSeconds": null,
+          "exitCode": 0,
+          "answer": {
+            "kind": "ok",
+            "name": null,
+            "distinct": 6962,
+            "generated": 318877,
+            "depth": 14
+          },
+          "load": [
+            10.11865234375,
+            9.15283203125,
+            10.291015625
+          ]
+        },
+        {
+          "wallSeconds": 4.625956541975029,
+          "engineSeconds": null,
+          "exitCode": 0,
+          "answer": {
+            "kind": "ok",
+            "name": null,
+            "distinct": 6962,
+            "generated": 318877,
+            "depth": 14
+          },
+          "load": [
+            9.62841796875,
+            9.06689453125,
+            10.25390625
+          ]
+        },
+        {
+          "wallSeconds": 8.5498054579366,
+          "engineSeconds": null,
+          "exitCode": 0,
+          "answer": {
+            "kind": "ok",
+            "name": null,
+            "distinct": 6962,
+            "generated": 318877,
+            "depth": 14
+          },
+          "load": [
+            9.09716796875,
+            8.9658203125,
+            10.2109375
+          ]
+        }
+      ],
+      "everystateSha256": "79f06d506dd65a6ee912fcd6de55cad4bf9d961e38e85c5fddedbe405b4d4528"
+    },
+    {
+      "model": "three_acceptors",
+      "spock": "specs/vote_proof.spock",
+      "tla": "specifications/byzpaxos/VoteProof.tla",
+      "cfg": "specifications/byzpaxos/VoteProof.cfg",
+      "symmetry": true,
+      "engine": "everystate",
+      "workers": 12,
+      "command": [
+        "/Users/leostera/Developer/github.com/leostera/spock/oracle-11/target/release/everystate",
+        "-json",
+        "-workers",
+        "12",
+        "-config",
+        "/Users/leostera/Developer/github.com/tlaplus/Examples/main/specifications/byzpaxos/VoteProof.cfg",
+        "/Users/leostera/Developer/github.com/tlaplus/Examples/main/specifications/byzpaxos/VoteProof.tla"
+      ],
+      "warmup": {
+        "wallSeconds": 4.567618999979459,
+        "engineSeconds": null,
+        "exitCode": 0,
+        "answer": {
+          "kind": "ok",
+          "name": null,
+          "distinct": 6962,
+          "generated": 318877,
+          "depth": 14
+        },
+        "load": [
+          12.0732421875,
+          9.62158203125,
+          10.4296875
+        ]
+      },
+      "runs": [
+        {
+          "wallSeconds": 2.2242210840340704,
+          "engineSeconds": null,
+          "exitCode": 0,
+          "answer": {
+            "kind": "ok",
+            "name": null,
+            "distinct": 6962,
+            "generated": 318877,
+            "depth": 14
+          },
+          "load": [
+            13.74853515625,
+            10.00927734375,
+            10.5615234375
+          ]
+        },
+        {
+          "wallSeconds": 2.334449667017907,
+          "engineSeconds": null,
+          "exitCode": 0,
+          "answer": {
+            "kind": "ok",
+            "name": null,
+            "distinct": 6962,
+            "generated": 318877,
+            "depth": 14
+          },
+          "load": [
+            13.74853515625,
+            10.00927734375,
+            10.5615234375
+          ]
+        },
+        {
+          "wallSeconds": 1.0321801250101998,
+          "engineSeconds": null,
+          "exitCode": 0,
+          "answer": {
+            "kind": "ok",
+            "name": null,
+            "distinct": 6962,
+            "generated": 318877,
+            "depth": 14
+          },
+          "load": [
+            13.74853515625,
+            10.00927734375,
+            10.5615234375
+          ]
+        }
+      ],
+      "everystateSha256": "79f06d506dd65a6ee912fcd6de55cad4bf9d961e38e85c5fddedbe405b4d4528"
+    },
+    {
+      "model": "one_acceptor",
+      "spock": "specs/paxos.spock",
+      "tla": "specifications/Paxos/MCPaxos.tla",
+      "cfg": "specifications/Paxos/MCPaxos.cfg",
+      "symmetry": true,
+      "engine": "everystate",
+      "workers": 1,
+      "command": [
+        "/Users/leostera/Developer/github.com/leostera/spock/oracle-11/target/release/everystate",
+        "-json",
+        "-workers",
+        "1",
+        "-config",
+        "/Users/leostera/Developer/github.com/tlaplus/Examples/main/specifications/Paxos/MCPaxos.cfg",
+        "/Users/leostera/Developer/github.com/tlaplus/Examples/main/specifications/Paxos/MCPaxos.tla"
+      ],
+      "warmup": {
+        "wallSeconds": 0.014016832923516631,
+        "engineSeconds": null,
+        "exitCode": 0,
+        "answer": {
+          "kind": "ok",
+          "name": null,
+          "distinct": 25,
+          "generated": 82,
+          "depth": 9
+        },
+        "load": [
+          15.5302734375,
+          10.4404296875,
+          10.71044921875
+        ]
+      },
+      "runs": [
+        {
+          "wallSeconds": 0.010582042043097317,
+          "engineSeconds": null,
+          "exitCode": 0,
+          "answer": {
+            "kind": "ok",
+            "name": null,
+            "distinct": 25,
+            "generated": 82,
+            "depth": 9
+          },
+          "load": [
+            15.5302734375,
+            10.4404296875,
+            10.71044921875
+          ]
+        },
+        {
+          "wallSeconds": 0.009360291995108128,
+          "engineSeconds": null,
+          "exitCode": 0,
+          "answer": {
+            "kind": "ok",
+            "name": null,
+            "distinct": 25,
+            "generated": 82,
+            "depth": 9
+          },
+          "load": [
+            15.5302734375,
+            10.4404296875,
+            10.71044921875
+          ]
+        },
+        {
+          "wallSeconds": 0.008862624992616475,
+          "engineSeconds": null,
+          "exitCode": 0,
+          "answer": {
+            "kind": "ok",
+            "name": null,
+            "distinct": 25,
+            "generated": 82,
+            "depth": 9
+          },
+          "load": [
+            15.5302734375,
+            10.4404296875,
+            10.71044921875
+          ]
+        }
+      ],
+      "everystateSha256": "79f06d506dd65a6ee912fcd6de55cad4bf9d961e38e85c5fddedbe405b4d4528"
+    },
+    {
+      "model": "one_acceptor",
+      "spock": "specs/paxos.spock",
+      "tla": "specifications/Paxos/MCPaxos.tla",
+      "cfg": "specifications/Paxos/MCPaxos.cfg",
+      "symmetry": true,
+      "engine": "everystate",
+      "workers": 12,
+      "command": [
+        "/Users/leostera/Developer/github.com/leostera/spock/oracle-11/target/release/everystate",
+        "-json",
+        "-workers",
+        "12",
+        "-config",
+        "/Users/leostera/Developer/github.com/tlaplus/Examples/main/specifications/Paxos/MCPaxos.cfg",
+        "/Users/leostera/Developer/github.com/tlaplus/Examples/main/specifications/Paxos/MCPaxos.tla"
+      ],
+      "warmup": {
+        "wallSeconds": 0.01079950004350394,
+        "engineSeconds": null,
+        "exitCode": 0,
+        "answer": {
+          "kind": "ok",
+          "name": null,
+          "distinct": 25,
+          "generated": 82,
+          "depth": 9
+        },
+        "load": [
+          15.5302734375,
+          10.4404296875,
+          10.71044921875
+        ]
+      },
+      "runs": [
+        {
+          "wallSeconds": 0.008621416985988617,
+          "engineSeconds": null,
+          "exitCode": 0,
+          "answer": {
+            "kind": "ok",
+            "name": null,
+            "distinct": 25,
+            "generated": 82,
+            "depth": 9
+          },
+          "load": [
+            15.5302734375,
+            10.4404296875,
+            10.71044921875
+          ]
+        },
+        {
+          "wallSeconds": 0.008863791939802468,
+          "engineSeconds": null,
+          "exitCode": 0,
+          "answer": {
+            "kind": "ok",
+            "name": null,
+            "distinct": 25,
+            "generated": 82,
+            "depth": 9
+          },
+          "load": [
+            15.5302734375,
+            10.4404296875,
+            10.71044921875
+          ]
+        },
+        {
+          "wallSeconds": 0.009134666994214058,
+          "engineSeconds": null,
+          "exitCode": 0,
+          "answer": {
+            "kind": "ok",
+            "name": null,
+            "distinct": 25,
+            "generated": 82,
+            "depth": 9
+          },
+          "load": [
+            15.5302734375,
+            10.4404296875,
+            10.71044921875
+          ]
+        }
+      ],
+      "everystateSha256": "79f06d506dd65a6ee912fcd6de55cad4bf9d961e38e85c5fddedbe405b4d4528"
+    },
+    {
+      "model": "three_nodes",
+      "spock": "specs/sailfish.spock",
+      "tla": "specifications/dag-consensus/TLCSailfish1.tla",
+      "cfg": "specifications/dag-consensus/TLCSailfish1.cfg",
+      "symmetry": true,
+      "engine": "everystate",
+      "workers": 1,
+      "command": [
+        "/Users/leostera/Developer/github.com/leostera/spock/oracle-11/target/release/everystate",
+        "-json",
+        "-workers",
+        "1",
+        "-config",
+        "/Users/leostera/Developer/github.com/tlaplus/Examples/main/specifications/dag-consensus/TLCSailfish1.cfg",
+        "/Users/leostera/Developer/github.com/tlaplus/Examples/main/specifications/dag-consensus/TLCSailfish1.tla"
+      ],
+      "warmup": {
+        "wallSeconds": 47.12798208394088,
+        "engineSeconds": null,
+        "exitCode": 0,
+        "answer": {
+          "kind": "ok",
+          "name": null,
+          "distinct": 109604,
+          "generated": 314144,
+          "depth": 16
+        },
+        "load": [
+          15.5302734375,
+          10.4404296875,
+          10.71044921875
+        ]
+      },
+      "runs": [
+        {
+          "wallSeconds": 34.12514108396135,
+          "engineSeconds": null,
+          "exitCode": 0,
+          "answer": {
+            "kind": "ok",
+            "name": null,
+            "distinct": 109604,
+            "generated": 314144,
+            "depth": 16
+          },
+          "load": [
+            29.541015625,
+            14.544921875,
+            12.1875
+          ]
+        },
+        {
+          "wallSeconds": 30.767356249969453,
+          "engineSeconds": null,
+          "exitCode": 0,
+          "answer": {
+            "kind": "ok",
+            "name": null,
+            "distinct": 109604,
+            "generated": 314144,
+            "depth": 16
+          },
+          "load": [
+            20.21435546875,
+            13.8935546875,
+            12.044921875
+          ]
+        },
+        {
+          "wallSeconds": 30.43387895799242,
+          "engineSeconds": null,
+          "exitCode": 0,
+          "answer": {
+            "kind": "ok",
+            "name": null,
+            "distinct": 109604,
+            "generated": 314144,
+            "depth": 16
+          },
+          "load": [
+            13.51708984375,
+            12.86767578125,
+            11.736328125
+          ]
+        }
+      ],
+      "everystateSha256": "79f06d506dd65a6ee912fcd6de55cad4bf9d961e38e85c5fddedbe405b4d4528"
+    },
+    {
+      "model": "three_nodes",
+      "spock": "specs/sailfish.spock",
+      "tla": "specifications/dag-consensus/TLCSailfish1.tla",
+      "cfg": "specifications/dag-consensus/TLCSailfish1.cfg",
+      "symmetry": true,
+      "engine": "everystate",
+      "workers": 12,
+      "command": [
+        "/Users/leostera/Developer/github.com/leostera/spock/oracle-11/target/release/everystate",
+        "-json",
+        "-workers",
+        "12",
+        "-config",
+        "/Users/leostera/Developer/github.com/tlaplus/Examples/main/specifications/dag-consensus/TLCSailfish1.cfg",
+        "/Users/leostera/Developer/github.com/tlaplus/Examples/main/specifications/dag-consensus/TLCSailfish1.tla"
+      ],
+      "warmup": {
+        "wallSeconds": 4.583922374993563,
+        "engineSeconds": null,
+        "exitCode": 0,
+        "answer": {
+          "kind": "ok",
+          "name": null,
+          "distinct": 109604,
+          "generated": 314144,
+          "depth": 16
+        },
+        "load": [
+          9.21240234375,
+          11.89013671875,
+          11.4208984375
+        ]
+      },
+      "runs": [
+        {
+          "wallSeconds": 5.182339958962984,
+          "engineSeconds": null,
+          "exitCode": 0,
+          "answer": {
+            "kind": "ok",
+            "name": null,
+            "distinct": 109604,
+            "generated": 314144,
+            "depth": 16
+          },
+          "load": [
+            10.15625,
+            12.041015625,
+            11.4765625
+          ]
+        },
+        {
+          "wallSeconds": 5.263410874991678,
+          "engineSeconds": null,
+          "exitCode": 0,
+          "answer": {
+            "kind": "ok",
+            "name": null,
+            "distinct": 109604,
+            "generated": 314144,
+            "depth": 16
+          },
+          "load": [
+            13.4267578125,
+            12.6875,
+            11.7080078125
+          ]
+        },
+        {
+          "wallSeconds": 5.082719042082317,
+          "engineSeconds": null,
+          "exitCode": 0,
+          "answer": {
+            "kind": "ok",
+            "name": null,
+            "distinct": 109604,
+            "generated": 314144,
+            "depth": 16
+          },
+          "load": [
+            19.078125,
+            13.87109375,
+            12.13134765625
+          ]
+        }
+      ],
+      "everystateSha256": "79f06d506dd65a6ee912fcd6de55cad4bf9d961e38e85c5fddedbe405b4d4528"
+    },
+    {
+      "model": "four_procs",
+      "spock": "specs/cf1s_folklore.spock",
+      "tla": "specifications/cf1s-folklore/cf1s_folklore.tla",
+      "cfg": "specifications/cf1s-folklore/cf1s_folklore.cfg",
+      "symmetry": true,
+      "engine": "everystate",
+      "workers": 1,
+      "command": [
+        "/Users/leostera/Developer/github.com/leostera/spock/oracle-11/target/release/everystate",
+        "-json",
+        "-workers",
+        "1",
+        "-config",
+        "/Users/leostera/Developer/github.com/tlaplus/Examples/main/specifications/cf1s-folklore/cf1s_folklore.cfg",
+        "/Users/leostera/Developer/github.com/tlaplus/Examples/main/specifications/cf1s-folklore/cf1s_folklore.tla"
+      ],
+      "warmup": {
+        "wallSeconds": 12.020804959000088,
+        "engineSeconds": null,
+        "exitCode": 0,
+        "answer": {
+          "kind": "ok",
+          "name": null,
+          "distinct": 2057174,
+          "generated": 22438432,
+          "depth": 25
+        },
+        "load": [
+          21.87451171875,
+          14.537109375,
+          12.37646484375
+        ]
+      },
+      "runs": [
+        {
+          "wallSeconds": 21.560110624996014,
+          "engineSeconds": null,
+          "exitCode": 0,
+          "answer": {
+            "kind": "ok",
+            "name": null,
+            "distinct": 2057174,
+            "generated": 22438432,
+            "depth": 25
+          },
+          "load": [
+            18.30126953125,
+            14.1025390625,
+            12.2587890625
+          ]
+        },
+        {
+          "wallSeconds": 11.230172791983932,
+          "engineSeconds": null,
+          "exitCode": 0,
+          "answer": {
+            "kind": "ok",
+            "name": null,
+            "distinct": 2057174,
+            "generated": 22438432,
+            "depth": 25
+          },
+          "load": [
+            23.78564453125,
+            15.63232421875,
+            12.85009765625
+          ]
+        },
+        {
+          "wallSeconds": 11.107998208026402,
+          "engineSeconds": null,
+          "exitCode": 0,
+          "answer": {
+            "kind": "ok",
+            "name": null,
+            "distinct": 2057174,
+            "generated": 22438432,
+            "depth": 25
+          },
+          "load": [
+            21.12451171875,
+            15.3310546875,
+            12.775390625
+          ]
+        }
+      ],
+      "everystateSha256": "79f06d506dd65a6ee912fcd6de55cad4bf9d961e38e85c5fddedbe405b4d4528"
+    },
+    {
+      "model": "four_procs",
+      "spock": "specs/cf1s_folklore.spock",
+      "tla": "specifications/cf1s-folklore/cf1s_folklore.tla",
+      "cfg": "specifications/cf1s-folklore/cf1s_folklore.cfg",
+      "symmetry": true,
+      "engine": "everystate",
+      "workers": 12,
+      "command": [
+        "/Users/leostera/Developer/github.com/leostera/spock/oracle-11/target/release/everystate",
+        "-json",
+        "-workers",
+        "12",
+        "-config",
+        "/Users/leostera/Developer/github.com/tlaplus/Examples/main/specifications/cf1s-folklore/cf1s_folklore.cfg",
+        "/Users/leostera/Developer/github.com/tlaplus/Examples/main/specifications/cf1s-folklore/cf1s_folklore.tla"
+      ],
+      "warmup": {
+        "wallSeconds": 3.7716480829985812,
+        "engineSeconds": null,
+        "exitCode": 0,
+        "answer": {
+          "kind": "ok",
+          "name": null,
+          "distinct": 2057174,
+          "generated": 22438432,
+          "depth": 25
+        },
+        "load": [
+          18.40478515625,
+          14.9404296875,
+          12.66650390625
+        ]
+      },
+      "runs": [
+        {
+          "wallSeconds": 3.8370114590507,
+          "engineSeconds": null,
+          "exitCode": 0,
+          "answer": {
+            "kind": "ok",
+            "name": null,
+            "distinct": 2057174,
+            "generated": 22438432,
+            "depth": 25
+          },
+          "load": [
+            19.7333984375,
+            15.2734375,
+            12.79736328125
+          ]
+        },
+        {
+          "wallSeconds": 6.517505915951915,
+          "engineSeconds": null,
+          "exitCode": 0,
+          "answer": {
+            "kind": "ok",
+            "name": null,
+            "distinct": 2057174,
+            "generated": 22438432,
+            "depth": 25
+          },
+          "load": [
+            20.55517578125,
+            15.517578125,
+            12.89794921875
+          ]
+        },
+        {
+          "wallSeconds": 9.197228083037771,
+          "engineSeconds": null,
+          "exitCode": 0,
+          "answer": {
+            "kind": "ok",
+            "name": null,
+            "distinct": 2057174,
+            "generated": 22438432,
+            "depth": 25
+          },
+          "load": [
+            22.35205078125,
+            15.9736328125,
+            13.07421875
+          ]
+        }
+      ],
+      "everystateSha256": "79f06d506dd65a6ee912fcd6de55cad4bf9d961e38e85c5fddedbe405b4d4528"
+    },
+    {
+      "model": "small",
+      "spock": "specs/multi_paxos.spock",
+      "tla": "specifications/MultiPaxos-SMR/MultiPaxos_MC.tla",
+      "cfg": "specifications/MultiPaxos-SMR/MultiPaxos_MC_small.cfg",
+      "symmetry": true,
+      "engine": "everystate",
+      "workers": 1,
+      "command": [
+        "/Users/leostera/Developer/github.com/leostera/spock/oracle-11/target/release/everystate",
+        "-json",
+        "-workers",
+        "1",
+        "-config",
+        "/Users/leostera/Developer/github.com/tlaplus/Examples/main/specifications/MultiPaxos-SMR/MultiPaxos_MC_small.cfg",
+        "/Users/leostera/Developer/github.com/tlaplus/Examples/main/specifications/MultiPaxos-SMR/MultiPaxos_MC.tla"
+      ],
+      "warmup": {
+        "wallSeconds": 10.008468083920889,
+        "engineSeconds": null,
+        "exitCode": 0,
+        "answer": {
+          "kind": "ok",
+          "name": null,
+          "distinct": 343796,
+          "generated": 736012,
+          "depth": 28
+        },
+        "load": [
+          28.51123046875,
+          17.4912109375,
+          13.64599609375
+        ]
+      },
+      "runs": [
+        {
+          "wallSeconds": 8.220775208086707,
+          "engineSeconds": null,
+          "exitCode": 0,
+          "answer": {
+            "kind": "ok",
+            "name": null,
+            "distinct": 343796,
+            "generated": 736012,
+            "depth": 28
+          },
+          "load": [
+            29.97265625,
+            18.20556640625,
+            13.9462890625
+          ]
+        },
+        {
+          "wallSeconds": 7.850438292021863,
+          "engineSeconds": null,
+          "exitCode": 0,
+          "answer": {
+            "kind": "ok",
+            "name": null,
+            "distinct": 343796,
+            "generated": 736012,
+            "depth": 28
+          },
+          "load": [
+            25.99169921875,
+            17.73828125,
+            13.82958984375
+          ]
+        },
+        {
+          "wallSeconds": 7.966283041983843,
+          "engineSeconds": null,
+          "exitCode": 0,
+          "answer": {
+            "kind": "ok",
+            "name": null,
+            "distinct": 343796,
+            "generated": 736012,
+            "depth": 28
+          },
+          "load": [
+            24.0703125,
+            17.4765625,
+            13.76025390625
+          ]
+        }
+      ],
+      "everystateSha256": "79f06d506dd65a6ee912fcd6de55cad4bf9d961e38e85c5fddedbe405b4d4528"
+    },
+    {
+      "model": "small",
+      "spock": "specs/multi_paxos.spock",
+      "tla": "specifications/MultiPaxos-SMR/MultiPaxos_MC.tla",
+      "cfg": "specifications/MultiPaxos-SMR/MultiPaxos_MC_small.cfg",
+      "symmetry": true,
+      "engine": "everystate",
+      "workers": 12,
+      "command": [
+        "/Users/leostera/Developer/github.com/leostera/spock/oracle-11/target/release/everystate",
+        "-json",
+        "-workers",
+        "12",
+        "-config",
+        "/Users/leostera/Developer/github.com/tlaplus/Examples/main/specifications/MultiPaxos-SMR/MultiPaxos_MC_small.cfg",
+        "/Users/leostera/Developer/github.com/tlaplus/Examples/main/specifications/MultiPaxos-SMR/MultiPaxos_MC.tla"
+      ],
+      "warmup": {
+        "wallSeconds": 1.6058582920813933,
+        "engineSeconds": null,
+        "exitCode": 0,
+        "answer": {
+          "kind": "ok",
+          "name": null,
+          "distinct": 343796,
+          "generated": 736012,
+          "depth": 28
+        },
+        "load": [
+          21.08349609375,
+          17.0498046875,
+          13.6513671875
+        ]
+      },
+      "runs": [
+        {
+          "wallSeconds": 1.7200664159609005,
+          "engineSeconds": null,
+          "exitCode": 0,
+          "answer": {
+            "kind": "ok",
+            "name": null,
+            "distinct": 343796,
+            "generated": 736012,
+            "depth": 28
+          },
+          "load": [
+            21.08349609375,
+            17.0498046875,
+            13.6513671875
+          ]
+        },
+        {
+          "wallSeconds": 1.6970175000606105,
+          "engineSeconds": null,
+          "exitCode": 0,
+          "answer": {
+            "kind": "ok",
+            "name": null,
+            "distinct": 343796,
+            "generated": 736012,
+            "depth": 28
+          },
+          "load": [
+            21.08349609375,
+            17.0498046875,
+            13.6513671875
+          ]
+        },
+        {
+          "wallSeconds": 1.6817270000465214,
+          "engineSeconds": null,
+          "exitCode": 0,
+          "answer": {
+            "kind": "ok",
+            "name": null,
+            "distinct": 343796,
+            "generated": 736012,
+            "depth": 28
+          },
+          "load": [
+            21.23681640625,
+            17.1484375,
+            13.7060546875
+          ]
+        }
+      ],
+      "everystateSha256": "79f06d506dd65a6ee912fcd6de55cad4bf9d961e38e85c5fddedbe405b4d4528"
+    },
+    {
+      "model": "medium",
+      "spock": "specs/slush.spock",
+      "tla": "specifications/SlushProtocol/Slush.tla",
+      "cfg": "specifications/SlushProtocol/SlushMedium.cfg",
+      "symmetry": true,
+      "engine": "everystate",
+      "workers": 1,
+      "command": [
+        "/Users/leostera/Developer/github.com/leostera/spock/oracle-11/target/release/everystate",
+        "-json",
+        "-workers",
+        "1",
+        "-config",
+        "/Users/leostera/Developer/github.com/tlaplus/Examples/main/specifications/SlushProtocol/SlushMedium.cfg",
+        "/Users/leostera/Developer/github.com/tlaplus/Examples/main/specifications/SlushProtocol/Slush.tla"
+      ],
+      "warmup": {
+        "wallSeconds": 101.76208120794035,
+        "engineSeconds": null,
+        "exitCode": 0,
+        "answer": {
+          "kind": "ok",
+          "name": null,
+          "distinct": 9886336,
+          "generated": 65138523,
+          "depth": 90
+        },
+        "load": [
+          21.23681640625,
+          17.1484375,
+          13.7060546875
+        ]
+      },
+      "runs": [
+        {
+          "wallSeconds": 101.00431683298666,
+          "engineSeconds": null,
+          "exitCode": 0,
+          "answer": {
+            "kind": "ok",
+            "name": null,
+            "distinct": 9886336,
+            "generated": 65138523,
+            "depth": 90
+          },
+          "load": [
+            10.5185546875,
+            14.556640625,
+            13.0703125
+          ]
+        },
+        {
+          "wallSeconds": 101.42825112491846,
+          "engineSeconds": null,
+          "exitCode": 0,
+          "answer": {
+            "kind": "ok",
+            "name": null,
+            "distinct": 9886336,
+            "generated": 65138523,
+            "depth": 90
+          },
+          "load": [
+            12.5146484375,
+            13.89892578125,
+            12.9638671875
+          ]
+        },
+        {
+          "wallSeconds": 105.88282745797187,
+          "engineSeconds": null,
+          "exitCode": 0,
+          "answer": {
+            "kind": "ok",
+            "name": null,
+            "distinct": 9886336,
+            "generated": 65138523,
+            "depth": 90
+          },
+          "load": [
+            8.9140625,
+            12.14990234375,
+            12.37109375
+          ]
+        }
+      ],
+      "everystateSha256": "79f06d506dd65a6ee912fcd6de55cad4bf9d961e38e85c5fddedbe405b4d4528"
+    },
+    {
+      "model": "medium",
+      "spock": "specs/slush.spock",
+      "tla": "specifications/SlushProtocol/Slush.tla",
+      "cfg": "specifications/SlushProtocol/SlushMedium.cfg",
+      "symmetry": true,
+      "engine": "everystate",
+      "workers": 12,
+      "command": [
+        "/Users/leostera/Developer/github.com/leostera/spock/oracle-11/target/release/everystate",
+        "-json",
+        "-workers",
+        "12",
+        "-config",
+        "/Users/leostera/Developer/github.com/tlaplus/Examples/main/specifications/SlushProtocol/SlushMedium.cfg",
+        "/Users/leostera/Developer/github.com/tlaplus/Examples/main/specifications/SlushProtocol/Slush.tla"
+      ],
+      "warmup": {
+        "wallSeconds": 29.786081291968003,
+        "engineSeconds": null,
+        "exitCode": 0,
+        "answer": {
+          "kind": "ok",
+          "name": null,
+          "distinct": 9886336,
+          "generated": 65138523,
+          "depth": 90
+        },
+        "load": [
+          11.73974609375,
+          12.31005859375,
+          12.40966796875
+        ]
+      },
+      "runs": [
+        {
+          "wallSeconds": 17.693694874993525,
+          "engineSeconds": null,
+          "exitCode": 0,
+          "answer": {
+            "kind": "ok",
+            "name": null,
+            "distinct": 9886336,
+            "generated": 65138523,
+            "depth": 90
+          },
+          "load": [
+            27.08935546875,
+            16.11572265625,
+            13.79296875
+          ]
+        },
+        {
+          "wallSeconds": 18.025931541924365,
+          "engineSeconds": null,
+          "exitCode": 0,
+          "answer": {
+            "kind": "ok",
+            "name": null,
+            "distinct": 9886336,
+            "generated": 65138523,
+            "depth": 90
+          },
+          "load": [
+            25.857421875,
+            16.3857421875,
+            13.9296875
+          ]
+        },
+        {
+          "wallSeconds": 18.930895374971442,
+          "engineSeconds": null,
+          "exitCode": 0,
+          "answer": {
+            "kind": "ok",
+            "name": null,
+            "distinct": 9886336,
+            "generated": 65138523,
+            "depth": 90
+          },
+          "load": [
+            25.3515625,
+            16.814453125,
+            14.1357421875
+          ]
+        }
+      ],
+      "everystateSha256": "79f06d506dd65a6ee912fcd6de55cad4bf9d961e38e85c5fddedbe405b4d4528"
+    },
+    {
+      "model": "three_procs",
+      "spock": "specs/boulanger.spock",
+      "tla": "specifications/Bakery-Boulangerie/MCBoulanger.tla",
+      "cfg": "specifications/Bakery-Boulangerie/MCBoulanger.cfg",
+      "symmetry": true,
+      "engine": "everystate",
+      "workers": 1,
+      "command": [
+        "/Users/leostera/.cache/spock/everystate-0.4.1",
+        "-json",
+        "-workers",
+        "1",
+        "-config",
+        "/Users/leostera/Developer/github.com/tlaplus/Examples/main/specifications/Bakery-Boulangerie/MCBoulanger.cfg",
+        "/Users/leostera/Developer/github.com/tlaplus/Examples/main/specifications/Bakery-Boulangerie/MCBoulanger.tla"
+      ],
+      "everystateSha256": "cab116ad730aa34832b2a796915639aae0c9a50427bd352ccc139314ee1ab519",
+      "warmup": {
+        "wallSeconds": 163.00651208299678,
+        "engineSeconds": null,
+        "exitCode": 0,
+        "answer": {
+          "kind": "ok",
+          "name": null,
+          "distinct": 7866982,
+          "generated": 63482135,
+          "depth": 84
+        },
+        "load": [
+          10.35009765625,
+          15.2333984375,
+          13.533203125
+        ]
+      },
+      "runs": [
+        {
+          "wallSeconds": 195.08314629097003,
+          "engineSeconds": null,
+          "exitCode": 0,
+          "answer": {
+            "kind": "ok",
+            "name": null,
+            "distinct": 7866982,
+            "generated": 63482135,
+            "depth": 84
+          },
+          "load": [
+            18.916015625,
+            14.1181640625,
+            13.2021484375
+          ]
+        },
+        {
+          "wallSeconds": 190.9026658339426,
+          "engineSeconds": null,
+          "exitCode": 0,
+          "answer": {
+            "kind": "ok",
+            "name": null,
+            "distinct": 7866982,
+            "generated": 63482135,
+            "depth": 84
+          },
+          "load": [
+            18.89892578125,
+            17.3408203125,
+            14.9638671875
+          ]
+        },
+        {
+          "wallSeconds": 167.25062074989546,
+          "engineSeconds": null,
+          "exitCode": 0,
+          "answer": {
+            "kind": "ok",
+            "name": null,
+            "distinct": 7866982,
+            "generated": 63482135,
+            "depth": 84
+          },
+          "load": [
+            17.33251953125,
+            19.55322265625,
+            16.4873046875
+          ]
+        }
+      ]
+    },
+    {
+      "model": "three_procs",
+      "spock": "specs/boulanger.spock",
+      "tla": "specifications/Bakery-Boulangerie/MCBoulanger.tla",
+      "cfg": "specifications/Bakery-Boulangerie/MCBoulanger.cfg",
+      "symmetry": true,
+      "engine": "everystate",
+      "workers": 12,
+      "command": [
+        "/Users/leostera/.cache/spock/everystate-0.4.1",
+        "-json",
+        "-workers",
+        "12",
+        "-config",
+        "/Users/leostera/Developer/github.com/tlaplus/Examples/main/specifications/Bakery-Boulangerie/MCBoulanger.cfg",
+        "/Users/leostera/Developer/github.com/tlaplus/Examples/main/specifications/Bakery-Boulangerie/MCBoulanger.tla"
+      ],
+      "everystateSha256": "cab116ad730aa34832b2a796915639aae0c9a50427bd352ccc139314ee1ab519",
+      "warmup": {
+        "wallSeconds": 52.0438101249747,
+        "engineSeconds": null,
+        "exitCode": 0,
+        "answer": {
+          "kind": "ok",
+          "name": null,
+          "distinct": 7866982,
+          "generated": 63482135,
+          "depth": 84
+        },
+        "load": [
+          13.01611328125,
+          9.9541015625,
+          14.54296875
+        ]
+      },
+      "runs": [
+        {
+          "wallSeconds": 29.11415666702669,
+          "engineSeconds": null,
+          "exitCode": 0,
+          "answer": {
+            "kind": "ok",
+            "name": null,
+            "distinct": 7866982,
+            "generated": 63482135,
+            "depth": 84
+          },
+          "load": [
+            50.1376953125,
+            20.8798828125,
+            18.34521484375
+          ]
+        },
+        {
+          "wallSeconds": 27.849480667035095,
+          "engineSeconds": null,
+          "exitCode": 0,
+          "answer": {
+            "kind": "ok",
+            "name": null,
+            "distinct": 7866982,
+            "generated": 63482135,
+            "depth": 84
+          },
+          "load": [
+            59.77685546875,
+            26.09521484375,
+            20.3271484375
+          ]
+        },
+        {
+          "wallSeconds": 31.271230667014606,
+          "engineSeconds": null,
+          "exitCode": 0,
+          "answer": {
+            "kind": "ok",
+            "name": null,
+            "distinct": 7866982,
+            "generated": 63482135,
+            "depth": 84
+          },
+          "load": [
+            62.1298828125,
+            29.38623046875,
+            21.6826171875
+          ]
+        }
+      ]
+    }
+  ],
+  "supersededPoints": [
+    {
+      "model": "three_procs",
+      "spock": "specs/boulanger.spock",
+      "tla": "specifications/Bakery-Boulangerie/MCBoulanger.tla",
+      "cfg": "specifications/Bakery-Boulangerie/MCBoulanger.cfg",
+      "symmetry": true,
+      "engine": "everystate",
+      "workers": 12,
+      "command": [
+        "/Users/leostera/.cache/spock/everystate-0.4.1",
+        "-json",
+        "-workers",
+        "12",
+        "-config",
+        "/Users/leostera/Developer/github.com/tlaplus/Examples/main/specifications/Bakery-Boulangerie/MCBoulanger.cfg",
+        "/Users/leostera/Developer/github.com/tlaplus/Examples/main/specifications/Bakery-Boulangerie/MCBoulanger.tla"
+      ],
+      "everystateSha256": "cab116ad730aa34832b2a796915639aae0c9a50427bd352ccc139314ee1ab519",
+      "warmup": {
+        "wallSeconds": 34.95626158302184,
+        "engineSeconds": null,
+        "exitCode": 0,
+        "answer": {
+          "kind": "ok",
+          "name": null,
+          "distinct": 7866982,
+          "generated": 63482135,
+          "depth": 84
+        },
+        "load": [
+          13.81689453125,
+          16.73779296875,
+          15.8017578125
+        ]
+      },
+      "runs": [
+        {
+          "wallSeconds": 44.79997924994677,
+          "engineSeconds": null,
+          "exitCode": 0,
+          "answer": {
+            "kind": "ok",
+            "name": null,
+            "distinct": 7866982,
+            "generated": 63482135,
+            "depth": 84
+          },
+          "load": [
+            22.25537109375,
+            18.57080078125,
+            16.5087890625
+          ]
+        },
+        {
+          "wallSeconds": 57.38835579098668,
+          "engineSeconds": null,
+          "exitCode": 0,
+          "answer": {
+            "kind": "ok",
+            "name": null,
+            "distinct": 7866982,
+            "generated": 63482135,
+            "depth": 84
+          },
+          "load": [
+            34.185546875,
+            22.09716796875,
+            17.904296875
+          ]
+        },
+        {
+          "wallSeconds": 40.43246041692328,
+          "engineSeconds": null,
+          "exitCode": 0,
+          "answer": {
+            "kind": "ok",
+            "name": null,
+            "distinct": 7866982,
+            "generated": 63482135,
+            "depth": 84
+          },
+          "load": [
+            58.42236328125,
+            30.40087890625,
+            21.224609375
+          ]
+        }
+      ]
+    }
+  ]
+}

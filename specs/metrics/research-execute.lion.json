@@ -93,6 +93,15 @@
       ]
     },
     {
+      "from": "./infinite-retry-kernel.ts",
+      "fromSpec": "specs/metrics/infinite-retry-kernel.lion.json",
+      "names": [
+        "classifyResearchReviewWaveAction",
+        "classifyResearchWaveAction",
+        "DEFAULT_STALL_WAVE_LIMIT"
+      ]
+    },
+    {
       "from": "./research-autonomy-kernel.ts",
       "fromSpec": "specs/metrics/research-autonomy-kernel.lion.json",
       "names": [
@@ -174,7 +183,9 @@
       "names": [
         "buildAutonomousResearchPrompt",
         "buildExistingOntologySummary",
+        "findUnrelatedModifiedResearchFiles",
         "hydrateResearchLeadMetadata",
+        "prepareResearchWorktreeForRun",
         "updateInboxLeadStatus"
       ],
       "typeNames": [
@@ -196,8 +207,8 @@
   "interfaces": {
     "ResearchAuditMetrics": "{\n  readonly candidatesCount: number;\n  readonly checks: ResearchQualityChecks;\n  readonly closedObligationsCount: number;\n  readonly detailLog: readonly string[];\n  readonly externalPublishersCount: number;\n  readonly liveCapProbesCount: number;\n  readonly reportBytes: number;\n  readonly scorecard: ResearchQualityScorecard;\n}",
     "AutonomousResearchAgentOutcome": "{\n  readonly cacheReadTokens?: number | undefined;\n  readonly costUsd: number;\n  readonly error?: string | undefined;\n  readonly finalText: string;\n  readonly inputTokens?: number | undefined;\n  readonly ok: boolean;\n  readonly outputTokens?: number | undefined;\n  readonly tokens: number;\n  readonly turns: number;\n}",
-    "AutonomousResearchRunOptions": "{\n  readonly autoLand?: boolean | undefined;\n  readonly charter: ResearchExecutionCharter;\n  readonly critic?: boolean | undefined;\n  readonly dateCompact: string;\n  readonly deepReview?: boolean | undefined;\n  readonly domain?: string | undefined;\n  readonly drainMergeNow?: boolean | undefined;\n  readonly dryRun?: boolean | undefined;\n  readonly executeAgent?: ((ctx: { readonly branchName: string; readonly isRepair: boolean; readonly prefix: string; readonly prompt: string; readonly slug: string; readonly worktreeDir: string }) => Promise<AutonomousResearchAgentOutcome>) | undefined;\n  readonly fetchFn?: typeof fetch | undefined;\n  readonly landResearchBranch?: ResearchLandHook | undefined;\n  readonly leadId: string;\n  readonly ledgerPath?: string | undefined;\n  readonly level?: string | undefined;\n  readonly mergeValidateCmd?: string | undefined;\n  readonly model?: string | undefined;\n  readonly noDefaultMergeValidate?: boolean | undefined;\n  readonly notes?: string | undefined;\n  readonly printTimeout?: string | undefined;\n  readonly relatedUrls?: readonly string[] | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly reviewerModel?: string | undefined;\n  readonly runner?: AgentRunnerKind | undefined;\n  readonly runnerBin?: string | undefined;\n  readonly storePath?: string | undefined;\n  readonly targetBranch?: string | undefined;\n  readonly title?: string | undefined;\n  readonly url: string;\n}",
-    "AutonomousResearchRunReport": "{\n  readonly audit: ResearchAuditMetrics;\n  readonly autoPromotedCount?: number | undefined;\n  readonly branchDeleted?: boolean | undefined;\n  readonly branchName: string;\n  readonly changedFiles: readonly string[];\n  readonly commitSha: string;\n  readonly completedAt: string;\n  readonly costCents: number;\n  readonly costUsd: number;\n  readonly criticApplied?: boolean | undefined;\n  readonly deepReviewApplied?: boolean | undefined;\n  readonly digestPath: string;\n  readonly domain: string;\n  readonly dryRun: boolean;\n  readonly error: string | undefined;\n  readonly explorerAvailable?: boolean | undefined;\n  readonly id: string;\n  readonly landedOnMain?: boolean | undefined;\n  readonly leadId: string;\n  readonly ledgerRecorded?: boolean | undefined;\n  readonly level: string;\n  readonly mergeCommand: string;\n  readonly merged?: boolean | undefined;\n  readonly mergedSha?: string | undefined;\n  readonly mergeQueued?: boolean | undefined;\n  readonly ok: boolean;\n  readonly phase?: \"agent\" | \"failed\" | \"landed\" | \"merged\" | \"prefetch\" | \"queued\" | \"queued_merge\" | \"repair\" | \"review\" | \"staged\" | \"verify\" | undefined;\n  readonly pid?: number | undefined;\n  readonly prefix: string;\n  readonly promotedTaskIds?: readonly string[] | undefined;\n  readonly relatedUrls?: readonly string[] | undefined;\n  readonly repairAttempted: boolean;\n  readonly reportMarkdown: string;\n  readonly reportPath: string;\n  readonly selfReview?: ResearchSelfReviewReport | undefined;\n  readonly selfReviewApproved?: boolean | undefined;\n  readonly selfReviewDepthScore?: number | undefined;\n  readonly selfReviewSummary?: string | undefined;\n  readonly selfReviewVerdict?: string | undefined;\n  readonly slug: string;\n  readonly startedAt?: string | undefined;\n  readonly title: string;\n  readonly tokens: number;\n  readonly turns: number;\n  readonly updatedAt?: string | undefined;\n  readonly url: string;\n  readonly verdictSummary: string;\n  readonly wipSaved: boolean;\n}"
+    "AutonomousResearchRunOptions": "{\n  readonly autoLand?: boolean | undefined;\n  readonly charter: ResearchExecutionCharter;\n  readonly critic?: boolean | undefined;\n  readonly dateCompact: string;\n  readonly deepReview?: boolean | undefined;\n  readonly domain?: string | undefined;\n  readonly drainMergeNow?: boolean | undefined;\n  readonly dryRun?: boolean | undefined;\n  readonly executeAgent?: ((ctx: { readonly branchName: string; readonly isRepair: boolean; readonly prefix: string; readonly prompt: string; readonly slug: string; readonly worktreeDir: string }) => Promise<AutonomousResearchAgentOutcome>) | undefined;\n  readonly existingBranchName?: string | undefined;\n  readonly fetchFn?: typeof fetch | undefined;\n  readonly landResearchBranch?: ResearchLandHook | undefined;\n  readonly leadId: string;\n  readonly ledgerPath?: string | undefined;\n  readonly level?: string | undefined;\n  readonly maxNonImprovingPasses?: number | undefined;\n  readonly mergeValidateCmd?: string | undefined;\n  readonly model?: string | undefined;\n  readonly noDefaultMergeValidate?: boolean | undefined;\n  readonly notes?: string | undefined;\n  readonly printTimeout?: string | undefined;\n  readonly relatedUrls?: readonly string[] | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly retryCount?: number | undefined;\n  readonly reviewerModel?: string | undefined;\n  readonly runner?: AgentRunnerKind | undefined;\n  readonly runnerBin?: string | undefined;\n  readonly storePath?: string | undefined;\n  readonly targetBranch?: string | undefined;\n  readonly title?: string | undefined;\n  readonly url: string;\n}",
+    "AutonomousResearchRunReport": "{\n  readonly audit: ResearchAuditMetrics;\n  readonly autoPromotedCount?: number | undefined;\n  readonly branchDeleted?: boolean | undefined;\n  readonly branchName: string;\n  readonly changedFiles: readonly string[];\n  readonly commitSha: string;\n  readonly completedAt: string;\n  readonly costCents: number;\n  readonly costUsd: number;\n  readonly criticApplied?: boolean | undefined;\n  readonly deepReviewApplied?: boolean | undefined;\n  readonly digestPath: string;\n  readonly domain: string;\n  readonly dryRun: boolean;\n  readonly error: string | undefined;\n  readonly explorerAvailable?: boolean | undefined;\n  readonly id: string;\n  readonly landedOnMain?: boolean | undefined;\n  readonly leadId: string;\n  readonly ledgerRecorded?: boolean | undefined;\n  readonly level: string;\n  readonly mergeCommand: string;\n  readonly merged?: boolean | undefined;\n  readonly mergedSha?: string | undefined;\n  readonly mergeQueued?: boolean | undefined;\n  readonly ok: boolean;\n  readonly phase?: \"agent\" | \"landed\" | \"merged\" | \"prefetch\" | \"queued\" | \"queued_merge\" | \"repair\" | \"retrying\" | \"review\" | \"staged\" | \"verify\" | undefined;\n  readonly pid?: number | undefined;\n  readonly prefix: string;\n  readonly promotedTaskIds?: readonly string[] | undefined;\n  readonly relatedUrls?: readonly string[] | undefined;\n  readonly repairAttempted: boolean;\n  readonly repairPasses?: number | undefined;\n  readonly reportMarkdown: string;\n  readonly reportPath: string;\n  readonly resumedFromBranch?: string | undefined;\n  readonly retryCount?: number | undefined;\n  readonly selfReview?: ResearchSelfReviewReport | undefined;\n  readonly selfReviewApproved?: boolean | undefined;\n  readonly selfReviewDepthScore?: number | undefined;\n  readonly selfReviewSummary?: string | undefined;\n  readonly selfReviewVerdict?: string | undefined;\n  readonly slug: string;\n  readonly startedAt?: string | undefined;\n  readonly title: string;\n  readonly tokens: number;\n  readonly turns: number;\n  readonly updatedAt?: string | undefined;\n  readonly url: string;\n  readonly verdictSummary: string;\n  readonly wipSaved: boolean;\n}"
   },
   "constants": [
     {
@@ -1451,9 +1462,34 @@
               ],
               [
                 "formatProcessDiagnosticOutput",
-                ["??", [".", "replayRes", "stderr"], ["quote", ""]],
-                ["??", [".", "replayRes", "stdout"], ["quote", ""]],
-                ["quote", "error"],
+                [
+                  "??",
+                  [
+                    ".",
+                    "replayRes",
+                    "stderr"
+                  ],
+                  [
+                    "quote",
+                    ""
+                  ]
+                ],
+                [
+                  "??",
+                  [
+                    ".",
+                    "replayRes",
+                    "stdout"
+                  ],
+                  [
+                    "quote",
+                    ""
+                  ]
+                ],
+                [
+                  "quote",
+                  "error"
+                ],
                 400
               ]
             ]
@@ -1521,9 +1557,34 @@
               ],
               [
                 "formatProcessDiagnosticOutput",
-                ["??", [".", "quotesRes", "stderr"], ["quote", ""]],
-                ["??", [".", "quotesRes", "stdout"], ["quote", ""]],
-                ["quote", "error"],
+                [
+                  "??",
+                  [
+                    ".",
+                    "quotesRes",
+                    "stderr"
+                  ],
+                  [
+                    "quote",
+                    ""
+                  ]
+                ],
+                [
+                  "??",
+                  [
+                    ".",
+                    "quotesRes",
+                    "stdout"
+                  ],
+                  [
+                    "quote",
+                    ""
+                  ]
+                ],
+                [
+                  "quote",
+                  "error"
+                ],
                 400
               ]
             ]
@@ -2760,9 +2821,34 @@
                   ],
                   [
                     "formatProcessDiagnosticOutput",
-                    ["??", [".", "qRes", "stderr"], ["quote", ""]],
-                    ["??", [".", "qRes", "stdout"], ["quote", ""]],
-                    ["quote", "error"],
+                    [
+                      "??",
+                      [
+                        ".",
+                        "qRes",
+                        "stderr"
+                      ],
+                      [
+                        "quote",
+                        ""
+                      ]
+                    ],
+                    [
+                      "??",
+                      [
+                        ".",
+                        "qRes",
+                        "stdout"
+                      ],
+                      [
+                        "quote",
+                        ""
+                      ]
+                    ],
+                    [
+                      "quote",
+                      "error"
+                    ],
                     300
                   ]
                 ]
@@ -2940,9 +3026,34 @@
                       ],
                       [
                         "formatProcessDiagnosticOutput",
-                        ["??", [".", "crRes", "stderr"], ["quote", ""]],
-                        ["??", [".", "crRes", "stdout"], ["quote", ""]],
-                        ["quote", "error"],
+                        [
+                          "??",
+                          [
+                            ".",
+                            "crRes",
+                            "stderr"
+                          ],
+                          [
+                            "quote",
+                            ""
+                          ]
+                        ],
+                        [
+                          "??",
+                          [
+                            ".",
+                            "crRes",
+                            "stdout"
+                          ],
+                          [
+                            "quote",
+                            ""
+                          ]
+                        ],
+                        [
+                          "quote",
+                          "error"
+                        ],
                         350
                       ]
                     ]
@@ -3212,9 +3323,34 @@
                   ],
                   [
                     "formatProcessDiagnosticOutput",
-                    ["??", [".", "expRes", "stderr"], ["quote", ""]],
-                    ["??", [".", "expRes", "stdout"], ["quote", ""]],
-                    ["quote", "error"],
+                    [
+                      "??",
+                      [
+                        ".",
+                        "expRes",
+                        "stderr"
+                      ],
+                      [
+                        "quote",
+                        ""
+                      ]
+                    ],
+                    [
+                      "??",
+                      [
+                        ".",
+                        "expRes",
+                        "stdout"
+                      ],
+                      [
+                        "quote",
+                        ""
+                      ]
+                    ],
+                    [
+                      "quote",
+                      "error"
+                    ],
                     350
                   ]
                 ]
@@ -3669,9 +3805,34 @@
                   ],
                   [
                     "formatProcessDiagnosticOutput",
-                    ["??", [".", "lintRes", "stderr"], ["quote", ""]],
-                    ["??", [".", "lintRes", "stdout"], ["quote", ""]],
-                    ["quote", "lint error"],
+                    [
+                      "??",
+                      [
+                        ".",
+                        "lintRes",
+                        "stderr"
+                      ],
+                      [
+                        "quote",
+                        ""
+                      ]
+                    ],
+                    [
+                      "??",
+                      [
+                        ".",
+                        "lintRes",
+                        "stdout"
+                      ],
+                      [
+                        "quote",
+                        ""
+                      ]
+                    ],
+                    [
+                      "quote",
+                      "lint error"
+                    ],
                     350
                   ]
                 ]
@@ -3822,9 +3983,34 @@
               ],
               [
                 "formatProcessDiagnosticOutput",
-                ["??", [".", "polRes", "stderr"], ["quote", ""]],
-                ["??", [".", "polRes", "stdout"], ["quote", ""]],
-                ["quote", "error"],
+                [
+                  "??",
+                  [
+                    ".",
+                    "polRes",
+                    "stderr"
+                  ],
+                  [
+                    "quote",
+                    ""
+                  ]
+                ],
+                [
+                  "??",
+                  [
+                    ".",
+                    "polRes",
+                    "stdout"
+                  ],
+                  [
+                    "quote",
+                    ""
+                  ]
+                ],
+                [
+                  "quote",
+                  "error"
+                ],
                 400
               ]
             ]
@@ -3902,9 +4088,34 @@
               ],
               [
                 "formatProcessDiagnosticOutput",
-                ["??", [".", "artRes", "stderr"], ["quote", ""]],
-                ["??", [".", "artRes", "stdout"], ["quote", ""]],
-                ["quote", "error"],
+                [
+                  "??",
+                  [
+                    ".",
+                    "artRes",
+                    "stderr"
+                  ],
+                  [
+                    "quote",
+                    ""
+                  ]
+                ],
+                [
+                  "??",
+                  [
+                    ".",
+                    "artRes",
+                    "stdout"
+                  ],
+                  [
+                    "quote",
+                    ""
+                  ]
+                ],
+                [
+                  "quote",
+                  "error"
+                ],
                 350
               ]
             ]
@@ -3950,216 +4161,6 @@
             "reportBytes": "reportBytes",
             "scorecard": "scorecard"
           }
-        ]
-      ]
-    },
-    {
-      "name": "findUnrelatedModifiedResearchFiles",
-      "export": true,
-      "doc": "Filters `git diff --name-only HEAD` paths to flag any pre-existing tracked file under research/{steps,notes,sources,runs} belonging to an earlier unrelated research run.",
-      "params": [
-        [
-          "modifiedPaths",
-          "readonly string[]"
-        ],
-        [
-          "slug",
-          "string"
-        ],
-        [
-          "prefix",
-          "string"
-        ]
-      ],
-      "returns": "readonly string[]",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        [
-          "define",
-          "flagged",
-          [
-            "as",
-            [
-              "array/make"
-            ],
-            "string[]"
-          ]
-        ],
-        [
-          "for-of",
-          "rawRel",
-          "modifiedPaths",
-          [
-            "begin",
-            [
-              "define",
-              "rel",
-              [
-                ".call",
-                "rawRel",
-                "trim"
-              ]
-            ],
-            [
-              "if",
-              [
-                "=",
-                [
-                  ".",
-                  "rel",
-                  "length"
-                ],
-                0
-              ],
-              [
-                "continue"
-              ]
-            ],
-            [
-              "define",
-              "isPriorHistory",
-              [
-                "or",
-                [
-                  ".call",
-                  "rel",
-                  "startsWith",
-                  [
-                    "quote",
-                    "research/steps/"
-                  ]
-                ],
-                [
-                  ".call",
-                  "rel",
-                  "startsWith",
-                  [
-                    "quote",
-                    "research/notes/"
-                  ]
-                ],
-                [
-                  ".call",
-                  "rel",
-                  "startsWith",
-                  [
-                    "quote",
-                    "research/sources/"
-                  ]
-                ]
-              ]
-            ],
-            [
-              "define",
-              "belongsToRun",
-              [
-                "or",
-                [
-                  ".call",
-                  "rel",
-                  "includes",
-                  [
-                    "template",
-                    [
-                      "quote",
-                      "-"
-                    ],
-                    "prefix",
-                    [
-                      "quote",
-                      "-"
-                    ]
-                  ]
-                ],
-                [
-                  ".call",
-                  "rel",
-                  "includes",
-                  [
-                    "template",
-                    [
-                      "quote",
-                      "/"
-                    ],
-                    "prefix",
-                    [
-                      "quote",
-                      "-"
-                    ]
-                  ]
-                ],
-                [
-                  ".call",
-                  "rel",
-                  "includes",
-                  "slug"
-                ]
-              ]
-            ],
-            [
-              "if",
-              [
-                "and",
-                "isPriorHistory",
-                [
-                  "not",
-                  "belongsToRun"
-                ]
-              ],
-              [
-                ".call",
-                "flagged",
-                "push",
-                "rel"
-              ]
-            ],
-            [
-              "if",
-              [
-                "and",
-                [
-                  ".call",
-                  "rel",
-                  "startsWith",
-                  [
-                    "quote",
-                    "research/runs/"
-                  ]
-                ],
-                [
-                  "not",
-                  [
-                    ".call",
-                    "rel",
-                    "startsWith",
-                    [
-                      "template",
-                      [
-                        "quote",
-                        "research/runs/"
-                      ],
-                      "slug",
-                      [
-                        "quote",
-                        "/"
-                      ]
-                    ]
-                  ]
-                ]
-              ],
-              [
-                ".call",
-                "flagged",
-                "push",
-                "rel"
-              ]
-            ]
-          ]
-        ],
-        [
-          "return",
-          "flagged"
         ]
       ]
     },
@@ -4248,19 +4249,135 @@
           "rawAllowance",
           [
             "evaluateRunnerCycleAllowance",
-            ["??", [".", [".", "charter", "budget"], "tier2DeepDiveCostCents"], 0],
-            ["??", [".", [".", "charter", "budget"], "perRunMaxCents"], 0],
-            [".", "ledgerSnap", "spentTodayCents"],
-            ["??", [".", [".", "charter", "budget"], "dailyMaxCents"], 0],
-            [".", "ledgerSnap", "spentWeekCents"],
-            ["??", [".", [".", "charter", "budget"], "weeklyMaxCents"], 0],
-            [".", "ledgerSnap", "recentPromotions"],
-            [".", [".", "charter", "budget"], "circuitBreakerWindow"],
-            [".", [".", "charter", "budget"], "circuitBreakerMinPromotions"]
+            [
+              "??",
+              [
+                ".",
+                [
+                  ".",
+                  "charter",
+                  "budget"
+                ],
+                "tier2DeepDiveCostCents"
+              ],
+              0
+            ],
+            [
+              "??",
+              [
+                ".",
+                [
+                  ".",
+                  "charter",
+                  "budget"
+                ],
+                "perRunMaxCents"
+              ],
+              0
+            ],
+            [
+              ".",
+              "ledgerSnap",
+              "spentTodayCents"
+            ],
+            [
+              "??",
+              [
+                ".",
+                [
+                  ".",
+                  "charter",
+                  "budget"
+                ],
+                "dailyMaxCents"
+              ],
+              0
+            ],
+            [
+              ".",
+              "ledgerSnap",
+              "spentWeekCents"
+            ],
+            [
+              "??",
+              [
+                ".",
+                [
+                  ".",
+                  "charter",
+                  "budget"
+                ],
+                "weeklyMaxCents"
+              ],
+              0
+            ],
+            [
+              ".",
+              "ledgerSnap",
+              "recentPromotions"
+            ],
+            [
+              ".",
+              [
+                ".",
+                "charter",
+                "budget"
+              ],
+              "circuitBreakerWindow"
+            ],
+            [
+              ".",
+              [
+                ".",
+                "charter",
+                "budget"
+              ],
+              "circuitBreakerMinPromotions"
+            ]
           ]
         ],
-        ["define", "yieldCooldownMs", ["computeCharterYieldCooldownMs", ["??", [".", [".", "charter", "budget"], "circuitBreakerCooldownMin"], -1]]],
-        ["define", "allowance", ["resolveEffectiveResearchAllowance", "rawAllowance", [".", "ledgerSnap", "lastEntryAtMs"], [".call", ["global", "Date"], "now"], "yieldCooldownMs"]],
+        [
+          "define",
+          "yieldCooldownMs",
+          [
+            "computeCharterYieldCooldownMs",
+            [
+              "??",
+              [
+                ".",
+                [
+                  ".",
+                  "charter",
+                  "budget"
+                ],
+                "circuitBreakerCooldownMin"
+              ],
+              -1
+            ]
+          ]
+        ],
+        [
+          "define",
+          "allowance",
+          [
+            "resolveEffectiveResearchAllowance",
+            "rawAllowance",
+            [
+              ".",
+              "ledgerSnap",
+              "lastEntryAtMs"
+            ],
+            [
+              ".call",
+              [
+                "global",
+                "Date"
+              ],
+              "now"
+            ],
+            "yieldCooldownMs"
+          ]
+        ],
         [
           "if",
           [
@@ -4724,58 +4841,128 @@
           ]
         ],
         [
-          "define",
-          "addRes",
+          "let",
+          "wtPrep",
           [
-            "gitExec",
-            "repoRoot",
+            "as",
             [
-              "array/make",
+              "undefined"
+            ],
+            "unknown as { readonly branchName: string; readonly mergedBaseCleanly: boolean; readonly resumed: boolean }"
+          ],
+          "{ readonly branchName: string; readonly mergedBaseCleanly: boolean; readonly resumed: boolean }"
+        ],
+        [
+          "try",
+          [
+            "set!",
+            "wtPrep",
+            [
+              "prepareResearchWorktreeForRun",
+              "repoRoot",
+              "wtDir",
+              "baseSha",
+              "branchName",
+              "slug",
               [
-                "quote",
-                "worktree"
+                "??",
+                [
+                  ".",
+                  "options",
+                  "existingBranchName"
+                ],
+                [
+                  "quote",
+                  ""
+                ]
+              ]
+            ]
+          ],
+          "wtPrepErr",
+          [
+            "block",
+            [
+              "define",
+              "wtPrepMsg",
+              [
+                "if",
+                [
+                  "instanceof",
+                  "wtPrepErr",
+                  "Error"
+                ],
+                [
+                  ".",
+                  "wtPrepErr",
+                  "message"
+                ],
+                [
+                  "ts/call",
+                  [
+                    "global",
+                    "String"
+                  ],
+                  "wtPrepErr"
+                ]
+              ]
+            ],
+            [
+              "updateInboxLeadStatus",
+              "repoRoot",
+              [
+                ".",
+                "options",
+                "leadId"
               ],
               [
-                "quote",
-                "add"
+                ".",
+                "options",
+                "url"
               ],
+              "meta",
               [
                 "quote",
-                "-B"
+                "retrying"
               ],
               "branchName",
-              "wtDir",
-              "baseSha"
+              [
+                "quote",
+                "0/12"
+              ],
+              "wtPrepMsg"
+            ],
+            [
+              "throw",
+              "wtPrepErr"
             ]
           ]
         ],
         [
-          "if",
+          "define",
+          "activeBranchName",
           [
-            "not",
+            ".",
+            "wtPrep",
+            "branchName"
+          ]
+        ],
+        [
+          "define",
+          "resumedFromBranch",
+          [
+            "if",
             [
               ".",
-              "addRes",
-              "ok"
-            ]
-          ],
-          [
-            "throw",
+              "wtPrep",
+              "resumed"
+            ],
             [
-              "new",
-              "Error",
-              [
-                "template",
-                [
-                  "quote",
-                  "git worktree add failed: "
-                ],
-                [
-                  ".",
-                  "addRes",
-                  "stderr"
-                ]
-              ]
+              ".",
+              "wtPrep",
+              "branchName"
+            ],
+            [
+              "undefined"
             ]
           ]
         ],
@@ -4794,9 +4981,25 @@
             "template",
             [
               "quote",
-              "[research] created isolated worktree on "
+              "[research] "
             ],
-            "branchName",
+            [
+              "if",
+              [
+                ".",
+                "wtPrep",
+                "resumed"
+              ],
+              [
+                "quote",
+                "resumed WIP worktree on "
+              ],
+              [
+                "quote",
+                "created isolated worktree on "
+              ]
+            ],
+            "activeBranchName",
             [
               "quote",
               " ("
@@ -4819,6 +5022,61 @@
               "quote",
               ")\n"
             ]
+          ]
+        ],
+        [
+          "define",
+          "stallLimit",
+          [
+            "if",
+            [
+              "and",
+              [
+                "!=",
+                [
+                  ".",
+                  "options",
+                  "maxNonImprovingPasses"
+                ],
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "number/greaterThan",
+                [
+                  ".",
+                  "options",
+                  "maxNonImprovingPasses"
+                ],
+                0
+              ]
+            ],
+            [
+              ".",
+              "options",
+              "maxNonImprovingPasses"
+            ],
+            "DEFAULT_STALL_WAVE_LIMIT"
+          ]
+        ],
+        [
+          "let",
+          "repairPasses",
+          0,
+          "number"
+        ],
+        [
+          "define",
+          "priorRetryCount",
+          [
+            "??",
+            [
+              ".",
+              "options",
+              "retryCount"
+            ],
+            0
           ]
         ],
         [
@@ -5001,7 +5259,14 @@
         [
           "define",
           "startedAt",
-          [".call", ["new", "Date"], "toISOString"]
+          [
+            ".call",
+            [
+              "new",
+              "Date"
+            ],
+            "toISOString"
+          ]
         ],
         [
           "let",
@@ -5012,17 +5277,30 @@
         [
           "define",
           "researchStartMs",
-          [".call", ["global", "Date"], "now"]
+          [
+            ".call",
+            [
+              "global",
+              "Date"
+            ],
+            "now"
+          ]
         ],
         [
           "define",
           "researchPhaseTotals",
-          ["new", "Map<string, number>"]
+          [
+            "new",
+            "Map<string, number>"
+          ]
         ],
         [
           "let",
           "activeResearchPhase",
-          ["quote", ""],
+          [
+            "quote",
+            ""
+          ],
           "string"
         ],
         [
@@ -5036,22 +5314,112 @@
           "flushResearchPhaseTiming",
           [
             "lambda",
-            [["nextPhase", "string"]],
+            [
+              [
+                "nextPhase",
+                "string"
+              ]
+            ],
             [
               "begin",
-              ["define", "nowPhaseMs", [".call", ["global", "Date"], "now"]],
               [
-                "if",
-                ["number/greaterThan", [".", "activeResearchPhase", "length"], 0],
+                "define",
+                "nowPhaseMs",
                 [
-                  "begin",
-                  ["define", "deltaPhaseMs", [".call", ["global", "Math"], "max", 0, ["number/subtract", "nowPhaseMs", "activeResearchPhaseStartMs"]]],
-                  [".call", "researchPhaseTotals", "set", "activeResearchPhase", ["number/add", ["??", [".call", "researchPhaseTotals", "get", "activeResearchPhase"], 0], "deltaPhaseMs"]],
-                  ["recordIterationTimingSafe", { "branch": "branchName", "detail": "slug", "durationMs": "deltaPhaseMs", "loopKind": ["quote", "research_session"], "ok": true, "phase": "activeResearchPhase", "source": "runId" }, { "branch": "branchName", "storePath": [".", "options", "storePath"] }]
+                  ".call",
+                  [
+                    "global",
+                    "Date"
+                  ],
+                  "now"
                 ]
               ],
-              ["set!", "activeResearchPhase", "nextPhase"],
-              ["set!", "activeResearchPhaseStartMs", "nowPhaseMs"]
+              [
+                "if",
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    "activeResearchPhase",
+                    "length"
+                  ],
+                  0
+                ],
+                [
+                  "begin",
+                  [
+                    "define",
+                    "deltaPhaseMs",
+                    [
+                      ".call",
+                      [
+                        "global",
+                        "Math"
+                      ],
+                      "max",
+                      0,
+                      [
+                        "number/subtract",
+                        "nowPhaseMs",
+                        "activeResearchPhaseStartMs"
+                      ]
+                    ]
+                  ],
+                  [
+                    ".call",
+                    "researchPhaseTotals",
+                    "set",
+                    "activeResearchPhase",
+                    [
+                      "number/add",
+                      [
+                        "??",
+                        [
+                          ".call",
+                          "researchPhaseTotals",
+                          "get",
+                          "activeResearchPhase"
+                        ],
+                        0
+                      ],
+                      "deltaPhaseMs"
+                    ]
+                  ],
+                  [
+                    "recordIterationTimingSafe",
+                    {
+                      "branch": "activeBranchName",
+                      "detail": "slug",
+                      "durationMs": "deltaPhaseMs",
+                      "loopKind": [
+                        "quote",
+                        "research_session"
+                      ],
+                      "ok": true,
+                      "phase": "activeResearchPhase",
+                      "source": "runId"
+                    },
+                    {
+                      "branch": "activeBranchName",
+                      "storePath": [
+                        ".",
+                        "options",
+                        "storePath"
+                      ]
+                    }
+                  ]
+                ]
+              ],
+              [
+                "set!",
+                "activeResearchPhase",
+                "nextPhase"
+              ],
+              [
+                "set!",
+                "activeResearchPhaseStartMs",
+                "nowPhaseMs"
+              ]
             ]
           ]
         ],
@@ -5063,134 +5431,180 @@
             [
               [
                 "phaseName",
-                "\"agent\" | \"failed\" | \"landed\" | \"merged\" | \"prefetch\" | \"queued\" | \"queued_merge\" | \"repair\" | \"review\" | \"staged\" | \"verify\""
+                "\"agent\" | \"landed\" | \"merged\" | \"prefetch\" | \"queued\" | \"queued_merge\" | \"repair\" | \"retrying\" | \"review\" | \"staged\" | \"verify\""
               ]
             ],
             [
               "begin",
-              ["flushResearchPhaseTiming", "phaseName"],
+              [
+                "flushResearchPhaseTiming",
+                "phaseName"
+              ],
               [
                 "try",
-              [
-                "block",
                 [
-                  "mkdirSync",
-                  "reportDir",
-                  {
-                    "recursive": true
-                  }
-                ],
-                [
-                  "define",
-                  "prog",
-                  {
-                    "audit": "audit",
-                    "autoPromotedCount": "autoPromotedCount",
-                    "branchName": "branchName",
-                    "changedFiles": "changedFiles",
-                    "commitSha": "commitSha",
-                    "completedAt": [
-                      "quote",
-                      ""
-                    ],
-                    "costCents": ["cond", [["number/greaterThan", "totalCostUsd", 0], [".call", ["global", "Math"], "round", ["number/multiply", "totalCostUsd", 100]]], ["else", 0]],
-                    "costUsd": "totalCostUsd",
-                    "digestPath": "digestRel",
-                    "domain": [
-                      ".",
-                      "meta",
-                      "domain"
-                    ],
-                    "dryRun": false,
-                    "error": "errMsg",
-                    "id": "runId",
-                    "leadId": [
-                      ".",
-                      "options",
-                      "leadId"
-                    ],
-                    "ledgerRecorded": "ledgerRecorded",
-                    "level": [
-                      ".",
-                      "meta",
-                      "level"
-                    ],
-                    "mergeCommand": [
-                      ".",
-                      [
-                        ".",
-                        "charter",
-                        "schedule"
-                      ],
-                      "mergeCommand"
-                    ],
-                    "ok": "ok",
-                    "phase": "phaseName",
-                    "pid": [".", ["global", "process"], "pid"],
-                    "prefix": "prefix",
-                    "promotedTaskIds": "promotedTaskIds",
-                    "relatedUrls": "relatedUrls",
-                    "repairAttempted": "repairAttempted",
-                    "reportMarkdown": "reportMarkdown",
-                    "reportPath": "reportPath",
-                    "slug": "slug",
-                    "startedAt": "startedAt",
-                    "title": [
-                      ".",
-                      "meta",
-                      "title"
-                    ],
-                    "tokens": "totalTokens",
-                    "turns": "totalTurns",
-                    "updatedAt": [".call", ["new", "Date"], "toISOString"],
-                    "url": [
-                      ".",
-                      "meta",
-                      "url"
-                    ],
-                    "verdictSummary": [
-                      "template",
-                      [
-                        "quote",
-                        "Running phase: "
-                      ],
-                      "phaseName"
-                    ],
-                    "wipSaved": "wipSaved"
-                  }
-                ],
-                [
-                  "writeFileSync",
-                  "reportPath",
+                  "block",
                   [
-                    "template",
-                    [
-                      ".call",
-                      [
-                        "global",
-                        "JSON"
-                      ],
-                      "stringify",
-                      "prog",
-                      null,
-                      2
-                    ],
-                    [
-                      "quote",
-                      "\n"
-                    ]
+                    "mkdirSync",
+                    "reportDir",
+                    {
+                      "recursive": true
+                    }
                   ],
                   [
-                    "quote",
-                    "utf8"
+                    "define",
+                    "prog",
+                    {
+                      "audit": "audit",
+                      "autoPromotedCount": "autoPromotedCount",
+                      "branchName": "activeBranchName",
+                      "changedFiles": "changedFiles",
+                      "commitSha": "commitSha",
+                      "completedAt": [
+                        "quote",
+                        ""
+                      ],
+                      "costCents": [
+                        "cond",
+                        [
+                          [
+                            "number/greaterThan",
+                            "totalCostUsd",
+                            0
+                          ],
+                          [
+                            ".call",
+                            [
+                              "global",
+                              "Math"
+                            ],
+                            "round",
+                            [
+                              "number/multiply",
+                              "totalCostUsd",
+                              100
+                            ]
+                          ]
+                        ],
+                        [
+                          "else",
+                          0
+                        ]
+                      ],
+                      "costUsd": "totalCostUsd",
+                      "digestPath": "digestRel",
+                      "domain": [
+                        ".",
+                        "meta",
+                        "domain"
+                      ],
+                      "dryRun": false,
+                      "error": "errMsg",
+                      "id": "runId",
+                      "leadId": [
+                        ".",
+                        "options",
+                        "leadId"
+                      ],
+                      "ledgerRecorded": "ledgerRecorded",
+                      "level": [
+                        ".",
+                        "meta",
+                        "level"
+                      ],
+                      "mergeCommand": [
+                        ".",
+                        [
+                          ".",
+                          "charter",
+                          "schedule"
+                        ],
+                        "mergeCommand"
+                      ],
+                      "ok": "ok",
+                      "phase": "phaseName",
+                      "pid": [
+                        ".",
+                        [
+                          "global",
+                          "process"
+                        ],
+                        "pid"
+                      ],
+                      "prefix": "prefix",
+                      "promotedTaskIds": "promotedTaskIds",
+                      "relatedUrls": "relatedUrls",
+                      "repairAttempted": "repairAttempted",
+                      "repairPasses": "repairPasses",
+                      "reportMarkdown": "reportMarkdown",
+                      "reportPath": "reportPath",
+                      "resumedFromBranch": "resumedFromBranch",
+                      "retryCount": "priorRetryCount",
+                      "slug": "slug",
+                      "startedAt": "startedAt",
+                      "title": [
+                        ".",
+                        "meta",
+                        "title"
+                      ],
+                      "tokens": "totalTokens",
+                      "turns": "totalTurns",
+                      "updatedAt": [
+                        ".call",
+                        [
+                          "new",
+                          "Date"
+                        ],
+                        "toISOString"
+                      ],
+                      "url": [
+                        ".",
+                        "meta",
+                        "url"
+                      ],
+                      "verdictSummary": [
+                        "template",
+                        [
+                          "quote",
+                          "Running phase: "
+                        ],
+                        "phaseName"
+                      ],
+                      "wipSaved": "wipSaved"
+                    }
+                  ],
+                  [
+                    "writeFileSync",
+                    "reportPath",
+                    [
+                      "template",
+                      [
+                        ".call",
+                        [
+                          "global",
+                          "JSON"
+                        ],
+                        "stringify",
+                        "prog",
+                        null,
+                        2
+                      ],
+                      [
+                        "quote",
+                        "\n"
+                      ]
+                    ],
+                    [
+                      "quote",
+                      "utf8"
+                    ]
                   ]
+                ],
+                "progErr",
+                [
+                  "undefined"
                 ]
-              ],
-              "progErr",
-              [
-                "undefined"
               ]
-            ]
             ]
           ]
         ],
@@ -5204,48 +5618,351 @@
               "try",
               [
                 "block",
-                ["set!", "errMsg", ["quote", "interrupted-by-signal"]],
+                [
+                  "set!",
+                  "errMsg",
+                  [
+                    "quote",
+                    "interrupted-by-signal"
+                  ]
+                ],
                 [
                   "if",
-                  ["existsSync", "wtDir"],
+                  [
+                    "existsSync",
+                    "wtDir"
+                  ],
                   [
                     "block",
-                    ["define", "sigSt", ["gitExec", "wtDir", ["array/make", ["quote", "status"], ["quote", "--porcelain"], ["quote", "-uall"]]]],
                     [
-                      "if",
-                      ["and", [".", "sigSt", "ok"], ["number/greaterThan", [".", [".call", [".", "sigSt", "stdout"], "trim"], "length"], 0]],
+                      "define",
+                      "sigSt",
                       [
-                        "block",
-                        ["gitExec", "wtDir", ["array/make", ["quote", "add"], ["quote", "-A"]]],
-                        ["define", "sigCom", ["gitExec", "wtDir", ["array/make", ["quote", "commit"], ["quote", "--no-verify"], ["quote", "-m"], ["template", ["quote", "wip(research): signal-checkpoint for "], "slug"]]]],
-                        ["if", [".", "sigCom", "ok"], ["set!", "wipSaved", true]]
+                        "gitExec",
+                        "wtDir",
+                        [
+                          "array/make",
+                          [
+                            "quote",
+                            "status"
+                          ],
+                          [
+                            "quote",
+                            "--porcelain"
+                          ],
+                          [
+                            "quote",
+                            "-uall"
+                          ]
+                        ]
                       ]
                     ],
-                    ["gitExec", "repoRoot", ["array/make", ["quote", "worktree"], ["quote", "remove"], ["quote", "--force"], "wtDir"]],
-                    ["rmSync", "wtDir", { "force": true, "recursive": true }]
+                    [
+                      "if",
+                      [
+                        "and",
+                        [
+                          ".",
+                          "sigSt",
+                          "ok"
+                        ],
+                        [
+                          "number/greaterThan",
+                          [
+                            ".",
+                            [
+                              ".call",
+                              [
+                                ".",
+                                "sigSt",
+                                "stdout"
+                              ],
+                              "trim"
+                            ],
+                            "length"
+                          ],
+                          0
+                        ]
+                      ],
+                      [
+                        "block",
+                        [
+                          "gitExec",
+                          "wtDir",
+                          [
+                            "array/make",
+                            [
+                              "quote",
+                              "add"
+                            ],
+                            [
+                              "quote",
+                              "-A"
+                            ]
+                          ]
+                        ],
+                        [
+                          "define",
+                          "sigCom",
+                          [
+                            "gitExec",
+                            "wtDir",
+                            [
+                              "array/make",
+                              [
+                                "quote",
+                                "commit"
+                              ],
+                              [
+                                "quote",
+                                "-m"
+                              ],
+                              [
+                                "template",
+                                [
+                                  "quote",
+                                  "wip(research): signal-checkpoint for "
+                                ],
+                                "slug"
+                              ]
+                            ]
+                          ]
+                        ],
+                        [
+                          "if",
+                          [
+                            ".",
+                            "sigCom",
+                            "ok"
+                          ],
+                          [
+                            "set!",
+                            "wipSaved",
+                            true
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "gitExec",
+                      "repoRoot",
+                      [
+                        "array/make",
+                        [
+                          "quote",
+                          "worktree"
+                        ],
+                        [
+                          "quote",
+                          "remove"
+                        ],
+                        [
+                          "quote",
+                          "--force"
+                        ],
+                        "wtDir"
+                      ]
+                    ],
+                    [
+                      "rmSync",
+                      "wtDir",
+                      {
+                        "force": true,
+                        "recursive": true
+                      }
+                    ]
                   ]
                 ],
-                ["define", "sigCents", ["estimateResearchRunCostCents", "totalCostUsd", "totalInputTokens", "totalOutputTokens", "totalCacheReadTokens", "totalTokens", ["??", [".", [".", "charter", "budget"], "tier2DeepDiveCostCents"], 0]]],
+                [
+                  "define",
+                  "sigCents",
+                  [
+                    "estimateResearchRunCostCents",
+                    "totalCostUsd",
+                    "totalInputTokens",
+                    "totalOutputTokens",
+                    "totalCacheReadTokens",
+                    "totalTokens",
+                    [
+                      "??",
+                      [
+                        ".",
+                        [
+                          ".",
+                          "charter",
+                          "budget"
+                        ],
+                        "tier2DeepDiveCostCents"
+                      ],
+                      0
+                    ]
+                  ]
+                ],
                 [
                   "if",
-                  ["not", "ledgerRecorded"],
+                  [
+                    "not",
+                    "ledgerRecorded"
+                  ],
                   [
                     "block",
-                    ["recordResearchLedgerEntry", "ledgerPath", { "branchName": "branchName", "channel": ["quote", "autonomous-execute"], "costCents": "sigCents", "dateCompact": "dateCompact", "domain": [".", "meta", "domain"], "id": "runId", "level": [".", "meta", "level"], "outcome": ["quote", "discard_branch"], "promoted": false, "tokens": "totalTokens", "weekKey": ["isoWeekKeyFromDateCompact", "dateCompact"] }, 500],
-                    ["set!", "ledgerRecorded", true]
+                    [
+                      "recordResearchLedgerEntry",
+                      "ledgerPath",
+                      {
+                        "branchName": "activeBranchName",
+                        "channel": [
+                          "quote",
+                          "autonomous-execute"
+                        ],
+                        "costCents": "sigCents",
+                        "dateCompact": "dateCompact",
+                        "domain": [
+                          ".",
+                          "meta",
+                          "domain"
+                        ],
+                        "id": "runId",
+                        "level": [
+                          ".",
+                          "meta",
+                          "level"
+                        ],
+                        "outcome": [
+                          "quote",
+                          "wip_checkpoint"
+                        ],
+                        "promoted": false,
+                        "tokens": "totalTokens",
+                        "weekKey": [
+                          "isoWeekKeyFromDateCompact",
+                          "dateCompact"
+                        ]
+                      },
+                      500
+                    ],
+                    [
+                      "set!",
+                      "ledgerRecorded",
+                      true
+                    ]
                   ]
                 ],
-                ["ts/call", "persistPhase", ["quote", "failed"]],
-                ["updateInboxLeadStatus", "repoRoot", [".", "options", "leadId"], [".", "options", "url"], "meta", ["quote", "failed"], "branchName", ["quote", "0/12"]]
+                [
+                  "ts/call",
+                  "persistPhase",
+                  [
+                    "quote",
+                    "retrying"
+                  ]
+                ],
+                [
+                  "updateInboxLeadStatus",
+                  "repoRoot",
+                  [
+                    ".",
+                    "options",
+                    "leadId"
+                  ],
+                  [
+                    ".",
+                    "options",
+                    "url"
+                  ],
+                  "meta",
+                  [
+                    "quote",
+                    "retrying"
+                  ],
+                  "activeBranchName",
+                  [
+                    "template",
+                    [
+                      ".",
+                      [
+                        ".",
+                        "audit",
+                        "scorecard"
+                      ],
+                      "passedCount"
+                    ],
+                    [
+                      "quote",
+                      "/"
+                    ],
+                    [
+                      ".",
+                      [
+                        ".",
+                        "audit",
+                        "scorecard"
+                      ],
+                      "totalCount"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    "interrupted-by-signal"
+                  ]
+                ]
               ],
               "_sigErr",
-              ["undefined"]
+              [
+                "undefined"
+              ]
             ]
           ]
         ],
-        [".call", ["global", "process"], "once", ["quote", "SIGTERM"], "onTermSignal"],
-        [".call", ["global", "process"], "once", ["quote", "SIGINT"], "onTermSignal"],
-        ["updateInboxLeadStatus", "repoRoot", [".", "options", "leadId"], [".", "options", "url"], "meta", ["quote", "running"], "branchName", ["quote", "0/12"]],
+        [
+          ".call",
+          [
+            "global",
+            "process"
+          ],
+          "once",
+          [
+            "quote",
+            "SIGTERM"
+          ],
+          "onTermSignal"
+        ],
+        [
+          ".call",
+          [
+            "global",
+            "process"
+          ],
+          "once",
+          [
+            "quote",
+            "SIGINT"
+          ],
+          "onTermSignal"
+        ],
+        [
+          "updateInboxLeadStatus",
+          "repoRoot",
+          [
+            ".",
+            "options",
+            "leadId"
+          ],
+          [
+            ".",
+            "options",
+            "url"
+          ],
+          "meta",
+          [
+            "quote",
+            "running"
+          ],
+          "activeBranchName",
+          [
+            "quote",
+            "0/12"
+          ]
+        ],
         [
           "try",
           [
@@ -5418,6 +6135,43 @@
             ],
             [
               "define",
+              "resumeBanner",
+              [
+                "if",
+                [
+                  ".",
+                  "wtPrep",
+                  "resumed"
+                ],
+                [
+                  "template",
+                  [
+                    "quote",
+                    "Resuming existing WIP research branch `"
+                  ],
+                  "activeBranchName",
+                  [
+                    "quote",
+                    "` (wave #"
+                  ],
+                  [
+                    "number/add",
+                    "priorRetryCount",
+                    1
+                  ],
+                  [
+                    "quote",
+                    ")."
+                  ]
+                ],
+                [
+                  "quote",
+                  ""
+                ]
+              ]
+            ],
+            [
+              "define",
               "initialPrompt",
               [
                 "buildAutonomousResearchPrompt",
@@ -5442,7 +6196,271 @@
                   "quote",
                   ""
                 ],
-                "relatedUrls"
+                "relatedUrls",
+                "resumeBanner"
+              ]
+            ],
+            [
+              "define",
+              "addOutcomeStats",
+              [
+                "lambda",
+                [
+                  [
+                    "res",
+                    "AutonomousResearchAgentOutcome"
+                  ]
+                ],
+                [
+                  "begin",
+                  [
+                    "set!",
+                    "totalTurns",
+                    [
+                      "number/add",
+                      "totalTurns",
+                      [
+                        ".",
+                        "res",
+                        "turns"
+                      ]
+                    ]
+                  ],
+                  [
+                    "set!",
+                    "totalTokens",
+                    [
+                      "number/add",
+                      "totalTokens",
+                      [
+                        ".",
+                        "res",
+                        "tokens"
+                      ]
+                    ]
+                  ],
+                  [
+                    "set!",
+                    "totalInputTokens",
+                    [
+                      "number/add",
+                      "totalInputTokens",
+                      [
+                        "??",
+                        [
+                          ".",
+                          "res",
+                          "inputTokens"
+                        ],
+                        0
+                      ]
+                    ]
+                  ],
+                  [
+                    "set!",
+                    "totalOutputTokens",
+                    [
+                      "number/add",
+                      "totalOutputTokens",
+                      [
+                        "??",
+                        [
+                          ".",
+                          "res",
+                          "outputTokens"
+                        ],
+                        0
+                      ]
+                    ]
+                  ],
+                  [
+                    "set!",
+                    "totalCacheReadTokens",
+                    [
+                      "number/add",
+                      "totalCacheReadTokens",
+                      [
+                        "??",
+                        [
+                          ".",
+                          "res",
+                          "cacheReadTokens"
+                        ],
+                        0
+                      ]
+                    ]
+                  ],
+                  [
+                    "set!",
+                    "totalCostUsd",
+                    [
+                      "number/add",
+                      "totalCostUsd",
+                      [
+                        ".",
+                        "res",
+                        "costUsd"
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "logAudit",
+              [
+                "lambda",
+                [
+                  [
+                    "label",
+                    "string"
+                  ]
+                ],
+                [
+                  "begin",
+                  [
+                    ".call",
+                    [
+                      ".",
+                      [
+                        "global",
+                        "process"
+                      ],
+                      "stderr"
+                    ],
+                    "write",
+                    [
+                      "template",
+                      [
+                        "quote",
+                        "[research] "
+                      ],
+                      "label",
+                      [
+                        "quote",
+                        " quality scorecard: "
+                      ],
+                      [
+                        ".",
+                        [
+                          ".",
+                          "audit",
+                          "scorecard"
+                        ],
+                        "passedCount"
+                      ],
+                      [
+                        "quote",
+                        "/"
+                      ],
+                      [
+                        ".",
+                        [
+                          ".",
+                          "audit",
+                          "scorecard"
+                        ],
+                        "totalCount"
+                      ],
+                      [
+                        "quote",
+                        " gates passed\n"
+                      ]
+                    ]
+                  ],
+                  [
+                    "if",
+                    [
+                      "not",
+                      [
+                        ".",
+                        [
+                          ".",
+                          "audit",
+                          "scorecard"
+                        ],
+                        "passedAll"
+                      ]
+                    ],
+                    [
+                      "block",
+                      [
+                        ".call",
+                        [
+                          ".",
+                          [
+                            "global",
+                            "process"
+                          ],
+                          "stderr"
+                        ],
+                        "write",
+                        [
+                          "template",
+                          [
+                            "quote",
+                            "[research] failing gates: "
+                          ],
+                          [
+                            ".call",
+                            [
+                              ".",
+                              [
+                                ".",
+                                "audit",
+                                "scorecard"
+                              ],
+                              "failingGates"
+                            ],
+                            "join",
+                            [
+                              "quote",
+                              ", "
+                            ]
+                          ],
+                          [
+                            "quote",
+                            "\n"
+                          ]
+                        ]
+                      ],
+                      [
+                        "for-of",
+                        "dLine",
+                        [
+                          ".",
+                          "audit",
+                          "detailLog"
+                        ],
+                        [
+                          ".call",
+                          [
+                            ".",
+                            [
+                              "global",
+                              "process"
+                            ],
+                            "stderr"
+                          ],
+                          "write",
+                          [
+                            "template",
+                            [
+                              "quote",
+                              "[research]   - "
+                            ],
+                            "dLine",
+                            [
+                              "quote",
+                              "\n"
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
               ]
             ],
             [
@@ -5492,7 +6510,7 @@
                           "options",
                           "executeAgent",
                           {
-                            "branchName": "branchName",
+                            "branchName": "activeBranchName",
                             "isRepair": "isRepair",
                             "prefix": "prefix",
                             "prompt": "prompt",
@@ -5533,7 +6551,20 @@
                       "DEFAULT_RESEARCH_MODEL"
                     ]
                   ],
-                  ["define", "passMaxTurns", ["??", "maxTurnsOverride", ["if", "isRepair", "DEFAULT_RESEARCH_REPAIR_MAX_TURNS", "DEFAULT_RESEARCH_MAX_TURNS"]]],
+                  [
+                    "define",
+                    "passMaxTurns",
+                    [
+                      "??",
+                      "maxTurnsOverride",
+                      [
+                        "if",
+                        "isRepair",
+                        "DEFAULT_RESEARCH_REPAIR_MAX_TURNS",
+                        "DEFAULT_RESEARCH_MAX_TURNS"
+                      ]
+                    ]
+                  ],
                   [
                     ".call",
                     [
@@ -5594,7 +6625,7 @@
                         {
                           "cwd": "wtDir",
                           "extraEnv": {
-                            "LION_RESEARCH_BRANCH": "branchName",
+                            "LION_RESEARCH_BRANCH": "activeBranchName",
                             "LION_RESEARCH_RUN": "slug",
                             "LION_RESEARCH_URL": [
                               ".",
@@ -5661,8 +6692,12 @@
                               "if",
                               "isRepair",
                               [
-                                "quote",
-                                "-repair"
+                                "template",
+                                [
+                                  "quote",
+                                  "-repair-"
+                                ],
+                                "repairPasses"
                               ],
                               [
                                 "quote",
@@ -5803,113 +6838,64 @@
               ]
             ],
             [
-              "ts/call",
-              "persistPhase",
-              [
-                "quote",
-                "agent"
-              ]
+              "let",
+              "bestScore",
+              -1,
+              "number"
             ],
             [
-              "define",
-              "pass1",
+              "let",
+              "nonImprovingPasses",
+              0,
+              "number"
+            ],
+            [
+              "if",
               [
-                "ts/await",
+                ".",
+                "wtPrep",
+                "resumed"
+              ],
+              [
+                "block",
                 [
                   "ts/call",
-                  "invokeResearcher",
-                  "initialPrompt",
-                  false
-                ]
-              ]
-            ],
-            [
-              "set!",
-              "totalTurns",
-              [
-                "number/add",
-                "totalTurns",
+                  "persistPhase",
+                  [
+                    "quote",
+                    "verify"
+                  ]
+                ],
                 [
-                  ".",
-                  "pass1",
-                  "turns"
-                ]
-              ]
-            ],
-            [
-              "set!",
-              "totalTokens",
-              [
-                "number/add",
-                "totalTokens",
+                  "set!",
+                  "audit",
+                  [
+                    "auditAutonomousResearchWorktree",
+                    "wtDir",
+                    "slug",
+                    "prefix"
+                  ]
+                ],
                 [
-                  ".",
-                  "pass1",
-                  "tokens"
-                ]
-              ]
-            ],
-            [
-              "set!",
-              "totalInputTokens",
-              [
-                "number/add",
-                "totalInputTokens",
-                [
-                  "??",
+                  "set!",
+                  "bestScore",
                   [
                     ".",
-                    "pass1",
-                    "inputTokens"
-                  ],
-                  0
-                ]
-              ]
-            ],
-            [
-              "set!",
-              "totalOutputTokens",
-              [
-                "number/add",
-                "totalOutputTokens",
+                    [
+                      ".",
+                      "audit",
+                      "scorecard"
+                    ],
+                    "passedCount"
+                  ]
+                ],
                 [
-                  "??",
+                  "ts/call",
+                  "logAudit",
                   [
-                    ".",
-                    "pass1",
-                    "outputTokens"
-                  ],
-                  0
-                ]
-              ]
-            ],
-            [
-              "set!",
-              "totalCacheReadTokens",
-              [
-                "number/add",
-                "totalCacheReadTokens",
-                [
-                  "??",
-                  [
-                    ".",
-                    "pass1",
-                    "cacheReadTokens"
-                  ],
-                  0
-                ]
-              ]
-            ],
-            [
-              "set!",
-              "totalCostUsd",
-              [
-                "number/add",
-                "totalCostUsd",
-                [
-                  ".",
-                  "pass1",
-                  "costUsd"
+                    "quote",
+                    "resumed WIP baseline"
+                  ]
                 ]
               ]
             ],
@@ -5921,224 +6907,151 @@
                   "not",
                   [
                     ".",
-                    "pass1",
-                    "ok"
+                    [
+                      ".",
+                      "audit",
+                      "scorecard"
+                    ],
+                    "passedAll"
                   ]
                 ],
                 [
-                  "!=",
-                  [
-                    ".",
-                    "pass1",
-                    "error"
-                  ],
-                  [
-                    "undefined"
-                  ]
-                ]
-              ],
-              [
-                "set!",
-                "errMsg",
-                [
-                  ".",
-                  "pass1",
-                  "error"
-                ]
-              ]
-            ],
-            [
-              ".call",
-              [
-                ".",
-                [
-                  "global",
-                  "process"
-                ],
-                "stderr"
-              ],
-              "write",
-              [
-                "quote",
-                "[research] running independent 12-gate quality audit...\n"
-              ]
-            ],
-            [
-              "ts/call",
-              "persistPhase",
-              [
-                "quote",
-                "verify"
-              ]
-            ],
-            [
-              "set!",
-              "audit",
-              [
-                "auditAutonomousResearchWorktree",
-                "wtDir",
-                "slug",
-                "prefix"
-              ]
-            ],
-            [
-              ".call",
-              [
-                ".",
-                [
-                  "global",
-                  "process"
-                ],
-                "stderr"
-              ],
-              "write",
-              [
-                "template",
-                [
-                  "quote",
-                  "[research] pass 1 quality scorecard: "
-                ],
-                [
-                  ".",
-                  [
-                    ".",
-                    "audit",
-                    "scorecard"
-                  ],
-                  "passedCount"
-                ],
-                [
-                  "quote",
-                  "/"
-                ],
-                [
-                  ".",
-                  [
-                    ".",
-                    "audit",
-                    "scorecard"
-                  ],
-                  "totalCount"
-                ],
-                [
-                  "quote",
-                  " gates passed\n"
-                ]
-              ]
-            ],
-            [
-              "if",
-              [
-                "not",
-                [
-                  ".",
-                  [
-                    ".",
-                    "audit",
-                    "scorecard"
-                  ],
-                  "passedAll"
+                  "number/lessThanOrEqualTo",
+                  "bestScore",
+                  0
                 ]
               ],
               [
                 "block",
                 [
-                  ".call",
+                  "ts/call",
+                  "persistPhase",
                   [
-                    ".",
-                    [
-                      "global",
-                      "process"
-                    ],
-                    "stderr"
-                  ],
-                  "write",
+                    "quote",
+                    "agent"
+                  ]
+                ],
+                [
+                  "define",
+                  "pass1",
                   [
-                    "template",
+                    "ts/await",
                     [
-                      "quote",
-                      "[research] failing gates: "
-                    ],
-                    [
-                      ".call",
-                      [
-                        ".",
-                        [
-                          ".",
-                          "audit",
-                          "scorecard"
-                        ],
-                        "failingGates"
-                      ],
-                      "join",
-                      [
-                        "quote",
-                        ", "
-                      ]
-                    ],
-                    [
-                      "quote",
-                      "\n"
+                      "ts/call",
+                      "invokeResearcher",
+                      "initialPrompt",
+                      false
                     ]
                   ]
                 ],
                 [
-                  "for-of",
-                  "dLine",
+                  "ts/call",
+                  "addOutcomeStats",
+                  "pass1"
+                ],
+                [
+                  "if",
                   [
-                    ".",
-                    "audit",
-                    "detailLog"
-                  ],
-                  [
-                    ".call",
+                    "and",
                     [
-                      ".",
+                      "not",
                       [
-                        "global",
-                        "process"
-                      ],
-                      "stderr"
+                        ".",
+                        "pass1",
+                        "ok"
+                      ]
                     ],
-                    "write",
                     [
-                      "template",
+                      "!=",
                       [
-                        "quote",
-                        "[research]   - "
+                        ".",
+                        "pass1",
+                        "error"
                       ],
-                      "dLine",
                       [
-                        "quote",
-                        "\n"
+                        "undefined"
                       ]
                     ]
+                  ],
+                  [
+                    "set!",
+                    "errMsg",
+                    [
+                      ".",
+                      "pass1",
+                      "error"
+                    ]
+                  ]
+                ],
+                [
+                  "ts/call",
+                  "persistPhase",
+                  [
+                    "quote",
+                    "verify"
+                  ]
+                ],
+                [
+                  "set!",
+                  "audit",
+                  [
+                    "auditAutonomousResearchWorktree",
+                    "wtDir",
+                    "slug",
+                    "prefix"
+                  ]
+                ],
+                [
+                  "set!",
+                  "bestScore",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "audit",
+                      "scorecard"
+                    ],
+                    "passedCount"
+                  ]
+                ],
+                [
+                  "ts/call",
+                  "logAudit",
+                  [
+                    "quote",
+                    "pass 1"
                   ]
                 ]
               ]
             ],
             [
-              "define",
-              "dec1",
-              [
-                "selectResearchRunDecision",
-                [
-                  ".",
-                  [
-                    ".",
-                    "audit",
-                    "scorecard"
-                  ],
-                  "passedAll"
-                ],
-                false
-              ]
-            ],
-            [
-              "if",
+              "while",
               [
                 "=",
-                "dec1",
+                [
+                  "selectResearchRunDecision",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "audit",
+                      "scorecard"
+                    ],
+                    "passedAll"
+                  ],
+                  [
+                    ".",
+                    [
+                      ".",
+                      "audit",
+                      "scorecard"
+                    ],
+                    "passedCount"
+                  ],
+                  "bestScore",
+                  "nonImprovingPasses",
+                  "stallLimit"
+                ],
                 [
                   "quote",
                   "run_repair"
@@ -6150,6 +7063,15 @@
                   "set!",
                   "repairAttempted",
                   true
+                ],
+                [
+                  "set!",
+                  "repairPasses",
+                  [
+                    "number/add",
+                    "repairPasses",
+                    1
+                  ]
                 ],
                 [
                   "ts/call",
@@ -6166,7 +7088,30 @@
                     "template",
                     [
                       "quote",
-                      "Failing gates: "
+                      "Failing gates (repair pass #"
+                    ],
+                    "repairPasses",
+                    [
+                      "quote",
+                      ", best="
+                    ],
+                    "bestScore",
+                    [
+                      "quote",
+                      "/"
+                    ],
+                    [
+                      ".",
+                      [
+                        ".",
+                        "audit",
+                        "scorecard"
+                      ],
+                      "totalCount"
+                    ],
+                    [
+                      "quote",
+                      "): "
                     ],
                     [
                       ".call",
@@ -6206,6 +7151,27 @@
                 ],
                 [
                   "define",
+                  "escNote",
+                  [
+                    "if",
+                    [
+                      "number/greaterThan",
+                      "nonImprovingPasses",
+                      0
+                    ],
+                    [
+                      "template",
+                      "resumeBanner",
+                      [
+                        "quote",
+                        " Prior repair pass did not raise the gate count; read the exact failing checker script/files and solve the structural root cause."
+                      ]
+                    ],
+                    "resumeBanner"
+                  ]
+                ],
+                [
+                  "define",
                   "repairPrompt",
                   [
                     "buildAutonomousResearchPrompt",
@@ -6227,12 +7193,13 @@
                       ]
                     ],
                     "diagText",
-                    "relatedUrls"
+                    "relatedUrls",
+                    "escNote"
                   ]
                 ],
                 [
                   "define",
-                  "pass2",
+                  "repOut",
                   [
                     "ts/await",
                     [
@@ -6244,110 +7211,9 @@
                   ]
                 ],
                 [
-                  "set!",
-                  "totalTurns",
-                  [
-                    "number/add",
-                    "totalTurns",
-                    [
-                      ".",
-                      "pass2",
-                      "turns"
-                    ]
-                  ]
-                ],
-                [
-                  "set!",
-                  "totalTokens",
-                  [
-                    "number/add",
-                    "totalTokens",
-                    [
-                      ".",
-                      "pass2",
-                      "tokens"
-                    ]
-                  ]
-                ],
-                [
-                  "set!",
-                  "totalInputTokens",
-                  [
-                    "number/add",
-                    "totalInputTokens",
-                    [
-                      "??",
-                      [
-                        ".",
-                        "pass2",
-                        "inputTokens"
-                      ],
-                      0
-                    ]
-                  ]
-                ],
-                [
-                  "set!",
-                  "totalOutputTokens",
-                  [
-                    "number/add",
-                    "totalOutputTokens",
-                    [
-                      "??",
-                      [
-                        ".",
-                        "pass2",
-                        "outputTokens"
-                      ],
-                      0
-                    ]
-                  ]
-                ],
-                [
-                  "set!",
-                  "totalCacheReadTokens",
-                  [
-                    "number/add",
-                    "totalCacheReadTokens",
-                    [
-                      "??",
-                      [
-                        ".",
-                        "pass2",
-                        "cacheReadTokens"
-                      ],
-                      0
-                    ]
-                  ]
-                ],
-                [
-                  "set!",
-                  "totalCostUsd",
-                  [
-                    "number/add",
-                    "totalCostUsd",
-                    [
-                      ".",
-                      "pass2",
-                      "costUsd"
-                    ]
-                  ]
-                ],
-                [
-                  ".call",
-                  [
-                    ".",
-                    [
-                      "global",
-                      "process"
-                    ],
-                    "stderr"
-                  ],
-                  "write",
-                  [
-                    "quote",
-                    "[research] re-running 12-gate quality audit after self-repair...\n"
-                  ]
+                  "ts/call",
+                  "addOutcomeStats",
+                  "repOut"
                 ],
                 [
                   "ts/call",
@@ -6368,139 +7234,87 @@
                   ]
                 ],
                 [
-                  ".call",
+                  "define",
+                  "nextScore",
                   [
                     ".",
                     [
-                      "global",
-                      "process"
+                      ".",
+                      "audit",
+                      "scorecard"
                     ],
-                    "stderr"
-                  ],
-                  "write",
+                    "passedCount"
+                  ]
+                ],
+                [
+                  "ts/call",
+                  "logAudit",
                   [
                     "template",
                     [
                       "quote",
-                      "[research] pass 2 quality scorecard: "
+                      "repair #"
+                    ],
+                    "repairPasses"
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "number/greaterThan",
+                    "nextScore",
+                    "bestScore"
+                  ],
+                  [
+                    "block",
+                    [
+                      "set!",
+                      "bestScore",
+                      "nextScore"
                     ],
                     [
-                      ".",
-                      [
-                        ".",
-                        "audit",
-                        "scorecard"
-                      ],
-                      "passedCount"
-                    ],
+                      "set!",
+                      "nonImprovingPasses",
+                      0
+                    ]
+                  ],
+                  [
+                    "set!",
+                    "nonImprovingPasses",
                     [
-                      "quote",
-                      "/"
-                    ],
-                    [
-                      ".",
-                      [
-                        ".",
-                        "audit",
-                        "scorecard"
-                      ],
-                      "totalCount"
-                    ],
-                    [
-                      "quote",
-                      " gates passed\n"
+                      "number/add",
+                      "nonImprovingPasses",
+                      1
                     ]
                   ]
                 ],
                 [
                   "if",
                   [
-                    "not",
+                    "!=",
                     [
-                      ".",
+                      "classifyResearchWaveAction",
                       [
                         ".",
-                        "audit",
-                        "scorecard"
+                        [
+                          ".",
+                          "audit",
+                          "scorecard"
+                        ],
+                        "passedAll"
                       ],
-                      "passedAll"
+                      "nextScore",
+                      "bestScore",
+                      "nonImprovingPasses",
+                      "stallLimit"
+                    ],
+                    [
+                      "quote",
+                      "continue_repair"
                     ]
                   ],
                   [
-                    "block",
-                    [
-                      ".call",
-                      [
-                        ".",
-                        [
-                          "global",
-                          "process"
-                        ],
-                        "stderr"
-                      ],
-                      "write",
-                      [
-                        "template",
-                        [
-                          "quote",
-                          "[research] failing gates: "
-                        ],
-                        [
-                          ".call",
-                          [
-                            ".",
-                            [
-                              ".",
-                              "audit",
-                              "scorecard"
-                            ],
-                            "failingGates"
-                          ],
-                          "join",
-                          [
-                            "quote",
-                            ", "
-                          ]
-                        ],
-                        [
-                          "quote",
-                          "\n"
-                        ]
-                      ]
-                    ],
-                    [
-                      "for-of",
-                      "dLine2",
-                      [
-                        ".",
-                        "audit",
-                        "detailLog"
-                      ],
-                      [
-                        ".call",
-                        [
-                          ".",
-                          [
-                            "global",
-                            "process"
-                          ],
-                          "stderr"
-                        ],
-                        "write",
-                        [
-                          "template",
-                          [
-                            "quote",
-                            "[research]   - "
-                          ],
-                          "dLine2",
-                          [
-                            "quote",
-                            "\n"
-                          ]
-                        ]
-                      ]
-                    ]
+                    "break"
                   ]
                 ]
               ]
@@ -6632,30 +7446,6 @@
                   ]
                 ],
                 [
-                  ".call",
-                  [
-                    ".",
-                    [
-                      "global",
-                      "process"
-                    ],
-                    "stderr"
-                  ],
-                  "write",
-                  [
-                    "template",
-                    [
-                      "quote",
-                      "[research] running fail-closed independent self-review ("
-                    ],
-                    "reviewerModel",
-                    [
-                      "quote",
-                      ")...\n"
-                    ]
-                  ]
-                ],
-                [
                   "define",
                   "revPass",
                   [
@@ -6676,94 +7466,9 @@
                   ]
                 ],
                 [
-                  "set!",
-                  "totalTurns",
-                  [
-                    "number/add",
-                    "totalTurns",
-                    [
-                      ".",
-                      "revPass",
-                      "turns"
-                    ]
-                  ]
-                ],
-                [
-                  "set!",
-                  "totalTokens",
-                  [
-                    "number/add",
-                    "totalTokens",
-                    [
-                      ".",
-                      "revPass",
-                      "tokens"
-                    ]
-                  ]
-                ],
-                [
-                  "set!",
-                  "totalInputTokens",
-                  [
-                    "number/add",
-                    "totalInputTokens",
-                    [
-                      "??",
-                      [
-                        ".",
-                        "revPass",
-                        "inputTokens"
-                      ],
-                      0
-                    ]
-                  ]
-                ],
-                [
-                  "set!",
-                  "totalOutputTokens",
-                  [
-                    "number/add",
-                    "totalOutputTokens",
-                    [
-                      "??",
-                      [
-                        ".",
-                        "revPass",
-                        "outputTokens"
-                      ],
-                      0
-                    ]
-                  ]
-                ],
-                [
-                  "set!",
-                  "totalCacheReadTokens",
-                  [
-                    "number/add",
-                    "totalCacheReadTokens",
-                    [
-                      "??",
-                      [
-                        ".",
-                        "revPass",
-                        "cacheReadTokens"
-                      ],
-                      0
-                    ]
-                  ]
-                ],
-                [
-                  "set!",
-                  "totalCostUsd",
-                  [
-                    "number/add",
-                    "totalCostUsd",
-                    [
-                      ".",
-                      "revPass",
-                      "costUsd"
-                    ]
-                  ]
+                  "ts/call",
+                  "addOutcomeStats",
+                  "revPass"
                 ],
                 [
                   "set!",
@@ -6795,32 +7500,59 @@
                   ]
                 ],
                 [
-                  "define",
-                  "revDec",
+                  "let",
+                  "revBestBlockers",
                   [
-                    "selectResearchSelfReviewDecision",
-                    [
-                      ".",
-                      [
-                        ".",
-                        "audit",
-                        "scorecard"
-                      ],
-                      "passedAll"
-                    ],
+                    ".",
                     [
                       ".",
                       "selfReview",
-                      "approved"
+                      "blockingFindings"
                     ],
-                    false
-                  ]
+                    "length"
+                  ],
+                  "number"
                 ],
                 [
-                  "if",
+                  "let",
+                  "revBestDepth",
+                  [
+                    ".",
+                    "selfReview",
+                    "depthScore"
+                  ],
+                  "number"
+                ],
+                [
+                  "let",
+                  "revStalls",
+                  0,
+                  "number"
+                ],
+                [
+                  "while",
                   [
                     "=",
-                    "revDec",
+                    [
+                      "selectResearchSelfReviewDecision",
+                      [
+                        ".",
+                        [
+                          ".",
+                          "audit",
+                          "scorecard"
+                        ],
+                        "passedAll"
+                      ],
+                      [
+                        ".",
+                        "selfReview",
+                        "approved"
+                      ],
+                      false,
+                      "revStalls",
+                      "stallLimit"
+                    ],
                     [
                       "quote",
                       "run_revision"
@@ -6832,6 +7564,15 @@
                       "set!",
                       "repairAttempted",
                       true
+                    ],
+                    [
+                      "set!",
+                      "repairPasses",
+                      [
+                        "number/add",
+                        "repairPasses",
+                        1
+                      ]
                     ],
                     [
                       "ts/call",
@@ -6923,94 +7664,9 @@
                       ]
                     ],
                     [
-                      "set!",
-                      "totalTurns",
-                      [
-                        "number/add",
-                        "totalTurns",
-                        [
-                          ".",
-                          "postRev",
-                          "turns"
-                        ]
-                      ]
-                    ],
-                    [
-                      "set!",
-                      "totalTokens",
-                      [
-                        "number/add",
-                        "totalTokens",
-                        [
-                          ".",
-                          "postRev",
-                          "tokens"
-                        ]
-                      ]
-                    ],
-                    [
-                      "set!",
-                      "totalInputTokens",
-                      [
-                        "number/add",
-                        "totalInputTokens",
-                        [
-                          "??",
-                          [
-                            ".",
-                            "postRev",
-                            "inputTokens"
-                          ],
-                          0
-                        ]
-                      ]
-                    ],
-                    [
-                      "set!",
-                      "totalOutputTokens",
-                      [
-                        "number/add",
-                        "totalOutputTokens",
-                        [
-                          "??",
-                          [
-                            ".",
-                            "postRev",
-                            "outputTokens"
-                          ],
-                          0
-                        ]
-                      ]
-                    ],
-                    [
-                      "set!",
-                      "totalCacheReadTokens",
-                      [
-                        "number/add",
-                        "totalCacheReadTokens",
-                        [
-                          "??",
-                          [
-                            ".",
-                            "postRev",
-                            "cacheReadTokens"
-                          ],
-                          0
-                        ]
-                      ]
-                    ],
-                    [
-                      "set!",
-                      "totalCostUsd",
-                      [
-                        "number/add",
-                        "totalCostUsd",
-                        [
-                          ".",
-                          "postRev",
-                          "costUsd"
-                        ]
-                      ]
+                      "ts/call",
+                      "addOutcomeStats",
+                      "postRev"
                     ],
                     [
                       "set!",
@@ -7039,6 +7695,111 @@
                           "passedAll"
                         ],
                         "reviewerModel"
+                      ]
+                    ],
+                    [
+                      "define",
+                      "revProgressed",
+                      [
+                        "or",
+                        [
+                          "number/lessThan",
+                          [
+                            ".",
+                            [
+                              ".",
+                              "selfReview",
+                              "blockingFindings"
+                            ],
+                            "length"
+                          ],
+                          "revBestBlockers"
+                        ],
+                        [
+                          "number/greaterThan",
+                          [
+                            ".",
+                            "selfReview",
+                            "depthScore"
+                          ],
+                          "revBestDepth"
+                        ]
+                      ]
+                    ],
+                    [
+                      "if",
+                      "revProgressed",
+                      [
+                        "block",
+                        [
+                          "set!",
+                          "revBestBlockers",
+                          [
+                            ".",
+                            [
+                              ".",
+                              "selfReview",
+                              "blockingFindings"
+                            ],
+                            "length"
+                          ]
+                        ],
+                        [
+                          "set!",
+                          "revBestDepth",
+                          [
+                            ".",
+                            "selfReview",
+                            "depthScore"
+                          ]
+                        ],
+                        [
+                          "set!",
+                          "revStalls",
+                          0
+                        ]
+                      ],
+                      [
+                        "set!",
+                        "revStalls",
+                        [
+                          "number/add",
+                          "revStalls",
+                          1
+                        ]
+                      ]
+                    ],
+                    [
+                      "if",
+                      [
+                        "!=",
+                        [
+                          "classifyResearchReviewWaveAction",
+                          [
+                            ".",
+                            [
+                              ".",
+                              "audit",
+                              "scorecard"
+                            ],
+                            "passedAll"
+                          ],
+                          [
+                            ".",
+                            "selfReview",
+                            "approved"
+                          ],
+                          "revProgressed",
+                          "revStalls",
+                          "stallLimit"
+                        ],
+                        [
+                          "quote",
+                          "continue_revision"
+                        ]
+                      ],
+                      [
+                        "break"
                       ]
                     ]
                   ]
@@ -7107,7 +7868,9 @@
                   "passedAll"
                 ],
                 "selfReviewApproved",
-                true
+                false,
+                "stallLimit",
+                "stallLimit"
               ]
             ],
             [
@@ -7685,7 +8448,7 @@
                   "quote",
                   "` | **Branch:** `"
                 ],
-                "branchName",
+                "activeBranchName",
                 [
                   "quote",
                   "`\n- **Source:** "
@@ -7767,7 +8530,7 @@
                           "allowAutoMergeToMain"
                         ],
                         "ok",
-                        "branchName"
+                        "activeBranchName"
                       ]
                     ],
                     [
@@ -7783,7 +8546,7 @@
                     "template",
                     [
                       "quote",
-                      "FAILED: "
+                      "RETRYING (WIP checkpointed for automatic resume): "
                     ],
                     [
                       ".call",
@@ -7870,7 +8633,7 @@
                         "allowAutoMergeToMain"
                       ],
                       "ok",
-                      "branchName"
+                      "activeBranchName"
                     ]
                   ],
                   [
@@ -8052,10 +8815,6 @@
                       [
                         "quote",
                         "commit"
-                      ],
-                      [
-                        "quote",
-                        "--no-verify"
                       ],
                       [
                         "quote",
@@ -8308,7 +9067,19 @@
             "totalOutputTokens",
             "totalCacheReadTokens",
             "totalTokens",
-            ["??", [".", [".", "charter", "budget"], "tier2DeepDiveCostCents"], 0]
+            [
+              "??",
+              [
+                ".",
+                [
+                  ".",
+                  "charter",
+                  "budget"
+                ],
+                "tier2DeepDiveCostCents"
+              ],
+              0
+            ]
           ]
         ],
         [
@@ -8358,7 +9129,7 @@
                   "autoLand"
                 ],
                 "baseSha": "baseSha",
-                "branchName": "branchName",
+                "branchName": "activeBranchName",
                 "commitSha": "commitSha",
                 "landResearchBranch": [
                   ".",
@@ -8420,21 +9191,36 @@
         ],
         [
           ".call",
-          ["global", "process"],
+          [
+            "global",
+            "process"
+          ],
           "off",
-          ["quote", "SIGTERM"],
+          [
+            "quote",
+            "SIGTERM"
+          ],
           "onTermSignal"
         ],
         [
           ".call",
-          ["global", "process"],
+          [
+            "global",
+            "process"
+          ],
           "off",
-          ["quote", "SIGINT"],
+          [
+            "quote",
+            "SIGINT"
+          ],
           "onTermSignal"
         ],
         [
           "if",
-          ["not", "ledgerRecorded"],
+          [
+            "not",
+            "ledgerRecorded"
+          ],
           [
             "try",
             [
@@ -8445,7 +9231,7 @@
                   "recordResearchLedgerEntrySqlite",
                   "ledgerPath",
                   {
-                    "branchName": "branchName",
+                    "branchName": "activeBranchName",
                     "channel": [
                       "quote",
                       "autonomous-execute"
@@ -8472,7 +9258,7 @@
                       ],
                       [
                         "quote",
-                        "discard_branch"
+                        "wip_checkpoint"
                       ]
                     ],
                     "promoted": "ok",
@@ -8485,7 +9271,11 @@
                   500
                 ]
               ],
-              ["set!", "ledgerRecorded", true]
+              [
+                "set!",
+                "ledgerRecorded",
+                true
+              ]
             ],
             "ledErr",
             [
@@ -8504,7 +9294,7 @@
               "landRes",
               "branchDeleted"
             ],
-            "branchName": "branchName",
+            "branchName": "activeBranchName",
             "changedFiles": "changedFiles",
             "commitSha": "commitSha",
             "completedAt": [
@@ -8571,13 +9361,32 @@
             ],
             "ok": "ok",
             "phase": "terminalPhase",
-            "pid": [".", ["global", "process"], "pid"],
+            "pid": [
+              ".",
+              [
+                "global",
+                "process"
+              ],
+              "pid"
+            ],
             "prefix": "prefix",
             "promotedTaskIds": "promotedTaskIds",
             "relatedUrls": "relatedUrls",
             "repairAttempted": "repairAttempted",
+            "repairPasses": "repairPasses",
             "reportMarkdown": "reportMarkdown",
             "reportPath": "reportPath",
+            "resumedFromBranch": "resumedFromBranch",
+            "retryCount": [
+              "if",
+              "ok",
+              "priorRetryCount",
+              [
+                "number/add",
+                "priorRetryCount",
+                1
+              ]
+            ],
             "selfReview": "selfReview",
             "selfReviewApproved": "selfReviewApproved",
             "selfReviewDepthScore": [
@@ -8643,7 +9452,14 @@
             ],
             "tokens": "totalTokens",
             "turns": "totalTurns",
-            "updatedAt": [".call", ["new", "Date"], "toISOString"],
+            "updatedAt": [
+              ".call",
+              [
+                "new",
+                "Date"
+              ],
+              "toISOString"
+            ],
             "url": [
               ".",
               "meta",
@@ -8710,8 +9526,11 @@
             "url"
           ],
           "meta",
-          ["inboxStatusFromTerminalPhase", "terminalPhase"],
-          "branchName",
+          [
+            "inboxStatusFromTerminalPhase",
+            "terminalPhase"
+          ],
+          "activeBranchName",
           [
             "template",
             [
@@ -8735,6 +9554,22 @@
                 "scorecard"
               ],
               "totalCount"
+            ]
+          ],
+          [
+            "if",
+            "ok",
+            [
+              "quote",
+              ""
+            ],
+            [
+              "??",
+              "errMsg",
+              [
+                "quote",
+                ""
+              ]
             ]
           ]
         ],
@@ -8796,7 +9631,7 @@
               "quote",
               " branch="
             ],
-            "branchName",
+            "activeBranchName",
             [
               "quote",
               "\n"
@@ -8807,22 +9642,101 @@
           "try",
           [
             "begin",
-            ["flushResearchPhaseTiming", ["quote", ""]],
-            ["define", "phaseSamples", ["as", ["array/make"], "CoordSessionPhaseSample[]"]],
+            [
+              "flushResearchPhaseTiming",
+              [
+                "quote",
+                ""
+              ]
+            ],
+            [
+              "define",
+              "phaseSamples",
+              [
+                "as",
+                [
+                  "array/make"
+                ],
+                "CoordSessionPhaseSample[]"
+              ]
+            ],
             [
               "for-of",
               "entry",
-              [".call", "researchPhaseTotals", "entries"],
+              [
+                ".call",
+                "researchPhaseTotals",
+                "entries"
+              ],
               [
                 "if",
-                ["number/greaterThan", ["index", "entry", 1], 0],
-                [".call", "phaseSamples", "push", { "durationMs": ["index", "entry", 1], "loopKind": ["quote", "research_session"], "phase": ["index", "entry", 0] }]
+                [
+                  "number/greaterThan",
+                  [
+                    "index",
+                    "entry",
+                    1
+                  ],
+                  0
+                ],
+                [
+                  ".call",
+                  "phaseSamples",
+                  "push",
+                  {
+                    "durationMs": [
+                      "index",
+                      "entry",
+                      1
+                    ],
+                    "loopKind": [
+                      "quote",
+                      "research_session"
+                    ],
+                    "phase": [
+                      "index",
+                      "entry",
+                      0
+                    ]
+                  }
+                ]
               ]
             ],
-            ["ts/await", ["finalizeAndQueueSessionSlowestAspect", "repoRoot", [".", "options", "storePath"], { "branch": "branchName", "completedAtMs": [".call", ["global", "Date"], "now"], "explicitPhases": "phaseSamples", "sessionId": "runId", "sessionKind": ["quote", "research_session"], "startedAtMs": "researchStartMs" }]]
+            [
+              "ts/await",
+              [
+                "finalizeAndQueueSessionSlowestAspect",
+                "repoRoot",
+                [
+                  ".",
+                  "options",
+                  "storePath"
+                ],
+                {
+                  "branch": "activeBranchName",
+                  "completedAtMs": [
+                    ".call",
+                    [
+                      "global",
+                      "Date"
+                    ],
+                    "now"
+                  ],
+                  "explicitPhases": "phaseSamples",
+                  "sessionId": "runId",
+                  "sessionKind": [
+                    "quote",
+                    "research_session"
+                  ],
+                  "startedAtMs": "researchStartMs"
+                }
+              ]
+            ]
           ],
           "_resSlowErr",
-          ["undefined"]
+          [
+            "undefined"
+          ]
         ],
         [
           "return",
@@ -8836,10 +9750,14 @@
     {
       "from": "./research-execute-helpers.ts",
       "names": [
-        "parseRelatedUrlsText",
-        "hydrateResearchLeadMetadata",
+        "buildAdversarialCriticPrompt",
         "buildAutonomousResearchPrompt",
-        "buildAdversarialCriticPrompt"
+        "findUnrelatedModifiedResearchFiles",
+        "hydrateResearchLeadMetadata",
+        "parseRelatedUrlsText",
+        "pickNextEligibleInboxLead",
+        "prepareResearchWorktreeForRun",
+        "sortEligibleInboxLeads"
       ],
       "typeNames": [
         "HydratedLeadMetadata",

@@ -18,7 +18,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=b3836f0bd0">
+    <link rel="stylesheet" href="styles.css?v=5a821aa633">
     <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns=&#39;http://www.w3.org/2000/svg&#39; viewBox=&#39;0 0 100 100&#39;&gt;&lt;text y=&#39;.9em&#39; font-size=&#39;90&#39;&gt;🦁&lt;/text&gt;&lt;/svg&gt;">
     <style>
 .blog-page { min-height: 100vh; display: flex; flex-direction: column; }
@@ -87,7 +87,7 @@
   .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
 }
     </style>
-    <script type="module" src="script.js?v=b3836f0bd0"></script>
+    <script type="module" src="script.js?v=5a821aa633"></script>
   </head>
   <body class="blog-page">
     <!-- Generated from Lion docs-model/blog/ by `bun run docs`. Edit `docs-model/blog/*.json`, not this file. -->
@@ -128,6 +128,90 @@
         <p class="blog-lead">Measured releases, runnable Lion proofs, and architecture deep dives — compiled directly from Lion facts in <code>docs-model/blog/</code>.</p>
       </header>
       <section class="blog-index-grid" aria-label="Blog posts">
+<a class="blog-card" href="blog/asynchronous-verification-zero-git-hooks.html">
+          <div class="blog-card-meta"><time datetime="2026-12-08">2026-12-08</time><span>·</span><span>3 min read</span></div>
+          <h2 class="blog-card-title">Zero Git Hooks &amp; Asynchronous Continuous Verification: Decoupling Full-Repo Verification from Individual Agent Sessions</h2>
+          <p class="blog-card-summary">Permanently deletes Husky and all blocking git hooks so individual coding sessions and workers run only targeted verification in seconds, while Mission Control&#39;s active Conductor continuously verifies main across all 7 full-repo checks in an isolated detached worktree and auto-enqueues deduplicated fix-main-&lt;check&gt; remediation tasks on any regression.</p>
+          <div class="blog-tags"><span class="blog-tag">autonomy</span><span class="blog-tag">mission-control</span><span class="blog-tag">velocity</span><span class="blog-tag">async-verification</span><span class="blog-tag">formal-verification</span><span class="blog-tag">tla+</span></div>
+          <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
+        </a>
+<a class="blog-card" href="blog/command-surface-parsimony.html">
+          <div class="blog-card-meta"><time datetime="2026-12-08">2026-12-08</time><span>·</span><span>3 min read</span></div>
+          <h2 class="blog-card-title">Command Surface Parsimony: Proving 100% Explicit-Need CLI &amp; Script Hygiene in Mission Control</h2>
+          <p class="blog-card-summary">Audits every package.json script, @lionlang/cli command, hook, and doc against git provenance and Mission Control autonomy — cutting root scripts 51-&gt;16 (-69%), workspace scripts 85-&gt;44 (-48%), and CLI subcommands 35-&gt;24 (-31%) at zero capability loss, fixing 65 live defects across 7 structural classes (scrambled positional args, broken &amp;&amp; hooks, dead flags, doc drift), and locking 100% Command Surface Parsimony in Mission Control with verified kernel theorems, modular policy, and TLA+ proofs.</p>
+          <div class="blog-tags"><span class="blog-tag">command-surface</span><span class="blog-tag">parsimony</span><span class="blog-tag">cli</span><span class="blog-tag">mission-control</span><span class="blog-tag">formal-verification</span><span class="blog-tag">tla+</span></div>
+          <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
+        </a>
+<a class="blog-card" href="blog/continuous-zero-loss-consolidation.html">
+          <div class="blog-card-meta"><time datetime="2026-12-08">2026-12-08</time><span>·</span><span>3 min read</span></div>
+          <h2 class="blog-card-title">Continuous Zero-Loss Consolidation: Hill-Climbing Whole-Repo Power Density (P/C)</h2>
+          <p class="blog-card-summary">Introduces Lion&#39;s Continuous Zero-Loss Consolidation Engine (bun run consolidate): measures whole-repo Power Density (verified capabilities over MDL/cognitive/dead-surface/UI-duplication/schema-overlap complexity) under a hard shrink-only Capability Manifest floor, auto-drains bounded consolidation tasks across a 6x5 MAP-Elites frontier in Mission Control&#39;s active Conductor, proves zero-loss Pareto refinement and TLA+ liveness/safety, and dogfoods itself by collapsing Mission Control&#39;s dead surfaces and UI multi-homing from 11 active opportunities down to 2 at 100% zero-loss integrity.</p>
+          <div class="blog-tags"><span class="blog-tag">consolidation</span><span class="blog-tag">power-density</span><span class="blog-tag">mission-control</span><span class="blog-tag">formal-verification</span><span class="blog-tag">tla+</span><span class="blog-tag">zero-click</span></div>
+          <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
+        </a>
+<a class="blog-card" href="blog/dogfood-structural-lion-editing-merge-and-skills-cli.html">
+          <div class="blog-card-meta"><time datetime="2026-12-08">2026-12-08</time><span>·</span><span>3 min read</span></div>
+          <h2 class="blog-card-title">Dogfooding Lion&#39;s 12 Structural AST Editing, Semantic merge-file, Offline Docs, and Skill CLI Commands</h2>
+          <p class="blog-card-summary">Wiring workspace-confined lion-view/lion-edit/lion-rename/lion-refs/lion-find/lion-holes/lion-move/lion-doc tools directly into @lionlang/agent, routing pure Lion JSON git merges through lion merge-file alongside merge-generated.ts in .gitattributes, and surfacing all 12 structural CLI subcommands across worker prompts, AGENTS.md, policy, and Mission Control proofs with 0 @lionlang/core changes.</p>
+          <div class="blog-tags"><span class="blog-tag">dogfooding</span><span class="blog-tag">structural-editing</span><span class="blog-tag">ast</span><span class="blog-tag">merge-file</span><span class="blog-tag">agent</span><span class="blog-tag">skills</span><span class="blog-tag">formal-verification</span><span class="blog-tag">tla-plus</span></div>
+          <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
+        </a>
+<a class="blog-card" href="blog/first-principles-fast-worker-queue.html">
+          <div class="blog-card-meta"><time datetime="2026-12-08">2026-12-08</time><span>·</span><span>2 min read</span></div>
+          <h2 class="blog-card-title">Sub-Millisecond Operational Work Queue &amp; Isolated OS Worker Slots: First-Principles Autonomous Fleet Reset</h2>
+          <p class="blog-card-summary">Replaces serialized 117MB ObjectStore journal replays behind .write.lock with native SQLite WAL operational queue tables (lion_work_tasks, lion_work_leases, lion_work_merge_items), defaults workers to a fast code-and-tests path, isolates multi-slot worker pools into 1 OS process per slot, and skips untouched history/docs regeneration during merge landing.</p>
+          <div class="blog-tags"><span class="blog-tag">autonomy</span><span class="blog-tag">mission-control</span><span class="blog-tag">velocity</span><span class="blog-tag">sqlite</span><span class="blog-tag">formal-verification</span><span class="blog-tag">tla+</span></div>
+          <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
+        </a>
+<a class="blog-card" href="blog/infinite-agent-retry-loop.html">
+          <div class="blog-card-meta"><time datetime="2026-12-08">2026-12-08</time><span>·</span><span>3 min read</span></div>
+          <h2 class="blog-card-title">Eliminating Terminal Agent Failure States: Continuous WIP-Resuming Retries Across Research, Workers, and Merge Queue</h2>
+          <p class="blog-card-summary">Deletes terminal failed and quarantined failure sinks across Lion&#39;s Research, Worker, and Merge Queue autonomous loops, replacing finite retry cutoffs with progress-aware in-run repair waves, atomic WIP branch resumption, starvation-free round-robin rotation, bounded exponential backoff, and machine-checked Lion formal and TLA+ proofs.</p>
+          <div class="blog-tags"><span class="blog-tag">autonomy</span><span class="blog-tag">mission-control</span><span class="blog-tag">research</span><span class="blog-tag">workers</span><span class="blog-tag">merge-queue</span><span class="blog-tag">formal-verification</span><span class="blog-tag">tla+</span></div>
+          <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
+        </a>
+<a class="blog-card" href="blog/lazy-disequality-dpll-t-and-cdcl-first-proofs.html">
+          <div class="blog-card-meta"><time datetime="2026-12-08">2026-12-08</time><span>·</span><span>3 min read</span></div>
+          <h2 class="blog-card-title">Lazy Certified Disequality Splitting &amp; CDCL-First Proof Discharge in Lion</h2>
+          <p class="blog-card-summary">Eliminates the 2^k exponential disequality wall in Lion&#39;s native DPLL(T) SMT solver via lazy Farkas-certified trichotomy lemmas (zero new trusted certificate kinds), adds a convex-first fast-path in solver.ts, routes pure SMT proof/TLA+ obligations CDCL-first with DNF overflow fallback, and turns an unsplit 10-variable, 8-action TLA+ safety invariant from a 20,000/4,096 crash into a 687 ms kernel-verified proof.</p>
+          <div class="blog-tags"><span class="blog-tag">smt</span><span class="blog-tag">dpll-t</span><span class="blog-tag">tla+</span><span class="blog-tag">formal-verification</span><span class="blog-tag">proofs</span><span class="blog-tag">performance</span></div>
+          <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
+        </a>
+<a class="blog-card" href="blog/mission-control-max-parallelism-lion-runner.html">
+          <div class="blog-card-meta"><time datetime="2026-12-08">2026-12-08</time><span>·</span><span>3 min read</span></div>
+          <h2 class="blog-card-title">Max-Parallelism Lion Agent Workers &amp; Zero Dead Config Knobs in Mission Control</h2>
+          <p class="blog-card-summary">Removes 7 useless worker/research configuration controls from Lion Mission Control (concurrency, runner, timeout, strict/verify/auto-merge toggles), eliminates the hidden 300s LLM turn timeout in @lionlang/agent so 0s is truly unlimited, and upgrades auto-drain to straggler-free dynamic 16-slot max parallelism — backed by 15 kernel, formal, and TLA+ proofs plus AST policy enforcement.</p>
+          <div class="blog-tags"><span class="blog-tag">mission-control</span><span class="blog-tag">workers</span><span class="blog-tag">lion-agent</span><span class="blog-tag">parallelism</span><span class="blog-tag">formal-verification</span><span class="blog-tag">tla+</span></div>
+          <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
+        </a>
+<a class="blog-card" href="blog/session-velocity-and-structural-ast-patching.html">
+          <div class="blog-card-meta"><time datetime="2026-12-08">2026-12-08</time><span>·</span><span>3 min read</span></div>
+          <h2 class="blog-card-title">5x Faster AI Sessions: Zero-Echo AST Patching, 38ms Hooks, Scoped Probe Caches &amp; Sharded Mission Control</h2>
+          <p class="blog-card-summary">Eliminates the 5 structural bottlenecks that slowed Lion agent sessions to 30+ minutes: scoped history probe dist-cache invalidation (94–99.8% hit rate on non-core edits), a kernel-verified zero-echo JSON/Lion AST outline &amp; patcher across CLI, MCP, and @lionlang/agent, a 62 KB zero-Effect hook.mjs runner (6.1x faster + Read PostToolUse removed), 4-way parallel browser-overflow oracle + stale affected retrace cap, and sharding Mission Control&#39;s 36,322-line app.lion.json into 6 per-tab modules.</p>
+          <div class="blog-tags"><span class="blog-tag">performance</span><span class="blog-tag">dx</span><span class="blog-tag">ast-patching</span><span class="blog-tag">hooks</span><span class="blog-tag">mission-control</span><span class="blog-tag">formal-verification</span><span class="blog-tag">tla+</span></div>
+          <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
+        </a>
+<a class="blog-card" href="blog/single-writer-lion-datalog-rpc-and-zero-starvation-hot-reload.html">
+          <div class="blog-card-meta"><time datetime="2026-12-08">2026-12-08</time><span>·</span><span>3 min read</span></div>
+          <h2 class="blog-card-title">Single-Writer Lion Datalog RPC &amp; Zero-Starvation Detached Hot-Reload</h2>
+          <p class="blog-card-summary">Eliminates raw SQLite shadow work-queue tables outright by hosting one hot in-memory JournaledDatabase inside Mission Control&#39;s active Conductor over authenticated loopback RPC (/api/datalog/*), migrating legacy rows losslessly into Lion Datalog and detaching worker/merger/research children across hot-reloads with zero fleet starvation.</p>
+          <div class="blog-tags"><span class="blog-tag">datalog</span><span class="blog-tag">mission-control</span><span class="blog-tag">autonomy</span><span class="blog-tag">hot-reload</span><span class="blog-tag">formal-verification</span><span class="blog-tag">tla+</span></div>
+          <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
+        </a>
+<a class="blog-card" href="blog/uncapped-autonomous-research.html">
+          <div class="blog-card-meta"><time datetime="2026-12-08">2026-12-08</time><span>·</span><span>2 min read</span></div>
+          <h2 class="blog-card-title">Removing Daily and Weekly Deep-Dive Caps from Lion Mission Control</h2>
+          <p class="blog-card-summary">Deletes legacy daily/weekly deep-dive run caps (dailyDeepDiveCap, weeklyDeepDiveCap, clampDailyDeepDiveCap) across research/charter.json, verified research kernels, Mission Control UI, formal/TLA+ proofs, and modular policy invariants — leaving autonomous research bounded strictly by zero-overlap concurrency, per-run turn bounds, 12 mechanical quality gates, and self-recovering yield/crash circuit breakers.</p>
+          <div class="blog-tags"><span class="blog-tag">mission-control</span><span class="blog-tag">autonomous-research</span><span class="blog-tag">formal-verification</span><span class="blog-tag">tla+</span><span class="blog-tag">zero-click</span></div>
+          <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
+        </a>
+<a class="blog-card" href="blog/worker-worktree-and-json-fence-parser-safety.html">
+          <div class="blog-card-meta"><time datetime="2026-12-08">2026-12-08</time><span>·</span><span>2 min read</span></div>
+          <h2 class="blog-card-title">Eliminating Mid-Flight Worker Worktree Pruning &amp; Embedded Markdown Fence Corruption</h2>
+          <p class="blog-card-summary">Fixes the two structural bugs behind 40 of 61 failed autonomous worker runs: (1) hardens temp-worktree hygiene with live OS owner-PID files inside linked git admin dirs, fail-closed dirty working tree checks, claimed/merging task protection, and self-repair worktree recreation; (2) switches parseAgyStructuredTurn to JSON-first parsing so write-file/edit-file payloads containing Markdown triple-backticks never silently drop toolCalls.</p>
+          <div class="blog-tags"><span class="blog-tag">workers</span><span class="blog-tag">mission-control</span><span class="blog-tag">worktrees</span><span class="blog-tag">agent-runtime</span><span class="blog-tag">formal-verification</span><span class="blog-tag">tla+</span></div>
+          <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
+        </a>
 <a class="blog-card" href="blog/auto-queue-slowest-session-bottleneck.html">
           <div class="blog-card-meta"><time datetime="2026-12-07">2026-12-07</time><span>·</span><span>2 min read</span></div>
           <h2 class="blog-card-title">Compounding Iteration Velocity: Auto-Queueing the Slowest Aspect of Every Completed Session</h2>
@@ -161,6 +245,13 @@
           <h2 class="blog-card-title">Dogfooding Lion&#39;s Evaluator Profiler, Query Stats Diagnostics, and Verified RFC 6902 Autofix</h2>
           <p class="blog-card-summary">Wiring opt-in profileEvaluation into bench and scale, query(..., { stats: true }) slow-query diagnostics across Project DB, history, and research, and dry-run + lion-check verified RFC 6902 suggestFixes into bun run fix and autonomous workers with 0 @lionlang/core changes.</p>
           <div class="blog-tags"><span class="blog-tag">dogfooding</span><span class="blog-tag">profiler</span><span class="blog-tag">query-stats</span><span class="blog-tag">autofix</span><span class="blog-tag">formal-verification</span><span class="blog-tag">tla-plus</span></div>
+          <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
+        </a>
+<a class="blog-card" href="blog/dogfood-proof-envelopes-constrained-schema-and-ingest.html">
+          <div class="blog-card-meta"><time datetime="2026-12-07">2026-12-07</time><span>·</span><span>2 min read</span></div>
+          <h2 class="blog-card-title">Dogfooding Ed25519 ProofEnvelopes, lion check-certificate, Constrained JSON Schema Decoding, and Typed lion ingest/ossie</h2>
+          <p class="blog-card-summary">Wiring ephemeral/env-keyed Ed25519 ProofEnvelope attestations and lion check-certificate into release, policy, and quality, opt-in Draft 2020-12 lionProgramJsonSchema constrained decoding into @lionlang/agent and research-runner, and typed lion ingest plus OSSIE round-trip verification into repository collectors with 0 @lionlang/core changes.</p>
+          <div class="blog-tags"><span class="blog-tag">dogfooding</span><span class="blog-tag">proof-envelope</span><span class="blog-tag">ed25519</span><span class="blog-tag">json-schema</span><span class="blog-tag">ingest</span><span class="blog-tag">ossie</span><span class="blog-tag">formal-verification</span><span class="blog-tag">tla-plus</span></div>
           <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
         </a>
 <a class="blog-card" href="blog/dogfooding-bm25-fts-and-vector-ann.html">

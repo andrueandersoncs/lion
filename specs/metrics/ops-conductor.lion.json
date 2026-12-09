@@ -1651,7 +1651,7 @@
           "number | undefined"
         ]
       ],
-      "returns": "{ readonly consecutiveDrops: number; readonly currFailedCount: number; readonly newFailures: number; readonly rollingBaselineBps: number }",
+      "returns": "{ readonly consecutiveDrops: number; readonly currFailedCount: number; readonly droppedFromPrev: boolean; readonly newFailures: number; readonly rollingBaselineBps: number }",
       "runtimeOnly": true,
       "body": [
         "begin",
@@ -1697,6 +1697,7 @@
             {
               "consecutiveDrops": 0,
               "currFailedCount": "currFailedCount",
+              "droppedFromPrev": false,
               "newFailures": 0,
               "rollingBaselineBps": 0
             }
@@ -1745,6 +1746,7 @@
             {
               "consecutiveDrops": 0,
               "currFailedCount": "currFailedCount",
+              "droppedFromPrev": false,
               "newFailures": 0,
               "rollingBaselineBps": 0
             }
@@ -1878,6 +1880,7 @@
             {
               "consecutiveDrops": "prevDrops",
               "currFailedCount": "currFailedCount",
+              "droppedFromPrev": false,
               "newFailures": 0,
               "rollingBaselineBps": "rollingBaselineBps"
             }
@@ -1885,12 +1888,29 @@
         ],
         [
           "define",
+          "droppedFromPrev",
+          [
+            "number/lessThan",
+            "procPassBps",
+            [
+              ".",
+              "prevProc",
+              "procPassBps"
+            ]
+          ]
+        ],
+        [
+          "define",
           "droppedNow",
           [
-            "detectEvalRegression",
-            "rollingBaselineBps",
-            "procPassBps",
-            "toleranceBps"
+            "and",
+            "droppedFromPrev",
+            [
+              "detectEvalRegression",
+              "rollingBaselineBps",
+              "procPassBps",
+              "toleranceBps"
+            ]
           ]
         ],
         [
@@ -1921,6 +1941,7 @@
           {
             "consecutiveDrops": "consecutiveDrops",
             "currFailedCount": "currFailedCount",
+            "droppedFromPrev": "droppedFromPrev",
             "newFailures": "newFailures",
             "rollingBaselineBps": "rollingBaselineBps"
           }
@@ -2005,38 +2026,6 @@
         ],
         [
           "define",
-          "prev",
-          [
-            "if",
-            [
-              "number/greaterThan",
-              [
-                ".",
-                "entries",
-                "length"
-              ],
-              0
-            ],
-            [
-              "index",
-              "entries",
-              [
-                "number/subtract",
-                [
-                  ".",
-                  "entries",
-                  "length"
-                ],
-                1
-              ]
-            ],
-            [
-              "undefined"
-            ]
-          ]
-        ],
-        [
-          "define",
           "healthBps",
           [
             ".call",
@@ -2071,19 +2060,78 @@
         ],
         [
           "define",
+          "positiveHealthEntries",
+          [
+            ".call",
+            "entries",
+            "filter",
+            [
+              "lambda",
+              [
+                [
+                  "e",
+                  "OpsSelfEvalEntry"
+                ]
+              ],
+              [
+                "number/greaterThan",
+                [
+                  ".",
+                  "e",
+                  "healthBps"
+                ],
+                0
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "prevHealthEntry",
+          [
+            "if",
+            [
+              "number/greaterThan",
+              [
+                ".",
+                "positiveHealthEntries",
+                "length"
+              ],
+              0
+            ],
+            [
+              "index",
+              "positiveHealthEntries",
+              [
+                "number/subtract",
+                [
+                  ".",
+                  "positiveHealthEntries",
+                  "length"
+                ],
+                1
+              ]
+            ],
+            [
+              "undefined"
+            ]
+          ]
+        ],
+        [
+          "define",
           "prevHealthBps",
           [
             "if",
             [
               "!=",
-              "prev",
+              "prevHealthEntry",
               [
                 "undefined"
               ]
             ],
             [
               ".",
-              "prev",
+              "prevHealthEntry",
               "healthBps"
             ],
             0
@@ -2105,10 +2153,18 @@
           "define",
           "healthReg",
           [
-            "detectEvalRegression",
-            "prevHealthBps",
-            "healthBps",
-            "toleranceBps"
+            "and",
+            [
+              "number/greaterThan",
+              "healthBps",
+              0
+            ],
+            [
+              "detectEvalRegression",
+              "prevHealthBps",
+              "healthBps",
+              "toleranceBps"
+            ]
           ]
         ],
         [
@@ -2120,6 +2176,11 @@
               "number/greaterThan",
               "procTaskCount",
               0
+            ],
+            [
+              ".",
+              "procWindow",
+              "droppedFromPrev"
             ],
             [
               "detectProcEvalRegression",
@@ -2184,14 +2245,14 @@
                   "if",
                   [
                     "!=",
-                    "prev",
+                    "prevHealthEntry",
                     [
                       "undefined"
                     ]
                   ],
                   [
                     ".",
-                    "prev",
+                    "prevHealthEntry",
                     "healthPct"
                   ],
                   0
@@ -2396,7 +2457,7 @@
                       "begin",
                       [
                         "define",
-                        "existing",
+                        "allTasks",
                         [
                           "ts/await",
                           [
@@ -2419,12 +2480,8 @@
                                   "work/task"
                                 ],
                                 [
-                                  "array/make",
-                                  [
-                                    "quote",
-                                    "quote"
-                                  ],
-                                  "taskId"
+                                  "quote",
+                                  "?id"
                                 ],
                                 [
                                   "quote",
@@ -2436,11 +2493,115 @@
                                 ],
                                 [
                                   "quote",
-                                  "?_s"
+                                  "?st"
                                 ],
                                 [
                                   "quote",
                                   "?_ts"
+                                ]
+                              ]
+                            ]
+                          ]
+                        ]
+                      ],
+                      [
+                        "define",
+                        "existing",
+                        [
+                          ".call",
+                          "allTasks",
+                          "filter",
+                          [
+                            "lambda",
+                            [
+                              [
+                                "r",
+                                "Record<string, unknown>"
+                              ]
+                            ],
+                            [
+                              "begin",
+                              [
+                                "define",
+                                "rid",
+                                [
+                                  "ts/call",
+                                  [
+                                    "global",
+                                    "String"
+                                  ],
+                                  [
+                                    "??",
+                                    [
+                                      "index",
+                                      "r",
+                                      [
+                                        "quote",
+                                        "id"
+                                      ]
+                                    ],
+                                    [
+                                      "quote",
+                                      ""
+                                    ]
+                                  ]
+                                ]
+                              ],
+                              [
+                                "define",
+                                "rst",
+                                [
+                                  "ts/call",
+                                  [
+                                    "global",
+                                    "String"
+                                  ],
+                                  [
+                                    "??",
+                                    [
+                                      "index",
+                                      "r",
+                                      [
+                                        "quote",
+                                        "st"
+                                      ]
+                                    ],
+                                    [
+                                      "quote",
+                                      ""
+                                    ]
+                                  ]
+                                ]
+                              ],
+                              [
+                                "return",
+                                [
+                                  "or",
+                                  [
+                                    "=",
+                                    "rid",
+                                    "taskId"
+                                  ],
+                                  [
+                                    "and",
+                                    [
+                                      ".call",
+                                      "rid",
+                                      "startsWith",
+                                      [
+                                        "quote",
+                                        "fix-eval-regression-"
+                                      ]
+                                    ],
+                                    [
+                                      "!=",
+                                      "rst",
+                                      [
+                                        "quote",
+                                        "done"
+                                      ]
+                                    ]
+                                  ]
                                 ]
                               ]
                             ]
@@ -2476,9 +2637,18 @@
                                   "M"
                                 ],
                                 "provenance": {
-                                  "enqueuedBy": ["quote", "ops-self-eval-conductor"],
-                                  "goalId": ["quote", "aligned-autonomy-100"],
-                                  "originKind": ["quote", "self_eval"],
+                                  "enqueuedBy": [
+                                    "quote",
+                                    "ops-self-eval-conductor"
+                                  ],
+                                  "goalId": [
+                                    "quote",
+                                    "aligned-autonomy-100"
+                                  ],
+                                  "originKind": [
+                                    "quote",
+                                    "self_eval"
+                                  ],
                                   "originRef": "headSha",
                                   "rationale": "title"
                                 },
@@ -3110,7 +3280,7 @@
                 ],
                 [
                   "quote",
-                  "quality"
+                  "packages/metrics/quality.ts"
                 ],
                 [
                   "quote",
@@ -3190,42 +3360,7 @@
           "define",
           "peArgs",
           [
-            "array/make",
-            [
-              "quote",
-              "run"
-            ],
-            [
-              "quote",
-              "proc-eval"
-            ],
-            [
-              "quote",
-              "--from-db"
-            ],
-            [
-              "quote",
-              "--json"
-            ]
-          ]
-        ],
-        [
-          "if",
-          [
-            "!=",
-            "storePath",
-            [
-              "undefined"
-            ]
-          ],
-          [
-            ".call",
-            "peArgs",
-            "push",
-            [
-              "quote",
-              "--store"
-            ],
+            "buildOpsSelfEvalProcEvalArgs",
             "storePath"
           ]
         ],
@@ -3605,6 +3740,63 @@
                   ".",
                   "alignRes",
                   "alignmentRegressed"
+                ]
+              ],
+              "regressionSummary": [
+                "if",
+                [
+                  "and",
+                  [
+                    "not",
+                    [
+                      ".",
+                      "entry",
+                      "regressionDetected"
+                    ]
+                  ],
+                  [
+                    ".",
+                    "alignRes",
+                    "alignmentRegressed"
+                  ]
+                ],
+                [
+                  "template",
+                  [
+                    "quote",
+                    "Intent Alignment / First-Pass QA regression (alignment="
+                  ],
+                  [
+                    "??",
+                    [
+                      ".",
+                      "alignRes",
+                      "alignmentScorePct"
+                    ],
+                    -1
+                  ],
+                  [
+                    "quote",
+                    "%, firstPassQa="
+                  ],
+                  [
+                    "??",
+                    [
+                      ".",
+                      "alignRes",
+                      "firstPassQaPct"
+                    ],
+                    -1
+                  ],
+                  [
+                    "quote",
+                    "%)"
+                  ]
+                ],
+                [
+                  ".",
+                  "entry",
+                  "regressionSummary"
                 ]
               ],
               "tightestCeilingSubject": [
@@ -5680,11 +5872,44 @@
                                     "M"
                                   ],
                                   "provenance": {
-                                    "enqueuedBy": ["quote", "ops-ceiling-conductor"],
-                                    "goalId": ["quote", "zero-agent-friction"],
-                                    "originKind": ["quote", "policy_ceiling"],
-                                    "originRef": [".", "item", "subject"],
-                                    "rationale": ["template", ["quote", "Proactive modular split before ceiling breach: "], [".", "item", "subject"], ["quote", " at "], "pctStr", ["quote", "%"]]
+                                    "enqueuedBy": [
+                                      "quote",
+                                      "ops-ceiling-conductor"
+                                    ],
+                                    "goalId": [
+                                      "quote",
+                                      "zero-agent-friction"
+                                    ],
+                                    "originKind": [
+                                      "quote",
+                                      "policy_ceiling"
+                                    ],
+                                    "originRef": [
+                                      ".",
+                                      "item",
+                                      "subject"
+                                    ],
+                                    "rationale": [
+                                      "template",
+                                      [
+                                        "quote",
+                                        "Proactive modular split before ceiling breach: "
+                                      ],
+                                      [
+                                        ".",
+                                        "item",
+                                        "subject"
+                                      ],
+                                      [
+                                        "quote",
+                                        " at "
+                                      ],
+                                      "pctStr",
+                                      [
+                                        "quote",
+                                        "%"
+                                      ]
+                                    ]
                                   },
                                   "title": [
                                     "template",
@@ -5920,7 +6145,9 @@
         [
           "pendingInboxLeadId",
           "string | undefined",
-          ["undefined"]
+          [
+            "undefined"
+          ]
         ]
       ],
       "returns": "{ readonly args: readonly string[]; readonly kind: \"research\" | \"scout\" }",
@@ -5941,19 +6168,116 @@
               "spentWeekCents",
               "weeklyCapCents"
             ],
-            ["isResearchHarvestStale", "harvestAgeMs", "DEFAULT_HARVEST_FRESHNESS_MS"]
+            [
+              "isResearchHarvestStale",
+              "harvestAgeMs",
+              "DEFAULT_HARVEST_FRESHNESS_MS"
+            ]
           ],
           [
             "return",
             {
-              "args": ["array/make", ["quote", "run"], ["quote", "research-scout"], ["quote", "harvest"], ["quote", "--limit"], ["quote", "5"]],
-              "kind": ["quote", "scout"]
+              "args": [
+                "array/make",
+                [
+                  "quote",
+                  "run"
+                ],
+                [
+                  "quote",
+                  "packages/metrics/research-scout.ts"
+                ],
+                [
+                  "quote",
+                  "harvest"
+                ],
+                [
+                  "quote",
+                  "--limit"
+                ],
+                [
+                  "quote",
+                  "5"
+                ]
+              ],
+              "kind": [
+                "quote",
+                "scout"
+              ]
             }
           ]
         ],
-        ["define", "execArgs", ["array/make", ["quote", "run"], ["quote", "research-runner"], ["quote", "execute"], ["quote", "--runner"], "researchRunner", ["quote", "--model"], "researchModel"]],
-        ["if", ["and", ["!=", "pendingInboxLeadId", ["undefined"]], ["number/greaterThan", [".", "pendingInboxLeadId", "length"], 0]], [".call", "execArgs", "push", ["quote", "--lead-id"], "pendingInboxLeadId"]],
-        ["return", { "args": "execArgs", "kind": ["quote", "research"] }]
+        [
+          "define",
+          "execArgs",
+          [
+            "array/make",
+            [
+              "quote",
+              "run"
+            ],
+            [
+              "quote",
+              "packages/metrics/research-runner.ts"
+            ],
+            [
+              "quote",
+              "execute"
+            ],
+            [
+              "quote",
+              "--runner"
+            ],
+            "researchRunner",
+            [
+              "quote",
+              "--model"
+            ],
+            "researchModel"
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              "!=",
+              "pendingInboxLeadId",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "number/greaterThan",
+              [
+                ".",
+                "pendingInboxLeadId",
+                "length"
+              ],
+              0
+            ]
+          ],
+          [
+            ".call",
+            "execArgs",
+            "push",
+            [
+              "quote",
+              "--lead-id"
+            ],
+            "pendingInboxLeadId"
+          ]
+        ],
+        [
+          "return",
+          {
+            "args": "execArgs",
+            "kind": [
+              "quote",
+              "research"
+            ]
+          }
+        ]
       ]
     },
     {
@@ -6823,13 +7147,21 @@
                       "set!",
                       "qaReviewCount",
                       [
-                        ".",
+                        "??",
                         [
                           ".",
                           "snap",
-                          "recentReviews"
+                          "qaReviewCount"
                         ],
-                        "length"
+                        [
+                          ".",
+                          [
+                            ".",
+                            "snap",
+                            "recentReviews"
+                          ],
+                          "length"
+                        ]
                       ]
                     ],
                     [
@@ -6931,49 +7263,54 @@
                           "define",
                           "ex",
                           [
-                            "ts/await",
+                            ".call",
+                            "tasks",
+                            "filter",
                             [
-                              "queryRows",
+                              "lambda",
                               [
-                                ".",
-                                "h",
-                                "session"
+                                [
+                                  "t",
+                                  "{ readonly id: string; readonly status: string }"
+                                ]
                               ],
                               [
-                                "array/make",
+                                "or",
                                 [
-                                  "quote",
-                                  "query"
+                                  "=",
+                                  [
+                                    ".",
+                                    "t",
+                                    "id"
+                                  ],
+                                  "tid"
                                 ],
                                 [
-                                  "array/make",
+                                  "and",
                                   [
-                                    "quote",
-                                    "work/task"
-                                  ],
-                                  [
-                                    "array/make",
+                                    ".call",
+                                    [
+                                      ".",
+                                      "t",
+                                      "id"
+                                    ],
+                                    "startsWith",
                                     [
                                       "quote",
-                                      "quote"
+                                      "fix-alignment-regression-"
+                                    ]
+                                  ],
+                                  [
+                                    "!=",
+                                    [
+                                      ".",
+                                      "t",
+                                      "status"
                                     ],
-                                    "tid"
-                                  ],
-                                  [
-                                    "quote",
-                                    "?_t"
-                                  ],
-                                  [
-                                    "quote",
-                                    "?_m"
-                                  ],
-                                  [
-                                    "quote",
-                                    "?_s"
-                                  ],
-                                  [
-                                    "quote",
-                                    "?_ts"
+                                    [
+                                      "quote",
+                                      "done"
+                                    ]
                                   ]
                                 ]
                               ]
@@ -7009,11 +7346,49 @@
                                     "M"
                                   ],
                                   "provenance": {
-                                    "enqueuedBy": ["quote", "ops-alignment-conductor"],
-                                    "goalId": ["quote", "intent-alignment-100"],
-                                    "originKind": ["quote", "alignment_eval"],
+                                    "enqueuedBy": [
+                                      "quote",
+                                      "ops-alignment-conductor"
+                                    ],
+                                    "goalId": [
+                                      "quote",
+                                      "intent-alignment-100"
+                                    ],
+                                    "originKind": [
+                                      "quote",
+                                      "alignment_eval"
+                                    ],
                                     "originRef": "shortSha",
-                                    "rationale": ["template", ["quote", "Intent alignment / First-Pass QA regression at "], "shortSha", ["quote", " (alignment="], ["??", "alignmentScorePct", -1], ["quote", "%, firstPassQa="], ["??", "firstPassQaPct", -1], ["quote", "%)"]]
+                                    "rationale": [
+                                      "template",
+                                      [
+                                        "quote",
+                                        "Intent alignment / First-Pass QA regression at "
+                                      ],
+                                      "shortSha",
+                                      [
+                                        "quote",
+                                        " (alignment="
+                                      ],
+                                      [
+                                        "??",
+                                        "alignmentScorePct",
+                                        -1
+                                      ],
+                                      [
+                                        "quote",
+                                        "%, firstPassQa="
+                                      ],
+                                      [
+                                        "??",
+                                        "firstPassQaPct",
+                                        -1
+                                      ],
+                                      [
+                                        "quote",
+                                        "%)"
+                                      ]
+                                    ]
                                   },
                                   "title": [
                                     "template",
@@ -7067,6 +7442,84 @@
             "firstPassQaPct": "firstPassQaPct",
             "proposedPrinciplesCount": "proposedPrinciplesCount"
           }
+        ]
+      ]
+    },
+    {
+      "name": "buildOpsSelfEvalProcEvalArgs",
+      "export": true,
+      "doc": "Builds canonical bun CLI arguments for self-eval proc-eval --from-db --json subprocesses, using --record-db when an explicit store path is supplied.",
+      "params": [
+        [
+          "storePath",
+          "string | undefined",
+          [
+            "undefined"
+          ]
+        ]
+      ],
+      "returns": "readonly string[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "peArgs",
+          [
+            "array/make",
+            [
+              "quote",
+              "run"
+            ],
+            [
+              "quote",
+              "packages/metrics/proc-eval.ts"
+            ],
+            [
+              "quote",
+              "--from-db"
+            ],
+            [
+              "quote",
+              "--json"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              "!=",
+              "storePath",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "number/greaterThan",
+              [
+                ".",
+                "storePath",
+                "length"
+              ],
+              0
+            ]
+          ],
+          [
+            ".call",
+            "peArgs",
+            "push",
+            [
+              "quote",
+              "--record-db"
+            ],
+            "storePath"
+          ]
+        ],
+        [
+          "return",
+          "peArgs"
         ]
       ]
     }

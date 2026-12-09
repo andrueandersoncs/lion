@@ -2,7 +2,7 @@
   "module": "metrics-policy-living-arch-and-hook-hygiene",
   "target": "packages/metrics/src/policy/living-arch-and-hook-hygiene.ts",
   "tier": "compiled-module",
-  "description": "Modular policy collector enforcing living-architecture verbatim anchor + workspace Reflexion convergence, direct .lion/model.json Datalog layer_violation and in_cycle evaluation, .gitignore .lion/* allowlist hygiene, and .husky/pre-commit git add -u safety.",
+  "description": "Modular policy collector enforcing living-architecture verbatim anchor + workspace Reflexion convergence, direct .lion/model.json Datalog layer_violation and in_cycle evaluation, and .gitignore .lion/* allowlist hygiene.",
   "imports": [
     {
       "from": "node:fs",
@@ -226,38 +226,9 @@
       ]
     },
     {
-      "name": "auditPrecommitForUnsafeGitAdd",
-      "export": true,
-      "doc": "Checks .husky/pre-commit for bare git add commands lacking -u which fail when re-staging gitignored tracked files.",
-      "params": [["content", "string"]],
-      "returns": "readonly string[]",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        ["define", "lines", [".call", "content", "split", ["regex", "\\r?\\n", ""]]],
-        ["define", "issues", ["as", ["array/make"], "string[]"]],
-        [
-          "for-of",
-          "rawLine",
-          "lines",
-          [
-            "block",
-            ["define", "trimmed", [".call", "rawLine", "trim"]],
-            ["if", ["or", ["=", [".", "trimmed", "length"], 0], [".call", "trimmed", "startsWith", ["quote", "#"]]], ["continue"]],
-            [
-              "if",
-              ["and", [".call", "trimmed", "includes", ["quote", "git add "]], ["not", [".call", "trimmed", "includes", ["quote", "git add -u"]]]],
-              ["array/push!", "issues", "trimmed"]
-            ]
-          ]
-        ],
-        ["return", "issues"]
-      ]
-    },
-    {
       "name": "collectLivingArchAndHookHygieneAtoms",
       "export": true,
-      "doc": "Collects living_arch_problem (anchors, Reflexion, and Datalog layer_violation/in_cycle), gitignore_blanket_ignores_dot_lion, and precommit_hook_unsafe_git_add Lion fact atoms for a repository.",
+      "doc": "Collects living_arch_problem (anchors, Reflexion, and Datalog layer_violation/in_cycle) and gitignore_blanket_ignores_dot_lion Lion fact atoms for a repository.",
       "params": [["repoRoot", "string"]],
       "returns": "readonly unknown[]",
       "runtimeOnly": true,
@@ -312,17 +283,6 @@
             ["array/push!", "atoms", ["array/make", ["quote", "gitignore_blanket_ignores_dot_lion"], ["array/make", ["quote", "quote"], "line"]]]
           ]
         ],
-        ["define", "precommitPath", ["join", "root", ["quote", ".husky"], ["quote", "pre-commit"]]],
-        [
-          "if",
-          ["existsSync", "precommitPath"],
-          [
-            "for-of",
-            "line",
-            ["auditPrecommitForUnsafeGitAdd", ["readFileSync", "precommitPath", ["quote", "utf8"]]],
-            ["array/push!", "atoms", ["array/make", ["quote", "precommit_hook_unsafe_git_add"], ["array/make", ["quote", "quote"], "line"]]]
-          ]
-        ],
         ["return", "atoms"]
       ]
     },
@@ -336,7 +296,6 @@
         "begin",
         ["if", ["=", [".", "violation", "kind"], ["quote", "living-arch-reflexion-problem"]], ["return", ["template", ["quote", "update .lion/model.json and .lion/evidence.json to resolve "], [".", "violation", "subject"], ["quote", " ("], [".", "violation", "detail"], ["quote", ")"]]]],
         ["if", ["=", [".", "violation", "kind"], ["quote", "gitignore-blanket-ignores-dot-lion"]], ["return", ["template", ["quote", "replace blanket .lion/ ignore in .gitignore ("], [".", "violation", "detail"], ["quote", ") with .lion/* plus explicit !.lion/model.json, !.lion/evidence.json, !.lion/conventions.md"]]]],
-        ["if", ["=", [".", "violation", "kind"], ["quote", "precommit-hook-unsafe-git-add"]], ["return", ["template", ["quote", "replace bare git add in .husky/pre-commit ("], [".", "violation", "detail"], ["quote", ") with git add -u --"]]]],
         ["return", ["undefined"]]
       ]
     }

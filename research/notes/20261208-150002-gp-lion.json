@@ -1,0 +1,510 @@
+{
+  "sources": [
+    {
+      "id": "lion-host-gp-20261208",
+      "url": "research/sources/lion-host-gp-20261208.txt",
+      "title": "Lion ghostdogpr/purelogic live host audit (HEAD f0592de3b, @lionlang/core 0.27.0)",
+      "publisher": "Lion probes",
+      "kind": "primary",
+      "published": 20261208183000
+    },
+    {
+      "id": "lion-probes-gp-20261208",
+      "url": "research/sources/lion-probes-gp-20261208.txt",
+      "title": "Lion ghostdogpr/purelogic formal proof suite (gp-formal-proofs.json)",
+      "publisher": "Lion probes",
+      "kind": "primary",
+      "published": 20261208183100
+    }
+  ],
+  "claims": [
+    {
+      "id": "gp-l1",
+      "source": "lion-host-gp-20261208",
+      "where": "Section 1, PureLogic Repo Audit",
+      "quote": "purelogic_repo_total_blobs=53",
+      "says": { "counted": "gp purelogic repo total blobs", "n": 53 }
+    },
+    {
+      "id": "gp-l2",
+      "source": "lion-host-gp-20261208",
+      "where": "Section 1, PureLogic Repo Audit",
+      "quote": "purelogic_core_scala_files=9",
+      "says": { "counted": "gp purelogic core scala files", "n": 9 }
+    },
+    {
+      "id": "gp-l3",
+      "source": "lion-host-gp-20261208",
+      "where": "Section 1, PureLogic Repo Audit",
+      "quote": "purelogic_core_safe_mode_files=7",
+      "says": { "counted": "gp purelogic core safe mode files", "n": 7 }
+    },
+    {
+      "id": "gp-l4",
+      "source": "lion-host-gp-20261208",
+      "where": "Section 1, PureLogic Repo Audit",
+      "quote": "purelogic_core_assume_safe_tcb_files=2",
+      "says": { "counted": "gp purelogic core assume safe tcb files", "n": 2 }
+    },
+    {
+      "id": "gp-l5",
+      "source": "lion-host-gp-20261208",
+      "where": "Section 1, PureLogic JMH Audit",
+      "quote": "purelogic_bench_dead_fail_branches=6",
+      "says": { "counted": "gp purelogic bench dead fail branches", "n": 6 }
+    },
+    {
+      "id": "gp-l6",
+      "source": "lion-host-gp-20261208",
+      "where": "Section 1, PureLogic JMH Audit",
+      "quote": "purelogic_bench_abort_path_benchmarks=0",
+      "says": { "counted": "gp purelogic bench abort path benchmarks", "n": 0 }
+    },
+    {
+      "id": "gp-l7",
+      "source": "lion-host-gp-20261208",
+      "where": "Section 2, Live Lion Codebase Surface Audit",
+      "quote": "workspace_packages_count=11",
+      "says": { "counted": "gp lion workspace packages count", "n": 11 }
+    },
+    {
+      "id": "gp-l8",
+      "source": "lion-host-gp-20261208",
+      "where": "Section 2, Live Lion Codebase Surface Audit",
+      "quote": "core_special_forms_count=29",
+      "says": { "counted": "gp lion core special forms count", "n": 29 }
+    },
+    {
+      "id": "gp-l9",
+      "source": "lion-host-gp-20261208",
+      "where": "Section 2, Live Lion Codebase Surface Audit",
+      "quote": "core_analysis_lint_rules_count=12",
+      "says": { "counted": "gp lion core analysis lint rules count", "n": 12 }
+    },
+    {
+      "id": "gp-l10",
+      "source": "lion-host-gp-20261208",
+      "where": "Section 2, Live Lion Codebase Surface Audit",
+      "quote": "specs_total_count=755",
+      "says": { "counted": "gp lion specs total count", "n": 755 }
+    },
+    {
+      "id": "gp-l11",
+      "source": "lion-host-gp-20261208",
+      "where": "Section 2, Live Lion Codebase Surface Audit",
+      "quote": "specs_using_set_count=351",
+      "says": { "counted": "gp lion specs using set count", "n": 351 }
+    },
+    {
+      "id": "gp-l12",
+      "source": "lion-host-gp-20261208",
+      "where": "Section 2, Live Lion Codebase Surface Audit",
+      "quote": "specs_using_assuming_count=27",
+      "says": { "counted": "gp lion specs using assuming count", "n": 27 }
+    },
+    {
+      "id": "gp-l13",
+      "source": "lion-host-gp-20261208",
+      "where": "Section 2, Live Lion Codebase Surface Audit",
+      "quote": "specs_using_delay_count=9",
+      "says": { "counted": "gp lion specs using delay count", "n": 9 }
+    },
+    {
+      "id": "gp-l14",
+      "source": "lion-host-gp-20261208",
+      "where": "Section 2, Live Lion Codebase Surface Audit",
+      "quote": "core_compiled_deepest_stack_limit=100",
+      "says": { "counted": "gp lion compiled deepest stack limit", "n": 100 }
+    },
+    {
+      "id": "gp-l15",
+      "source": "lion-host-gp-20261208",
+      "where": "Section 3, Live Capability Verdicts",
+      "quote": "has_scoped_counterfactual_sandbox_and_effect_lint_baseline=true",
+      "says": {
+        "lion": "scoped counterfactual assuming, capability-gated sandbox permissions, one-shot delimited continuations, and CALM effect-tier static linting",
+        "has": true
+      }
+    },
+    {
+      "id": "gp-l16",
+      "source": "lion-host-gp-20261208",
+      "where": "Section 3, Live Capability Verdicts",
+      "quote": "has_transactional_recover_and_copy_on_snapshot_writer=false",
+      "says": {
+        "lion": "transactional recover, recoverKeepLog, and recoverSome with automatic rollback synthesis and copy-on-snapshot frozen-plus-pending writer logs",
+        "has": false
+      }
+    },
+    {
+      "id": "gp-l17",
+      "source": "lion-host-gp-20261208",
+      "where": "Section 3, Live Capability Verdicts",
+      "quote": "has_capability_mediated_event_sourcing_capsule=false",
+      "says": {
+        "lion": "capability-mediated event sourcing capsule restricting state mutations to pure deterministic transitions with atomic rollback and silent replay",
+        "has": false
+      }
+    },
+    {
+      "id": "gp-l18",
+      "source": "lion-host-gp-20261208",
+      "where": "Section 3, Live Capability Verdicts",
+      "quote": "has_static_capability_escape_and_tcb_safe_lint=false",
+      "says": {
+        "lion": "static Datalog lexical capability-escape linting for closures and delayed thunks plus audited assume-safe TCB manifests",
+        "has": false
+      }
+    },
+    {
+      "id": "gp-l19",
+      "source": "lion-host-gp-20261208",
+      "where": "Section 3, Live Capability Verdicts",
+      "quote": "has_rwsa_direct_style_capability_bundles=false",
+      "says": {
+        "lion": "direct-style scoped RWSA capability bundles with read-write state splitting, focus lenses, and failure-path recovery benchmarks",
+        "has": false
+      }
+    },
+    {
+      "id": "gp-l20",
+      "source": "lion-host-gp-20261208",
+      "where": "Section 3, Live Capability Verdicts",
+      "quote": "has_shared_mutable_capabilities_across_concurrent_fibers=false",
+      "says": {
+        "lion": "shared mutable direct-style State and Writer capabilities across concurrent fibers and multi-shot continuations",
+        "has": false
+      }
+    },
+    {
+      "id": "gp-l21",
+      "source": "lion-host-gp-20261208",
+      "where": "Section 3, Live Capability Verdicts",
+      "quote": "has_full_cfsub_capture_type_inference_in_core=false",
+      "says": {
+        "lion": "full polymorphic CF-sub capture-set subtyping and separation-checking type inference engine inside @lionlang/core",
+        "has": false
+      }
+    },
+    {
+      "id": "gp-l22",
+      "source": "lion-host-gp-20261208",
+      "where": "Section 3, Live Capability Verdicts",
+      "quote": "has_unscoped_direct_mutation_in_datalog_rules=false",
+      "says": {
+        "lion": "unscoped direct-style mutable State and Writer side effects permitted inside Datalog rule bodies",
+        "has": false
+      }
+    },
+    {
+      "id": "gp-l23",
+      "source": "lion-host-gp-20261208",
+      "where": "Section 3, Live Capability Verdicts",
+      "quote": "has_non_json_scala_context_function_dsl_in_core=false",
+      "says": {
+        "lion": "non-JSON Scala 3 context-function syntax and JVM boundary-break runtime inside @lionlang/core",
+        "has": false
+      }
+    },
+    {
+      "id": "gp-l24",
+      "source": "lion-host-gp-20261208",
+      "where": "Section 3, Live Capability Verdicts",
+      "quote": "has_shared_mutable_capabilities_across_concurrent_fibers=false",
+      "says": {
+        "covers": "shared mutable direct-style State and Writer capabilities across concurrent fibers and multi-shot continuations",
+        "by": "sharing mutable direct-style State and Writer capabilities across concurrent fibers without separation checking",
+        "is": true
+      }
+    },
+    {
+      "id": "gp-l25",
+      "source": "lion-host-gp-20261208",
+      "where": "Section 3, Live Capability Verdicts",
+      "quote": "has_full_cfsub_capture_type_inference_in_core=false",
+      "says": {
+        "covers": "full polymorphic CF-sub capture-set subtyping and separation-checking type inference engine inside @lionlang/core",
+        "by": "polymorphic CF-sub capture-set subtyping and separation-checking type inference in @lionlang/core",
+        "is": true
+      }
+    },
+    {
+      "id": "gp-l26",
+      "source": "lion-host-gp-20261208",
+      "where": "Section 3, Live Capability Verdicts",
+      "quote": "has_unscoped_direct_mutation_in_datalog_rules=false",
+      "says": {
+        "covers": "unscoped direct-style mutable State and Writer side effects permitted inside Datalog rule bodies",
+        "by": "unscoped direct-style mutable State and Writer side effects inside Datalog rule bodies",
+        "is": true
+      }
+    },
+    {
+      "id": "gp-l27",
+      "source": "lion-probes-gp-20261208",
+      "where": "gp-formal-proofs.json output",
+      "quote": "\"alloc_saved_per_10k_kb_min\": 4023,",
+      "says": { "counted": "gp alloc saved 10k kb min", "n": 4023 }
+    },
+    {
+      "id": "gp-l28",
+      "source": "lion-probes-gp-20261208",
+      "where": "gp-formal-proofs.json output",
+      "quote": "\"alloc_saved_per_10k_kb_max\": 25039,",
+      "says": { "counted": "gp alloc saved 10k kb max", "n": 25039 }
+    },
+    {
+      "id": "gp-l29",
+      "source": "lion-probes-gp-20261208",
+      "where": "gp-formal-proofs.json output",
+      "quote": "\"copy_on_snapshot_saved_copies_min\": 9000,",
+      "says": { "counted": "gp copy on snapshot saved copies min", "n": 9000 }
+    },
+    {
+      "id": "gp-l30",
+      "source": "lion-probes-gp-20261208",
+      "where": "gp-formal-proofs.json output",
+      "quote": "\"copy_on_snapshot_saved_copies_max\": 19000,",
+      "says": { "counted": "gp copy on snapshot saved copies max", "n": 19000 }
+    },
+    {
+      "id": "gp-l31",
+      "source": "lion-probes-gp-20261208",
+      "where": "gp-formal-proofs.json output",
+      "quote": "\"tcb_pure_surface_pct_min\": 66,",
+      "says": { "counted": "gp tcb pure surface pct min", "n": 66 }
+    },
+    {
+      "id": "gp-l32",
+      "source": "lion-probes-gp-20261208",
+      "where": "gp-formal-proofs.json output",
+      "quote": "\"tcb_pure_surface_pct_max\": 95,",
+      "says": { "counted": "gp tcb pure surface pct max", "n": 95 }
+    },
+    {
+      "id": "gp-l33",
+      "source": "lion-probes-gp-20261208",
+      "where": "gp-formal-proofs.json output",
+      "quote": "\"valid_safety_proofs_count\": 7,",
+      "says": { "counted": "gp valid safety proofs count", "n": 7 }
+    },
+    {
+      "id": "gp-l34",
+      "source": "lion-probes-gp-20261208",
+      "where": "gp-formal-proofs.json output",
+      "quote": "\"depth\": 2,",
+      "says": { "counted": "gp bmc naive keep log desync depth", "n": 2 }
+    },
+    {
+      "id": "gp-l35",
+      "source": "lion-probes-gp-20261208",
+      "where": "gp-formal-proofs.json output",
+      "quote": "\"proto_injected_lazy_iterator_escapes\": 1,",
+      "says": { "counted": "gp proto injected lazy iterator escapes", "n": 1 }
+    },
+    {
+      "id": "gp-l36",
+      "source": "lion-probes-gp-20261208",
+      "where": "gp-formal-proofs.json output",
+      "quote": "\"proto_injected_rule_mutation_violations\": 1",
+      "says": { "counted": "gp proto injected rule mutation violations", "n": 1 }
+    },
+    {
+      "id": "gp-l37",
+      "source": "lion-probes-gp-20261208",
+      "where": "gp-formal-proofs.json output",
+      "quote": "\"proto_injected_rule_mutation_violations\": 1",
+      "says": {
+        "covers": "results independent of rule order",
+        "by": "unscoped direct-style mutable State and Writer side effects inside Datalog rule bodies",
+        "is": false
+      }
+    },
+    {
+      "id": "gp-l38",
+      "source": "lion-probes-gp-20261208",
+      "where": "gp-formal-proofs.json output",
+      "quote": "\"proto_injected_lazy_iterator_escapes\": 1,",
+      "says": {
+        "covers": "gp-c-ast-escape-lint-conservative-false-positives",
+        "by": "static lexical capability-escape checking and explicit assume-safe TCB boundary verification",
+        "is": false
+      }
+    },
+    {
+      "id": "gp-l39",
+      "source": "lion-host-gp-20261208",
+      "where": "Section 1, PureLogic Repo Audit",
+      "quote": "purelogic_core_total_loc=896",
+      "says": { "counted": "gp purelogic core total loc", "n": 896 }
+    },
+    {
+      "id": "gp-l40",
+      "source": "lion-host-gp-20261208",
+      "where": "Section 1, PureLogic Repo Audit",
+      "quote": "purelogic_core_assume_safe_tcb_loc=303",
+      "says": { "counted": "gp purelogic core assume safe tcb loc", "n": 303 }
+    },
+    {
+      "id": "gp-l41",
+      "source": "lion-host-gp-20261208",
+      "where": "Section 1, PureLogic Repo Audit",
+      "quote": "purelogic_core_assume_safe_tcb_loc_pct=34",
+      "says": { "counted": "gp purelogic core assume safe tcb loc pct", "n": 34 }
+    },
+    {
+      "id": "gp-l42",
+      "source": "lion-host-gp-20261208",
+      "where": "Section 1, PureLogic JMH Audit",
+      "quote": "purelogic_bench_cats_list_range_alloc_sites=2",
+      "says": { "counted": "gp purelogic bench cats list range alloc sites", "n": 2 }
+    },
+    {
+      "id": "gp-l43",
+      "source": "lion-host-gp-20261208",
+      "where": "Section 2, Live Lion Codebase Surface Audit",
+      "quote": "core_journal_ts_loc=842",
+      "says": { "counted": "gp lion core journal ts loc", "n": 842 }
+    },
+    {
+      "id": "gp-l44",
+      "source": "lion-probes-gp-20261208",
+      "where": "gp-formal-proofs.json output",
+      "quote": "\"proto_injected_transitive_delay_escapes\": 1,",
+      "says": { "counted": "gp proto injected transitive delay escapes", "n": 1 }
+    },
+    {
+      "id": "gp-l45",
+      "source": "lion-host-gp-20261208",
+      "where": "Section 1, PureLogic Repo Audit",
+      "quote": "purelogic_core_safe_mode_loc=593",
+      "says": { "counted": "gp purelogic core safe mode loc", "n": 593 }
+    },
+    {
+      "id": "gp-l46",
+      "source": "lion-host-gp-20261208",
+      "where": "Section 1, PureLogic JMH Audit",
+      "quote": "purelogic_jmh_size10000_purelogic_alloc_kb=498",
+      "says": { "counted": "gp jmh size10000 purelogic alloc kb", "n": 498 }
+    },
+    {
+      "id": "gp-l47",
+      "source": "lion-host-gp-20261208",
+      "where": "Section 1, PureLogic JMH Audit",
+      "quote": "purelogic_jmh_size10000_zpure_alloc_kb=4521",
+      "says": { "counted": "gp jmh size10000 zpure alloc kb", "n": 4521 }
+    },
+    {
+      "id": "gp-l48",
+      "source": "lion-host-gp-20261208",
+      "where": "Section 1, PureLogic JMH Audit",
+      "quote": "purelogic_jmh_size10000_turbolift_alloc_kb=5731",
+      "says": { "counted": "gp jmh size10000 turbolift alloc kb", "n": 5731 }
+    },
+    {
+      "id": "gp-l49",
+      "source": "lion-host-gp-20261208",
+      "where": "Section 1, PureLogic JMH Audit",
+      "quote": "purelogic_jmh_size10000_kyo_alloc_kb=12080",
+      "says": { "counted": "gp jmh size10000 kyo alloc kb", "n": 12080 }
+    },
+    {
+      "id": "gp-l50",
+      "source": "lion-host-gp-20261208",
+      "where": "Section 1, PureLogic JMH Audit",
+      "quote": "purelogic_jmh_size10000_catsrwst_alloc_kb=23617",
+      "says": { "counted": "gp jmh size10000 catsrwst alloc kb", "n": 23617 }
+    },
+    {
+      "id": "gp-l51",
+      "source": "lion-host-gp-20261208",
+      "where": "Section 1, PureLogic JMH Audit",
+      "quote": "purelogic_jmh_size10000_catsmtl_alloc_kb=25537",
+      "says": { "counted": "gp jmh size10000 catsmtl alloc kb", "n": 25537 }
+    },
+    {
+      "id": "gp-l52",
+      "source": "lion-host-gp-20261208",
+      "where": "Section 1, PureLogic JMH Audit",
+      "quote": "purelogic_jmh_size1000_vs_zpure_speedup_x=5.76",
+      "says": { "result": "gp purelogic vs zpure size1000", "measure": "throughput speedup", "bound": "exact", "times": 5.76 }
+    },
+    {
+      "id": "gp-l53",
+      "source": "lion-host-gp-20261208",
+      "where": "Section 1, PureLogic JMH Audit",
+      "quote": "purelogic_jmh_size1000_vs_catsmtl_alloc_ratio_x=55.82",
+      "says": { "result": "gp purelogic vs catsmtl size1000", "measure": "allocation ratio", "bound": "exact", "times": 55.82 }
+    },
+    {
+      "id": "gp-l54",
+      "source": "lion-host-gp-20261208",
+      "where": "Section 1, PureLogic JMH Audit",
+      "quote": "purelogic_jmh_size10000_vs_zpure_speedup_x=7.08",
+      "says": { "result": "gp purelogic vs zpure size10000", "measure": "throughput speedup", "bound": "exact", "times": 7.08 }
+    },
+    {
+      "id": "gp-l55",
+      "source": "lion-host-gp-20261208",
+      "where": "Section 1, PureLogic JMH Audit",
+      "quote": "purelogic_jmh_size10000_vs_zpure_alloc_ratio_x=9.07",
+      "says": { "result": "gp purelogic vs zpure size10000", "measure": "allocation ratio", "bound": "exact", "times": 9.07 }
+    },
+    {
+      "id": "gp-l56",
+      "source": "lion-host-gp-20261208",
+      "where": "Section 1, PureLogic JMH Audit",
+      "quote": "purelogic_jmh_size10000_vs_turbolift_speedup_x=8.4",
+      "says": { "result": "gp purelogic vs turbolift size10000", "measure": "throughput speedup", "bound": "exact", "times": 8.4 }
+    },
+    {
+      "id": "gp-l57",
+      "source": "lion-host-gp-20261208",
+      "where": "Section 1, PureLogic JMH Audit",
+      "quote": "purelogic_jmh_size10000_vs_turbolift_alloc_ratio_x=11.5",
+      "says": { "result": "gp purelogic vs turbolift size10000", "measure": "allocation ratio", "bound": "exact", "times": 11.5 }
+    },
+    {
+      "id": "gp-l58",
+      "source": "lion-host-gp-20261208",
+      "where": "Section 1, PureLogic JMH Audit",
+      "quote": "purelogic_jmh_size10000_vs_kyo_speedup_x=19.14",
+      "says": { "result": "gp purelogic vs kyo size10000", "measure": "throughput speedup", "bound": "exact", "times": 19.14 }
+    },
+    {
+      "id": "gp-l59",
+      "source": "lion-host-gp-20261208",
+      "where": "Section 1, PureLogic JMH Audit",
+      "quote": "purelogic_jmh_size10000_vs_kyo_alloc_ratio_x=24.25",
+      "says": { "result": "gp purelogic vs kyo size10000", "measure": "allocation ratio", "bound": "exact", "times": 24.25 }
+    },
+    {
+      "id": "gp-l60",
+      "source": "lion-host-gp-20261208",
+      "where": "Section 1, PureLogic JMH Audit",
+      "quote": "purelogic_jmh_size10000_vs_catsrwst_speedup_x=35.66",
+      "says": { "result": "gp purelogic vs catsrwst size10000", "measure": "throughput speedup", "bound": "exact", "times": 35.66 }
+    },
+    {
+      "id": "gp-l61",
+      "source": "lion-host-gp-20261208",
+      "where": "Section 1, PureLogic JMH Audit",
+      "quote": "purelogic_jmh_size10000_vs_catsrwst_alloc_ratio_x=47.41",
+      "says": { "result": "gp purelogic vs catsrwst size10000", "measure": "allocation ratio", "bound": "exact", "times": 47.41 }
+    },
+    {
+      "id": "gp-l62",
+      "source": "lion-host-gp-20261208",
+      "where": "Section 1, PureLogic JMH Audit",
+      "quote": "purelogic_jmh_size10000_vs_catsmtl_speedup_x=39.31",
+      "says": { "result": "gp purelogic vs catsmtl size10000", "measure": "throughput speedup", "bound": "exact", "times": 39.31 }
+    },
+    {
+      "id": "gp-l63",
+      "source": "lion-host-gp-20261208",
+      "where": "Section 1, PureLogic JMH Audit",
+      "quote": "purelogic_jmh_size10000_vs_catsmtl_alloc_ratio_x=51.26",
+      "says": { "result": "gp purelogic vs catsmtl size10000", "measure": "allocation ratio", "bound": "exact", "times": 51.26 }
+    }
+  ]
+}

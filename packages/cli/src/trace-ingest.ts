@@ -253,19 +253,17 @@ export const ingestTraceText = (rawText: string, options: CliTraceIngestOptions 
         }
       }
       for (const sp of spans) {
-        {
-          const attrs = extractOtelAttrs(sp.attributes);
-          const op = coerceFieldText((attrs["gen_ai.operation.name"] ?? (sp.name ?? "span")));
-          const toolName = coerceFieldText((attrs["gen_ai.tool.name"] ?? ""));
-          const role = (op === "execute_tool") || (toolName.length > 0) ? "tool" : (op === "chat" ? "assistant" : "agent");
-          const statusObj = sp.status;
-          const code = !(((asPlainRecord(statusObj)) === undefined)) ? (((statusObj as Record<string, unknown>)).code ?? "ok") : "ok";
-          const st = (code === 2) || (code === "STATUS_CODE_ERROR") || (code === "ERROR") ? "error" : "ok";
-          const body = coerceFieldText((attrs["gen_ai.completion"] ?? (attrs["gen_ai.tool.output"] ?? (attrs["gen_ai.prompt"] ?? sp.name))));
-          (rawSteps).push({ "content": body, role, "status": st, "tool": toolName });
-          if (st === "error") {
-            traceStatus = "failed";
-          }
+        const attrs = extractOtelAttrs(sp.attributes);
+        const op = coerceFieldText((attrs["gen_ai.operation.name"] ?? (sp.name ?? "span")));
+        const toolName = coerceFieldText((attrs["gen_ai.tool.name"] ?? ""));
+        const role = (op === "execute_tool") || (toolName.length > 0) ? "tool" : (op === "chat" ? "assistant" : "agent");
+        const statusObj = sp.status;
+        const code = !(((asPlainRecord(statusObj)) === undefined)) ? (((statusObj as Record<string, unknown>)).code ?? "ok") : "ok";
+        const st = (code === 2) || (code === "STATUS_CODE_ERROR") || (code === "ERROR") ? "error" : "ok";
+        const body = coerceFieldText((attrs["gen_ai.completion"] ?? (attrs["gen_ai.tool.output"] ?? (attrs["gen_ai.prompt"] ?? sp.name))));
+        (rawSteps).push({ "content": body, role, "status": st, "tool": toolName });
+        if (st === "error") {
+          traceStatus = "failed";
         }
       }
     } catch (err) {
@@ -279,23 +277,21 @@ export const ingestTraceText = (rawText: string, options: CliTraceIngestOptions 
         for (const form of parsed) {
           if (Array.isArray(form) && (form[0] === "fact")) {
             for (let fi = 1; fi < form.length; fi += 1) {
-              {
-                const atom = form[fi];
-                if (Array.isArray(atom) && (atom[0] === "message")) {
-                  (rawSteps).push({ "content": coerceFieldText(atom[3]), "role": coerceFieldText(atom[2]), "status": "ok", "tool": "" });
-                }
-                if (Array.isArray(atom) && (atom[0] === "tool_result")) {
-                  const st = coerceFieldText((atom[4] ?? "ok"));
-                  (rawSteps).push({ "content": coerceFieldText(atom[5]), "role": "tool", "status": st, "tool": coerceFieldText(atom[3]) });
-                  if (ERROR_STATUS_RE.test(st)) {
-                    traceStatus = "failed";
-                  }
-                }
-                if (Array.isArray(atom) && (atom[0] === "act_failed")) {
-                  failedActCount += 1;
+              const atom = form[fi];
+              if (Array.isArray(atom) && (atom[0] === "message")) {
+                (rawSteps).push({ "content": coerceFieldText(atom[3]), "role": coerceFieldText(atom[2]), "status": "ok", "tool": "" });
+              }
+              if (Array.isArray(atom) && (atom[0] === "tool_result")) {
+                const st = coerceFieldText((atom[4] ?? "ok"));
+                (rawSteps).push({ "content": coerceFieldText(atom[5]), "role": "tool", "status": st, "tool": coerceFieldText(atom[3]) });
+                if (ERROR_STATUS_RE.test(st)) {
                   traceStatus = "failed";
-                  (rawSteps).push({ "content": coerceFieldText(atom[2]), "role": "system", "status": "error", "tool": coerceFieldText(atom[1]) });
                 }
+              }
+              if (Array.isArray(atom) && (atom[0] === "act_failed")) {
+                failedActCount += 1;
+                traceStatus = "failed";
+                (rawSteps).push({ "content": coerceFieldText(atom[2]), "role": "system", "status": "error", "tool": coerceFieldText(atom[1]) });
               }
             }
           }
@@ -308,27 +304,25 @@ export const ingestTraceText = (rawText: string, options: CliTraceIngestOptions 
   if (fmt === "jsonl") {
     const lines = rawText.split(/\r?\n/);
     for (let li = 0; li < lines.length; li += 1) {
-      {
-        const line = ((lines[li] ?? "")).trim();
-        if (line.length === 0) {
-          continue;
-        }
-        try {
-          const ev = JSON.parse(line);
-          if (!(((asPlainRecord(ev)) === undefined))) {
-            const r = ev as Record<string, unknown>;
-            const role = coerceFieldText((r.role ?? (r.type ?? "assistant")));
-            const tool = coerceFieldText((r.tool_name ?? (r.tool ?? "")));
-            const evStatus = !(((r.error) === undefined)) ? "error" : (typeof (r.status) === "string" ? (r.status as string) : "ok");
-            const body = coerceFieldText((r.content ?? (r.text ?? (r.output ?? (r.error ?? r)))));
-            (rawSteps).push({ "content": body, role, "status": evStatus, tool });
-            if (ERROR_STATUS_RE.test(evStatus)) {
-              traceStatus = "failed";
-            }
+      const line = ((lines[li] ?? "")).trim();
+      if (line.length === 0) {
+        continue;
+      }
+      try {
+        const ev = JSON.parse(line);
+        if (!(((asPlainRecord(ev)) === undefined))) {
+          const r = ev as Record<string, unknown>;
+          const role = coerceFieldText((r.role ?? (r.type ?? "assistant")));
+          const tool = coerceFieldText((r.tool_name ?? (r.tool ?? "")));
+          const evStatus = !(((r.error) === undefined)) ? "error" : (typeof (r.status) === "string" ? (r.status as string) : "ok");
+          const body = coerceFieldText((r.content ?? (r.text ?? (r.output ?? (r.error ?? r)))));
+          (rawSteps).push({ "content": body, role, "status": evStatus, tool });
+          if (ERROR_STATUS_RE.test(evStatus)) {
+            traceStatus = "failed";
           }
-        } catch (_err) {
-          (rawFindings).push({ "detail": `Skipped non-JSON line ${li + 1}`, "kind": "malformed_jsonl_line", "severity": "warning" });
         }
+      } catch (_err) {
+        (rawFindings).push({ "detail": `Skipped non-JSON line ${li + 1}`, "kind": "malformed_jsonl_line", "severity": "warning" });
       }
     }
   }
@@ -336,17 +330,15 @@ export const ingestTraceText = (rawText: string, options: CliTraceIngestOptions 
   const stepHashes = [] as string[];
   const hashParts = [] as string[];
   for (let i = 0; i < rawSteps.length; i += 1) {
-    {
-      const rs = rawSteps[i];
-      if ((rs) === undefined) {
-        continue;
-      }
-      const cleaned = shouldRedact ? redactTraceText(rs.content) : rs.content;
-      const h = ((createHash("sha256")).update(cleaned, "utf8")).digest("hex");
-      (cleanTexts).push(cleaned);
-      (stepHashes).push(h);
-      (hashParts).push(`${i}:${rs.role}:${rs.tool}:${rs.status}:${h}`);
+    const rs = rawSteps[i];
+    if ((rs) === undefined) {
+      continue;
     }
+    const cleaned = shouldRedact ? redactTraceText(rs.content) : rs.content;
+    const h = ((createHash("sha256")).update(cleaned, "utf8")).digest("hex");
+    (cleanTexts).push(cleaned);
+    (stepHashes).push(h);
+    (hashParts).push(`${i}:${rs.role}:${rs.tool}:${rs.status}:${h}`);
   }
   const contentHash = ((createHash("sha256")).update(hashParts.join("\n"), "utf8")).digest("hex");
   const runId = options.runId ?? `trace:${fmt}:${contentHash.slice(0, 16)}`;
@@ -354,35 +346,31 @@ export const ingestTraceText = (rawText: string, options: CliTraceIngestOptions 
   const spills = [] as CliTraceSpill[];
   const findings = [] as CliTraceFinding[];
   for (let fi = 0; fi < rawFindings.length; fi += 1) {
-    {
-      const rf = rawFindings[fi];
-      if ((rf) === undefined) {
-        continue;
-      }
-      (findings).push({ "detail": rf.detail, "findingId": `${runId}:f:${fi}`, "kind": rf.kind, runId, "severity": rf.severity });
+    const rf = rawFindings[fi];
+    if ((rf) === undefined) {
+      continue;
     }
+    (findings).push({ "detail": rf.detail, "findingId": `${runId}:f:${fi}`, "kind": rf.kind, runId, "severity": rf.severity });
   }
   for (let i = 0; i < rawSteps.length; i += 1) {
-    {
-      const rs = rawSteps[i];
-      const cleaned = cleanTexts[i] ?? "";
-      const h = stepHashes[i] ?? "";
-      if ((rs) === undefined) {
-        continue;
-      }
-      const mustSpill = !(keepText) || (cleaned.length > spillThreshold);
-      let spillRef = null as string | null;
-      let stored = cleaned;
-      if (mustSpill && (cleaned.length > 0)) {
-        const sId = `${runId}:spill:${i}`;
-        spillRef = sId;
-        (spills).push({ "content": cleaned, "contentHash": h, runId, "spillId": sId, "stepIdx": i, "totalChars": cleaned.length });
-        stored = !(keepText) ? "" : `${cleaned.slice(0, 200)}...[spilled:${sId}]`;
-        (findings).push({ "detail": `Step ${i} stored in content-addressed spill ${sId}`, "findingId": `${runId}:f:${findings.length}`, "kind": "spilled_step_content", runId, "severity": "info" });
-      }
-      const toks = Math.max(1, Math.ceil((cleaned.length / 4)));
-      (steps).push({ "content": stored, "contentHash": h, "role": rs.role, spillRef, "status": rs.status, "stepIdx": i, "tokens": toks, "tool": rs.tool, trustTier });
+    const rs = rawSteps[i];
+    const cleaned = cleanTexts[i] ?? "";
+    const h = stepHashes[i] ?? "";
+    if ((rs) === undefined) {
+      continue;
     }
+    const mustSpill = !(keepText) || (cleaned.length > spillThreshold);
+    let spillRef = null as string | null;
+    let stored = cleaned;
+    if (mustSpill && (cleaned.length > 0)) {
+      const sId = `${runId}:spill:${i}`;
+      spillRef = sId;
+      (spills).push({ "content": cleaned, "contentHash": h, runId, "spillId": sId, "stepIdx": i, "totalChars": cleaned.length });
+      stored = !(keepText) ? "" : `${cleaned.slice(0, 200)}...[spilled:${sId}]`;
+      (findings).push({ "detail": `Step ${i} stored in content-addressed spill ${sId}`, "findingId": `${runId}:f:${findings.length}`, "kind": "spilled_step_content", runId, "severity": "info" });
+    }
+    const toks = Math.max(1, Math.ceil((cleaned.length / 4)));
+    (steps).push({ "content": stored, "contentHash": h, "role": rs.role, spillRef, "status": rs.status, "stepIdx": i, "tokens": toks, "tool": rs.tool, trustTier });
   }
   if (steps.length === 0) {
     (findings).push({ "detail": "Trace produced zero normalized steps.", "findingId": `${runId}:f:${findings.length}`, "kind": "missing_steps", runId, "severity": "warning" });
@@ -391,22 +379,20 @@ export const ingestTraceText = (rawText: string, options: CliTraceIngestOptions 
   let recovered = false;
   let contamReason = null as string | null;
   for (let i = 0; i < steps.length; i += 1) {
-    {
-      const st = steps[i];
-      const fullText = cleanTexts[i] ?? "";
-      if ((st) === undefined) {
-        continue;
-      }
-      const isErr = ERROR_STATUS_RE.test(st.status);
-      if (((earliestFailure) === null) && isErr) {
-        earliestFailure = st.stepIdx;
-      }
-      if (!(((earliestFailure) === null)) && !(isErr) && (st.role === "tool") && PASS_STATUS_RE.test(st.status)) {
-        recovered = true;
-      }
-      if (((contamReason) === null) && CONTAMINATION_RE.test(fullText)) {
-        contamReason = `Contamination marker at step ${st.stepIdx}`;
-      }
+    const st = steps[i];
+    const fullText = cleanTexts[i] ?? "";
+    if ((st) === undefined) {
+      continue;
+    }
+    const isErr = ERROR_STATUS_RE.test(st.status);
+    if (((earliestFailure) === null) && isErr) {
+      earliestFailure = st.stepIdx;
+    }
+    if (!(((earliestFailure) === null)) && !(isErr) && (st.role === "tool") && PASS_STATUS_RE.test(st.status)) {
+      recovered = true;
+    }
+    if (((contamReason) === null) && CONTAMINATION_RE.test(fullText)) {
+      contamReason = `Contamination marker at step ${st.stepIdx}`;
     }
   }
   const claimsPass = PASS_STATUS_RE.test(traceStatus);

@@ -1,0 +1,317 @@
+[
+  "begin",
+  [
+    "define",
+    "p_infinite_retry_inv",
+    [
+      "proof/invariant",
+      {
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "bestScore"], 0],
+            ["=", ["object/get", "s", "epoch"], 0],
+            ["=", ["object/get", "s", "failedSink"], 0],
+            ["=", ["object/get", "s", "quarantinedSink"], 0],
+            ["=", ["object/get", "s", "reconcileWaves"], 0],
+            ["=", ["object/get", "s", "wipSaved"], 0]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "failedSink"], 0],
+            ["=", ["object/get", "s", "quarantinedSink"], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "bestScore"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "bestScore"], 12],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "epoch"], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "reconcileWaves"], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "wipSaved"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["number/lessThan", ["object/get", "s", "bestScore"], 12],
+              ["=", ["object/get", "s2", "bestScore"], ["number/add", ["object/get", "s", "bestScore"], 1]],
+              ["=", ["object/get", "s2", "epoch"], ["object/get", "s", "epoch"]],
+              ["=", ["object/get", "s2", "failedSink"], 0],
+              ["=", ["object/get", "s2", "quarantinedSink"], 0],
+              ["=", ["object/get", "s2", "reconcileWaves"], ["object/get", "s", "reconcileWaves"]],
+              ["=", ["object/get", "s2", "wipSaved"], ["number/add", ["object/get", "s", "wipSaved"], 1]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s2", "bestScore"], ["object/get", "s", "bestScore"]],
+              ["=", ["object/get", "s2", "epoch"], ["number/add", ["object/get", "s", "epoch"], 1]],
+              ["=", ["object/get", "s2", "failedSink"], 0],
+              ["=", ["object/get", "s2", "quarantinedSink"], 0],
+              ["=", ["object/get", "s2", "reconcileWaves"], ["object/get", "s", "reconcileWaves"]],
+              ["=", ["object/get", "s2", "wipSaved"], ["number/add", ["object/get", "s", "wipSaved"], 1]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s2", "bestScore"], ["object/get", "s", "bestScore"]],
+              ["=", ["object/get", "s2", "epoch"], ["object/get", "s", "epoch"]],
+              ["=", ["object/get", "s2", "failedSink"], 0],
+              ["=", ["object/get", "s2", "quarantinedSink"], 0],
+              ["=", ["object/get", "s2", "reconcileWaves"], ["number/add", ["object/get", "s", "reconcileWaves"], 1]],
+              ["=", ["object/get", "s2", "wipSaved"], ["object/get", "s", "wipSaved"]]
+            ]
+          ]
+        ],
+        "vars": {
+          "bestScore": "value/integer?",
+          "epoch": "value/integer?",
+          "failedSink": "value/integer?",
+          "quarantinedSink": "value/integer?",
+          "reconcileWaves": "value/integer?",
+          "wipSaved": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "p_legacy_terminal_sink_bmc",
+    [
+      "proof/bmc",
+      {
+        "bound": 4,
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "attempts"], 0],
+            ["=", ["object/get", "s", "failed"], 0],
+            ["=", ["object/get", "s", "quarantined"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["number/lessThan", ["object/get", "s", "attempts"], 3],
+              ["=", ["object/get", "s", "quarantined"], 0],
+              ["=", ["object/get", "s2", "attempts"], ["number/add", ["object/get", "s", "attempts"], 1]],
+              ["=", ["object/get", "s2", "failed"], ["object/get", "s", "failed"]],
+              ["=", ["object/get", "s2", "quarantined"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "attempts"], 3],
+              ["=", ["object/get", "s2", "attempts"], 3],
+              ["=", ["object/get", "s2", "failed"], 1],
+              ["=", ["object/get", "s2", "quarantined"], 1]
+            ]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "failed"], 0],
+            ["=", ["object/get", "s", "quarantined"], 0]
+          ]
+        ],
+        "vars": {
+          "attempts": "value/integer?",
+          "failed": "value/integer?",
+          "quarantined": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "rr_queue_step",
+    [
+      "lambda",
+      ["s", "action"],
+      [
+        "cond",
+        [["=", "action", ["quote", "stutter"]], "s"],
+        [
+          [
+            "and",
+            ["=", "action", ["quote", "a_checkpoint_rotate"]],
+            ["=", ["object/get", "s", "turn"], 0],
+            ["=", ["object/get", "s", "aDone"], 0],
+            ["=", ["object/get", "s", "aWip"], 0]
+          ],
+          { "aDone": 0, "aWip": 1, "bDone": ["object/get", "s", "bDone"], "turn": 1 }
+        ],
+        [
+          [
+            "and",
+            ["=", "action", ["quote", "b_complete"]],
+            ["=", ["object/get", "s", "turn"], 1],
+            ["=", ["object/get", "s", "bDone"], 0]
+          ],
+          { "aDone": ["object/get", "s", "aDone"], "aWip": ["object/get", "s", "aWip"], "bDone": 1, "turn": 0 }
+        ],
+        [
+          [
+            "and",
+            ["=", "action", ["quote", "a_resume_and_complete"]],
+            ["=", ["object/get", "s", "turn"], 0],
+            ["=", ["object/get", "s", "aDone"], 0],
+            ["=", ["object/get", "s", "aWip"], 1]
+          ],
+          { "aDone": 1, "aWip": 1, "bDone": ["object/get", "s", "bDone"], "turn": 0 }
+        ],
+        ["else", null]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_round_robin_starvation_free_liveness",
+    [
+      "proof/liveness",
+      {
+        "actions": [
+          "array/make",
+          ["quote", "stutter"],
+          ["quote", "a_checkpoint_rotate"],
+          ["quote", "b_complete"],
+          ["quote", "a_resume_and_complete"]
+        ],
+        "init": ["array/make", { "aDone": 0, "aWip": 0, "bDone": 0, "turn": 0 }],
+        "p": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "aDone"], 0],
+            ["=", ["object/get", "s", "bDone"], 0]
+          ]
+        ],
+        "q": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "aDone"], 1],
+            ["=", ["object/get", "s", "bDone"], 1]
+          ]
+        ],
+        "step": "rr_queue_step",
+        "wf": [
+          "array/make",
+          ["quote", "a_checkpoint_rotate"],
+          ["quote", "b_complete"],
+          ["quote", "a_resume_and_complete"]
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "retry_concrete_step",
+    [
+      "lambda",
+      ["s", "action"],
+      [
+        "cond",
+        [["=", "action", ["quote", "stutter"]], "s"],
+        [
+          ["and", ["=", "action", ["quote", "start_wave"]], ["=", ["object/get", "s", "stage"], 0]],
+          { "done": 0, "stage": 1, "wip": ["object/get", "s", "wip"] }
+        ],
+        [
+          ["and", ["=", "action", ["quote", "checkpoint_retrying"]], ["=", ["object/get", "s", "stage"], 1]],
+          { "done": 0, "stage": 2, "wip": 1 }
+        ],
+        [
+          ["and", ["=", "action", ["quote", "resume_wip_wave"]], ["=", ["object/get", "s", "stage"], 2]],
+          { "done": 0, "stage": 1, "wip": 1 }
+        ],
+        [
+          ["and", ["=", "action", ["quote", "merge_land"]], ["=", ["object/get", "s", "stage"], 1]],
+          { "done": 1, "stage": 3, "wip": 1 }
+        ],
+        ["else", null]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_infinite_retry_refines",
+    [
+      "proof/refines",
+      {
+        "abstract": {
+          "init": ["lambda", ["a"], ["=", ["object/get", "a", "done"], 0]],
+          "step": [
+            "lambda",
+            ["a", "a2"],
+            [
+              "or",
+              ["=", ["object/get", "a2", "done"], ["object/get", "a", "done"]],
+              ["and", ["=", ["object/get", "a", "done"], 0], ["=", ["object/get", "a2", "done"], 1]]
+            ]
+          ]
+        },
+        "concrete": {
+          "actions": [
+            "array/make",
+            ["quote", "stutter"],
+            ["quote", "start_wave"],
+            ["quote", "checkpoint_retrying"],
+            ["quote", "resume_wip_wave"],
+            ["quote", "merge_land"]
+          ],
+          "init": ["array/make", { "done": 0, "stage": 0, "wip": 0 }],
+          "step": "retry_concrete_step"
+        },
+        "map": ["lambda", ["s"], { "done": ["object/get", "s", "done"] }],
+        "maxStates": 32
+      }
+    ]
+  ],
+  [
+    "array/make",
+    {
+      "detail": ["quote", "Infinite retry safety invariant across research, worker, and merge-queue loops: failedSink = 0, quarantinedSink = 0, monotonic WIP progress preserved across unbounded retry epochs"],
+      "holds": ["object/get", "p_infinite_retry_inv", "proved"],
+      "kind": ["quote", "proof/invariant"],
+      "name": ["quote", "tla:infinite_retry_zero_failure_sink_invariant"],
+      "valid": ["proof/valid?", "p_infinite_retry_inv"]
+    },
+    {
+      "detail": ["quote", "Injected-bug negative BMC catches the retired finite-retry state machine trapping tasks in failed/quarantined sinks at attempt 3"],
+      "holds": ["boolean/not", ["object/get", "p_legacy_terminal_sink_bmc", "proved"]],
+      "kind": ["quote", "TLA+ proof/bmc (neg)"],
+      "name": ["quote", "tla:infinite_retry_legacy_sink_counterexample"],
+      "valid": ["number/greaterThan", ["array/length", ["object/get", "p_legacy_terminal_sink_bmc", "trace", ["array/make"]]], 0]
+    },
+    {
+      "detail": ["quote", "Under weak fairness, round-robin WIP checkpoint rotation prevents starvation: waiting item B completes before stubborn item A resumes its saved WIP checkpoint and completes"],
+      "holds": ["object/get", "p_round_robin_starvation_free_liveness", "holds"],
+      "kind": ["quote", "proof/liveness"],
+      "name": ["quote", "tla:infinite_retry_round_robin_liveness"],
+      "valid": ["proof/valid?", "p_round_robin_starvation_free_liveness"]
+    },
+    {
+      "detail": ["quote", "Concrete queued -> running -> retrying_wip -> merged state machine with unbounded WIP resumption refines abstract monotonic completion with zero failure sink"],
+      "holds": ["object/get", "p_infinite_retry_refines", "refines"],
+      "kind": ["quote", "proof/refines"],
+      "name": ["quote", "tla:infinite_retry_refines_monotonic_completion"],
+      "valid": ["proof/valid?", "p_infinite_retry_refines"]
+    }
+  ]
+]

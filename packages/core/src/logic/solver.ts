@@ -612,9 +612,21 @@ const decideCase = (constraints: readonly Constraint[], sorts: ReadonlyMap<strin
   return omega({ "equations": (whole.filter(((c) => c.relation === "="))).map(toWhole), "inequalities": (whole.filter(((c) => c.relation !== "="))).map(toWhole) });
 };
 
+/** Short-circuits linear feasibility by deciding the convex subset (=, >=, >) before eagerly splitting disequalities (!=). */
+const decideConvexFirst = (constraints: readonly Constraint[], sorts: ReadonlyMap<string, Sort>): boolean => {
+  const convex = constraints.filter(((c) => c.relation !== "!="));
+  if (convex.length === constraints.length) {
+    return decideCase(constraints, sorts);
+  }
+  if (!(decideCase(convex, sorts))) {
+    return false;
+  }
+  return (cases(constraints)).some(((each) => decideCase(each, sorts)));
+};
+
 /** Whether values of the given sorts meet every constraint. */
 const decide = (constraints: readonly Constraint[], sorts: ReadonlyMap<string, Sort>) =>
-  (cases(constraints)).some(((each) => decideCase(each, sorts)));
+  decideConvexFirst(constraints, sorts);
 
 /** The range a variable may take for some constraints, eliminating every other unknown as if it could be any number: the least and the greatest, each with whether it may be reached. Undefined ends are open. */
 const tighterEnd = (current: { value: Rational; strict: boolean } | undefined, bound: Rational, strict: boolean, direction: 1 | -1): { value: Rational; strict: boolean } => {

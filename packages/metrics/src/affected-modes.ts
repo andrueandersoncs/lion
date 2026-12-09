@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { Effect } from "effect";
 import { type Change, packageFolder, pick, type Reached, type ReachMap } from "./affected.ts";
 import { medianNumber, sumSeconds } from "./affected-check-scope.ts";
-import { type AffectedCliOptions, type AffectedContext, type PickedCommandResult, selectRefreshTargets } from "./affected-planning.ts";
+import { type AffectedCliOptions, type AffectedContext, type PickedCommandResult, selectBoundedRefreshTargets, STALE_REACH_MAP_RETRACE_CAP } from "./affected-planning.ts";
 import { copyWorkingTree, removeCheckout } from "./checkout.ts";
 import { cleanGitEnv } from "./git-env.ts";
 import { load } from "./lion.ts";
@@ -75,10 +75,8 @@ export const spawnAsync = (program: string, words: readonly string[], cwd: strin
 /** Verifies picking soundness against listed or scoped mutations. */
 export const runCheckMode = async (context: AffectedContext, mutations: readonly Mutation[] = MUTATIONS): Promise<void> => {
   if (mutations.length === 0) {
-    {
-      console.log("0 of 0 mutations in scope: picking is sound for every scoped mutation.");
-      return;
-    }
+    console.log("0 of 0 mutations in scope: picking is sound for every scoped mutation.");
+    return;
   }
   const picked = await context.ask([], true);
   const skipped = new Map() as Map<string, string[]>;
@@ -100,24 +98,20 @@ export const runCheckMode = async (context: AffectedContext, mutations: readonly
     const kept = ((mutation.tests ?? DEFAULT_TESTS)).filter(((test) => !(away.includes(`${folder}/${test}`))));
     console.log(`SKIPS    ${mutation.name}\n         ${away.join(", ")}`);
     if (kept.length === 0) {
-      {
-        unsound += 1;
-        console.log("UNSOUND  picking keeps none of the tests it names");
-      }
+      unsound += 1;
+      console.log("UNSOUND  picking keeps none of the tests it names");
     } else {
       rerun.push({ ...(mutation), "tests": kept });
     }
   }
   if (rerun.length > 0) {
-    {
-      const copies = (([0, 1]).slice(0, rerun.length)).map(((job) => copyWorkingTree(`affected-${process.pid}-${job}`, [])));
-      try {
-        const verdicts = await checkAll(rerun, copies, ((mutation, verdict) => console.log(`${verdict === "caught" ? "CAUGHT" : "UNSOUND"}  ${mutation.name}, by the tests picking keeps`)));
-        unsound += (verdicts.filter(((verdict) => verdict !== "caught"))).length;
-      } finally {
-        for (const copy of copies) {
-          removeCheckout(copy);
-        }
+    const copies = (([0, 1]).slice(0, rerun.length)).map(((job) => copyWorkingTree(`affected-${process.pid}-${job}`, [])));
+    try {
+      const verdicts = await checkAll(rerun, copies, ((mutation, verdict) => console.log(`${verdict === "caught" ? "CAUGHT" : "UNSOUND"}  ${mutation.name}, by the tests picking keeps`)));
+      unsound += (verdicts.filter(((verdict) => verdict !== "caught"))).length;
+    } finally {
+      for (const copy of copies) {
+        removeCheckout(copy);
       }
     }
   }
@@ -186,22 +180,18 @@ export const maybePersistSpine = async (map: ReachMap, eagerSpine: boolean, spin
 export const refreshMapChanged = async (options: AffectedCliOptions, deps: AffectedModeDeps): Promise<void> => {
   const raw = readRawMap();
   if (raw === undefined) {
-    {
-      console.log("No existing reach map found; running full map.");
-      const full = mapReach(REPOSITORY, console.log, { "resume": options.resume });
-      if (Object.hasOwn(full, "refused")) {
-        {
-          const refused = full as { readonly refused: string };
-          console.error(`\n${refused.refused}`);
-          process.exitCode = 1;
-          return;
-        }
-      }
-      const fullMap = full as ReachMap;
-      const spineNote = await maybePersistSpine(fullMap, options.spine, deps.spineDir);
-      console.log(`\nMapped ${fullMap.tests.length} test files and checks at ${fullMap.commit.slice(0, 7)}: ${Math.round(sumSeconds(fullMap.tests))} s in all (${spineNote}).`);
+    console.log("No existing reach map found; running full map.");
+    const full = mapReach(REPOSITORY, console.log, { "resume": options.resume });
+    if (Object.hasOwn(full, "refused")) {
+      const refused = full as { readonly refused: string };
+      console.error(`\n${refused.refused}`);
+      process.exitCode = 1;
       return;
     }
+    const fullMap = full as ReachMap;
+    const spineNote = await maybePersistSpine(fullMap, options.spine, deps.spineDir);
+    console.log(`\nMapped ${fullMap.tests.length} test files and checks at ${fullMap.commit.slice(0, 7)}: ${Math.round(sumSeconds(fullMap.tests))} s in all (${spineNote}).`);
+    return;
   }
   const present = testFiles();
   const mappedSet = new Set(raw.tests.map(((t) => t.test)));
@@ -209,25 +199,26 @@ export const refreshMapChanged = async (options: AffectedCliOptions, deps: Affec
   const changed = deps.changedSince(baseRef);
   let pickedTests = [] as readonly string[];
   if (changed.length > 0) {
-    {
-      const fullMap = readMap() ?? raw;
-      const useFunctions = fullMap.tests.some(((t) => t.functions !== undefined));
-      const change = deps.changeOf("refresh", changed, baseRef, fullMap, useFunctions);
-      const lion = await Effect.runPromise(load(join(REPOSITORY, CORE)));
-      const picked = await Effect.runPromise(pick(lion, fullMap, [change], []));
-      pickedTests = picked.tests.refresh ?? [];
-    }
+    const fullMap = readMap() ?? raw;
+    const useFunctions = fullMap.tests.some(((t) => t.functions !== undefined));
+    const change = deps.changeOf("refresh", changed, baseRef, fullMap, useFunctions);
+    const lion = await Effect.runPromise(load(join(REPOSITORY, CORE)));
+    const picked = await Effect.runPromise(pick(lion, fullMap, [change], []));
+    pickedTests = picked.tests.refresh ?? [];
   }
-  const refresh = selectRefreshTargets(present, mappedSet, changed, pickedTests);
-  console.log(`Incremental reach map refresh since ${baseRef.slice(0, 7)}: ${changed.length} changed files, ${refresh.targets.length} test files to re-trace (${refresh.untracedCount} new).`);
+  const branchChanged = deps.changedSince("HEAD");
+  const refresh = selectBoundedRefreshTargets(present, mappedSet, changed, pickedTests, branchChanged, options.resume);
+  if (refresh.staleCapped) {
+    console.log(`Reach map baseline ${baseRef.slice(0, 7)} is stale (${refresh.fullTargetCount} targets > cap ${STALE_REACH_MAP_RETRACE_CAP}); bounding --map --changed to ${refresh.targets.length} untraced/working-tree test file(s) (pass --resume or --map for full repo re-trace).`);
+  } else {
+    console.log(`Incremental reach map refresh since ${baseRef.slice(0, 7)}: ${changed.length} changed files, ${refresh.targets.length} test files to re-trace (${refresh.untracedCount} new).`);
+  }
   const merged = mapReachChanged(REPOSITORY, raw, refresh.targets);
   if (Object.hasOwn(merged, "refused")) {
-    {
-      const refused = merged as { readonly refused: string };
-      console.error(`\n${refused.refused}`);
-      process.exitCode = 1;
-      return;
-    }
+    const refused = merged as { readonly refused: string };
+    console.error(`\n${refused.refused}`);
+    process.exitCode = 1;
+    return;
   }
   const mergedMap = merged as ReachMap;
   const spineNote = await maybePersistSpine(mergedMap, options.spine, deps.spineDir);
@@ -238,27 +229,21 @@ export const refreshMapChanged = async (options: AffectedCliOptions, deps: Affec
 export const refreshMapOnly = async (options: AffectedCliOptions, rawOnly: string, spineDir: string): Promise<void> => {
   const raw = readRawMap();
   if (raw === undefined) {
-    {
-      console.error("Cannot use --map --only without an existing reach map. Run `bun run affected --map` once first.");
-      process.exitCode = 1;
-      return;
-    }
+    console.error("Cannot use --map --only without an existing reach map. Run `bun run affected --map` once first.");
+    process.exitCode = 1;
+    return;
   }
   const present = testFiles();
   const parsed = parseOnlyTargets(rawOnly, present);
   if (parsed.unknown.length > 0) {
-    {
-      console.error(`Unknown or ambiguous test target(s) for --only: ${parsed.unknown.join(", ")}`);
-      process.exitCode = 1;
-      return;
-    }
+    console.error(`Unknown or ambiguous test target(s) for --only: ${parsed.unknown.join(", ")}`);
+    process.exitCode = 1;
+    return;
   }
   if (parsed.matched.length === 0) {
-    {
-      console.error("Provide at least one test file path to --only.");
-      process.exitCode = 1;
-      return;
-    }
+    console.error("Provide at least one test file path to --only.");
+    process.exitCode = 1;
+    return;
   }
   console.log(`Targeted reach map refresh for ${parsed.matched.length} test file(s) (preserving base commit ${raw.commit.slice(0, 7)}):`);
   for (const target of parsed.matched) {
@@ -266,12 +251,10 @@ export const refreshMapOnly = async (options: AffectedCliOptions, rawOnly: strin
   }
   const merged = mapReachChanged(REPOSITORY, raw, parsed.matched, console.log, { "preserveCommit": true });
   if (Object.hasOwn(merged, "refused")) {
-    {
-      const refused = merged as { readonly refused: string };
-      console.error(`\n${refused.refused}`);
-      process.exitCode = 1;
-      return;
-    }
+    const refused = merged as { readonly refused: string };
+    console.error(`\n${refused.refused}`);
+    process.exitCode = 1;
+    return;
   }
   const mergedMap = merged as ReachMap;
   const spineNote = await maybePersistSpine(mergedMap, options.spine, spineDir);
@@ -282,18 +265,14 @@ export const refreshMapOnly = async (options: AffectedCliOptions, rawOnly: strin
 export const refreshMapUntraced = async (options: AffectedCliOptions, spineDir: string): Promise<void> => {
   const raw = readRawMap();
   if (raw === undefined) {
-    {
-      console.error("Cannot use --map --untraced without an existing reach map. Run `bun run affected --map` once first.");
-      process.exitCode = 1;
-      return;
-    }
+    console.error("Cannot use --map --untraced without an existing reach map. Run `bun run affected --map` once first.");
+    process.exitCode = 1;
+    return;
   }
   const untraced = findUntracedTests(raw, testFiles());
   if (untraced.length === 0) {
-    {
-      console.log(`All present test files are already traced in the reach map (commit ${raw.commit.slice(0, 7)}, ${raw.tests.length} entries).`);
-      return;
-    }
+    console.log(`All present test files are already traced in the reach map (commit ${raw.commit.slice(0, 7)}, ${raw.tests.length} entries).`);
+    return;
   }
   console.log(`Tracing ${untraced.length} untraced test file(s) into the shared reach map (preserving base commit ${raw.commit.slice(0, 7)}):`);
   for (const target of untraced) {
@@ -301,12 +280,10 @@ export const refreshMapUntraced = async (options: AffectedCliOptions, spineDir: 
   }
   const merged = mapReachChanged(REPOSITORY, raw, untraced, console.log, { "preserveCommit": true });
   if (Object.hasOwn(merged, "refused")) {
-    {
-      const refused = merged as { readonly refused: string };
-      console.error(`\n${refused.refused}`);
-      process.exitCode = 1;
-      return;
-    }
+    const refused = merged as { readonly refused: string };
+    console.error(`\n${refused.refused}`);
+    process.exitCode = 1;
+    return;
   }
   const mergedMap = merged as ReachMap;
   const spineNote = await maybePersistSpine(mergedMap, options.spine, spineDir);

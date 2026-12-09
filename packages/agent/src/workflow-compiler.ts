@@ -177,37 +177,33 @@ export const validateWorkflowGraph = (graph: CompiledWorkflowGraph, availableBin
   }
   const nodeMap = new Map<string, WorkflowNode>();
   for (const node of graph.nodes) {
-    {
-      if (nodeMap.has(node.id)) {
-        (errors).push(`Duplicate workflow node id: ${node.id}`);
-      }
-      nodeMap.set(node.id, node);
-      const rank = workflowNodeKindToRank(node.kind);
-      const emitsRoute = !(((node.onTrue) === undefined)) || !(((node.onFalse) === undefined)) || !(((node.branches) === undefined));
-      if (!(isValidWorkflowNodeRouting(rank, emitsRoute))) {
-        (errors).push(`Workflow node ${node.id} (${node.kind}) violates routing invariant: GENERATE nodes cannot emit control-flow routes.`);
-      }
+    if (nodeMap.has(node.id)) {
+      (errors).push(`Duplicate workflow node id: ${node.id}`);
+    }
+    nodeMap.set(node.id, node);
+    const rank = workflowNodeKindToRank(node.kind);
+    const emitsRoute = !(((node.onTrue) === undefined)) || !(((node.onFalse) === undefined)) || !(((node.branches) === undefined));
+    if (!(isValidWorkflowNodeRouting(rank, emitsRoute))) {
+      (errors).push(`Workflow node ${node.id} (${node.kind}) violates routing invariant: GENERATE nodes cannot emit control-flow routes.`);
     }
   }
   if ((graph.nodes.length > 0) && !(nodeMap.has(graph.entryNodeId))) {
     (errors).push(`Entry node not found: ${graph.entryNodeId}`);
   }
   for (const node of graph.nodes) {
-    {
-      const targets = [] as string[];
-      if (((typeof node.next) === "string") && (node.next.length > 0)) {
-        (targets).push(node.next);
-      }
-      if (((typeof node.onTrue) === "string") && (node.onTrue.length > 0)) {
-        (targets).push(node.onTrue);
-      }
-      if (((typeof node.onFalse) === "string") && (node.onFalse.length > 0)) {
-        (targets).push(node.onFalse);
-      }
-      for (const tgt of targets) {
-        if (!(nodeMap.has(tgt))) {
-          (errors).push(`Node ${node.id} references missing target node ${tgt}`);
-        }
+    const targets = [] as string[];
+    if (((typeof node.next) === "string") && (node.next.length > 0)) {
+      (targets).push(node.next);
+    }
+    if (((typeof node.onTrue) === "string") && (node.onTrue.length > 0)) {
+      (targets).push(node.onTrue);
+    }
+    if (((typeof node.onFalse) === "string") && (node.onFalse.length > 0)) {
+      (targets).push(node.onFalse);
+    }
+    for (const tgt of targets) {
+      if (!(nodeMap.has(tgt))) {
+        (errors).push(`Node ${node.id} references missing target node ${tgt}`);
       }
     }
   }
@@ -300,11 +296,9 @@ export const compileTracesToWorkflow = async (journal: JournaledDatabase, reques
       (nodes).push({ "id": "step_0", "kind": "EXECUTE", "lionExpr": ["+",0,0], "next": null });
     } else {
       for (let i = 0; i < toolNames.length; i += 1) {
-        {
-          const tName = toolNames[i] ?? "";
-          reqBindings.add(tName);
-          (nodes).push({ "id": `step_${i}`, "kind": "EXECUTE", "next": ((i + 1) < toolNames.length ? `step_${i + 1}` : null), "tool": tName });
-        }
+        const tName = toolNames[i] ?? "";
+        reqBindings.add(tName);
+        (nodes).push({ "id": `step_${i}`, "kind": "EXECUTE", "next": ((i + 1) < toolNames.length ? `step_${i + 1}` : null), "tool": tName });
       }
     }
     graph = { "agentRunCostMicroUsd": request.agentRunCostMicroUsd, "compileCostMicroUsd": request.compileCostMicroUsd, "entryNodeId": "step_0", "id": wfId, ...(!(((request.inputMatcherKeys) === undefined)) ? { "inputMatcherKeys": request.inputMatcherKeys } : {}), minBreakevenRuns, nodes, "requiredBindings": Array.from(reqBindings), "sourceRunIds": verifiedUnique, "taskFamily": request.taskFamily, "version": 1, "workflowRunCostMicroUsd": request.workflowRunCostMicroUsd };
@@ -323,22 +317,20 @@ export const compileTracesToWorkflow = async (journal: JournaledDatabase, reques
     const failedCaseIds = [] as string[];
     let passedCount = 0;
     for (const hc of hoCases) {
-      {
-        const simRes = await dispatchCompiledWorkflow({ ...(!(((hoDeps.generateText) === undefined)) ? { "generateText": hoDeps.generateText } : {}), ...(!(((hoDeps.shadowDecide) === undefined)) ? { "shadowDecide": hoDeps.shadowDecide } : {}), "availableBindings": request.availableBindings ?? DEFAULT_HOST_WORKFLOW_BINDINGS, "executeTool": hoDeps.executeTool ?? (async (_tool: string, _args: Readonly<Record<string, unknown>>) => {
+      const simRes = await dispatchCompiledWorkflow({ ...(!(((hoDeps.generateText) === undefined)) ? { "generateText": hoDeps.generateText } : {}), ...(!(((hoDeps.shadowDecide) === undefined)) ? { "shadowDecide": hoDeps.shadowDecide } : {}), "availableBindings": request.availableBindings ?? DEFAULT_HOST_WORKFLOW_BINDINGS, "executeTool": hoDeps.executeTool ?? (async (_tool: string, _args: Readonly<Record<string, unknown>>) => {
   throw new Error("No heldOutDeps.executeTool configured for held-out validation.");
 }), "journal": cowBranch.journal }, { "input": hc.input, "taskFamily": graph.taskFamily, "workflowId": graph.id });
-        let caseOk = simRes.dispatched && !(simRes.fallbackToAgent);
-        if (caseOk && !(((hc.predicate) === undefined))) {
-          caseOk = hc.predicate(simRes.output) === true;
-        }
-        if (caseOk && !(((hc.expectedOutput) === undefined))) {
-          caseOk = JSON.stringify(simRes.output) === JSON.stringify(hc.expectedOutput);
-        }
-        if (caseOk) {
-          passedCount += 1;
-        } else {
-          (failedCaseIds).push(hc.id);
-        }
+      let caseOk = simRes.dispatched && !(simRes.fallbackToAgent);
+      if (caseOk && !(((hc.predicate) === undefined))) {
+        caseOk = hc.predicate(simRes.output) === true;
+      }
+      if (caseOk && !(((hc.expectedOutput) === undefined))) {
+        caseOk = JSON.stringify(simRes.output) === JSON.stringify(hc.expectedOutput);
+      }
+      if (caseOk) {
+        passedCount += 1;
+      } else {
+        (failedCaseIds).push(hc.id);
       }
     }
     const totalCases = hoCases.length;
@@ -401,71 +393,69 @@ export const dispatchCompiledWorkflow = async (deps: DispatchWorkflowDeps, reque
   let guardSteps = 0;
   const maxSteps = graph.nodes.length + 4;
   while (!(((cursor) === null)) && (guardSteps < maxSteps)) {
-    {
-      guardSteps += 1;
-      const node = nodeMap.get(cursor);
-      if ((node) === undefined) {
-        return await finalizeWorkflowFallback(deps, request, `missing_runtime_node: ${cursor}`, llmCalls, trace, graph.id);
+    guardSteps += 1;
+    const node = nodeMap.get(cursor);
+    if ((node) === undefined) {
+      return await finalizeWorkflowFallback(deps, request, `missing_runtime_node: ${cursor}`, llmCalls, trace, graph.id);
+    }
+    if (node.kind === "EXECUTE") {
+      try {
+        if (!(((node.tool) === undefined))) {
+          const toolArgs = { ...((node.argsTemplate ?? {  })), ...(state) };
+          lastOutput = await deps.executeTool(node.tool, toolArgs);
+        } else if (!(((node.lionExpr) === undefined))) {
+          lastOutput = Effect.runSync(run(node.lionExpr, { ...(safeStdlib), state, "input": request.input }, { "permissions": { "readOnly": true } }));
+        } else {
+          lastOutput = state;
+        }
+      } catch (execErr) {
+        return await finalizeWorkflowFallback(deps, request, `execute_node_failed: ${execErr instanceof Error ? execErr.message : String(execErr)}`, llmCalls, trace, graph.id);
       }
-      if (node.kind === "EXECUTE") {
-        try {
-          if (!(((node.tool) === undefined))) {
-            const toolArgs = { ...((node.argsTemplate ?? {  })), ...(state) };
-            lastOutput = await deps.executeTool(node.tool, toolArgs);
-          } else if (!(((node.lionExpr) === undefined))) {
-            lastOutput = Effect.runSync(run(node.lionExpr, { ...(safeStdlib), state, "input": request.input }, { "permissions": { "readOnly": true } }));
-          } else {
-            lastOutput = state;
-          }
-        } catch (execErr) {
-          return await finalizeWorkflowFallback(deps, request, `execute_node_failed: ${execErr instanceof Error ? execErr.message : String(execErr)}`, llmCalls, trace, graph.id);
+      state[node.id] = lastOutput;
+      state["lastOutput"] = lastOutput;
+      (trace).push({ "kind": "EXECUTE", "nodeId": node.id, "output": lastOutput });
+      cursor = node.next ?? null;
+    } else if (node.kind === "DECIDE") {
+      let branchDecision = false;
+      try {
+        if (!(((node.shadowJevLabel) === undefined)) && !(((deps.shadowDecide) === undefined))) {
+          branchDecision = await deps.shadowDecide(node.shadowJevLabel, state);
+        } else if (!(((node.predicateExpr) === undefined))) {
+          branchDecision = Effect.runSync(run(node.predicateExpr, { ...(safeStdlib), state, "input": request.input }, { "permissions": { "readOnly": true } })) === true;
+        } else {
+          branchDecision = false;
         }
-        state[node.id] = lastOutput;
-        state["lastOutput"] = lastOutput;
-        (trace).push({ "kind": "EXECUTE", "nodeId": node.id, "output": lastOutput });
-        cursor = node.next ?? null;
-      } else if (node.kind === "DECIDE") {
-        let branchDecision = false;
-        try {
-          if (!(((node.shadowJevLabel) === undefined)) && !(((deps.shadowDecide) === undefined))) {
-            branchDecision = await deps.shadowDecide(node.shadowJevLabel, state);
-          } else if (!(((node.predicateExpr) === undefined))) {
-            branchDecision = Effect.runSync(run(node.predicateExpr, { ...(safeStdlib), state, "input": request.input }, { "permissions": { "readOnly": true } })) === true;
-          } else {
-            branchDecision = false;
-          }
-        } catch (decErr) {
-          return await finalizeWorkflowFallback(deps, request, `decide_node_failed: ${decErr instanceof Error ? decErr.message : String(decErr)}`, llmCalls, trace, graph.id);
-        }
-        lastOutput = branchDecision;
-        (trace).push({ "kind": "DECIDE", "nodeId": node.id, "output": branchDecision });
-        cursor = branchDecision ? (node.onTrue ?? null) : (node.onFalse ?? null);
-      } else {
-        if ((deps.generateText) === undefined) {
-          return await finalizeWorkflowFallback(deps, request, "missing_generate_text_binding", llmCalls, trace, graph.id);
-        }
-        llmCalls += 1;
-        const genPrompt = node.promptTemplate ?? "Format the workflow output.";
-        try {
-          lastOutput = await deps.generateText(genPrompt, state);
-        } catch (genErr) {
-          return await finalizeWorkflowFallback(deps, request, `generate_node_failed: ${genErr instanceof Error ? genErr.message : String(genErr)}`, llmCalls, trace, graph.id);
-        }
-        let fits = true;
-        if (!(((node.outputSchema) === undefined))) {
-          try {
-            fits = Effect.runSync(run(["schema/fits?", quoteData(lastOutput), node.outputSchema], safeStdlib, { "permissions": { "readOnly": true } })) === true;
-          } catch (_schemaErr) {
-            fits = false;
-          }
-        }
-        if (!(workflowOutputPassesFallbackGuard(true, fits))) {
-          return await finalizeWorkflowFallback(deps, request, "generate_output_schema_mismatch", llmCalls, trace, graph.id);
-        }
-        state[node.id] = lastOutput;
-        (trace).push({ "kind": "GENERATE", "nodeId": node.id, "output": lastOutput });
-        cursor = node.next ?? null;
+      } catch (decErr) {
+        return await finalizeWorkflowFallback(deps, request, `decide_node_failed: ${decErr instanceof Error ? decErr.message : String(decErr)}`, llmCalls, trace, graph.id);
       }
+      lastOutput = branchDecision;
+      (trace).push({ "kind": "DECIDE", "nodeId": node.id, "output": branchDecision });
+      cursor = branchDecision ? (node.onTrue ?? null) : (node.onFalse ?? null);
+    } else {
+      if ((deps.generateText) === undefined) {
+        return await finalizeWorkflowFallback(deps, request, "missing_generate_text_binding", llmCalls, trace, graph.id);
+      }
+      llmCalls += 1;
+      const genPrompt = node.promptTemplate ?? "Format the workflow output.";
+      try {
+        lastOutput = await deps.generateText(genPrompt, state);
+      } catch (genErr) {
+        return await finalizeWorkflowFallback(deps, request, `generate_node_failed: ${genErr instanceof Error ? genErr.message : String(genErr)}`, llmCalls, trace, graph.id);
+      }
+      let fits = true;
+      if (!(((node.outputSchema) === undefined))) {
+        try {
+          fits = Effect.runSync(run(["schema/fits?", quoteData(lastOutput), node.outputSchema], safeStdlib, { "permissions": { "readOnly": true } })) === true;
+        } catch (_schemaErr) {
+          fits = false;
+        }
+      }
+      if (!(workflowOutputPassesFallbackGuard(true, fits))) {
+        return await finalizeWorkflowFallback(deps, request, "generate_output_schema_mismatch", llmCalls, trace, graph.id);
+      }
+      state[node.id] = lastOutput;
+      (trace).push({ "kind": "GENERATE", "nodeId": node.id, "output": lastOutput });
+      cursor = node.next ?? null;
     }
   }
   return { "dispatched": true, "fallbackToAgent": false, llmCalls, "output": lastOutput, "stepsExecuted": trace.length, trace, "workflowId": graph.id };

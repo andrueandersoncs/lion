@@ -84,20 +84,16 @@ export const approximateBayesianPosterior = <Output>(candidates: readonly Scored
   let outOfModelMass = 0;
   for (const h of hypotheses) {
     if (h.isDummy) {
-      {
-        outOfModelMass += h.probability;
-        continue;
-      }
+      outOfModelMass += h.probability;
+      continue;
     }
     const key = canonicalOutputKey(h.output);
     const existing = bucketMap.get(key);
     if (existing === undefined) {
       bucketMap.set(key, { "hypothesisIds": [h.id], "output": h.output, "probability": h.probability });
     } else {
-      {
-        existing.probability += h.probability;
-        existing.hypothesisIds.push(h.id);
-      }
+      existing.probability += h.probability;
+      existing.hypothesisIds.push(h.id);
     }
   }
   const buckets: PooledOutputBucket<Output>[] = ([...(([...(bucketMap.values())]).map(((b) => ({ "hypothesisIds": b.hypothesisIds, "isDummy": false, "output": b.output, "probability": b.probability })))), { "hypothesisIds": ["__out_of_model__"], "isDummy": true, "output": null, "probability": outOfModelMass }]).sort(((a, b) => b.probability - a.probability));

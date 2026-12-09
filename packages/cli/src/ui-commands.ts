@@ -51,9 +51,7 @@ export const runRexSubcommand = Effect.fn((function* (params: {
   const res = yield* Effect.tryPromise({ "catch": ((cause) => new CliError.UserError({ cause })), "try": (() => runRexCliAction({ "action": params.action, "bridgeUrl": params.bridgeUrl, ...((configPath ? { configPath } : {  })), "host": params.host, "port": params.port, ...((serverOpt ? { "server": serverOpt } : {  })), "skipReload": params.skipReload })) });
   yield* Console.log(res.output);
   if (res.keepAlive) {
-    {
-      return yield* Effect.never;
-    }
+    return yield* Effect.never;
   }
 }));
 
@@ -67,20 +65,12 @@ const resolveSkills = (names: readonly string[]): Effect.Effect<readonly UiUxSki
   Effect.gen(function* () {
   const out = [] as UiUxSkill[];
   for (const raw of names) {
-    {
-      for (const token of ((raw.split(",")).map(((s) => s.trim()))).filter(Boolean)) {
-        {
-          const builtin = BUILTIN_SKILLS[token];
-          if (builtin) {
-            {
-              out.push(builtin);
-            }
-          } else {
-            {
-              out.push((yield* readJsonFile<UiUxSkill>(token)));
-            }
-          }
-        }
+    for (const token of ((raw.split(",")).map(((s) => s.trim()))).filter(Boolean)) {
+      const builtin = BUILTIN_SKILLS[token];
+      if (builtin) {
+        out.push(builtin);
+      } else {
+        out.push((yield* readJsonFile<UiUxSkill>(token)));
       }
     }
   }
@@ -90,11 +80,9 @@ const resolveSkills = (names: readonly string[]): Effect.Effect<readonly UiUxSki
 const proxyTypesafeRequest = async (req: http.IncomingMessage, res: http.ServerResponse, rawUrl: string): Promise<void> => {
   const routePath = (rawUrl.slice(("/api/typesafe/").length)).replace(LEADING_SLASHES_RE, "");
   if (typesafeProxyMethod(routePath) === "") {
-    {
-      res.writeHead(404, { "Content-Type": "application/json" });
-      res.end("{\"error\":\"Unknown TypeSafe API route.\"}");
-      return;
-    }
+    res.writeHead(404, { "Content-Type": "application/json" });
+    res.end("{\"error\":\"Unknown TypeSafe API route.\"}");
+    return;
   }
   await handleTypesafeProxyRequest(req, res, { "maxBodyBytes": LOOPBACK_HTTP_MAX_BODY_BYTES, readBody });
   return;
@@ -110,63 +98,45 @@ export const serveBuiltRepl = async (replDirUrl: URL, hostName: string, portNum:
   res.setHeader("X-Frame-Options", "DENY");
   res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
   if (isLoopbackBind) {
-    {
-      const hostHdr = (typeof req.headers.host) === "string" ? req.headers.host : "";
-      const originHdr = (typeof req.headers.origin) === "string" ? req.headers.origin : "";
-      const secFetchSite = (typeof req.headers["sec-fetch-site"]) === "string" ? (req.headers["sec-fetch-site"] as string) : "";
-      const hostOk = isExactLoopbackHostHeader(hostHdr, boundPort);
-      const crossSite = isCrossSiteFetchMetadata(secFetchSite);
-      const hasOrigin = (originHdr.trim()).length > 0;
-      const originSame = hasOrigin && isSameLoopbackOrigin(originHdr, boundPort);
-      const verdict = classifyLoopbackHttpAdmission(hostOk, crossSite, hasOrigin, originSame, false, false, true);
-      if (verdict !== "admit") {
-        {
-          res.writeHead(loopbackAdmissionStatusCode(verdict), { "Cache-Control": "no-store", "Content-Type": "application/json" });
-          res.end(JSON.stringify({ "error": verdict }));
-          return;
-        }
-      }
+    const hostHdr = (typeof req.headers.host) === "string" ? req.headers.host : "";
+    const originHdr = (typeof req.headers.origin) === "string" ? req.headers.origin : "";
+    const secFetchSite = (typeof req.headers["sec-fetch-site"]) === "string" ? (req.headers["sec-fetch-site"] as string) : "";
+    const hostOk = isExactLoopbackHostHeader(hostHdr, boundPort);
+    const crossSite = isCrossSiteFetchMetadata(secFetchSite);
+    const hasOrigin = (originHdr.trim()).length > 0;
+    const originSame = hasOrigin && isSameLoopbackOrigin(originHdr, boundPort);
+    const verdict = classifyLoopbackHttpAdmission(hostOk, crossSite, hasOrigin, originSame, false, false, true);
+    if (verdict !== "admit") {
+      res.writeHead(loopbackAdmissionStatusCode(verdict), { "Cache-Control": "no-store", "Content-Type": "application/json" });
+      res.end(JSON.stringify({ "error": verdict }));
+      return;
     }
   }
   const rawUrl = (((req.url ?? "/")).split("?"))[0] ?? "/";
   if (rawUrl.startsWith("/api/typesafe/")) {
-    {
-      await proxyTypesafeRequest(req, res, rawUrl);
-      return;
-    }
+    await proxyTypesafeRequest(req, res, rawUrl);
+    return;
   }
   const candidate = resolveFsPath(rootDir, (rawUrl === "/" ? "index.html" : rawUrl.replace(LEADING_SLASHES_RE, "")));
   if (!(isSafeStaticCandidate(candidate, rootDir, sep))) {
-    {
-      res.writeHead(403);
-      res.end("Forbidden");
-      return;
-    }
+    res.writeHead(403);
+    res.end("Forbidden");
+    return;
   }
   try {
-    {
-      const data = await readFile(candidate);
-      res.writeHead(200, { "Content-Type": replMimeType(extname(candidate)) });
-      res.end(data);
-    }
+    const data = await readFile(candidate);
+    res.writeHead(200, { "Content-Type": replMimeType(extname(candidate)) });
+    res.end(data);
   } catch (_err) {
-    {
-      try {
-        {
-          const fallback = await readFile(resolveFsPath(rootDir, "index.html"));
-          res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-          res.end(fallback);
-        }
-      } catch (_err) {
-        {
-          if (!(res.headersSent)) {
-            {
-              res.writeHead(404);
-            }
-          }
-          res.end("Not found");
-        }
+    try {
+      const fallback = await readFile(resolveFsPath(rootDir, "index.html"));
+      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+      res.end(fallback);
+    } catch (_err) {
+      if (!(res.headersSent)) {
+        res.writeHead(404);
       }
+      res.end("Not found");
     }
   }
 }));
@@ -182,9 +152,7 @@ export const serveBuiltRepl = async (replDirUrl: URL, hostName: string, portNum:
 export const reportServeOsc = (url: string, storeSpec: string | undefined, host: string, port: number): void => {
   (createOsc7501Reporter({ "app": "lion-serve" })).report({ "msg": `Serving ${url}`, "state": "idle" });
   if ((storeSpec !== undefined) && process.env.OSC7577_TOKEN) {
-    {
-      (createOsc7577Reporter()).reportResume(["lion", "serve", "--store", storeSpec, "--host", host, "--port", String(port)], process.cwd());
-    }
+    (createOsc7577Reporter()).reportResume(["lion", "serve", "--store", storeSpec, "--host", host, "--port", String(port)], process.cwd());
   }
 };
 
@@ -201,22 +169,16 @@ const verifyCommand = (Command.make("verify", { "sign": signFlag, "skill": skill
   const skills = Option.isSome(skill) ? (yield* resolveSkills([skill.value])) : [];
   let result: UiUxVerificationResult;
   if (isUiUxSpec(rawInput)) {
-    {
-      const effective = skills.length > 0 ? applySkillsToSpec(rawInput, skills) : rawInput;
-      result = yield* verifyUiUx(effective, { sign });
-    }
+    const effective = skills.length > 0 ? applySkillsToSpec(rawInput, skills) : rawInput;
+    result = yield* verifyUiUx(effective, { sign });
   } else {
-    {
-      const id = basename(specPath, ".json");
-      const evaluated = yield* verifyUiProgram(rawInput, { id, "sign": (skills.length === 0 ? sign : false), "title": id });
-      result = skills.length > 0 ? (yield* verifyUiUx(applySkillsToSpec(uiTreeToSpec(evaluated.tree, { id, "title": id }), skills), { sign })) : evaluated.verification;
-    }
+    const id = basename(specPath, ".json");
+    const evaluated = yield* verifyUiProgram(rawInput, { id, "sign": (skills.length === 0 ? sign : false), "title": id });
+    result = skills.length > 0 ? (yield* verifyUiUx(applySkillsToSpec(uiTreeToSpec(evaluated.tree, { id, "title": id }), skills), { sign })) : evaluated.verification;
   }
   yield* Console.log(JSON.stringify(result, null, 2));
   if (!(result.hardPassed)) {
-    {
-      return yield* Effect.fail(new CliError.UserError({ "cause": new Error(`UI/UX formal verification failed for "${result.specId}" (${result.violations.length} violation(s)).`) }));
-    }
+    return yield* Effect.fail(new CliError.UserError({ "cause": new Error(`UI/UX formal verification failed for "${result.specId}" (${result.violations.length} violation(s)).`) }));
   }
 }), Effect.mapError(((cause) => cause instanceof CliError.UserError ? cause : new CliError.UserError({ cause })))))).pipe(Command.withDescription("Formally verify an interpreted Lion UI program or UiUxSpec (Datalog a11y/craft/tokens/IA, symbolic SMT layout, and TLA+ flow proofs)"));
 
@@ -230,45 +192,37 @@ const compileCommand = (Command.make("compile", { "component": componentNameFlag
   const rawSpec = yield* readJsonFile<UiUxSpec>(specPath);
   const skills = Option.isSome(skill) ? (yield* resolveSkills([skill.value])) : [];
   if (target === "react") {
-    {
-      const compiled = yield* compileToReact(rawSpec, { ...((Option.isSome(component) ? { "componentName": component.value } : {  })), sign, skills });
-      if (Option.isSome(outDir)) {
-        {
-          const dir = outDir.value;
-          yield* Effect.tryPromise({ "catch": ((cause) => new CliError.UserError({ cause })), "try": (async () => {
+    const compiled = yield* compileToReact(rawSpec, { ...((Option.isSome(component) ? { "componentName": component.value } : {  })), sign, skills });
+    if (Option.isSome(outDir)) {
+      const dir = outDir.value;
+      yield* Effect.tryPromise({ "catch": ((cause) => new CliError.UserError({ cause })), "try": (async () => {
   await mkdir(dir, { "recursive": true });
   await writeFile(joinPath(dir, `${compiled.componentName}.tsx`), compiled.tsx, "utf8");
   await writeFile(joinPath(dir, `${compiled.componentName}.css`), compiled.css, "utf8");
   return await writeFile(joinPath(dir, `${compiled.componentName}.proof.json`), compiled.manifestJson, "utf8");
 }) });
-          yield* Console.log(JSON.stringify({ "componentName": compiled.componentName, "files": [joinPath(dir, `${compiled.componentName}.tsx`), joinPath(dir, `${compiled.componentName}.css`), joinPath(dir, `${compiled.componentName}.proof.json`)], "hardPassed": compiled.verification.hardPassed }));
-          return;
-        }
-      }
-      yield* Console.log(JSON.stringify({ "componentName": compiled.componentName, "css": compiled.css, "hardPassed": compiled.verification.hardPassed, "tsx": compiled.tsx }, null, 2));
+      yield* Console.log(JSON.stringify({ "componentName": compiled.componentName, "files": [joinPath(dir, `${compiled.componentName}.tsx`), joinPath(dir, `${compiled.componentName}.css`), joinPath(dir, `${compiled.componentName}.proof.json`)], "hardPassed": compiled.verification.hardPassed }));
       return;
     }
+    yield* Console.log(JSON.stringify({ "componentName": compiled.componentName, "css": compiled.css, "hardPassed": compiled.verification.hardPassed, "tsx": compiled.tsx }, null, 2));
+    return;
   }
   if ((target === "html") || (target === "lion-artifact")) {
-    {
-      const compiled = yield* compileToHtml(rawSpec, { "mode": (target === "lion-artifact" ? "lion-runtime" : "static"), sign, skills });
-      if (Option.isSome(outDir)) {
-        {
-          const dir = outDir.value;
-          const htmlFile = joinPath(dir, `${rawSpec.id}.html`);
-          const proofFile = joinPath(dir, `${rawSpec.id}.proof.json`);
-          yield* Effect.tryPromise({ "catch": ((cause) => new CliError.UserError({ cause })), "try": (async () => {
+    const compiled = yield* compileToHtml(rawSpec, { "mode": (target === "lion-artifact" ? "lion-runtime" : "static"), sign, skills });
+    if (Option.isSome(outDir)) {
+      const dir = outDir.value;
+      const htmlFile = joinPath(dir, `${rawSpec.id}.html`);
+      const proofFile = joinPath(dir, `${rawSpec.id}.proof.json`);
+      yield* Effect.tryPromise({ "catch": ((cause) => new CliError.UserError({ cause })), "try": (async () => {
   await mkdir(dir, { "recursive": true });
   await writeFile(htmlFile, compiled.html, "utf8");
   return await writeFile(proofFile, compiled.manifestJson, "utf8");
 }) });
-          yield* Console.log(JSON.stringify({ "files": [htmlFile, proofFile], "hardPassed": compiled.verification.hardPassed, "mode": compiled.mode }));
-          return;
-        }
-      }
-      yield* Console.log(compiled.html);
+      yield* Console.log(JSON.stringify({ "files": [htmlFile, proofFile], "hardPassed": compiled.verification.hardPassed, "mode": compiled.mode }));
       return;
     }
+    yield* Console.log(compiled.html);
+    return;
   }
   return yield* Effect.fail(new CliError.UserError({ "cause": new Error(`Unknown --target "${target}". Expected "react", "html", or "lion-artifact".`) }));
 }), Effect.mapError(((cause) => cause instanceof CliError.UserError ? cause : new CliError.UserError({ cause })))))).pipe(Command.withDescription("Proof-gated compilation of a verified Lion UiUxSpec to React TSX+CSS or standalone HTML"));
@@ -282,25 +236,17 @@ const calibrateCommand = (Command.make("calibrate", { "skill": skillsFlag, "suit
   const fromFlag = Option.isSome(skill) ? (yield* resolveSkills([skill.value])) : [];
   const fromFile = [] as UiUxSkill[];
   for (const item of payload.skills ?? []) {
-    {
-      if ((typeof item) === "string") {
-        {
-          fromFile.push(...((yield* resolveSkills([item]))));
-        }
-      } else {
-        {
-          fromFile.push(item);
-        }
-      }
+    if ((typeof item) === "string") {
+      fromFile.push(...((yield* resolveSkills([item]))));
+    } else {
+      fromFile.push(item);
     }
   }
   const skills = [...(fromFile), ...(fromFlag)];
   const report = yield* calibrateSkills(skills, { "bad": (payload.bad ?? []), "good": (payload.good ?? []) });
   yield* Console.log(JSON.stringify(report, null, 2));
   if (!(report.calibrated)) {
-    {
-      return yield* Effect.fail(new CliError.UserError({ "cause": new Error(`Skill calibration failed: ${report.failures.length} failure(s), consistent=${report.consistency.consistent}.`) }));
-    }
+    return yield* Effect.fail(new CliError.UserError({ "cause": new Error(`Skill calibration failed: ${report.failures.length} failure(s), consistent=${report.consistency.consistent}.`) }));
   }
 }), Effect.mapError(((cause) => cause instanceof CliError.UserError ? cause : new CliError.UserError({ cause })))))).pipe(Command.withDescription("Check multi-skill SMT consistency and calibrate skills against labeled good & bad UI examples"));
 
@@ -320,33 +266,25 @@ export const launchBuiltRepl = Effect.fn((function* (params: {
   const replDirUrl = __d0.replDirUrl;
   const rex = __d0.rex || Boolean(process.env.REX_BLOCK) || Boolean(process.env.REX_SERVER);
   if ((port < 1) || (port > 65_535)) {
-    {
-      return yield* new CliError.UserError({ "cause": new Error("Port must be between 1 and 65535.") });
-    }
+    return yield* new CliError.UserError({ "cause": new Error("Port must be between 1 and 65535.") });
   }
   const osc7501 = createOsc7501Reporter({ "app": "lion-repl" });
   osc7501.report({ "msg": `Starting REPL on ${host}:${port}`, "state": "working" });
   yield* Effect.tryPromise({ "catch": ((cause) => new CliError.UserError({ cause })), "try": (() => serveBuiltRepl(replDirUrl, host, port)) });
   let editorUrl = `http://${host}:${port}`;
   if (rex) {
-    {
-      const bridge = yield* Effect.tryPromise({ "catch": ((cause) => new CliError.UserError({ cause })), "try": (() => startRexBridge({ "seedDemoIfNoServer": true, "streamEvents": true })) });
-      const qs = new URLSearchParams({ "rex": "1", "rexBridge": bridge.url, "rexToken": bridge.authToken });
-      editorUrl = `${editorUrl}/?${qs.toString()}`;
-      yield* Console.log(`Lion Rex bridge: ${bridge.url}`);
-    }
+    const bridge = yield* Effect.tryPromise({ "catch": ((cause) => new CliError.UserError({ cause })), "try": (() => startRexBridge({ "seedDemoIfNoServer": true, "streamEvents": true })) });
+    const qs = new URLSearchParams({ "rex": "1", "rexBridge": bridge.url, "rexToken": bridge.authToken });
+    editorUrl = `${editorUrl}/?${qs.toString()}`;
+    yield* Console.log(`Lion Rex bridge: ${bridge.url}`);
   }
   osc7501.report({ "msg": `Serving ${editorUrl}`, "state": "idle" });
   if (process.env.OSC7577_TOKEN) {
-    {
-      (createOsc7577Reporter()).reportResume(["lion", "repl", "--host", host, "--port", String(port), ...((rex ? ["--rex"] : []))], process.cwd());
-    }
+    (createOsc7577Reporter()).reportResume(["lion", "repl", "--host", host, "--port", String(port), ...((rex ? ["--rex"] : []))], process.cwd());
   }
   yield* Console.log(`Lion graph editor: ${editorUrl}`);
   if (open) {
-    {
-      yield* Effect.try({ "catch": ((cause) => new CliError.UserError({ cause })), "try": (() => openInRexBrowser(editorUrl)) });
-    }
+    yield* Effect.try({ "catch": ((cause) => new CliError.UserError({ cause })), "try": (() => openInRexBrowser(editorUrl)) });
   }
   return yield* Effect.never;
 }));

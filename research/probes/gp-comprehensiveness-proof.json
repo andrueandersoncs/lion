@@ -1,0 +1,296 @@
+[
+  "begin",
+  [
+    "define",
+    "coverageGap",
+    [
+      "lambda",
+      ["u", "c"],
+      [
+        "cond",
+        [["number/lessThanOrEqualTo", "u", "c"], 0],
+        ["else", ["number/subtract", "u", "c"]]
+      ]
+    ]
+  ],
+
+  ["relation", "pl_module", ["mod"], { "key": ["mod"] }],
+  ["relation", "pl_pillar", ["pillar"], { "key": ["pillar"] }],
+  ["relation", "lion_surface", ["surface"], { "key": ["surface"] }],
+  ["relation", "run_candidate", ["id", "kind"], { "key": ["id"] }],
+
+  ["relation", "mod_audit", ["mod", "status", "ref"]],
+  ["relation", "pillar_audit", ["pillar", "status", "ref"]],
+  ["relation", "surface_audit", ["surface", "status", "ref"]],
+
+  ["relation", "unchecked_mod", ["mod"]],
+  ["rule", ["unchecked_mod", "?m"], ["pl_module", "?m"], ["not", ["mod_audit", "?m", "?_", "?_"]]],
+
+  ["relation", "unchecked_pillar", ["pillar"]],
+  ["rule", ["unchecked_pillar", "?p"], ["pl_pillar", "?p"], ["not", ["pillar_audit", "?p", "?_", "?_"]]],
+
+  ["relation", "unchecked_surface", ["surface"]],
+  ["rule", ["unchecked_surface", "?s"], ["lion_surface", "?s"], ["not", ["surface_audit", "?s", "?_", "?_"]]],
+
+  ["relation", "double_counted_mod", ["mod"]],
+  [
+    "rule",
+    ["double_counted_mod", "?m"],
+    ["mod_audit", "?m", "?s1", "?r1"],
+    ["mod_audit", "?m", "?s2", "?r2"],
+    ["or", ["not", ["=", "?s1", "?s2"]], ["not", ["=", "?r1", "?r2"]]]
+  ],
+
+  ["relation", "double_counted_pillar", ["pillar"]],
+  [
+    "rule",
+    ["double_counted_pillar", "?p"],
+    ["pillar_audit", "?p", "?s1", "?r1"],
+    ["pillar_audit", "?p", "?s2", "?r2"],
+    ["or", ["not", ["=", "?s1", "?s2"]], ["not", ["=", "?r1", "?r2"]]]
+  ],
+
+  ["relation", "unmapped_gap_pillar", ["pillar"]],
+  [
+    "rule",
+    ["unmapped_gap_pillar", "?p"],
+    ["pillar_audit", "?p", "gap_candidate", "?ref"],
+    ["not", ["run_candidate", "?ref", "adopt"]]
+  ],
+  [
+    "rule",
+    ["unmapped_gap_pillar", "?p"],
+    ["pillar_audit", "?p", "guardrail_excluded", "?ref"],
+    ["not", ["run_candidate", "?ref", "guardrail"]]
+  ],
+
+  ["relation", "orphan_candidate", ["id"]],
+  [
+    "rule",
+    ["orphan_candidate", "?id"],
+    ["run_candidate", "?id", "adopt"],
+    ["not", ["pillar_audit", "?_", "gap_candidate", "?id"]]
+  ],
+  [
+    "rule",
+    ["orphan_candidate", "?id"],
+    ["run_candidate", "?id", "guardrail"],
+    ["not", ["pillar_audit", "?_", "guardrail_excluded", "?id"]]
+  ],
+
+  [
+    "fact",
+    ["run_candidate", "gp-scoped-counterfactuals-sandbox-and-effect-lint-baseline", "baseline"],
+    ["run_candidate", "gp-transactional-recover-and-copy-on-snapshot-writer", "adopt"],
+    ["run_candidate", "gp-capability-mediated-event-sourcing-capsule", "adopt"],
+    ["run_candidate", "gp-static-capability-escape-and-tcb-safe-lint", "adopt"],
+    ["run_candidate", "gp-rwsa-direct-style-spec-capability-bundles", "adopt"],
+    ["run_candidate", "gp-shared-mutable-capabilities-across-concurrent-fibers", "guardrail"],
+    ["run_candidate", "gp-full-cfsub-capture-type-inference-in-core", "guardrail"],
+    ["run_candidate", "gp-unscoped-direct-mutation-in-datalog-rules", "guardrail"],
+    ["run_candidate", "gp-non-json-scala-context-function-dsl-in-core", "guardrail"],
+
+    ["pl_module", "Logic.scala"],
+    ["pl_module", "Abort.scala"],
+    ["pl_module", "Reader.scala"],
+    ["pl_module", "Writer.scala"],
+    ["pl_module", "State.scala"],
+    ["pl_module", "Rollback.scala"],
+    ["pl_module", "EventSourcing.scala"],
+    ["pl_module", "package.scala"],
+    ["pl_module", "syntax.scala"],
+    ["pl_module", "PureLogicSpec.scala"],
+    ["pl_module", "SafeModeSpec+SafePrograms"],
+    ["pl_module", "RecoverOutsidePackageSpec.scala"],
+    ["pl_module", "RwstBench.scala+results.json"],
+    ["pl_module", "docs+examples"],
+    ["pl_module", "build.sbt+AGENTS.md+CI"],
+
+    ["mod_audit", "Logic.scala", "already_in_lion", "gp-scoped-counterfactuals-sandbox-and-effect-lint-baseline"],
+    ["mod_audit", "Abort.scala", "gap_candidate", "gp-transactional-recover-and-copy-on-snapshot-writer"],
+    ["mod_audit", "Reader.scala", "gap_candidate", "gp-rwsa-direct-style-spec-capability-bundles"],
+    ["mod_audit", "Writer.scala", "gap_candidate", "gp-transactional-recover-and-copy-on-snapshot-writer"],
+    ["mod_audit", "State.scala", "gap_candidate", "gp-rwsa-direct-style-spec-capability-bundles"],
+    ["mod_audit", "Rollback.scala", "gap_candidate", "gp-transactional-recover-and-copy-on-snapshot-writer"],
+    ["mod_audit", "EventSourcing.scala", "gap_candidate", "gp-capability-mediated-event-sourcing-capsule"],
+    ["mod_audit", "package.scala", "guardrail_excluded", "gp-non-json-scala-context-function-dsl-in-core"],
+    ["mod_audit", "syntax.scala", "guardrail_excluded", "gp-non-json-scala-context-function-dsl-in-core"],
+    ["mod_audit", "PureLogicSpec.scala", "already_in_lion", "gp-scoped-counterfactuals-sandbox-and-effect-lint-baseline"],
+    ["mod_audit", "SafeModeSpec+SafePrograms", "gap_candidate", "gp-static-capability-escape-and-tcb-safe-lint"],
+    ["mod_audit", "RecoverOutsidePackageSpec.scala", "gap_candidate", "gp-transactional-recover-and-copy-on-snapshot-writer"],
+    ["mod_audit", "RwstBench.scala+results.json", "gap_candidate", "gp-rwsa-direct-style-spec-capability-bundles"],
+    ["mod_audit", "docs+examples", "guardrail_excluded", "gp-shared-mutable-capabilities-across-concurrent-fibers"],
+    ["mod_audit", "build.sbt+AGENTS.md+CI", "guardrail_excluded", "gp-full-cfsub-capture-type-inference-in-core"],
+
+    ["pl_pillar", "pl:isolated-simulate-counterfactuals"],
+    ["pl_pillar", "pl:boundary-break-abort-and-recover"],
+    ["pl_pillar", "pl:copy-on-snapshot-writer-log"],
+    ["pl_pillar", "pl:automatic-rollback-notgiven-synthesis"],
+    ["pl_pillar", "pl:capability-mediated-event-sourcing"],
+    ["pl_pillar", "pl:capture-checking-and-safe-mode-tcb"],
+    ["pl_pillar", "pl:rwsa-context-functions-and-benchmarks"],
+    ["pl_pillar", "pl:single-threaded-mutable-state-limit"],
+    ["pl_pillar", "pl:experimental-cfsub-capture-types"],
+    ["pl_pillar", "pl:unscoped-mutation-in-rules-guardrail"],
+    ["pl_pillar", "pl:non-json-scala-dsl-syntax"],
+
+    ["pillar_audit", "pl:isolated-simulate-counterfactuals", "already_in_lion", "gp-scoped-counterfactuals-sandbox-and-effect-lint-baseline"],
+    ["pillar_audit", "pl:boundary-break-abort-and-recover", "gap_candidate", "gp-transactional-recover-and-copy-on-snapshot-writer"],
+    ["pillar_audit", "pl:copy-on-snapshot-writer-log", "gap_candidate", "gp-transactional-recover-and-copy-on-snapshot-writer"],
+    ["pillar_audit", "pl:automatic-rollback-notgiven-synthesis", "gap_candidate", "gp-transactional-recover-and-copy-on-snapshot-writer"],
+    ["pillar_audit", "pl:capability-mediated-event-sourcing", "gap_candidate", "gp-capability-mediated-event-sourcing-capsule"],
+    ["pillar_audit", "pl:capture-checking-and-safe-mode-tcb", "gap_candidate", "gp-static-capability-escape-and-tcb-safe-lint"],
+    ["pillar_audit", "pl:rwsa-context-functions-and-benchmarks", "gap_candidate", "gp-rwsa-direct-style-spec-capability-bundles"],
+    ["pillar_audit", "pl:single-threaded-mutable-state-limit", "guardrail_excluded", "gp-shared-mutable-capabilities-across-concurrent-fibers"],
+    ["pillar_audit", "pl:experimental-cfsub-capture-types", "guardrail_excluded", "gp-full-cfsub-capture-type-inference-in-core"],
+    ["pillar_audit", "pl:unscoped-mutation-in-rules-guardrail", "guardrail_excluded", "gp-unscoped-direct-mutation-in-datalog-rules"],
+    ["pillar_audit", "pl:non-json-scala-dsl-syntax", "guardrail_excluded", "gp-non-json-scala-context-function-dsl-in-core"],
+
+    ["lion_surface", "lion:core-assuming-and-journal"],
+    ["lion_surface", "lion:core-sandbox-and-calm-kernel"],
+    ["lion_surface", "lion:core-func-catch-shift-and-compiled"],
+    ["lion_surface", "lion:core-analysis-lint-rules"],
+    ["lion_surface", "lion:specs-set-and-delay-corpus"],
+    ["lion_surface", "lion:agent-governance-and-permissions"],
+
+    ["surface_audit", "lion:core-assuming-and-journal", "already_in_lion", "gp-scoped-counterfactuals-sandbox-and-effect-lint-baseline"],
+    ["surface_audit", "lion:core-sandbox-and-calm-kernel", "already_in_lion", "gp-scoped-counterfactuals-sandbox-and-effect-lint-baseline"],
+    ["surface_audit", "lion:core-func-catch-shift-and-compiled", "gap_candidate", "gp-transactional-recover-and-copy-on-snapshot-writer"],
+    ["surface_audit", "lion:core-analysis-lint-rules", "gap_candidate", "gp-static-capability-escape-and-tcb-safe-lint"],
+    ["surface_audit", "lion:specs-set-and-delay-corpus", "gap_candidate", "gp-capability-mediated-event-sourcing-capsule"],
+    ["surface_audit", "lion:agent-governance-and-permissions", "gap_candidate", "gp-rwsa-direct-style-spec-capability-bundles"]
+  ],
+
+  ["define", "p_mods", ["proof/prove", ["not", ["unchecked_mod", "?m"]]]],
+  ["define", "p_pillars", ["proof/prove", ["not", ["unchecked_pillar", "?p"]]]],
+  ["define", "p_surfaces", ["proof/prove", ["not", ["unchecked_surface", "?s"]]]],
+  ["define", "p_disjoint_mods", ["proof/prove", ["not", ["double_counted_mod", "?m"]]]],
+  ["define", "p_disjoint_pillars", ["proof/prove", ["not", ["double_counted_pillar", "?p"]]]],
+  ["define", "p_gaps_mapped", ["proof/prove", ["not", ["unmapped_gap_pillar", "?p"]]]],
+  ["define", "p_no_orphans", ["proof/prove", ["not", ["orphan_candidate", "?id"]]]],
+  [
+    "define",
+    "p_partition_zero_gap",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?u", "?a", "?g", "?x"],
+          [
+            "and",
+            ["schema/fits?", "?u", "value/integer?"],
+            ["schema/fits?", "?a", "value/integer?"],
+            ["schema/fits?", "?g", "value/integer?"],
+            ["schema/fits?", "?x", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?a", 0],
+            ["number/greaterThanOrEqualTo", "?g", 0],
+            ["number/greaterThanOrEqualTo", "?x", 0],
+            ["=", "?u", ["number/add", "?a", ["number/add", "?g", "?x"]]],
+            ["not", ["=", ["coverageGap", "?u", ["number/add", "?a", ["number/add", "?g", "?x"]]], 0]]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_omission_sensitivity",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?u", "?c"],
+          [
+            "and",
+            ["schema/fits?", "?u", "value/integer?"],
+            ["schema/fits?", "?c", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?c", 0],
+            ["number/lessThan", "?c", "?u"],
+            ["number/lessThan", ["coverageGap", "?u", "?c"], 1]
+          ]
+        ]
+      ]
+    ]
+  ],
+
+  [
+    "define",
+    "injected_mod_omission_caught",
+    [
+      "assuming",
+      ["retract", ["mod_audit", "Rollback.scala", "gap_candidate", "gp-transactional-recover-and-copy-on-snapshot-writer"]],
+      ["array/length", ["find", "?m", ["unchecked_mod", "?m"]]]
+    ]
+  ],
+  [
+    "define",
+    "injected_pillar_omission_caught",
+    [
+      "assuming",
+      ["retract", ["pillar_audit", "pl:capability-mediated-event-sourcing", "gap_candidate", "gp-capability-mediated-event-sourcing-capsule"]],
+      ["array/length", ["find", "?p", ["unchecked_pillar", "?p"]]]
+    ]
+  ],
+
+  ["define", "total_mods", ["array/length", ["find", "?m", ["pl_module", "?m"]]]],
+  ["define", "total_pillars", ["array/length", ["find", "?p", ["pl_pillar", "?p"]]]],
+  ["define", "total_surfaces", ["array/length", ["find", "?s", ["lion_surface", "?s"]]]],
+  ["define", "universe_total", ["number/add", "total_mods", ["number/add", "total_pillars", "total_surfaces"]]],
+  ["define", "all_9_proofs_valid_count",
+    [
+      "number/add",
+      ["cond", [["proof/valid?", "p_mods"], 1], ["else", 0]],
+      [
+        "number/add",
+        ["cond", [["proof/valid?", "p_pillars"], 1], ["else", 0]],
+        [
+          "number/add",
+          ["cond", [["proof/valid?", "p_surfaces"], 1], ["else", 0]],
+          [
+            "number/add",
+            ["cond", [["proof/valid?", "p_disjoint_mods"], 1], ["else", 0]],
+            [
+              "number/add",
+              ["cond", [["proof/valid?", "p_disjoint_pillars"], 1], ["else", 0]],
+              [
+                "number/add",
+                ["cond", [["proof/valid?", "p_gaps_mapped"], 1], ["else", 0]],
+                [
+                  "number/add",
+                  ["cond", [["proof/valid?", "p_no_orphans"], 1], ["else", 0]],
+                  [
+                    "number/add",
+                    ["cond", [["proof/valid?", "p_partition_zero_gap"], 1], ["else", 0]],
+                    ["cond", [["proof/valid?", "p_omission_sensitivity"], 1], ["else", 0]]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+
+  {
+    "run": "ghostdogpr-purelogic",
+    "total_mods": "total_mods",
+    "total_pillars": "total_pillars",
+    "total_surfaces": "total_surfaces",
+    "universe_total": "universe_total",
+    "covered_total": "universe_total",
+    "all_9_proofs_valid_count": "all_9_proofs_valid_count",
+    "injected_mod_omission_caught": "injected_mod_omission_caught",
+    "injected_pillar_omission_caught": "injected_pillar_omission_caught",
+    "comprehensive": [
+      "and",
+      ["=", "all_9_proofs_valid_count", 9],
+      ["=", "injected_mod_omission_caught", 1],
+      ["=", "injected_pillar_omission_caught", 1]
+    ]
+  }
+]

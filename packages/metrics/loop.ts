@@ -137,13 +137,6 @@ const run = (tool: string, words: readonly string[]) => {
   return { status: ran.status, text };
 };
 
-const scripts = (): Record<string, string> =>
-  (
-    JSON.parse(readFileSync(join(REPOSITORY, "package.json"), "utf8")) as {
-      scripts: Record<string, string>;
-    }
-  ).scripts;
-
 const print = (
   label: { label: string },
   value: number | string | undefined
@@ -155,8 +148,13 @@ const print = (
 
 type Measure = ReturnType<typeof readMeasure>;
 
+const metricsEntry = (cmd: string): string => `packages/metrics/${cmd}.ts`;
+
+const hasMetricsEntry = (cmd: string): boolean =>
+  existsSync(join(REPOSITORY, metricsEntry(cmd)));
+
 const runJson = (cmd: string, label = cmd): string =>
-  run(label, ["bun", "run", cmd, "--json"]).text;
+  run(label, ["bun", "run", metricsEntry(cmd), "--json"]).text;
 
 const measureTool = (): Measure => {
   const measured = readMeasure(runJson("measure"));
@@ -190,7 +188,7 @@ const agentsTool = (budget: string | undefined, tasks: string | undefined) => {
   const { text } = run("agents", [
     "bun",
     "run",
-    "capability",
+    metricsEntry("capability"),
     "--agents",
     "--json",
     ...(budget === undefined ? [] : ["--budget", budget]),
@@ -288,7 +286,8 @@ const mutationsTool = (names: readonly string[]) => {
   let last = new Map<string, string>();
   for (let at = 0; at < repeat; at += 1) {
     last = readMutate(
-      run(`mutations-${at}`, ["bun", "run", "mutate", ...names]).text
+      run(`mutations-${at}`, ["bun", "run", metricsEntry("mutate"), ...names])
+        .text
     );
     for (const [name, verdict] of last) {
       caught.set(
@@ -307,7 +306,9 @@ const mutationsTool = (names: readonly string[]) => {
 };
 
 const fullTool = () => {
-  const verdicts = readMutate(run("full", ["bun", "run", "mutate"]).text);
+  const verdicts = readMutate(
+    run("full", ["bun", "run", metricsEntry("mutate")]).text
+  );
   const missed = [...verdicts.values()].filter((v) => v === "missed");
   print(QUESTIONS.missed, missed.length);
 };
@@ -361,31 +362,37 @@ const scores = () => {
     ],
     [
       "stale",
-      scripts().stale !== undefined,
+      existsSync(join(REPOSITORY, "research/probes/stale.mjs")),
       always(() =>
         print(
           QUESTIONS.staleAnswers,
-          readStale(run("stale", ["bun", "run", "stale", "--", "--json"]).text)
+          readStale(
+            run("stale", [
+              "sh",
+              "-c",
+              'cd research && LION_CLI="bun ../packages/cli/dist/bin.mjs" node ../skills/lion-research/scripts/replay.mjs > /dev/null && cd .. && node research/probes/stale.mjs --json',
+            ]).text
+          )
         )
       ),
     ],
     [
       "variants",
-      scripts().variants !== undefined,
+      hasMetricsEntry("variants"),
       always(() =>
         print(QUESTIONS.knownMistakes, readVariants(runJson("variants")))
       ),
     ],
     [
       "oracle",
-      scripts().oracle !== undefined,
+      hasMetricsEntry("oracle"),
       always(() =>
         print(QUESTIONS.solverDisagreements, readOracle(runJson("oracle")))
       ),
     ],
     [
       "pairs",
-      scripts().pairs !== undefined,
+      hasMetricsEntry("pairs"),
       always(() => print(QUESTIONS.surprising, readPairs(runJson("pairs")))),
     ],
     [
@@ -407,7 +414,7 @@ const scores = () => {
     ],
     [
       "capability",
-      scripts().capability !== undefined,
+      hasMetricsEntry("capability"),
       always(() => capabilityTool(measured)),
     ],
     ["scale", true, scaleTool],
@@ -512,7 +519,7 @@ const observe = (label: string | undefined) => {
     [
       "bun",
       "run",
-      "loop",
+      metricsEntry("loop"),
       "scores",
       ...forwarded.map((w) => JSON.stringify(w)),
     ].join(" ")

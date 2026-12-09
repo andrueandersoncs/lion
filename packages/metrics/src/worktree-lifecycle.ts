@@ -6,7 +6,7 @@
  */
 
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, statSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { Effect } from "effect";
@@ -97,10 +97,8 @@ export const ensureWorktreeDepsInstalled = (wtDir: string, options: InstallWorkt
   const inst = spawnSync("bun", ["install", "--frozen-lockfile", "--offline"], { "cwd": wtDir, "encoding": "utf8", env, timeout });
   const offlineStatus = inst.status ?? 1;
   if (shouldFallbackOnlineInstall(hasLockfile, offlineStatus)) {
-    {
-      const online = spawnSync("bun", ["install", "--frozen-lockfile"], { "cwd": wtDir, "encoding": "utf8", env, timeout });
-      return online.status === 0;
-    }
+    const online = spawnSync("bun", ["install", "--frozen-lockfile"], { "cwd": wtDir, "encoding": "utf8", env, timeout });
+    return online.status === 0;
   }
   return offlineStatus === 0;
 };
@@ -141,10 +139,8 @@ export const ensureWorktreeDepsInstalledAsync = async (wtDir: string, options: I
   const timeout = clampWorktreeInstallTimeoutMs((options.timeoutMs ?? 120_000));
   const offlineStatus = await runBunInstallAsync(wtDir, ["install", "--frozen-lockfile", "--offline"], timeout);
   if (shouldFallbackOnlineInstall(hasLockfile, offlineStatus)) {
-    {
-      const onlineStatus = await runBunInstallAsync(wtDir, ["install", "--frozen-lockfile"], timeout);
-      return onlineStatus === 0;
-    }
+    const onlineStatus = await runBunInstallAsync(wtDir, ["install", "--frozen-lockfile"], timeout);
+    return onlineStatus === 0;
   }
   return offlineStatus === 0;
 };
@@ -173,29 +169,24 @@ export const withTempWorktree = async <T>(options: TempWorktreeOptions, use: (wt
   mkdirSync(dirname(wtDir), { "recursive": true });
   const addRes = gitExec(options.repoRoot, buildWorktreeAddArgs(options, wtDir));
   if (!(addRes.ok)) {
-    {
-      try {
-        rmSync(wtDir, { "force": true, "recursive": true });
-      } catch (_rmErr) {
-        undefined;
-      }
-      throw new Error(`git worktree add failed: ${addRes.stderr}`);
+    try {
+      rmSync(wtDir, { "force": true, "recursive": true });
+    } catch (_rmErr) {
+      undefined;
     }
+    throw new Error(`git worktree add failed: ${addRes.stderr}`);
   }
+  writeWorktreeOwnerPid(wtDir);
   try {
-    {
-      if (options.installDeps === true) {
-        ensureWorktreeDepsInstalled(wtDir, { "skipIfNodeModulesExists": options.skipIfNodeModulesExists });
-      }
-      const result = await use(wtDir);
-      removeWorktreeCleanly(options.repoRoot, wtDir, { "prune": options.pruneOnCleanup });
-      return result;
+    if (options.installDeps === true) {
+      ensureWorktreeDepsInstalled(wtDir, { "skipIfNodeModulesExists": options.skipIfNodeModulesExists });
     }
+    const result = await use(wtDir);
+    removeWorktreeCleanly(options.repoRoot, wtDir, { "prune": options.pruneOnCleanup });
+    return result;
   } catch (err) {
-    {
-      removeWorktreeCleanly(options.repoRoot, wtDir, { "prune": options.pruneOnCleanup });
-      throw err;
-    }
+    removeWorktreeCleanly(options.repoRoot, wtDir, { "prune": options.pruneOnCleanup });
+    throw err;
   }
 };
 
@@ -242,17 +233,15 @@ const walkMetricsRepoSegments = (repoRoot: string, walkParts: readonly string[],
   let traversesSymlink: boolean = false;
   let caseMismatch: boolean = false;
   for (const part of walkParts) {
-    {
-      if ((options.exactCase === true) && existsSync(cur) && !((readdirSync(cur)).includes(part))) {
-        caseMismatch = true;
-      }
-      cur = join(cur, part);
-      if (!(existsSync(cur))) {
-        return { caseMismatch, "missing": true, traversesSymlink };
-      }
-      if ((options.rejectSymlinks === true) && (lstatSync(cur)).isSymbolicLink()) {
-        traversesSymlink = true;
-      }
+    if ((options.exactCase === true) && existsSync(cur) && !((readdirSync(cur)).includes(part))) {
+      caseMismatch = true;
+    }
+    cur = join(cur, part);
+    if (!(existsSync(cur))) {
+      return { caseMismatch, "missing": true, traversesSymlink };
+    }
+    if ((options.rejectSymlinks === true) && (lstatSync(cur)).isSymbolicLink()) {
+      traversesSymlink = true;
     }
   }
   return { caseMismatch, "missing": false, traversesSymlink };
@@ -260,11 +249,9 @@ const walkMetricsRepoSegments = (repoRoot: string, walkParts: readonly string[],
 
 const matchesDeniedRepoPrefix = (realPosix: string, denyPrefixes: readonly string[]): boolean => {
   for (const prefix of denyPrefixes) {
-    {
-      const clean = prefix.replace(/^\/+|\/+$/g, "");
-      if ((clean.length > 0) && ((realPosix === clean) || realPosix.startsWith(`${clean}/`))) {
-        return true;
-      }
+    const clean = prefix.replace(/^\/+|\/+$/g, "");
+    if ((clean.length > 0) && ((realPosix === clean) || realPosix.startsWith(`${clean}/`))) {
+      return true;
     }
   }
   return false;
@@ -299,4 +286,94 @@ export const resolveRepoPathSafeMetrics = (repoRoot: string, relPath: string, op
     return { "ok": false, "reason": `"${relPath}" is not a regular file.` };
   }
   return { "fullPath": full, "ok": true };
+};
+
+/** Resolves the linked git worktree admin directory from `<wtDir>/.git` (`gitdir: <path>`) without spawning git; returns undefined when absent or not a linked worktree. */
+export const resolveWorktreeGitAdminDir = (wtDir: string): string | undefined => {
+  try {
+    const dotGit = join(wtDir, ".git");
+    if (!(existsSync(dotGit))) {
+      return undefined;
+    }
+    if ((statSync(dotGit)).isDirectory()) {
+      return dotGit;
+    }
+    const raw = (readFileSync(dotGit, "utf8")).trim();
+    if (!(raw.startsWith("gitdir:"))) {
+      return undefined;
+    }
+    const target = (raw.slice(7)).trim();
+    if (target.length === 0) {
+      return undefined;
+    }
+    return isAbsolute(target) ? target : resolve(wtDir, target);
+  } catch (_err) {
+    return undefined;
+  }
+};
+
+/** Records the owning OS process PID inside the linked worktree git admin directory (`lion-worker-owner.pid`), invisible to `git status`, so temp-worktree hygiene never prunes a worktree whose owner process is still alive. */
+export const writeWorktreeOwnerPid = (wtDir: string, pid: number = process.pid): boolean => {
+  const adminDir = resolveWorktreeGitAdminDir(wtDir);
+  if (adminDir === undefined) {
+    return false;
+  }
+  try {
+    writeFileSync(join(adminDir, "lion-worker-owner.pid"), `${pid}\n`, "utf8");
+    return true;
+  } catch (_err) {
+    return false;
+  }
+};
+
+/** Reads the owning OS process PID recorded in the linked worktree git admin directory (`lion-worker-owner.pid`), returning undefined when absent or malformed. */
+export const readWorktreeOwnerPid = (wtDir: string): number | undefined => {
+  const adminDir = resolveWorktreeGitAdminDir(wtDir);
+  if (adminDir === undefined) {
+    return undefined;
+  }
+  const pidPath = join(adminDir, "lion-worker-owner.pid");
+  if (!(existsSync(pidPath))) {
+    return undefined;
+  }
+  try {
+    const parsed = Number.parseInt((readFileSync(pidPath, "utf8")).trim(), 10);
+    return Number.isFinite(parsed) && (parsed > 0) ? parsed : undefined;
+  } catch (_err) {
+    return undefined;
+  }
+};
+
+/** Fail-closed dirty check for a git worktree: returns true when `git status --porcelain` fails or reports any modified, staged, or untracked files. */
+export const isWorktreeDirty = (wtDir: string): boolean => {
+  if (!(existsSync(wtDir))) {
+    return false;
+  }
+  const res = gitExec(wtDir, ["status", "--porcelain"]);
+  if (!(res.ok)) {
+    return true;
+  }
+  return (res.stdout.trim()).length > 0;
+};
+
+/** Verifies a worker worktree directory and its `.git` metadata exist before a self-repair continuation pass, recreating the branch worktree and dependencies cleanly if an external sweep deleted it. */
+export const ensureWorkerWorktreeExists = async (repoRoot: string, wtDir: string, branch: string, baseSha: string): Promise<boolean> => {
+  if (existsSync(wtDir) && existsSync(join(wtDir, ".git"))) {
+    writeWorktreeOwnerPid(wtDir);
+    return true;
+  }
+  try {
+    rmSync(wtDir, { "force": true, "recursive": true });
+  } catch (_rmErr) {
+    undefined;
+  }
+  gitExec(repoRoot, ["worktree", "prune"]);
+  mkdirSync(dirname(wtDir), { "recursive": true });
+  const addRes = gitExec(repoRoot, ["worktree", "add", "-B", branch, wtDir, baseSha]);
+  if (!(addRes.ok)) {
+    return false;
+  }
+  writeWorktreeOwnerPid(wtDir);
+  await ensureWorktreeDepsInstalledAsync(wtDir, { "skipIfNodeModulesExists": true });
+  return true;
 };

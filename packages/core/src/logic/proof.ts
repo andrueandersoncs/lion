@@ -22,7 +22,7 @@ import { certificateOf, each, exampleOf, type LogicEffect, Model, NO_VARS, stepF
 import { type NumberSym, numberSym, polyIntegral } from "@/logic/polynomial";
 import { isAbsentProofRecord, isExistentialUnknown, isRuleHeader, unwrapInnerProof, verifyCasesProof, verifyInductionProof as verifyInductionKernel, verifyLemmaProof, verifyTrivialProof } from "@/logic/proof-kernel";
 import { checkRewriteCertificate } from "@/logic/simp";
-import { THEORY_CERT_VERIFIERS } from "@/logic/smt";
+import { buildSmtInputFromGuards, solveSmt, THEORY_CERT_VERIFIERS } from "@/logic/smt";
 import { type BoundEnd, type Bounds, type BoundsAcc, constant, type Constraint, finishBounds, linearBoundsOf, makeBoundsAcc, mergeBoundsInto, minus, proofRulesInductionFailedMsg, proofSpecLogicError, quadraticBoundsOf, ratioBoundsOf, solve, type Sort, sortsFor, times, type Values, variable } from "@/logic/solver";
 import { cloneContext, type Context, fitsOf, formulaOf, noEvalContext, refuteLinearPieces, shapeFor, term as symbolicTerm, withDefinitions } from "@/logic/symbolic";
 import { checkSymbolicLivenessCertificate } from "@/logic/symbolic-temporal";
@@ -1050,19 +1050,17 @@ const isTrivialSchemaImplication = (treeRecord: Record<string, unknown> | undefi
   let hasSchema = false;
   let hasNeg = false;
   for (let i = 1; i < body.length; i += 1) {
-    {
-      const part = body[i];
-      if (!(Array.isArray(part))) {
-        return false;
-      }
-      const hd = part[0];
-      if (hd === "schema/fits?") {
-        hasSchema = true;
-      } else if (hd === "not") {
-        hasNeg = true;
-      } else {
-        return false;
-      }
+    const part = body[i];
+    if (!(Array.isArray(part))) {
+      return false;
+    }
+    const hd = part[0];
+    if (hd === "schema/fits?") {
+      hasSchema = true;
+    } else if (hd === "not") {
+      hasNeg = true;
+    } else {
+      return false;
     }
   }
   return hasSchema && hasNeg;
@@ -1229,9 +1227,37 @@ const tryProveWithOptions = (model: Model, goal: unknown, vars: Vars, options: u
   return record;
 });
 
+/** Discharges closed universal goals via CDCL DPLL(T) `solveSmt` when DNF symbolic case-splitting hits its budget. */
+const tryProveViaSmtFallback = (goal: unknown): Effect.Effect<Record<string, unknown> | undefined, never> => {
+  const exists = isForm(goal, "not") ? existsParts(goal.parts[0]) : undefined;
+  if (exists === undefined) {
+    return Effect.succeed(undefined);
+  }
+  const { smtInput } = buildSmtInputFromGuards(exists.body, [exists.body]);
+  return (solveSmt(smtInput)).pipe(Effect.map(((smtRes) => {
+  if (!(smtRes.satisfiable) && (smtRes.proof !== undefined)) {
+    const record = heldProofRecord(smtRes.proof, undefined, [], [], undefined);
+    provedGoals.set(record, goal);
+    return record;
+  }
+  return undefined;
+})), Effect.catch((() => Effect.succeed(undefined))));
+};
+
 const proveGoalDirect = (model: Model, goal: unknown, vars: Vars): LogicEffect<Record<string, unknown>> =>
   Effect.gen(function* () {
-  const { held, tree } = yield* whyGoal(model, goal, vars);
+  const whyRes = yield* Effect.result(whyGoal(model, goal, vars));
+  if (Result.isFailure(whyRes)) {
+    const err = whyRes.failure;
+    if ((vars.size === 0) && (errorMessage(err)).startsWith("Solver limit exceeded")) {
+      const smtRec = yield* tryProveViaSmtFallback(goal);
+      if (smtRec !== undefined) {
+        return smtRec;
+      }
+    }
+    return yield* Effect.fail(err);
+  }
+  const { held, tree } = whyRes.success;
   const treeRecord = isPlainObject(tree) ? tree : undefined;
   const facts = treeRecord === undefined ? [] : extractExplanationFacts(treeRecord);
   const assumptions = treeRecord === undefined ? [] : extractExplanationAssumptions(treeRecord);

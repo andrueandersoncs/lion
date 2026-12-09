@@ -149,9 +149,7 @@ const writeSessionSeenKeys = (cwd: string, sessionId: string, seenKeys: readonly
     mkdirSync(dirname(statePath), { "recursive": true });
     writeFileSync(statePath, `${JSON.stringify({ seenKeys }, null, 2)}\n`, "utf8");
   } catch (err) {
-    {
 
-    }
   }
 };
 
@@ -171,9 +169,7 @@ const appendAntigravitySpool = (cwd: string, sessionId: string, text: string, ch
     mkdirSync(dirname(spoolPath), { "recursive": true });
     writeFileSync(spoolPath, bounded, "utf8");
   } catch (err) {
-    {
 
-    }
   }
   return bounded;
 };
@@ -220,11 +216,9 @@ const extractTargetFilePath = (payload: HookPayload): string => {
   if (args !== undefined) {
     const pathKeys = ["file_path", "Path", "path", "TargetFile", "AbsolutePath"];
     for (const k of pathKeys) {
-      {
-        const v = args[k];
-        if (((typeof v) === "string") && (v.length > 0)) {
-          return v;
-        }
+      const v = args[k];
+      if (((typeof v) === "string") && (v.length > 0)) {
+        return v;
       }
     }
   }
@@ -344,68 +338,64 @@ export const runContributors = async (options: HookRunOptions): Promise<HookRunR
   const startedAt = Date.now();
   const deadlineAt = startedAt + deadlineMs;
   for (const contrib of matching) {
-    {
-      const remaining = deadlineAt - Date.now();
-      const budget = !(((contrib.timeoutMs) === undefined)) ? Math.min(contrib.timeoutMs, remaining) : remaining;
-      const res = await runSingleContributor(contrib, { cwd, deadlineAt, event, host, payload, sessionId }, budget);
-      const diag = res.diagnostic;
-      const out = res.contribution;
-      if ((diag.status === "error") || (diag.status === "timeout")) {
-        hadErrorOrTimeout = true;
-        diagnostics.push(diag);
-        if ((event === "SubagentStop") && diag.enforces) {
-          enforcesFailure = true;
-          refusalReasons.push(`${contrib.id}: ${diag.message ?? diag.status}`);
-        }
-        continue;
-      }
-      if ((out) === undefined) {
-        diagnostics.push(diag);
-        continue;
-      }
-      if (!(((out.alwaysCommit) === undefined))) {
-        alwaysCommits.push(out.alwaysCommit);
-      }
-      if (!(((out.commit) === undefined))) {
-        commits.push(out.commit);
-      }
-      if ((event === "SubagentStop") && diag.enforces && (out.refuse === true)) {
-        enforcesFailure = true;
-        refusalReasons.push((out.reason ?? `${contrib.id} refused SubagentStop`));
-        diagnostics.push({ ...(diag), "message": out.reason, "status": "refused" });
-        continue;
-      }
-      if ((event === "PreToolUse") && ((out.preToolDecision === "deny") || (out.preToolDecision === "ask"))) {
-        if ((preToolDecision === undefined) || (out.preToolDecision === "deny")) {
-          preToolDecision = out.preToolDecision;
-          preToolReason = out.preToolReason;
-        }
-      }
-      const ctxText = (typeof out.context) === "string" ? (out.context).trim() : "";
-      const dKey = (typeof out.dedupeKey) === "string" ? (out.dedupeKey).trim() : "";
-      if ((ctxText.length > 0) && shouldDedupeKey(dKey, seenKeys)) {
-        dedupedKeys.push(dKey);
-        diagnostics.push({ ...(diag), "status": "deduped" });
-        continue;
-      }
-      if (ctxText.length > 0) {
-        contextParts.push(ctxText);
-        if (dKey.length > 0) {
-          seenKeys.push(dKey);
-          emittedKeys.push(dKey);
-        }
-      }
+    const remaining = deadlineAt - Date.now();
+    const budget = !(((contrib.timeoutMs) === undefined)) ? Math.min(contrib.timeoutMs, remaining) : remaining;
+    const res = await runSingleContributor(contrib, { cwd, deadlineAt, event, host, payload, sessionId }, budget);
+    const diag = res.diagnostic;
+    const out = res.contribution;
+    if ((diag.status === "error") || (diag.status === "timeout")) {
+      hadErrorOrTimeout = true;
       diagnostics.push(diag);
+      if ((event === "SubagentStop") && diag.enforces) {
+        enforcesFailure = true;
+        refusalReasons.push(`${contrib.id}: ${diag.message ?? diag.status}`);
+      }
+      continue;
     }
+    if ((out) === undefined) {
+      diagnostics.push(diag);
+      continue;
+    }
+    if (!(((out.alwaysCommit) === undefined))) {
+      alwaysCommits.push(out.alwaysCommit);
+    }
+    if (!(((out.commit) === undefined))) {
+      commits.push(out.commit);
+    }
+    if ((event === "SubagentStop") && diag.enforces && (out.refuse === true)) {
+      enforcesFailure = true;
+      refusalReasons.push((out.reason ?? `${contrib.id} refused SubagentStop`));
+      diagnostics.push({ ...(diag), "message": out.reason, "status": "refused" });
+      continue;
+    }
+    if ((event === "PreToolUse") && ((out.preToolDecision === "deny") || (out.preToolDecision === "ask"))) {
+      if ((preToolDecision === undefined) || (out.preToolDecision === "deny")) {
+        preToolDecision = out.preToolDecision;
+        preToolReason = out.preToolReason;
+      }
+    }
+    const ctxText = (typeof out.context) === "string" ? (out.context).trim() : "";
+    const dKey = (typeof out.dedupeKey) === "string" ? (out.dedupeKey).trim() : "";
+    if ((ctxText.length > 0) && shouldDedupeKey(dKey, seenKeys)) {
+      dedupedKeys.push(dKey);
+      diagnostics.push({ ...(diag), "status": "deduped" });
+      continue;
+    }
+    if (ctxText.length > 0) {
+      contextParts.push(ctxText);
+      if (dKey.length > 0) {
+        seenKeys.push(dKey);
+        emittedKeys.push(dKey);
+      }
+    }
+    diagnostics.push(diag);
   }
   if (!(hadErrorOrTimeout)) {
     for (const fn of commits) {
       try {
         await fn();
       } catch (err) {
-        {
 
-        }
       }
     }
   }
@@ -413,9 +403,7 @@ export const runContributors = async (options: HookRunOptions): Promise<HookRunR
     try {
       await fn();
     } catch (err) {
-      {
 
-      }
     }
   }
   if (persistSession && (emittedKeys.length > 0)) {
@@ -449,9 +437,7 @@ const runSessionGroundingContributor = (ctx: HookRunContext): HookContribution |
       const raw = readFileSync(convPath, "utf8");
       lines.push(truncateContextToLimit((raw).trim(), 1600));
     } catch (err) {
-      {
 
-      }
     }
   }
   if (existsSync(lexPath)) {
@@ -474,32 +460,28 @@ const runSessionGroundingContributor = (ctx: HookRunContext): HookContribution |
       const lexLines = [] as string[];
       let usedChars = 0;
       for (const t of sorted) {
-        {
-          const nm = ((t.name ?? "")).trim();
-          if (nm.length === 0) {
-            continue;
-          }
-          const def = ((t.definition ?? "")).trim();
-          const rej = Array.isArray(t.rejected) ? t.rejected : [];
-          const avoid = rej.length > 0 ? ` (avoid: ${rej.join(", ")})` : "";
-          const fullLine = `- ${nm}: ${def}${avoid}`;
-          const shortLine = `- ${nm}`;
-          if ((usedChars + fullLine.length + 1) <= 1800) {
-            lexLines.push(fullLine);
-            usedChars += fullLine.length + 1;
-          } else if ((usedChars + shortLine.length + 1) <= 1800) {
-            lexLines.push(shortLine);
-            usedChars += shortLine.length + 1;
-          }
+        const nm = ((t.name ?? "")).trim();
+        if (nm.length === 0) {
+          continue;
+        }
+        const def = ((t.definition ?? "")).trim();
+        const rej = Array.isArray(t.rejected) ? t.rejected : [];
+        const avoid = rej.length > 0 ? ` (avoid: ${rej.join(", ")})` : "";
+        const fullLine = `- ${nm}: ${def}${avoid}`;
+        const shortLine = `- ${nm}`;
+        if ((usedChars + fullLine.length + 1) <= 1800) {
+          lexLines.push(fullLine);
+          usedChars += fullLine.length + 1;
+        } else if ((usedChars + shortLine.length + 1) <= 1800) {
+          lexLines.push(shortLine);
+          usedChars += shortLine.length + 1;
         }
       }
       if (lexLines.length > 0) {
         lines.push(`Project Lexicon:\n${lexLines.join("\n")}`);
       }
     } catch (err) {
-      {
 
-      }
     }
   }
   if (lines.length === 0) {
@@ -515,11 +497,9 @@ const extractIncomingWriteText = (payload: HookPayload): string => {
   }
   const keys = ["content", "new_string", "Replacement", "Content", "CodeContent", "text"];
   for (const k of keys) {
-    {
-      const v = ti[k];
-      if (((typeof v) === "string") && (v.length > 0)) {
-        return v;
-      }
+    const v = ti[k];
+    if (((typeof v) === "string") && (v.length > 0)) {
+      return v;
     }
   }
   return "";
@@ -563,39 +543,35 @@ const runPreToolAdviceSnapshotContributor = (ctx: HookRunContext): HookContribut
     const arrows = parsed.arrows;
     if (Array.isArray(arrows) && (incomingText.length > 0)) {
       for (const arrow of arrows) {
-        {
-          if ((targetFile.length > 0) && !(isPathInsideScope(targetFile, arrow.scope))) {
-            continue;
-          }
-          const fromSpec = arrow.from;
-          const parts = fromSpec.split("/");
-          const stem = parts[(parts.length - 1)] ?? fromSpec;
-          if (incomingText.includes("from ") && (incomingText.includes(fromSpec) || ((stem.length >= 3) && incomingText.includes(`/${stem}`)))) {
-            return { "context": `Mirrors [migration-arrow]: prefer importing ${arrow.to} instead of retired ${fromSpec} (scope: ${arrow.scope.length > 0 ? arrow.scope : "repo"}).`, "dedupeKey": `advice:migration:${fromSpec}->${arrow.to}` };
-          }
+        if ((targetFile.length > 0) && !(isPathInsideScope(targetFile, arrow.scope))) {
+          continue;
+        }
+        const fromSpec = arrow.from;
+        const parts = fromSpec.split("/");
+        const stem = parts[(parts.length - 1)] ?? fromSpec;
+        if (incomingText.includes("from ") && (incomingText.includes(fromSpec) || ((stem.length >= 3) && incomingText.includes(`/${stem}`)))) {
+          return { "context": `Mirrors [migration-arrow]: prefer importing ${arrow.to} instead of retired ${fromSpec} (scope: ${arrow.scope.length > 0 ? arrow.scope : "repo"}).`, "dedupeKey": `advice:migration:${fromSpec}->${arrow.to}` };
         }
       }
     }
     const restatements = parsed.restatements;
     if (Array.isArray(restatements) && (incomingText.length > 0)) {
       for (const r of restatements) {
-        {
-          if (!(isVerifiedPreToolAdviceClass(r.adviceClass))) {
-            continue;
+        if (!(isVerifiedPreToolAdviceClass(r.adviceClass))) {
+          continue;
+        }
+        if ((targetFile.length > 0) && targetFile.endsWith(r.canonicalHome)) {
+          continue;
+        }
+        let hits: number = 0;
+        for (const m of r.members) {
+          if ((m.length >= 2) && incomingText.includes(m)) {
+            hits += 1;
           }
-          if ((targetFile.length > 0) && targetFile.endsWith(r.canonicalHome)) {
-            continue;
-          }
-          let hits: number = 0;
-          for (const m of r.members) {
-            if ((m.length >= 2) && incomingText.includes(m)) {
-              hits += 1;
-            }
-          }
-          const needed = r.adviceClass === "hand-list" ? 3 : 1;
-          if (hits >= needed) {
-            return { "context": r.message, "dedupeKey": `advice:${r.family}` };
-          }
+        }
+        const needed = r.adviceClass === "hand-list" ? 3 : 1;
+        if (hits >= needed) {
+          return { "context": r.message, "dedupeKey": `advice:${r.family}` };
         }
       }
     }
@@ -603,21 +579,19 @@ const runPreToolAdviceSnapshotContributor = (ctx: HookRunContext): HookContribut
     if ((importsOf !== undefined) && (importsOf !== null) && (targetFile.length > 0) && (incomingText.length > 0)) {
       const normTarget = targetFile.replaceAll("\\", "/");
       for (const entry of Object.entries(importsOf)) {
-        {
-          const srcPath = entry[0];
-          const deps = entry[1];
-          if (!(Array.isArray(deps))) {
-            continue;
-          }
-          if (!(deps.some(((d) => normTarget.endsWith(d))))) {
-            continue;
-          }
-          const srcParts = srcPath.split("/");
-          const srcBase = srcParts[(srcParts.length - 1)] ?? srcPath;
-          const srcStem = srcBase.replace(/\.(?:ts|tsx)$/, "");
-          if ((srcStem.length >= 3) && incomingText.includes("from ") && incomingText.includes(srcStem)) {
-            return { "context": `Mirrors [importsOf]: importing ${srcPath} from ${normTarget} would create a direct mutual import cycle (${srcPath} already imports ${normTarget}).`, "dedupeKey": `advice:cycle:${normTarget}<->${srcPath}` };
-          }
+        const srcPath = entry[0];
+        const deps = entry[1];
+        if (!(Array.isArray(deps))) {
+          continue;
+        }
+        if (!(deps.some(((d) => normTarget.endsWith(d))))) {
+          continue;
+        }
+        const srcParts = srcPath.split("/");
+        const srcBase = srcParts[(srcParts.length - 1)] ?? srcPath;
+        const srcStem = srcBase.replace(/\.(?:ts|tsx)$/, "");
+        if ((srcStem.length >= 3) && incomingText.includes("from ") && incomingText.includes(srcStem)) {
+          return { "context": `Mirrors [importsOf]: importing ${srcPath} from ${normTarget} would create a direct mutual import cycle (${srcPath} already imports ${normTarget}).`, "dedupeKey": `advice:cycle:${normTarget}<->${srcPath}` };
         }
       }
     }
@@ -626,19 +600,17 @@ const runPreToolAdviceSnapshotContributor = (ctx: HookRunContext): HookContribut
       return undefined;
     }
     for (const item of items) {
-      {
-        if ((item.adviceClass !== undefined) && !(isVerifiedPreToolAdviceClass(item.adviceClass))) {
-          continue;
-        }
-        const files = item.files;
-        const msg = item.message;
-        if (((typeof msg) !== "string") || (msg.length === 0)) {
-          continue;
-        }
-        const matches = (targetFile.length === 0) || !(Array.isArray(files)) || files.some(((f) => targetFile.endsWith(f)));
-        if (matches) {
-          return { "context": msg, "dedupeKey": `advice:${item.family ?? "general"}` };
-        }
+      if ((item.adviceClass !== undefined) && !(isVerifiedPreToolAdviceClass(item.adviceClass))) {
+        continue;
+      }
+      const files = item.files;
+      const msg = item.message;
+      if (((typeof msg) !== "string") || (msg.length === 0)) {
+        continue;
+      }
+      const matches = (targetFile.length === 0) || !(Array.isArray(files)) || files.some(((f) => targetFile.endsWith(f)));
+      if (matches) {
+        return { "context": msg, "dedupeKey": `advice:${item.family ?? "general"}` };
       }
     }
     return undefined;
@@ -679,9 +651,7 @@ const runPostToolReadTraceContributor = (ctx: HookRunContext): HookContribution 
     const line = `${JSON.stringify({ "at": Date.now(), "kind": "read", "path": normRel, "sessionId": sid })}\n`;
     appendFileSync(tracePath, line, "utf8");
   } catch (err) {
-    {
 
-    }
   }
 }) };
 };
@@ -822,9 +792,7 @@ const runCoordPostToolActivityContributor = (ctx: HookRunContext): HookContribut
     upsertCoordSession(storePath, { agentId, branch, host, "status": "active", worktree });
     checkAndAcquireCoordLock(storePath, { "acquireOnFree": true, agentId, branch, "mode": "write", "path": relPath });
   } catch (err) {
-    {
 
-    }
   }
 }) };
 };
@@ -840,9 +808,7 @@ const runCoordStopReleaseContributor = (ctx: HookRunContext): HookContribution |
   try {
     releaseCoordSessionLocks(storePath, agentId, "idle");
   } catch (err) {
-    {
 
-    }
   }
 }) };
 };
@@ -867,11 +833,38 @@ const runCoordEventLogContributor = (ctx: HookRunContext): HookContribution | un
   try {
     appendCoordAgentEvent(storePath, { agentId, branch, detail, eventKind, host, pathOrTool });
   } catch (err) {
-    {
 
-    }
   }
 }) };
+};
+
+/** Reads optional piped UTF-8 stdin text (returns empty string immediately on a TTY). */
+export const readOptionalStdinText = async (): Promise<string> => {
+  if (process.stdin.isTTY) {
+    return "";
+  }
+  const chunks = [] as Buffer[];
+  for await (const chunk of process.stdin) {
+    chunks.push(((typeof chunk) === "string" ? Buffer.from(chunk) : (chunk as Buffer)));
+  }
+  return (Buffer.concat(chunks)).toString("utf8");
+};
+
+/** Safely parses a JSON hook payload string into a plain HookPayload record (returning {} on empty or invalid input). */
+export const parseHookPayloadSafe = (raw: string): HookPayload => {
+  const trimmed = raw.trim();
+  if (trimmed.length === 0) {
+    return {  };
+  }
+  try {
+    const parsed = JSON.parse(trimmed);
+    if (((typeof parsed) === "object") && (parsed !== null) && !(Array.isArray(parsed))) {
+      return parsed as HookPayload;
+    }
+    return {  };
+  } catch (_err) {
+    return {  };
+  }
 };
 
 export const DEFAULT_CONTRIBUTORS: readonly HookContributor[] = [{ "enforces": false, "events": ["SessionStart", "PreInvocation"], "id": "lion-coord-session-sync", "priority": 5, "run": runCoordSessionSyncContributor }, { "enforces": false, "events": ["SessionStart"], "id": "lion-session-grounding", "priority": 10, "run": runSessionGroundingContributor }, { "enforces": false, "events": ["PreToolUse"], "id": "lion-pretool-advice-snapshot", "priority": 20, "run": runPreToolAdviceSnapshotContributor, "timeoutMs": 8 }, { "enforces": false, "events": ["PreToolUse"], "id": "lion-coord-pretool-lock", "priority": 25, "run": runCoordPreToolLockContributor, "timeoutMs": COORD_PRETOOL_TIMEOUT_MS }, { "enforces": false, "events": ["PostToolUse"], "id": "lion-posttool-spec-reminder", "priority": 30, "run": runPostToolSpecReminderContributor }, { "enforces": false, "events": ["PostToolUse"], "id": "lion-coord-posttool-activity", "priority": 35, "run": runCoordPostToolActivityContributor }, { "enforces": false, "events": ["PostToolUse"], "id": "lion-posttool-read-trace", "priority": 40, "run": runPostToolReadTraceContributor }, { "enforces": false, "events": ["SessionStart", "PreInvocation", "PreToolUse", "PostToolUse", "Stop", "SubagentStop"], "id": "lion-coord-event-log", "priority": 45, "run": runCoordEventLogContributor }, { "enforces": false, "events": ["Stop"], "id": "lion-coord-stop-release", "priority": 50, "run": runCoordStopReleaseContributor }, { "enforces": true, "events": ["SubagentStop"], "id": "lion-subagent-stop-gate", "priority": 100, "run": runSubagentStopGateContributor }];

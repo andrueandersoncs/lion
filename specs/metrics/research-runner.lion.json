@@ -46,6 +46,46 @@
       ]
     },
     {
+      "from": "@lionlang/core/evaluation/evaluate",
+      "names": [
+        "run"
+      ]
+    },
+    {
+      "from": "@lionlang/core/logic/database",
+      "names": [
+        "LogicDatabase"
+      ]
+    },
+    {
+      "from": "@lionlang/core/modules",
+      "names": [
+        "stdlib"
+      ]
+    },
+    {
+      "from": "effect",
+      "names": [
+        "Effect"
+      ]
+    },
+    {
+      "from": "./profiler-autofix-kernel.ts",
+      "names": [
+        "shouldCollectQueryStats"
+      ]
+    },
+    {
+      "from": "./query-stats-diagnostics.ts",
+      "names": [
+        "formatQueryStatsDiagnostics",
+        "runQueryWithOptionalStats"
+      ],
+      "typeNames": [
+        "QueryStatsDiagnostic"
+      ]
+    },
+    {
       "from": "./agent-runner.ts",
       "names": [
         "resolveRunnerKind"
@@ -69,18 +109,13 @@
       ]
     },
     {
-      "from": "./research-autonomy-kernel.ts",
-      "fromSpec": "specs/metrics/research-autonomy-kernel.lion.json",
-      "names": [
-        "isInboxLeadPendingResearch"
-      ]
-    },
-    {
       "from": "./research-execute.ts",
       "names": [
         "DEFAULT_RESEARCH_MODEL",
         "executeAutonomousResearchLead",
-        "parseRelatedUrlsText"
+        "parseRelatedUrlsText",
+        "pickNextEligibleInboxLead",
+        "sortEligibleInboxLeads"
       ]
     },
     {
@@ -123,12 +158,12 @@
       "from": "./research-runner-kernel.ts",
       "names": [
         "assertBranchIsolatedSafety",
-        "clampDailyDeepDiveCap",
         "classifyEmptyResearchTick",
         "computeCharterYieldCooldownMs",
         "evaluateRunnerCycleAllowance",
         "formatAutoBranchName",
-        "resolveEffectiveResearchAllowance"
+        "resolveEffectiveResearchAllowance",
+        "resolvePlannedResearchSlots"
       ]
     },
     {
@@ -170,58 +205,28 @@
       ]
     },
     {
-      "from": "./profiler-autofix-kernel.ts",
+      "from": "@lionlang/agent/models",
       "names": [
-        "shouldCollectQueryStats"
-      ]
-    },
-    {
-      "from": "./query-stats-diagnostics.ts",
-      "names": [
-        "formatQueryStatsDiagnostics",
-        "runQueryWithOptionalStats"
+        "buildConstrainedLionProgramSchema"
       ],
       "typeNames": [
-        "QueryStatsDiagnostic"
-      ]
-    },
-    {
-      "from": "@lionlang/core/evaluation/evaluate",
-      "names": [
-        "run"
-      ]
-    },
-    {
-      "from": "@lionlang/core/logic/database",
-      "names": [
-        "LogicDatabase"
-      ]
-    },
-    {
-      "from": "@lionlang/core/modules",
-      "names": [
-        "stdlib"
-      ]
-    },
-    {
-      "from": "effect",
-      "names": [
-        "Effect"
+        "AgentModelProvider",
+        "ConstrainedLionProgramSchemaResult"
       ]
     }
   ],
   "interfaces": {
     "ResearchCharterBudget": "{\n  readonly circuitBreakerCooldownMin?: number | undefined;\n  readonly circuitBreakerMinPromotions: number;\n  readonly circuitBreakerWindow: number;\n  readonly dailyMaxCents?: number | undefined;\n  readonly perRunMaxCents?: number | undefined;\n  readonly tier1TriageCostCents?: number | undefined;\n  readonly tier2DeepDiveCostCents?: number | undefined;\n  readonly weeklyMaxCents?: number | undefined;\n}",
-    "ResearchCharterSchedule": "{\n  readonly branchPrefix: string;\n  readonly dailyDeepDiveCap: number;\n  readonly digestDir: string;\n  readonly mergeCommand: string;\n  readonly minExplorePct: number;\n  readonly weeklyDeepDiveCap: number;\n}",
+    "ResearchCharterSchedule": "{\n  readonly branchPrefix: string;\n  readonly digestDir: string;\n  readonly mergeCommand: string;\n  readonly minExplorePct: number;\n}",
     "ResearchCharterLevelPool": "{\n  readonly isolatedPool: boolean;\n  readonly minWeeklySharePct: number;\n}",
     "ResearchCharter": "{\n  readonly allowAutoMergeToMain: boolean;\n  readonly autoPromoteToQueue?: boolean | undefined;\n  readonly budget: ResearchCharterBudget;\n  readonly channels: {\n    readonly demandPullEnabled: boolean;\n    readonly enabled: readonly string[];\n    readonly limitPerChannel: number;\n  };\n  readonly domainWeights: Readonly<Record<string, number>>;\n  readonly inboxPolicy: {\n    readonly alwaysScreenFirst: boolean;\n    readonly inboxPath: string;\n    readonly overrideScoreBonus: number;\n  };\n  readonly levelPools: Readonly<Record<string, ResearchCharterLevelPool>>;\n  readonly mode: string;\n  readonly schedule: ResearchCharterSchedule;\n  readonly version: number;\n}",
     "PlannedResearchRun": "{\n  readonly branchName: string;\n  readonly calibratedPriority: number;\n  readonly channel: string;\n  readonly domain: string;\n  readonly id: string;\n  readonly isExploration: boolean;\n  readonly level: string;\n  readonly outcome: string;\n  readonly title: string;\n  readonly url: string;\n}",
     "ScheduledCycleOptions": "{\n  readonly cadence?: \"daily\" | \"weekly\";\n  readonly channels?: readonly string[];\n  readonly checkGitStaleness?: boolean;\n  readonly dateCompact?: string;\n  readonly dryRun?: boolean;\n  readonly includeLiveHarvest?: boolean;\n  readonly ledgerPath?: string | undefined;\n  readonly limitPerChannel?: number;\n  readonly recentPromotions?: readonly number[] | undefined;\n  readonly repoRoot?: string;\n  readonly requestedSlots?: number;\n  readonly spentTodayCents?: number | undefined;\n  readonly spentWeekCents?: number | undefined;\n}",
     "ScheduledCycleResult": "{\n  readonly allowance: string;\n  readonly cadence: \"daily\" | \"weekly\";\n  readonly charter: ResearchCharter;\n  readonly dateCompact: string;\n  readonly exploreQuota: number;\n  readonly ledgerPath: string;\n  readonly plannedRuns: readonly PlannedResearchRun[];\n  readonly pullReport: DemandPullReport;\n  readonly slotsCap: number;\n  readonly spentTodayCents: number;\n  readonly spentWeekCents: number;\n  readonly yieldReport: ResearchYieldReport;\n}",
     "StageBranchResult": "{\n  readonly branchName: string;\n  readonly digestPath: string;\n  readonly dryRun: boolean;\n  readonly mergeCommand: string;\n  readonly staged: boolean;\n  readonly worktreePath: string;\n}",
-    "QuarantinedResearchExtractOptions": "{\n  readonly allowedTools?: readonly string[] | undefined;\n  readonly modelAdapter?: ModelAdapter | undefined;\n  readonly modelId?: string | undefined;\n  readonly nonce?: string | undefined;\n  readonly policyViolations?: number | undefined;\n  readonly primarySourceCount?: number | undefined;\n  readonly reportProseOk?: boolean | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly sourceId: string;\n  readonly sourcesDir: string;\n  readonly sourceText: string;\n  readonly unexaminedAdoptions?: number | undefined;\n  readonly unquotedCount?: number | undefined;\n  readonly url: string;\n}",
-    "QuarantinedResearchExtractResult": "{\n  readonly acceptedClaims: readonly Record<string, unknown>[];\n  readonly antiSlopDecision: \"discard_branch\" | \"stage_branch\";\n  readonly envelopeNonce: string;\n  readonly ok: boolean;\n  readonly quarantined: true;\n  readonly rawReply: string;\n  readonly rejectedClaims: readonly { readonly id: string; readonly reason: string }[];\n  readonly toolCalls: readonly string[];\n}",
-    "RunnerCliOptions": "{\n  readonly allStage1: boolean;\n  readonly autoLand: boolean;\n  readonly branchName: string | undefined;\n  readonly cadence: \"daily\" | \"weekly\";\n  readonly candidateIds: readonly string[];\n  readonly channel: string | undefined;\n  readonly channels: readonly string[];\n  readonly checkGitStaleness: boolean;\n  readonly command: \"digest\" | \"execute\" | \"ledger\" | \"plan\" | \"promote\" | \"pull\" | \"quarantined-extract\" | \"record\" | \"roadmap\" | \"stage\" | \"yield\";\n  readonly costCents: number;\n  readonly deepReview: boolean;\n  readonly domain: string | undefined;\n  readonly dryRun: boolean;\n  readonly id: string | undefined;\n  readonly json: boolean;\n  readonly leadId: string | undefined;\n  readonly ledgerPath: string | undefined;\n  readonly level: string | undefined;\n  readonly limit: number;\n  readonly model: string | undefined;\n  readonly notes: string | undefined;\n  readonly outcome: string | undefined;\n  readonly printTimeout: string | undefined;\n  readonly promoted: boolean;\n  readonly relatedUrls: readonly string[];\n  readonly reviewerModel: string | undefined;\n  readonly runId: string | undefined;\n  readonly runner: AgentRunnerKind | undefined;\n  readonly slots: number;\n  readonly slowThresholdMs?: number | undefined;\n  readonly spentTodayCents: number | undefined;\n  readonly spentWeekCents: number | undefined;\n  readonly stats?: boolean | undefined;\n  readonly storePath: string | undefined;\n  readonly url: string | undefined;\n  readonly writeDigest: string | undefined;\n}"
+    "QuarantinedResearchExtractOptions": "{\n  readonly allowedTools?: readonly string[] | undefined;\n  readonly constrainedLionSchema?: boolean | undefined;\n  readonly modelAdapter?: ModelAdapter | undefined;\n  readonly modelId?: string | undefined;\n  readonly nonce?: string | undefined;\n  readonly policyViolations?: number | undefined;\n  readonly primarySourceCount?: number | undefined;\n  readonly provider?: AgentModelProvider | undefined;\n  readonly reportProseOk?: boolean | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly sourceId: string;\n  readonly sourcesDir: string;\n  readonly sourceText: string;\n  readonly unexaminedAdoptions?: number | undefined;\n  readonly unquotedCount?: number | undefined;\n  readonly url: string;\n}",
+    "QuarantinedResearchExtractResult": "{\n  readonly acceptedClaims: readonly Record<string, unknown>[];\n  readonly antiSlopDecision: \"discard_branch\" | \"stage_branch\";\n  readonly constrainedSchema?: ConstrainedLionProgramSchemaResult | undefined;\n  readonly envelopeNonce: string;\n  readonly ok: boolean;\n  readonly quarantined: true;\n  readonly rawReply: string;\n  readonly rejectedClaims: readonly { readonly id: string; readonly reason: string }[];\n  readonly toolCalls: readonly string[];\n}",
+    "RunnerCliOptions": "{\n  readonly allStage1: boolean;\n  readonly autoLand: boolean;\n  readonly branchName: string | undefined;\n  readonly cadence: \"daily\" | \"weekly\";\n  readonly candidateIds: readonly string[];\n  readonly channel: string | undefined;\n  readonly channels: readonly string[];\n  readonly checkGitStaleness: boolean;\n  readonly command: \"digest\" | \"execute\" | \"ledger\" | \"plan\" | \"promote\" | \"pull\" | \"quarantined-extract\" | \"record\" | \"roadmap\" | \"stage\" | \"yield\";\n  readonly constrainedSchema?: boolean | undefined;\n  readonly costCents: number;\n  readonly deepReview: boolean;\n  readonly domain: string | undefined;\n  readonly dryRun: boolean;\n  readonly id: string | undefined;\n  readonly json: boolean;\n  readonly leadId: string | undefined;\n  readonly ledgerPath: string | undefined;\n  readonly level: string | undefined;\n  readonly limit: number;\n  readonly model: string | undefined;\n  readonly notes: string | undefined;\n  readonly outcome: string | undefined;\n  readonly printTimeout: string | undefined;\n  readonly promoted: boolean;\n  readonly relatedUrls: readonly string[];\n  readonly reviewerModel: string | undefined;\n  readonly runId: string | undefined;\n  readonly runner: AgentRunnerKind | undefined;\n  readonly slots: number;\n  readonly slowThresholdMs?: number | undefined;\n  readonly spentTodayCents: number | undefined;\n  readonly spentWeekCents: number | undefined;\n  readonly stats?: boolean | undefined;\n  readonly storePath: string | undefined;\n  readonly url: string | undefined;\n  readonly writeDigest: string | undefined;\n}"
   },
   "constants": [
     {
@@ -367,6 +372,10 @@
         [
           "quote",
           "channels"
+        ],
+        [
+          "quote",
+          "constrained-schema"
         ],
         [
           "quote",
@@ -1378,6 +1387,15 @@
               "rawCmd",
               "\"digest\" | \"execute\" | \"ledger\" | \"plan\" | \"promote\" | \"pull\" | \"quarantined-extract\" | \"record\" | \"roadmap\" | \"stage\" | \"yield\""
             ],
+            "constrainedSchema": [
+              ".call",
+              "args",
+              "flag",
+              [
+                "quote",
+                "constrained-schema"
+              ]
+            ],
             "costCents": [
               "cond",
               [
@@ -2099,7 +2117,7 @@
           "define",
           "requestedSlots",
           [
-            "or",
+            "??",
             [
               ".",
               "options",
@@ -2116,27 +2134,11 @@
                     "weekly"
                   ]
                 ],
-                [
-                  ".",
-                  [
-                    ".",
-                    "charter",
-                    "schedule"
-                  ],
-                  "weeklyDeepDiveCap"
-                ]
+                10
               ],
               [
                 "else",
-                [
-                  ".",
-                  [
-                    ".",
-                    "charter",
-                    "schedule"
-                  ],
-                  "dailyDeepDiveCap"
-                ]
+                3
               ]
             ]
           ]
@@ -2145,76 +2147,9 @@
           "define",
           "slotsCap",
           [
-            "cond",
-            [
-              [
-                "not",
-                "budgetOk"
-              ],
-              0
-            ],
-            [
-              [
-                "=",
-                "cadence",
-                [
-                  "quote",
-                  "daily"
-                ]
-              ],
-              [
-                "clampDailyDeepDiveCap",
-                "requestedSlots",
-                [
-                  ".",
-                  [
-                    ".",
-                    "charter",
-                    "schedule"
-                  ],
-                  "dailyDeepDiveCap"
-                ],
-                "budgetOk"
-              ]
-            ],
-            [
-              "else",
-              [
-                ".call",
-                [
-                  "global",
-                  "Math"
-                ],
-                "max",
-                0,
-                [
-                  ".call",
-                  [
-                    "global",
-                    "Math"
-                  ],
-                  "min",
-                  [
-                    ".call",
-                    [
-                      "global",
-                      "Math"
-                    ],
-                    "floor",
-                    "requestedSlots"
-                  ],
-                  [
-                    ".",
-                    [
-                      ".",
-                      "charter",
-                      "schedule"
-                    ],
-                    "weeklyDeepDiveCap"
-                  ]
-                ]
-              ]
-            ]
+            "resolvePlannedResearchSlots",
+            "requestedSlots",
+            "budgetOk"
           ]
         ],
         [
@@ -3293,6 +3228,40 @@
         ],
         [
           "define",
+          "constrainedSchema",
+          [
+            "buildConstrainedLionProgramSchema",
+            {
+              "enabled": [
+                "=",
+                [
+                  ".",
+                  "options",
+                  "constrainedLionSchema"
+                ],
+                true
+              ],
+              "mode": [
+                "quote",
+                "query"
+              ],
+              "provider": [
+                "??",
+                [
+                  ".",
+                  "options",
+                  "provider"
+                ],
+                [
+                  "quote",
+                  "agy"
+                ]
+              ]
+            }
+          ]
+        ],
+        [
+          "define",
           "root",
           [
             "??",
@@ -3600,6 +3569,7 @@
               "accepted"
             ],
             "antiSlopDecision": "antiSlopDecision",
+            "constrainedSchema": "constrainedSchema",
             "envelopeNonce": [
               ".",
               "spotlighted",
@@ -4070,41 +4040,7 @@
             ],
             [
               "quote",
-              "` (subscription mode: uncapped USD; daily run cap: "
-            ],
-            [
-              ".",
-              [
-                ".",
-                [
-                  ".",
-                  "result",
-                  "charter"
-                ],
-                "schedule"
-              ],
-              "dailyDeepDiveCap"
-            ],
-            [
-              "quote",
-              ", weekly run cap: "
-            ],
-            [
-              ".",
-              [
-                ".",
-                [
-                  ".",
-                  "result",
-                  "charter"
-                ],
-                "schedule"
-              ],
-              "weeklyDeepDiveCap"
-            ],
-            [
-              "quote",
-              ")"
+              "` (uncapped: zero USD or daily/weekly deep-dive caps; yield circuit breaker active)"
             ]
           ]
         ],
@@ -4714,6 +4650,245 @@
           [
             "quote",
             "No eligible research lead found in inbox or frontier."
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "collectResearchRoadmapQueryStats",
+      "export": true,
+      "doc": "Runs an opt-in Lion query(..., { stats: true }) diagnostic over live research roadmap rows to surface slow-query latency and Cartesian-join warnings.",
+      "params": [
+        [
+          "items",
+          "readonly { readonly candidateId: string; readonly magnitude: string; readonly runId: string; readonly stage: number }[]"
+        ],
+        [
+          "slowThresholdMs",
+          "number",
+          25
+        ]
+      ],
+      "returns": "QueryStatsDiagnostic | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "db",
+          [
+            "new",
+            "LogicDatabase"
+          ]
+        ],
+        [
+          "define",
+          "facts",
+          [
+            ".call",
+            "items",
+            "map",
+            [
+              "lambda",
+              [
+                "it"
+              ],
+              [
+                "array/make",
+                [
+                  "quote",
+                  "res_roadmap"
+                ],
+                [
+                  ".",
+                  "it",
+                  "stage"
+                ],
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "quote"
+                  ],
+                  [
+                    ".",
+                    "it",
+                    "runId"
+                  ]
+                ],
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "quote"
+                  ],
+                  [
+                    ".",
+                    "it",
+                    "candidateId"
+                  ]
+                ],
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "quote"
+                  ],
+                  [
+                    ".",
+                    "it",
+                    "magnitude"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "setupProgram",
+          [
+            "array/make",
+            [
+              "quote",
+              "begin"
+            ],
+            [
+              "array/make",
+              [
+                "quote",
+                "relation"
+              ],
+              [
+                "quote",
+                "res_roadmap"
+              ],
+              [
+                "array/make",
+                [
+                  "quote",
+                  "stage"
+                ],
+                [
+                  "quote",
+                  "run_id"
+                ],
+                [
+                  "quote",
+                  "candidate_id"
+                ],
+                [
+                  "quote",
+                  "magnitude"
+                ]
+              ]
+            ],
+            [
+              "spread",
+              [
+                "cond",
+                [
+                  [
+                    "number/greaterThan",
+                    [
+                      ".",
+                      "facts",
+                      "length"
+                    ],
+                    0
+                  ],
+                  [
+                    "array/make",
+                    [
+                      "array/make",
+                      [
+                        "quote",
+                        "fact"
+                      ],
+                      [
+                        "spread",
+                        "facts"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "array/make"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          ".call",
+          "Effect",
+          "runSync",
+          [
+            "run",
+            [
+              "as",
+              "setupProgram",
+              "never"
+            ],
+            "stdlib",
+            {
+              "database": "db"
+            }
+          ]
+        ],
+        [
+          "define",
+          "res",
+          [
+            ".call",
+            "Effect",
+            "runSync",
+            [
+              "runQueryWithOptionalStats",
+              "db",
+              [
+                "array/make",
+                [
+                  "quote",
+                  "res_roadmap"
+                ],
+                [
+                  "quote",
+                  "?stage"
+                ],
+                [
+                  "quote",
+                  "?run"
+                ],
+                [
+                  "quote",
+                  "?cand"
+                ],
+                [
+                  "quote",
+                  "?mag"
+                ]
+              ],
+              {
+                "label": [
+                  "quote",
+                  "research:roadmap"
+                ],
+                "slowThresholdMs": "slowThresholdMs",
+                "stats": true
+              }
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            ".",
+            "res",
+            "diagnostic"
           ]
         ]
       ]
@@ -6260,6 +6435,15 @@
                 [
                   "runQuarantinedResearchExtraction",
                   {
+                    "constrainedLionSchema": [
+                      "=",
+                      [
+                        ".",
+                        "options",
+                        "constrainedSchema"
+                      ],
+                      true
+                    ],
                     "modelId": [
                       ".",
                       "options",
@@ -6468,6 +6652,21 @@
               "readonly string[]"
             ],
             [
+              "let",
+              "targetExistingBranch",
+              [
+                "quote",
+                ""
+              ],
+              "string"
+            ],
+            [
+              "let",
+              "targetRetryCount",
+              0,
+              "number"
+            ],
+            [
               "define",
               "inboxPath",
               [
@@ -6595,102 +6794,18 @@
                         ]
                       ],
                       [
-                        ".call",
-                        "inboxItems",
-                        "find",
+                        "??",
                         [
-                          "lambda",
+                          "pickNextEligibleInboxLead",
+                          "inboxItems"
+                        ],
+                        [
+                          "index",
                           [
-                            [
-                              "it",
-                              "Record<string, unknown>"
-                            ]
+                            "sortEligibleInboxLeads",
+                            "inboxItems"
                           ],
-                          [
-                            "isInboxLeadPendingResearch",
-                            [
-                              "ts/call",
-                              [
-                                "global",
-                                "String"
-                              ],
-                              [
-                                "??",
-                                [
-                                  "index",
-                                  "it",
-                                  [
-                                    "quote",
-                                    "status"
-                                  ]
-                                ],
-                                [
-                                  "quote",
-                                  ""
-                                ]
-                              ]
-                            ],
-                            [
-                              "number/greaterThan",
-                              [
-                                ".",
-                                [
-                                  "ts/call",
-                                  [
-                                    "global",
-                                    "String"
-                                  ],
-                                  [
-                                    "??",
-                                    [
-                                      "index",
-                                      "it",
-                                      [
-                                        "quote",
-                                        "branchName"
-                                      ]
-                                    ],
-                                    [
-                                      "quote",
-                                      ""
-                                    ]
-                                  ]
-                                ],
-                                "length"
-                              ],
-                              0
-                            ],
-                            [
-                              "number/greaterThan",
-                              [
-                                ".",
-                                [
-                                  "ts/call",
-                                  [
-                                    "global",
-                                    "String"
-                                  ],
-                                  [
-                                    "??",
-                                    [
-                                      "index",
-                                      "it",
-                                      [
-                                        "quote",
-                                        "runId"
-                                      ]
-                                    ],
-                                    [
-                                      "quote",
-                                      ""
-                                    ]
-                                  ]
-                                ],
-                                "length"
-                              ],
-                              0
-                            ]
-                          ]
+                          0
                         ]
                       ]
                     ]
@@ -6706,6 +6821,55 @@
                     ],
                     [
                       "block",
+                      [
+                        "set!",
+                        "targetExistingBranch",
+                        [
+                          "ts/call",
+                          [
+                            "global",
+                            "String"
+                          ],
+                          [
+                            "??",
+                            [
+                              "index",
+                              "picked",
+                              [
+                                "quote",
+                                "branchName"
+                              ]
+                            ],
+                            [
+                              "quote",
+                              ""
+                            ]
+                          ]
+                        ]
+                      ],
+                      [
+                        "set!",
+                        "targetRetryCount",
+                        [
+                          "ts/call",
+                          [
+                            "global",
+                            "Number"
+                          ],
+                          [
+                            "??",
+                            [
+                              "index",
+                              "picked",
+                              [
+                                "quote",
+                                "retryCount"
+                              ]
+                            ],
+                            0
+                          ]
+                        ]
+                      ],
                       [
                         "set!",
                         "targetUrl",
@@ -7297,6 +7461,7 @@
                       "options",
                       "dryRun"
                     ],
+                    "existingBranchName": "targetExistingBranch",
                     "leadId": "targetLeadId",
                     "ledgerPath": [
                       ".",
@@ -7321,6 +7486,7 @@
                     ],
                     "relatedUrls": "targetRelated",
                     "repoRoot": "REPOSITORY",
+                    "retryCount": "targetRetryCount",
                     "reviewerModel": [
                       ".",
                       "options",
@@ -7345,11 +7511,26 @@
             [
               "if",
               [
-                "not",
+                "and",
                 [
-                  ".",
-                  "execRep",
-                  "ok"
+                  "not",
+                  [
+                    ".",
+                    "execRep",
+                    "ok"
+                  ]
+                ],
+                [
+                  "!=",
+                  [
+                    ".",
+                    "execRep",
+                    "phase"
+                  ],
+                  [
+                    "quote",
+                    "retrying"
+                  ]
                 ]
               ],
               [
@@ -7818,245 +7999,6 @@
             ],
             "log",
             "digest"
-          ]
-        ]
-      ]
-    },
-    {
-      "name": "collectResearchRoadmapQueryStats",
-      "export": true,
-      "doc": "Runs an opt-in Lion query(..., { stats: true }) diagnostic over live research roadmap rows to surface slow-query latency and Cartesian-join warnings.",
-      "params": [
-        [
-          "items",
-          "readonly { readonly candidateId: string; readonly magnitude: string; readonly runId: string; readonly stage: number }[]"
-        ],
-        [
-          "slowThresholdMs",
-          "number",
-          25
-        ]
-      ],
-      "returns": "QueryStatsDiagnostic | undefined",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        [
-          "define",
-          "db",
-          [
-            "new",
-            "LogicDatabase"
-          ]
-        ],
-        [
-          "define",
-          "facts",
-          [
-            ".call",
-            "items",
-            "map",
-            [
-              "lambda",
-              [
-                "it"
-              ],
-              [
-                "array/make",
-                [
-                  "quote",
-                  "res_roadmap"
-                ],
-                [
-                  ".",
-                  "it",
-                  "stage"
-                ],
-                [
-                  "array/make",
-                  [
-                    "quote",
-                    "quote"
-                  ],
-                  [
-                    ".",
-                    "it",
-                    "runId"
-                  ]
-                ],
-                [
-                  "array/make",
-                  [
-                    "quote",
-                    "quote"
-                  ],
-                  [
-                    ".",
-                    "it",
-                    "candidateId"
-                  ]
-                ],
-                [
-                  "array/make",
-                  [
-                    "quote",
-                    "quote"
-                  ],
-                  [
-                    ".",
-                    "it",
-                    "magnitude"
-                  ]
-                ]
-              ]
-            ]
-          ]
-        ],
-        [
-          "define",
-          "setupProgram",
-          [
-            "array/make",
-            [
-              "quote",
-              "begin"
-            ],
-            [
-              "array/make",
-              [
-                "quote",
-                "relation"
-              ],
-              [
-                "quote",
-                "res_roadmap"
-              ],
-              [
-                "array/make",
-                [
-                  "quote",
-                  "stage"
-                ],
-                [
-                  "quote",
-                  "run_id"
-                ],
-                [
-                  "quote",
-                  "candidate_id"
-                ],
-                [
-                  "quote",
-                  "magnitude"
-                ]
-              ]
-            ],
-            [
-              "spread",
-              [
-                "cond",
-                [
-                  [
-                    "number/greaterThan",
-                    [
-                      ".",
-                      "facts",
-                      "length"
-                    ],
-                    0
-                  ],
-                  [
-                    "array/make",
-                    [
-                      "array/make",
-                      [
-                        "quote",
-                        "fact"
-                      ],
-                      [
-                        "spread",
-                        "facts"
-                      ]
-                    ]
-                  ]
-                ],
-                [
-                  "else",
-                  [
-                    "array/make"
-                  ]
-                ]
-              ]
-            ]
-          ]
-        ],
-        [
-          ".call",
-          "Effect",
-          "runSync",
-          [
-            "run",
-            [
-              "as",
-              "setupProgram",
-              "never"
-            ],
-            "stdlib",
-            {
-              "database": "db"
-            }
-          ]
-        ],
-        [
-          "define",
-          "res",
-          [
-            ".call",
-            "Effect",
-            "runSync",
-            [
-              "runQueryWithOptionalStats",
-              "db",
-              [
-                "array/make",
-                [
-                  "quote",
-                  "res_roadmap"
-                ],
-                [
-                  "quote",
-                  "?stage"
-                ],
-                [
-                  "quote",
-                  "?run"
-                ],
-                [
-                  "quote",
-                  "?cand"
-                ],
-                [
-                  "quote",
-                  "?mag"
-                ]
-              ],
-              {
-                "label": [
-                  "quote",
-                  "research:roadmap"
-                ],
-                "slowThresholdMs": "slowThresholdMs",
-                "stats": true
-              }
-            ]
-          ]
-        ],
-        [
-          "return",
-          [
-            ".",
-            "res",
-            "diagnostic"
           ]
         ]
       ]

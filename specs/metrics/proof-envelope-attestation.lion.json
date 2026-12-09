@@ -1,0 +1,384 @@
+{
+  "module": "metrics-proof-envelope-attestation",
+  "target": "packages/metrics/src/proof-envelope-attestation.ts",
+  "tier": "compiled-module",
+  "description": "Signed Ed25519 ProofEnvelope and lion check-certificate attestation helpers using ephemeral or env-provided keys (zero committed private keys) for release, policy, and quality runs.",
+  "imports": [
+    {
+      "from": "node:fs",
+      "names": ["mkdirSync", "writeFileSync"]
+    },
+    {
+      "from": "node:path",
+      "names": ["join"]
+    },
+    {
+      "from": "@lionlang/cli/runtime",
+      "names": ["checkCertificateFile"]
+    },
+    {
+      "from": "@lionlang/core/logic/database",
+      "typeNames": ["LogicDatabase"]
+    },
+    {
+      "from": "@lionlang/core/logic/envelope",
+      "names": ["canonicalSortedJson", "createProofEnvelope", "generateSigningKeyPair", "sha256Hex", "verifyProofEnvelope"],
+      "typeNames": ["EnvelopeVerification", "ProofEnvelope", "PublicKeyJwk", "SigningKeyPair"]
+    },
+    {
+      "from": "@lionlang/core/logic/verify",
+      "names": ["createReleaseCertificate", "verifyReleaseCertificate"]
+    },
+    {
+      "from": "effect",
+      "names": ["Effect"]
+    },
+    {
+      "from": "./proof-envelope-attestation-kernel.ts",
+      "names": ["decideAttestationGate", "selectAttestationSigningMode", "shouldPersistKeyMaterial"]
+    }
+  ],
+  "interfaces": {
+    "AttestationCertEntry": "{\n  readonly codeHash: string;\n  readonly interfaceHash: string;\n  readonly name: string;\n  readonly proof?: unknown;\n  readonly verdict: string;\n}",
+    "ResolvedAttestationKey": "{\n  readonly keyPair: SigningKeyPair;\n  readonly mode: \"env-jwk\" | \"ephemeral-ed25519\";\n}",
+    "SignedAttestationInput": "{\n  readonly artifactPayload: unknown;\n  readonly claim?: unknown;\n  readonly database: LogicDatabase;\n  readonly entries: readonly AttestationCertEntry[];\n  readonly envVarName?: string;\n  readonly issuer: string;\n  readonly keyPair?: SigningKeyPair;\n  readonly kind: \"policy\" | \"quality\" | \"release\";\n  readonly meta?: Readonly<Record<string, unknown>>;\n  readonly proof?: unknown;\n  readonly query: unknown;\n  readonly result: unknown;\n}",
+    "CertificateCheckResult": "{\n  readonly checked: number;\n  readonly failures: readonly string[];\n  readonly valid: boolean;\n}",
+    "SignedAttestationBundle": "{\n  readonly artifactText: string;\n  readonly certificate: Readonly<Record<string, unknown>>;\n  readonly certVerification: CertificateCheckResult;\n  readonly envelope: ProofEnvelope;\n  readonly envelopeVerification: EnvelopeVerification;\n  readonly gateVerdict: \"accept\" | \"reject-unsigned\" | \"reject-envelope\" | \"reject-certificate\";\n  readonly kind: \"policy\" | \"quality\" | \"release\";\n  readonly ok: boolean;\n  readonly publicKeyJwk: PublicKeyJwk;\n  readonly signingMode: \"env-jwk\" | \"ephemeral-ed25519\";\n}",
+    "WrittenAttestationFiles": "{\n  readonly artifactPath: string;\n  readonly certificatePath: string;\n  readonly checkCertificate: CertificateCheckResult;\n  readonly envelopePath: string;\n  readonly ok: boolean;\n}"
+  },
+  "constants": [
+    {
+      "name": "DEFAULT_ATTESTATION_KEY_ENV",
+      "export": true,
+      "type": "string",
+      "value": ["quote", "LION_ATTESTATION_PRIVATE_JWK"]
+    }
+  ],
+  "functions": [
+    {
+      "name": "importEnvEd25519KeyPair",
+      "export": false,
+      "doc": "Imports an Ed25519 signing key pair from a JSON-encoded JWK string supplied via environment variable, deriving a private-key-free publicKeyJwk.",
+      "params": [["rawJwk", "string"]],
+      "returns": "Effect.Effect<SigningKeyPair, Error>",
+      "runtimeOnly": true,
+      "body": [
+        "return",
+        [
+          ".call",
+          "Effect",
+          "tryPromise",
+          {
+            "catch": [
+              "lambda",
+              ["err"],
+              ["new", "Error", ["template", ["quote", "Invalid Ed25519 env JWK: "], ["ts/call", ["global", "String"], "err"]]]
+            ],
+            "try": [
+              "ts/async-lambda",
+              [],
+              [
+                "block",
+                ["define", "parsed", ["as", [".call", ["global", "JSON"], "parse", "rawJwk"], "Record<string, unknown>"]],
+                [
+                  "define",
+                  "pubObj",
+                  [
+                    "as",
+                    [
+                      ".call",
+                      ["global", "Object"],
+                      "fromEntries",
+                      [
+                        ".call",
+                        [".call", ["global", "Object"], "entries", "parsed"],
+                        "filter",
+                        ["lambda", ["entry"], ["!=", ["index", "entry", 0], ["quote", "d"]]]
+                      ]
+                    ],
+                    "Record<string, unknown>"
+                  ]
+                ],
+                ["set-prop!", "pubObj", "key_ops", ["array/make", ["quote", "verify"]]],
+                [
+                  "define",
+                  "privateKey",
+                  [
+                    "ts/await",
+                    [
+                      ".call",
+                      [".", [".", ["global", "globalThis"], "crypto"], "subtle"],
+                      "importKey",
+                      ["quote", "jwk"],
+                      ["as", "parsed", "never"],
+                      { "name": ["quote", "Ed25519"] },
+                      false,
+                      ["array/make", ["quote", "sign"]]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "publicKey",
+                  [
+                    "ts/await",
+                    [
+                      ".call",
+                      [".", [".", ["global", "globalThis"], "crypto"], "subtle"],
+                      "importKey",
+                      ["quote", "jwk"],
+                      ["as", "pubObj", "never"],
+                      { "name": ["quote", "Ed25519"] },
+                      true,
+                      ["array/make", ["quote", "verify"]]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "publicKeyJwk",
+                  [
+                    "as",
+                    [
+                      "as",
+                      [
+                        "ts/await",
+                        [
+                          ".call",
+                          [".", [".", ["global", "globalThis"], "crypto"], "subtle"],
+                          "exportKey",
+                          ["quote", "jwk"],
+                          "publicKey"
+                        ]
+                      ],
+                      "unknown"
+                    ],
+                    "PublicKeyJwk"
+                  ]
+                ],
+                ["return", { "privateKey": "privateKey", "publicKey": "publicKey", "publicKeyJwk": "publicKeyJwk" }]
+              ]
+            ]
+          }
+        ]
+      ]
+    },
+    {
+      "name": "resolveAttestationKeyPair",
+      "export": true,
+      "doc": "Resolves an Ed25519 SigningKeyPair from an explicit runtime keyPair, an environment JWK variable, or fresh ephemeral Ed25519 keygen (never reads committed key files).",
+      "params": [
+        ["options", "{ readonly envVarName?: string; readonly keyPair?: SigningKeyPair }", {}]
+      ],
+      "returns": "Effect.Effect<ResolvedAttestationKey, unknown>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          ["not", ["=", [".", "options", "keyPair"], ["undefined"]]],
+          [
+            "return",
+            [
+              ".call",
+              "Effect",
+              "succeed",
+              {
+                "keyPair": [".", "options", "keyPair"],
+                "mode": ["quote", "ephemeral-ed25519"]
+              }
+            ]
+          ]
+        ],
+        ["define", "envName", ["??", [".", "options", "envVarName"], "DEFAULT_ATTESTATION_KEY_ENV"]],
+        ["define", "rawEnv", ["??", ["index", [".", ["global", "process"], "env"], "envName"], ["quote", ""]]],
+        ["define", "trimmedEnv", [".call", "rawEnv", "trim"]],
+        ["define", "mode", ["selectAttestationSigningMode", ["number/greaterThan", [".", "trimmedEnv", "length"], 0], true]],
+        [
+          "if",
+          ["=", "mode", ["quote", "env-jwk"]],
+          [
+            "return",
+            [
+              ".call",
+              "Effect",
+              "map",
+              ["importEnvEd25519KeyPair", "trimmedEnv"],
+              ["lambda", ["kp"], { "keyPair": "kp", "mode": ["quote", "env-jwk"] }]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            ".call",
+            "Effect",
+            "map",
+            ["generateSigningKeyPair"],
+            ["lambda", ["kp"], { "keyPair": "kp", "mode": ["quote", "ephemeral-ed25519"] }]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "buildAttestationCertEntry",
+      "export": true,
+      "doc": "Constructs a SHA-256 content-addressed release-certificate entry suitable for lion check-certificate replay.",
+      "params": [
+        ["name", "string"],
+        ["payload", "unknown"],
+        ["verdict", "string"],
+        ["proof", "unknown", ["undefined"]]
+      ],
+      "returns": "Effect.Effect<AttestationCertEntry, unknown>",
+      "runtimeOnly": true,
+      "body": [
+        "return",
+        [
+          ".call",
+          "Effect",
+          "map",
+          ["sha256Hex", ["canonicalSortedJson", "payload"]],
+          [
+            "lambda",
+            ["digest"],
+            [
+              "object/spread",
+              ["prop", "codeHash", "digest"],
+              ["prop", "interfaceHash", "digest"],
+              ["prop", "name", "name"],
+              ["prop", "verdict", "verdict"],
+              ["when", ["!=", "proof", ["undefined"]], "proof", "proof"]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "createAndVerifyAttestationBundle",
+      "export": true,
+      "doc": "Signs an Ed25519 ProofEnvelope and a lion check-certificate release certificate, verifies both offline, and gates via kernel-proved decideAttestationGate.",
+      "params": [["input", "SignedAttestationInput"]],
+      "returns": "Effect.Effect<SignedAttestationBundle, unknown>",
+      "runtimeOnly": true,
+      "body": [
+        "return",
+        [
+          "effect/gen",
+          [
+            "define",
+            "resolvedKey",
+            [
+              "yield*",
+              [
+                "resolveAttestationKeyPair",
+                [
+                  "object/spread",
+                  ["when", ["!=", [".", "input", "envVarName"], ["undefined"]], "envVarName", [".", "input", "envVarName"]],
+                  ["when", ["!=", [".", "input", "keyPair"], ["undefined"]], "keyPair", [".", "input", "keyPair"]]
+                ]
+              ]
+            ]
+          ],
+          ["define", "artifactText", ["canonicalSortedJson", [".", "input", "artifactPayload"]]],
+          [
+            "define",
+            "envelope",
+            [
+              "yield*",
+              [
+                "createProofEnvelope",
+                [
+                  "object/spread",
+                  ["when", ["!=", [".", "input", "claim"], ["undefined"]], "claim", [".", "input", "claim"]],
+                  ["prop", "database", [".", "input", "database"]],
+                  ["prop", "issuer", [".", "input", "issuer"]],
+                  ["prop", "keyPair", [".", "resolvedKey", "keyPair"]],
+                  ["when", ["!=", [".", "input", "meta"], ["undefined"]], "meta", [".", "input", "meta"]],
+                  ["when", ["!=", [".", "input", "proof"], ["undefined"]], "proof", [".", "input", "proof"]],
+                  ["prop", "query", [".", "input", "query"]],
+                  ["prop", "result", [".", "input", "result"]]
+                ]
+              ]
+            ]
+          ],
+          ["define", "certificate", ["createReleaseCertificate", "artifactText", [".", "input", "entries"]]],
+          [
+            "define",
+            "envelopeVerification",
+            [
+              "yield*",
+              ["verifyProofEnvelope", "envelope", [".", [".", "resolvedKey", "keyPair"], "publicKeyJwk"]]
+            ]
+          ],
+          ["define", "certVerification", ["verifyReleaseCertificate", "certificate", "artifactText"]],
+          [
+            "define",
+            "gateVerdict",
+            [
+              "decideAttestationGate",
+              [".", "envelopeVerification", "valid"],
+              [".", "certVerification", "valid"],
+              true,
+              ["=", [".", "envelope", "algorithm"], ["quote", "Ed25519"]]
+            ]
+          ],
+          [
+            "return",
+            {
+              "artifactText": "artifactText",
+              "certVerification": "certVerification",
+              "certificate": "certificate",
+              "envelope": "envelope",
+              "envelopeVerification": "envelopeVerification",
+              "gateVerdict": "gateVerdict",
+              "kind": [".", "input", "kind"],
+              "ok": ["=", "gateVerdict", ["quote", "accept"]],
+              "publicKeyJwk": [".", [".", "resolvedKey", "keyPair"], "publicKeyJwk"],
+              "signingMode": [".", "resolvedKey", "mode"]
+            }
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "writeAndCheckAttestationBundle",
+      "export": true,
+      "doc": "Writes public-only ProofEnvelope, release certificate, and canonical artifact files to outDir and independently verifies them via @lionlang/cli checkCertificateFile (lion check-certificate).",
+      "params": [
+        ["outDir", "string"],
+        ["basename", "string"],
+        ["bundle", "SignedAttestationBundle"]
+      ],
+      "returns": "WrittenAttestationFiles",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          ["not", ["shouldPersistKeyMaterial", false]],
+          ["throw", ["new", "Error", ["quote", "Refused to persist key material"]]]
+        ],
+        ["stmt", ["mkdirSync", "outDir", { "recursive": true }]],
+        ["define", "artifactPath", ["join", "outDir", ["template", "basename", ["quote", ".artifact.json"]]]],
+        ["define", "certificatePath", ["join", "outDir", ["template", "basename", ["quote", ".certificate.json"]]]],
+        ["define", "envelopePath", ["join", "outDir", ["template", "basename", ["quote", ".envelope.json"]]]],
+        ["stmt", ["writeFileSync", "artifactPath", [".", "bundle", "artifactText"], ["quote", "utf8"]]],
+        ["stmt", ["writeFileSync", "certificatePath", ["template", [".call", ["global", "JSON"], "stringify", [".", "bundle", "certificate"], null, 2], ["quote", "\n"]], ["quote", "utf8"]]],
+        ["stmt", ["writeFileSync", "envelopePath", ["template", [".call", ["global", "JSON"], "stringify", [".", "bundle", "envelope"], null, 2], ["quote", "\n"]], ["quote", "utf8"]]],
+        ["define", "checkCertificate", ["checkCertificateFile", "certificatePath", "artifactPath"]],
+        [
+          "return",
+          {
+            "artifactPath": "artifactPath",
+            "certificatePath": "certificatePath",
+            "checkCertificate": "checkCertificate",
+            "envelopePath": "envelopePath",
+            "ok": ["and", [".", "bundle", "ok"], [".", "checkCertificate", "valid"]]
+          }
+        ]
+      ]
+    }
+  ],
+  "theorems": []
+}

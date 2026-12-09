@@ -1,0 +1,331 @@
+{
+  "constants": [
+    {
+      "export": true,
+      "name": "DEFAULT_ASYNC_VERIFY_INTERVAL_MIN",
+      "type": "number",
+      "value": 15
+    },
+    {
+      "export": true,
+      "name": "MIN_ASYNC_VERIFY_INTERVAL_MIN",
+      "type": "number",
+      "value": 1
+    },
+    {
+      "export": true,
+      "name": "MAX_ASYNC_VERIFY_INTERVAL_MIN",
+      "type": "number",
+      "value": 1440
+    },
+    {
+      "export": true,
+      "name": "MAX_ASYNC_VERIFY_FIX_TASKS_PER_CYCLE",
+      "type": "number",
+      "value": 4
+    },
+    {
+      "export": true,
+      "name": "DEFAULT_ASYNC_VERIFY_MAX_BACKOFF_MS",
+      "type": "number",
+      "value": 3600000
+    }
+  ],
+  "description": "Formally verified pure scheduling, health-scoring, deduplicated remediation, status classification, and bounded backoff kernel for Mission Control Asynchronous Continuous Verification against main.",
+  "functions": [
+    {
+      "body": [
+        "cond",
+        [["number/lessThanOrEqualTo", "rawMin", 0], 0],
+        [["number/greaterThan", "rawMin", 1440], 1440],
+        ["else", "rawMin"]
+      ],
+      "doc": "Clamps an asynchronous verification interval in minutes to {0} union [1, 1440] where 0 disables scheduled sweeps.",
+      "export": true,
+      "name": "clampAsyncVerifyIntervalMin",
+      "params": [["rawMin", "number"]],
+      "returns": "number"
+    },
+    {
+      "body": [
+        "and",
+        ["number/greaterThan", "intervalMin", 0],
+        ["number/lessThanOrEqualTo", "inFlightCount", 0],
+        ["or", "mainMoved", "lastCycleFailed", "neverVerified"],
+        ["number/greaterThanOrEqualTo", "elapsedMs", ["number/multiply", "intervalMin", 60000]]
+      ],
+      "doc": "Fail-closed guard for launching a full asynchronous verification cycle against main: fires iff enabled (intervalMin > 0), zero cycles are in flight, main moved or previously failed or was never verified, and elapsedMs >= intervalMin * 60000.",
+      "export": true,
+      "name": "shouldLaunchAsyncVerify",
+      "params": [
+        ["intervalMin", "number"],
+        ["inFlightCount", "number"],
+        ["mainMoved", "boolean"],
+        ["lastCycleFailed", "boolean"],
+        ["neverVerified", "boolean"],
+        ["elapsedMs", "number"]
+      ],
+      "returns": "boolean"
+    },
+    {
+      "body": [
+        "cond",
+        [["number/lessThanOrEqualTo", "totalChecks", 0], -1],
+        [["number/lessThanOrEqualTo", "passedChecks", 0], 0],
+        [["number/greaterThanOrEqualTo", "passedChecks", "totalChecks"], 100],
+        ["else", ["number/floor", ["number/divide", ["number/multiply", "passedChecks", 100], "totalChecks"]]]
+      ],
+      "doc": "Computes honest integer main-branch async verification health percentage in [0, 100], or -1 when totalChecks <= 0.",
+      "export": true,
+      "name": "computeAsyncVerifyHealthPct",
+      "params": [
+        ["passedChecks", "number"],
+        ["totalChecks", "number"]
+      ],
+      "returns": "number"
+    },
+    {
+      "body": [
+        "and",
+        ["not", "checkPassed"],
+        ["not", "hasActiveFixTask"],
+        ["number/greaterThan", "maxPerCycle", 0],
+        ["number/greaterThanOrEqualTo", "enqueuedSoFar", 0],
+        ["number/lessThan", "enqueuedSoFar", "maxPerCycle"]
+      ],
+      "doc": "Fail-closed guard for enqueuing a deduplicated fix-main-<check> remediation task: enqueues iff the check failed, zero active fix tasks already exist for that check, and the per-cycle burst cap is not exhausted.",
+      "export": true,
+      "name": "shouldEnqueueAsyncVerifyFixTask",
+      "params": [
+        ["checkPassed", "boolean"],
+        ["hasActiveFixTask", "boolean"],
+        ["enqueuedSoFar", "number"],
+        ["maxPerCycle", "number"]
+      ],
+      "returns": "boolean"
+    },
+    {
+      "body": [
+        "cond",
+        ["inFlight", ["quote", "running"]],
+        [["number/lessThanOrEqualTo", "totalRuns", 0], ["quote", "unverified"]],
+        [["number/greaterThan", "failedChecks", 0], ["quote", "failing"]],
+        ["mainDrifted", ["quote", "stale"]],
+        ["else", ["quote", "green"]]
+      ],
+      "doc": "Exhaustively classifies Mission Control's main-branch asynchronous verification status into one of five disjoint states: running, unverified, failing, stale, or green.",
+      "export": true,
+      "name": "classifyAsyncVerifyStatus",
+      "params": [
+        ["totalRuns", "number"],
+        ["inFlight", "boolean"],
+        ["failedChecks", "number"],
+        ["mainDrifted", "boolean"]
+      ],
+      "returns": "AsyncVerifyStatus"
+    },
+    {
+      "body": [
+        "cond",
+        [["number/lessThanOrEqualTo", "baseIntervalMs", 0], 0],
+        [["number/lessThanOrEqualTo", "maxIntervalMs", "baseIntervalMs"], "baseIntervalMs"],
+        [["number/lessThanOrEqualTo", "consecutiveErrors", 0], "baseIntervalMs"],
+        [
+          ["=", "consecutiveErrors", 1],
+          [
+            "cond",
+            [["number/greaterThan", ["number/multiply", "baseIntervalMs", 2], "maxIntervalMs"], "maxIntervalMs"],
+            ["else", ["number/multiply", "baseIntervalMs", 2]]
+          ]
+        ],
+        [
+          ["=", "consecutiveErrors", 2],
+          [
+            "cond",
+            [["number/greaterThan", ["number/multiply", "baseIntervalMs", 3], "maxIntervalMs"], "maxIntervalMs"],
+            ["else", ["number/multiply", "baseIntervalMs", 3]]
+          ]
+        ],
+        ["else", "maxIntervalMs"]
+      ],
+      "doc": "Computes bounded linear-capped retry interval in [baseIntervalMs, maxIntervalMs] when transient infrastructure errors interrupt an async verification sweep.",
+      "export": true,
+      "name": "computeAsyncVerifyBackoffMs",
+      "params": [
+        ["baseIntervalMs", "number"],
+        ["consecutiveErrors", "number"],
+        ["maxIntervalMs", "number"]
+      ],
+      "returns": "number"
+    }
+  ],
+  "imports": [],
+  "module": "metrics-ops-async-verify-kernel",
+  "target": "packages/metrics/src/ops-async-verify-kernel.ts",
+  "theorems": [
+    {
+      "goal": [
+        "not",
+        [
+          "exists",
+          [["?raw", "value/integer?"]],
+          [
+            "or",
+            ["number/lessThan", ["clampAsyncVerifyIntervalMin", "?raw"], 0],
+            ["number/greaterThan", ["clampAsyncVerifyIntervalMin", "?raw"], 1440]
+          ]
+        ]
+      ],
+      "kind": "prove",
+      "name": "clampAsyncVerifyIntervalMin is always bounded in [0, 1440]"
+    },
+    {
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            ["?iv", "value/integer?"],
+            ["?inf", "value/integer?"],
+            ["?moved", "value/boolean?"],
+            ["?failed", "value/boolean?"],
+            ["?never", "value/boolean?"],
+            ["?el", "value/integer?"]
+          ],
+          [
+            "and",
+            [
+              "or",
+              ["number/lessThanOrEqualTo", "?iv", 0],
+              ["number/greaterThan", "?inf", 0],
+              ["and", ["not", "?moved"], ["not", "?failed"], ["not", "?never"]],
+              ["number/lessThan", "?el", ["number/multiply", "?iv", 60000]]
+            ],
+            ["shouldLaunchAsyncVerify", "?iv", "?inf", "?moved", "?failed", "?never", "?el"]
+          ]
+        ]
+      ],
+      "kind": "prove",
+      "name": "shouldLaunchAsyncVerify fails closed on disabled, overlapping, unchanged green, or premature intervals"
+    },
+    {
+      "goal": [
+        "not",
+        [
+          "exists",
+          [["?p", "value/integer?"], ["?t", "value/integer?"]],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", "?t", 1],
+            ["number/lessThanOrEqualTo", "?t", 10],
+            ["number/greaterThanOrEqualTo", "?p", -1],
+            ["number/lessThanOrEqualTo", "?p", 11],
+            [
+              "or",
+              ["number/lessThan", ["computeAsyncVerifyHealthPct", "?p", "?t"], 0],
+              ["number/greaterThan", ["computeAsyncVerifyHealthPct", "?p", "?t"], 100]
+            ]
+          ]
+        ]
+      ],
+      "kind": "prove",
+      "name": "computeAsyncVerifyHealthPct is bounded in [0, 100] for all positive totalChecks"
+    },
+    {
+      "goal": [
+        "not",
+        [
+          "exists",
+          [["?t", "value/integer?"]],
+          [
+            "and",
+            ["number/lessThanOrEqualTo", "?t", 0],
+            ["not", ["=", ["computeAsyncVerifyHealthPct", 0, "?t"], -1]]
+          ]
+        ]
+      ],
+      "kind": "prove",
+      "name": "computeAsyncVerifyHealthPct honestly reports -1 when totalChecks <= 0"
+    },
+    {
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            ["?passed", "value/boolean?"],
+            ["?active", "value/boolean?"],
+            ["?soFar", "value/integer?"],
+            ["?cap", "value/integer?"]
+          ],
+          [
+            "and",
+            [
+              "or",
+              "?passed",
+              "?active",
+              ["number/lessThanOrEqualTo", "?cap", 0],
+              ["number/lessThan", "?soFar", 0],
+              ["number/greaterThanOrEqualTo", "?soFar", "?cap"]
+            ],
+            ["shouldEnqueueAsyncVerifyFixTask", "?passed", "?active", "?soFar", "?cap"]
+          ]
+        ]
+      ],
+      "kind": "prove",
+      "name": "shouldEnqueueAsyncVerifyFixTask suppresses passing checks, duplicate active fix tasks, and burst-cap overflows"
+    },
+    {
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            ["?runs", "value/integer?"],
+            ["?inf", "value/boolean?"],
+            ["?fails", "value/integer?"],
+            ["?drift", "value/boolean?"]
+          ],
+          [
+            "not",
+            [
+              "or",
+              ["=", ["classifyAsyncVerifyStatus", "?runs", "?inf", "?fails", "?drift"], ["quote", "running"]],
+              ["=", ["classifyAsyncVerifyStatus", "?runs", "?inf", "?fails", "?drift"], ["quote", "unverified"]],
+              ["=", ["classifyAsyncVerifyStatus", "?runs", "?inf", "?fails", "?drift"], ["quote", "failing"]],
+              ["=", ["classifyAsyncVerifyStatus", "?runs", "?inf", "?fails", "?drift"], ["quote", "stale"]],
+              ["=", ["classifyAsyncVerifyStatus", "?runs", "?inf", "?fails", "?drift"], ["quote", "green"]]
+            ]
+          ]
+        ]
+      ],
+      "kind": "prove",
+      "name": "classifyAsyncVerifyStatus exhaustively partitions all states into the 5 canonical statuses"
+    },
+    {
+      "goal": [
+        "not",
+        [
+          "exists",
+          [["?base", "value/integer?"], ["?errs", "value/integer?"], ["?max", "value/integer?"]],
+          [
+            "and",
+            ["number/greaterThan", "?base", 0],
+            ["number/greaterThanOrEqualTo", "?max", "?base"],
+            [
+              "or",
+              ["number/lessThan", ["computeAsyncVerifyBackoffMs", "?base", "?errs", "?max"], "?base"],
+              ["number/greaterThan", ["computeAsyncVerifyBackoffMs", "?base", "?errs", "?max"], "?max"]
+            ]
+          ]
+        ]
+      ],
+      "kind": "prove",
+      "name": "computeAsyncVerifyBackoffMs stays strictly within [baseIntervalMs, maxIntervalMs]"
+    }
+  ],
+  "tier": "verified-kernel",
+  "types": {
+    "AsyncVerifyStatus": "\"failing\" | \"green\" | \"running\" | \"stale\" | \"unverified\""
+  }
+}

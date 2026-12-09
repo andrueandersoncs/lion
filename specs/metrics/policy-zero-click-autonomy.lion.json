@@ -6,15 +6,31 @@
   "imports": [
     {
       "from": "node:fs",
-      "names": ["existsSync", "readFileSync"]
+      "names": [
+        "existsSync",
+        "readFileSync"
+      ]
     },
     {
       "from": "node:path",
-      "names": ["join", "resolve"]
+      "names": [
+        "join",
+        "resolve"
+      ]
     },
     {
       "from": "./types.ts",
-      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+      "typeNames": [
+        "PolicyExtensionSpec",
+        "PolicyViolationHintInput"
+      ]
+    },
+    {
+      "from": "../ops-app-loader.ts",
+      "fromSpec": "specs/metrics/ops-app-loader.lion.json",
+      "names": [
+        "loadOpsAppProgram"
+      ]
     }
   ],
   "constants": [
@@ -25,31 +41,106 @@
       "type": "readonly string[]",
       "value": [
         "array/make",
-        ["quote", "archive-run"],
-        ["quote", "auto-resolve-branch"],
-        ["quote", "capture-qa-video"],
-        ["quote", "compact-db"],
-        ["quote", "discard-research-branch"],
-        ["quote", "dismiss-merge-item"],
-        ["quote", "enqueue-research-merge"],
-        ["quote", "hill-climb-goal"],
-        ["quote", "optimize-iteration-bottleneck"],
-        ["quote", "promote-candidate"],
-        ["quote", "prune-branch"],
-        ["quote", "prune-closed-merge-items"],
-        ["quote", "queue-branch"],
-        ["quote", "queue-scout-lead"],
-        ["quote", "requeue-merge-item"],
-        ["quote", "reset-auto-drain-breaker"],
-        ["quote", "retry-run"],
-        ["quote", "run-inbox-research"],
-        ["quote", "run-jaz-eval"],
-        ["quote", "run-merge-queue"],
-        ["quote", "run-research-cycle"],
-        ["quote", "run-research-digest"],
-        ["quote", "run-scout-harvest"],
-        ["quote", "run-self-eval"],
-        ["quote", "start-worker"]
+        [
+          "quote",
+          "archive-run"
+        ],
+        [
+          "quote",
+          "auto-resolve-branch"
+        ],
+        [
+          "quote",
+          "capture-qa-video"
+        ],
+        [
+          "quote",
+          "compact-db"
+        ],
+        [
+          "quote",
+          "discard-research-branch"
+        ],
+        [
+          "quote",
+          "dismiss-merge-item"
+        ],
+        [
+          "quote",
+          "enqueue-research-merge"
+        ],
+        [
+          "quote",
+          "hill-climb-goal"
+        ],
+        [
+          "quote",
+          "optimize-iteration-bottleneck"
+        ],
+        [
+          "quote",
+          "promote-candidate"
+        ],
+        [
+          "quote",
+          "prune-branch"
+        ],
+        [
+          "quote",
+          "prune-closed-merge-items"
+        ],
+        [
+          "quote",
+          "queue-branch"
+        ],
+        [
+          "quote",
+          "queue-scout-lead"
+        ],
+        [
+          "quote",
+          "requeue-merge-item"
+        ],
+        [
+          "quote",
+          "reset-auto-drain-breaker"
+        ],
+        [
+          "quote",
+          "retry-run"
+        ],
+        [
+          "quote",
+          "run-inbox-research"
+        ],
+        [
+          "quote",
+          "run-jaz-eval"
+        ],
+        [
+          "quote",
+          "run-merge-queue"
+        ],
+        [
+          "quote",
+          "run-research-cycle"
+        ],
+        [
+          "quote",
+          "run-research-digest"
+        ],
+        [
+          "quote",
+          "run-scout-harvest"
+        ],
+        [
+          "quote",
+          "run-self-eval"
+        ],
+        [
+          "quote",
+          "start-worker"
+        ]
       ]
     },
     {
@@ -59,45 +150,199 @@
       "type": "readonly string[]",
       "value": [
         "array/make",
-        ["quote", "add-inbox-lead"],
-        ["quote", "add-user-principle"],
-        ["quote", "adopt-user-principle"],
-        ["quote", "approve-brief"],
-        ["quote", "approve-child"],
-        ["quote", "approve-proposal"],
-        ["quote", "approve-qa"],
-        ["quote", "autofill-inbox-url"],
-        ["quote", "board-ack"],
-        ["quote", "board-eval"],
-        ["quote", "board-eval-preset"],
-        ["quote", "board-post"],
-        ["quote", "board-resolve"],
-        ["quote", "clear-toast"],
-        ["quote", "demote-guardrail"],
-        ["quote", "deny-child"],
-        ["quote", "dismiss-user-principle"],
-        ["quote", "enqueue-task"],
-        ["quote", "expedite-task"],
-        ["quote", "fail-qa"],
-        ["quote", "goal-feedback"],
-        ["quote", "post-board"],
-        ["quote", "record-intent-signal"],
-        ["quote", "reject-proposal"],
-        ["quote", "release-task"],
-        ["quote", "remove-inbox-lead"],
-        ["quote", "select-live-worker"],
-        ["quote", "select-process"],
-        ["quote", "select-qa-item"],
-        ["quote", "select-research-run"],
-        ["quote", "select-run"],
-        ["quote", "set-page"],
-        ["quote", "set-page-size"],
-        ["quote", "set-tab"],
-        ["quote", "stop-process"],
-        ["quote", "take-conductor"],
-        ["quote", "toggle-user-principle"],
-        ["quote", "unexpedite-task"],
-        ["quote", "upsert-goal"]
+        [
+          "quote",
+          "add-inbox-lead"
+        ],
+        [
+          "quote",
+          "add-user-principle"
+        ],
+        [
+          "quote",
+          "adopt-user-principle"
+        ],
+        [
+          "quote",
+          "approve-brief"
+        ],
+        [
+          "quote",
+          "approve-child"
+        ],
+        [
+          "quote",
+          "approve-proposal"
+        ],
+        [
+          "quote",
+          "approve-qa"
+        ],
+        [
+          "quote",
+          "autofill-inbox-url"
+        ],
+        [
+          "quote",
+          "board-ack"
+        ],
+        [
+          "quote",
+          "board-eval"
+        ],
+        [
+          "quote",
+          "board-eval-preset"
+        ],
+        [
+          "quote",
+          "board-post"
+        ],
+        [
+          "quote",
+          "board-resolve"
+        ],
+        [
+          "quote",
+          "clear-toast"
+        ],
+        [
+          "quote",
+          "demote-guardrail"
+        ],
+        [
+          "quote",
+          "deny-child"
+        ],
+        [
+          "quote",
+          "dismiss-user-principle"
+        ],
+        [
+          "quote",
+          "enqueue-task"
+        ],
+        [
+          "quote",
+          "expedite-task"
+        ],
+        [
+          "quote",
+          "fail-qa"
+        ],
+        [
+          "quote",
+          "goal-feedback"
+        ],
+        [
+          "quote",
+          "post-board"
+        ],
+        [
+          "quote",
+          "record-intent-signal"
+        ],
+        [
+          "quote",
+          "reject-proposal"
+        ],
+        [
+          "quote",
+          "release-task"
+        ],
+        [
+          "quote",
+          "remove-inbox-lead"
+        ],
+        [
+          "quote",
+          "select-live-worker"
+        ],
+        [
+          "quote",
+          "select-process"
+        ],
+        [
+          "quote",
+          "select-qa-item"
+        ],
+        [
+          "quote",
+          "select-research-run"
+        ],
+        [
+          "quote",
+          "select-run"
+        ],
+        [
+          "quote",
+          "set-page"
+        ],
+        [
+          "quote",
+          "set-page-size"
+        ],
+        [
+          "quote",
+          "set-tab"
+        ],
+        [
+          "quote",
+          "stop-process"
+        ],
+        [
+          "quote",
+          "take-conductor"
+        ],
+        [
+          "quote",
+          "toggle-user-principle"
+        ],
+        [
+          "quote",
+          "unexpedite-task"
+        ],
+        [
+          "quote",
+          "upsert-goal"
+        ]
+      ]
+    },
+    {
+      "name": "FORBIDDEN_DEAD_CONFIG_CONTROL_IDS",
+      "export": true,
+      "runtimeOnly": true,
+      "type": "readonly string[]",
+      "value": [
+        "array/make",
+        [
+          "quote",
+          "ops-w-conc"
+        ],
+        [
+          "quote",
+          "ops-w-runner"
+        ],
+        [
+          "quote",
+          "ops-w-timeout"
+        ],
+        [
+          "quote",
+          "ops-w-strict"
+        ],
+        [
+          "quote",
+          "ops-w-verify"
+        ],
+        [
+          "quote",
+          "ops-w-drain"
+        ],
+        [
+          "quote",
+          "ops-res-runner"
+        ]
       ]
     },
     {
@@ -107,14 +352,160 @@
       "runtimeOnly": true,
       "value": [
         "array/make",
-        { "file": ["quote", "packages/metrics/src/post-landing-closure.ts"], "label": ["quote", "post-done-vel-retrigger"], "needle": ["quote", "shouldAutoRequeueVelocityBottleneck"] },
-        { "file": ["quote", "packages/metrics/src/ops-zero-click-autonomy.ts"], "label": ["quote", "zero-click-conductor"], "needle": ["quote", "reconcileOpsZeroClickAutonomyTick"] },
-        { "file": ["quote", "packages/metrics/src/ops-server-helpers.ts"], "label": ["quote", "conductor-wired"], "needle": ["quote", "reconcileOpsZeroClickAutonomyTick"] },
-        { "file": ["quote", "packages/metrics/src/ops-server.ts"], "label": ["quote", "breaker-auto-reset"], "needle": ["quote", "resolveEffectiveAutoDrainFailures"] },
-        { "file": ["quote", "packages/metrics/src/ops-server.ts"], "label": ["quote", "inbox-auto-dispatch"], "needle": ["quote", "shouldAutoDispatchInboxResearch"] },
-        { "file": ["quote", "packages/metrics/ops/proofs/zero-click-autonomy.formal.lion.json"], "label": ["quote", "formal-proof"], "needle": ["quote", "zero_click:exhaustive_button_classification"] },
-        { "file": ["quote", "packages/metrics/ops/proofs/zero-click-autonomy.tla.lion.json"], "label": ["quote", "tla-proof"], "needle": ["quote", "tla:zero_click_autonomy_refines"] },
-        { "file": ["quote", "AGENTS.md"], "label": ["quote", "agents-zero-click"], "needle": ["quote", "Zero-Click"] }
+        {
+          "file": [
+            "quote",
+            "packages/metrics/src/post-landing-closure.ts"
+          ],
+          "label": [
+            "quote",
+            "post-done-vel-retrigger"
+          ],
+          "needle": [
+            "quote",
+            "shouldAutoRequeueVelocityBottleneck"
+          ]
+        },
+        {
+          "file": [
+            "quote",
+            "packages/metrics/src/ops-zero-click-autonomy.ts"
+          ],
+          "label": [
+            "quote",
+            "zero-click-conductor"
+          ],
+          "needle": [
+            "quote",
+            "reconcileOpsZeroClickAutonomyTick"
+          ]
+        },
+        {
+          "file": [
+            "quote",
+            "packages/metrics/src/ops-server-helpers.ts"
+          ],
+          "label": [
+            "quote",
+            "conductor-wired"
+          ],
+          "needle": [
+            "quote",
+            "reconcileOpsZeroClickAutonomyTick"
+          ]
+        },
+        {
+          "file": [
+            "quote",
+            "packages/metrics/src/ops-server.ts"
+          ],
+          "label": [
+            "quote",
+            "breaker-auto-reset"
+          ],
+          "needle": [
+            "quote",
+            "resolveEffectiveAutoDrainFailures"
+          ]
+        },
+        {
+          "file": [
+            "quote",
+            "packages/metrics/src/ops-server.ts"
+          ],
+          "label": [
+            "quote",
+            "inbox-auto-dispatch"
+          ],
+          "needle": [
+            "quote",
+            "shouldAutoDispatchInboxResearch"
+          ]
+        },
+        {
+          "file": [
+            "quote",
+            "packages/metrics/src/ops-server.ts"
+          ],
+          "label": [
+            "quote",
+            "max-parallelism-drain"
+          ],
+          "needle": [
+            "quote",
+            "shouldAutoDrainWorkersAtMaxParallelism"
+          ]
+        },
+        {
+          "file": [
+            "quote",
+            "packages/metrics/ops/proofs/zero-click-autonomy.formal.lion.json"
+          ],
+          "label": [
+            "quote",
+            "formal-proof"
+          ],
+          "needle": [
+            "quote",
+            "zero_click:exhaustive_button_classification"
+          ]
+        },
+        {
+          "file": [
+            "quote",
+            "packages/metrics/ops/proofs/zero-click-autonomy.tla.lion.json"
+          ],
+          "label": [
+            "quote",
+            "tla-proof"
+          ],
+          "needle": [
+            "quote",
+            "tla:zero_click_autonomy_refines"
+          ]
+        },
+        {
+          "file": [
+            "quote",
+            "packages/metrics/ops/proofs/max-parallelism-lion-runner.formal.lion.json"
+          ],
+          "label": [
+            "quote",
+            "max-parallelism-formal"
+          ],
+          "needle": [
+            "quote",
+            "max_parallelism:define_then_enumerate_pool_controls"
+          ]
+        },
+        {
+          "file": [
+            "quote",
+            "packages/metrics/ops/proofs/max-parallelism-lion-runner.tla.lion.json"
+          ],
+          "label": [
+            "quote",
+            "max-parallelism-tla"
+          ],
+          "needle": [
+            "quote",
+            "tla:max_parallelism_pool_refines"
+          ]
+        },
+        {
+          "file": [
+            "quote",
+            "AGENTS.md"
+          ],
+          "label": [
+            "quote",
+            "agents-zero-click"
+          ],
+          "needle": [
+            "quote",
+            "Zero-Click"
+          ]
+        }
       ]
     },
     {
@@ -124,20 +515,77 @@
       "runtimeOnly": true,
       "afterFunctions": true,
       "value": {
-        "collectAtoms": ["lambda", ["repoRoot"], ["collectZeroClickAutonomyAtoms", "repoRoot"]],
+        "collectAtoms": [
+          "lambda",
+          [
+            "repoRoot"
+          ],
+          [
+            "collectZeroClickAutonomyAtoms",
+            "repoRoot"
+          ]
+        ],
         "formatHint": [
           "lambda",
-          [["violation", "PolicyViolationHintInput"]],
+          [
+            [
+              "violation",
+              "PolicyViolationHintInput"
+            ]
+          ],
           [
             "cond",
             [
-              ["=", [".", "violation", "kind"], ["quote", "zero-click-autonomy"]],
-              ["template", ["quote", "Eliminate manual operational-chore buttons and keep zero-click autonomy wired in "], [".", "violation", "subject"], ["quote", " ("], [".", "violation", "detail"], ["quote", ")."]]
+              [
+                "=",
+                [
+                  ".",
+                  "violation",
+                  "kind"
+                ],
+                [
+                  "quote",
+                  "zero-click-autonomy"
+                ]
+              ],
+              [
+                "template",
+                [
+                  "quote",
+                  "Eliminate manual operational-chore buttons and keep zero-click autonomy wired in "
+                ],
+                [
+                  ".",
+                  "violation",
+                  "subject"
+                ],
+                [
+                  "quote",
+                  " ("
+                ],
+                [
+                  ".",
+                  "violation",
+                  "detail"
+                ],
+                [
+                  "quote",
+                  ")."
+                ]
+              ]
             ],
-            ["else", ["undefined"]]
+            [
+              "else",
+              [
+                "undefined"
+              ]
+            ]
           ]
         ],
-        "name": ["quote", "zero-click-autonomy"]
+        "name": [
+          "quote",
+          "zero-click-autonomy"
+        ]
       }
     }
   ],
@@ -146,8 +594,14 @@
       "name": "scanAppUiButtonActions",
       "export": false,
       "params": [
-        ["node", "unknown"],
-        ["out", "string[]"]
+        [
+          "node",
+          "unknown"
+        ],
+        [
+          "out",
+          "string[]"
+        ]
       ],
       "returns": "void",
       "runtimeOnly": true,
@@ -155,33 +609,566 @@
         "begin",
         [
           "if",
-          [".call", ["global", "Array"], "isArray", "node"],
+          [
+            ".call",
+            [
+              "global",
+              "Array"
+            ],
+            "isArray",
+            "node"
+          ],
           [
             "block",
             [
               "if",
-              ["and", ["=", ["index", "node", 0], ["quote", "ui/button"]], ["number/greaterThan", [".", "node", "length"], 1], ["=", ["typeof", ["index", "node", 1]], ["quote", "object"]], ["!=", ["index", "node", 1], null]],
+              [
+                "and",
+                [
+                  "=",
+                  [
+                    "index",
+                    "node",
+                    0
+                  ],
+                  [
+                    "quote",
+                    "ui/button"
+                  ]
+                ],
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    "node",
+                    "length"
+                  ],
+                  1
+                ],
+                [
+                  "=",
+                  [
+                    "typeof",
+                    [
+                      "index",
+                      "node",
+                      1
+                    ]
+                  ],
+                  [
+                    "quote",
+                    "object"
+                  ]
+                ],
+                [
+                  "!=",
+                  [
+                    "index",
+                    "node",
+                    1
+                  ],
+                  null
+                ]
+              ],
               [
                 "block",
-                ["define", "props", ["as", ["index", "node", 1], "Record<string, unknown>"]],
-                ["define", "act", ["as", ["index", "props", ["quote", "action"]], "Record<string, unknown> | undefined"]],
-                ["define", "rawType", ["cond", [["!=", "act", ["undefined"]], ["index", "act", ["quote", "type"]]], ["else", ["undefined"]]]],
+                [
+                  "define",
+                  "props",
+                  [
+                    "as",
+                    [
+                      "index",
+                      "node",
+                      1
+                    ],
+                    "Record<string, unknown>"
+                  ]
+                ],
+                [
+                  "define",
+                  "act",
+                  [
+                    "as",
+                    [
+                      "index",
+                      "props",
+                      [
+                        "quote",
+                        "action"
+                      ]
+                    ],
+                    "Record<string, unknown> | undefined"
+                  ]
+                ],
+                [
+                  "define",
+                  "rawType",
+                  [
+                    "cond",
+                    [
+                      [
+                        "!=",
+                        "act",
+                        [
+                          "undefined"
+                        ]
+                      ],
+                      [
+                        "index",
+                        "act",
+                        [
+                          "quote",
+                          "type"
+                        ]
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        "undefined"
+                      ]
+                    ]
+                  ]
+                ],
                 [
                   "if",
-                  ["and", [".call", ["global", "Array"], "isArray", "rawType"], ["=", ["index", "rawType", 0], ["quote", "quote"]], ["=", ["typeof", ["index", "rawType", 1]], ["quote", "string"]]],
-                  [".call", "out", "push", ["as", ["index", "rawType", 1], "string"]],
-                  [".call", "out", "push", ["quote", "unknown"]]
+                  [
+                    "and",
+                    [
+                      ".call",
+                      [
+                        "global",
+                        "Array"
+                      ],
+                      "isArray",
+                      "rawType"
+                    ],
+                    [
+                      "=",
+                      [
+                        "index",
+                        "rawType",
+                        0
+                      ],
+                      [
+                        "quote",
+                        "quote"
+                      ]
+                    ],
+                    [
+                      "=",
+                      [
+                        "typeof",
+                        [
+                          "index",
+                          "rawType",
+                          1
+                        ]
+                      ],
+                      [
+                        "quote",
+                        "string"
+                      ]
+                    ]
+                  ],
+                  [
+                    ".call",
+                    "out",
+                    "push",
+                    [
+                      "as",
+                      [
+                        "index",
+                        "rawType",
+                        1
+                      ],
+                      "string"
+                    ]
+                  ],
+                  [
+                    ".call",
+                    "out",
+                    "push",
+                    [
+                      "quote",
+                      "unknown"
+                    ]
+                  ]
                 ]
               ]
             ],
-            ["for-of", "child", "node", ["scanAppUiButtonActions", "child", "out"]],
-            ["return"]
+            [
+              "for-of",
+              "child",
+              "node",
+              [
+                "scanAppUiButtonActions",
+                "child",
+                "out"
+              ]
+            ],
+            [
+              "return"
+            ]
           ]
         ],
         [
           "if",
-          ["and", ["=", ["typeof", "node"], ["quote", "object"]], ["!=", "node", null]],
-          ["for-of", "val", [".call", ["global", "Object"], "values", ["as", "node", "Record<string, unknown>"]], ["scanAppUiButtonActions", "val", "out"]]
+          [
+            "and",
+            [
+              "=",
+              [
+                "typeof",
+                "node"
+              ],
+              [
+                "quote",
+                "object"
+              ]
+            ],
+            [
+              "!=",
+              "node",
+              null
+            ]
+          ],
+          [
+            "for-of",
+            "val",
+            [
+              ".call",
+              [
+                "global",
+                "Object"
+              ],
+              "values",
+              [
+                "as",
+                "node",
+                "Record<string, unknown>"
+              ]
+            ],
+            [
+              "scanAppUiButtonActions",
+              "val",
+              "out"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "scanAppDeadConfigControls",
+      "export": false,
+      "params": [
+        [
+          "node",
+          "unknown"
+        ],
+        [
+          "out",
+          "string[]"
+        ]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            ".call",
+            [
+              "global",
+              "Array"
+            ],
+            "isArray",
+            "node"
+          ],
+          [
+            "block",
+            [
+              "if",
+              [
+                "and",
+                [
+                  "or",
+                  [
+                    "=",
+                    [
+                      "index",
+                      "node",
+                      0
+                    ],
+                    [
+                      "quote",
+                      "ui/select"
+                    ]
+                  ],
+                  [
+                    "=",
+                    [
+                      "index",
+                      "node",
+                      0
+                    ],
+                    [
+                      "quote",
+                      "ui/toggle"
+                    ]
+                  ]
+                ],
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    "node",
+                    "length"
+                  ],
+                  1
+                ],
+                [
+                  "=",
+                  [
+                    "typeof",
+                    [
+                      "index",
+                      "node",
+                      1
+                    ]
+                  ],
+                  [
+                    "quote",
+                    "object"
+                  ]
+                ],
+                [
+                  "!=",
+                  [
+                    "index",
+                    "node",
+                    1
+                  ],
+                  null
+                ]
+              ],
+              [
+                "block",
+                [
+                  "define",
+                  "props",
+                  [
+                    "as",
+                    [
+                      "index",
+                      "node",
+                      1
+                    ],
+                    "Record<string, unknown>"
+                  ]
+                ],
+                [
+                  "define",
+                  "rawId",
+                  [
+                    "index",
+                    "props",
+                    [
+                      "quote",
+                      "id"
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "and",
+                    [
+                      ".call",
+                      [
+                        "global",
+                        "Array"
+                      ],
+                      "isArray",
+                      "rawId"
+                    ],
+                    [
+                      "=",
+                      [
+                        "index",
+                        "rawId",
+                        0
+                      ],
+                      [
+                        "quote",
+                        "quote"
+                      ]
+                    ],
+                    [
+                      "=",
+                      [
+                        "typeof",
+                        [
+                          "index",
+                          "rawId",
+                          1
+                        ]
+                      ],
+                      [
+                        "quote",
+                        "string"
+                      ]
+                    ]
+                  ],
+                  [
+                    "block",
+                    [
+                      "define",
+                      "cid",
+                      [
+                        "as",
+                        [
+                          "index",
+                          "rawId",
+                          1
+                        ],
+                        "string"
+                      ]
+                    ],
+                    [
+                      "if",
+                      [
+                        ".call",
+                        "FORBIDDEN_DEAD_CONFIG_CONTROL_IDS",
+                        "includes",
+                        "cid"
+                      ],
+                      [
+                        ".call",
+                        "out",
+                        "push",
+                        "cid"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "and",
+                    [
+                      "=",
+                      [
+                        "index",
+                        "node",
+                        0
+                      ],
+                      [
+                        "quote",
+                        "ui/select"
+                      ]
+                    ],
+                    [
+                      ".call",
+                      [
+                        ".call",
+                        [
+                          "global",
+                          "JSON"
+                        ],
+                        "stringify",
+                        [
+                          "??",
+                          [
+                            "index",
+                            "props",
+                            [
+                              "quote",
+                              "options"
+                            ]
+                          ],
+                          null
+                        ]
+                      ],
+                      "includes",
+                      [
+                        "quote",
+                        "\"agy\""
+                      ]
+                    ]
+                  ],
+                  [
+                    ".call",
+                    "out",
+                    "push",
+                    [
+                      "quote",
+                      "legacy-agy-runner-option"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "for-of",
+              "child",
+              "node",
+              [
+                "scanAppDeadConfigControls",
+                "child",
+                "out"
+              ]
+            ],
+            [
+              "return"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              "=",
+              [
+                "typeof",
+                "node"
+              ],
+              [
+                "quote",
+                "object"
+              ]
+            ],
+            [
+              "!=",
+              "node",
+              null
+            ]
+          ],
+          [
+            "for-of",
+            "val",
+            [
+              ".call",
+              [
+                "global",
+                "Object"
+              ],
+              "values",
+              [
+                "as",
+                "node",
+                "Record<string, unknown>"
+              ]
+            ],
+            [
+              "scanAppDeadConfigControls",
+              "val",
+              "out"
+            ]
+          ]
         ]
       ]
     },
@@ -189,48 +1176,385 @@
       "name": "collectZeroClickAutonomyAtoms",
       "export": true,
       "doc": "Audits packages/metrics/ops/app.lion.json AST for zero operational-chore ui/button controls and verifies all zero-click autonomy Conductor wiring markers.",
-      "params": [["repoRoot", "string"]],
+      "params": [
+        [
+          "repoRoot",
+          "string"
+        ]
+      ],
       "returns": "readonly unknown[]",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "atoms", ["as", ["array/make"], "unknown[]"]],
-        ["define", "root", ["resolve", "repoRoot"]],
-        ["define", "appFile", ["join", "root", ["quote", "packages/metrics/ops/app.lion.json"]]],
+        [
+          "define",
+          "atoms",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "unknown[]"
+          ]
+        ],
+        [
+          "define",
+          "root",
+          [
+            "resolve",
+            "repoRoot"
+          ]
+        ],
+        [
+          "define",
+          "appFile",
+          [
+            "join",
+            "root",
+            [
+              "quote",
+              "packages/metrics/ops/app.lion.json"
+            ]
+          ]
+        ],
         [
           "if",
-          ["existsSync", "appFile"],
+          [
+            "existsSync",
+            "appFile"
+          ],
           [
             "try",
             [
               "block",
-              ["define", "parsed", [".call", ["global", "JSON"], "parse", ["readFileSync", "appFile", ["quote", "utf8"]]]],
-              ["define", "actions", ["as", ["array/make"], "string[]"]],
-              ["scanAppUiButtonActions", "parsed", "actions"],
-              ["define", "seenBad", ["new", "Set<string>"]],
+              [
+                "define",
+                "parsed",
+                [
+                  "loadOpsAppProgram",
+                  "root"
+                ]
+              ],
+              [
+                "define",
+                "actions",
+                [
+                  "as",
+                  [
+                    "array/make"
+                  ],
+                  "string[]"
+                ]
+              ],
+              [
+                "scanAppUiButtonActions",
+                "parsed",
+                "actions"
+              ],
+              [
+                "define",
+                "seenBad",
+                [
+                  "new",
+                  "Set<string>"
+                ]
+              ],
               [
                 "for-of",
                 "actType",
                 "actions",
                 [
                   "block",
-                  ["define", "isChore", [".call", "FORBIDDEN_CHORE_BUTTON_ACTIONS", "includes", "actType"]],
-                  ["define", "isAllowed", [".call", "ALLOWED_UI_BUTTON_ACTIONS", "includes", "actType"]],
-                  ["define", "cls", ["cond", ["isChore", ["quote", "autonomous_chore"]], ["isAllowed", ["quote", "allowed"]], ["else", ["quote", "unknown"]]]],
+                  [
+                    "define",
+                    "isChore",
+                    [
+                      ".call",
+                      "FORBIDDEN_CHORE_BUTTON_ACTIONS",
+                      "includes",
+                      "actType"
+                    ]
+                  ],
+                  [
+                    "define",
+                    "isAllowed",
+                    [
+                      ".call",
+                      "ALLOWED_UI_BUTTON_ACTIONS",
+                      "includes",
+                      "actType"
+                    ]
+                  ],
+                  [
+                    "define",
+                    "cls",
+                    [
+                      "cond",
+                      [
+                        "isChore",
+                        [
+                          "quote",
+                          "autonomous_chore"
+                        ]
+                      ],
+                      [
+                        "isAllowed",
+                        [
+                          "quote",
+                          "allowed"
+                        ]
+                      ],
+                      [
+                        "else",
+                        [
+                          "quote",
+                          "unknown"
+                        ]
+                      ]
+                    ]
+                  ],
                   [
                     "if",
-                    ["and", ["or", "isChore", ["not", "isAllowed"]], ["not", [".call", "seenBad", "has", "actType"]]],
+                    [
+                      "and",
+                      [
+                        "or",
+                        "isChore",
+                        [
+                          "not",
+                          "isAllowed"
+                        ]
+                      ],
+                      [
+                        "not",
+                        [
+                          ".call",
+                          "seenBad",
+                          "has",
+                          "actType"
+                        ]
+                      ]
+                    ],
                     [
                       "block",
-                      [".call", "seenBad", "add", "actType"],
-                      [".call", "atoms", "push", ["array/make", ["quote", "zero_click_autonomy_problem"], ["array/make", ["quote", "quote"], ["quote", "packages/metrics/ops/app.lion.json"]], ["array/make", ["quote", "quote"], ["quote", "forbidden-chore-button"]], ["array/make", ["quote", "quote"], ["template", ["quote", "manual ui/button action \""], "actType", ["quote", "\" ("], "cls", ["quote", ") must run autonomously without clicking"]]]]]
+                      [
+                        ".call",
+                        "seenBad",
+                        "add",
+                        "actType"
+                      ],
+                      [
+                        ".call",
+                        "atoms",
+                        "push",
+                        [
+                          "array/make",
+                          [
+                            "quote",
+                            "zero_click_autonomy_problem"
+                          ],
+                          [
+                            "array/make",
+                            [
+                              "quote",
+                              "quote"
+                            ],
+                            [
+                              "quote",
+                              "packages/metrics/ops/app.lion.json"
+                            ]
+                          ],
+                          [
+                            "array/make",
+                            [
+                              "quote",
+                              "quote"
+                            ],
+                            [
+                              "quote",
+                              "forbidden-chore-button"
+                            ]
+                          ],
+                          [
+                            "array/make",
+                            [
+                              "quote",
+                              "quote"
+                            ],
+                            [
+                              "template",
+                              [
+                                "quote",
+                                "manual ui/button action \""
+                              ],
+                              "actType",
+                              [
+                                "quote",
+                                "\" ("
+                              ],
+                              "cls",
+                              [
+                                "quote",
+                                ") must run autonomously without clicking"
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "deadControls",
+                [
+                  "as",
+                  [
+                    "array/make"
+                  ],
+                  "string[]"
+                ]
+              ],
+              [
+                "scanAppDeadConfigControls",
+                "parsed",
+                "deadControls"
+              ],
+              [
+                "define",
+                "seenDead",
+                [
+                  "new",
+                  "Set<string>"
+                ]
+              ],
+              [
+                "for-of",
+                "dc",
+                "deadControls",
+                [
+                  "if",
+                  [
+                    "not",
+                    [
+                      ".call",
+                      "seenDead",
+                      "has",
+                      "dc"
+                    ]
+                  ],
+                  [
+                    "block",
+                    [
+                      ".call",
+                      "seenDead",
+                      "add",
+                      "dc"
+                    ],
+                    [
+                      ".call",
+                      "atoms",
+                      "push",
+                      [
+                        "array/make",
+                        [
+                          "quote",
+                          "zero_click_autonomy_problem"
+                        ],
+                        [
+                          "array/make",
+                          [
+                            "quote",
+                            "quote"
+                          ],
+                          [
+                            "quote",
+                            "packages/metrics/ops/app.lion.json"
+                          ]
+                        ],
+                        [
+                          "array/make",
+                          [
+                            "quote",
+                            "quote"
+                          ],
+                          [
+                            "quote",
+                            "forbidden-dead-config-control"
+                          ]
+                        ],
+                        [
+                          "array/make",
+                          [
+                            "quote",
+                            "quote"
+                          ],
+                          [
+                            "template",
+                            [
+                              "quote",
+                              "dead operational config control \""
+                            ],
+                            "dc",
+                            [
+                              "quote",
+                              "\" violates always-max-parallelism + Lion Agent runner + zero-timeout policy"
+                            ]
+                          ]
+                        ]
+                      ]
                     ]
                   ]
                 ]
               ]
             ],
             "_parseErr",
-            [".call", "atoms", "push", ["array/make", ["quote", "zero_click_autonomy_problem"], ["array/make", ["quote", "quote"], ["quote", "packages/metrics/ops/app.lion.json"]], ["array/make", ["quote", "quote"], ["quote", "parse-error"]], ["array/make", ["quote", "quote"], ["quote", "failed to parse app.lion.json"]]]]
+            [
+              ".call",
+              "atoms",
+              "push",
+              [
+                "array/make",
+                [
+                  "quote",
+                  "zero_click_autonomy_problem"
+                ],
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "quote"
+                  ],
+                  [
+                    "quote",
+                    "packages/metrics/ops/app.lion.json"
+                  ]
+                ],
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "quote"
+                  ],
+                  [
+                    "quote",
+                    "parse-error"
+                  ]
+                ],
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "quote"
+                  ],
+                  [
+                    "quote",
+                    "failed to parse app.lion.json"
+                  ]
+                ]
+              ]
+            ]
           ]
         ],
         [
@@ -239,25 +1563,175 @@
           "REQUIRED_ZERO_CLICK_MARKERS",
           [
             "begin",
-            ["define", "full", ["join", "root", [".", "chk", "file"]]],
             [
-              "if",
-              ["not", ["existsSync", "full"]],
+              "define",
+              "full",
               [
-                "begin",
-                [".call", "atoms", "push", ["array/make", ["quote", "zero_click_autonomy_problem"], ["array/make", ["quote", "quote"], [".", "chk", "file"]], ["array/make", ["quote", "quote"], [".", "chk", "label"]], ["array/make", ["quote", "quote"], ["quote", "required file is missing"]]]],
-                ["continue"]
+                "join",
+                "root",
+                [
+                  ".",
+                  "chk",
+                  "file"
+                ]
               ]
             ],
-            ["define", "src", ["readFileSync", "full", ["quote", "utf8"]]],
             [
               "if",
-              ["not", [".call", "src", "includes", [".", "chk", "needle"]]],
-              [".call", "atoms", "push", ["array/make", ["quote", "zero_click_autonomy_problem"], ["array/make", ["quote", "quote"], [".", "chk", "file"]], ["array/make", ["quote", "quote"], [".", "chk", "label"]], ["array/make", ["quote", "quote"], ["template", ["quote", "missing required marker \""], [".", "chk", "needle"], ["quote", "\""]]]]]
+              [
+                "not",
+                [
+                  "existsSync",
+                  "full"
+                ]
+              ],
+              [
+                "begin",
+                [
+                  ".call",
+                  "atoms",
+                  "push",
+                  [
+                    "array/make",
+                    [
+                      "quote",
+                      "zero_click_autonomy_problem"
+                    ],
+                    [
+                      "array/make",
+                      [
+                        "quote",
+                        "quote"
+                      ],
+                      [
+                        ".",
+                        "chk",
+                        "file"
+                      ]
+                    ],
+                    [
+                      "array/make",
+                      [
+                        "quote",
+                        "quote"
+                      ],
+                      [
+                        ".",
+                        "chk",
+                        "label"
+                      ]
+                    ],
+                    [
+                      "array/make",
+                      [
+                        "quote",
+                        "quote"
+                      ],
+                      [
+                        "quote",
+                        "required file is missing"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "continue"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "src",
+              [
+                "readFileSync",
+                "full",
+                [
+                  "quote",
+                  "utf8"
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "not",
+                [
+                  ".call",
+                  "src",
+                  "includes",
+                  [
+                    ".",
+                    "chk",
+                    "needle"
+                  ]
+                ]
+              ],
+              [
+                ".call",
+                "atoms",
+                "push",
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "zero_click_autonomy_problem"
+                  ],
+                  [
+                    "array/make",
+                    [
+                      "quote",
+                      "quote"
+                    ],
+                    [
+                      ".",
+                      "chk",
+                      "file"
+                    ]
+                  ],
+                  [
+                    "array/make",
+                    [
+                      "quote",
+                      "quote"
+                    ],
+                    [
+                      ".",
+                      "chk",
+                      "label"
+                    ]
+                  ],
+                  [
+                    "array/make",
+                    [
+                      "quote",
+                      "quote"
+                    ],
+                    [
+                      "template",
+                      [
+                        "quote",
+                        "missing required marker \""
+                      ],
+                      [
+                        ".",
+                        "chk",
+                        "needle"
+                      ],
+                      [
+                        "quote",
+                        "\""
+                      ]
+                    ]
+                  ]
+                ]
+              ]
             ]
           ]
         ],
-        ["return", "atoms"]
+        [
+          "return",
+          "atoms"
+        ]
       ]
     }
   ],

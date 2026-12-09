@@ -1,0 +1,56 @@
+{
+  "alternatives": [
+    {
+      "option": "Leave sibling .cache/research-worktrees branch locks, 30m non-heartbeated .merge.lock steals, unguarded worker merge drains, unconditional history write on generated conflicts, mq-auto task-ID mismatches, and per-commit duplicate regression tasks unaddressed",
+      "rejected": "Causes 100% research fast-crash loops, 3 concurrent merge queues fighting over main, 4-minute history write stalls per batch, 0% task closure on mq-auto-* merges, 23 duplicate regression tasks burning worker slots, and monotonically growing queue/merge backlogs."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Eliminate live Mission Control research worktree crash loops, concurrent merge-lock contention, 4-minute selective regen stalls, mq-auto task closure failures, superseded epoch duplicates, quarantined residue, and duplicate regression task storms structurally across Lion specs.",
+      "says": {
+        "area": "process",
+        "because": "Live Mission Control QA exposed 7 structural bottlenecks causing 0% research completion and monotonically rising work/merge backlogs; solving every failure class structurally in Lion specs with formal proofs and TLA+ models restores single-merger throughput, automatic research self-healing, and monotonic queue burn-down with 0 @lionlang/core LOC.",
+        "chose": "ops-live-qa-structural-resilience",
+        "decision": "ops-live-qa-resilience-architecture",
+        "over": [
+          "manual-restarts-and-point-cleanup"
+        ]
+      }
+    },
+    {
+      "commits": [
+        "02fb2e4",
+        "79521a0",
+        "94eab42",
+        "ff907fb",
+        "7487965"
+      ],
+      "quote": "Eliminate live Mission Control research worktree crash loops, concurrent merge-lock contention, 4-minute selective regen stalls, mq-auto task closure failures, superseded epoch duplicates, quarantined residue, and duplicate regression task storms structurally across Lion specs.",
+      "says": {
+        "area": "process",
+        "behavior": "ops-live-qa-resilience-ready",
+        "is": "fixed"
+      }
+    },
+    {
+      "quote": "Eliminate live Mission Control research worktree crash loops, concurrent merge-lock contention, 4-minute selective regen stalls, mq-auto task closure failures, superseded epoch duplicates, quarantined residue, and duplicate regression task storms structurally across Lion specs.",
+      "says": {
+        "area": "process",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "ops-live-qa-resilience-ready",
+            "is": "fixed"
+          }
+        ],
+        "rule": "ops-live-qa-resilience-invariant",
+        "statement": "Mission Control self-heals foreign sibling research worktree branch locks, keeps at most one live heartbeated merge-queue holder via --no-drain-merge-queue and 60s heartbeat renewal, skips history write on non-history generated conflicts, closes tasks merged via mq-auto-* items, settles quarantined tasks, dismisses superseded epochs, deduplicates singleton regression task families, decodes research title HTML entities, and verifies all guarantees with Lion formal proofs and TLA+ checks."
+      }
+    }
+  ],
+  "consequences": "Restores autonomous research execution by automatically releasing stale foreign .cache/research-worktrees branch locks and failing non-fatally to retrying on worktree errors; keeps a single heartbeated merge-queue holder with selective batch regen; closes tasks landed via mq-auto-* merge items; eliminates duplicate alignment/eval regression stacks and superseded active merge epochs; enforces zero quarantined tasks; and fixes HTML entity encoding and dead primary-source links in the Mission Control Researchers tab (0 @lionlang/core LOC).",
+  "context": "Live QA of Lion Mission Control (http://127.0.0.1:3040) across backend telemetry, SQLite WAL state, OS processes, git worktrees, and all 6 browser tabs showed work backlog and merge backlog growing while done stayed flat at 175 and autonomous research crashed in 1 second on every dispatch due to an orphaned sibling worktree checkout, concurrent merge-queue lock steals, forced history write regen, mq-auto task-ID mismatches, and per-commit duplicate regression tasks.",
+  "decision": "Eliminate live Mission Control research worktree crash loops, concurrent merge-lock contention, 4-minute selective regen stalls, mq-auto task closure failures, superseded epoch duplicates, quarantined residue, and duplicate regression task storms structurally across Lion specs.",
+  "title": "Mission Control live QA structural resilience for queue burn-down, single-merger throughput, and self-healing research"
+}

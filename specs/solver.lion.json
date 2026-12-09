@@ -5590,6 +5590,120 @@
       ]
     },
     {
+      "name": "decideConvexFirst",
+      "doc": "Short-circuits linear feasibility by deciding the convex subset (=, >=, >) before eagerly splitting disequalities (!=).",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "constraints",
+          "readonly Constraint[]"
+        ],
+        [
+          "sorts",
+          "ReadonlyMap<string, Sort>"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        [
+          "define",
+          "convex",
+          [
+            ".call",
+            "constraints",
+            "filter",
+            [
+              "lambda",
+              [
+                "c"
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    ".",
+                    "c",
+                    "relation"
+                  ],
+                  "!="
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            [
+              ".",
+              "convex",
+              "length"
+            ],
+            [
+              ".",
+              "constraints",
+              "length"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "decideCase",
+                "constraints",
+                "sorts"
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              "decideCase",
+              "convex",
+              "sorts"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              false
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            ".call",
+            [
+              "cases",
+              "constraints"
+            ],
+            "some",
+            [
+              "lambda",
+              [
+                "each"
+              ],
+              [
+                "decideCase",
+                "each",
+                "sorts"
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
       "name": "decide",
       "doc": "Whether values of the given sorts meet every constraint.",
       "export": false,
@@ -5606,23 +5720,9 @@
       ],
       "returns": "",
       "body": [
-        ".call",
-        [
-          "cases",
-          "constraints"
-        ],
-        "some",
-        [
-          "lambda",
-          [
-            "each"
-          ],
-          [
-            "decideCase",
-            "each",
-            "sorts"
-          ]
-        ]
+        "decideConvexFirst",
+        "constraints",
+        "sorts"
       ]
     },
     {

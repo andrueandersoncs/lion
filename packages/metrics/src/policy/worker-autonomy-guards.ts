@@ -22,10 +22,8 @@ const checkRequiredTokens = (repoRoot: string, relPath: string, tokens: readonly
   const text = readFileSync(fullPath, "utf8");
   for (const tok of tokens) {
     if (!(text.includes(tok))) {
-      {
-        findings.push({ "detail": `${detail} (missing: ${tok})`, "subject": relPath });
-        return;
-      }
+      findings.push({ "detail": `${detail} (missing: ${tok})`, "subject": relPath });
+      return;
     }
   }
   return;
@@ -39,10 +37,8 @@ const checkForbiddenTokens = (repoRoot: string, relPath: string, tokens: readonl
   const text = readFileSync(fullPath, "utf8");
   for (const tok of tokens) {
     if (text.includes(tok)) {
-      {
-        findings.push({ "detail": `${detail} (forbidden: ${tok})`, "subject": relPath });
-        return;
-      }
+      findings.push({ "detail": `${detail} (forbidden: ${tok})`, "subject": relPath });
+      return;
     }
   }
   return;
@@ -57,24 +53,20 @@ const checkOpsServerAutonomyStructure = (repoRoot: string, findings: WorkerAuton
   const text = readFileSync(fullPath, "utf8");
   const bgIdx = text.indexOf("const runBackgroundTick");
   if (bgIdx >= 0) {
-    {
-      const bgSlice = text.slice(bgIdx);
-      const hrIdx = bgSlice.indexOf("evaluateOpsHotReloadTick(");
-      const drainIdx = bgSlice.indexOf("maybeAutoDrainWorkers()");
-      if ((hrIdx >= 0) && (drainIdx >= 0) && (hrIdx > drainIdx)) {
-        findings.push({ "detail": "runBackgroundTick must evaluate evaluateOpsHotReloadTick before maybeAutoDrainWorkers so active Conductors never starve self-upgrades", "subject": relPath });
-      }
+    const bgSlice = text.slice(bgIdx);
+    const hrIdx = bgSlice.indexOf("evaluateOpsHotReloadTick(");
+    const drainIdx = bgSlice.indexOf("maybeAutoDrainWorkers()");
+    if ((hrIdx >= 0) && (drainIdx >= 0) && (hrIdx > drainIdx)) {
+      findings.push({ "detail": "runBackgroundTick must evaluate evaluateOpsHotReloadTick before maybeAutoDrainWorkers so active Conductors never starve self-upgrades", "subject": relPath });
     }
   }
   const resIdx = text.indexOf("const maybeTriggerScheduledResearch");
   const resEndIdx = text.indexOf("const maybeAutoDrainWorkers");
   if ((resIdx >= 0) && (resEndIdx > resIdx)) {
-    {
-      const resSlice = text.slice(resIdx, resEndIdx);
-      const spawnCalls = (resSlice.split("spawnManaged(")).length - 1;
-      if (spawnCalls > 1) {
-        findings.push({ "detail": `maybeTriggerScheduledResearch must call spawnManaged at most once per scheduled cycle (found ${spawnCalls})`, "subject": relPath });
-      }
+    const resSlice = text.slice(resIdx, resEndIdx);
+    const spawnCalls = (resSlice.split("spawnManaged(")).length - 1;
+    if (spawnCalls > 1) {
+      findings.push({ "detail": `maybeTriggerScheduledResearch must call spawnManaged at most once per scheduled cycle (found ${spawnCalls})`, "subject": relPath });
     }
   }
   return;
@@ -84,11 +76,16 @@ const checkOpsServerAutonomyStructure = (repoRoot: string, findings: WorkerAuton
 export const auditWorkerAutonomyGuards = (repoRoot: string): readonly WorkerAutonomyGuardFinding[] => {
   const findings = [] as WorkerAutonomyGuardFinding[];
   checkRequiredTokens(repoRoot, "packages/core/src/logic/journal.ts", ["restoreDatabaseSnapshot", "copyOf", "spines.size === 0"], "JournaledDatabase must restore in-memory snapshots on rollback instead of replaying the full WAL", findings);
-  checkRequiredTokens(repoRoot, "packages/metrics/src/queue-cli.ts", ["isTransientWalFenceError", "compactEvery", "compactSharedQueue", "new ObjectStoreJournalStore", "isLeaseWallClockExpired", "queryWallClockExpiredLeaseTaskIds"], "queue-cli must propagate WAL fencing errors immediately, defer writer claim until after WAL replay, enable periodic WAL compaction, and detect wall-clock expired leases independent of stale work/clock", findings);
+  checkRequiredTokens(repoRoot, "packages/metrics/src/queue-cli.ts", ["isTransientWalFenceError", "compactEvery", "compactSharedQueue", "new ObjectStoreJournalStore", "isLeaseWallClockExpired", "queryWallClockExpiredLeaseTaskIds", "tryOpenRemoteDatalogSession", "getInProcessDatalogHost"], "queue-cli must route through single-writer native Lion Datalog RPC, propagate WAL fencing errors immediately, enable periodic WAL compaction, and detect wall-clock expired leases independent of stale work/clock", findings);
   checkRequiredTokens(repoRoot, "packages/metrics/src/mcp-repo.ts", ["LION_WORKER_ID", "compactEvery", "hasMissingSchemaRelations", "filterNewSchemaForms"], "mcp-repo must isolate worker project:prime into ephemeral mode, preserve work/clock, and evolve all missing WAL schema relations", findings);
   checkForbiddenTokens(repoRoot, "packages/metrics/src/mcp-repo.ts", ["hasInitializedProjectSchema"], "mcp-repo must not regress to hardcoded relation-subset WAL schema readiness probes", findings);
-  checkRequiredTokens(repoRoot, "packages/metrics/src/worker-cli.ts", ["markWorkTaskMerging", "reopenOrQuarantineWorkTask", "hbInFlight", "DEFAULT_MERGE_VALIDATE_CMD"], "worker-cli must transition committed branches to merging (never done pre-merge) with single-flight heartbeats, quarantine, and unified typecheck validation", findings);
-  checkRequiredTokens(repoRoot, "packages/metrics/src/worker-cli-helpers.ts", ["DEFAULT_MERGE_VALIDATE_CMD"], "worker-cli-helpers must interpolate DEFAULT_MERGE_VALIDATE_CMD into buildWorkerPrompt so worker prompts stay in sync with the typecheck gate", findings);
+  checkRequiredTokens(repoRoot, "packages/metrics/src/worker-cli.ts", ["markWorkTaskMerging", "reopenWorkTaskForContinuousRetry", "hbInFlight", "DEFAULT_FAST_WORKER_VALIDATE_CMD", "shouldRunIsolatedSlotProcesses"], "worker-cli must use pure Lion Datalog queue transitions, single-flight heartbeats, fast code-and-tests validation, and isolated OS slot processes", findings);
+  checkForbiddenTokens(repoRoot, "packages/metrics/src/worker-cli.ts", ["work-queue-sqlite", "lion_work_tasks", "lion_work_leases", "lion_work_merge_items"], "operational work queue must stay 100% in native Lion Datalog (never shadow SQLite tables)", findings);
+  checkForbiddenTokens(repoRoot, "packages/metrics/src/queue-cli.ts", ["work-queue-sqlite", "lion_work_tasks", "lion_work_leases", "lion_work_merge_items"], "operational work queue must stay 100% in native Lion Datalog (never shadow SQLite tables)", findings);
+  checkForbiddenTokens(repoRoot, "packages/metrics/src/ops-snapshot.ts", ["work-queue-sqlite", "lion_work_tasks", "lion_work_leases", "lion_work_merge_items"], "operational work queue must stay 100% in native Lion Datalog (never shadow SQLite tables)", findings);
+  checkForbiddenTokens(repoRoot, "packages/metrics/src/merge-queue-cli.ts", ["work-queue-sqlite", "lion_work_tasks", "lion_work_leases", "lion_work_merge_items"], "operational work queue must stay 100% in native Lion Datalog (never shadow SQLite tables)", findings);
+  checkForbiddenTokens(repoRoot, "packages/metrics/src/work-queue.ts", ["work-queue-sqlite", "lion_work_tasks", "lion_work_leases", "lion_work_merge_items"], "operational work queue must stay 100% in native Lion Datalog (never shadow SQLite tables)", findings);
+  checkRequiredTokens(repoRoot, "packages/metrics/src/worker-cli-helpers.ts", ["DEFAULT_FAST_WORKER_VALIDATE_CMD"], "worker-cli-helpers must interpolate DEFAULT_FAST_WORKER_VALIDATE_CMD into buildWorkerPrompt so worker prompts stay on the fast code-and-tests path", findings);
   checkRequiredTokens(repoRoot, "packages/metrics/src/work-queue.ts", ["settleMergeItemAndTaskAtomic", "compareClaimableTasksFifo", "shouldYieldExpediteLane"], "work-queue must provide atomic merge-item settlement, oldest-first FIFO claimable task ordering via compareClaimableTasksFifo, and starvation-free expedite aging via shouldYieldExpediteLane", findings);
   checkForbiddenTokens(repoRoot, "packages/metrics/src/work-queue.ts", ["WorkTaskFilter", "matchesWorkTaskFilter"], "work-queue must keep workers generic oldest-first FIFO pullers without task/run-specific worker filters", findings);
   checkRequiredTokens(repoRoot, "packages/metrics/src/ops-snapshot.ts", ["compareClaimableTasksFifo", "queryWallClockExpiredLeaseTaskIds", "deadHbEpochByTask"], "ops-snapshot must sort queue tasks strictly oldest-first FIFO via compareClaimableTasksFifo, detect wall-clock expired leases via queryWallClockExpiredLeaseTaskIds, and never resurrect dead-PID heartbeats", findings);

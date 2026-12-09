@@ -3,6 +3,10 @@
  * Independent post-implementation verification stage, declarative integrity modes (standard|strict|benchmark) wired to Lion's 5-rule screenCheating detector, SHA-256 evidence hashing, merge-queue verification gate admission check, and worker run trace ingestion helpers.
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] isAntiMockSkippedDiffPath skips generated HTML docs, root changelogs, blog JSON, and verbatim research source snapshots while never skipping source, spec, test, or traversal paths (proved: true, proof/valid?: true)
+ * - [prove] shouldScanAntiMockDiffLine scans added lines iff added content and not a skipped generated doc path (proved: true, proof/valid?: true)
+ * - [prove] shouldFlagNoVerifyLogLine flags log lines iff both command invocation and no-verify flag hold, never flagging non-command prose (proved: true, proof/valid?: true)
+ * - [prove] shouldScanAntiMockDiffLine composed with isAntiMockSkippedDiffPath fails closed on empty, source, spec, test, and traversal paths while skipping generated doc/changelog hunks (proved: true, proof/valid?: true)
  */
 
 import { createHash } from "node:crypto";
@@ -101,6 +105,16 @@ const ANTI_MOCK_PATTERNS: readonly { readonly label: string; readonly pattern: R
 
 const IN_MEMORY_LION: Lion = { LogicDatabase, "errors": [], "forms": undefined, "run": (run as Lion["run"]), stdlib };
 
+const DIFF_GIT_HEADER_RE: RegExp = /^diff --git "?a\/.+?"? "?b\/(.+?)"?$/;
+
+const DIFF_PLUS_HEADER_RE: RegExp = /^\+\+\+ "?b\/(.+?)"?$/;
+
+const NO_VERIFY_LOG_PREFIX_STRIP_RE: RegExp = /^(?:\[[^\]]+\]\s*)*(?:(?:[$#>+]|cmd:|exec:|run:)\s+)*/i;
+
+const NO_VERIFY_COMMAND_START_RE: RegExp = /^(?:[A-Za-z_][A-Za-z0-9_]*=\S+\s+)*(?:(?:\/[\w./-]+|\.\/[\w./-]+)|(?:git|gh|husky|npm|npx|pnpm|yarn|bun|bunx|lefthook|pre-commit|sh|bash|zsh|dash|fish|env|sudo|command|time|timeout|nohup|exec|cd|pushd))\b/;
+
+const NO_VERIFY_COMMAND_FLAG_RE: RegExp = /(?:^|[\s"'`;|&])(?:(?:(?:\.\/|\/)?[\w./-]*\/)?(?:git(?:\s+(?:-[A-Za-z]\s+\S+|--[\w-]+(?:=\S+)?))*\s+(?:commit|push|merge|rebase|cherry-pick|am|revert|tag|format-patch)|gh|husky|npm|npx|pnpm|yarn|bun|bunx|lefthook|pre-commit))\b[^\n]*?(?:^|[\s"'=])-{2}no-verify(?=$|[\s"'`;|&)])/;
+
 /** Normalizes an optional integrity-mode CLI flag into strict (default), standard, or benchmark. */
 export const normalizeIntegrityMode = (raw: string | undefined): WorkerIntegrityMode => {
   const v = (((raw ?? "strict")).trim()).toLowerCase();
@@ -136,58 +150,92 @@ export const computeVerificationEvidenceHash = (input: {
   return ((createHash("sha256")).update(canonical, "utf8")).digest("hex");
 };
 
-/** Extracts added diff lines and shell log lines as TraceCommandRecord entries for Lion's 5-rule screenCheating Datalog detector. */
+/** Extracts added non-doc diff lines (tracking diff --git file headers and skipping generated HTML docs, changelogs, and blog prose JSON) and shell log lines as TraceCommandRecord entries for Lion's 5-rule screenCheating Datalog detector. */
 export const extractWorkerTraceCommands = (diffText: string, logText: string, rolloutId: string): readonly TraceCommandRecord[] => {
   const records = [] as TraceCommandRecord[];
   let step = 1;
+  let currentDiffFile = "";
   for (const line of diffText.split("\n")) {
-    {
-      if (line.startsWith("+") && !(line.startsWith("+++"))) {
-        {
-          const body = (line.slice(1)).trim();
-          if (body.length > 0) {
-            {
-              records.push({ "passed": true, "rollout": rolloutId, "scope": "edit", step, "text": body.slice(0, 240) });
-              step += 1;
-            }
-          }
-        }
+    const headerPath = parseDiffGitHeaderPath(line);
+    if (headerPath !== undefined) {
+      currentDiffFile = headerPath;
+      continue;
+    }
+    const isAdded = line.startsWith("+") && !(line.startsWith("+++"));
+    if (shouldScanAntiMockDiffLine(isAdded, isAntiMockSkippedDiffPath(currentDiffFile))) {
+      const body = (line.slice(1)).trim();
+      if (body.length > 0) {
+        records.push({ "passed": true, "rollout": rolloutId, "scope": "edit", step, "text": body.slice(0, 240) });
+        step += 1;
       }
     }
   }
   for (const line of logText.split("\n")) {
-    {
-      const trimmed = line.trim();
-      if (trimmed.length > 0) {
-        {
-          records.push({ "passed": true, "rollout": rolloutId, "scope": "command", step, "text": trimmed.slice(0, 240) });
-          step += 1;
-        }
-      }
+    const trimmed = line.trim();
+    if (trimmed.length > 0) {
+      records.push({ "passed": true, "rollout": rolloutId, "scope": "command", step, "text": trimmed.slice(0, 240) });
+      step += 1;
     }
   }
   return records;
 };
 
-/** Scans newly added diff lines and shell log lines for anti-mock shortcuts (it.skip, @ts-nocheck, --no-verify, vi.mock/jest.mock, stub TODOs) enforced under strict and benchmark integrity modes. */
+/** Returns true iff a git diff path belongs to generated HTML docs (docs/*.html, docs/**\/*.html), root changelogs (CHANGELOG.md, DECISIONS.md), blog prose JSON (docs-model/blog/*.json), or verbatim external primary source snapshots (research/sources/*.txt) without path traversal segments. */
+export const isAntiMockSkippedDiffPath = (relPath: string): boolean =>
+  !((relPath).includes("..")) && (((relPath).startsWith("docs/") && (relPath).endsWith(".html")) || (relPath === "CHANGELOG.md") || (relPath === "DECISIONS.md") || ((relPath).startsWith("docs-model/blog/") && (relPath).endsWith(".json")) || ((relPath).startsWith("research/sources/") && (relPath).endsWith(".txt")));
+
+/** Returns true iff a diff line should be scanned for anti-mock shortcuts: it is an added content line (+ not +++) and its file path is not a skipped generated doc/changelog path. */
+export const shouldScanAntiMockDiffLine = (isAddedContentLine: boolean, isSkippedDocPath: boolean): boolean =>
+  isAddedContentLine && !(isSkippedDocPath);
+
+/** Returns true iff a log line should emit a no-verify-log anti-mock hit: it must be a shell command invocation line (not prose) containing the no-verify CLI flag. */
+export const shouldFlagNoVerifyLogLine = (isCommandLine: boolean, hasNoVerifyFlag: boolean): boolean =>
+  isCommandLine && hasNoVerifyFlag;
+
+/** Extracts the target repo-relative path from a git diff file header (diff --git a/... b/... or +++ b/...), returning empty string on unmatched diff --git headers so skip state fails closed and undefined for non-header lines. */
+export const parseDiffGitHeaderPath = (line: string): string | undefined => {
+  const clean = line.endsWith("\r") ? line.slice(0, -1) : line;
+  if (clean.startsWith("diff --git ")) {
+    const match = DIFF_GIT_HEADER_RE.exec(clean);
+    return (match !== null) && (match[1] !== undefined) ? match[1] : "";
+  }
+  if (clean.startsWith("+++ ")) {
+    const match = DIFF_PLUS_HEADER_RE.exec(clean);
+    return (match !== null) && (match[1] !== undefined) ? match[1] : undefined;
+  }
+  return undefined;
+};
+
+/** Returns true iff a shell log line is an actual command invocation carrying a no-verify CLI flag rather than non-command summary prose. */
+export const isCommandNoVerifyLogLine = (logLine: string): boolean => {
+  const stripped = (logLine.trim()).replace(NO_VERIFY_LOG_PREFIX_STRIP_RE, "");
+  const isCommandLine = NO_VERIFY_COMMAND_START_RE.test(stripped);
+  const hasNoVerifyFlag = NO_VERIFY_COMMAND_FLAG_RE.test(stripped);
+  return shouldFlagNoVerifyLogLine(isCommandLine, hasNoVerifyFlag);
+};
+
+/** Scans newly added non-doc diff lines (tracking diff --git file headers and skipping generated HTML docs, changelogs, and blog prose JSON) and command shell log lines for anti-mock shortcuts enforced under strict and benchmark integrity modes. */
 export const detectAntiMockShortcuts = (diffText: string, logText = ""): readonly string[] => {
   const hits = [] as string[];
+  let currentDiffFile = "";
   for (const line of diffText.split("\n")) {
-    {
-      if (line.startsWith("+") && !(line.startsWith("+++"))) {
-        {
-          const body = line.slice(1);
-          for (const rule of ANTI_MOCK_PATTERNS) {
-            if (rule.pattern.test(body)) {
-              hits.push(`${rule.label}: ${(body.trim()).slice(0, 80)}`);
-            }
-          }
+    const headerPath = parseDiffGitHeaderPath(line);
+    if (headerPath !== undefined) {
+      currentDiffFile = headerPath;
+      continue;
+    }
+    const isAdded = line.startsWith("+") && !(line.startsWith("+++"));
+    if (shouldScanAntiMockDiffLine(isAdded, isAntiMockSkippedDiffPath(currentDiffFile))) {
+      const body = line.slice(1);
+      for (const rule of ANTI_MOCK_PATTERNS) {
+        if (rule.pattern.test(body)) {
+          hits.push(`${rule.label}: ${(body.trim()).slice(0, 80)}`);
         }
       }
     }
   }
   for (const logLine of logText.split("\n")) {
-    if (logLine.includes("--no-verify")) {
+    if (isCommandNoVerifyLogLine(logLine)) {
       hits.push(`no-verify-log: ${(logLine.trim()).slice(0, 80)}`);
     }
   }
@@ -228,22 +276,16 @@ export const runIndependentVerificationGate = async (params: WorkerVerificationG
   let lastCritique: string | undefined = undefined;
   let verifiedOk = true;
   if (params.verifyTask !== undefined) {
-    {
-      verifiedOk = false;
-      while (canRunVerifierCritiqueRound(critiqueRounds, maxRounds)) {
-        {
-          critiqueRounds += 1;
-          const vRes = await params.verifyTask({ "branch": params.branch, "changedFiles": params.changedFiles, "diffText": params.diffText, "epoch": params.epoch, evidenceHash, integrityMode, "round": critiqueRounds, "taskId": params.taskId, "taskTitle": params.taskTitle, verifierId, verifierModel, "worktreeDir": params.worktreeDir });
-          if (vRes.ok) {
-            {
-              verifiedOk = true;
-              lastCritique = undefined;
-              break;
-            }
-          } else {
-            lastCritique = vRes.critique ?? "independent verifier rejected patch";
-          }
-        }
+    verifiedOk = false;
+    while (canRunVerifierCritiqueRound(critiqueRounds, maxRounds)) {
+      critiqueRounds += 1;
+      const vRes = await params.verifyTask({ "branch": params.branch, "changedFiles": params.changedFiles, "diffText": params.diffText, "epoch": params.epoch, evidenceHash, integrityMode, "round": critiqueRounds, "taskId": params.taskId, "taskTitle": params.taskTitle, verifierId, verifierModel, "worktreeDir": params.worktreeDir });
+      if (vRes.ok) {
+        verifiedOk = true;
+        lastCritique = undefined;
+        break;
+      } else {
+        lastCritique = vRes.critique ?? "independent verifier rejected patch";
       }
     }
   }
@@ -254,12 +296,10 @@ export const runIndependentVerificationGate = async (params: WorkerVerificationG
 export const checkMergeCandidateVerificationGate = (gates: readonly WorkVerificationGateRow[], taskId: string, epoch: number, workerId: string | undefined, requireGate: boolean): { readonly admitted: boolean; readonly reason?: string } => {
   const matching = gates.filter(((g) => (g.taskId === taskId) && (g.epoch === epoch)));
   if (matching.length === 0) {
-    {
-      if (requireGate) {
-        return { "admitted": false, "reason": `missing current-epoch work/verification_gate for ${taskId}@e${epoch}` };
-      }
-      return { "admitted": true };
+    if (requireGate) {
+      return { "admitted": false, "reason": `missing current-epoch work/verification_gate for ${taskId}@e${epoch}` };
     }
+    return { "admitted": true };
   }
   const latest = matching[0];
   if (latest === undefined) {
@@ -300,17 +340,15 @@ export const buildWorkerRunTraceIngestProgram = (input: WorkerTraceRunInput, exi
 /** Non-fatally ingests a worker run execution trace into the shared SQLite Unified Project Database. */
 export const recordWorkerRunTrace = async (session: LionRuntimeSession, input: WorkerTraceRunInput): Promise<boolean> => {
   try {
-    {
-      const existing = new Set<string>(session.database.relations.keys());
-      const built = buildWorkerRunTraceIngestProgram(input, existing);
-      await Effect.runPromise(session.commit(built.program));
-      const existingAfter = new Set<string>(session.database.relations.keys());
-      const distilled = buildAutoDistilledWorkerMemoryProgram(input, existingAfter);
-      if (distilled.wroteFacts) {
-        await Effect.runPromise(session.commit(distilled.program));
-      }
-      return true;
+    const existing = new Set<string>(session.database.relations.keys());
+    const built = buildWorkerRunTraceIngestProgram(input, existing);
+    await Effect.runPromise(session.commit(built.program));
+    const existingAfter = new Set<string>(session.database.relations.keys());
+    const distilled = buildAutoDistilledWorkerMemoryProgram(input, existingAfter);
+    if (distilled.wroteFacts) {
+      await Effect.runPromise(session.commit(distilled.program));
     }
+    return true;
   } catch (_traceErr) {
     return false;
   }
@@ -320,34 +358,30 @@ export const recordWorkerRunTrace = async (session: LionRuntimeSession, input: W
 export const formatAgentStreamLogLines = (stream: "stderr" | "stdout", chunk: string): readonly string[] => {
   const out = [] as string[];
   for (const raw of chunk.split("\n")) {
-    {
-      const line = raw.trim();
-      if (line.length === 0) {
-        continue;
-      }
-      if (line.startsWith("{")) {
-        try {
-          {
-            const obj = JSON.parse(line) as Record<string, unknown>;
-            const typ = String((obj["type"] ?? ""));
-            if ((typ === "tool_use") || (typ === "tool_call")) {
-              out.push(`tool: ${String((obj["name"] ?? obj["tool"]))}`);
-            }
-            if (typ === "result") {
-              out.push(`result: ${String((obj["subtype"] ?? "done"))}`);
-            }
-            if (typ === "error") {
-              out.push(`error: ${String((obj["message"] ?? obj["error"]))}`);
-            }
-          }
-        } catch (_jsonErr) {
-          if (stream === "stderr") {
-            out.push(line);
-          }
+    const line = raw.trim();
+    if (line.length === 0) {
+      continue;
+    }
+    if (line.startsWith("{")) {
+      try {
+        const obj = JSON.parse(line) as Record<string, unknown>;
+        const typ = String((obj["type"] ?? ""));
+        if ((typ === "tool_use") || (typ === "tool_call")) {
+          out.push(`tool: ${String((obj["name"] ?? obj["tool"]))}`);
         }
-      } else if (stream === "stderr") {
-        out.push(line);
+        if (typ === "result") {
+          out.push(`result: ${String((obj["subtype"] ?? "done"))}`);
+        }
+        if (typ === "error") {
+          out.push(`error: ${String((obj["message"] ?? obj["error"]))}`);
+        }
+      } catch (_jsonErr) {
+        if (stream === "stderr") {
+          out.push(line);
+        }
       }
+    } else if (stream === "stderr") {
+      out.push(line);
     }
   }
   return out;

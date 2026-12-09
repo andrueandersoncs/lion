@@ -1,0 +1,1672 @@
+[
+ "begin",
+ [
+  "fact",
+  [
+   "source",
+   [
+    "quote",
+    "lion-host-bb-20261208"
+   ],
+   [
+    "quote",
+    "file://research/sources/lion-host-bb-20261208.txt"
+   ],
+   [
+    "quote",
+    "Lion Live UI Anti-Slop Host Audit (birep/LLM_UI_SMELLS) at HEAD 59ec5a4b5"
+   ],
+   [
+    "quote",
+    "Lion probes"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261208153000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "lion-probes-bb-20261208"
+   ],
+   [
+    "quote",
+    "file://research/sources/lion-probes-bb-20261208.txt"
+   ],
+   [
+    "quote",
+    "Lion Formal Proof & Comprehensiveness Probes for birep/LLM_UI_SMELLS (bb-formal-proofs, bb-comprehensiveness-proof)"
+   ],
+   [
+    "quote",
+    "Lion probes"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261208153000
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-l1"
+   ],
+   [
+    "quote",
+    "lion-host-bb-20261208"
+   ],
+   [
+    "quote",
+    "ui_builtin_formal_skills: 10"
+   ],
+   [
+    "quote",
+    {
+     "counted": "bb ui builtin formal skills",
+     "n": 10
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-l1"
+   ],
+   [
+    "quote",
+    "Section 1: @lionlang/ui Formal Verification Baseline"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-l2"
+   ],
+   [
+    "quote",
+    "lion-host-bb-20261208"
+   ],
+   [
+    "quote",
+    "ui_craft_datalog_rules: 20"
+   ],
+   [
+    "quote",
+    {
+     "counted": "bb ui craft datalog rules",
+     "n": 20
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-l2"
+   ],
+   [
+    "quote",
+    "Section 1: @lionlang/ui Formal Verification Baseline"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-l3"
+   ],
+   [
+    "quote",
+    "lion-host-bb-20261208"
+   ],
+   [
+    "quote",
+    "ui_vdom_datalog_rules: 5"
+   ],
+   [
+    "quote",
+    {
+     "counted": "bb ui vdom datalog rules",
+     "n": 5
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-l3"
+   ],
+   [
+    "quote",
+    "Section 1: @lionlang/ui Formal Verification Baseline"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-l4"
+   ],
+   [
+    "quote",
+    "lion-host-bb-20261208"
+   ],
+   [
+    "quote",
+    "ui_stylesheet_datalog_rules: 11"
+   ],
+   [
+    "quote",
+    {
+     "counted": "bb ui stylesheet datalog rules",
+     "n": 11
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-l4"
+   ],
+   [
+    "quote",
+    "Section 1: @lionlang/ui Formal Verification Baseline"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-l5"
+   ],
+   [
+    "quote",
+    "lion-host-bb-20261208"
+   ],
+   [
+    "quote",
+    "ui_self_declared_anti_slop_flags: 4"
+   ],
+   [
+    "quote",
+    {
+     "counted": "bb ui self declared anti slop flags",
+     "n": 4
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-l5"
+   ],
+   [
+    "quote",
+    "Section 1: @lionlang/ui Formal Verification Baseline"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-l6"
+   ],
+   [
+    "quote",
+    "lion-host-bb-20261208"
+   ],
+   [
+    "quote",
+    "ui_structural_smells_covered_of_8: 1"
+   ],
+   [
+    "quote",
+    {
+     "counted": "bb ui structural smells covered of 8",
+     "n": 1
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-l6"
+   ],
+   [
+    "quote",
+    "Section 1: @lionlang/ui Formal Verification Baseline"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-l7"
+   ],
+   [
+    "quote",
+    "lion-host-bb-20261208"
+   ],
+   [
+    "quote",
+    "site_index_pulse_dot_instances: 1"
+   ],
+   [
+    "quote",
+    {
+     "counted": "bb site index pulse dot instances",
+     "n": 1
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-l7"
+   ],
+   [
+    "quote",
+    "Section 2: Live Lion Site & UI Stylesheet Smell Audit"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-l8"
+   ],
+   [
+    "quote",
+    "lion-host-bb-20261208"
+   ],
+   [
+    "quote",
+    "site_index_ambient_glow_instances: 1"
+   ],
+   [
+    "quote",
+    {
+     "counted": "bb site index ambient glow instances",
+     "n": 1
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-l8"
+   ],
+   [
+    "quote",
+    "Section 2: Live Lion Site & UI Stylesheet Smell Audit"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-l9"
+   ],
+   [
+    "quote",
+    "lion-host-bb-20261208"
+   ],
+   [
+    "quote",
+    "site_index_shine_gradient_text_instances: 1"
+   ],
+   [
+    "quote",
+    {
+     "counted": "bb site index shine gradient text instances",
+     "n": 1
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-l9"
+   ],
+   [
+    "quote",
+    "Section 2: Live Lion Site & UI Stylesheet Smell Audit"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-l10"
+   ],
+   [
+    "quote",
+    "lion-host-bb-20261208"
+   ],
+   [
+    "quote",
+    "site_index_eyebrow_kicker_instances: 4"
+   ],
+   [
+    "quote",
+    {
+     "counted": "bb site index eyebrow kicker instances",
+     "n": 4
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-l10"
+   ],
+   [
+    "quote",
+    "Section 2: Live Lion Site & UI Stylesheet Smell Audit"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-l11"
+   ],
+   [
+    "quote",
+    "lion-host-bb-20261208"
+   ],
+   [
+    "quote",
+    "docs_css_infinite_animations: 4"
+   ],
+   [
+    "quote",
+    {
+     "counted": "bb docs css infinite animations",
+     "n": 4
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-l11"
+   ],
+   [
+    "quote",
+    "Section 2: Live Lion Site & UI Stylesheet Smell Audit"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-l12"
+   ],
+   [
+    "quote",
+    "lion-host-bb-20261208"
+   ],
+   [
+    "quote",
+    "ui_css_infinite_animations: 2"
+   ],
+   [
+    "quote",
+    {
+     "counted": "bb ui css infinite animations",
+     "n": 2
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-l12"
+   ],
+   [
+    "quote",
+    "Section 2: Live Lion Site & UI Stylesheet Smell Audit"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-l13"
+   ],
+   [
+    "quote",
+    "lion-host-bb-20261208"
+   ],
+   [
+    "quote",
+    "ui_css_second_order_palette_tells: 4"
+   ],
+   [
+    "quote",
+    {
+     "counted": "bb ui css second order palette tells",
+     "n": 4
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-l13"
+   ],
+   [
+    "quote",
+    "Section 2: Live Lion Site & UI Stylesheet Smell Audit"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-l14"
+   ],
+   [
+    "quote",
+    "lion-host-bb-20261208"
+   ],
+   [
+    "quote",
+    "repo_skill_directories_total: 4"
+   ],
+   [
+    "quote",
+    {
+     "counted": "bb repo skill directories total",
+     "n": 4
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-l14"
+   ],
+   [
+    "quote",
+    "Section 3: Agent Skills Catalog, DESIGN.md & @lionlang/core Boundary"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-l15"
+   ],
+   [
+    "quote",
+    "lion-host-bb-20261208"
+   ],
+   [
+    "quote",
+    "repo_has_lion_ui_skill: 0"
+   ],
+   [
+    "quote",
+    {
+     "counted": "bb repo has lion ui skill",
+     "n": 0
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-l15"
+   ],
+   [
+    "quote",
+    "Section 3: Agent Skills Catalog, DESIGN.md & @lionlang/core Boundary"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-l16"
+   ],
+   [
+    "quote",
+    "lion-host-bb-20261208"
+   ],
+   [
+    "quote",
+    "repl_design_md_warm_washi_intentional: 1"
+   ],
+   [
+    "quote",
+    {
+     "counted": "bb repl design md warm washi intentional",
+     "n": 1
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-l16"
+   ],
+   [
+    "quote",
+    "Section 3: Agent Skills Catalog, DESIGN.md & @lionlang/core Boundary"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-l17"
+   ],
+   [
+    "quote",
+    "lion-host-bb-20261208"
+   ],
+   [
+    "quote",
+    "core_non_test_ts_files: 176"
+   ],
+   [
+    "quote",
+    {
+     "counted": "bb core non test ts files",
+     "n": 176
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-l17"
+   ],
+   [
+    "quote",
+    "Section 3: Agent Skills Catalog, DESIGN.md & @lionlang/core Boundary"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-l18"
+   ],
+   [
+    "quote",
+    "lion-host-bb-20261208"
+   ],
+   [
+    "quote",
+    "core_forbidden_ui_smell_scraper_hits: 0"
+   ],
+   [
+    "quote",
+    {
+     "counted": "bb core forbidden ui smell scraper hits",
+     "n": 0
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-l18"
+   ],
+   [
+    "quote",
+    "Section 3: Agent Skills Catalog, DESIGN.md & @lionlang/core Boundary"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-l19"
+   ],
+   [
+    "quote",
+    "lion-probes-bb-20261208"
+   ],
+   [
+    "quote",
+    "\"all_8_kernel_proofs_valid\": true"
+   ],
+   [
+    "quote",
+    {
+     "counted": "bb kernel valid formal proofs",
+     "n": 8
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-l19"
+   ],
+   [
+    "quote",
+    "bb-formal-proofs.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-l20"
+   ],
+   [
+    "quote",
+    "lion-probes-bb-20261208"
+   ],
+   [
+    "quote",
+    "\"datalog_active_smell_count\": 2,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "bb datalog active smell count",
+     "n": 2
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-l20"
+   ],
+   [
+    "quote",
+    "bb-formal-proofs.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-l21"
+   ],
+   [
+    "quote",
+    "lion-probes-bb-20261208"
+   ],
+   [
+    "quote",
+    "\"prompt_tax_non_ui_min\": 4000,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "bb prompt tax non ui min",
+     "n": 4000
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-l21"
+   ],
+   [
+    "quote",
+    "bb-formal-proofs.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-l22"
+   ],
+   [
+    "quote",
+    "lion-probes-bb-20261208"
+   ],
+   [
+    "quote",
+    "\"prompt_tax_non_ui_max\": 40000,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "bb prompt tax non ui max",
+     "n": 40000
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-l22"
+   ],
+   [
+    "quote",
+    "bb-formal-proofs.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-l23"
+   ],
+   [
+    "quote",
+    "lion-probes-bb-20261208"
+   ],
+   [
+    "quote",
+    "\"progressive_ui_skill_min\": 800,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "bb progressive ui skill min",
+     "n": 800
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-l23"
+   ],
+   [
+    "quote",
+    "bb-formal-proofs.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-l24"
+   ],
+   [
+    "quote",
+    "lion-probes-bb-20261208"
+   ],
+   [
+    "quote",
+    "\"progressive_ui_skill_max\": 1600,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "bb progressive ui skill max",
+     "n": 1600
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-l24"
+   ],
+   [
+    "quote",
+    "bb-formal-proofs.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-l25"
+   ],
+   [
+    "quote",
+    "lion-probes-bb-20261208"
+   ],
+   [
+    "quote",
+    "\"smell_coverage_pct_min\": 75,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "bb smell coverage pct min",
+     "n": 75
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-l25"
+   ],
+   [
+    "quote",
+    "bb-formal-proofs.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-l26"
+   ],
+   [
+    "quote",
+    "lion-probes-bb-20261208"
+   ],
+   [
+    "quote",
+    "\"smell_coverage_pct_max\": 100,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "bb smell coverage pct max",
+     "n": 100
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-l26"
+   ],
+   [
+    "quote",
+    "bb-formal-proofs.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-l27"
+   ],
+   [
+    "quote",
+    "lion-probes-bb-20261208"
+   ],
+   [
+    "quote",
+    "\"progressive_net_savings_min\": 2400,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "bb progressive net savings min",
+     "n": 2400
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-l27"
+   ],
+   [
+    "quote",
+    "bb-formal-proofs.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-l28"
+   ],
+   [
+    "quote",
+    "lion-probes-bb-20261208"
+   ],
+   [
+    "quote",
+    "\"progressive_net_savings_max\": 36000,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "bb progressive net savings max",
+     "n": 36000
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-l28"
+   ],
+   [
+    "quote",
+    "bb-formal-proofs.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-l29"
+   ],
+   [
+    "quote",
+    "lion-probes-bb-20261208"
+   ],
+   [
+    "quote",
+    "\"universe_count\": 28,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "bb comprehensiveness universe count",
+     "n": 28
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-l29"
+   ],
+   [
+    "quote",
+    "bb-comprehensiveness-proof.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-l30"
+   ],
+   [
+    "quote",
+    "lion-probes-bb-20261208"
+   ],
+   [
+    "quote",
+    "\"covered_count\": 28,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "bb comprehensiveness covered count",
+     "n": 28
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-l30"
+   ],
+   [
+    "quote",
+    "bb-comprehensiveness-proof.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-l31"
+   ],
+   [
+    "quote",
+    "lion-host-bb-20261208"
+   ],
+   [
+    "quote",
+    "ui_structural_emoji_rule_present: 1"
+   ],
+   [
+    "quote",
+    {
+     "lion": "formal Datalog emoji-as-UI-icon blocking, cliché display-font checks, GPU compositor-only motion, and post-lowering VDOM ARIA verification",
+     "has": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-l31"
+   ],
+   [
+    "quote",
+    "Section 1: @lionlang/ui Formal Verification Baseline"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-l32"
+   ],
+   [
+    "quote",
+    "lion-host-bb-20261208"
+   ],
+   [
+    "quote",
+    "ui_structural_pulse_css_rule_present: 0"
+   ],
+   [
+    "quote",
+    {
+     "lion": "structural CSS and token anti-slop verification for infinite pulse telemetry, gradient text, blur blobs, and generic purple monoculture",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-l32"
+   ],
+   [
+    "quote",
+    "Section 1: @lionlang/ui Formal Verification Baseline"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-l33"
+   ],
+   [
+    "quote",
+    "lion-host-bb-20261208"
+   ],
+   [
+    "quote",
+    "ui_structural_card_inception_rule_present: 0"
+   ],
+   [
+    "quote",
+    {
+     "lion": "structural Datalog detection of nested card inception and homogeneous card-grid monoculture",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-l33"
+   ],
+   [
+    "quote",
+    "Section 1: @lionlang/ui Formal Verification Baseline"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-l34"
+   ],
+   [
+    "quote",
+    "lion-host-bb-20261208"
+   ],
+   [
+    "quote",
+    "ui_structural_eyebrow_rule_present: 0"
+   ],
+   [
+    "quote",
+    {
+     "lion": "waivable Datalog copy-hygiene checks for tactical monospace eyebrows, marketing buzzwords, and backend context leakage",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-l34"
+   ],
+   [
+    "quote",
+    "Section 1: @lionlang/ui Formal Verification Baseline"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-l35"
+   ],
+   [
+    "quote",
+    "lion-host-bb-20261208"
+   ],
+   [
+    "quote",
+    "repo_has_lion_ui_skill: 0"
+   ],
+   [
+    "quote",
+    {
+     "lion": "progressive-disclosure lion-ui Agent Skill with Filmmaker 7-check audit and second-order palette monoculture guidance",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-l35"
+   ],
+   [
+    "quote",
+    "Section 3: Agent Skills Catalog, DESIGN.md & @lionlang/core Boundary"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-l36"
+   ],
+   [
+    "quote",
+    "lion-host-bb-20261208"
+   ],
+   [
+    "quote",
+    "site_index_pulse_dot_instances: 1"
+   ],
+   [
+    "quote",
+    {
+     "lion": "remediated lionlang.dev landing and UI defaults free of unmotivated pulse-dot, ambient-glow, infinite gradient-text shine, and section-badge eyebrows",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-l36"
+   ],
+   [
+    "quote",
+    "Section 2: Live Lion Site & UI Stylesheet Smell Audit"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-l37"
+   ],
+   [
+    "quote",
+    "lion-host-bb-20261208"
+   ],
+   [
+    "quote",
+    "repl_design_md_warm_washi_intentional: 1"
+   ],
+   [
+    "quote",
+    {
+     "lion": "unwaivable global blacklist banning warm paper palettes, editorial serifs, eyebrows, and card grids without rule_waiver override",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-l37"
+   ],
+   [
+    "quote",
+    "Section 3: Agent Skills Catalog, DESIGN.md & @lionlang/core Boundary"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-l38"
+   ],
+   [
+    "quote",
+    "lion-host-bb-20261208"
+   ],
+   [
+    "quote",
+    "ui_craft_datalog_rules: 20"
+   ],
+   [
+    "quote",
+    {
+     "lion": "blocking CI UI verification gate driven solely by uncalibrated LLM prose checklist prompts without deterministic Datalog rules",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-l38"
+   ],
+   [
+    "quote",
+    "Section 1: @lionlang/ui Formal Verification Baseline"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-l39"
+   ],
+   [
+    "quote",
+    "lion-host-bb-20261208"
+   ],
+   [
+    "quote",
+    "core_forbidden_ui_smell_scraper_hits: 0"
+   ],
+   [
+    "quote",
+    {
+     "lion": "in-core CSS scraping, live browser font/animation probing, and LLM copy-slop grading inside @lionlang/core",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-l39"
+   ],
+   [
+    "quote",
+    "Section 3: Agent Skills Catalog, DESIGN.md & @lionlang/core Boundary"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-l40"
+   ],
+   [
+    "quote",
+    "lion-host-bb-20261208"
+   ],
+   [
+    "quote",
+    "core_forbidden_ui_smell_scraper_hits: 0"
+   ],
+   [
+    "quote",
+    {
+     "covers": "evaluates entirely in memory",
+     "by": "in-core CSS scraping, browser probing, and LLM copy-slop grading",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-l40"
+   ],
+   [
+    "quote",
+    "Section 3: Agent Skills Catalog, DESIGN.md & @lionlang/core Boundary"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-l41"
+   ],
+   [
+    "quote",
+    "lion-host-bb-20261208"
+   ],
+   [
+    "quote",
+    "ui_stylesheet_datalog_rules: 11"
+   ],
+   [
+    "quote",
+    {
+     "covers": "bb-c-css-static-dynamic-class-gap",
+     "by": "structural CSS and token anti-slop verification rules",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-l41"
+   ],
+   [
+    "quote",
+    "Section 1: @lionlang/ui Formal Verification Baseline"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-l42"
+   ],
+   [
+    "quote",
+    "lion-host-bb-20261208"
+   ],
+   [
+    "quote",
+    "docs_css_infinite_animations: 4"
+   ],
+   [
+    "quote",
+    {
+     "covers": "bb-c-generated-html-churn",
+     "by": "site-runtime and UI stylesheet anti-slop remediation and CI gate",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-l42"
+   ],
+   [
+    "quote",
+    "Section 2: Live Lion Site & UI Stylesheet Smell Audit"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-l43"
+   ],
+   [
+    "quote",
+    "lion-host-bb-20261208"
+   ],
+   [
+    "quote",
+    "ui_css_infinite_unprotected_by_reduced_motion: 2"
+   ],
+   [
+    "quote",
+    {
+     "counted": "bb ui css infinite unprotected by reduced motion",
+     "n": 2
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-l43"
+   ],
+   [
+    "quote",
+    "Section 2: Live Lion Site & UI Stylesheet Smell Audit"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-l44"
+   ],
+   [
+    "quote",
+    "lion-host-bb-20261208"
+   ],
+   [
+    "quote",
+    "ui_hero_eyebrow_baked_pulse: 1"
+   ],
+   [
+    "quote",
+    {
+     "counted": "bb ui hero eyebrow baked pulse",
+     "n": 1
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-l44"
+   ],
+   [
+    "quote",
+    "Section 2: Live Lion Site & UI Stylesheet Smell Audit"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-l45"
+   ],
+   [
+    "quote",
+    "lion-host-bb-20261208"
+   ],
+   [
+    "quote",
+    "ui_stylesheet_requires_auto_fit_grid: 1"
+   ],
+   [
+    "quote",
+    {
+     "counted": "bb ui stylesheet requires auto fit grid",
+     "n": 1
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-l45"
+   ],
+   [
+    "quote",
+    "Section 1: @lionlang/ui Formal Verification Baseline"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-l46"
+   ],
+   [
+    "quote",
+    "lion-host-bb-20261208"
+   ],
+   [
+    "quote",
+    "ui_verify_emits_ui_node_parent_edge: 1"
+   ],
+   [
+    "quote",
+    {
+     "counted": "bb ui verify emits ui node parent edge",
+     "n": 1
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-l46"
+   ],
+   [
+    "quote",
+    "Section 1: @lionlang/ui Formal Verification Baseline"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-l47"
+   ],
+   [
+    "quote",
+    "lion-host-bb-20261208"
+   ],
+   [
+    "quote",
+    "ui_craft_has_stale_waiver_rule: 1"
+   ],
+   [
+    "quote",
+    {
+     "counted": "bb ui craft has stale waiver rule",
+     "n": 1
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-l47"
+   ],
+   [
+    "quote",
+    "Section 1: @lionlang/ui Formal Verification Baseline"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bb-l48"
+   ],
+   [
+    "quote",
+    "lion-host-bb-20261208"
+   ],
+   [
+    "quote",
+    "core_forbidden_ui_dep_hits: 0"
+   ],
+   [
+    "quote",
+    {
+     "counted": "bb core forbidden ui dep hits",
+     "n": 0
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bb-l48"
+   ],
+   [
+    "quote",
+    "Section 3: Agent Skills Catalog, DESIGN.md & @lionlang/core Boundary"
+   ]
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "lion-host-bb-20261208"
+   ],
+   [
+    "quote",
+    "bb-lead-lion-live-audit"
+   ],
+   105
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "lion-probes-bb-20261208"
+   ],
+   [
+    "quote",
+    "bb-lead-lion-live-audit"
+   ],
+   106
+  ]
+ ],
+ "recorded"
+]

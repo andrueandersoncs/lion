@@ -4,25 +4,123 @@
     "case": "teamwork-deny-ask-allow-bubbling-and-board-watchdog",
     "program": [
       "begin",
-      ["define", "harness", ["repo/read", "packages/agent/src/harness.json"]],
-      ["define", "runtime", ["repo/read-closure", "packages/agent/src/runtime.ts"]],
-      ["define", "traceMem", ["repo/read", "packages/agent/src/trace-memory.ts"]],
-      ["define", "wq", ["repo/read", "policy/work-queue.json"]],
-      ["define", "wqTs", ["repo/read", "packages/metrics/src/work-queue.ts"]],
+      [
+        "define",
+        "harness",
+        [
+          "repo/read",
+          "packages/agent/src/harness.json"
+        ]
+      ],
+      [
+        "define",
+        "runtime",
+        [
+          "repo/read-closure",
+          "packages/agent/src/runtime.ts"
+        ]
+      ],
+      [
+        "define",
+        "traceMem",
+        [
+          "repo/read",
+          "packages/agent/src/trace-memory.ts"
+        ]
+      ],
+      [
+        "define",
+        "wq",
+        [
+          "repo/read",
+          "policy/work-queue.json"
+        ]
+      ],
+      [
+        "define",
+        "wqTs",
+        [
+          "repo/read",
+          "packages/metrics/src/work-queue.ts"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["repo/includes-tokens?", "harness", ["quote", ["permission_deny", "permission_ask", "permission_allow", "policy_shell_substitution_token", "child_pending_approval"]]],
-            ["repo/includes-tokens?", "runtime", ["quote", ["bubbleApproval", "osSandbox", "writableRelations"]]],
-            ["repo/includes-tokens?", "traceMem", ["quote", ["approval_decision", "permission_deny"]]],
-            ["repo/includes-tokens?", "wq", ["quote", ["work/board_post", "work/stalled_task"]]],
-            ["repo/includes-tokens?", "wqTs", ["quote", ["postBoardMessage", "queryStalledTasks"]]]
+            [
+              "repo/includes-tokens?",
+              "harness",
+              [
+                "quote",
+                [
+                  "permission_deny",
+                  "permission_ask",
+                  "permission_allow",
+                  "policy_shell_substitution_token",
+                  "child_pending_approval"
+                ]
+              ]
+            ],
+            [
+              "repo/includes-tokens?",
+              "runtime",
+              [
+                "quote",
+                [
+                  "bubbleApproval",
+                  "osSandbox",
+                  "writableRelations"
+                ]
+              ]
+            ],
+            [
+              "repo/includes-tokens?",
+              "traceMem",
+              [
+                "quote",
+                [
+                  "approval_decision",
+                  "permission_deny"
+                ]
+              ]
+            ],
+            [
+              "repo/includes-tokens?",
+              "wq",
+              [
+                "quote",
+                [
+                  "board/message",
+                  "work/stalled_task"
+                ]
+              ]
+            ],
+            [
+              "repo/includes-tokens?",
+              "wqTs",
+              [
+                "quote",
+                [
+                  "postBoardMessage",
+                  "queryStalledTasks"
+                ]
+              ]
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -31,23 +129,100 @@
     "case": "teamwork-independent-verifier-and-integrity-modes",
     "program": [
       "begin",
-      ["define", "wq", ["repo/read", "policy/work-queue.json"]],
-      ["define", "workerCli", ["repo/read", "packages/metrics/src/worker-cli.ts"]],
-      ["define", "mergeCli", ["repo/read", "packages/metrics/src/merge-queue-cli.ts"]],
-      ["define", "verifier", ["repo/read", "packages/metrics/src/worker-verifier.ts"]],
+      [
+        "define",
+        "wq",
+        [
+          "repo/read",
+          "policy/work-queue.json"
+        ]
+      ],
+      [
+        "define",
+        "workerCli",
+        [
+          "repo/read",
+          "packages/metrics/src/worker-cli.ts"
+        ]
+      ],
+      [
+        "define",
+        "mergeCli",
+        [
+          "repo/read",
+          "packages/metrics/src/merge-queue-cli.ts"
+        ]
+      ],
+      [
+        "define",
+        "verifier",
+        [
+          "repo/read",
+          "packages/metrics/src/worker-verifier.ts"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["repo/includes-tokens?", "wq", ["quote", ["work/verification_gate", "work/verification_gate_satisfied"]]],
-            ["repo/includes-tokens?", "workerCli", ["quote", ["verifierModel", "integrityMode", "screenCheating"]]],
-            ["repo/includes-tokens?", "mergeCli", ["quote", ["work/verification_gate"]]],
-            ["repo/includes-tokens?", "verifier", ["quote", ["runIndependentVerificationGate", "screenCheating"]]]
+            [
+              "repo/includes-tokens?",
+              "wq",
+              [
+                "quote",
+                [
+                  "work/verification_gate",
+                  "work/verification_gate_satisfied"
+                ]
+              ]
+            ],
+            [
+              "repo/includes-tokens?",
+              "workerCli",
+              [
+                "quote",
+                [
+                  "verifierModel",
+                  "integrityMode",
+                  "screenCheating"
+                ]
+              ]
+            ],
+            [
+              "repo/includes-tokens?",
+              "mergeCli",
+              [
+                "quote",
+                [
+                  "work/verification_gate"
+                ]
+              ]
+            ],
+            [
+              "repo/includes-tokens?",
+              "verifier",
+              [
+                "quote",
+                [
+                  "runIndependentVerificationGate",
+                  "screenCheating"
+                ]
+              ]
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -56,23 +231,101 @@
     "case": "teamwork-declarative-workflows-and-subagent-worktrees",
     "program": [
       "begin",
-      ["define", "wf", ["repo/read", "packages/agent/src/declarative-workflow.ts"]],
-      ["define", "wt", ["repo/read", "packages/agent/src/subagent-worktree.ts"]],
-      ["define", "ctx", ["repo/read", "packages/agent/src/context-helpers.ts"]],
-      ["define", "meta", ["repo/read", "packages/agent/src/meta-optimize.ts"]],
+      [
+        "define",
+        "wf",
+        [
+          "repo/read",
+          "packages/agent/src/declarative-workflow.ts"
+        ]
+      ],
+      [
+        "define",
+        "wt",
+        [
+          "repo/read",
+          "packages/agent/src/subagent-worktree.ts"
+        ]
+      ],
+      [
+        "define",
+        "ctx",
+        [
+          "repo/read",
+          "packages/agent/src/context-helpers.ts"
+        ]
+      ],
+      [
+        "define",
+        "meta",
+        [
+          "repo/read",
+          "packages/agent/src/meta-optimize.ts"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["repo/includes-tokens?", "wf", ["quote", ["runDeclarativeWorkflow", "makeWorkflowBindings", "parallel", "pipeline", "phase"]]],
-            ["repo/includes-tokens?", "wt", ["quote", ["createSubagentWorktree", "cleanupSubagentWorktree"]]],
-            ["repo/includes-tokens?", "ctx", ["quote", ["workspaceMode"]]],
-            ["repo/includes-tokens?", "meta", ["quote", ["workspaceMode"]]]
+            [
+              "repo/includes-tokens?",
+              "wf",
+              [
+                "quote",
+                [
+                  "runDeclarativeWorkflow",
+                  "makeWorkflowBindings",
+                  "parallel",
+                  "pipeline",
+                  "phase"
+                ]
+              ]
+            ],
+            [
+              "repo/includes-tokens?",
+              "wt",
+              [
+                "quote",
+                [
+                  "createSubagentWorktree",
+                  "cleanupSubagentWorktree"
+                ]
+              ]
+            ],
+            [
+              "repo/includes-tokens?",
+              "ctx",
+              [
+                "quote",
+                [
+                  "workspaceMode"
+                ]
+              ]
+            ],
+            [
+              "repo/includes-tokens?",
+              "meta",
+              [
+                "quote",
+                [
+                  "workspaceMode"
+                ]
+              ]
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -81,23 +334,130 @@
     "case": "teamwork-brief-scoping-milestone-handoffs-and-ops-ui",
     "program": [
       "begin",
-      ["define", "wq", ["repo/read", "policy/work-queue.json"]],
-      ["define", "wqTs", ["repo/read", "packages/metrics/src/work-queue.ts"]],
-      ["define", "snap", ["repo/read", "packages/metrics/src/ops-snapshot.ts"]],
-      ["define", "app", ["repo/read", "packages/metrics/ops/app.lion.json"]],
+      [
+        "define",
+        "wq",
+        [
+          "repo/read",
+          "policy/work-queue.json"
+        ]
+      ],
+      [
+        "define",
+        "wqTs",
+        [
+          "repo/read",
+          "packages/metrics/src/work-queue.ts"
+        ]
+      ],
+      [
+        "define",
+        "snap",
+        [
+          "repo/read",
+          "packages/metrics/src/ops-snapshot.ts"
+        ]
+      ],
+      [
+        "define",
+        "app",
+        [
+          "string/concat",
+          [
+            "repo/read",
+            "packages/metrics/ops/app.lion.json"
+          ],
+          [
+            "repo/read",
+            "packages/metrics/ops/tabs/board.lion.json"
+          ],
+          [
+            "repo/read",
+            "packages/metrics/ops/tabs/overview.lion.json"
+          ],
+          [
+            "repo/read",
+            "packages/metrics/ops/tabs/proofs.lion.json"
+          ],
+          [
+            "repo/read",
+            "packages/metrics/ops/tabs/queue.lion.json"
+          ],
+          [
+            "repo/read",
+            "packages/metrics/ops/tabs/researchers.lion.json"
+          ],
+          [
+            "repo/read",
+            "packages/metrics/ops/tabs/workers.lion.json"
+          ]
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["repo/includes-tokens?", "wq", ["quote", ["work/brief", "work/milestone"]]],
-            ["repo/includes-tokens?", "wqTs", ["quote", ["recordWorkBrief", "approveWorkBrief", "recordWorkMilestone"]]],
-            ["repo/includes-tokens?", "snap", ["quote", ["boardPosts", "stalledTasks", "workBriefs", "verificationGates"]]],
-            ["repo/includes-tokens?", "app", ["quote", ["approve-brief", "post-board"]]]
+            [
+              "repo/includes-tokens?",
+              "wq",
+              [
+                "quote",
+                [
+                  "work/brief",
+                  "work/milestone"
+                ]
+              ]
+            ],
+            [
+              "repo/includes-tokens?",
+              "wqTs",
+              [
+                "quote",
+                [
+                  "recordWorkBrief",
+                  "approveWorkBrief",
+                  "recordWorkMilestone"
+                ]
+              ]
+            ],
+            [
+              "repo/includes-tokens?",
+              "snap",
+              [
+                "quote",
+                [
+                  "boardPosts",
+                  "stalledTasks",
+                  "workBriefs",
+                  "verificationGates"
+                ]
+              ]
+            ],
+            [
+              "repo/includes-tokens?",
+              "app",
+              [
+                "quote",
+                [
+                  "approve-brief",
+                  "post-board"
+                ]
+              ]
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -106,19 +466,65 @@
     "case": "teamwork-stage1-formal-proofs-and-tla",
     "program": [
       "begin",
-      ["define", "formal", ["repo/read", "packages/metrics/ops/formal-spec.lion.json"]],
-      ["define", "tla", ["repo/read", "packages/metrics/ops/tla-model.lion.json"]],
+      [
+        "define",
+        "formal",
+        [
+          "repo/read",
+          "packages/metrics/ops/formal-spec.lion.json"
+        ]
+      ],
+      [
+        "define",
+        "tla",
+        [
+          "repo/read",
+          "packages/metrics/ops/tla-model.lion.json"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["repo/includes-tokens?", "formal", ["quote", ["shell_subst_fail_closed_smt", "multi_hop_non_delegation_smt", "gated_vs_eight_persona_ratio"]]],
-            ["repo/includes-tokens?", "tla", ["quote", ["verified_queue_safety", "stale_verifier_epoch_bypass_bmc", "gated_task_liveness", "gated_task_refines"]]]
+            [
+              "repo/includes-tokens?",
+              "formal",
+              [
+                "quote",
+                [
+                  "shell_subst_fail_closed_smt",
+                  "multi_hop_non_delegation_smt",
+                  "gated_vs_eight_persona_ratio"
+                ]
+              ]
+            ],
+            [
+              "repo/includes-tokens?",
+              "tla",
+              [
+                "quote",
+                [
+                  "verified_queue_safety",
+                  "stale_verifier_epoch_bypass_bmc",
+                  "gated_task_liveness",
+                  "gated_task_refines"
+                ]
+              ]
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   }

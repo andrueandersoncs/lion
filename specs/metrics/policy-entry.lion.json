@@ -782,6 +782,7 @@
       "from": "./src/policy.ts",
       "names": [
         "collectRepoFacts",
+        "createPolicyProofEnvelope",
         "evaluateRepoPolicy",
         "formatPolicyHint",
         "loadPolicyProgram"
@@ -852,6 +853,7 @@
             ],
             [
               "array/make",
+              ["quote", "attest"],
               ["quote", "retire-floor"],
               ["quote", "reason"],
               ["quote", "topic"]
@@ -867,6 +869,10 @@
           "args",
           [
             "array/make",
+            [
+              "quote",
+              "attest"
+            ],
             [
               "quote",
               "budget"
@@ -1359,6 +1365,24 @@
                   ]
                 ]
               ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "attestDir",
+          [".call", "args", "option", ["quote", "attest"]]
+        ],
+        [
+          "if",
+          ["!=", "attestDir", ["undefined"]],
+          [
+            "begin",
+            ["define", "att", ["yield*", ["createPolicyProofEnvelope", "report", { "writeDir": "attestDir" }]]],
+            [
+              "if",
+              ["not", [".", [".", "att", "bundle"], "ok"]],
+              ["set-prop!", ["global", "process"], "exitCode", 1]
             ]
           ]
         ],

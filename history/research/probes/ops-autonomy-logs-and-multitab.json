@@ -4,25 +4,104 @@
     "case": "ops-external-worker-live-log-tailing",
     "program": [
       "begin",
-      ["define", "agentSrc", ["repo/read", "packages/metrics/src/agent-runner.ts"]],
-      ["define", "workerSrc", ["repo/read", "packages/metrics/src/worker-cli.ts"]],
-      ["define", "snapSrc", ["repo/read", "packages/metrics/src/ops-snapshot.ts"]],
-      ["define", "appSrc", ["repo/read", "packages/metrics/ops/app.lion.json"]],
-      ["define", "tlaSrc", ["repo/read", "packages/metrics/ops/tla-model.lion.json"]],
+      [
+        "define",
+        "agentSrc",
+        [
+          "repo/read",
+          "packages/metrics/src/agent-runner.ts"
+        ]
+      ],
+      [
+        "define",
+        "workerSrc",
+        [
+          "repo/read",
+          "packages/metrics/src/worker-cli.ts"
+        ]
+      ],
+      [
+        "define",
+        "snapSrc",
+        [
+          "repo/read",
+          "packages/metrics/src/ops-snapshot.ts"
+        ]
+      ],
+      [
+        "define",
+        "appSrc",
+        [
+          "repo/read",
+          "packages/metrics/ops/tabs/workers.lion.json"
+        ]
+      ],
+      [
+        "define",
+        "tlaSrc",
+        [
+          "repo/read",
+          "packages/metrics/ops/tla-model.lion.json"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "agentSrc", ["quote", "onLogChunk"]],
-            ["string/includes", "workerSrc", ["quote", "appendWorkerLogLine"]],
-            ["string/includes", "snapSrc", ["quote", "readWorkerLogTail"]],
-            ["string/includes", "appSrc", ["quote", "ops-live-worker-log-card"]],
-            ["string/includes", "tlaSrc", ["quote", "external_worker_log_tail_liveness"]]
+            [
+              "string/includes",
+              "agentSrc",
+              [
+                "quote",
+                "onLogChunk"
+              ]
+            ],
+            [
+              "string/includes",
+              "workerSrc",
+              [
+                "quote",
+                "appendWorkerLogLine"
+              ]
+            ],
+            [
+              "string/includes",
+              "snapSrc",
+              [
+                "quote",
+                "readWorkerLogTail"
+              ]
+            ],
+            [
+              "string/includes",
+              "appSrc",
+              [
+                "quote",
+                "ops-live-worker-log-card"
+              ]
+            ],
+            [
+              "string/includes",
+              "tlaSrc",
+              [
+                "quote",
+                "external_worker_log_tail_liveness"
+              ]
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -31,26 +110,112 @@
     "case": "ops-run-retry-and-archive",
     "program": [
       "begin",
-      ["define", "kernSrc", ["repo/read", "packages/metrics/src/ops-kernel.ts"]],
-      ["define", "srvSrc", ["repo/read-closure", "packages/metrics/src/ops-server.ts"]],
-      ["define", "appSrc", ["repo/read", "packages/metrics/ops/app.lion.json"]],
-      ["define", "tlaSrc", ["repo/read", "packages/metrics/ops/tla-model.lion.json"]],
+      [
+        "define",
+        "kernSrc",
+        [
+          "repo/read",
+          "packages/metrics/src/ops-kernel.ts"
+        ]
+      ],
+      [
+        "define",
+        "srvSrc",
+        [
+          "repo/read-closure",
+          "packages/metrics/src/ops-server.ts"
+        ]
+      ],
+      [
+        "define",
+        "appSrc",
+        [
+          "repo/read",
+          "packages/metrics/ops/tabs/workers.lion.json"
+        ]
+      ],
+      [
+        "define",
+        "tlaSrc",
+        [
+          "repo/read",
+          "packages/metrics/ops/tla-model.lion.json"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "kernSrc", ["quote", "archive-run"]],
-            ["string/includes", "kernSrc", ["quote", "retry-run"]],
-            ["string/includes", "srvSrc", ["quote", "archiveWorkerRunReport"]],
-            ["string/includes", "srvSrc", ["quote", "reopenWorkTaskForRetry"]],
-            ["string/includes", "appSrc", ["quote", "ops-btn-retry-run"]],
-            ["string/includes", "appSrc", ["quote", "Auto-retrying"]],
-            ["string/includes", "tlaSrc", ["quote", "run_archive_non_destructive_safety"]]
+            [
+              "string/includes",
+              "kernSrc",
+              [
+                "quote",
+                "archive-run"
+              ]
+            ],
+            [
+              "string/includes",
+              "kernSrc",
+              [
+                "quote",
+                "retry-run"
+              ]
+            ],
+            [
+              "string/includes",
+              "srvSrc",
+              [
+                "quote",
+                "archiveWorkerRunReport"
+              ]
+            ],
+            [
+              "string/includes",
+              "srvSrc",
+              [
+                "quote",
+                "reopenWorkTaskForRetry"
+              ]
+            ],
+            [
+              "string/includes",
+              "appSrc",
+              [
+                "quote",
+                "ops-btn-retry-run"
+              ]
+            ],
+            [
+              "string/includes",
+              "appSrc",
+              [
+                "quote",
+                "Auto-retrying"
+              ]
+            ],
+            [
+              "string/includes",
+              "tlaSrc",
+              [
+                "quote",
+                "run_archive_non_destructive_safety"
+              ]
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -59,23 +224,88 @@
     "case": "ops-multitab-url-hash-isolation",
     "program": [
       "begin",
-      ["define", "shellSrc", ["repo/read", "packages/ui/src/live-shell.ts"]],
-      ["define", "srvSrc", ["repo/read-closure", "packages/metrics/src/ops-server.ts"]],
-      ["define", "tlaSrc", ["repo/read", "packages/metrics/ops/tla-model.lion.json"]],
+      [
+        "define",
+        "shellSrc",
+        [
+          "repo/read",
+          "packages/ui/src/live-shell.ts"
+        ]
+      ],
+      [
+        "define",
+        "srvSrc",
+        [
+          "repo/read-closure",
+          "packages/metrics/src/ops-server.ts"
+        ]
+      ],
+      [
+        "define",
+        "tlaSrc",
+        [
+          "repo/read",
+          "packages/metrics/ops/tla-model.lion.json"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "shellSrc", ["quote", "hashchange"]],
-            ["string/includes", "shellSrc", ["quote", "readTabFromHash"]],
-            ["string/includes", "srvSrc", ["quote", "normalizeOpsTab"]],
-            ["string/includes", "tlaSrc", ["quote", "multitab_view_isolation_safety"]],
-            ["string/includes", "tlaSrc", ["quote", "multitab_shared_clobber_bug_caught"]]
+            [
+              "string/includes",
+              "shellSrc",
+              [
+                "quote",
+                "hashchange"
+              ]
+            ],
+            [
+              "string/includes",
+              "shellSrc",
+              [
+                "quote",
+                "readTabFromHash"
+              ]
+            ],
+            [
+              "string/includes",
+              "srvSrc",
+              [
+                "quote",
+                "normalizeOpsTab"
+              ]
+            ],
+            [
+              "string/includes",
+              "tlaSrc",
+              [
+                "quote",
+                "multitab_view_isolation_safety"
+              ]
+            ],
+            [
+              "string/includes",
+              "tlaSrc",
+              [
+                "quote",
+                "multitab_shared_clobber_bug_caught"
+              ]
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -84,19 +314,56 @@
     "case": "work-lease-active-claimed-only",
     "program": [
       "begin",
-      ["define", "wqSrc", ["repo/read", "policy/work-queue.json"]],
-      ["define", "formalSrc", ["repo/read", "packages/metrics/ops/formal-spec.lion.json"]],
+      [
+        "define",
+        "wqSrc",
+        [
+          "repo/read",
+          "policy/work-queue.json"
+        ]
+      ],
+      [
+        "define",
+        "formalSrc",
+        [
+          "repo/read",
+          "packages/metrics/ops/formal-spec.lion.json"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "wqSrc", ["quote", "lease_active_claimed"]],
-            ["string/includes", "formalSrc", ["quote", "lease_active_claimed_only"]]
+            [
+              "string/includes",
+              "wqSrc",
+              [
+                "quote",
+                "lease_active_claimed"
+              ]
+            ],
+            [
+              "string/includes",
+              "formalSrc",
+              [
+                "quote",
+                "lease_active_claimed_only"
+              ]
+            ]
           ],
-          ["quote", "fixed"]
+          [
+            "quote",
+            "fixed"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -105,22 +372,87 @@
     "case": "ops-continuous-autonomy-controls",
     "program": [
       "begin",
-      ["define", "srvSrc", ["repo/read-closure", "packages/metrics/src/ops-server.ts"]],
-      ["define", "appSrc", ["repo/read", "packages/metrics/ops/app.lion.json"]],
-      ["define", "formalSrc", ["repo/read", "packages/metrics/ops/formal-spec.lion.json"]],
+      [
+        "define",
+        "srvSrc",
+        [
+          "repo/read-closure",
+          "packages/metrics/src/ops-server.ts"
+        ]
+      ],
+      [
+        "define",
+        "appSrc",
+        [
+          "string/concat",
+          [
+            "repo/read",
+            "packages/metrics/ops/tabs/researchers.lion.json"
+          ],
+          [
+            "repo/read",
+            "packages/metrics/ops/tabs/workers.lion.json"
+          ]
+        ]
+      ],
+      [
+        "define",
+        "formalSrc",
+        [
+          "repo/read",
+          "packages/metrics/ops/formal-spec.lion.json"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "srvSrc", ["quote", "maybeTriggerScheduledResearch"]],
-            ["string/includes", "appSrc", ["quote", "ops-w-watch"]],
-            ["string/includes", "appSrc", ["quote", "ops-res-auto-schedule"]],
-            ["string/includes", "formalSrc", ["quote", "autonomy_budget_and_overlap_guard"]]
+            [
+              "string/includes",
+              "srvSrc",
+              [
+                "quote",
+                "maybeTriggerScheduledResearch"
+              ]
+            ],
+            [
+              "string/includes",
+              "appSrc",
+              [
+                "quote",
+                "ops-w-auto-drain"
+              ]
+            ],
+            [
+              "string/includes",
+              "appSrc",
+              [
+                "quote",
+                "ops-res-auto-schedule"
+              ]
+            ],
+            [
+              "string/includes",
+              "formalSrc",
+              [
+                "quote",
+                "autonomy_budget_and_overlap_guard"
+              ]
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   }

@@ -106,24 +106,18 @@ export const detectNewLine = (rawText: string): "\n" | "\r\n" | "\r" => {
   let i = 0;
   const len = rawText.length;
   while (i < len) {
-    {
-      const c = rawText.charCodeAt(i);
-      if (c === 13) {
-        {
-          if (((i + 1) < len) && (rawText.charCodeAt((i + 1)) === 10)) {
-            {
-              crlf += 1;
-              i += 1;
-            }
-          } else {
-            cr += 1;
-          }
-        }
-      } else if (c === 10) {
-        lf += 1;
+    const c = rawText.charCodeAt(i);
+    if (c === 13) {
+      if (((i + 1) < len) && (rawText.charCodeAt((i + 1)) === 10)) {
+        crlf += 1;
+        i += 1;
+      } else {
+        cr += 1;
       }
-      i += 1;
+    } else if (c === 10) {
+      lf += 1;
     }
+    i += 1;
   }
   if ((crlf > 0) && (crlf >= lf) && (crlf >= cr)) {
     return "\r\n";
@@ -173,10 +167,8 @@ export const coerceCsvCellValue = (raw: string, targetType: CsvScalarType): { re
     return { "ok": true, "value": (t.toLowerCase() === "true") };
   }
   if (targetType === "integer") {
-    {
-      const n = Number.parseInt(t, 10);
-      return Number.isSafeInteger(n) ? { "ok": true, "value": n } : { "ok": true, "value": t };
-    }
+    const n = Number.parseInt(t, 10);
+    return Number.isSafeInteger(n) ? { "ok": true, "value": n } : { "ok": true, "value": t };
   }
   const f = Number(t);
   if (Number.isFinite(f)) {
@@ -211,59 +203,45 @@ export const scanSingleCsvRow = (text: string, startPos: number, startLine: numb
   let curLine = startLine;
   let rowEnd = len;
   while (i < len) {
-    {
-      const ch = text.charAt(i);
-      if (inQuotes) {
-        {
-          if ((ch === escape) && ((i + 1) < len) && (text.charAt((i + 1)) === quote)) {
-            {
-              field = `${field}${quote}`;
-              i += 2;
-              continue;
-            }
-          }
-          if (ch === quote) {
-            {
-              inQuotes = false;
-              i += 1;
-              continue;
-            }
-          }
-          if (ch === "\n") {
-            curLine += 1;
-          }
-          field = `${field}${ch}`;
-          i += 1;
-          continue;
-        }
+    const ch = text.charAt(i);
+    if (inQuotes) {
+      if ((ch === escape) && ((i + 1) < len) && (text.charAt((i + 1)) === quote)) {
+        field = `${field}${quote}`;
+        i += 2;
+        continue;
       }
-      if (atFieldStart && (ch === quote)) {
-        {
-          inQuotes = true;
-          atFieldStart = false;
-          i += 1;
-          continue;
-        }
+      if (ch === quote) {
+        inQuotes = false;
+        i += 1;
+        continue;
       }
-      if (ch === delimiter) {
-        {
-          fields.push(field);
-          field = "";
-          atFieldStart = true;
-          i += 1;
-          continue;
-        }
-      }
-      if ((ch === "\n") || (ch === "\r")) {
-        {
-          rowEnd = i;
-          break;
-        }
+      if (ch === "\n") {
+        curLine += 1;
       }
       field = `${field}${ch}`;
+      i += 1;
+      continue;
+    }
+    if (atFieldStart && (ch === quote)) {
+      inQuotes = true;
       atFieldStart = false;
       i += 1;
+      continue;
     }
+    if (ch === delimiter) {
+      fields.push(field);
+      field = "";
+      atFieldStart = true;
+      i += 1;
+      continue;
+    }
+    if ((ch === "\n") || (ch === "\r")) {
+      rowEnd = i;
+      break;
+    }
+    field = `${field}${ch}`;
+    atFieldStart = false;
+    i += 1;
   }
   fields.push(field);
   const nextPos = advanceCsvLineEnd(text, rowEnd);
@@ -279,28 +257,24 @@ export const scanCsvRows = (rawText: string, delimiter: string, quote: string, e
   let line = 1;
   let seenLogical = 0;
   while (pos < len) {
-    {
-      const step = scanSingleCsvRow(rawText, pos, line, delimiter, quote, escape);
-      pos = step.nextPos;
-      line = step.nextLine;
-      const row = step.row;
-      const trimmed = row.raw.trim();
-      if (trimmed.length === 0) {
-        continue;
-      }
-      if (seenLogical < skipRows) {
-        {
-          seenLogical += 1;
-          continue;
-        }
-      }
-      if ((comment !== undefined) && (comment.length > 0) && trimmed.startsWith(comment)) {
-        continue;
-      }
-      rows.push(row);
-      if ((maxRows > 0) && (rows.length >= maxRows)) {
-        break;
-      }
+    const step = scanSingleCsvRow(rawText, pos, line, delimiter, quote, escape);
+    pos = step.nextPos;
+    line = step.nextLine;
+    const row = step.row;
+    const trimmed = row.raw.trim();
+    if (trimmed.length === 0) {
+      continue;
+    }
+    if (seenLogical < skipRows) {
+      seenLogical += 1;
+      continue;
+    }
+    if ((comment !== undefined) && (comment.length > 0) && trimmed.startsWith(comment)) {
+      continue;
+    }
+    rows.push(row);
+    if ((maxRows > 0) && (rows.length >= maxRows)) {
+      break;
     }
   }
   return rows;
@@ -315,26 +289,20 @@ export const scoreDialectCandidate = (rawText: string, delimiter: string, quote:
   const counts = new Map<number, number>();
   let unclosed = 0;
   for (const r of rows) {
-    {
-      if (r.unclosedQuote) {
-        unclosed += 1;
-      }
-      const k = r.fields.length;
-      counts.set(k, ((counts.get(k) ?? 0) + 1));
+    if (r.unclosedQuote) {
+      unclosed += 1;
     }
+    const k = r.fields.length;
+    counts.set(k, ((counts.get(k) ?? 0) + 1));
   }
   let modeCols = 1;
   let modeFreq = 0;
   for (const entry of counts) {
-    {
-      const cols = entry[0];
-      const freq = entry[1];
-      if ((freq > modeFreq) || ((freq === modeFreq) && (cols > modeCols))) {
-        {
-          modeCols = cols;
-          modeFreq = freq;
-        }
-      }
+    const cols = entry[0];
+    const freq = entry[1];
+    if ((freq > modeFreq) || ((freq === modeFreq) && (cols > modeCols))) {
+      modeCols = cols;
+      modeFreq = freq;
     }
   }
   const firstRowCols = rows[0] !== undefined ? rows[0].fields.length : 0;
@@ -352,21 +320,17 @@ export const scoreDialectCandidate = (rawText: string, delimiter: string, quote:
 export const detectBestDialectCandidates = (rawText: string, skipRows: number, comment: string | undefined, sampleRows: number): { readonly best: DialectCandidateScore; readonly runnerUpScore: number } => {
   const bestPerDelim = [] as DialectCandidateScore[];
   for (const delim of CANDIDATE_DELIMITERS) {
-    {
-      let delimBest = undefined as DialectCandidateScore | undefined;
-      for (const q of CANDIDATE_QUOTES) {
-        for (const esc of [q, "\\"]) {
-          {
-            const cand = scoreDialectCandidate(rawText, delim, q, esc, skipRows, comment, sampleRows);
-            if ((delimBest === undefined) || (cand.score > delimBest.score)) {
-              delimBest = cand;
-            }
-          }
+    let delimBest = undefined as DialectCandidateScore | undefined;
+    for (const q of CANDIDATE_QUOTES) {
+      for (const esc of [q, "\\"]) {
+        const cand = scoreDialectCandidate(rawText, delim, q, esc, skipRows, comment, sampleRows);
+        if ((delimBest === undefined) || (cand.score > delimBest.score)) {
+          delimBest = cand;
         }
       }
-      if (delimBest !== undefined) {
-        bestPerDelim.push(delimBest);
-      }
+    }
+    if (delimBest !== undefined) {
+      bestPerDelim.push(delimBest);
     }
   }
   bestPerDelim.sort(((a, b) => b.score - a.score));
@@ -390,32 +354,28 @@ export const inferHeaderAndColumns = (rows: readonly CsvParsedRow[], numCols: nu
   const seenNames = new Set<string>();
   let allUniqueNonEmpty = firstRow.fields.length === numCols;
   for (let c = 0; c < numCols; c += 1) {
-    {
-      const cell = firstRow.fields[c] ?? "";
-      const trimmed = cell.trim();
-      if ((trimmed.length === 0) || seenNames.has(trimmed)) {
-        allUniqueNonEmpty = false;
-      }
-      seenNames.add(trimmed);
-      if (classifyCsvCellText(cell) !== "string") {
-        allStrings = false;
-      }
-      if (!(HEADER_IDENT_RE.test(trimmed))) {
-        allIdent = false;
-      }
+    const cell = firstRow.fields[c] ?? "";
+    const trimmed = cell.trim();
+    if ((trimmed.length === 0) || seenNames.has(trimmed)) {
+      allUniqueNonEmpty = false;
+    }
+    seenNames.add(trimmed);
+    if (classifyCsvCellText(cell) !== "string") {
+      allStrings = false;
+    }
+    if (!(HEADER_IDENT_RE.test(trimmed))) {
+      allIdent = false;
     }
   }
   let dataHasNonString = false;
   for (let rIdx = 1; rIdx < rows.length; rIdx += 1) {
-    {
-      const row = rows[rIdx];
-      if ((row === undefined) || (row.fields.length !== numCols)) {
-        continue;
-      }
-      for (let c = 0; c < numCols; c += 1) {
-        if (classifyCsvCellText((row.fields[c] ?? "")) !== "string") {
-          dataHasNonString = true;
-        }
+    const row = rows[rIdx];
+    if ((row === undefined) || (row.fields.length !== numCols)) {
+      continue;
+    }
+    for (let c = 0; c < numCols; c += 1) {
+      if (classifyCsvCellText((row.fields[c] ?? "")) !== "string") {
+        dataHasNonString = true;
       }
     }
   }
@@ -424,37 +384,29 @@ export const inferHeaderAndColumns = (rows: readonly CsvParsedRow[], numCols: nu
   const colTypes = [] as CsvScalarType[];
   const colNullable = [] as boolean[];
   for (let c = 0; c < numCols; c += 1) {
-    {
-      colTypes.push("null");
-      colNullable.push(false);
-    }
+    colTypes.push("null");
+    colNullable.push(false);
   }
   for (let rIdx = startIdx; rIdx < rows.length; rIdx += 1) {
-    {
-      const row = rows[rIdx];
-      if ((row === undefined) || row.unclosedQuote || (row.fields.length !== numCols)) {
-        continue;
+    const row = rows[rIdx];
+    if ((row === undefined) || row.unclosedQuote || (row.fields.length !== numCols)) {
+      continue;
+    }
+    for (let c = 0; c < numCols; c += 1) {
+      const ct = classifyCsvCellText((row.fields[c] ?? ""));
+      if (ct === "null") {
+        colNullable[c] = true;
       }
-      for (let c = 0; c < numCols; c += 1) {
-        {
-          const ct = classifyCsvCellText((row.fields[c] ?? ""));
-          if (ct === "null") {
-            colNullable[c] = true;
-          }
-          colTypes[c] = widenCsvType((colTypes[c] ?? "null"), ct);
-        }
-      }
+      colTypes[c] = widenCsvType((colTypes[c] ?? "null"), ct);
     }
   }
   const columns = [] as CsvColumnSchema[];
   for (let c = 0; c < numCols; c += 1) {
-    {
-      const name = detectedHasHeader ? ((firstRow.fields[c] ?? `${"col_"}${String(c)}`)).trim() : `${"col_"}${String(c)}`;
-      const explicit = explicitColumnTypes !== undefined ? explicitColumnTypes[name] : undefined;
-      const inferred = colTypes[c] ?? "string";
-      const finalType = explicit ?? (inferred === "null" ? "string" : inferred);
-      columns.push({ name, "nullable": (colNullable[c] ?? false), "type": finalType });
-    }
+    const name = detectedHasHeader ? ((firstRow.fields[c] ?? `${"col_"}${String(c)}`)).trim() : `${"col_"}${String(c)}`;
+    const explicit = explicitColumnTypes !== undefined ? explicitColumnTypes[name] : undefined;
+    const inferred = colTypes[c] ?? "string";
+    const finalType = explicit ?? (inferred === "null" ? "string" : inferred);
+    columns.push({ name, "nullable": (colNullable[c] ?? false), "type": finalType });
   }
   return { columns, detectedHasHeader };
 };
@@ -514,11 +466,9 @@ export const resolveEffectiveColumnNames = (rows: readonly CsvParsedRow[], sniff
   const out = [] as CsvColumnSchema[];
   const first = rows[0];
   for (let c = 0; c < sniff.numColumns; c += 1) {
-    {
-      const colMeta = sniff.columns[c];
-      const rawName = sniff.hasHeader && (first !== undefined) ? ((first.fields[c] ?? `${"col_"}${String(c)}`)).trim() : `${"col_"}${String(c)}`;
-      out.push({ "name": rawName, "nullable": (colMeta !== undefined ? colMeta.nullable : false), "type": (colMeta !== undefined ? colMeta.type : "string") });
-    }
+    const colMeta = sniff.columns[c];
+    const rawName = sniff.hasHeader && (first !== undefined) ? ((first.fields[c] ?? `${"col_"}${String(c)}`)).trim() : `${"col_"}${String(c)}`;
+    out.push({ "name": rawName, "nullable": (colMeta !== undefined ? colMeta.nullable : false), "type": (colMeta !== undefined ? colMeta.type : "string") });
   }
   return out;
 };
@@ -527,19 +477,17 @@ export const resolveEffectiveColumnNames = (rows: readonly CsvParsedRow[], sniff
 export const coerceRowFields = (fields: readonly string[], columns: readonly CsvColumnSchema[], explicitTypes: Readonly<Record<string, CsvScalarType>> | undefined): { readonly badColIdx?: number | undefined; readonly badDetail?: string | undefined; readonly ok: boolean; readonly record?: Record<string, unknown> | undefined } => {
   const rec = {  } as Record<string, unknown>;
   for (let c = 0; c < columns.length; c += 1) {
-    {
-      const col = columns[c];
-      if (col === undefined) {
-        continue;
-      }
-      const rawCell = fields[c] ?? "";
-      const targetType = (explicitTypes !== undefined ? explicitTypes[col.name] : undefined) ?? col.type;
-      const coerced = coerceCsvCellValue(rawCell, targetType);
-      if (!(coerced.ok)) {
-        return { "badColIdx": c, "badDetail": `${"column \""}${col.name}${"\" expected "}${targetType}${" but got "}${JSON.stringify(rawCell)}`, "ok": false };
-      }
-      rec[col.name] = coerced.value;
+    const col = columns[c];
+    if (col === undefined) {
+      continue;
     }
+    const rawCell = fields[c] ?? "";
+    const targetType = (explicitTypes !== undefined ? explicitTypes[col.name] : undefined) ?? col.type;
+    const coerced = coerceCsvCellValue(rawCell, targetType);
+    if (!(coerced.ok)) {
+      return { "badColIdx": c, "badDetail": `${"column \""}${col.name}${"\" expected "}${targetType}${" but got "}${JSON.stringify(rawCell)}`, "ok": false };
+    }
+    rec[col.name] = coerced.value;
   }
   return { "ok": true, "record": rec };
 };
@@ -555,40 +503,32 @@ export const parseCsvTable = (rawText: string, sourcePath: string, options: CsvD
   const rejects = [] as CsvRejectRecord[];
   const storeRejects = options.storeRejects !== false;
   for (let i = startIdx; i < allRows.length; i += 1) {
-    {
-      const row = allRows[i];
-      if (row === undefined) {
-        continue;
+    const row = allRows[i];
+    if (row === undefined) {
+      continue;
+    }
+    if (row.unclosedQuote) {
+      const msg = `${"unclosed quoted field on line "}${String(row.line)}`;
+      if (storeRejects) {
+        rejects.push({ "caretContext": (formatSpanCaretDiagnostic(rawText, row.offset, row.raw.length, msg, { "label": sourcePath })).rendered, "column": 1, "detail": msg, "kind": "unclosed_quote", "line": row.line, "raw": row.raw, "source": sourcePath });
       }
-      if (row.unclosedQuote) {
-        {
-          const msg = `${"unclosed quoted field on line "}${String(row.line)}`;
-          if (storeRejects) {
-            rejects.push({ "caretContext": (formatSpanCaretDiagnostic(rawText, row.offset, row.raw.length, msg, { "label": sourcePath })).rendered, "column": 1, "detail": msg, "kind": "unclosed_quote", "line": row.line, "raw": row.raw, "source": sourcePath });
-          }
-          continue;
-        }
+      continue;
+    }
+    if (row.fields.length !== columns.length) {
+      const msg = `${"expected "}${String(columns.length)}${" columns, got "}${String(row.fields.length)}`;
+      if (storeRejects) {
+        rejects.push({ "caretContext": (formatSpanCaretDiagnostic(rawText, row.offset, row.raw.length, msg, { "label": sourcePath })).rendered, "column": 1, "detail": msg, "kind": "column_count_mismatch", "line": row.line, "raw": row.raw, "source": sourcePath });
       }
-      if (row.fields.length !== columns.length) {
-        {
-          const msg = `${"expected "}${String(columns.length)}${" columns, got "}${String(row.fields.length)}`;
-          if (storeRejects) {
-            rejects.push({ "caretContext": (formatSpanCaretDiagnostic(rawText, row.offset, row.raw.length, msg, { "label": sourcePath })).rendered, "column": 1, "detail": msg, "kind": "column_count_mismatch", "line": row.line, "raw": row.raw, "source": sourcePath });
-          }
-          continue;
-        }
-      }
-      const coerced = coerceRowFields(row.fields, columns, options.columnTypes);
-      if (coerced.ok && (coerced.record !== undefined)) {
-        records.push(coerced.record);
-      } else {
-        {
-          const badMsg = coerced.badDetail ?? "type coercion failed";
-          const badCol = (coerced.badColIdx ?? 0) + 1;
-          if (storeRejects) {
-            rejects.push({ "caretContext": (formatSpanCaretDiagnostic(rawText, row.offset, row.raw.length, badMsg, { "label": sourcePath })).rendered, "column": badCol, "detail": badMsg, "kind": "type_coercion_error", "line": row.line, "raw": row.raw, "source": sourcePath });
-          }
-        }
+      continue;
+    }
+    const coerced = coerceRowFields(row.fields, columns, options.columnTypes);
+    if (coerced.ok && (coerced.record !== undefined)) {
+      records.push(coerced.record);
+    } else {
+      const badMsg = coerced.badDetail ?? "type coercion failed";
+      const badCol = (coerced.badColIdx ?? 0) + 1;
+      if (storeRejects) {
+        rejects.push({ "caretContext": (formatSpanCaretDiagnostic(rawText, row.offset, row.raw.length, badMsg, { "label": sourcePath })).rendered, "column": badCol, "detail": badMsg, "kind": "type_coercion_error", "line": row.line, "raw": row.raw, "source": sourcePath });
       }
     }
   }

@@ -7,8 +7,8 @@
       [
         [
           "and",
-          ["string/includes", ["repo/read", "packages/metrics/src/policy.ts"], "export const collectWorkspaceRuntimeImports"],
-          ["boolean/not", ["string/includes", ["repo/read", "packages/metrics/src/policy.ts"], "const TOOLING_SRC_DIRS"]]
+          ["string/includes", ["repo/read-closure", "packages/metrics/src/policy.ts"], "export const collectWorkspaceRuntimeImports"],
+          ["boolean/not", ["string/includes", ["repo/read-closure", "packages/metrics/src/policy.ts"], "const TOOLING_SRC_DIRS"]]
         ],
         ["quote", "supported"]
       ],
@@ -25,8 +25,7 @@
           "and",
           ["array/includes?", ["repo/files", "packages/history/src"], "packages/history/src/dist-freshness.ts"],
           ["string/includes", ["repo/read", "packages/history/src/dist-freshness.ts"], "export const evaluateDistFreshness"],
-          ["string/includes", ["repo/read", "packages/history/history.ts"], "checkBuiltDistFreshness"],
-          ["string/includes", ["repo/read", ".husky/pre-commit"], "bunx turbo build"]
+          ["string/includes", ["repo/read", "packages/history/history.ts"], "checkBuiltDistFreshness"]
         ],
         ["quote", "supported"]
       ],
@@ -39,15 +38,10 @@
     "program": [
       "cond",
       [
-        [
-          "and",
-          ["string/includes", ["repo/read", "packages/history/src/plan.ts"], "export const parseAtRiskArgs"],
-          ["string/includes", ["repo/read", "packages/history/history.ts"], "parseAtRiskArgs"],
-          ["string/includes", ["repo/read", ".husky/pre-commit"], "bun run history at-risk --staged"]
-        ],
-        ["quote", "supported"]
+        ["value/equals?", ["array/length", ["repo/files", ".husky"]], 0],
+        ["quote", "removed"]
       ],
-      ["else", ["quote", "missing"]]
+      ["else", ["quote", "present"]]
     ]
   },
   {

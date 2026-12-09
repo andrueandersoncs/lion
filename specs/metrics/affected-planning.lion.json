@@ -17,7 +17,9 @@
     },
     {
       "from": "./reach.ts",
-      "typeNames": ["ReachMapStatus"]
+      "typeNames": [
+        "ReachMapStatus"
+      ]
     }
   ],
   "interfaces": {
@@ -42,12 +44,27 @@
     {
       "name": "TEST_FILE_RE",
       "export": false,
-      "value": ["regex", "(\\.test\\.ts|\\/tests\\/)", ""]
+      "value": [
+        "regex",
+        "(\\.test\\.ts|\\/tests\\/)",
+        ""
+      ]
     },
     {
       "name": "DOCS_MODEL_RE",
       "export": false,
-      "value": ["regex", "^docs-model\\/.*\\.json$", ""]
+      "value": [
+        "regex",
+        "^docs-model\\/.*\\.json$",
+        ""
+      ]
+    },
+    {
+      "export": true,
+      "name": "STALE_REACH_MAP_RETRACE_CAP",
+      "runtimeOnly": true,
+      "type": "number",
+      "value": 40
     }
   ],
   "functions": [
@@ -56,16 +73,36 @@
       "export": true,
       "doc": "Pure helper selecting which present test files must be re-traced on --map --changed.",
       "params": [
-        ["presentTests", "readonly string[]"],
-        ["mappedTests", "ReadonlySet<string>"],
-        ["changedFiles", "readonly string[]"],
-        ["pickedTests", "readonly string[]"]
+        [
+          "presentTests",
+          "readonly string[]"
+        ],
+        [
+          "mappedTests",
+          "ReadonlySet<string>"
+        ],
+        [
+          "changedFiles",
+          "readonly string[]"
+        ],
+        [
+          "pickedTests",
+          "readonly string[]"
+        ]
       ],
       "returns": "{ readonly targets: readonly string[]; readonly untracedCount: number }",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "presentSet", ["new", "Set", "presentTests"]],
+        [
+          "define",
+          "presentSet",
+          [
+            "new",
+            "Set",
+            "presentTests"
+          ]
+        ],
         [
           "define",
           "untraced",
@@ -73,18 +110,57 @@
             ".call",
             "presentTests",
             "filter",
-            ["lambda", ["t"], ["not", [".call", "mappedTests", "has", "t"]]]
+            [
+              "lambda",
+              [
+                "t"
+              ],
+              [
+                "not",
+                [
+                  ".call",
+                  "mappedTests",
+                  "has",
+                  "t"
+                ]
+              ]
+            ]
           ]
         ],
-        ["define", "targets", ["as", ["new", "Set", "untraced"], "Set<string>"]],
+        [
+          "define",
+          "targets",
+          [
+            "as",
+            [
+              "new",
+              "Set",
+              "untraced"
+            ],
+            "Set<string>"
+          ]
+        ],
         [
           "for-of",
           "file",
           "changedFiles",
           [
             "if",
-            [".call", "presentSet", "has", "file"],
-            ["stmt", [".call", "targets", "add", "file"]]
+            [
+              ".call",
+              "presentSet",
+              "has",
+              "file"
+            ],
+            [
+              "stmt",
+              [
+                ".call",
+                "targets",
+                "add",
+                "file"
+              ]
+            ]
           ]
         ],
         [
@@ -93,15 +169,42 @@
           "pickedTests",
           [
             "if",
-            [".call", "presentSet", "has", "test"],
-            ["stmt", [".call", "targets", "add", "test"]]
+            [
+              ".call",
+              "presentSet",
+              "has",
+              "test"
+            ],
+            [
+              "stmt",
+              [
+                ".call",
+                "targets",
+                "add",
+                "test"
+              ]
+            ]
           ]
         ],
         [
           "return",
           {
-            "targets": [".call", ["array/make", ["spread", "targets"]], "sort"],
-            "untracedCount": [".", "untraced", "length"]
+            "targets": [
+              ".call",
+              [
+                "array/make",
+                [
+                  "spread",
+                  "targets"
+                ]
+              ],
+              "sort"
+            ],
+            "untracedCount": [
+              ".",
+              "untraced",
+              "length"
+            ]
           }
         ]
       ]
@@ -110,7 +213,12 @@
       "name": "formatReachMapStatus",
       "export": true,
       "doc": "Formats local and shared reach map status lines for bun run affected --status.",
-      "params": [["status", "ReachMapStatus"]],
+      "params": [
+        [
+          "status",
+          "ReachMapStatus"
+        ]
+      ],
       "returns": "string[]",
       "runtimeOnly": true,
       "body": [
@@ -121,30 +229,101 @@
           [
             "lambda",
             [
-              ["label", "string"],
-              ["info", "ReachMapStatus[\"local\"]"]
+              [
+                "label",
+                "string"
+              ],
+              [
+                "info",
+                "ReachMapStatus[\"local\"]"
+              ]
             ],
             [
               "cond",
               [
-                ["=", "info", ["undefined"]],
-                ["template", ["quote", "  "], "label", ["quote", ": none"]]
+                [
+                  "=",
+                  "info",
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  "template",
+                  [
+                    "quote",
+                    "  "
+                  ],
+                  "label",
+                  [
+                    "quote",
+                    ": none"
+                  ]
+                ]
               ],
               [
                 "else",
                 [
                   "template",
-                  ["quote", "  "],
+                  [
+                    "quote",
+                    "  "
+                  ],
                   "label",
-                  ["quote", ": "],
-                  [".", "info", "path"],
-                  ["quote", " (commit "],
-                  [".call", [".", "info", "commit"], "slice", 0, 7],
-                  ["quote", ", "],
-                  [".", "info", "testCount"],
-                  ["quote", " tests, updated "],
-                  [".call", ["new", "Date", [".", "info", "mtimeMs"]], "toISOString"],
-                  ["quote", ")"]
+                  [
+                    "quote",
+                    ": "
+                  ],
+                  [
+                    ".",
+                    "info",
+                    "path"
+                  ],
+                  [
+                    "quote",
+                    " (commit "
+                  ],
+                  [
+                    ".call",
+                    [
+                      ".",
+                      "info",
+                      "commit"
+                    ],
+                    "slice",
+                    0,
+                    7
+                  ],
+                  [
+                    "quote",
+                    ", "
+                  ],
+                  [
+                    ".",
+                    "info",
+                    "testCount"
+                  ],
+                  [
+                    "quote",
+                    " tests, updated "
+                  ],
+                  [
+                    ".call",
+                    [
+                      "new",
+                      "Date",
+                      [
+                        ".",
+                        "info",
+                        "mtimeMs"
+                      ]
+                    ],
+                    "toISOString"
+                  ],
+                  [
+                    "quote",
+                    ")"
+                  ]
                 ]
               ]
             ]
@@ -156,12 +335,44 @@
             "array/make",
             [
               "template",
-              ["quote", "Reach map status (active: "],
-              [".", "status", "active"],
-              ["quote", ")"]
+              [
+                "quote",
+                "Reach map status (active: "
+              ],
+              [
+                ".",
+                "status",
+                "active"
+              ],
+              [
+                "quote",
+                ")"
+              ]
             ],
-            ["describe", ["quote", "local"], [".", "status", "local"]],
-            ["describe", ["quote", "shared"], [".", "status", "shared"]]
+            [
+              "describe",
+              [
+                "quote",
+                "local"
+              ],
+              [
+                ".",
+                "status",
+                "local"
+              ]
+            ],
+            [
+              "describe",
+              [
+                "quote",
+                "shared"
+              ],
+              [
+                ".",
+                "status",
+                "shared"
+              ]
+            ]
           ]
         ]
       ]
@@ -170,25 +381,78 @@
       "name": "mapPackagesOf",
       "export": true,
       "doc": "Returns the deduplicated workspace package folders referenced by a reach map.",
-      "params": [["map", "ReachMap"]],
+      "params": [
+        [
+          "map",
+          "ReachMap"
+        ]
+      ],
       "returns": "string[]",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "pkgs", ["as", ["new", "Set"], "Set<string>"]],
+        [
+          "define",
+          "pkgs",
+          [
+            "as",
+            [
+              "new",
+              "Set"
+            ],
+            "Set<string>"
+          ]
+        ],
         [
           "for-of",
           "t",
-          [".", "map", "tests"],
-          ["stmt", [".call", "pkgs", "add", [".", "t", "package"]]],
+          [
+            ".",
+            "map",
+            "tests"
+          ],
+          [
+            "stmt",
+            [
+              ".call",
+              "pkgs",
+              "add",
+              [
+                ".",
+                "t",
+                "package"
+              ]
+            ]
+          ],
           [
             "for-of",
             "p",
-            [".", "t", "packages"],
-            ["stmt", [".call", "pkgs", "add", "p"]]
+            [
+              ".",
+              "t",
+              "packages"
+            ],
+            [
+              "stmt",
+              [
+                ".call",
+                "pkgs",
+                "add",
+                "p"
+              ]
+            ]
           ]
         ],
-        ["return", ["array/make", ["spread", "pkgs"]]]
+        [
+          "return",
+          [
+            "array/make",
+            [
+              "spread",
+              "pkgs"
+            ]
+          ]
+        ]
       ]
     },
     {
@@ -196,7 +460,10 @@
       "export": true,
       "doc": "Purely groups picked tests/checks by package into ordered runnable command invocations.",
       "params": [
-        ["tests", "readonly Reached[]"],
+        [
+          "tests",
+          "readonly Reached[]"
+        ],
         [
           "options?",
           "{ readonly fileExists?: (repoRelPath: string) => boolean; readonly maxWorkers?: number }"
@@ -214,20 +481,74 @@
             [
               [
                 "and",
-                ["not", ["=", "options", ["undefined"]]],
-                ["not", ["=", [".", "options", "maxWorkers"], ["undefined"]]],
-                ["number/greaterThanOrEqualTo", [".", "options", "maxWorkers"], 1]
+                [
+                  "not",
+                  [
+                    "=",
+                    "options",
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      ".",
+                      "options",
+                      "maxWorkers"
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  [
+                    ".",
+                    "options",
+                    "maxWorkers"
+                  ],
+                  1
+                ]
               ],
               [
                 "array/make",
                 [
                   "template",
-                  ["quote", "--maxWorkers="],
-                  [".call", ["global", "Math"], "floor", [".", "options", "maxWorkers"]]
+                  [
+                    "quote",
+                    "--maxWorkers="
+                  ],
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Math"
+                    ],
+                    "floor",
+                    [
+                      ".",
+                      "options",
+                      "maxWorkers"
+                    ]
+                  ]
                 ]
               ]
             ],
-            ["else", ["as", ["array/make"], "string[]"]]
+            [
+              "else",
+              [
+                "as",
+                [
+                  "array/make"
+                ],
+                "string[]"
+              ]
+            ]
           ]
         ],
         [
@@ -235,8 +556,26 @@
           "fileExists",
           [
             "cond",
-            [["=", "options", ["undefined"]], ["undefined"]],
-            ["else", [".", "options", "fileExists"]]
+            [
+              [
+                "=",
+                "options",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "else",
+              [
+                ".",
+                "options",
+                "fileExists"
+              ]
+            ]
           ]
         ],
         [
@@ -247,13 +586,52 @@
             [
               "new",
               "Set",
-              [".call", "tests", "map", ["lambda", ["t"], [".", "t", "package"]]]
+              [
+                ".call",
+                "tests",
+                "map",
+                [
+                  "lambda",
+                  [
+                    "t"
+                  ],
+                  [
+                    ".",
+                    "t",
+                    "package"
+                  ]
+                ]
+              ]
             ],
             "Set<string>"
           ]
         ],
-        ["define", "folders", [".call", ["array/make", ["spread", "folderSet"]], "sort"]],
-        ["define", "plans", ["as", ["array/make"], "PackageRunPlan[]"]],
+        [
+          "define",
+          "folders",
+          [
+            ".call",
+            [
+              "array/make",
+              [
+                "spread",
+                "folderSet"
+              ]
+            ],
+            "sort"
+          ]
+        ],
+        [
+          "define",
+          "plans",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "PackageRunPlan[]"
+          ]
+        ],
         [
           "for-of",
           "folder",
@@ -265,7 +643,21 @@
               ".call",
               "tests",
               "filter",
-              ["lambda", ["t"], ["=", [".", "t", "package"], "folder"]]
+              [
+                "lambda",
+                [
+                  "t"
+                ],
+                [
+                  "=",
+                  [
+                    ".",
+                    "t",
+                    "package"
+                  ],
+                  "folder"
+                ]
+              ]
             ]
           ],
           [
@@ -279,14 +671,44 @@
                 "filter",
                 [
                   "lambda",
-                  ["t"],
+                  [
+                    "t"
+                  ],
                   [
                     "and",
-                    ["not", [".call", [".", "t", "test"], "includes", ["quote", ": "]]],
+                    [
+                      "not",
+                      [
+                        ".call",
+                        [
+                          ".",
+                          "t",
+                          "test"
+                        ],
+                        "includes",
+                        [
+                          "quote",
+                          ": "
+                        ]
+                      ]
+                    ],
                     [
                       "or",
-                      ["=", "fileExists", ["undefined"]],
-                      ["fileExists", [".", "t", "test"]]
+                      [
+                        "=",
+                        "fileExists",
+                        [
+                          "undefined"
+                        ]
+                      ],
+                      [
+                        "fileExists",
+                        [
+                          ".",
+                          "t",
+                          "test"
+                        ]
+                      ]
                     ]
                   ]
                 ]
@@ -294,8 +716,27 @@
               "map",
               [
                 "lambda",
-                ["t"],
-                [".call", [".", "t", "test"], "slice", ["number/add", [".", "folder", "length"], 1]]
+                [
+                  "t"
+                ],
+                [
+                  ".call",
+                  [
+                    ".",
+                    "t",
+                    "test"
+                  ],
+                  "slice",
+                  [
+                    "number/add",
+                    [
+                      ".",
+                      "folder",
+                      "length"
+                    ],
+                    1
+                  ]
+                ]
               ]
             ]
           ],
@@ -308,24 +749,75 @@
                 ".call",
                 "mine",
                 "filter",
-                ["lambda", ["t"], [".call", [".", "t", "test"], "includes", ["quote", ": "]]]
+                [
+                  "lambda",
+                  [
+                    "t"
+                  ],
+                  [
+                    ".call",
+                    [
+                      ".",
+                      "t",
+                      "test"
+                    ],
+                    "includes",
+                    [
+                      "quote",
+                      ": "
+                    ]
+                  ]
+                ]
               ],
               "map",
               [
                 "lambda",
-                ["t"],
-                [".call", [".", "t", "test"], "slice", ["number/add", [".", "folder", "length"], 2]]
+                [
+                  "t"
+                ],
+                [
+                  ".call",
+                  [
+                    ".",
+                    "t",
+                    "test"
+                  ],
+                  "slice",
+                  [
+                    "number/add",
+                    [
+                      ".",
+                      "folder",
+                      "length"
+                    ],
+                    2
+                  ]
+                ]
               ]
             ]
           ],
           [
             "define",
             "commands",
-            ["as", ["array/make"], "(readonly [string, ...string[]])[]"]
+            [
+              "as",
+              [
+                "array/make"
+              ],
+              "(readonly [string, ...string[]])[]"
+            ]
           ],
           [
             "if",
-            ["number/greaterThan", [".", "files", "length"], 0],
+            [
+              "number/greaterThan",
+              [
+                ".",
+                "files",
+                "length"
+              ],
+              0
+            ],
             [
               "stmt",
               [
@@ -336,11 +828,26 @@
                   "as",
                   [
                     "array/make",
-                    ["quote", "bunx"],
-                    ["quote", "vitest"],
-                    ["quote", "run"],
-                    ["spread", "workerArgs"],
-                    ["spread", "files"]
+                    [
+                      "quote",
+                      "bunx"
+                    ],
+                    [
+                      "quote",
+                      "vitest"
+                    ],
+                    [
+                      "quote",
+                      "run"
+                    ],
+                    [
+                      "spread",
+                      "workerArgs"
+                    ],
+                    [
+                      "spread",
+                      "files"
+                    ]
                   ],
                   "readonly [string, ...string[]]"
                 ]
@@ -359,7 +866,18 @@
                 "push",
                 [
                   "as",
-                  ["array/make", ["quote", "sh"], ["quote", "-c"], "command"],
+                  [
+                    "array/make",
+                    [
+                      "quote",
+                      "sh"
+                    ],
+                    [
+                      "quote",
+                      "-c"
+                    ],
+                    "command"
+                  ],
                   "readonly [string, ...string[]]"
                 ]
               ]
@@ -367,11 +885,33 @@
           ],
           [
             "if",
-            ["number/greaterThan", [".", "commands", "length"], 0],
-            ["stmt", [".call", "plans", "push", { "commands": "commands", "folder": "folder" }]]
+            [
+              "number/greaterThan",
+              [
+                ".",
+                "commands",
+                "length"
+              ],
+              0
+            ],
+            [
+              "stmt",
+              [
+                ".call",
+                "plans",
+                "push",
+                {
+                  "commands": "commands",
+                  "folder": "folder"
+                }
+              ]
+            ]
           ]
         ],
-        ["return", "plans"]
+        [
+          "return",
+          "plans"
+        ]
       ]
     },
     {
@@ -381,9 +921,18 @@
       "doc": "Runs async worker over items with at most limit concurrent invocations, preserving order.",
       "typeParams": "T, R",
       "params": [
-        ["items", "readonly T[]"],
-        ["limit", "number"],
-        ["worker", "(item: T) => Promise<R>"]
+        [
+          "items",
+          "readonly T[]"
+        ],
+        [
+          "limit",
+          "number"
+        ],
+        [
+          "worker",
+          "(item: T) => Promise<R>"
+        ]
       ],
       "returns": "Promise<R[]>",
       "runtimeOnly": true,
@@ -392,10 +941,47 @@
         [
           "define",
           "safeLimit",
-          [".call", ["global", "Math"], "max", 1, [".call", ["global", "Math"], "floor", "limit"]]
+          [
+            ".call",
+            [
+              "global",
+              "Math"
+            ],
+            "max",
+            1,
+            [
+              ".call",
+              [
+                "global",
+                "Math"
+              ],
+              "floor",
+              "limit"
+            ]
+          ]
         ],
-        ["define", "results", ["as", ["new", "Array", [".", "items", "length"]], "R[]"]],
-        ["let", "cursor", 0],
+        [
+          "define",
+          "results",
+          [
+            "as",
+            [
+              "new",
+              "Array",
+              [
+                ".",
+                "items",
+                "length"
+              ]
+            ],
+            "R[]"
+          ]
+        ],
+        [
+          "let",
+          "cursor",
+          0
+        ],
         [
           "define",
           "runWorker",
@@ -406,14 +992,48 @@
               "begin",
               [
                 "while",
-                ["number/lessThan", "cursor", [".", "items", "length"]],
-                ["define", "index", "cursor"],
-                ["set!", "cursor", ["number/add", "cursor", 1]],
+                [
+                  "number/lessThan",
+                  "cursor",
+                  [
+                    ".",
+                    "items",
+                    "length"
+                  ]
+                ],
+                [
+                  "define",
+                  "index",
+                  "cursor"
+                ],
+                [
+                  "set!",
+                  "cursor",
+                  [
+                    "number/add",
+                    "cursor",
+                    1
+                  ]
+                ],
                 [
                   "array/set!",
                   "results",
                   "index",
-                  ["ts/await", ["worker", ["as", ["index", "items", "index"], "T"]]]
+                  [
+                    "ts/await",
+                    [
+                      "worker",
+                      [
+                        "as",
+                        [
+                          "index",
+                          "items",
+                          "index"
+                        ],
+                        "T"
+                      ]
+                    ]
+                  ]
                 ]
               ]
             ]
@@ -422,25 +1042,96 @@
         [
           "define",
           "poolSize",
-          [".call", ["global", "Math"], "min", "safeLimit", [".", "items", "length"]]
+          [
+            ".call",
+            [
+              "global",
+              "Math"
+            ],
+            "min",
+            "safeLimit",
+            [
+              ".",
+              "items",
+              "length"
+            ]
+          ]
         ],
-        ["define", "workers", ["as", ["array/make"], "Promise<void>[]"]],
-        ["let", "w", 0],
+        [
+          "define",
+          "workers",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "Promise<void>[]"
+          ]
+        ],
+        [
+          "let",
+          "w",
+          0
+        ],
         [
           "while",
-          ["number/lessThan", "w", "poolSize"],
-          ["stmt", [".call", "workers", "push", ["runWorker"]]],
-          ["set!", "w", ["number/add", "w", 1]]
+          [
+            "number/lessThan",
+            "w",
+            "poolSize"
+          ],
+          [
+            "stmt",
+            [
+              ".call",
+              "workers",
+              "push",
+              [
+                "runWorker"
+              ]
+            ]
+          ],
+          [
+            "set!",
+            "w",
+            [
+              "number/add",
+              "w",
+              1
+            ]
+          ]
         ],
-        ["stmt", ["ts/await", [".call", ["global", "Promise"], "all", "workers"]]],
-        ["return", "results"]
+        [
+          "stmt",
+          [
+            "ts/await",
+            [
+              ".call",
+              [
+                "global",
+                "Promise"
+              ],
+              "all",
+              "workers"
+            ]
+          ]
+        ],
+        [
+          "return",
+          "results"
+        ]
       ]
     },
     {
       "name": "findRuntimeFilesMissingDocs",
       "export": true,
       "doc": "Returns non-test runtime/spec staged files that require a docs-model/*.json update for feat commits, or [] once at least one docs-model/*.json file is staged.",
-      "params": [["stagedFiles", "readonly string[]"]],
+      "params": [
+        [
+          "stagedFiles",
+          "readonly string[]"
+        ]
+      ],
       "returns": "string[]",
       "runtimeOnly": true,
       "body": [
@@ -451,9 +1142,25 @@
             ".call",
             "stagedFiles",
             "some",
-            ["lambda", ["file"], [".call", "DOCS_MODEL_RE", "test", "file"]]
+            [
+              "lambda",
+              [
+                "file"
+              ],
+              [
+                ".call",
+                "DOCS_MODEL_RE",
+                "test",
+                "file"
+              ]
+            ]
           ],
-          ["return", ["array/make"]]
+          [
+            "return",
+            [
+              "array/make"
+            ]
+          ]
         ],
         [
           "return",
@@ -463,11 +1170,26 @@
             "filter",
             [
               "lambda",
-              ["file"],
+              [
+                "file"
+              ],
               [
                 "and",
-                [".call", "RUNTIME_OR_SPEC_RE", "test", "file"],
-                ["not", [".call", "TEST_FILE_RE", "test", "file"]]
+                [
+                  ".call",
+                  "RUNTIME_OR_SPEC_RE",
+                  "test",
+                  "file"
+                ],
+                [
+                  "not",
+                  [
+                    ".call",
+                    "TEST_FILE_RE",
+                    "test",
+                    "file"
+                  ]
+                ]
               ]
             ]
           ]
@@ -479,9 +1201,18 @@
       "export": true,
       "doc": "Selects bounded package concurrency for affected --run honoring explicit env override and host load saturation.",
       "params": [
-        ["cpuCount", "number"],
-        ["load1m", "number"],
-        ["envValue?", "string"]
+        [
+          "cpuCount",
+          "number"
+        ],
+        [
+          "load1m",
+          "number"
+        ],
+        [
+          "envValue?",
+          "string"
+        ]
       ],
       "returns": "number",
       "runtimeOnly": true,
@@ -491,50 +1222,153 @@
           "if",
           [
             "and",
-            ["not", ["=", "envValue", ["undefined"]]],
-            ["not", ["=", "envValue", ["quote", ""]]]
+            [
+              "not",
+              [
+                "=",
+                "envValue",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "not",
+              [
+                "=",
+                "envValue",
+                [
+                  "quote",
+                  ""
+                ]
+              ]
+            ]
           ],
           [
             "block",
-            ["define", "parsed", ["ts/call", ["global", "Number"], "envValue"]],
+            [
+              "define",
+              "parsed",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "Number"
+                ],
+                "envValue"
+              ]
+            ],
             [
               "if",
               [
                 "and",
-                [".call", ["global", "Number"], "isFinite", "parsed"],
-                ["number/greaterThanOrEqualTo", "parsed", 1]
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Number"
+                  ],
+                  "isFinite",
+                  "parsed"
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  "parsed",
+                  1
+                ]
               ],
-              ["return", [".call", ["global", "Math"], "floor", "parsed"]]
+              [
+                "return",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Math"
+                  ],
+                  "floor",
+                  "parsed"
+                ]
+              ]
             ]
           ]
         ],
         [
           "define",
           "safeCpus",
-          [".call", ["global", "Math"], "max", 1, [".call", ["global", "Math"], "floor", "cpuCount"]]
+          [
+            ".call",
+            [
+              "global",
+              "Math"
+            ],
+            "max",
+            1,
+            [
+              ".call",
+              [
+                "global",
+                "Math"
+              ],
+              "floor",
+              "cpuCount"
+            ]
+          ]
         ],
         [
           "if",
           [
             "and",
-            [".call", ["global", "Number"], "isFinite", "load1m"],
-            ["number/greaterThanOrEqualTo", "load1m", "safeCpus"]
+            [
+              ".call",
+              [
+                "global",
+                "Number"
+              ],
+              "isFinite",
+              "load1m"
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "load1m",
+              "safeCpus"
+            ]
           ],
-          ["return", 1]
+          [
+            "return",
+            1
+          ]
         ],
         [
           "return",
           [
             ".call",
-            ["global", "Math"],
+            [
+              "global",
+              "Math"
+            ],
             "min",
             3,
             [
               ".call",
-              ["global", "Math"],
+              [
+                "global",
+                "Math"
+              ],
               "max",
               1,
-              [".call", ["global", "Math"], "floor", ["number/divide", "safeCpus", 4]]
+              [
+                ".call",
+                [
+                  "global",
+                  "Math"
+                ],
+                "floor",
+                [
+                  "number/divide",
+                  "safeCpus",
+                  4
+                ]
+              ]
             ]
           ]
         ]
@@ -545,8 +1379,14 @@
       "export": true,
       "doc": "Selects LION_TRACE_TIMEOUT_SCALE for child test processes under multi-package concurrency.",
       "params": [
-        ["packageConcurrency", "number"],
-        ["envValue?", "string"]
+        [
+          "packageConcurrency",
+          "number"
+        ],
+        [
+          "envValue?",
+          "string"
+        ]
       ],
       "returns": "string | undefined",
       "runtimeOnly": true,
@@ -556,20 +1396,53 @@
           "if",
           [
             "and",
-            ["not", ["=", "envValue", ["undefined"]]],
-            ["not", ["=", "envValue", ["quote", ""]]]
+            [
+              "not",
+              [
+                "=",
+                "envValue",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "not",
+              [
+                "=",
+                "envValue",
+                [
+                  "quote",
+                  ""
+                ]
+              ]
+            ]
           ],
-          ["return", "envValue"]
+          [
+            "return",
+            "envValue"
+          ]
         ],
         [
           "define",
           "safePackages",
           [
             ".call",
-            ["global", "Math"],
+            [
+              "global",
+              "Math"
+            ],
             "max",
             1,
-            [".call", ["global", "Math"], "floor", "packageConcurrency"]
+            [
+              ".call",
+              [
+                "global",
+                "Math"
+              ],
+              "floor",
+              "packageConcurrency"
+            ]
           ]
         ],
         [
@@ -577,10 +1450,26 @@
           [
             "cond",
             [
-              ["number/greaterThan", "safePackages", 1],
-              ["ts/call", ["global", "String"], "safePackages"]
+              [
+                "number/greaterThan",
+                "safePackages",
+                1
+              ],
+              [
+                "ts/call",
+                [
+                  "global",
+                  "String"
+                ],
+                "safePackages"
+              ]
             ],
-            ["else", ["undefined"]]
+            [
+              "else",
+              [
+                "undefined"
+              ]
+            ]
           ]
         ]
       ]
@@ -589,23 +1478,55 @@
       "name": "printFailureSummary",
       "export": true,
       "doc": "Prints a concise summary of failing affected checks, failing test headers, and replay tokens.",
-      "params": [["failedChecks", "readonly FailedCheckSummary[]"]],
+      "params": [
+        [
+          "failedChecks",
+          "readonly FailedCheckSummary[]"
+        ]
+      ],
       "returns": "void",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["if", ["=", [".", "failedChecks", "length"], 0], ["return"]],
+        [
+          "if",
+          [
+            "=",
+            [
+              ".",
+              "failedChecks",
+              "length"
+            ],
+            0
+          ],
+          [
+            "return"
+          ]
+        ],
         [
           "stmt",
           [
             ".call",
-            ["global", "console"],
+            [
+              "global",
+              "console"
+            ],
             "error",
             [
               "template",
-              ["quote", "\nFailing checks summary ("],
-              [".", "failedChecks", "length"],
-              ["quote", "):"]
+              [
+                "quote",
+                "\nFailing checks summary ("
+              ],
+              [
+                ".",
+                "failedChecks",
+                "length"
+              ],
+              [
+                "quote",
+                "):"
+              ]
             ]
           ]
         ],
@@ -617,36 +1538,78 @@
             "stmt",
             [
               ".call",
-              ["global", "console"],
+              [
+                "global",
+                "console"
+              ],
               "error",
-              ["template", ["quote", "  - "], [".", "item", "check"]]
+              [
+                "template",
+                [
+                  "quote",
+                  "  - "
+                ],
+                [
+                  ".",
+                  "item",
+                  "check"
+                ]
+              ]
             ]
           ],
           [
             "for-of",
             "test",
-            [".", "item", "failedTests"],
+            [
+              ".",
+              "item",
+              "failedTests"
+            ],
             [
               "stmt",
               [
                 ".call",
-                ["global", "console"],
+                [
+                  "global",
+                  "console"
+                ],
                 "error",
-                ["template", ["quote", "      FAIL: "], "test"]
+                [
+                  "template",
+                  [
+                    "quote",
+                    "      FAIL: "
+                  ],
+                  "test"
+                ]
               ]
             ]
           ],
           [
             "for-of",
             "replay",
-            [".", "item", "replays"],
+            [
+              ".",
+              "item",
+              "replays"
+            ],
             [
               "stmt",
               [
                 ".call",
-                ["global", "console"],
+                [
+                  "global",
+                  "console"
+                ],
                 "error",
-                ["template", ["quote", "      Replay: "], "replay"]
+                [
+                  "template",
+                  [
+                    "quote",
+                    "      Replay: "
+                  ],
+                  "replay"
+                ]
               ]
             ]
           ]
@@ -658,8 +1621,14 @@
       "export": true,
       "doc": "Formats one-line live progress updates for parallel runPicked commands.",
       "params": [
-        ["event", "\"cached\" | \"done\" | \"start\""],
-        ["details", "ParallelProgressDetails"]
+        [
+          "event",
+          "\"cached\" | \"done\" | \"start\""
+        ],
+        [
+          "details",
+          "ParallelProgressDetails"
+        ]
       ],
       "returns": "string",
       "runtimeOnly": true,
@@ -670,36 +1639,106 @@
           "prefix",
           [
             "template",
-            ["quote", "["],
-            [".", "details", "index"],
-            ["quote", "/"],
-            [".", "details", "total"]
+            [
+              "quote",
+              "["
+            ],
+            [
+              ".",
+              "details",
+              "index"
+            ],
+            [
+              "quote",
+              "/"
+            ],
+            [
+              ".",
+              "details",
+              "total"
+            ]
           ]
         ],
         [
           "if",
-          ["=", "event", ["quote", "start"]],
-          ["return", ["template", "prefix", ["quote", " start] "], [".", "details", "check"]]]
+          [
+            "=",
+            "event",
+            [
+              "quote",
+              "start"
+            ]
+          ],
+          [
+            "return",
+            [
+              "template",
+              "prefix",
+              [
+                "quote",
+                " start] "
+              ],
+              [
+                ".",
+                "details",
+                "check"
+              ]
+            ]
+          ]
         ],
         [
           "if",
-          ["=", "event", ["quote", "cached"]],
+          [
+            "=",
+            "event",
+            [
+              "quote",
+              "cached"
+            ]
+          ],
           [
             "block",
             [
               "define",
               "shortTree",
-              [".call", ["??", [".", "details", "tree"], ["quote", "unknown"]], "slice", 0, 7]
+              [
+                ".call",
+                [
+                  "??",
+                  [
+                    ".",
+                    "details",
+                    "tree"
+                  ],
+                  [
+                    "quote",
+                    "unknown"
+                  ]
+                ],
+                "slice",
+                0,
+                7
+              ]
             ],
             [
               "return",
               [
                 "template",
                 "prefix",
-                ["quote", " CACHED "],
+                [
+                  "quote",
+                  " CACHED "
+                ],
                 "shortTree",
-                ["quote", "] "],
-                [".", "details", "check"]
+                [
+                  "quote",
+                  "] "
+                ],
+                [
+                  ".",
+                  "details",
+                  "check"
+                ]
               ]
             ]
           ]
@@ -709,8 +1748,28 @@
           "verdict",
           [
             "cond",
-            [["=", [".", "details", "passed"], true], ["quote", "PASS"]],
-            ["else", ["quote", "FAIL"]]
+            [
+              [
+                "=",
+                [
+                  ".",
+                  "details",
+                  "passed"
+                ],
+                true
+              ],
+              [
+                "quote",
+                "PASS"
+              ]
+            ],
+            [
+              "else",
+              [
+                "quote",
+                "FAIL"
+              ]
+            ]
           ]
         ],
         [
@@ -718,8 +1777,24 @@
           "duration",
           [
             "template",
-            [".call", ["??", [".", "details", "seconds"], 0], "toFixed", 1],
-            ["quote", "s"]
+            [
+              ".call",
+              [
+                "??",
+                [
+                  ".",
+                  "details",
+                  "seconds"
+                ],
+                0
+              ],
+              "toFixed",
+              1
+            ],
+            [
+              "quote",
+              "s"
+            ]
           ]
         ],
         [
@@ -727,12 +1802,25 @@
           [
             "template",
             "prefix",
-            ["quote", " "],
+            [
+              "quote",
+              " "
+            ],
             "verdict",
-            ["quote", " "],
+            [
+              "quote",
+              " "
+            ],
             "duration",
-            ["quote", "] "],
-            [".", "details", "check"]
+            [
+              "quote",
+              "] "
+            ],
+            [
+              ".",
+              "details",
+              "check"
+            ]
           ]
         ]
       ]
@@ -742,9 +1830,19 @@
       "export": true,
       "doc": "Formats a concise single-line timing summary for affected --run showing total wall time, cached count, and top slowest executed checks.",
       "params": [
-        ["timings", "readonly AffectedCheckTiming[]"],
-        ["totalSeconds", "number"],
-        ["limit", "number", 5]
+        [
+          "timings",
+          "readonly AffectedCheckTiming[]"
+        ],
+        [
+          "totalSeconds",
+          "number"
+        ],
+        [
+          "limit",
+          "number",
+          5
+        ]
       ],
       "returns": "string",
       "runtimeOnly": true,
@@ -753,19 +1851,67 @@
         [
           "define",
           "executed",
-          [".call", "timings", "filter", ["lambda", ["t"], ["not", [".", "t", "cached"]]]]
+          [
+            ".call",
+            "timings",
+            "filter",
+            [
+              "lambda",
+              [
+                "t"
+              ],
+              [
+                "not",
+                [
+                  ".",
+                  "t",
+                  "cached"
+                ]
+              ]
+            ]
+          ]
         ],
         [
           "define",
           "cachedCount",
-          ["number/subtract", [".", "timings", "length"], [".", "executed", "length"]]
+          [
+            "number/subtract",
+            [
+              ".",
+              "timings",
+              "length"
+            ],
+            [
+              ".",
+              "executed",
+              "length"
+            ]
+          ]
         ],
         [
           "define",
           "failedCount",
           [
             ".",
-            [".call", "timings", "filter", ["lambda", ["t"], ["not", [".", "t", "passed"]]]],
+            [
+              ".call",
+              "timings",
+              "filter",
+              [
+                "lambda",
+                [
+                  "t"
+                ],
+                [
+                  "not",
+                  [
+                    ".",
+                    "t",
+                    "passed"
+                  ]
+                ]
+              ]
+            ],
             "length"
           ]
         ],
@@ -774,8 +1920,32 @@
           "status",
           [
             "cond",
-            [["=", "failedCount", 0], ["quote", "passed"]],
-            ["else", ["template", ["quote", "failed ("], "failedCount", ["quote", " failed)"]]]
+            [
+              [
+                "=",
+                "failedCount",
+                0
+              ],
+              [
+                "quote",
+                "passed"
+              ]
+            ],
+            [
+              "else",
+              [
+                "template",
+                [
+                  "quote",
+                  "failed ("
+                ],
+                "failedCount",
+                [
+                  "quote",
+                  " failed)"
+                ]
+              ]
+            ]
           ]
         ],
         [
@@ -783,19 +1953,70 @@
           "sorted",
           [
             ".call",
-            ["array/make", ["spread", "executed"]],
+            [
+              "array/make",
+              [
+                "spread",
+                "executed"
+              ]
+            ],
             "sort",
             [
               "lambda",
-              ["a", "b"],
+              [
+                "a",
+                "b"
+              ],
               [
                 "begin",
-                ["define", "diff", ["number/subtract", [".", "b", "seconds"], [".", "a", "seconds"]]],
+                [
+                  "define",
+                  "diff",
+                  [
+                    "number/subtract",
+                    [
+                      ".",
+                      "b",
+                      "seconds"
+                    ],
+                    [
+                      ".",
+                      "a",
+                      "seconds"
+                    ]
+                  ]
+                ],
                 [
                   "if",
-                  ["not", ["=", "diff", 0]],
-                  ["return", "diff"],
-                  ["return", [".call", [".", "a", "check"], "localeCompare", [".", "b", "check"]]]
+                  [
+                    "not",
+                    [
+                      "=",
+                      "diff",
+                      0
+                    ]
+                  ],
+                  [
+                    "return",
+                    "diff"
+                  ],
+                  [
+                    "return",
+                    [
+                      ".call",
+                      [
+                        ".",
+                        "a",
+                        "check"
+                      ],
+                      "localeCompare",
+                      [
+                        ".",
+                        "b",
+                        "check"
+                      ]
+                    ]
+                  ]
                 ]
               ]
             ]
@@ -806,17 +2027,53 @@
           "slowest",
           [
             ".call",
-            [".call", "sorted", "slice", 0, [".call", ["global", "Math"], "max", 1, "limit"]],
+            [
+              ".call",
+              "sorted",
+              "slice",
+              0,
+              [
+                ".call",
+                [
+                  "global",
+                  "Math"
+                ],
+                "max",
+                1,
+                "limit"
+              ]
+            ],
             "map",
             [
               "lambda",
-              ["t"],
+              [
+                "t"
+              ],
               [
                 "template",
-                [".", "t", "check"],
-                ["quote", " ("],
-                [".call", [".", "t", "seconds"], "toFixed", 1],
-                ["quote", "s)"]
+                [
+                  ".",
+                  "t",
+                  "check"
+                ],
+                [
+                  "quote",
+                  " ("
+                ],
+                [
+                  ".call",
+                  [
+                    ".",
+                    "t",
+                    "seconds"
+                  ],
+                  "toFixed",
+                  1
+                ],
+                [
+                  "quote",
+                  "s)"
+                ]
               ]
             ]
           ]
@@ -827,10 +2084,31 @@
           [
             "cond",
             [
-              ["number/greaterThan", "cachedCount", 0],
-              ["template", ["quote", ", "], "cachedCount", ["quote", " cached"]]
+              [
+                "number/greaterThan",
+                "cachedCount",
+                0
+              ],
+              [
+                "template",
+                [
+                  "quote",
+                  ", "
+                ],
+                "cachedCount",
+                [
+                  "quote",
+                  " cached"
+                ]
+              ]
             ],
-            ["else", ["quote", ""]]
+            [
+              "else",
+              [
+                "quote",
+                ""
+              ]
+            ]
           ]
         ],
         [
@@ -839,27 +2117,87 @@
           [
             "cond",
             [
-              ["number/greaterThan", [".", "slowest", "length"], 0],
-              ["template", ["quote", " | slowest: "], [".call", "slowest", "join", ["quote", ", "]]]
+              [
+                "number/greaterThan",
+                [
+                  ".",
+                  "slowest",
+                  "length"
+                ],
+                0
+              ],
+              [
+                "template",
+                [
+                  "quote",
+                  " | slowest: "
+                ],
+                [
+                  ".call",
+                  "slowest",
+                  "join",
+                  [
+                    "quote",
+                    ", "
+                  ]
+                ]
+              ]
             ],
-            ["else", ["quote", ""]]
+            [
+              "else",
+              [
+                "quote",
+                ""
+              ]
+            ]
           ]
         ],
         [
           "return",
           [
             "template",
-            ["quote", "Affected summary: "],
-            [".", "timings", "length"],
-            ["quote", " check(s) "],
+            [
+              "quote",
+              "Affected summary: "
+            ],
+            [
+              ".",
+              "timings",
+              "length"
+            ],
+            [
+              "quote",
+              " check(s) "
+            ],
             "status",
-            ["quote", " in "],
-            [".call", "totalSeconds", "toFixed", 1],
-            ["quote", "s ("],
-            [".", "executed", "length"],
-            ["quote", " ran"],
+            [
+              "quote",
+              " in "
+            ],
+            [
+              ".call",
+              "totalSeconds",
+              "toFixed",
+              1
+            ],
+            [
+              "quote",
+              "s ("
+            ],
+            [
+              ".",
+              "executed",
+              "length"
+            ],
+            [
+              "quote",
+              " ran"
+            ],
             "cacheNote",
-            ["quote", ")"],
+            [
+              "quote",
+              ")"
+            ],
             "slowNote"
           ]
         ]
@@ -870,16 +2208,39 @@
       "export": true,
       "doc": "Canonicalizes an affected --run check identifier for clean-tree telemetry caching by stripping volatile --maxWorkers flags.",
       "params": [
-        ["folder", "string"],
-        ["program", "string"],
-        ["words", "readonly string[]"]
+        [
+          "folder",
+          "string"
+        ],
+        [
+          "program",
+          "string"
+        ],
+        [
+          "words",
+          "readonly string[]"
+        ]
       ],
       "returns": "string",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "normalized", ["as", ["array/make"], "string[]"]],
-        ["let", "skipNext", false],
+        [
+          "define",
+          "normalized",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "string[]"
+          ]
+        ],
+        [
+          "let",
+          "skipNext",
+          false
+        ],
         [
           "for-of",
           "word",
@@ -887,28 +2248,270 @@
           [
             "if",
             "skipNext",
-            ["block", ["set!", "skipNext", false], ["continue"]]
+            [
+              "block",
+              [
+                "set!",
+                "skipNext",
+                false
+              ],
+              [
+                "continue"
+              ]
+            ]
           ],
           [
             "if",
-            [".call", "word", "startsWith", ["quote", "--maxWorkers="]],
-            ["continue"]
+            [
+              ".call",
+              "word",
+              "startsWith",
+              [
+                "quote",
+                "--maxWorkers="
+              ]
+            ],
+            [
+              "continue"
+            ]
           ],
           [
             "if",
-            ["=", "word", ["quote", "--maxWorkers"]],
-            ["block", ["set!", "skipNext", true], ["continue"]]
+            [
+              "=",
+              "word",
+              [
+                "quote",
+                "--maxWorkers"
+              ]
+            ],
+            [
+              "block",
+              [
+                "set!",
+                "skipNext",
+                true
+              ],
+              [
+                "continue"
+              ]
+            ]
           ],
-          ["stmt", [".call", "normalized", "push", "word"]]
+          [
+            "stmt",
+            [
+              ".call",
+              "normalized",
+              "push",
+              "word"
+            ]
+          ]
         ],
         [
           "return",
           [
             "template",
             "folder",
-            ["quote", ": "],
-            [".call", ["array/make", "program", ["spread", "normalized"]], "join", ["quote", " "]]
+            [
+              "quote",
+              ": "
+            ],
+            [
+              ".call",
+              [
+                "array/make",
+                "program",
+                [
+                  "spread",
+                  "normalized"
+                ]
+              ],
+              "join",
+              [
+                "quote",
+                " "
+              ]
+            ]
           ]
+        ]
+      ]
+    },
+    {
+      "name": "selectBoundedRefreshTargets",
+      "export": true,
+      "doc": "Bounds --map --changed re-tracing when the reach-map baseline commit is stale (> STALE_REACH_MAP_RETRACE_CAP targets): scopes strictly to untraced tests plus branch-changed test files unless forceFull is true.",
+      "params": [
+        [
+          "presentTests",
+          "readonly string[]"
+        ],
+        [
+          "mappedTests",
+          "ReadonlySet<string>"
+        ],
+        [
+          "changedFiles",
+          "readonly string[]"
+        ],
+        [
+          "pickedTests",
+          "readonly string[]"
+        ],
+        [
+          "branchChangedFiles",
+          "readonly string[]"
+        ],
+        [
+          "forceFull",
+          "boolean",
+          false
+        ]
+      ],
+      "returns": "{ readonly fullTargetCount: number; readonly staleCapped: boolean; readonly targets: readonly string[]; readonly untracedCount: number }",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "full",
+          [
+            "selectRefreshTargets",
+            "presentTests",
+            "mappedTests",
+            "changedFiles",
+            "pickedTests"
+          ]
+        ],
+        [
+          "define",
+          "fullTargetCount",
+          [
+            ".",
+            [
+              ".",
+              "full",
+              "targets"
+            ],
+            "length"
+          ]
+        ],
+        [
+          "if",
+          [
+            "or",
+            "forceFull",
+            [
+              "number/lessThanOrEqualTo",
+              "fullTargetCount",
+              "STALE_REACH_MAP_RETRACE_CAP"
+            ]
+          ],
+          [
+            "return",
+            {
+              "fullTargetCount": "fullTargetCount",
+              "staleCapped": false,
+              "targets": [
+                ".",
+                "full",
+                "targets"
+              ],
+              "untracedCount": [
+                ".",
+                "full",
+                "untracedCount"
+              ]
+            }
+          ]
+        ],
+        [
+          "define",
+          "presentSet",
+          [
+            "new",
+            "Set",
+            "presentTests"
+          ]
+        ],
+        [
+          "define",
+          "bounded",
+          [
+            "new",
+            "Set<string>"
+          ]
+        ],
+        [
+          "for-of",
+          "t",
+          "presentTests",
+          [
+            "if",
+            [
+              "not",
+              [
+                ".call",
+                "mappedTests",
+                "has",
+                "t"
+              ]
+            ],
+            [
+              "stmt",
+              [
+                ".call",
+                "bounded",
+                "add",
+                "t"
+              ]
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          "f",
+          "branchChangedFiles",
+          [
+            "if",
+            [
+              ".call",
+              "presentSet",
+              "has",
+              "f"
+            ],
+            [
+              "stmt",
+              [
+                ".call",
+                "bounded",
+                "add",
+                "f"
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "fullTargetCount": "fullTargetCount",
+            "staleCapped": true,
+            "targets": [
+              ".call",
+              [
+                "array/make",
+                [
+                  "spread",
+                  "bounded"
+                ]
+              ],
+              "sort"
+            ],
+            "untracedCount": [
+              ".",
+              "full",
+              "untracedCount"
+            ]
+          }
         ]
       ]
     }

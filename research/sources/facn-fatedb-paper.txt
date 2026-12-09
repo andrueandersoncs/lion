@@ -1,0 +1,527 @@
+
+--- PAGE 1 ---
+FATEDB: A SERVERLESS EDGE GRAPH DATABASE FOR AGENTIC SCALE L. OSTERA
+FateDB: A Serverless Edge Graph Database for Agentic
+Scale
+Leandro Ostera
+leandro@ostera.io· https://fatedb.leostera.dev
+Technical Report· Version 0.11· 2026
+Abstract
+Modern applications and autonomous agents increasingly represent application state, knowledge
+graphs, and world models as evolving graphs of typed facts, yet operating a dedicated graph database
+imposes always-on cluster costs, rigid upfront migrations, and cross-region read latency. We present
+FATEDB, a serverless graph database deployed as a single Cloudflare Worker backed by Durable Ob-
+jects, R2 object storage, and the Workers Cache API. FATEDB stores immutable, last-write-wins (LWW)
+fact tuples stamped with Hybrid Logical Clock (HLC) epochs and decouples horizontally growing
+write partitions (routed by Jump Consistent Hashing) from asynchronously flushed, immutable dual
+EAV/AVE index segments in R2. Stateless edge Workers evaluate conjunctive Datalog queries directly
+against cached R2 segments merged with bounded session write tails, providing causal read-your-
+writes and consistent multi-query snapshots via lightweight ReadTokens without routing reads through a
+central coordinator. On top of the storage engine, FATEDB provides zero-cost live schema observation,
+reactive projections into downstream Workers, Queues, and R2 datasets, an Access-protected web
+Console, and a sandboxed code-first Model Context Protocol (MCP) interface.
+In live Cloudflare production benchmarks over a 1.57M-fact graph, FATEDB serves flat 6–7 ms me-
+dian query latency from 250 to 8,000 queries/s (0 errors and 0 wrong answers across 2.57M verified
+checks), scales writes to 99,052 writes/s across 200 partitions, maintains 8 ms read median and 97 ms
+write p99 under mixed 2,000 queries/s + 2,000 writes/s load, starts in 1 ms, and scales to $0 at idle. To
+ensure the decoupled write, indexing, caching, and projection layers remain sound under restarts and
+partial failures, we also report on the mechanized SPOCK/Z3 and Lean 4 verification suite that accom-
+panies the implementation.
+1 Introduction
+Graph workloads appear across product databases, collaborative apps, entity resolution pipelines,
+knowledge graphs, and agent memory systems. Existing graph systems occupy well-studied points
+in the design space: resident property-graph engines such as Neo4j [7] and embedded columnar en-
+gines such as Kùzu [6] optimize pointer-chasing and factorized joins on dedicated nodes; distributed
+social-graph caches such as TAO [1] and cluster-scale engines such as ByteGraph [13] decouple compute
+from storage across managed fleets; and immutable fact databases such as Datomic [9] separate a write
+transactor from peer readers over immutable segments. Yet for serverless and agentic workloads—
+characterized by bursty concurrency, thousands of small or idle graphs alongside a few hot graphs, and
+latency-sensitive global edge reads—always-on clusters or resident peer JVMs still force an uncomfort-
+able tradeoff between idle cost, horizontal write elasticity, and causal consistency.
+FATEDB explores a serverless point in this design space (Table 1): a self-hosted, single-command-
+deployable graph database built natively on Cloudflare Workers, Durable Objects (DOs), R2 object stor-
+age, and the Workers Cache API (caches.default). A deployed FATEDB instance starts in 1 ms, costs $0
+when idle, and scales horizontally without manual sharding: write throughput grows automatically by
+adding partition eras via Jump Consistent Hashing [12], while read and index capacity grows by splitting
+index shards along a binary tree of field-bucket prefixes.
+Decoupling writes (Durable Object SQLite WALs), indexing (asynchronous shard flushes into im-
+mutable R2 segments), caching (per-isolate LRU and data-center-local Workers Cache API), and down-
+stream projections introduces classic distributed-systems hazards: stale caches regressing read tokens,
+crash-reused immutable R2 keys, partial compaction resurrecting retracted facts, alarm races strand-
+ing background loops, and growth-era boundary leaks. Rather than relying solely on unit tests, we
+1
+--- PAGE 2 ---
+FATEDB: A SERVERLESS EDGE GRAPH DATABASE FOR AGENTIC SCALE L. OSTERA
+System Model / Query Compute / Storage Write Scaling Read Consistency Idle Cost
+Neo4j [7] Property / Cypher Resident server Vertical / Raft Strong (leader) Always-on
+Kùzu [6] Property / Cypher Embedded columnar Single writer Serializable (local) Embedded
+RDF-3X [16] RDF / SPARQL Single-node 6-index Single node Local Always-on
+TAO [1] Objects+Assoc Geo cache + MySQL Sharded MySQL Best-effort RYW Managed fleet
+ByteGraph [13] Property / Gremlin Disagg. LSM cluster Sharded B+Tree/LSM Snapshot / RC Managed fleet
+Datomic [9] Facts / Datalog Transactor + peers Single transactor Serializable / RYW Always-on peers
+FATEDB Facts / Datalog Workers + DO + R2 Elastic DO eras Causal ReadToken $0 (serverless)
+Table 1: Design-space comparison between FateDB and representative graph and fact databases.
+engineered FATEDB alongside a layered formal verification suite combining Z3-proved SPOCK state ma-
+chines, closed-loop runtime trace conformance, and kernel-checked Lean 4 proofs.
+Contributions. This report makes three contributions:
+1. Serverless Graph Architecture (Sections 2–5): An end-to-end graph database combining HLC-
+stamped LWW facts, dynamically growing Durable Object write partitions, dual-order (EAV/AVE)
+immutable R2 segments with Bloom filters and truncated block bounds, causal ReadTokens, conjunctive
+Datalog evaluation, header-only schema observation, and durable projections.
+2. Mechanized Protocol and Algorithmic Guarantees (Section 6): A complete catalog of safety, live-
+ness, and algorithmic invariants proved inductively across 73 SPOCK/Z3 protocol models and five
+zero-sorry Lean 4 modules verified by leanchecker, paired with vitest-spock conformance tests and 162
+SEMGUARD rules.
+3. Production Evaluation and Positioning (Sections 7–9): Live Cloudflare measurements covering cold
+start, 250–8,000 q/s read scaling, mixed read/write workloads, and 99k writes/s horizontal write
+scaling, contextualized against existing graph, storage, and verification literature.
+2 Data Model, Typed Values, and Schemas
+FATEDB stores a graph as an append-only log of typed fact assertions and retractions, adapting
+Datomic’s immutable fact model [9] and RDF quad provenance to a multi-partition serverless setting.
+Definition 2.1 (Fact Tuple and Commit Key). A fact tuple is a 4-tuple t = (s, e, f, v) consisting of a prove-
+nance source URI s, an entity URI e, a field URI f , and a typed value v. Each transaction writes a list
+of signed drafts (ti, ri) where ri ∈ {false, true} indicates assertion or retraction, stamped with a unique,
+totally ordered commit key
+k = (ts, p, o, i) ∈ N4
+,
+where ts is an HLC timestamp [11], p is the committing partition id, o is the partition-local transaction
+offset, and i is the fact’s index within the transaction. A tuple t is active at key bound K iff its write with
+the maximum commit key ≤ K has r = false. Retracting an inactive tuple is a valid no-op.
+Unlike Datomic’s 5-tuple datoms (e, a, v, tx, op), which rely on a single transactor to assign a global
+monotonic tx integer, FATEDB makes provenance (s) a first-class key component—enabling independent
+writers or agents to assert and retract facts about the same (e, f, v) without clobbering one another—and
+replaces single-transactor serialization with totally ordered HLC commit keys (ts, p, o, i) across indepen-
+dent write partitions.
+Canonical Typed Values. Values carry one of 11 explicit tags: null, text, number (arbitrary-precision inte-
+gers stored as canonical digit strings without -0), decimal (arbitrary-precision decimals expanded with-
+out exponents or trailing fractional zeros, e.g., 1.50 and 15e-1 canonicalize to 1.5), boolean, date (calen-
+dar YYYY-MM-DD), date_time (UTC millisecond RFC 3339 instants), bytes, reference (entity URI), list, and map.
+Map identity is order-independent: both storage LWW identity (canonicalValue) and Datalog matching
+(matchText) recursively sort map keys lexicographically so {a:1, b:2} and {b:2, a:1} denote the same tuple
+and unify identically in joins.
+2
+--- PAGE 3 ---
+FATEDB: A SERVERLESS EDGE GRAPH DATABASE FOR AGENTIC SCALE L. OSTERA
+Stateless Edge Worker
+(HTTP / RPC / Console / MCP)
+ranged GET
+write / tail layout
+FatePartitionDO (0 . . . P−1)
+SQLite WAL + Tokens
+handoff FateIndexShardDO
+EAV/AVE + LWW Compact
+report
+FateGraphControlDO
+Layout + Manifests
+log chunks immutable PUT manifest wake
+Isolate LRU +
+Workers Cache API
+Cloudflare R2 (INDEX)
+Immutable Segments + Manifest + Log
+FateProjectionDO &
+FateTelemetryDO (durability)
+Figure 1: FateDB serverless architecture (planar view). Writes commit to SQLite WALs in FatePartitionDO;
+FateIndexShardDO pulls handoffs and writes dual-order immutable segments to R2; FateGraphControlDO pub-
+lishes monotonic manifests and wakes projections; stateless edge Workers read from R2 via the per-
+isolate LRU and Workers Cache API merged with bounded session tails.
+Observed vs. Declared Schemas. FATEDB requires zero upfront DDL. Every graph automatically ex-
+poses its observed schema—the sorted list of fields with at least one active fact and the active value tags
+held by each field—computed in milliseconds from segment headers (Section 5). Applications and agents
+may optionally declare rich RDFS/OWL-inspired metadata as ordinary facts in the schema:* vocabulary
+(schema:entity:type, schema:class:subclass_of, schema:field:domain, schema:field:range, functional, inverseFunctional,
+etc.). Declared schemas document the graph and power Console fit diagnostics without ever refusing a
+write.
+3 System Architecture
+A FATEDB deployment is a single Cloudflare Worker exporting five Durable Object classes and sharing
+one R2 bucket (INDEX) plus the Workers Cache API (Figure 1).
+Write Plane (FatePartitionDO). Each partition DO maintains an append-only SQLite log (tx_log) and
+an idempotency table (client_tokens). Under sustained write load (≥ 10 writes/s), adaptive group
+commit lingers up to COMMIT_LINGER_MS (default 10 ms) to batch concurrent transactions into one atomic
+transactionSync, while low-traffic writes commit immediately with zero linger. Before trimming SQLite
+rows whose epochs are covered by the published manifest and older than TOKEN_WINDOW_MS (default 5 min),
+the partition archives coalesced JSON chunks to R2 (graphs/<g>/log/<p>/<seq>.json), writing the R2 object
+before advancing the archived cursor and deleting SQLite rows.
+Control Plane (FateGraphControlDO). One root DO per graph manages layout versions (partition eras and
+the binary tree of index shard leaves), aggregates shard watermark reports, and publishes manifest.json to
+R2 at most once per MANIFEST_GAP_MS (1 s). The graph’s published watermark is the minimum watermark
+across all active leaf shards:
+Wgraph= min
+Wℓ.
+ℓ∈leaves(layout)
+To prevent monotonic regressions after DO restarts, FateGraphControlDO reconciles publish.published against
+R2’s existing manifest before writing, and create() uses a conditional onlyIf: { etagDoesNotMatch: "*" }
+bootstrap write.
+3
+--- PAGE 4 ---
+FATEDB: A SERVERLESS EDGE GRAPH DATABASE FOR AGENTIC SCALE L. OSTERA
+Index Plane (FateIndexShardDO) and Dual-Order R2 Segments. Fields hash via FNV-1a into B= 64
+buckets. Each FateIndexShardDO owns a binary prefix leaf (depth, prefix) covering buckets b ≡ prefix
+(mod 2depth). On each flush, a shard pulls closed-epoch transactions from all partitions via handoff(),
+groups facts by bucket, writes immutable Format-3 segment objects to R2, persists updated bucket meta-
+data in SQLite, and reports to FateGraphControlDO. Every segment stores two sorted sections cut into 256-
+entry JSON blocks:
+• EAV sorted by (field, entity, canonicalValue, source, key) for entity lookups and whole-field scans;
+• AVE sorted by (field, dvKey, entity, source, key) for value lookups, where dvKey escapes NUL (\u0000)
+and \u0001 to preserve strict lexicographic order.
+A JSON header at byte offset 0 stores per-section Bloom filters (10 bits/key, 7 hashes), per-block truncated
+[lo, hi] bounds, and per-(field, valueTag) (asserted, retracted) counts. Whereas disk-resident triple stores
+like RDF-3X [16] and Hexastore [24] materialize all six SPO permutations to accelerate arbitrary unbound-
+predicate scans, FATEDB deliberately maintains only two orders (EAV and AVE): every query clause in
+FATEDB binds its field, so two orders suffice for entity lookups, value lookups, and whole-field scans
+while cutting R2 write amplification and storage cost by 3×. Similarly, while background tiered L0→L1
+LWW compaction follows LSM-tree fundamentals [18] (echoing disaggregated object-store architectures
+such as Snowflake [4] and Aurora [23]), object-store ranged GET latency dominates CPU; hence 256-
+entry blocks, header Bloom filters, and write-once seq-keyed immutability optimize R2 round-trips and
+permit infinite-TTL caching in both a 16 MB per-isolate ByteLru and the data-center-local Workers Cache
+API (caches.default, max-age=604800, immutable). Compaction keeps tombstones on partial merges and strips
+them only on full-bucket merges at or below Wgraph; retired segments are deleted from R2 only after a
+manifest grace period.
+Elastic Growth and Splitting. When write calls per partition exceed GROW_ABOVE_CALLS, FateGraphControlDO in-
+stalls a new partition era through Partition 0, which selects the era’s starting epoch since= closedEpoch +
+1. Any shard still reading an older layout version has its Partition 0 handoff capped at since− 1 until it
+discovers and polls the new partitions. Tokens map to home partitions via Jump Consistent Hashing [12];
+during the token window after growth, a new home partition fences and claims tokens from earlierHomes()
+before committing. When a shard grows hot, it splits into two child leaves (depth + 1, prefix) and
+(depth + 1, prefix + 2depth), isolating packed L0 segments before handing the moved half to the child
+via idempotent adopt().
+Projections, Telemetry, Console, and MCP. FateProjectionDO streams committed changes per configured
+projection into Worker RPC or R2 entity-document sinks, with bounded retries, dead-letter queues,
+point-in-time backfills, and monotonic R2 watermark/tombstone checks. Both FateProjectionDO and
+FateTelemetryDO delegate alarm scheduling and SQLite schema migrations to durability (DurabilityScheduler
++ DurabilityAlarms), eliminating manual single-alarm multiplexing races. An optional Cloudflare Access-
+protected hostname serves the built-in Console SPA (enforcing same-origin CSRF checks on state-
+changing routes) and a stateless code-first MCP endpoint (/mcp) executing agent-supplied JavaScript in-
+side a network-isolated Dynamic Worker against a read-only fatedb API scoped by per-client GRAPH_GRANTS.
+4 Consistency and Causal Semantics
+FATEDB stamps writes using a 50 ms Hybrid Logical Clock packed into a safe JavaScript integer (ts=
+epoch· 216 + counter):
+stampTs(lastTs, nowMs, after, closedEpoch) =
+max(lastTs, ⌊nowMs/50⌋ · 216, after + 1, (closedEpoch + 1)· 216). (1)
+Every write and read response returns a signed-structure ReadToken (s, after, w, P) naming the caller’s ses-
+sion s, highest observed timestamp after, latest observed watermark w, and the set P of partitions that
+4
+--- PAGE 5 ---
+FATEDB: A SERVERLESS EDGE GRAPH DATABASE FOR AGENTIC SCALE L. OSTERA
+may still hold session s’s writes above w. In the terminology of Terry et al. [21], ReadToken enforces Read
+Your Writes, Monotonic Reads, and Writes Follow Reads across stateless edge Workers. Compared with
+TAO [1]—which relies on asynchronous cross-tier cache invalidations and offers best-effort read-after-
+write—and COPS [14]—which tracks explicit causal dependency graphs across cluster nodes—FATEDB
+avoids both inter-datacenter invalidation traffic and unbounded dependency metadata: immutable R2
+manifests advance monotonically while the bounded partition set P shrinks to empty as soon as Wgraph
+passes the session’s writes.
+Read Modes. FATEDB supports two consistency modes plus opt-in stale-while-revalidate (SWR):
+• own-writes (default): Reads the manifest at watermark w ≥ token.w and merges session s’s unindexed
+writes above w fetched from partitions in P. If a partition trimmed a write before the reader’s manifest
+reached it, the reader reloads a fresh manifest and retries cleanly.
+• snapshot: Waits (bounded) until Wgraph ≥ epoch(token.after), then evaluates purely against im-
+mutable R2 segments with zero partition tail RPCs.
+• maxStalenessMs: Allows serving a cached manifest up to maxStalenessMs old while refreshing in waitUntil,
+strictly bypassing cache whenever the cached watermark falls below token.w.
+queryMany evaluates up to 32 Datalog queries against one shared (watermark, tail, SegmentFlight) view, guar-
+anteeing cross-query snapshot consistency and deduplicating concurrent R2 header and block fetches.
+5 Query Execution and Header-Only Schema Observation
+FATEDB evaluates conjunctive Datalog queries consisting of binary fact atoms field(Entity, Value) and
+builtin comparisons (=
+, <, <=, >, >=, before, after, contains, startsWith, endsWith). Atoms bind typed FactValues
+while matching by canonical DatalogValue (integers and decimals compare numerically by exact digits;
+references and strings unify by text; maps unify by sorted canonical JSON).
+Physical Join Operators and Budgets. Besides left-to-right batched nested-loop joins, the evaluator
+applies three physical optimizations: (1) adaptive fieldIndex hash probing once per-entity lookups exceed
+LOOKUP_ENTRIES (3 entries/lookup); (2) single-pass scanEntityJoin for 2-clause filter(E, c), output(E, V) queries;
+and (3) grouped evaluateFinalJoinBatched (scanValues) for 3-clause value-bound final joins. SegmentFactSource
+enforces MAX_QUERY_TUPLES across concurrent in-flight scans via pre-read budget reservations (this.reading)
+released in finally. Unlike in-memory analytical engines that invest in worst-case-optimal or factorized
+joins (e.g., Kùzu [6], Datafox [19]) or semi-naive recursive fixpoints (Soufflé [10]), non-recursive OLTP
+queries over R2 are dominated by object-store I/O round-trips rather than join CPU; batching entity
+probes across cached segments and pruning blocks via header metadata therefore delivers the primary
+latency win, while WCOJ and recursion remain natural extensions once cyclic and recursive rules are
+added.
+Header-Only Schema Observation. Scanning every segment to discover a graph’s active fields and
+value types would cost O(facts) R2 reads. Instead, each segment header records per-(field, tag) counts
+(ai, ri) of tuples whose last write in layer i asserts or retracts them. Given layers ordered oldest-to-newest,
+tagsOf classifies a tag as surely active if ∃i. ai > ∑j>i rj, surely inactive if ∀i. ai = 0, and open otherwise. Only
+open tags trigger an exact activeFacts() scan.
+6 Four-Layer Mechanized Verification
+FATEDB’s correctness relies on four complementary verification layers wired into CI:
+5
+--- PAGE 6 ---
+FATEDB: A SERVERLESS EDGE GRAPH DATABASE FOR AGENTIC SCALE L. OSTERA
+Layer Tooling Scope Coverage
+Protocol model checking SPOCK + Z3 Distributed DO/R2/Cache proto-
+Trace conformance vitest-spock Runtime execution vs. fixed mod-
+Theorem proving Static + dynamic guards Lean 4.36 + leanchecker SEMGUARD + Vitest + PBT cols
+els
+Unbounded pure algorithms Repo/codebase invariants 73 specs, 181 models, 78 Z3 proofs
+73/73 specs covered
+5 modules, 0 sorry, 0 deps
+162 rules (0 viol.), Worker + Node
+Table 2: FateDB’s four-layer verification stack.
+6.1 Layer 1 & 2: Spock Inductive Proofs and Closed-Loop Trace Conformance
+Following AWS’s experience using lightweight state machines to uncover subtle cloud storage bugs [17],
+every concurrency-sensitive subsystem—partition group commit, archive coalescing, trim alarms, to-
+ken fencing across growth eras, shard handoff/flush/split/compaction GC, root manifest monotonic-
+ity and SWR cache coherence, client read sessions, projection delivery/DLQ/backfill/chunk strad-
+dling, telemetry flushing, Access JWKS rotation, and MCP sandboxing—is modeled in SPOCK [20]
+(specs/*.spock). A SEMGUARD rule (spock-has-bug-model.dl) and repository invariant test enforce that every
+specification contains both: (a) at least one model fixed* proved inductively across all reachable states
+by Z3 (bun run specs:prove), and (b) at least one buggy variant annotated with expect = invariant(...)
+or expect = property(...) that SPOCK confirms fails on a concrete counterexample trace. Closed-loop
+vitest-spock tests assert toConformTo(...) against all 73 specifications in both Node and Cloudflare Workers
+(@cloudflare/vitest-pool-workers) runtimes. In addition to deterministic regression scenarios, a seeded ran-
+domized fuzz battery (tests/spock/fuzz-live-traces.test.ts) drives live Durable Objects across interleaved
+multi-partition writes, token replays/conflicts, partition growth, shard splits, partial/full compactions,
+projection stops/replays/same-ms backfills, and evictDurableObject crashes, verifying both ground-truth
+LWW/R2 oracles and mechanical live-trace projections (tests/spock/projectors.ts) of raw session.lines()
+directly against the SPOCK models (in the spirit of FoundationDB’s simulation testing [26]).
+6.2 Layer 3: Five Machine-Checked Lean 4 Algorithmic Proofs
+Finite-state protocol checking cannot directly prove properties over arbitrary-length UTF-16 strings, un-
+bounded natural-number HLC timestamps, or arbitrary relational tables. We therefore mechanized five
+self-contained Lean 4.36 modules in formal/ with zero sorry, zero custom axioms, and zero external depen-
+dencies, re-checked by the standalone kernel verifier lake env leanchecker FateDB:
+1. FateDB/SchemaObservation.lean: Proves by pigeonhole over deduplicated per-layer assertion lists that
+tagsOf has zero false positives (tagsOf_active_sound), zero false negatives (tagsOf_inactive_sound), and exact
+equivalence to ground-truth active tags when open falls back to activeFacts() (tagsOf_with_fallback_exact).
+2. FateDB/SegmentBounds.lean: Models UTF-16 strings as List Nat bounded by MAX_CHAR = 65535. Proves
+loBound_le, loBound_mono, hiBound_ge, hiBound_mono (monotonicity of the fixed charCodeAt(N) == 0xFFFF upper
+bound), escapeValue_no_nul, escapeValue_strict_mono, escapeValue_injective, and blockMayHold_sound.
+3. FateDB/LwwCompaction.lean: Proves lwwMerge forms a commutative, associative, idempotent monoid
+on distinct keys; lastWrite is an append homomorphism; partial compaction retaining tomb-
+stones preserves isActive (partial_compaction_preserves_active); full-bucket tombstone stripping is ex-
+act (full_compaction_dropTombstone_exact); and provides a mechanized counterexample proving partial
+tombstone stripping resurrects retracted facts (partial_drop_resurrects).
+4. FateDB/HlcReadToken.lean: Proves over unbounded Nat that stampTs enforces dependentWritesAfter (after <
+stampTs) and closedEpochsStayClosed (closedEpoch < epochOf (stampTs ...)), and that mergeReadTokens forms a
+join-semilattice preserving concurrent multi-partition visibility.
+5. FateDB/JoinEquivalence.lean: Proves exact equivalence between FateDB’s three physical join operators
+(fieldIndexProbe, scanEntityJoin, and batched finalJoinBatched) and canonical nested-loop relational Data-
+log evaluation.
+6
+--- PAGE 7 ---
+FATEDB: A SERVERLESS EDGE GRAPH DATABASE FOR AGENTIC SCALE L. OSTERA
+6.3 Catalog of Proven Behaviors
+Table 3 catalogs the concrete distributed-protocol and algorithmic behaviors proved across our 73
+SPOCK/Z3 specifications and five Lean 4 modules. In practice, formalizing these invariants di-
+rectly against the implementation surfaced subtle defects before production exposure—for exam-
+ple, proving hiBound_mono in FateDB/SegmentBounds.lean revealed that truncating block upper bounds via
+slice(120).includes("\uffff") violated monotonicity on UTF-16 strings containing \uffff past offset 120,
+allowing blocksFor() to terminate binary search early and skip matching blocks; replacing it with
+charCodeAt(120) === 0xffff restores both the upper-bound and strict monotonicity theorems for all UTF-16
+inputs.
+7 Production Evaluation
+We evaluate FATEDB on live Cloudflare production infrastructure (Workers, Durable Objects, R2, and
+the Workers Cache API) using reproducible benchmark corpora archived in benchmarks/results/.
+Deployment and Idle Economics. Deploying FATEDB v0.10.0 on a real instance (onepiece.leostera.dev)
+builds in 106 ms, uploads in 5.78 s, binds triggers in 3.59 s, exhibits 1 ms Worker startup time, and incurs
+$0 compute cost at idle because Durable Objects hibernate and R2 charges only for stored bytes and
+active operations.
+Read Throughput, Latency, and Correctness. On the onepiece corpus (2026-11-30T121009Z-onepiece.json:
+1,566,181 active facts, 1,612 distinct verified Datalog queries spanning entity lookups, value lookups,
+multi-hop joins, and range filters), FATEDB achieves flat median latency from 250 to 8,000 queries/s
+with 0 errors and 0 wrong answers across 2.57 million checked responses (Table 4). Under a mixed
+workload of 2,000 queries/s concurrent with 2,000 writes/s, reads maintain 8 ms p50 while writes hold
+97 ms p99.
+Horizontal Write Scaling. Partition write benchmarks (2026-11-30T041418Z-graph.json and
+2026-11-30T041627Z-graph-p200.json) scale linearly with partition count, reaching 99,052 writes/s across 200
+partitions, with 30–34 ms median commit latency and 91 ms p99 at 8,000 writes/s.
+Methodology and Threats to Validity. Because FATEDB runs on multi-tenant Cloudflare serverless in-
+frastructure (Workers, Durable Objects, R2, and the Workers Cache API), these measurements character-
+ize real production serverless behavior rather than controlled bare-metal hardware comparisons against
+resident servers such as Neo4j, Kùzu, or ByteGraph. Read latencies reflect warm steady-state traffic hit-
+ting isolate LRUs and the data-center Workers Cache API; cold-cache R2 misses incur additional object-
+store round-trip latency, and recursive graph-analytics suites such as LDBC SNB are outside FATEDB’s
+current conjunctive Datalog subset.
+8 Scope, Limitations, and Future Work
+We highlight four intentional current boundaries of FATEDB:
+1. Datalog Subset: FATEDB currently executes conjunctive binary queries with comparisons and string
+predicates; recursive rules, negation, disjunction (OR), aggregates, ORDER BY, worst-case-optimal cyclic
+joins [6, 19], and prepared $params are deferred to a forthcoming query-language RFD.
+2. Single-Graph Control Plane: One FateGraphControlDO coordinates each graph’s layout and manifest
+publication (bounded at ≤ 512 partitions and ≤ 64 index shards per graph), keeping per-graph
+metadata strongly serialized without cross-region consensus overhead.
+3. Projection Delivery Semantics: Projections guarantee at-least-once delivery (requiring idempotent
+sinks keyed by deliveryId or monotonic watermark comparison, as implemented in the built-in R2
+sink).
+7
+--- PAGE 8 ---
+FATEDB: A SERVERLESS EDGE GRAPH DATABASE FOR AGENTIC SCALE L. OSTERA
+4. Specification-to-Code Gap: Unlike fully extracted verified systems [8, 25, 3], TypeScript execution is
+not mechanically extracted from Lean or SPOCK. Continuous vitest-spock trace conformance, mechan-
+ical session.lines() live-trace projection under randomized DO eviction schedules [26], and property-
+based testing bridge the two, with broader live projector coverage across all 73 specs ongoing.
+9 Related Work
+FATEDB sits at the intersection of four lines of database and distributed-systems research: fact/triple
+graph engines, distributed property-graph systems, cloud-native disaggregated storage with causal ses-
+sion guarantees, and mechanized verification of storage engines.
+Fact Stores, Triple Indexes, and Datalog Engines. FATEDB’s immutable fact log, schema-optional EAV
+data model, and Datalog query surface draw directly from Datomic [9], which pioneered decoupling a
+write transactor from read peers over immutable storage segments. Whereas Datomic serializes writes
+through a single transactor and relies on long-lived JVM peers holding warm in-memory segment caches,
+FATEDB shards writes horizontally across dynamically growing Durable Object partitions (via Jump
+Consistent Hashing [12]) and executes reads inside stateless edge Workers backed by R2 and the Work-
+ers Cache API, achieving 1 ms cold starts and $0 idle cost. Our dual-order EAV/AVE segment layout
+adapts multi-order triple indexing from RDF-3X [16] and Hexastore [24] to cloud object storage, stor-
+ing two compact orders plus Bloom filters and truncated block bounds to minimize ranged R2 reads.
+Unlike full recursive Datalog engines such as Soufflé [10] or worst-case-optimal in-memory evaluators
+like Datafox [19] (grounded in classical Datalog theory [2]), FATEDB focuses on sub-10 ms interactive
+conjunctive queries over disaggregated object storage.
+Property-Graph and Distributed Graph Databases. Mainstream property-graph databases such as
+Neo4j (Cypher [7]) and systems implementing the ISO GQL standard [5] optimize for pointer-chasing
+index-free adjacency on resident stateful servers, while embedded columnar graph engines such as
+Kùzu [6] target single-node analytical workloads with factorized joins. At web scale, Facebook’s TAO [1]
+demonstrated that read-heavy social graphs can achieve low latency and high throughput via multi-
+tier geographic caching with best-effort read-after-write semantics, and ByteGraph [13] separated graph
+compute from log-structured distributed storage inside a large managed cluster. FATEDB brings a simi-
+lar compute-storage separation to a self-hosted serverless runtime on commodity Cloudflare primitives,
+replacing always-on cache fleets with per-isolate LRUs + Workers Cache API and upgrading best-effort
+caching to explicit causal ReadTokens.
+Cloud-Native Disaggregated Storage and Causal Consistency. FATEDB’s tiered L0→L1 immutable
+segments and background compaction follow LSM-tree design principles [18] adapted to high-latency
+immutable object storage, echoing the compute-storage disaggregation of Snowflake [4] and Ama-
+zon Aurora [23] while eliminating dedicated cluster provisioning. On the consistency axis, FATEDB’s
+ReadToken mechanism implements classic read-your-writes and monotonic-reads session guarantees [21]
+(and causal dependency tracking as in COPS [14]) using Hybrid Logical Clocks [11] so that stateless
+Workers can merge cached R2 manifests with bounded partition tails without contacting a central read
+coordinator.
+Formal Verification and Simulation of Storage Systems. Using lightweight state-machine specifica-
+tions and model checking to catch concurrency bugs in cloud storage follows the industrial precedent set
+by TLA+ at Amazon Web Services [17], while our closed-loop trace checking and fault-injection method-
+ology shares goals with FoundationDB’s deterministic simulation testing [26]. Full-stack mechanized
+systems such as IronFleet [8], Verdi [25], and FSCQ [3] prove end-to-end refinement down to extracted
+executable code at substantial proof-engineering cost. FATEDB adopts a pragmatic middle ground tai-
+lored to a fast-evolving TypeScript serverless runtime: Z3-proved SPOCK state machines [20] coupled
+with runtime vitest-spock trace conformance for distributed protocols, zero-sorry Lean 4 [15] proofs for
+8
+--- PAGE 9 ---
+FATEDB: A SERVERLESS EDGE GRAPH DATABASE FOR AGENTIC SCALE L. OSTERA
+delicate pure storage/query algorithms, and durability [22] to encapsulate Durable Object alarm and mi-
+gration primitives.
+10 Conclusion
+FATEDB demonstrates that a serverless graph database built on Workers, Durable Objects, R2, and the
+Workers Cache API can simultaneously deliver 1 ms cold start, $0 idle cost, flat 6–7 ms read p50 up to
+8,000 q/s, and nearly 100k writes/s without sacrificing causal consistency or formal rigor. Pairing the
+implementation with inductively proved SPOCK/Z3 protocol specifications, runtime trace conformance,
+and zero-sorry Lean 4 algorithmic theorems provides durable, machine-checked guarantees over write
+idempotency, elastic growth, immutable segment indexing, compaction, causal reads, projections, and
+access control.
+References
+[1] N. Bronson, Z. Amsden, G. Cabrera, P. Chakka, P. Dimov, H. Ding, J. Ferris, A. Giardullo, S. Kulka-
+rni, H. Li, M. Marchukov, D. Petrov, L. Puzar, Y. J. Song, and V. Venkataramani. TAO: Facebook’s
+distributed data store for the social graph. In USENIX ATC, pages 49–60, 2013.
+[2] S. Ceri, G. Gottlob, and L. Tanca. What you always wanted to know about Datalog (and never dared
+to ask). IEEE Transactions on Knowledge and Data Engineering, 1(1):146–166, 1989.
+[3] H. Chen, D. Ziegler, T. Chajed, A. Chlipala, M. F. Kaashoek, and N. Zeldovich. Using Crash Hoare
+Logic for certifying the FSCQ file system. In SOSP, pages 18–37, 2015.
+[4] B. Dageville, T. Cruanes, M. Zukowski, V. Antonov, A. Avanes, J. Bock, J. Claybaugh, D. Engovatov,
+M. Hentschel, J. Huang, A. W. Lee, A. Motivala, A. Q. Munir, S. Pelley, P. Povinec, G. Rahn, S. Tri-
+antafyllis, and P. Unterbrunner. The Snowflake elastic data warehouse. In SIGMOD, pages 215–226,
+2016.
+[5] A. Deutsch, N. Francis, A. Green, K. Hare, B. Li, L. Libkin, T. Lindaaker, V. Marsault, W. Martens,
+J. Michels, F. Murlak, S. Plantikow, P. Selmer, O. van Rest, H. Voigt, D. Vrgoˇc, M. Wu, and F. Zemke.
+Graph pattern matching in GQL and SQL/PGQ. In SIGMOD, pages 2246–2258, 2022.
+[6] X. Feng, G. Jin, Z. Chen, C. Liu, and S. Saliho˘glu. Kùzu graph database management system. In
+CIDR, 2023.
+[7] N. Francis, A. Green, P. Guagliardo, L. Libkin, T. Lindaaker, V. Marsault, S. Plantikow, M. Rydberg,
+P. Selmer, and A. Taylor. Cypher: An evolving query language for property graphs. In SIGMOD,
+pages 1433–1445, 2018.
+[8] C. Hawblitzel, J. Howell, M. Kapritsos, J. R. Lorch, B. Parno, M. L. Roberts, S. Setty, and B. Zill.
+IronFleet: Proving practical distributed systems correct. In SOSP, pages 1–17, 2015.
+[9] R. Hickey. Datomic: The database as a value. Cognitect technical architecture documentation, 2012.
+[10] H. Jordan, B. Scholz, and P. Suboti´c. Soufflé: On synthesis of program analyzers. In CAV, pages
+422–430, 2016.
+[11] S. S. Kulkarni, M. Demirbas, D. Madappa, B. Avva, and M. Leone. Logical physical clocks. In
+OPODIS, pages 17–32, 2014.
+[12] J. Lamping and E. Veach. A fast, minimal memory, consistent hash algorithm. arXiv:1406.2294, 2014.
+[13] C. Li, H. Chen, S. Zhang, S. Hu, C. Liao, D. Li, J. Wang, C. Li, C. Chen, and Y. Luo. ByteGraph: A
+high-performance distributed graph database in ByteDance. PVLDB, 15(12):3306–3318, 2022.
+9
+--- PAGE 10 ---
+FATEDB: A SERVERLESS EDGE GRAPH DATABASE FOR AGENTIC SCALE L. OSTERA
+[14] W. Lloyd, M. J. Freedman, M. Kaminsky, and D. G. Andersen. Don’t settle for eventual: Scalable
+causal consistency for wide-area storage with COPS. In SOSP, pages 401–416, 2011.
+[15] L. de Moura and S. Ullrich. The Lean 4 theorem prover and programming language. In CADE,
+pages 625–635, 2021.
+[16] T. Neumann and G. Weikum. RDF-3X: A RISC-style engine for RDF. PVLDB, 1(1):647–659, 2008.
+[17] C. Newcombe, T. Rath, F. Zhang, B. Munteanu, M. Brooker, and M. Deardeuff. How Amazon Web
+Services uses formal methods. Communications of the ACM, 58(4):66–73, 2015.
+[18] P. O’Neil, E. Cheng, D. Gawlick, and E. O’Neil. The log-structured merge-tree (LSM-tree). Acta
+Informatica, 33(4):351–385, 1996.
+[19] L. Ostera. Datafox: Adaptive dense Datalog evaluation with mechanized Lean 4 proofs. https:
+//github.com/leostera/datafox, 2026.
+[20] L. Ostera. Spock: Lightweight temporal model checking and Z3 inductive proofs for distributed
+protocols. https://github.com/leostera/spock, 2026.
+[21] D. B. Terry, A. J. Demers, K. Petersen, M. J. Spreitzer, M. M. Theimer, and B. B. Welch. Session
+guarantees for weakly consistent replicated data. In PDIS, pages 140–149, 1994.
+[22] A. Venceslau. Durability: Alarm scheduling and schema migrations for Cloudflare Durable Objects.
+https://github.com/avenceslau/durability, 2026.
+[23] A. Verbitski, A. Gupta, D. Saha, M. Brahmadesam, K. Gupta, R. Mittal, S. Krishnamurthy, S. Maurice,
+T. Kharatishvili, and X. Bao. Amazon Aurora: Design considerations for high throughput cloud-
+native relational databases. In SIGMOD, pages 1041–1052, 2017.
+[24] C. Weiss, P. Karras, and A. Bernstein. Hexastore: Sextuple indexing for Semantic Web data manage-
+ment. PVLDB, 1(1):1008–1019, 2008.
+[25] J. R. Wilcox, D. Woos, P. Panchekha, Z. Tatlock, X. Wang, M. D. Ernst, and T. Anderson. Verdi: A
+framework for implementing and formally verifying distributed systems. In PLDI, pages 357–368,
+2015.
+[26] J. Zhou, M. Xu, A. Shraer, B. Namasiwayam, A. Miller, E. Tschannen, S. Atherton, A. J. Beamon,
+R. Sears, J. Leach, D. Rosenthal, X. Dong, W. Wilson, B. Collins, D. Scherer, A. Grieser, Y. Liu,
+A. Moore, B. Muppana, X. Su, and V. Yadav. FoundationDB: A distributed unbundled transactional
+key value store. In SIGMOD, pages 2653–2666, 2021.
+10
+--- PAGE 11 ---
+FATEDB: A SERVERLESS EDGE GRAPH DATABASE FOR AGENTIC SCALE L. OSTERA
+Subsystem Basis Behaviors Proved Correct
+Writes, Tokens & Growth SPOCK/Z3 + Lean 4 Atomic group commit (no partial batch persistence or stranded
+linger waiters); in-flight token rollback on SQL failure; exact-once
+token idempotency and 409 conflict preservation across partition
+growth eras via Jump Consistent Hashing and earlierHomes()
+fencing; archive-before-delete log coalescing; retention of idempo-
+tency tokens across TOKEN_WINDOW_MS; HLC strict causality (after <
+stampTs) and closed-epoch monotonicity; tokenized failover never
+duplicates writes.
+Index Shards, Compaction & Splits SPOCK/Z3 + Lean 4 Pre-persisted monotonic R2 segment seq across flushes, com-
+pactions, and split isolations (write-once R2 immutability under
+crashes); closed-epoch-only handoff capped at pending growth-era
+since - 1; LWW merge associativity/commutativity/idempotency;
+tombstone retention on partial merges and exactness of full-bucket
+tombstone stripping at or below Wgraph; manifest-grace-period seg-
+ment GC (no dangling live or packed-L0 references across splits);
+idempotent child adopt() (including empty children); running-
+alarm and growth-layout wake liveness.
+Root Control Plane & Caching SPOCK/Z3 Monotonic R2 manifest watermark across restarts and conditional
+create() bootstrap; fresh post-await layout publication; layout-
+change scheduling on shard splits; partition notification advances
+only when all RPCs succeed; monotonic Workers Cache API updates;
+strict SWR bypass whenever cached watermark < token.w; tran-
+sient R2 failure eviction from SegmentFlight; no query-cache leakage
+across session tails.
+Reads, Datalog & Schema SPOCK/Z3 + Lean 4 End-to-end causal read-your-writes across multi-partition tail trims
+and reloads; cross-session replay visibility barrier; ReadToken join-
+semilattice merge; single-snapshot consistency and arity checks for
+queryMany; client session reset on graph recreation and explicit-token
+isolation; canonical UTF-16 value escaping and monotonic trun-
+cated [lo, hi] block pruning; physical join equivalence (fieldIndex,
+scanEntityJoin, finalJoinBatched); order-independent canonical
+map matching; concurrent tuple-budget reservation; exact header-
+only tagsOf schema observation with open fallback; acyclic vocabu-
+lary traversal.
+Projections SPOCK/Z3 Monotonic generation fencing across replayFromStart() and same-
+ms backfills (no zombie pre-replay deliveries or stale pending back-
+fill batches); straddling archived-chunk cursor completeness; stop-
+state preservation against concurrent delivery exhaustion; exact
+pending/DLQ accounting and disjointness under retries and DLQ
+replay; monotonic R2 sink watermark and tombstone ordering; path-
+traversal rejection in projection bindings.
+Auth, Telemetry & MCP SPOCK/Z3 Explicit per-graph denial precedence over wildcard "*" grants in
+both data paths and telemetry queries; same-origin CSRF enforce-
+ment on Console mutations; monotonic Access JWKS cache under
+concurrent key rotation; serialized telemetry flushing and failure-
+safe alarm registration via durability; MCP sandbox timeout rejec-
+tion isolation, non-JSON output safety, and bounded result/log size
+enforcement.
+Table 3: Summary of distributed-protocol and algorithmic behaviors proved correct in FateDB.
+Workload (Live Cloudflare Production) Throughput p50 p95 p99
+Reads, 1.57M facts (1,612 queries, 2.57M checks, 0 wrong) 250–8,000 q/s 6–7 ms 51–81 ms 121–169 ms
+Mixed read + write (2k q/s + 2k w/s) 4,000 ops/s 8 ms (R) — 97 ms (W)
+Write latency at steady load 8,000 w/s 30–34 ms — 91 ms
+Peak horizontal writes (200 partitions) 99,052 w/s — — —
+Table 4: Measured Cloudflare production performance of FateDB (archived JSON runs).
+11

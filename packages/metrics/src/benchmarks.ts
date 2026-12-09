@@ -145,15 +145,11 @@ export const timeOfWithStats = (lion: Lion, benchmark: Benchmark, options: Bench
   const maxMs = opts.maxMs;
   const samples = [] as number[];
   for (let run = 0; run < runCount; run += 1) {
-    {
-      const time = yield* once(lion, benchmark, maxMs);
-      if (time === undefined) {
-        {
-          return undefined;
-        }
-      }
-      samples.push(time);
+    const time = yield* once(lion, benchmark, maxMs);
+    if (time === undefined) {
+      return undefined;
     }
+    samples.push(time);
   }
   return toBenchmarkTimingStats(samples);
 });
@@ -178,29 +174,21 @@ export const summarizePairedTimings = (baselineSamples: readonly number[], candi
 const runAlternatingPairs = (sampleBaseline: (pairIndex: number) => Effect.Effect<number | undefined>, sampleCandidate: (pairIndex: number) => Effect.Effect<number | undefined>, startPairIndex: number, pairCount: number, baselineSamples: number[], candidateSamples: number[]): Effect.Effect<boolean> =>
   Effect.gen(function* () {
   for (let offset = 0; offset < pairCount; offset += 1) {
-    {
-      const pairIdx = startPairIndex + offset;
-      for (let slot = 0; slot < 2; slot += 1) {
-        {
-          const side = alternatingSideForSlot(pairIdx, slot);
-          if (side === "baseline") {
-            {
-              const t = yield* sampleBaseline(pairIdx);
-              if (t === undefined) {
-                return false;
-              }
-              baselineSamples.push(t);
-            }
-          } else {
-            {
-              const t = yield* sampleCandidate(pairIdx);
-              if (t === undefined) {
-                return false;
-              }
-              candidateSamples.push(t);
-            }
-          }
+    const pairIdx = startPairIndex + offset;
+    for (let slot = 0; slot < 2; slot += 1) {
+      const side = alternatingSideForSlot(pairIdx, slot);
+      if (side === "baseline") {
+        const t = yield* sampleBaseline(pairIdx);
+        if (t === undefined) {
+          return false;
         }
+        baselineSamples.push(t);
+      } else {
+        const t = yield* sampleCandidate(pairIdx);
+        if (t === undefined) {
+          return false;
+        }
+        candidateSamples.push(t);
       }
     }
   }
