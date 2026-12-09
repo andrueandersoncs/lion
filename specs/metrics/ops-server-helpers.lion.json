@@ -8969,7 +8969,7 @@
     },
     {
       "name": "buildOpsAutoLandSpawnArgs",
-      "doc": "Constructs bounded single-batch merge-queue CLI arguments for autonomous landing waves (each run re-collects and re-prioritizes candidates and releases the shared merge lock between batches so merge-main and newly finished research never starve behind an hours-long drain) and prunes zero-ahead orphan worker branches.",
+      "doc": "Constructs bounded single-batch merge-queue CLI arguments for autonomous landing waves (each run re-collects and re-prioritizes candidates and releases the shared merge lock between batches so merge-main and newly finished research never starve behind an hours-long drain) and prunes zero-ahead orphan worker branches. Spawns a time-bounded drain (DEFAULT_MERGE_DRAIN_BUDGET_MS) so each run lands as many batches as fit, then releases the shared merge lock and re-prioritizes on the next run.",
       "export": true,
       "params": [
         [
@@ -9063,10 +9063,6 @@
             [
               "quote",
               "packages/metrics/merge-queue.ts"
-            ],
-            [
-              "quote",
-              "--no-drain-all"
             ],
             [
               "quote",

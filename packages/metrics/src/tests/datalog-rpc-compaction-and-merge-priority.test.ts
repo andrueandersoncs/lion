@@ -31,10 +31,13 @@ describe("Single-writer RPC compaction and merge-queue landing priority", () => 
   );
 
   it.prop(
-    "compareMergeCandidatePriority yields a total order: research first, then fewest commits behind, then id, antisymmetric and transitive under sort",
+    "compareMergeCandidatePriority yields a total order: research first, then fewest prior attempts, then fewest commits behind, then id, antisymmetric and transitive under sort",
     {
       items: Schema.Array(
         Schema.Struct({
+          attempts: Schema.Int.check(
+            Schema.isBetween({ maximum: 9, minimum: 1 })
+          ),
           behind: Schema.Int.check(
             Schema.isBetween({ maximum: 200, minimum: 0 })
           ),
@@ -45,14 +48,16 @@ describe("Single-writer RPC compaction and merge-queue landing priority", () => 
     },
     ({ items }) => {
       const cmp = (
-        a: { behind: number; id: string; research: boolean },
-        b: { behind: number; id: string; research: boolean }
+        a: { attempts: number; behind: number; id: string; research: boolean },
+        b: { attempts: number; behind: number; id: string; research: boolean }
       ) =>
         compareMergeCandidatePriority(
           a.research,
+          a.attempts,
           a.behind,
           a.id,
           b.research,
+          b.attempts,
           b.behind,
           b.id
         );
@@ -73,7 +78,11 @@ describe("Single-writer RPC compaction and merge-queue landing priority", () => 
           expect(prev.research).toBe(true);
         }
         if (prev.research === cur.research) {
-          expect(prev.behind).toBeLessThanOrEqual(cur.behind);
+          // a repeat failure (more attempts) never jumps ahead of fresher work
+          expect(prev.attempts).toBeLessThanOrEqual(cur.attempts);
+          if (prev.attempts === cur.attempts) {
+            expect(prev.behind).toBeLessThanOrEqual(cur.behind);
+          }
         }
       }
     }

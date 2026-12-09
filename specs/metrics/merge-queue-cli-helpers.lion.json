@@ -124,7 +124,7 @@
   ],
   "interfaces": {
     "ConflictResolveContext": "{\n  readonly branch: string;\n  readonly conflictedFiles: readonly string[];\n  readonly targetBranch: string;\n  readonly worktreeDir: string;\n}",
-    "GitMergeCycleOptions": "{\n  readonly autoEnqueueReconcile?: boolean | undefined;\n  readonly autoPush?: boolean | undefined;\n  readonly autoResolveConflicts?: boolean | undefined;\n  readonly branches?: readonly string[] | undefined;\n  readonly conflictEffort?: string | undefined;\n  readonly conflictModel?: string | undefined;\n  readonly conflictRunner?: AgentRunnerKind | undefined;\n  readonly drainAll?: boolean | undefined;\n  readonly dryRun?: boolean | undefined;\n  readonly maxConflictResolves?: number | undefined;\n  readonly maxSlots?: number | undefined;\n  readonly maxWindow?: number | undefined;\n  readonly minEpoch?: number | undefined;\n  readonly noDefaultValidate?: boolean | undefined;\n  readonly onProgress?: ((line: string) => void) | undefined;\n  readonly quiet?: boolean | undefined;\n  readonly refreshProbes?: boolean | undefined;\n  readonly regenCmd?: string | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly requireVerificationGate?: boolean | undefined;\n  readonly resolveConflictBranch?: ((ctx: ConflictResolveContext) => Promise<{ readonly error?: string | undefined; readonly ok: boolean }>) | undefined;\n  readonly slotDir?: string | undefined;\n  readonly storePath?: string | undefined;\n  readonly targetBranch?: string | undefined;\n  readonly useDb?: boolean | undefined;\n  readonly validateCmd?: string | undefined;\n  readonly validateWorktree?: (worktreeDir: string, batch: readonly MergeQueueCandidate[]) => Promise<MergeBatchValidationResult>;\n  readonly window?: number | undefined;\n}",
+    "GitMergeCycleOptions": "{\n  readonly autoEnqueueReconcile?: boolean | undefined;\n  readonly autoPush?: boolean | undefined;\n  readonly autoResolveConflicts?: boolean | undefined;\n  readonly branches?: readonly string[] | undefined;\n  readonly conflictEffort?: string | undefined;\n  readonly conflictModel?: string | undefined;\n  readonly conflictRunner?: AgentRunnerKind | undefined;\n  readonly drainAll?: boolean | undefined;\n  readonly drainBudgetMs?: number | undefined;\n  readonly dryRun?: boolean | undefined;\n  readonly maxConflictResolves?: number | undefined;\n  readonly maxSlots?: number | undefined;\n  readonly maxWindow?: number | undefined;\n  readonly minEpoch?: number | undefined;\n  readonly noDefaultValidate?: boolean | undefined;\n  readonly onProgress?: ((line: string) => void) | undefined;\n  readonly quiet?: boolean | undefined;\n  readonly refreshProbes?: boolean | undefined;\n  readonly regenCmd?: string | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly requireVerificationGate?: boolean | undefined;\n  readonly resolveConflictBranch?: ((ctx: ConflictResolveContext) => Promise<{ readonly error?: string | undefined; readonly ok: boolean }>) | undefined;\n  readonly slotDir?: string | undefined;\n  readonly storePath?: string | undefined;\n  readonly targetBranch?: string | undefined;\n  readonly useDb?: boolean | undefined;\n  readonly validateCmd?: string | undefined;\n  readonly validateWorktree?: (worktreeDir: string, batch: readonly MergeQueueCandidate[]) => Promise<MergeBatchValidationResult>;\n  readonly window?: number | undefined;\n}",
     "ExternalMergeQueueLockInfo": "{\n  readonly elapsedLabel: string;\n  readonly elapsedMs: number;\n  readonly holder: string;\n  readonly lockPath: string;\n  readonly pid: number;\n  readonly startedAtMs: number;\n}"
   },
   "constants": [],
@@ -6376,11 +6376,15 @@
     {
       "name": "compareMergeCandidatePriority",
       "export": true,
-      "doc": "Total order for merge-queue candidates: finished research branches first, then branches fewest commits behind the target (least conflict-prone, cheapest to validate), then stable id order, so clean landings are never stuck behind stale conflict-heavy branches.",
+      "doc": "Merge candidate priority: research branches first, then fewest prior attempts (the task's lease epoch, which every retry raises) so freshly re-queued repeat failures cannot starve the rest of the queue, then fewer commits behind the target, then id order.",
       "params": [
         [
           "aIsResearch",
           "boolean"
+        ],
+        [
+          "aAttempts",
+          "number"
         ],
         [
           "aBehind",
@@ -6393,6 +6397,10 @@
         [
           "bIsResearch",
           "boolean"
+        ],
+        [
+          "bAttempts",
+          "number"
         ],
         [
           "bBehind",
@@ -6425,6 +6433,22 @@
               "not",
               "aIsResearch"
             ]
+          ],
+          1
+        ],
+        [
+          [
+            "number/lessThan",
+            "aAttempts",
+            "bAttempts"
+          ],
+          -1
+        ],
+        [
+          [
+            "number/greaterThan",
+            "aAttempts",
+            "bAttempts"
           ],
           1
         ],
@@ -7722,7 +7746,7 @@
       }
     },
     {
-      "name": "compareMergeCandidatePriority puts research first, then fewer commits behind, then id order, and is antisymmetric",
+      "name": "compareMergeCandidatePriority puts research first, then fewest prior attempts, then fewer commits behind, then id order, and is antisymmetric",
       "kind": "prove",
       "goal": [
         "and",
@@ -7731,12 +7755,14 @@
           [
             "compareMergeCandidatePriority",
             true,
+            1,
             90,
             [
               "quote",
               "z"
             ],
             false,
+            1,
             0,
             [
               "quote",
@@ -7750,12 +7776,14 @@
           [
             "compareMergeCandidatePriority",
             false,
+            1,
             0,
             [
               "quote",
               "a"
             ],
             true,
+            1,
             90,
             [
               "quote",
@@ -7769,12 +7797,14 @@
           [
             "compareMergeCandidatePriority",
             false,
+            1,
             2,
             [
               "quote",
               "z"
             ],
             false,
+            1,
             40,
             [
               "quote",
@@ -7788,12 +7818,14 @@
           [
             "compareMergeCandidatePriority",
             false,
+            1,
             40,
             [
               "quote",
               "a"
             ],
             false,
+            1,
             2,
             [
               "quote",
@@ -7807,12 +7839,14 @@
           [
             "compareMergeCandidatePriority",
             false,
+            1,
             5,
             [
               "quote",
               "a"
             ],
             false,
+            1,
             5,
             [
               "quote",
@@ -7826,12 +7860,14 @@
           [
             "compareMergeCandidatePriority",
             false,
+            1,
             5,
             [
               "quote",
               "b"
             ],
             false,
+            1,
             5,
             [
               "quote",
@@ -7845,12 +7881,14 @@
           [
             "compareMergeCandidatePriority",
             true,
+            1,
             5,
             [
               "quote",
               "a"
             ],
             true,
+            1,
             5,
             [
               "quote",
@@ -7858,6 +7896,48 @@
             ]
           ],
           0
+        ],
+        [
+          "=",
+          [
+            "compareMergeCandidatePriority",
+            false,
+            1,
+            90,
+            [
+              "quote",
+              "z"
+            ],
+            false,
+            6,
+            0,
+            [
+              "quote",
+              "a"
+            ]
+          ],
+          -1
+        ],
+        [
+          "=",
+          [
+            "compareMergeCandidatePriority",
+            false,
+            6,
+            0,
+            [
+              "quote",
+              "a"
+            ],
+            false,
+            1,
+            90,
+            [
+              "quote",
+              "z"
+            ]
+          ],
+          1
         ]
       ]
     }

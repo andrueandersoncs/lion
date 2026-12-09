@@ -72,6 +72,7 @@ export interface MergeQueueCliOptions {
   readonly conflictModel?: string | undefined;
   readonly conflictRunner?: AgentRunnerKind | undefined;
   readonly drainAll?: boolean | undefined;
+  readonly drainBudgetMs?: number | undefined;
   readonly dryRun: boolean;
   readonly help: boolean;
   readonly json: boolean;
@@ -97,6 +98,8 @@ export const DEFAULT_MERGE_VALIDATE_CMD: string = "bun run extract --changed --c
 export const DEFAULT_MERGE_REGEN_CMD: string = "bun run extract --changed && bun run docs && bun run --cwd packages/site-runtime artifacts && bun run history write";
 
 const MERGE_QUEUE_USAGE: string = "Usage: bun run merge-queue [options]\n\nOptions:\n  --branches <b1,b2,...>      Explicit branch list (default: queued work/merge_item rows from Project DB)\n  --target <branch>           Target branch to advance atomically (default: main)\n  --window <n>                Initial AIMD batch window (1..16, default: 4)\n  --max-window <n>            Maximum AIMD batch window (1..16, default: 8)\n  --min-epoch <n>             Minimum accepted fencing epoch (default: 1)\n  --no-drain-all              Run a single speculative batch instead of draining all queued items (default: drain-all ON)\n  --no-auto-push              Skip pushing target branch to origin after successful landings (default: auto-push ON)\n  --no-auto-resolve-conflicts Skip agent conflict-rebase passes on handwritten spec conflicts (default: ON)\n  --max-conflict-resolves <n> Max handwritten conflict-resolve passes per branch per cycle (default: 3)\n  --runner <lion|agy|cmd>     Agent runner for conflict resolution (default: lion)\n  --model <id>                Model for conflict resolution (default: gemini-4-neon-high)\n  --effort <level>            Reasoning effort for conflict resolution (default: high)\n  --require-verification-gate Require a passed current-epoch work/verification_gate row before landing\n  --no-refresh-probes         Skip post-merge research/model.json capability probe refresh\n  --validate-cmd <cmd>        Shell command executed in detached worktree to validate each batch (runs AFTER regen)\n  --no-default-validate       Disable default Lion repo validation gate on passing merge batches\n  --regen-cmd <cmd>           Single-batch regen command run BEFORE validation on each batch\n  --store <path>              Override shared SQLite WAL path\n  --status                    Show queued/testing/merged/rejected work/merge_item rows\n  --dry-run                   Validate speculative batch merge without advancing target branch or mutating DB\n  --json                      Emit structured JSON output\n  --help                      Show this help message\n";
+
+export const DEFAULT_MERGE_DRAIN_BUDGET_MS: number = 600_000;
 
 /** Monotonically advances a merge-queue phase gate counter up to total without exceeding total. */
 export const advanceMergePhaseStep = (step: number, total: number): number =>
@@ -306,7 +309,7 @@ const runGitSpeculativeMergeCycleBody = async (options: GitMergeCycleOptions, re
       const behindN = behindRes.ok ? Number.parseInt(behindRes.stdout.trim(), 10) : 0;
       behindByBranch.set(cand.branch, (Number.isFinite(behindN) ? behindN : 0));
     }
-    candidates.sort(((a: MergeQueueCandidate, b: MergeQueueCandidate) => compareMergeCandidatePriority(a.branch.startsWith("research/"), (behindByBranch.get(a.branch) ?? 0), a.id, b.branch.startsWith("research/"), (behindByBranch.get(b.branch) ?? 0), b.id)));
+    candidates.sort(((a: MergeQueueCandidate, b: MergeQueueCandidate) => compareMergeCandidatePriority(a.branch.startsWith("research/"), a.epoch, (behindByBranch.get(a.branch) ?? 0), a.id, b.branch.startsWith("research/"), b.epoch, (behindByBranch.get(b.branch) ?? 0), b.id)));
   }
   if (candidates.length > 0) {
     emitMergeQueueProgress(options, formatMergeQueueProgressLine("cycle", `${candidates.length} candidate(s) targeting ${targetBranch}`, 0, 0, "running", -1));
@@ -388,7 +391,7 @@ const runGitSpeculativeMergeCycleBody = async (options: GitMergeCycleOptions, re
   if (useDb && !(dryRun)) {
     await withSharedQueueRetry(repoRoot, options.storePath, (async (h: SharedQueueSessionHandle) => await enqueueMergeItem(h.session, { "baseSha": item.baseSha, "branch": item.branch, "epoch": item.epoch, "headSha": item.headSha, "id": item.id, status })));
   }
-}), slotDir });
+}), slotDir, "drainBudgetMs": (options.drainBudgetMs ?? DEFAULT_MERGE_DRAIN_BUDGET_MS) });
   const autoEnqueueReconcile = (options.autoEnqueueReconcile !== false) && !(dryRun) && useDb;
   const enqueuedReconciles = [] as string[];
   if (autoEnqueueReconcile && (cycle.rejected.length > 0)) {

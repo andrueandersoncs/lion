@@ -9,7 +9,7 @@
  * - [prove] external merge lock visibility predicate fails closed on absent, dead, self-owned, and non-positive PID locks (proved: true, proof/valid?: true)
  * - [prove] external merge lock holder normalization, elapsed duration clamping, and duration formatting are total and non-negative (proved: true, proof/valid?: true)
  * - [invariant] external merge lock banner visibility invariant matches isExternalMergeLockVisible and computeExternalMergeLockElapsedMs across lock lifecycle transitions (proved: true, proof/valid?: true)
- * - [prove] compareMergeCandidatePriority puts research first, then fewer commits behind, then id order, and is antisymmetric (proved: true, proof/valid?: true)
+ * - [prove] compareMergeCandidatePriority puts research first, then fewest prior attempts, then fewer commits behind, then id order, and is antisymmetric (proved: true, proof/valid?: true)
  */
 
 import { spawn, spawnSync } from "node:child_process";
@@ -47,6 +47,7 @@ export interface GitMergeCycleOptions {
   readonly conflictModel?: string | undefined;
   readonly conflictRunner?: AgentRunnerKind | undefined;
   readonly drainAll?: boolean | undefined;
+  readonly drainBudgetMs?: number | undefined;
   readonly dryRun?: boolean | undefined;
   readonly maxConflictResolves?: number | undefined;
   readonly maxSlots?: number | undefined;
@@ -541,12 +542,18 @@ export const readExternalMergeQueueLock = (repoRoot: string = REPOSITORY, storeP
 export const isExternalMergeQueueLockActive = (repoRoot: string = REPOSITORY, storePath: string | undefined = undefined): boolean =>
   readExternalMergeQueueLock(repoRoot, storePath) !== undefined;
 
-/** Total order for merge-queue candidates: finished research branches first, then branches fewest commits behind the target (least conflict-prone, cheapest to validate), then stable id order, so clean landings are never stuck behind stale conflict-heavy branches. */
-export const compareMergeCandidatePriority = (aIsResearch: boolean, aBehind: number, aId: string, bIsResearch: boolean, bBehind: number, bId: string): number => {
+/** Merge candidate priority: research branches first, then fewest prior attempts (the task's lease epoch, which every retry raises) so freshly re-queued repeat failures cannot starve the rest of the queue, then fewer commits behind the target, then id order. */
+export const compareMergeCandidatePriority = (aIsResearch: boolean, aAttempts: number, aBehind: number, aId: string, bIsResearch: boolean, bAttempts: number, bBehind: number, bId: string): number => {
   if (aIsResearch && !(bIsResearch)) {
     return -1;
   }
   if (bIsResearch && !(aIsResearch)) {
+    return 1;
+  }
+  if (aAttempts < bAttempts) {
+    return -1;
+  }
+  if (aAttempts > bAttempts) {
     return 1;
   }
   if (aBehind < bBehind) {

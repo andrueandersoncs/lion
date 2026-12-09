@@ -706,14 +706,14 @@ export const applyOpsUiLocalAction = (uiState: OpsUiState, type: string, value: 
   return { "handled": false, uiState };
 };
 
-/** Constructs bounded single-batch merge-queue CLI arguments for autonomous landing waves (each run re-collects and re-prioritizes candidates and releases the shared merge lock between batches so merge-main and newly finished research never starve behind an hours-long drain) and prunes zero-ahead orphan worker branches. */
+/** Constructs bounded single-batch merge-queue CLI arguments for autonomous landing waves (each run re-collects and re-prioritizes candidates and releases the shared merge lock between batches so merge-main and newly finished research never starve behind an hours-long drain) and prunes zero-ahead orphan worker branches. Spawns a time-bounded drain (DEFAULT_MERGE_DRAIN_BUDGET_MS) so each run lands as many batches as fit, then releases the shared merge lock and re-prioritizes on the next run. */
 export const buildOpsAutoLandSpawnArgs = (repoRoot: string, branchDetails: readonly OpsWorkerBranchDetail[] | undefined, autoPushMain: boolean, storePath: string | undefined): readonly string[] => {
   for (const b of branchDetails ?? []) {
     if ((b.status === "orphan") && (b.ahead === 0)) {
       gitExec(repoRoot, ["branch", "-d", b.branch]);
     }
   }
-  const mqArgs = ["run", "packages/metrics/merge-queue.ts", "--no-drain-all", "--auto-resolve-conflicts"];
+  const mqArgs = ["run", "packages/metrics/merge-queue.ts", "--auto-resolve-conflicts"];
   if (autoPushMain) {
     mqArgs.push("--auto-push");
   }

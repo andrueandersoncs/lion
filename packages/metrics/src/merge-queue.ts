@@ -44,6 +44,7 @@ export interface MergeCycleOptions {
   readonly atomicSettlement?: boolean;
   readonly currentWindow?: number;
   readonly drainAll?: boolean;
+  readonly drainBudgetMs?: number;
   readonly isIgnoredPath?: (path: string) => boolean;
   readonly maxSlots?: number;
   readonly maxWindow?: number;
@@ -169,11 +170,12 @@ const recordStatus = async (options: MergeCycleOptions, item: MergeQueueCandidat
   }
 };
 
-/** Executes one fenced speculative merge-queue cycle (or drains all deferred sub-batches when drainAll is true) with disjoint batching, AIMD windowing, binary bisection, and optional compute-slot admission. */
+/** Executes one fenced speculative merge-queue cycle (or keeps draining deferred sub-batches when drainAll is true, until drainBudgetMs elapses) with disjoint batching, AIMD windowing, binary bisection, and optional compute-slot admission. */
 export const runSpeculativeMergeCycle = async (candidates: readonly MergeQueueCandidate[], validator: (batch: readonly MergeQueueCandidate[]) => Promise<MergeBatchValidationResult>, options: MergeCycleOptions = {  }): Promise<MergeCycleResult> => {
   const maxWindow = Math.max(1, (options.maxWindow ?? DEFAULT_MAX_MERGE_WINDOW));
   const minEpoch = options.minEpoch ?? 1;
   const drainAll = options.drainAll === true;
+  const drainStartedMs = Date.now();
   let remaining: readonly MergeQueueCandidate[] = candidates;
   let currentWindow: number = options.currentWindow ?? 1;
   const merged: MergeQueueCandidate[] = [];
@@ -183,7 +185,7 @@ export const runSpeculativeMergeCycle = async (candidates: readonly MergeQueueCa
   let totalBatchSize: number = 0;
   let nextWindow: number = 1;
   let iterations: number = 0;
-  while ((iterations === 0) || (drainAll && (remaining.length > 0))) {
+  while ((iterations === 0) || (drainAll && (remaining.length > 0) && ((options.drainBudgetMs === undefined) || ((Date.now() - drainStartedMs) < options.drainBudgetMs)))) {
     iterations += 1;
     const effectiveWindow = remaining.length <= 1 ? 1 : Math.max(1, Math.min(maxWindow, currentWindow));
     const selected = selectDisjointBatch(remaining, effectiveWindow, minEpoch, options.isIgnoredPath);
