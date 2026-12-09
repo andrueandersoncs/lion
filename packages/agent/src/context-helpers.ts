@@ -12,6 +12,7 @@ import { quoteData } from "@lionlang/core/logic/reconcile";
 import { safeStdlib } from "@lionlang/core/modules";
 import { filterSafeSubprocessEnv } from "@lionlang/rex/host-security";
 import { Effect } from "effect";
+import { needsMiddleTruncation } from "./runtime-kernel.ts";
 import type { AgentHost, AgentModelResponse, MiddleTruncateOptions, ShellEnvironmentPolicy, ShellExecResult, SubagentInvokeRequest, ToolCatalogEntry } from "./runtime.ts";
 import { applyStructuralPatch, buildCompactAstOutline, type StructuralPatchRequest } from "../../cli/src/ast-patch-kernel.ts";
 
@@ -171,7 +172,7 @@ export const formatShellCloseResult = (params: { readonly chunks: readonly Buffe
 export const truncateMiddleWithSpill = (value: unknown, options: MiddleTruncateOptions): unknown => {
   const maxChars = Math.max(16, Math.floor(options.maxChars));
   const serialized = (typeof value) === "string" ? value : JSON.stringify((value ?? null));
-  if (serialized.length <= maxChars) {
+  if (!(needsMiddleTruncation(serialized.length, maxChars))) {
     return value;
   }
   const spillId = options.spillId;

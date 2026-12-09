@@ -18,7 +18,7 @@ import { originalName } from "@/logic/magic-kernel";
 import { addNet, aggregateKind, aggregateProblem, changedEach, compareAnswers, compareMatches, complete, depthOf, type Derivation, derivedRow, each, ensure, inventedBy, type Inventions, justify, keeping, keyColumns, type LogicEffect, type Match, matchValues, MAX_LATTICE_ROUNDS, type Model, NO_VARS, occurs, plainRow, plainTuple, type Reader, registerRowDeriver, rewriteInventedUnknowns, rowProblem, type Rows, rowsOf, selectsAlone, type Sink, splitNet, startingFacts, type Tuple, tupleOf, TupleSet, tupleSetOf, type Vars } from "@/logic/model";
 import { aggregateConvergesMsg, type Stratum } from "@/logic/strata";
 import { addMapSet, answerKey, Atom, callsOf, compareValues, getMapMap, getOrSet, isForm, isGroundValue, isPlainObject, LogicValue, LogicVariable, memoWeak, mentioned, type MergeKind, ownVariables, patternParts, pushMap, type RelationInfo, sameValue, show, Unknown, valueChildren, valueKey } from "@/logic/terms";
-import { candidateLevel, endOf, intersectFrom, intersectUntil, isHiddenRelation, nextStageStart, stageOf } from "@/logic/weights-kernel";
+import { candidateLevel, endOf, intersectFrom, intersectUntil, intervalHoldsAt, isHiddenRelation, nextStageStart, stageOf } from "@/logic/weights-kernel";
 import { isNumber, type LionNumber, product, quotient, sum } from "@/numbers/exact";
 import { keyConflictDerivedMsg, keyConflictDiffMsg } from "@/logic/query-options";
 
@@ -479,7 +479,7 @@ function* keyPeers(run: Run, entry: Entry, placedOnly = true) {
 const seenFrom = (run: Run, entry: Entry, from: number) => {
   if (from !== NEVER) {
     for (const other of keyPeers(run, entry)) {
-      if ((other.from <= from) && (other.until > from)) {
+      if (intervalHoldsAt(other.from, other.until, from)) {
         return from + 1;
       }
     }

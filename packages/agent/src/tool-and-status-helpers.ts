@@ -15,7 +15,7 @@ import { type BudgetPool, ReturnValidationError } from "./governance.ts";
 import { type PersistedHelperInfo, readLatestSystemPromptEpoch } from "./meta-optimize.ts";
 import { buildCurationForms } from "./protocol-and-consolidation.ts";
 import { applyMultiEditOperations, globMemoryFiles, grepMemoryFiles, listMemoryEntries, type MultiEditOperation } from "./runtime-helpers.ts";
-import { estimateTokenCountFromLength, shouldEmitContextWindowWarning } from "./runtime-kernel.ts";
+import { canRunShellTool, estimateTokenCountFromLength, shouldEmitContextWindowWarning } from "./runtime-kernel.ts";
 import type { AgentApprovalAction, AgentContextMessage, AgentHostOptions, AgentModelPricing, AgentModelResponse, AgentPendingApproval, AgentResourceMeter, AgentStatus, AgentUsageSummary, ContextCurationRequest, ContextCurationResult, ExportDiagnosticBundleOptions, ShellAdapter, WorkspaceAdapter } from "./runtime.ts";
 
 export interface AgentCommitSummary {
@@ -172,11 +172,12 @@ export const runBoundedSessionsRead = (args: Readonly<Record<string, unknown>>, 
 };
 
 export const runShellExecArgs = (args: Readonly<Record<string, unknown>>, shell: ShellAdapter | undefined, capAndSpillOutput: (toolName: string, value: unknown) => unknown): Effect.Effect<unknown, Error> => {
+  const command = String((args.command ?? ""));
+  const shellAllowed = canRunShellTool((shell !== undefined), (command.trim()).length);
   if (shell === undefined) {
     return Effect.fail(new Error("shell-exec is disabled: configure an explicit opt-in ShellAdapter on createAgentHost."));
   }
-  const command = String((args.command ?? ""));
-  if ((command.trim()).length === 0) {
+  if (!(shellAllowed)) {
     return Effect.fail(new Error("shell-exec requires a non-empty command."));
   }
   const rawTimeout = args.timeout_s ?? args.timeoutS;

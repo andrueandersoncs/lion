@@ -24,24 +24,6 @@
         [["number/greaterThan", "targetMs", "nowMs"], "targetMs"],
         ["else", "nowMs"]
       ]
-    },
-    {
-      "name": "sharedStepValid",
-      "doc": "Whether a shared-interface method path obeys single-step atomicity: at most one external write and no read-before-write TOCTOU pair.",
-      "params": [
-        ["readsBeforeWrite", "number"],
-        ["externalWrites", "number"]
-      ],
-      "returns": "boolean",
-      "body": [
-        "and",
-        ["number/lessThanOrEqualTo", "externalWrites", 1],
-        [
-          "or",
-          ["=", "externalWrites", 0],
-          ["=", "readsBeforeWrite", 0]
-        ]
-      ]
     }
   ],
   "theorems": [
@@ -73,37 +55,6 @@
             ["schema/fits?", "?now", "value/integer?"],
             ["schema/fits?", "?target", "value/integer?"],
             ["number/lessThan", ["virtualClockAdvance", "?now", "?target"], "?now"]
-          ]
-        ]
-      ]
-    },
-    {
-      "name": "sharedStepValid rejects two writes or a read-then-write race",
-      "goal": [
-        "not",
-        [
-          "exists",
-          ["?r", "?w"],
-          [
-            "and",
-            ["schema/fits?", "?r", "value/integer?"],
-            ["schema/fits?", "?w", "value/integer?"],
-            ["number/greaterThanOrEqualTo", "?r", 0],
-            ["number/greaterThanOrEqualTo", "?w", 0],
-            [
-              "or",
-              [
-                "and",
-                ["number/greaterThan", "?w", 1],
-                ["=", ["sharedStepValid", "?r", "?w"], true]
-              ],
-              [
-                "and",
-                ["number/greaterThan", "?r", 0],
-                ["number/greaterThan", "?w", 0],
-                ["=", ["sharedStepValid", "?r", "?w"], true]
-              ]
-            ]
           ]
         ]
       ]

@@ -8,7 +8,7 @@
 
 import { Effect, Exit, Option } from "effect";
 import { asLogicFailure, expectsSuffix } from "@/errors/evaluation";
-import { clampBinIndex, isFanoutSensitiveAggregateKind, LATTICE_AGGREGATE_KINDS, lttbBucketOffset, medianLowerIndex, medianUpperIndex, prefersByKey, prefersShortest } from "@/logic/aggregate-kernel";
+import { clampBinIndex, isFanoutSensitiveAggregateKind, isKnownAggregateKind, LATTICE_AGGREGATE_KINDS, lttbBucketOffset, lttbOutputLength, medianLowerIndex, medianUpperIndex, prefersByKey, prefersShortest } from "@/logic/aggregate-kernel";
 import { isBuiltinLatticeAggregate } from "@/logic/calm-kernel";
 import { compareValues, type CustomMerge, DeferredCall, invoke, type LionFunction, type MergeKind, show, valueKey } from "@/logic/terms";
 import { absolute, ceilingOf, compareNumbers, difference as sub, floorOf, isInteger, isNumber, type LionNumber, product as mul, quotient, sum as add, toNearest } from "@/numbers/exact";
@@ -375,7 +375,7 @@ const lttbFold = (values: readonly unknown[]): unknown[] => {
   return xc !== 0 ? xc : compareNumbers(a[1], b[1]);
 }));
   const n = (points).length;
-  if (n <= threshold) {
+  if (lttbOutputLength(n, threshold) === n) {
     return points;
   }
   if (threshold === 1) {
@@ -436,7 +436,7 @@ export const aggregator = (kind: MergeKind): Aggregator => {
   if ((typeof kind) !== "string") {
     return customAggregator(kind);
   }
-  const found = AGGREGATORS[kind];
+  const found = isKnownAggregateKind(kind) ? AGGREGATORS[kind] : undefined;
   if (found === undefined) {
     throw new Error(`Unknown aggregate "${kind}".`);
   }

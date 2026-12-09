@@ -47,6 +47,12 @@
       ]
     },
     {
+      "from": "./runtime-kernel.ts",
+      "names": [
+        "needsMiddleTruncation"
+      ]
+    },
+    {
       "from": "./runtime.ts",
       "typeNames": [
         "AgentHost",
@@ -1498,13 +1504,16 @@
         [
           "if",
           [
-            "number/lessThanOrEqualTo",
+            "not",
             [
-              ".",
-              "serialized",
-              "length"
-            ],
-            "maxChars"
+              "needsMiddleTruncation",
+              [
+                ".",
+                "serialized",
+                "length"
+              ],
+              "maxChars"
+            ]
           ],
           [
             "return",
