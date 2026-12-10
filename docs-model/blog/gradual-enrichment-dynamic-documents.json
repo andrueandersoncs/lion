@@ -19,7 +19,7 @@
             "kind": "prose",
             "text": [
               "Freeform engineering notes are fast to sketch, while structured Lion Datalog programs are exact, queryable, and provable. Inspired by Ink & Switch's Potluck prototype (*Dynamic Documents as Personal Software*) from our `moldable-ux` research run, we just shipped gradual-enrichment dynamic documents across `@lionlang/ui/dynamic-document` and `@lionlang/repl` — bridging prose notes and deterministic Lion JSON with **zero `@lionlang/core` changes**.",
-              "Every layer of the workflow is authored declaratively in Lion (`specs/ui/dynamic-document-kernel.lion.json`, `specs/ui/dynamic-document.lion.json`, `specs/repl/dynamic-doc-workbench.lion.json`), backed by `7` kernel-checked theorems, a Lion formal specification (`formal-spec.lion.json`), and a full TLA+ behavioral model (`tla-model.lion.json`) proving that ambiguous or unreviewed prose matches can never leak into committed Lion JSON."
+              "Every layer of the workflow is authored declaratively in Lion (`specs/ui/dynamic-document-kernel.lion.json` with `7` kernel-checked theorems), paired with differential property testing and live `proof/prove` (`trace` mode) runtime conformance in `dynamic-document.test.ts` verifying that ambiguous or unreviewed prose matches can never leak into committed Lion JSON."
             ]
           },
           {
@@ -31,8 +31,8 @@
               },
               {
                 "label": "Verified Proofs",
-                "note": "7 kernel theorems + 5 formal-spec checks + 4 TLA+ proofs",
-                "value": "16 proved"
+                "note": "7 verified-kernel theorems + live proof/trace runtime conformance",
+                "value": "kernel + trace"
               },
               {
                 "label": "Live Probe Flip",
@@ -73,8 +73,8 @@
           {
             "kind": "prose",
             "text": [
-              "Beyond differential property testing of `dynamic-document-kernel.ts` against Lion's evaluator (`kernel-differential.test.ts`), we ship two executable Lion proof models under `packages/ui/dynamic-document/`: `formal-spec.lion.json` proves non-leakage of unreviewed suggestions (`proof/prove`), ambiguity-gate unsatisfiability (`proof/smt`), span symmetry (`proof/smt`), and exact uncommitted-gap bounds (`proof/bounds` + `proof/valid?`).",
-              "Its sibling `tla-model.lion.json` models the 4-phase enrichment lifecycle (`draft_prose -> extracted_suggestions -> disambiguated -> committed_lion_json`), proving inductive safety (`proof/invariant`: `unreviewedLeaked = 0`), catching an injected buggy auto-committer with a 2-state counterexample trace (`proof/bmc`), proving progress under weak fairness (`proof/liveness`), and proving stuttering-invariant refinement (`proof/refines`) onto an abstract 2-state document specification."
+              "Beyond differential property testing of `dynamic-document-kernel.ts` against Lion's evaluator (`kernel-differential.test.ts`) and 7 stub-falsifiable theorems in `specs/ui/dynamic-document-kernel.lion.json`, `packages/ui/src/tests/dynamic-document.test.ts` executes real gradual-enrichment sessions (`extractDynamicSuggestions -> evaluateDynamicDocument`) and validates the observed commitment traces via `proof/prove` (`trace` mode) and `proof/valid?`.",
+              "Every observed step checks the live runtime invariant `unreviewedLeaked = 0` and monotonic commitment `committed' > committed`, eliminating disconnected toy models in favor of direct runtime conformance."
             ]
           },
           {

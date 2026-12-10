@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { run } from "@lionlang/core/evaluation";
 import { stdlib } from "@lionlang/core/modules";
@@ -368,33 +366,102 @@ describe("typed-hole-live-incomplete-eval (@lionlang/repl)", () => {
   );
 
   it.effect.prop(
-    "Lion formal-spec and TLA+ behavioral models for typed-hole membranes pass all proofs and BMC counterexample checks",
-    {
-      artifact: pick(["formal-spec.lion.json", "tla-model.lion.json"] as const),
-    },
-    ({ artifact }) =>
+    "live REPL typed-hole membrane traces conform to opt-in safety spec under proof/trace and proof/valid?",
+    { a: intBetween(1, 50), b: intBetween(1, 50) },
+    ({ a, b }) =>
       Effect.gen(function* () {
-        const artifactPath = resolve(
-          import.meta.dirname,
-          `../../../typed-hole/${artifact}`
+        const incompleteProg = [
+          "begin",
+          ["define", "x", a],
+          ["number/add", "x", "??"],
+        ];
+        const completeProg = [
+          "begin",
+          ["define", "x", a],
+          ["number/add", "x", b],
+        ];
+        const rStrictOff = shouldAllowPreviewRun("invalid-lion", false);
+        const rPreview = yield* Effect.promise(() =>
+          evaluateWithTypedHolePreview(incompleteProg, stdlib)
         );
+        const rComplete = yield* Effect.promise(() =>
+          evaluateWithTypedHolePreview(completeProg, stdlib)
+        );
+
+        const trace = [
+          { holes: 0, leakedToStrict: rStrictOff ? 1 : 0, optIn: 0 },
+          {
+            holes: rPreview.holes.length,
+            leakedToStrict: 0,
+            optIn: 1,
+          },
+          {
+            holes: rComplete.holes.length,
+            leakedToStrict: 0,
+            optIn: 1,
+          },
+        ];
+        expect(rComplete.partialResult).toBe(a + b);
+
         const res = (yield* run(
-          JSON.parse(readFileSync(artifactPath, "utf8")),
+          [
+            "begin",
+            [
+              "define",
+              "tr",
+              [
+                "proof/prove",
+                {
+                  init: [
+                    "lambda",
+                    ["s"],
+                    [
+                      "and",
+                      ["=", ["object/get", "s", "optIn"], 0],
+                      ["=", ["object/get", "s", "holes"], 0],
+                      ["=", ["object/get", "s", "leakedToStrict"], 0],
+                    ],
+                  ],
+                  invariant: [
+                    "lambda",
+                    ["s"],
+                    [
+                      "and",
+                      ["=", ["object/get", "s", "leakedToStrict"], 0],
+                      [
+                        "or",
+                        ["=", ["object/get", "s", "optIn"], 1],
+                        ["=", ["object/get", "s", "holes"], 0],
+                      ],
+                    ],
+                  ],
+                  next: [
+                    "lambda",
+                    ["s", "s2"],
+                    [
+                      "and",
+                      [
+                        "number/greaterThanOrEqualTo",
+                        ["object/get", "s2", "optIn"],
+                        ["object/get", "s", "optIn"],
+                      ],
+                      ["=", ["object/get", "s2", "leakedToStrict"], 0],
+                    ],
+                  ],
+                  trace: ["quote", trace],
+                },
+              ],
+            ],
+            {
+              proved: ["object/get", "tr", "proved"],
+              steps: ["object/get", "tr", "steps"],
+              valid: ["proof/valid?", "tr"],
+            },
+          ],
           stdlib
-        )) as Record<string, unknown>;
-        expect(res.all_valid).toBe(true);
-        if (artifact === "formal-spec.lion.json") {
-          expect(res.opt_in_gate_proved).toBe(true);
-          expect(res.invalid_json_blocked_proved).toBe(true);
-          expect(res.remaining_budget_bounded).toBe(true);
-        } else {
-          expect(res.invariant_proved).toBe(true);
-          expect(res.bug_bmc_caught).toBe(true);
-          expect(Number(res.bug_bmc_trace_len)).toBeGreaterThan(1);
-          expect(res.liveness_holds).toBe(true);
-          expect(res.refines).toBe(true);
-        }
+        )) as { proved: boolean; steps: number; valid: boolean };
+        expect(res).toEqual({ proved: true, steps: 2, valid: true });
       }),
-    { arbitrary: { runs: 4 } }
+    { arbitrary: { runs: 10 } }
   );
 });

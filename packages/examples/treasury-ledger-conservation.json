@@ -213,7 +213,7 @@
           [
             "proof/prove",
             {
-              "bound": 2,
+              "depth": 2,
               "init": [
                 "lambda",
                 ["s"],

@@ -2930,4 +2930,12 @@ const IMPURE_FORMS = new Set([
   "why",
 ]);
 
-const PURE_PASS_FORMS = new Set(["begin", "and", "or", "not", "=", "match"]);
+const PURE_PASS_FORMS = new Set([
+  "begin",
+  "and",
+  "or",
+  "not",
+  "implies",
+  "=",
+  "match",
+]);

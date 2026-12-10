@@ -552,6 +552,46 @@
           ]
         ]
       ]
+    },
+    {
+      "name": "clampNumber and clampZoom preserve in-range values and zoomPanAroundAnchor shifts pan around non-zero anchors on scale change",
+      "goal": [
+        "and",
+        [
+          "forall",
+          [
+            ["?v", "value/integer?"],
+            ["?lo", "value/integer?"],
+            ["?hi", "value/integer?"]
+          ],
+          [
+            "implies",
+            [
+              "and",
+              ["number/lessThanOrEqualTo", "?lo", "?v"],
+              ["number/lessThanOrEqualTo", "?v", "?hi"]
+            ],
+            [
+              "and",
+              ["=", ["clampNumber", "?v", "?lo", "?hi"], "?v"],
+              ["=", ["clampZoom", "?v", "?lo", "?hi"], "?v"]
+            ]
+          ]
+        ],
+        [
+          "forall",
+          [["?anchor", "value/integer?"]],
+          [
+            "implies",
+            ["number/greaterThan", "?anchor", 0],
+            [
+              "=",
+              ["zoomPanAroundAnchor", 0, 1, 2, "?anchor"],
+              ["number/subtract", 0, "?anchor"]
+            ]
+          ]
+        ]
+      ]
     }
   ]
 }

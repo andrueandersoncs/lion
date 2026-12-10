@@ -30,6 +30,7 @@ const RESERVED_LION_NAMES: ReadonlySet<string> = new Set([
   "find",
   "forall",
   "if",
+  "implies",
   "in",
   "lambda",
   "let",

@@ -31,6 +31,7 @@ import {
   polySub,
 } from "@/logic/polynomial";
 import { evaluateCmp } from "@/logic/polynomial-ops";
+import { checkOptionKeys } from "@/logic/query-options";
 import { normalizeComparisonOp } from "@/logic/range-index-kernel";
 import {
   type BoolEncodeContext,
@@ -160,6 +161,7 @@ export interface DpllTCertificate {
 
 export interface SmtResult {
   readonly arenaNodes?: number;
+  readonly constantOnly?: boolean;
   readonly model?: Readonly<Record<string, unknown>>;
   readonly proof?: DpllTCertificate;
   readonly proved?: boolean;
@@ -173,6 +175,7 @@ export interface SmtResult {
   readonly rlimitUsed?: number;
   readonly satisfiable: boolean;
   readonly unknown?: boolean;
+  readonly vacuous?: boolean;
 }
 
 interface TheoryAtom {
@@ -1903,6 +1906,24 @@ const ematchAxiomsModuloEGraph = (
     return added.length > 0;
   });
 
+const collectInputAxioms = (
+  rawAxioms: unknown,
+  axioms: ForallAxiom[]
+): unknown[] => {
+  const ground: unknown[] = [];
+  if (!Array.isArray(rawAxioms)) {
+    return ground;
+  }
+  for (const ax of rawAxioms) {
+    if (isForallForm(ax)) {
+      axioms.push(toForallAxiom(ax));
+    } else {
+      ground.push(ax);
+    }
+  }
+  return ground;
+};
+
 const parseSmtInput = (
   input: unknown
 ): {
@@ -1927,14 +1948,12 @@ const parseSmtInput = (
     }
   }
   const axioms: ForallAxiom[] = [];
-  if (isSpec && Array.isArray(input.axioms)) {
-    for (const ax of input.axioms) {
-      if (isForallForm(ax)) {
-        axioms.push(toForallAxiom(ax));
-      }
-    }
-  }
-  const formula = splitForallAxioms(skolemizeFormula(rawFormula), axioms);
+  const groundAxioms = isSpec ? collectInputAxioms(input.axioms, axioms) : [];
+  const baseFormula = splitForallAxioms(skolemizeFormula(rawFormula), axioms);
+  const formula =
+    groundAxioms.length > 0
+      ? ["and", baseFormula, ...groundAxioms]
+      : baseFormula;
   return { axioms, bvWidths, constructors, formula, rawFormula, varSorts };
 };
 
@@ -2072,17 +2091,95 @@ const countArenaNodes = (node: unknown): number => {
   return state.size;
 };
 
-/** Solves an SMT formula via lazy DPLL(T) over SAT + LIA/LRA + polynomial SOS + EUF congruence closure + Theory of Arrays with Extensionality + Bit-Vectors + Algebraic Datatypes + iterative E-graph `forall` E-matching + Skolemization, returning a model, a kernel-verifiable `DpllTCertificate`, or `unknown` with deterministic `rlimitUsed` and hash-consed `arenaNodes`. */
-export const solveSmt = (
-  input: unknown
+const SMT_OPTION_KEYS: readonly string[] = [
+  "mode",
+  "formula",
+  "vars",
+  "axioms",
+  "constructors",
+  "rlimit",
+];
+
+/** True when an SMT formula AST contains at least one symbolic variable or propositional symbol. */
+const hasSymbolicSymbol = (node: unknown): boolean => {
+  if (typeof node === "string") {
+    return node.length > 0;
+  }
+  if (!Array.isArray(node) || node.length === 0) {
+    return false;
+  }
+  const head = node[0];
+  if ((head === "forall" || head === "exists") && node.length >= 3) {
+    return Array.isArray(node[1]) && node[1].length > 0;
+  }
+  for (let i = 1; i < node.length; i += 1) {
+    if (hasSymbolicSymbol(node[i])) {
+      return true;
+    }
+  }
+  return false;
+};
+
+const expandAxiomForProbe = (ax: unknown): readonly unknown[] => {
+  if (!isForallForm(ax)) {
+    return [ax];
+  }
+  const subst: Record<string, unknown> = {};
+  for (let i = 0; i < ax[1].length; i += 1) {
+    subst[ax[1][i] as string] = `__vac_${i}`;
+  }
+  return [ax, substituteBoundVars(ax[2], ax[1], subst)];
+};
+
+const checkAxiomsContradictory = (
+  input: Record<string, unknown>,
+  rlimit: number
+): Effect.Effect<boolean, never> => {
+  if (!Array.isArray(input.axioms) || input.axioms.length === 0) {
+    return Effect.succeed(false);
+  }
+  const expanded = input.axioms.flatMap(expandAxiomForProbe);
+  const axOnlyFormula = ["and", ["=", "__vac_0", "__vac_0"], ...expanded];
+  const probe = {
+    ...(input.constructors === undefined
+      ? {}
+      : { constructors: input.constructors }),
+    ...(input.vars === undefined ? {} : { vars: input.vars }),
+    formula: axOnlyFormula,
+    rlimit,
+  };
+  return solveSmtInternal(probe, false).pipe(
+    Effect.map(
+      (axCheck) => !axCheck.satisfiable && axCheck.proof !== undefined
+    ),
+    Effect.catch(() => Effect.succeed(false))
+  );
+};
+
+const readSmtRlimit = (input: unknown): number =>
+  isPlainObject(input) &&
+  typeof input.rlimit === "number" &&
+  isValidRlimit(input.rlimit)
+    ? input.rlimit
+    : 2_000_000;
+
+const rlimitUnknown = (arenaNodes: number, rlimitUsed: number): SmtResult => ({
+  arenaNodes,
+  reason: "rlimit",
+  rlimitUsed,
+  satisfiable: false,
+  unknown: true,
+});
+
+const solveSmtInternal = (
+  input: unknown,
+  checkAxioms: boolean
 ): Effect.Effect<SmtResult, EvaluationError> =>
   Effect.gen(function* () {
-    const rlimit =
-      isPlainObject(input) &&
-      typeof input.rlimit === "number" &&
-      isValidRlimit(input.rlimit)
-        ? input.rlimit
-        : 2_000_000;
+    if (isPlainObject(input)) {
+      yield* checkOptionKeys("proof/prove (smt)", SMT_OPTION_KEYS, input);
+    }
+    const rlimit = readSmtRlimit(input);
     const { axioms, bvWidths, constructors, formula, rawFormula, varSorts } =
       parseSmtInput(input);
     const clauses: number[][] = [];
@@ -2123,27 +2220,41 @@ export const solveSmt = (
     const arenaNodes = countArenaNodes(combinedFormula);
     const initialUsed = nextRlimitUsed(arenaNodes, state.ctx.clauses.length);
     if (rlimitExceeded(initialUsed, rlimit)) {
-      return {
-        arenaNodes,
-        reason: "rlimit",
-        rlimitUsed: initialUsed,
-        satisfiable: false,
-        unknown: true,
-      };
+      return rlimitUnknown(arenaNodes, initialUsed);
     }
     const res = yield* runDpllTLoop(state);
     const used = nextRlimitUsed(initialUsed, (state.lemmas.length + 1) * 100);
     if (rlimitExceeded(used, rlimit)) {
+      return rlimitUnknown(arenaNodes, used);
+    }
+    if (
+      checkAxioms &&
+      !res.satisfiable &&
+      res.proof !== undefined &&
+      isPlainObject(input) &&
+      (yield* checkAxiomsContradictory(input, rlimit))
+    ) {
       return {
         arenaNodes,
-        reason: "rlimit",
+        proved: false,
         rlimitUsed: used,
         satisfiable: false,
-        unknown: true,
+        vacuous: true,
       };
     }
-    return { ...res, arenaNodes, rlimitUsed: used };
+    const constantOnly = !hasSymbolicSymbol(rawFormula) && varSorts.size === 0;
+    return {
+      ...res,
+      arenaNodes,
+      ...(constantOnly ? { constantOnly: true } : {}),
+      rlimitUsed: used,
+    };
   });
+
+/** Solves an SMT formula via lazy DPLL(T) over SAT + LIA/LRA + polynomial SOS + EUF congruence closure + Theory of Arrays with Extensionality + Bit-Vectors + Algebraic Datatypes + iterative E-graph `forall` E-matching + Skolemization, returning a model, a kernel-verifiable `DpllTCertificate`, or `unknown` with deterministic `rlimitUsed` and hash-consed `arenaNodes`. */
+export const solveSmt = (
+  input: unknown
+): Effect.Effect<SmtResult, EvaluationError> => solveSmtInternal(input, true);
 
 const checkTheoryLemmaCertificate = (cert: unknown): boolean => {
   if (!isPlainObject(cert)) {

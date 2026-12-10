@@ -9,6 +9,7 @@ import { call } from "@/evaluation/special-forms/function";
 import type { LogicDatabase } from "@/logic/database";
 import { Model } from "@/logic/model";
 import { proveGoal, verifyProof } from "@/logic/proof";
+import { checkOptionKeys } from "@/logic/query-options";
 import { proofSpecLogicError, proofSpecMsg } from "@/logic/solver";
 import {
   DeferredCall,
@@ -211,12 +212,39 @@ export const certifyMergeAci = (
     return provedAny;
   });
 
+const LAWS_OPTION_KEYS: readonly string[] = ["mode", "op", "domain", "laws"];
+
+const VERIFY_OPTION_KEYS: readonly string[] = [
+  "mode",
+  "name",
+  "fn",
+  "eqUpto",
+  "certificate",
+  "goal",
+  "requires",
+  "ensures",
+  "domain",
+  "domains",
+  "fuzzCases",
+  "fuzzCount",
+  "crossCheck",
+  "crossCount",
+  "require",
+  "holes",
+  "hasHole",
+  "assumed",
+  "allowAssumed",
+  "allowIncomplete",
+  "coinductionProof",
+];
+
 /** Certifies algebraic laws (associative, commutative, idempotent) for a binary Lion operation over a domain, verifying every proof certificate with proof/valid?. */
 export const proveLaws = (database: LogicDatabase, spec: unknown) =>
   Effect.gen(function* () {
     if (!isPlainObject(spec)) {
       return yield* verifySpecError("proof/laws", "spec record");
     }
+    yield* checkOptionKeys("proof/laws", LAWS_OPTION_KEYS, spec);
     const op = spec.op;
     const domain = spec.domain;
     if (op === undefined || domain === undefined) {
@@ -229,15 +257,25 @@ export const proveLaws = (database: LogicDatabase, spec: unknown) =>
     const results = {} as Record<string, unknown>;
     let allProved = true;
     let allValid = true;
+    let anyVacuous = false;
     for (const law of lawList) {
       const goal = buildLawGoal(law, op, domain);
       if (goal === undefined) {
         return yield* verifySpecError("proof/laws", `unknown law ${law}`);
       }
       const res = yield* proveGoal(model, goal);
-      const ok = res.proved === true;
+      const vac = res.vacuous === true;
+      const ok = !vac && res.proved === true;
       const val = ok && verifyProof(res);
-      results[law] = { proved: ok, valid: val, result: res };
+      results[law] = {
+        proved: ok,
+        valid: val,
+        ...(vac ? { vacuous: true } : {}),
+        result: res,
+      };
+      if (vac) {
+        anyVacuous = true;
+      }
       if (!ok) {
         allProved = false;
       }
@@ -249,6 +287,7 @@ export const proveLaws = (database: LogicDatabase, spec: unknown) =>
       kind: "law-bundle",
       proved: allProved,
       valid: allValid,
+      ...(anyVacuous ? { vacuous: true } : {}),
       laws: results,
     };
   });
@@ -320,11 +359,12 @@ const trySolverPhase = (database: LogicDatabase, goal: unknown) =>
       };
     }
     const pr = attempt.success;
-    const proved = pr.proved === true;
+    const vacuous = pr.vacuous === true;
+    const proved = !vacuous && pr.proved === true;
     const ce = pr.counterexample;
     const failed = ce !== undefined;
     const foundBy = proved || failed ? "solver" : "none";
-    return { proved, failed, proof: pr, counterexample: ce, foundBy };
+    return { proved, failed, proof: pr, counterexample: ce, foundBy, vacuous };
   });
 
 const parseVerifySpec = (spec: Record<string, unknown>) => ({
@@ -350,11 +390,18 @@ const buildVerifySummary = (
   tested: number,
   discarded: number,
   counterexample: unknown,
-  proof: unknown
+  proof: unknown,
+  vacuous = false
 ) => {
-  const code = classifyVerdictCode(hasFailure, hasHole, hasAssumed, proved);
+  const code = classifyVerdictCode(
+    hasFailure,
+    hasHole || vacuous,
+    hasAssumed,
+    proved && !vacuous
+  );
   const verdict = VERDICT_NAMES[code] ?? "fuzzed";
-  const isValid = proved && proof !== undefined && verifyProof(proof);
+  const isValid =
+    !vacuous && proved && proof !== undefined && verifyProof(proof);
   return {
     name,
     verdict,
@@ -366,6 +413,7 @@ const buildVerifySummary = (
     counterexample: counterexample ?? null,
     proof: proof ?? null,
     valid: isValid,
+    ...(vacuous ? { vacuous: true } : {}),
   };
 };
 
@@ -642,12 +690,66 @@ const verifyCoinductive = (
     );
   });
 
+const runVerifyFuzzPhase = (
+  spec: Record<string, unknown>,
+  cfg: ReturnType<typeof parseVerifySpec>,
+  solved: {
+    readonly counterexample: unknown;
+    readonly failed: boolean;
+    readonly foundBy: string;
+    readonly proof: unknown;
+    readonly proved: boolean;
+    readonly vacuous?: boolean;
+  },
+  skipExec: boolean
+) =>
+  Effect.gen(function* () {
+    const nRuns = solved.proved ? cfg.crossCount : cfg.fuzzCount;
+    const base = {
+      counterexample: solved.counterexample,
+      discarded: 0,
+      foundBy: solved.foundBy,
+      hasFailure: solved.failed,
+      tested: 0,
+      vacuous: solved.vacuous === true,
+    };
+    if (skipExec || solved.failed || spec.fn === undefined || nRuns <= 0) {
+      return base;
+    }
+    const fuzz = yield* runFuzzCases(
+      spec.fn,
+      spec.requires,
+      spec.ensures,
+      generateCandidates(cfg.domains, nRuns)
+    );
+    if (fuzz.failed) {
+      return {
+        ...base,
+        counterexample: fuzz.counterexample,
+        discarded: fuzz.discarded,
+        foundBy: solved.proved ? "cross-check-prover-bug" : "fuzzer",
+        hasFailure: true,
+        tested: fuzz.tested,
+      };
+    }
+    const vacuous =
+      base.vacuous ||
+      (!solved.proved && fuzz.tested === 0 && fuzz.discarded > 0);
+    return {
+      ...base,
+      discarded: fuzz.discarded,
+      tested: fuzz.tested,
+      vacuous,
+    };
+  });
+
 /** Runs graduated verification (proven / fuzzed / failed / incomplete / assumed) with solver-to-fuzzer fallback, proven cross-checking, and --require proven policy evaluation. */
 export const verifyFunction = (database: LogicDatabase, spec: unknown) =>
   Effect.gen(function* () {
     if (!isPlainObject(spec)) {
       return yield* verifySpecError("proof/verify", "spec record");
     }
+    yield* checkOptionKeys("proof/verify", VERIFY_OPTION_KEYS, spec);
     const cfg = parseVerifySpec(spec);
     if (spec.eqUpto !== undefined) {
       return yield* verifyCoinductive(database, spec, cfg);
@@ -657,39 +759,20 @@ export const verifyFunction = (database: LogicDatabase, spec: unknown) =>
       database,
       skipExec ? undefined : spec.goal
     );
-    let hasFailure = solved.failed;
-    let counterexample = solved.counterexample;
-    let foundBy = solved.foundBy;
-    let tested = 0;
-    let discarded = 0;
-    const nRuns = solved.proved ? cfg.crossCount : cfg.fuzzCount;
-    if (!(skipExec || hasFailure) && spec.fn !== undefined && nRuns > 0) {
-      const fuzz = yield* runFuzzCases(
-        spec.fn,
-        spec.requires,
-        spec.ensures,
-        generateCandidates(cfg.domains, nRuns)
-      );
-      tested = fuzz.tested;
-      discarded = fuzz.discarded;
-      if (fuzz.failed) {
-        hasFailure = true;
-        counterexample = fuzz.counterexample;
-        foundBy = solved.proved ? "cross-check-prover-bug" : "fuzzer";
-      }
-    }
+    const phase = yield* runVerifyFuzzPhase(spec, cfg, solved, skipExec);
     return buildVerifySummary(
       cfg.name,
-      hasFailure,
+      phase.hasFailure,
       cfg.hasHole,
       cfg.hasAssumed,
       cfg.allowAssumed,
       solved.proved,
-      foundBy,
-      tested,
-      discarded,
-      counterexample,
-      solved.proof
+      phase.foundBy,
+      phase.tested,
+      phase.discarded,
+      phase.counterexample,
+      solved.proof,
+      phase.vacuous
     );
   });
 

@@ -514,7 +514,7 @@ describe("formal verification of Lion core engine protocols", () => {
             [
               "proof/prove",
               {
-                bound: depth,
+                depth,
                 init: [
                   "lambda",
                   ["s"],

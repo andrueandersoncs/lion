@@ -21,9 +21,11 @@ import {
 import {
   type CompiledRule,
   compiling,
+  counterexampleBodyOf,
   type Literal,
   questionPlans,
   Solved,
+  universalCounterexampleGoal,
 } from "@/logic/compile";
 import {
   type Invariant,
@@ -44,6 +46,7 @@ import {
   each,
   term as evalTerm,
   exampleOf,
+  holds,
   type LogicEffect,
   type Model,
   NO_VARS,
@@ -57,6 +60,7 @@ import {
   isRuleHeader,
   unwrapInnerProof,
   verifyCasesProof,
+  verifyFiniteExhaustionProof,
   verifyInductionProof as verifyInductionKernel,
   verifyLemmaProof,
   verifyTrivialProof,
@@ -143,6 +147,7 @@ import {
   type RelationInfo,
   recordKeys,
   relationOf,
+  render,
   replaceTerm,
   replaceVariables,
   sameValue,
@@ -222,13 +227,18 @@ export type RuleInductionResult =
       readonly reason: string;
       readonly relation: string;
       readonly rule?: unknown;
+      readonly vacuous?: boolean;
     };
 
 type TargetMap = ReadonlyMap<string, RuleTarget>;
 
 type RuleCheckOutcome =
-  | { readonly counterexample: Record<string, unknown>; readonly ok: false }
-  | { readonly ok: true };
+  | {
+      readonly counterexample: Record<string, unknown>;
+      readonly ok: false;
+      readonly vacuous?: boolean;
+    }
+  | { readonly exercised?: boolean; readonly ok: true };
 
 type RuleCtx = Context & { readonly symbols: Map<string, Cases> };
 
@@ -254,17 +264,65 @@ const verifyAbsentWay = (way: unknown): boolean => {
   return !("but" in way) || verifyWhyPremise(way.but);
 };
 
+const LOGIC_ABSENT_HEADS = new Set([
+  "=",
+  "and",
+  "exists",
+  "forall",
+  "implies",
+  "in",
+  "not",
+  "or",
+  "schema/fits?",
+]);
+
+const isGroundRelationAbsent = (absent: unknown): boolean =>
+  Array.isArray(absent) &&
+  absent.length > 0 &&
+  typeof absent[0] === "string" &&
+  !LOGIC_ABSENT_HEADS.has(absent[0]);
+
+const ABSENT_JUSTIFICATION_KEYS = [
+  "certificate",
+  "induction",
+  "exhaustion",
+] as const;
+
+const checkAbsentJustifications = (
+  node: Record<string, unknown>
+): "none" | "present" | "invalid" => {
+  let present = false;
+  for (const key of ABSENT_JUSTIFICATION_KEYS) {
+    if (key in node) {
+      if (!verifyProofValue(node[key])) {
+        return "invalid";
+      }
+      present = true;
+    }
+  }
+  return present ? "present" : "none";
+};
+
 const verifyAbsentNode = (node: Record<string, unknown>): boolean => {
-  if ("certificate" in node && !verifyProofValue(node.certificate)) {
+  if (node.vacuous === true) {
     return false;
   }
-  if ("induction" in node && !verifyProofValue(node.induction)) {
+  const justification = checkAbsentJustifications(node);
+  if (justification === "invalid") {
     return false;
   }
-  if ("because" in node) {
-    return Array.isArray(node.because) && node.because.every(verifyAbsentWay);
+  const hasJustification = justification === "present";
+  if (!("because" in node)) {
+    return hasJustification;
   }
-  return true;
+  if (!Array.isArray(node.because)) {
+    return false;
+  }
+  const emptyUnjustified =
+    node.because.length === 0 &&
+    !hasJustification &&
+    !isGroundRelationAbsent(node.absent);
+  return !emptyUnjustified && node.because.every(verifyAbsentWay);
 };
 
 const isPrimitive = (v: unknown): boolean =>
@@ -461,19 +519,7 @@ const verifyOptimizeCertificate = (proof: Record<string, unknown>): boolean => {
   );
 };
 
-const verifyProofValue = (proof: unknown): boolean => {
-  if (Array.isArray(proof)) {
-    return proof.length > 0 && proof.every(verifyProofValue);
-  }
-  if (!isPlainObject(proof)) {
-    return false;
-  }
-  if (
-    typeof proof.kind === "string" &&
-    Object.hasOwn(KINDED_PROOF_VERIFIERS, proof.kind)
-  ) {
-    return KINDED_PROOF_VERIFIERS[proof.kind]?.(proof) ?? false;
-  }
+const verifyUnkindedProofRecord = (proof: Record<string, unknown>): boolean => {
   if (typeof proof.satisfiable === "boolean") {
     return verifyBoundsResult(proof);
   }
@@ -487,6 +533,23 @@ const verifyProofValue = (proof: unknown): boolean => {
     return verifyDerivation(proof);
   }
   return isAbsentProofRecord(proof) ? verifyWhyPremise(proof) : false;
+};
+
+const verifyProofValue = (proof: unknown): boolean => {
+  if (Array.isArray(proof)) {
+    return proof.length > 0 && proof.every(verifyProofValue);
+  }
+  if (!isPlainObject(proof) || proof.vacuous === true) {
+    return false;
+  }
+  const kindVerifier =
+    typeof proof.kind === "string" &&
+    Object.hasOwn(KINDED_PROOF_VERIFIERS, proof.kind)
+      ? KINDED_PROOF_VERIFIERS[proof.kind]
+      : undefined;
+  return kindVerifier === undefined
+    ? verifyUnkindedProofRecord(proof)
+    : kindVerifier(proof);
 };
 
 const verifySingleBoundClaim = (
@@ -1261,11 +1324,18 @@ const checkRuleCombo = (
       localCtx
     );
     if (afterAtoms.length === 0) {
-      return { ok: true } as const;
+      return { exercised: false, ok: true } as const;
     }
     const premise = yield* applyRuleFilters(filters, afterAtoms, localCtx);
     if (premise.length === 0) {
-      return { ok: true } as const;
+      return { exercised: false, ok: true } as const;
+    }
+    const exercised = premise.some((conj) => {
+      const full = withDefinitions(conj, localCtx.definitions);
+      return solve(full, sortsFor(full, localCtx.sorts)) !== undefined;
+    });
+    if (!exercised) {
+      return { exercised: false, ok: true } as const;
     }
     const headArgCases: Cases[] = [];
     for (const [at, arg] of rule.head.args.entries()) {
@@ -1295,7 +1365,7 @@ const checkRuleCombo = (
         return res;
       }
     }
-    return { ok: true } as const;
+    return { exercised: true, ok: true } as const;
   });
 
 const pruneUnusedAnyColumns = (atom: Atom, schema: unknown): unknown => {
@@ -1362,7 +1432,11 @@ const checkRuleByInduction = (
   caseIndex: number
 ): Effect.Effect<
   | { readonly ok: true; readonly proof: RuleProofCase }
-  | { readonly counterexample: Record<string, unknown>; readonly ok: false },
+  | {
+      readonly counterexample: Record<string, unknown>;
+      readonly ok: false;
+      readonly vacuous?: boolean;
+    },
   LogicError
 > =>
   Effect.gen(function* () {
@@ -1400,6 +1474,7 @@ const checkRuleByInduction = (
       atomShapes.length === 0
         ? [{ syms: [] as Sym[], when: TRUE }]
         : product(atomShapes.map((a) => a.cases));
+    let exercisedAny = false;
     for (const { syms: rowSyms, when: baseWhen } of combos) {
       const res = yield* checkRuleCombo(
         rule,
@@ -1414,6 +1489,12 @@ const checkRuleByInduction = (
       if (!res.ok) {
         return res;
       }
+      if (res.exercised !== false) {
+        exercisedAny = true;
+      }
+    }
+    if (!exercisedAny) {
+      return { counterexample: {}, ok: false as const, vacuous: true };
     }
     return {
       ok: true as const,
@@ -1570,9 +1651,15 @@ export const proveRules = (
           return {
             counterexample: res.counterexample,
             proved: false,
-            reason: proofRulesMsg(name, "outside target schema"),
+            reason: proofRulesMsg(
+              name,
+              res.vacuous === true
+                ? "vacuous rule body"
+                : "outside target schema"
+            ),
             relation: name,
             rule: rule.source,
+            ...optionalField("vacuous", res.vacuous === true || undefined),
           };
         }
         cases.push(res.proof);
@@ -1638,13 +1725,13 @@ export const extractExplanationFacts = (
     node.given === true && Array.isArray(node.fact) ? node.fact : undefined
   );
 
-/** Sorted unique list of every leaf absent goal in a `why` tree (excluding solver-proved impossibilities). */
+/** Sorted unique list of every leaf absent goal in a `why` tree (excluding solver-proved impossibilities and exhaustive finite refutations). */
 export const extractExplanationAssumptions = (
   explanation: Record<string, unknown>
 ): readonly unknown[] =>
   collectWhyNodes(explanation, (node) =>
     "absent" in node &&
-    !("certificate" in node || "induction" in node) &&
+    !("certificate" in node || "induction" in node || "exhaustion" in node) &&
     (!Array.isArray(node.because) || node.because.length === 0)
       ? node.absent
       : undefined
@@ -1717,7 +1804,7 @@ const witnessOf = (
     return undefined;
   });
 
-/** Normalizes a `whyGoal` tree for the kernel without ever masking an invalid certificate, induction proof, or derivation with `{ kind: "trivial" }`. */
+/** Normalizes a `whyGoal` tree for the kernel without ever masking an invalid certificate, induction proof, exhaustion proof, or derivation. */
 const ensureKernelProof = (tree: unknown): unknown => {
   if (!isPlainObject(tree)) {
     return tree;
@@ -1725,16 +1812,44 @@ const ensureKernelProof = (tree: unknown): unknown => {
   if (Array.isArray(tree.certificate) && tree.certificate.length === 0) {
     return { ...tree, certificate: [contradictionCertificate()] };
   }
-  if (
-    "absent" in tree &&
-    !("certificate" in tree || "induction" in tree || "because" in tree)
-  ) {
-    return { ...tree, because: [] };
-  }
   return tree;
 };
 
-/** Whether a non-vacuous universal proof discharged a negated postcondition using only schema/fits? premises (tautological postcondition implied by schemas alone). */
+const TRIVIAL_EQ_HEADS = new Set([
+  "=",
+  "value/equals?",
+  "number/equals?",
+  "string/equals?",
+]);
+
+/** True when a rendered postcondition is purely a bare-variable schema check (implied by schema/fits? premises alone) or a syntactic reflexivity tautology (`X = X`). */
+const isTrivialRenderedConclusion = (
+  expr: unknown,
+  schemaOnlyPremises: boolean
+): boolean => {
+  if (!Array.isArray(expr) || expr.length === 0) {
+    return false;
+  }
+  const hd = expr[0];
+  if (hd === "schema/fits?") {
+    return (
+      schemaOnlyPremises &&
+      typeof expr[1] === "string" &&
+      expr[1].startsWith("?")
+    );
+  }
+  if (typeof hd === "string" && TRIVIAL_EQ_HEADS.has(hd) && expr.length === 3) {
+    return !Array.isArray(expr[1]) && sameValue(expr[1], expr[2]);
+  }
+  if (hd === "and" && expr.length > 1) {
+    return expr
+      .slice(1)
+      .every((part) => isTrivialRenderedConclusion(part, schemaOnlyPremises));
+  }
+  return false;
+};
+
+/** Whether a non-vacuous universal proof discharged a tautological postcondition (bare-variable `schema/fits?` implied by schema premises alone, or syntactic reflexivity `X = X`). */
 const isTrivialSchemaImplication = (
   treeRecord: Record<string, unknown> | undefined
 ): boolean => {
@@ -1749,23 +1864,23 @@ const isTrivialSchemaImplication = (
   if (!Array.isArray(body) || body[0] !== "and") {
     return false;
   }
-  let hasSchema = false;
-  let hasNeg = false;
+  const nonNeg: unknown[] = [];
+  const negs: unknown[] = [];
   for (let i = 1; i < body.length; i += 1) {
     const part = body[i];
-    if (!Array.isArray(part)) {
-      return false;
-    }
-    const hd = part[0];
-    if (hd === "schema/fits?") {
-      hasSchema = true;
-    } else if (hd === "not") {
-      hasNeg = true;
+    if (Array.isArray(part) && part[0] === "not" && part.length === 2) {
+      negs.push(part[1]);
     } else {
-      return false;
+      nonNeg.push(part);
     }
   }
-  return hasSchema && hasNeg;
+  if (negs.length === 0) {
+    return false;
+  }
+  const schemaOnly =
+    nonNeg.length > 0 &&
+    nonNeg.every((p) => Array.isArray(p) && p[0] === "schema/fits?");
+  return negs.every((n) => isTrivialRenderedConclusion(n, schemaOnly));
 };
 
 const heldProofRecord = (
@@ -1773,11 +1888,11 @@ const heldProofRecord = (
   treeRecord: Record<string, unknown> | undefined,
   facts: readonly unknown[],
   assumptions: readonly unknown[],
-  example: Record<string, unknown> | undefined
+  example: Record<string, unknown> | undefined,
+  witness?: Record<string, unknown>
 ): Record<string, unknown> => ({
   proved: true,
   proof,
-  ...optionalField("vacuous", treeRecord?.vacuous === true || undefined),
   ...optionalField(
     "trivial",
     isTrivialSchemaImplication(treeRecord) || undefined
@@ -1794,7 +1909,127 @@ const heldProofRecord = (
     assumptions.length > 0 ? assumptions : undefined
   ),
   ...optionalField("example", example),
+  ...optionalField("witness", witness),
 });
+
+const vacuousProofRecord = (
+  reason: Record<string, unknown>,
+  assumptions: readonly unknown[] = []
+): Record<string, unknown> => ({
+  proved: false,
+  vacuous: true,
+  ...optionalField(
+    "contradicting",
+    Array.isArray(reason.contradicting) ? reason.contradicting : undefined
+  ),
+  reason,
+  ...optionalField(
+    "assumptions",
+    assumptions.length > 0 ? assumptions : undefined
+  ),
+});
+
+type AntecedentCheck =
+  | { readonly satisfiable: false }
+  | { readonly satisfiable: true; readonly witness?: Record<string, unknown> }
+  | { readonly satisfiable: "unknown" };
+
+const checkAntecedentSmt = (
+  antecedent: unknown
+): LogicEffect<AntecedentCheck | undefined> =>
+  Effect.gen(function* () {
+    const smtParts = isForm(antecedent, "and")
+      ? antecedent.parts
+      : [antecedent];
+    const { exactPureSmt, smtInput } = buildSmtInputFromGuards(
+      antecedent,
+      smtParts
+    );
+    const smtRes = yield* solveSmt(smtInput).pipe(
+      Effect.catch(() => Effect.succeed(undefined))
+    );
+    if (smtRes === undefined) {
+      return undefined;
+    }
+    if (smtRes.satisfiable === true) {
+      return {
+        satisfiable: true,
+        witness: smtRes.model ?? {},
+      } as const;
+    }
+    return exactPureSmt && smtRes.proof !== undefined
+      ? ({ satisfiable: false } as const)
+      : undefined;
+  });
+
+/** Verifies that an implication or universal antecedent is satisfiable and returns a concrete witness when found. */
+const checkAntecedentWitness = (
+  model: Model,
+  ownNames: readonly string[],
+  antecedent: unknown,
+  vars: Vars
+): LogicEffect<AntecedentCheck> =>
+  Effect.gen(function* () {
+    if (antecedent === false) {
+      return { satisfiable: false } as const;
+    }
+    if (antecedent === true) {
+      return ownNames.length === 0
+        ? ({ satisfiable: true, witness: {} } as const)
+        : ({ satisfiable: true } as const);
+    }
+    const existGoal =
+      ownNames.length > 0
+        ? new LogicForm("exists", [ownNames, antecedent])
+        : antecedent;
+    const found = yield* Effect.result(witnessOf(model, existGoal, vars));
+    if (Result.isSuccess(found)) {
+      return found.success === undefined
+        ? ({ satisfiable: false } as const)
+        : ({ satisfiable: true, witness: found.success } as const);
+    }
+    const smtChecked = yield* checkAntecedentSmt(antecedent);
+    if (smtChecked !== undefined) {
+      return smtChecked;
+    }
+    const heldCheck = yield* Effect.result(
+      holds(model, existGoal as never, vars)
+    );
+    return Result.isSuccess(heldCheck)
+      ? heldCheck.success
+        ? ({ satisfiable: true, witness: {} } as const)
+        : ({ satisfiable: false } as const)
+      : ({ satisfiable: "unknown" } as const);
+  });
+
+/** Extracts the antecedent to check for non-vacuity from a `not(exists ...)` universal goal. */
+const legacyUniversalAntecedent = (
+  goal: unknown
+):
+  | { readonly antecedent: unknown; readonly ownNames: readonly string[] }
+  | undefined => {
+  const exists = isForm(goal, "not") ? existsParts(goal.parts[0]) : undefined;
+  if (exists === undefined) {
+    return undefined;
+  }
+  const parts = isForm(exists.body, "and") ? exists.body.parts : [exists.body];
+  const negs = parts.filter((p) => isForm(p, "not"));
+  const pos = parts.filter((p) => !isForm(p, "not"));
+  const domainGuards = parts.filter((p) => isForm(p, "schema/fits?", "in"));
+  const chosen =
+    negs.length > 0 && pos.length > 0
+      ? pos
+      : domainGuards.length > 0 && domainGuards.length < parts.length
+        ? domainGuards
+        : [];
+  if (chosen.length === 0) {
+    return undefined;
+  }
+  return {
+    antecedent: chosen.length === 1 ? chosen[0] : new LogicForm("and", chosen),
+    ownNames: exists.params,
+  };
+};
 
 const unprovedRecord = (
   counterexample: Record<string, unknown> | undefined,
@@ -2032,7 +2267,8 @@ const tryProveWithOptions = (
   model: Model,
   goal: unknown,
   vars: Vars,
-  options: unknown
+  options: unknown,
+  witness?: Record<string, unknown>
 ): LogicEffect<Record<string, unknown> | undefined> =>
   Effect.gen(function* () {
     const lemmas = yield* extractVerifiedLemmas(options);
@@ -2044,6 +2280,12 @@ const tryProveWithOptions = (
     if (!(Result.isSuccess(res) && res.success.held)) {
       return undefined;
     }
+    const innerTree = isPlainObject(res.success.tree)
+      ? res.success.tree
+      : undefined;
+    if (innerTree?.vacuous === true) {
+      return vacuousProofRecord(innerTree);
+    }
     const innerProof = ensureKernelProof(res.success.tree);
     const lemmaProof = {
       claim: show(goal),
@@ -2052,14 +2294,22 @@ const tryProveWithOptions = (
       proof:
         lemmas.length === 1 ? lemmas[0]?.proof : lemmas.map((l) => l.proof),
     };
-    const record = heldProofRecord(lemmaProof, undefined, [], [], undefined);
+    const record = heldProofRecord(
+      lemmaProof,
+      undefined,
+      [],
+      [],
+      undefined,
+      witness
+    );
     provedGoals.set(record, goal);
     return record;
   });
 
 /** Discharges closed universal goals via CDCL DPLL(T) `solveSmt` when DNF symbolic case-splitting hits its budget. */
 const tryProveViaSmtFallback = (
-  goal: unknown
+  goal: unknown,
+  witness?: Record<string, unknown>
 ): Effect.Effect<Record<string, unknown> | undefined, never> => {
   const exists = isForm(goal, "not") ? existsParts(goal.parts[0]) : undefined;
   if (exists === undefined) {
@@ -2074,7 +2324,8 @@ const tryProveViaSmtFallback = (
           undefined,
           [],
           [],
-          undefined
+          undefined,
+          witness
         );
         provedGoals.set(record, goal);
         return record;
@@ -2088,7 +2339,8 @@ const tryProveViaSmtFallback = (
 const proveGoalDirect = (
   model: Model,
   goal: unknown,
-  vars: Vars
+  vars: Vars,
+  witness?: Record<string, unknown>
 ): LogicEffect<Record<string, unknown>> =>
   Effect.gen(function* () {
     const whyRes = yield* Effect.result(whyGoal(model, goal, vars));
@@ -2098,7 +2350,7 @@ const proveGoalDirect = (
         vars.size === 0 &&
         errorMessage(err).startsWith("Solver limit exceeded")
       ) {
-        const smtRec = yield* tryProveViaSmtFallback(goal);
+        const smtRec = yield* tryProveViaSmtFallback(goal, witness);
         if (smtRec !== undefined) {
           return smtRec;
         }
@@ -2112,6 +2364,9 @@ const proveGoalDirect = (
     const assumptions =
       treeRecord === undefined ? [] : extractExplanationAssumptions(treeRecord);
     if (held) {
+      if (treeRecord?.vacuous === true) {
+        return vacuousProofRecord(treeRecord, assumptions);
+      }
       const example = isForm(goal, "exists")
         ? yield* witnessOf(model, goal, vars)
         : undefined;
@@ -2120,7 +2375,8 @@ const proveGoalDirect = (
         treeRecord,
         facts,
         assumptions,
-        example
+        example,
+        witness
       );
       provedGoals.set(record, goal);
       return record;
@@ -2154,7 +2410,110 @@ const proveConjunction = (
     };
   });
 
-/** First-class goal prover (`proof/prove`): proves or refutes any closed goal, returning a kernel-verifiable `proof` (linear/split certificate, induction proof, lemma composition, or `why` derivation), ground `facts`, closed-world `assumptions`, `vacuous` / `contradicting` metadata, or a concrete `counterexample` witness. */
+const proveUniversalWithWitness = (
+  model: Model,
+  desugared: unknown,
+  vars: Vars,
+  options: unknown,
+  witness: Record<string, unknown> | undefined
+): LogicEffect<Record<string, unknown>> =>
+  Effect.gen(function* () {
+    if (options !== undefined) {
+      const viaLemmas = yield* tryProveWithOptions(
+        model,
+        desugared,
+        vars,
+        options,
+        witness
+      );
+      if (viaLemmas !== undefined) {
+        return viaLemmas;
+      }
+    }
+    return yield* proveGoalDirect(model, desugared, vars, witness);
+  });
+
+const proveStructuredUniversal = (
+  model: Model,
+  goal: LogicForm,
+  own: readonly string[],
+  antecedent: unknown,
+  conclusion: unknown,
+  vars: Vars,
+  options: unknown
+): LogicEffect<Record<string, unknown>> =>
+  Effect.gen(function* () {
+    const ante = yield* checkAntecedentWitness(model, own, antecedent, vars);
+    if (ante.satisfiable === false) {
+      const absentGoal =
+        own.length > 0
+          ? new LogicForm("exists", [own, antecedent])
+          : antecedent;
+      return vacuousProofRecord({
+        absent: render(absentGoal),
+        vacuous: true,
+      });
+    }
+    const witness = ante.satisfiable === true ? ante.witness : undefined;
+    if (conclusion === true) {
+      return {
+        proof: { kind: "trivial", value: true },
+        proved: true,
+        ...optionalField("witness", witness),
+      };
+    }
+    const desugared = new LogicForm("not", [
+      goal.form === "forall"
+        ? universalCounterexampleGoal(goal)
+        : counterexampleBodyOf(goal),
+    ]);
+    return yield* proveUniversalWithWitness(
+      model,
+      desugared,
+      vars,
+      options,
+      witness
+    );
+  });
+
+const checkLegacyAntecedent = (
+  model: Model,
+  goal: unknown,
+  vars: Vars
+): LogicEffect<
+  | { readonly vacuous: Record<string, unknown> }
+  | { readonly witness: Record<string, unknown> | undefined }
+> =>
+  Effect.gen(function* () {
+    const legacyAnte = legacyUniversalAntecedent(goal);
+    if (legacyAnte === undefined) {
+      return { witness: undefined };
+    }
+    const ante = yield* checkAntecedentWitness(
+      model,
+      legacyAnte.ownNames,
+      legacyAnte.antecedent,
+      vars
+    );
+    if (ante.satisfiable === false) {
+      return {
+        vacuous: vacuousProofRecord({
+          absent: render(
+            new LogicForm("exists", [
+              legacyAnte.ownNames,
+              legacyAnte.antecedent,
+            ])
+          ),
+          vacuous: true,
+        }),
+      };
+    }
+    return {
+      witness: ante.satisfiable === true ? ante.witness : undefined,
+    };
+  });
+
+/** First-class goal prover (`proof/prove`): proves or refutes any closed goal, returning a kernel-verifiable `proof` (linear/split certificate, finite-exhaustion proof, induction proof, lemma composition, or `why` derivation), non-vacuity `witness`, ground `facts`, closed-world `assumptions`, or a concrete `counterexample`. Vacuous premises fail closed with `proved: false, vacuous: true`. */
 export const proveGoal = (
   model: Model,
   goal: unknown,
@@ -2162,18 +2521,50 @@ export const proveGoal = (
   options?: unknown
 ): LogicEffect<Record<string, unknown>> =>
   Effect.gen(function* () {
-    if (options !== undefined) {
-      const viaLemmas = yield* tryProveWithOptions(model, goal, vars, options);
-      if (viaLemmas !== undefined) {
-        return viaLemmas;
-      }
-    }
     if (typeof goal === "boolean") {
+      if (options !== undefined) {
+        yield* extractVerifiedLemmas(options);
+      }
       return goal
         ? { proof: { kind: "trivial", value: true }, proved: true }
         : { proved: false };
     }
-    const direct = yield* proveGoalDirect(model, goal, vars);
+    if (isForm(goal, "forall")) {
+      const [own, body] = goal.parts as [readonly string[], unknown];
+      const antecedent = isForm(body, "implies") ? body.parts[0] : true;
+      const conclusion = isForm(body, "implies") ? body.parts[1] : body;
+      return yield* proveStructuredUniversal(
+        model,
+        goal,
+        own,
+        antecedent,
+        conclusion,
+        vars,
+        options
+      );
+    }
+    if (isForm(goal, "implies")) {
+      return yield* proveStructuredUniversal(
+        model,
+        goal,
+        [],
+        goal.parts[0],
+        goal.parts[1],
+        vars,
+        options
+      );
+    }
+    const checked = yield* checkLegacyAntecedent(model, goal, vars);
+    if ("vacuous" in checked) {
+      return checked.vacuous;
+    }
+    const direct = yield* proveUniversalWithWitness(
+      model,
+      goal,
+      vars,
+      options,
+      checked.witness
+    );
     if (
       direct.proved === true &&
       !verifyProofValue(direct.proof) &&
@@ -2841,6 +3232,8 @@ const KINDED_PROOF_VERIFIERS: Readonly<
   bmc: (proof) => verifyBmcKernel(proof, verifyProofValue),
   calm: verifyCalmCertificate,
   cases: (proof) => verifyCasesProof(proof, verifyProofValue),
+  "finite-exhaustion": (proof) =>
+    verifyFiniteExhaustionProof(proof, verifyProofValue),
   "finite-state-check": verifyFiniteStateCheckCertificate,
   "inductive-invariant": (proof) =>
     verifyInductiveInvariantKernel(proof, verifyProofValue),

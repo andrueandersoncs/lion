@@ -186,6 +186,87 @@
           ]
         ]
       ]
+    },
+    {
+      "name": "positive-area identical boxes overlap, past-edge boxes overflow viewport/container, and small visible interactive targets are flagged",
+      "goal": [
+        "and",
+        [
+          "forall",
+          [
+            ["?x", "value/integer?"],
+            ["?y", "value/integer?"],
+            ["?w", "value/integer?"],
+            ["?h", "value/integer?"]
+          ],
+          [
+            "implies",
+            ["and", ["number/greaterThan", "?w", 0], ["number/greaterThan", "?h", 0]],
+            ["=", ["boxesOverlap", "?x", "?y", "?w", "?h", "?x", "?y", "?w", "?h"], true]
+          ]
+        ],
+        [
+          "forall",
+          [
+            ["?x", "value/integer?"],
+            ["?w", "value/integer?"],
+            ["?vw", "value/integer?"],
+            ["?tol", "value/integer?"]
+          ],
+          [
+            "implies",
+            ["number/greaterThan", ["number/add", "?x", "?w"], ["number/add", "?vw", "?tol"]],
+            ["=", ["boxOverflowsViewportX", "?x", "?w", "?vw", "?tol"], true]
+          ]
+        ],
+        [
+          "forall",
+          [
+            ["?sw", "value/integer?"],
+            ["?cw", "value/integer?"],
+            ["?tol", "value/integer?"]
+          ],
+          [
+            "implies",
+            [
+              "and",
+              ["number/greaterThan", "?cw", 0],
+              ["number/greaterThan", "?sw", ["number/add", "?cw", "?tol"]]
+            ],
+            ["=", ["elementOverflowsContainerX", "?sw", "?cw", "?tol"], true]
+          ]
+        ],
+        [
+          "forall",
+          [
+            ["?sw", "value/integer?"],
+            ["?cw", "value/integer?"],
+            ["?tol", "value/integer?"]
+          ],
+          [
+            "implies",
+            [
+              "and",
+              ["number/greaterThan", "?cw", 0],
+              ["number/lessThanOrEqualTo", "?sw", ["number/add", "?cw", "?tol"]]
+            ],
+            ["=", ["elementOverflowsContainerX", "?sw", "?cw", "?tol"], false]
+          ]
+        ],
+        [
+          "forall",
+          [
+            ["?w", "value/integer?"],
+            ["?h", "value/integer?"],
+            ["?m", "value/integer?"]
+          ],
+          [
+            "implies",
+            ["number/lessThan", "?w", "?m"],
+            ["=", ["isUndersizedInteractive", true, true, false, "?w", "?h", "?m"], true]
+          ]
+        ]
+      ]
     }
   ]
 }

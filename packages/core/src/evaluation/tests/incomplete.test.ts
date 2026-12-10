@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
 import { extractHoles } from "@/analysis/lint";
@@ -196,33 +194,136 @@ describe("@lionlang/core typed-hole live incomplete evaluation", () => {
     }
   );
 
-  it.effect(
-    "core formal-spec.lion.json and tla-model.lion.json pass every proof and TLA+ check",
-    () =>
+  it.effect.prop(
+    "live incomplete-evaluation hole-filling traces conform to monotonic progress spec under proof/trace and proof/valid?",
+    { a: smallInt, b: smallInt, fill1: smallInt, fill2: smallInt },
+    ({ a, b, fill1, fill2 }) =>
       Effect.gen(function* () {
-        const root = resolve(import.meta.dirname, "../../../typed-hole");
-        const formal = JSON.parse(
-          readFileSync(resolve(root, "formal-spec.lion.json"), "utf8")
-        );
-        const tla = JSON.parse(
-          readFileSync(resolve(root, "tla-model.lion.json"), "utf8")
-        );
-        const formalChecks = (yield* run(formal, stdlib)) as readonly {
-          readonly holds: boolean;
-          readonly name: string;
-          readonly valid: boolean;
-        }[];
-        const tlaChecks = (yield* run(tla, stdlib)) as readonly {
-          readonly holds: boolean;
-          readonly name: string;
-          readonly valid: boolean;
-        }[];
-        expect(formalChecks.length).toBeGreaterThanOrEqual(4);
-        expect(tlaChecks.length).toBeGreaterThanOrEqual(4);
-        for (const c of [...formalChecks, ...tlaChecks]) {
-          expect(c.holds, `failed holds: ${c.name}`).toBe(true);
-          expect(c.valid, `failed valid: ${c.name}`).toBe(true);
-        }
-      })
+        const prog0 = [
+          "begin",
+          ["define", "x", a],
+          ["define", "y", b],
+          ["define", "h1", ["func/hole", "step_1", "number"]],
+          ["define", "h2", ["func/hole", "step_2", "number"]],
+          ["number/add", "x", "y", "h1", "h2"],
+        ];
+        const r0 = yield* runIncomplete(prog0, stdlib);
+        const s1 = fillHoleAtPointer(
+          JSON.stringify(prog0),
+          "/3/2",
+          String(fill1)
+        ) as string;
+        const p1 = JSON.parse(s1);
+        const r1 = yield* runIncomplete(p1, stdlib);
+        const s2 = fillHoleAtPointer(s1, "/4/2", String(fill2)) as string;
+        const p2 = JSON.parse(s2);
+        const r2 = yield* runIncomplete(p2, stdlib);
+
+        const trace = [
+          {
+            complete: r0.complete ? 1 : 0,
+            holes: r0.holes.length,
+            pct: computeCompletionPct(
+              Object.keys(r0.liveBindings).length,
+              r0.holes.length
+            ),
+          },
+          {
+            complete: r1.complete ? 1 : 0,
+            holes: r1.holes.length,
+            pct: computeCompletionPct(
+              Object.keys(r1.liveBindings).length,
+              r1.holes.length
+            ),
+          },
+          {
+            complete: r2.complete ? 1 : 0,
+            holes: r2.holes.length,
+            pct: computeCompletionPct(
+              Object.keys(r2.liveBindings).length,
+              r2.holes.length
+            ),
+          },
+        ];
+        const strictFinal = yield* run(p2, stdlib);
+        expect(strictFinal).toBe(a + b + fill1 + fill2);
+
+        const res = (yield* run(
+          [
+            "begin",
+            [
+              "define",
+              "tr",
+              [
+                "proof/prove",
+                {
+                  init: [
+                    "lambda",
+                    ["s"],
+                    [
+                      "and",
+                      ["number/greaterThan", ["object/get", "s", "holes"], 0],
+                      ["=", ["object/get", "s", "complete"], 0],
+                    ],
+                  ],
+                  invariant: [
+                    "lambda",
+                    ["s"],
+                    [
+                      "and",
+                      [
+                        "number/greaterThanOrEqualTo",
+                        ["object/get", "s", "holes"],
+                        0,
+                      ],
+                      [
+                        "number/greaterThanOrEqualTo",
+                        ["object/get", "s", "pct"],
+                        0,
+                      ],
+                      [
+                        "number/lessThanOrEqualTo",
+                        ["object/get", "s", "pct"],
+                        100,
+                      ],
+                      [
+                        "or",
+                        ["=", ["object/get", "s", "complete"], 0],
+                        ["=", ["object/get", "s", "holes"], 0],
+                      ],
+                    ],
+                  ],
+                  next: [
+                    "lambda",
+                    ["s", "s2"],
+                    [
+                      "and",
+                      [
+                        "number/lessThan",
+                        ["object/get", "s2", "holes"],
+                        ["object/get", "s", "holes"],
+                      ],
+                      [
+                        "number/greaterThanOrEqualTo",
+                        ["object/get", "s2", "pct"],
+                        ["object/get", "s", "pct"],
+                      ],
+                    ],
+                  ],
+                  trace: ["quote", trace],
+                },
+              ],
+            ],
+            {
+              proved: ["object/get", "tr", "proved"],
+              steps: ["object/get", "tr", "steps"],
+              valid: ["proof/valid?", "tr"],
+            },
+          ],
+          stdlib
+        )) as { proved: boolean; steps: number; valid: boolean };
+        expect(res).toEqual({ proved: true, steps: 2, valid: true });
+      }),
+    { arbitrary: { runs: 15 } }
   );
 });

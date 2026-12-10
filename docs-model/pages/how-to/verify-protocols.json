@@ -373,7 +373,7 @@
               [
                 "proof/prove",
                 {
-                  "bound": 3,
+                  "depth": 3,
                   "vars": {
                     "rev": "value/integer?",
                     "committed": "value/integer?"
@@ -485,7 +485,7 @@
               ]
             }
           ],
-          "source": "[\"begin\",\n  [\"define\", \"res\",\n    [\"proof/prove\", {\n      \"bound\": 3,\n      \"vars\": {\"rev\": \"value/integer?\", \"committed\": \"value/integer?\"},\n      \"init\": [\"lambda\", [\"s\"], [\"and\", [\"=\", [\"object/get\", \"s\", \"rev\"], 0], [\"=\", [\"object/get\", \"s\", \"committed\"], 0]]],\n      \"next\": [\"lambda\", [\"s\", \"s2\"],\n        [\"and\",\n          [\"=\", [\"object/get\", \"s2\", \"rev\"], [\"object/get\", \"s\", \"rev\"]],\n          [\"=\", [\"object/get\", \"s2\", \"committed\"], [\"number/add\", [\"object/get\", \"s\", \"committed\"], 1]]]],\n      \"property\": [\"lambda\", [\"s\"], [\"=\", [\"object/get\", \"s\", \"committed\"], [\"object/get\", \"s\", \"rev\"]]]\n    }]],\n  {\"proved\": [\"object/get\", \"res\", \"proved\"], \"depth\": [\"object/get\", \"res\", \"depth\"], \"trace\": [\"object/get\", \"res\", \"trace\"]}]"
+          "source": "[\"begin\",\n  [\"define\", \"res\",\n    [\"proof/prove\", {\n      \"depth\": 3,\n      \"vars\": {\"rev\": \"value/integer?\", \"committed\": \"value/integer?\"},\n      \"init\": [\"lambda\", [\"s\"], [\"and\", [\"=\", [\"object/get\", \"s\", \"rev\"], 0], [\"=\", [\"object/get\", \"s\", \"committed\"], 0]]],\n      \"next\": [\"lambda\", [\"s\", \"s2\"],\n        [\"and\",\n          [\"=\", [\"object/get\", \"s2\", \"rev\"], [\"object/get\", \"s\", \"rev\"]],\n          [\"=\", [\"object/get\", \"s2\", \"committed\"], [\"number/add\", [\"object/get\", \"s\", \"committed\"], 1]]]],\n      \"property\": [\"lambda\", [\"s\"], [\"=\", [\"object/get\", \"s\", \"committed\"], [\"object/get\", \"s\", \"rev\"]]]\n    }]],\n  {\"proved\": [\"object/get\", \"res\", \"proved\"], \"depth\": [\"object/get\", \"res\", \"depth\"], \"trace\": [\"object/get\", \"res\", \"trace\"]}]"
         }
       ]
     ]

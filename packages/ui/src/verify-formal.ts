@@ -49,7 +49,7 @@ export const verifyGridCellFitSmt = (
     ];
     const query = [
       "proof/prove",
-      { formula: ["quote", formula], sorts: ["quote", { w: "real" }] },
+      { formula: ["quote", formula], vars: ["quote", { w: "real" }] },
     ];
     const smtResult = (yield* run(query, { ...stdlib })) as Record<
       string,
@@ -116,7 +116,7 @@ export const verifySymbolicLayout = (
     ];
     const query = [
       "proof/prove",
-      { formula: ["quote", formula], sorts: ["quote", { w: "real" }] },
+      { formula: ["quote", formula], vars: ["quote", { w: "real" }] },
     ];
     const smtResult = (yield* run(query, env)) as Record<string, unknown>;
     const proved = smtResult.satisfiable === false;
@@ -232,7 +232,7 @@ const runSingleBmcCheck = (
   Effect.gen(function* () {
     const bmcSpec = {
       actions: flow.actions,
-      bound: depth,
+      depth,
       init: flow.init,
       property: propFn,
       vars: varsSchema,

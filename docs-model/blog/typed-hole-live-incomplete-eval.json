@@ -19,7 +19,7 @@
             "kind": "prose",
             "text": [
               "When you are halfway through authoring a Lion program — an unfinished `[\"hole\", \"discount\", \"number\"]`, a half-typed `[\"define\"]`, or a divide-by-zero in one sibling binding — traditional strict evaluation aborts atomically and leaves the entire output dock blank. Inspired by the Future of Programming Lab's *Hazel* (*Live Functional Programming Organized Around Typed Holes*) from our `moldable-ux` research run, we just shipped **opt-in typed hole membranes** in `@lionlang/repl`, closing the final Stage-1 candidate of the `moldable-ux` roadmap (`3/3` built) with **zero `@lionlang/core` changes**.",
-              "Every pure rule of the membrane pipeline is authored in Lion (`specs/repl/typed-hole-kernel.lion.json` with `7` kernel-checked theorems and `specs/repl/typed-hole-preview.lion.json`), backed by an executable Lion formal specification (`packages/repl/typed-hole/formal-spec.lion.json`) and a full TLA+ behavioral model (`packages/repl/typed-hole/tla-model.lion.json`) proving that holes can never leak into strict core evaluation when opt-in Hole Preview is off."
+              "Every pure rule of the membrane pipeline is authored in Lion (`specs/repl/typed-hole-kernel.lion.json` with kernel-checked theorems and `specs/repl/typed-hole-preview.lion.json`), paired with live `proof/prove` (`trace` mode) runtime conformance tests in `typed-hole-preview.test.ts` verifying that holes can never leak into strict core evaluation when opt-in Hole Preview is off."
             ]
           },
           {
@@ -31,8 +31,8 @@
               },
               {
                 "label": "Verified Proofs",
-                "note": "7 kernel theorems + 5 formal-spec checks + 4 TLA+ proofs",
-                "value": "16 proved"
+                "note": "Verified-kernel theorems + live proof/trace runtime conformance",
+                "value": "kernel + trace"
               },
               {
                 "label": "Live Probe Flip",
@@ -74,7 +74,7 @@
             "kind": "prose",
             "text": [
               "Typed hole membranes compose seamlessly across the REPL: in an incomplete Datalog program where one `fact` contains `[\"hole\", \"latency_ms\", \"number\"]`, the incomplete fact is isolated behind a membrane while all complete `relation`, `fact`, and `find` statements execute live — automatically feeding complete rows straight into `@lionlang/repl`'s **Moldable Contextual Inspector** (`Metric Bars` + `Table`). Inside Moldable cells, typed-hole values render cleanly as `?label : expectedType` with zero layout overflow (`verifyUiTree` = `0` violations). Each hole card also offers **Select node** (jumping in the Fold Map graph) and **Fill with `<literal>`** (applying an explicit undoable edit via `fillHoleAtPointer`).",
-              "Under `packages/repl/typed-hole/`, `formal-spec.lion.json` proves membrane-budget termination (`proof/prove`), opt-in strict gating (`proof/smt`), `invalid-json` rejection (`proof/smt`), bounded remaining budget (`proof/bounds` + `proof/valid?`), and zero core LOC delta (`proof/prove`). Its sibling `tla-model.lion.json` models the 4-phase opt-in lifecycle (`strict_exact -> preview_with_holes -> filling_holes -> complete_exact`), proving inductive safety (`proof/invariant`: `leakedToStrict = 0` and `optIn = 0 => holes = 0`), catching an injected buggy always-on runner via a 2-state counterexample (`proof/bmc`), proving hole-filling progress under weak fairness (`proof/liveness`), and proving stuttering-invariant refinement (`proof/refines`)."
+              "Every decision rule is extracted from `specs/eval-hole-kernel.lion.json` (9 kernel-checked theorems) and differentially verified in `typed-hole-preview.test.ts`, where live REPL membrane execution traces (`optIn = 0 -> optIn = 1 with holes -> filled complete`) are validated directly against an opt-in safety spec using `proof/prove` (`trace` mode) and independently replayed by `proof/valid?`."
             ]
           },
           {

@@ -908,6 +908,9 @@ export const isStringList = (v: unknown): v is readonly string[] =>
 const isLtlCertHeader = (cert: Record<string, unknown>): boolean =>
   cert.kind === "ltl" &&
   cert.proved === true &&
+  cert.vacuous !== true &&
+  isNonNegInt(cert.checkedStates) &&
+  cert.checkedStates >= 1 &&
   isNonNegInt(cert.productStates) &&
   isStringList(cert.actions) &&
   Array.isArray(cert.edges) &&

@@ -1057,6 +1057,28 @@ export const EXPRESSIONS: readonly Expression[] = [
     boolean: true,
   },
   {
+    name: "forall",
+    form: [
+      "forall",
+      [["?y", "value/boolean?"]],
+      [
+        "implies",
+        ["=", "?y", true],
+        ["number/greaterThan", ["number/add", X, 1], X],
+      ],
+    ],
+    boolean: true,
+  },
+  {
+    name: "implies",
+    form: [
+      "implies",
+      ["number/greaterThan", X, 0],
+      ["number/greaterThanOrEqualTo", X, 0],
+    ],
+    boolean: true,
+  },
+  {
     name: "proof/valid? over a certificate",
     form: [
       "proof/valid?",

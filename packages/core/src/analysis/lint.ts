@@ -483,7 +483,7 @@ const lintWarningMsg = (code: string, detail: string): string =>
 const capabilityLintDetail = (kind: string, target: string): string =>
   `${kind} "${target}" (assume_safe)`;
 
-const SCOPES = ["rule", "find", "query", "invariant", "exists"];
+const SCOPES = ["rule", "find", "query", "invariant", "exists", "forall"];
 
 const PIN_OPS = ["=", "number/equals?", "string/equals?"];
 
@@ -556,12 +556,14 @@ export const LINT_RULES: readonly unknown[] = [
   rel("names_listed", "at"),
   rule(
     ["names_listed", "?l"],
-    ["head", "?e", q("exists")],
+    ["head", "?e", "?qf"],
+    ["in", "?qf", q(["exists", "forall"])],
     ["item", "?e", 1, "?l"]
   ),
   rule(
     ["names_listed", "?pair"],
-    ["head", "?e", q("exists")],
+    ["head", "?e", "?qf"],
+    ["in", "?qf", q(["exists", "forall"])],
     ["item", "?e", 1, "?l"],
     ["item", "?l", "?_", "?pair"],
     ["term", "?pair", "?l", q("array")]
@@ -586,7 +588,8 @@ export const LINT_RULES: readonly unknown[] = [
   ),
   rule(
     ["bound", "?e", "?v"],
-    ["head", "?e", q("exists")],
+    ["head", "?e", "?qf"],
+    ["in", "?qf", q(["exists", "forall"])],
     ["item", "?e", 1, "?l"],
     ["item", "?l", "?_", "?q"],
     ["text", "?q", "?v"],
@@ -594,7 +597,8 @@ export const LINT_RULES: readonly unknown[] = [
   ),
   rule(
     ["bound", "?e", "?v"],
-    ["head", "?e", q("exists")],
+    ["head", "?e", "?qf"],
+    ["in", "?qf", q(["exists", "forall"])],
     ["item", "?e", 1, "?l"],
     ["item", "?l", "?_", "?pair"],
     ["item", "?pair", 0, "?q"],

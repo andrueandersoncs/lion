@@ -15,6 +15,7 @@ import {
   proveRules,
   verifyProof,
 } from "@/logic/proof";
+import { checkOptionKeys } from "@/logic/query-options";
 import { solveSat } from "@/logic/sat";
 import { solveSmt } from "@/logic/smt";
 import { proveLiveness, proveRefinement } from "@/logic/temporal";
@@ -83,6 +84,15 @@ const calmSpecFromObject = (spec: Record<string, unknown>) => {
   };
 };
 
+const CALM_OPTION_KEYS: readonly string[] = ["mode", "relation", "relations"];
+const RULES_EXPLICIT_OPTION_KEYS: readonly string[] = [
+  "mode",
+  "target",
+  "rules",
+  "schema",
+];
+const ARRAY_TARGET_MODES = new Set(["sat", "smt", "trace"]);
+
 const PROVE_MODE_HANDLERS: Readonly<Record<string, ModeHandler>> = {
   bmc: (spec) =>
     withDatabase((db) => proveBoundedModelCheck(db, spec)) as Effect.Effect<
@@ -91,8 +101,12 @@ const PROVE_MODE_HANDLERS: Readonly<Record<string, ModeHandler>> = {
       unknown
     >,
   calm: (spec) =>
-    withDatabase((db) =>
-      Effect.succeed(proveCalm(db, calmSpecFromObject(spec)))
+    Effect.flatMap(
+      checkOptionKeys("proof/prove (calm)", CALM_OPTION_KEYS, spec),
+      () =>
+        withDatabase((db) =>
+          Effect.succeed(proveCalm(db, calmSpecFromObject(spec)))
+        )
     ) as Effect.Effect<unknown, unknown, unknown>,
   invariant: (spec) =>
     withDatabase((db) => proveInductiveInvariant(db, spec)) as Effect.Effect<
@@ -119,9 +133,19 @@ const PROVE_MODE_HANDLERS: Readonly<Record<string, ModeHandler>> = {
       unknown
     >,
   rules: (spec, optionsOrSchema) =>
-    dispatchRules(
-      spec.target ?? spec.rules ?? spec,
-      spec.schema ?? optionsOrSchema
+    Effect.flatMap(
+      spec.mode === "rules"
+        ? checkOptionKeys(
+            "proof/prove (rules)",
+            RULES_EXPLICIT_OPTION_KEYS,
+            spec
+          )
+        : Effect.succeed(spec),
+      () =>
+        dispatchRules(
+          spec.target ?? spec.rules ?? spec,
+          spec.schema ?? optionsOrSchema
+        )
     ) as Effect.Effect<unknown, unknown, unknown>,
   sat: (spec) => solveSat(spec) as Effect.Effect<unknown, unknown, unknown>,
   smt: (spec) => solveSmt(spec) as Effect.Effect<unknown, unknown, unknown>,
@@ -214,19 +238,57 @@ const explicitModeOf = (
   return undefined;
 };
 
+const unknownProveModeError = (mode: unknown, allowed: readonly string[]) =>
+  expects(
+    "proof/prove",
+    `one of ${allowed.map((k) => JSON.stringify(k)).join(", ")}`,
+    mode
+  );
+
 const dispatchProveObject = (
   spec: Record<string, unknown>,
   optionsOrSchema: unknown
 ) => {
   const explicit = explicitModeOf(spec, optionsOrSchema);
-  const mode =
-    explicit !== undefined && explicit in PROVE_MODE_HANDLERS
-      ? explicit
-      : inferProveMode(spec);
+  if (explicit !== undefined && !(explicit in PROVE_MODE_HANDLERS)) {
+    return unknownProveModeError(explicit, Object.keys(PROVE_MODE_HANDLERS));
+  }
+  const mode = explicit ?? inferProveMode(spec);
   const handler = PROVE_MODE_HANDLERS[mode];
   return handler
     ? handler(spec, optionsOrSchema)
     : dispatchRules(spec, optionsOrSchema);
+};
+
+const dispatchArrayTarget = (
+  target: readonly unknown[],
+  optionsOrSchema: unknown
+) => {
+  if (optionsOrSchema !== undefined && !isPlainObject(optionsOrSchema)) {
+    return expects("proof/prove", "an options object", optionsOrSchema);
+  }
+  const optsObj = isPlainObject(optionsOrSchema) ? optionsOrSchema : undefined;
+  const rawMode = optsObj?.mode;
+  if (
+    rawMode !== undefined &&
+    (typeof rawMode !== "string" || !ARRAY_TARGET_MODES.has(rawMode))
+  ) {
+    return unknownProveModeError(rawMode, [...ARRAY_TARGET_MODES]);
+  }
+  if (rawMode === "trace") {
+    return validateTrace({ ...optsObj, trace: target });
+  }
+  const useSat =
+    rawMode === "sat" || (rawMode === undefined && isCnfClauseList(target));
+  if (useSat) {
+    const key = isCnfClauseList(target) ? "clauses" : "formula";
+    return solveSat(
+      optsObj === undefined ? target : { ...optsObj, [key]: target }
+    );
+  }
+  return solveSmt(
+    optsObj === undefined ? target : { ...optsObj, formula: target }
+  );
 };
 
 const dispatchProveSpec = (target: unknown, optionsOrSchema?: unknown) => {
@@ -241,27 +303,7 @@ const dispatchProveSpec = (target: unknown, optionsOrSchema?: unknown) => {
         );
   }
   if (Array.isArray(target)) {
-    const optsObj = isPlainObject(optionsOrSchema)
-      ? optionsOrSchema
-      : undefined;
-    if (
-      optsObj?.mode === "sat" ||
-      (optsObj?.mode === undefined && isCnfClauseList(target))
-    ) {
-      const satInput =
-        optsObj === undefined
-          ? target
-          : isCnfClauseList(target)
-            ? { ...optsObj, clauses: target }
-            : { ...optsObj, formula: target };
-      return solveSat(satInput);
-    }
-    if (optsObj?.mode === "trace") {
-      return validateTrace({ ...optsObj, trace: target });
-    }
-    return solveSmt(
-      optsObj === undefined ? target : { ...optsObj, formula: target }
-    );
+    return dispatchArrayTarget(target, optionsOrSchema);
   }
   if (isPlainObject(target)) {
     return dispatchProveObject(target, optionsOrSchema);

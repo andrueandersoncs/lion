@@ -293,7 +293,69 @@ const opened = (exists: LogicForm) => {
   return replaceVariables(goal, ({ name }) => renamed.get(name));
 };
 
-/** Readies a goal to be expanded: names its anonymous variables, opens an `exists`, and takes a goal out from under two `not`s, where it is a goal of the body again instead of a question. */
+/** Negates the body of a `forall` or `implies` into the corresponding counterexample search goal. */
+export const negateGoal = (goal: unknown): unknown => {
+  if (typeof goal === "boolean") {
+    return !goal;
+  }
+  if (isForm(goal, "not")) {
+    return goal.parts[0];
+  }
+  return new LogicForm("not", [goal]);
+};
+
+/** Flattens `implies(P, Q)` into `and(P, not(Q))` for counterexample search. */
+export const counterexampleBodyOf = (body: unknown): unknown => {
+  if (isForm(body, "implies")) {
+    const [premise, conclusion] = body.parts;
+    const negConclusion = negateGoal(conclusion);
+    if (premise === true) {
+      return negConclusion;
+    }
+    if (isForm(premise, "and")) {
+      return new LogicForm("and", [...premise.parts, negConclusion]);
+    }
+    return new LogicForm("and", [premise, negConclusion]);
+  }
+  return negateGoal(body);
+};
+
+/** Lowers `forall(own, body)` or `implies(P, Q)` to the inner existential/conjunction whose absence proves the universal/implication. */
+export const universalCounterexampleGoal = (goal: LogicForm): unknown => {
+  if (goal.form === "forall") {
+    const [names, body] = goal.parts as [readonly string[], unknown];
+    return new LogicForm("exists", [names, counterexampleBodyOf(body)]);
+  }
+  return counterexampleBodyOf(goal);
+};
+
+const prepareWas = (inner: unknown): unknown => {
+  if (isForm(inner, "and", "or")) {
+    return inner.map((part) => prepare(new LogicForm("was", [part])));
+  }
+  if (isForm(inner, "exists")) {
+    return prepare(new LogicForm("was", [opened(inner)]));
+  }
+  if (isForm(inner, "forall") || isForm(inner, "implies")) {
+    return new LogicForm("was", [prepare(inner)]);
+  }
+  return isForm(inner, "was")
+    ? prepare(inner)
+    : new LogicForm("was", [prepare(inner)]);
+};
+
+const prepareNot = (goal: LogicForm): unknown => {
+  const [inner] = goal.parts;
+  if (isForm(inner, "not")) {
+    return prepare(inner.parts[0]);
+  }
+  if (isForm(inner, "forall") || isForm(inner, "implies")) {
+    return prepare(universalCounterexampleGoal(inner));
+  }
+  return goal;
+};
+
+/** Readies a goal to be expanded: names its anonymous variables, opens an `exists`, lowers `forall` and `implies` to negation-of-counterexample, and takes a goal out from under two `not`s, where it is a goal of the body again instead of a question. */
 const prepare = (goal: unknown): unknown => {
   if (isForm(goal, "and", "or")) {
     return goal.map(prepare);
@@ -301,22 +363,17 @@ const prepare = (goal: unknown): unknown => {
   if (isForm(goal, "exists")) {
     return prepare(opened(goal));
   }
-  if (isForm(goal, "was")) {
-    const inner = goal.parts[0];
-    if (isForm(inner, "and", "or")) {
-      return inner.map((part) => prepare(new LogicForm("was", [part])));
-    }
-    if (isForm(inner, "exists")) {
-      return prepare(new LogicForm("was", [opened(inner)]));
-    }
-    if (isForm(inner, "was")) {
-      return prepare(inner);
-    }
-    return new LogicForm("was", [prepare(inner)]);
+  if (isForm(goal, "forall")) {
+    return new LogicForm("not", [universalCounterexampleGoal(goal)]);
   }
-  const [inner] = isForm(goal, "not") ? goal.parts : [];
-  if (isForm(inner, "not")) {
-    return prepare(inner.parts[0]);
+  if (isForm(goal, "implies")) {
+    return new LogicForm("not", [prepare(counterexampleBodyOf(goal))]);
+  }
+  if (isForm(goal, "was")) {
+    return prepareWas(goal.parts[0]);
+  }
+  if (isForm(goal, "not")) {
+    return prepareNot(goal);
   }
   return isBinder(goal) ? goal.map(fresh) : goal;
 };
@@ -372,7 +429,7 @@ const wants = (
   if (!(term instanceof LogicValue)) {
     return [];
   }
-  if (isQuestion(term) || isForm(term, "exists", "some")) {
+  if (isQuestion(term) || isForm(term, "exists", "forall", "some")) {
     return term.variables.filter((name) => scope.has(name));
   }
   if (isForm(term, "=", "in", "schema/fits?")) {

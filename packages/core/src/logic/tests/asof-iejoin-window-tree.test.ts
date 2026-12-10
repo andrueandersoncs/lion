@@ -696,7 +696,7 @@ describe("ASOF join, IEJoin, and fanout-16 Window Segment Tree", () => {
             [
               "proof/prove",
               {
-                bound: 5,
+                depth: 5,
                 init: [
                   "lambda",
                   ["s"],
@@ -735,7 +735,7 @@ describe("ASOF join, IEJoin, and fanout-16 Window Segment Tree", () => {
             [
               "proof/prove",
               {
-                bound: 5,
+                depth: 5,
                 init: [
                   "lambda",
                   ["s"],

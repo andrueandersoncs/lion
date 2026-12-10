@@ -1,0 +1,151 @@
+[
+  "begin",
+  [
+    "relation",
+    "file_size_violation",
+    ["path", "lines", "allowed"],
+    {
+      "certified": true,
+      "description": "Handwritten non-test TypeScript file exceeding its 600-line ceiling or shrink-only baseline in policy/file-size-baseline.json",
+      "key": ["path"]
+    }
+  ],
+  [
+    "relation",
+    "stale_file_size_baseline",
+    ["path", "lines", "baseline"],
+    {
+      "certified": true,
+      "description": "File in policy/file-size-baseline.json that shrunk by >= 25 lines, dropped <= 600 lines, or was deleted and must be tightened",
+      "key": ["path"]
+    }
+  ],
+  [
+    "relation",
+    "dead_handwritten_export",
+    ["path", "symbol"],
+    {
+      "certified": true,
+      "description": "Unimported internal value export in a handwritten packages/core/src file not in policy/dead-handwritten-exports-baseline.json"
+    }
+  ],
+  [
+    "relation",
+    "stale_dead_export_baseline",
+    ["path", "symbol"],
+    {
+      "certified": true,
+      "description": "Entry in policy/dead-handwritten-exports-baseline.json that is no longer dead and must be removed to lock in the shrink"
+    }
+  ],
+  [
+    "relation",
+    "missing_agents_doc_command",
+    ["command", "target"],
+    {
+      "certified": true,
+      "description": "Command documented in AGENTS.md whose package.json script or script file does not exist"
+    }
+  ],
+  [
+    "fact",
+    [
+      "policy_hint",
+      "file-size-budget-exceeded",
+      "split `{subject}` ({detail}) into cohesive modules <= 600 lines instead of growing mega-files"
+    ],
+    [
+      "policy_hint",
+      "stale-file-size-baseline",
+      "tighten or remove `{subject}` ({detail}) in `policy/file-size-baseline.json` to lock in the shrink"
+    ],
+    [
+      "policy_hint",
+      "dead-handwritten-export",
+      "remove unused export `{detail}` from `{subject}` (or make it non-exported)"
+    ],
+    [
+      "policy_hint",
+      "stale-dead-export-baseline",
+      "remove `{detail}` for `{subject}` from `policy/dead-handwritten-exports-baseline.json` to lock in the cleanup"
+    ],
+    [
+      "policy_hint",
+      "missing-agents-doc-command",
+      "fix or remove stale command `{subject}` (missing `{detail}`) in `docs-model/repo/agents.json` and run `bun run docs`"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "file-size-budget-exceeded",
+      "?path",
+      "?detail"
+    ],
+    ["file_size_violation", "?path", "?lines", "?allowed"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        ["number/toString", "?lines"],
+        " > ",
+        ["number/toString", "?allowed"],
+        " lines"
+      ]
+    ]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "stale-file-size-baseline",
+      "?path",
+      "?detail"
+    ],
+    ["stale_file_size_baseline", "?path", "?lines", "?baseline"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "now ",
+        ["number/toString", "?lines"],
+        " lines (baseline ",
+        ["number/toString", "?baseline"],
+        ")"
+      ]
+    ]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "dead-handwritten-export",
+      "?path",
+      "?sym"
+    ],
+    ["dead_handwritten_export", "?path", "?sym"]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "stale-dead-export-baseline",
+      "?path",
+      "?sym"
+    ],
+    ["stale_dead_export_baseline", "?path", "?sym"]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "missing-agents-doc-command",
+      "?cmd",
+      "?target"
+    ],
+    ["missing_agents_doc_command", "?cmd", "?target"]
+  ]
+]

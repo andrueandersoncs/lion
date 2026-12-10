@@ -7,6 +7,7 @@
  * - [prove] clampZoom always stays within [minZoom, maxZoom] whenever minZoom <= maxZoom (proved: true, proof/valid?: true)
  * - [prove] screenToWorldCoord is the exact inverse of worldToScreenCoord at positive scale (proved: true, proof/valid?: true)
  * - [prove] zoomPanAroundAnchor preserves pan when zoom is unchanged (proved: true, proof/valid?: true)
+ * - [prove] clampNumber and clampZoom preserve in-range values and zoomPanAroundAnchor shifts pan around non-zero anchors on scale change (proved: true, proof/valid?: true)
  */
 
 /** Clamps value into the inclusive interval [minVal, maxVal]. */

@@ -16,6 +16,7 @@ import {
   type PdrLemma,
   runPdrStrengthening,
 } from "@/logic/pdr";
+import { checkOptionKeys } from "@/logic/query-options";
 import { isNonNegativeInt } from "@/logic/query-options-kernel";
 import { buildSmtInputFromGuards, solveSmt } from "@/logic/smt";
 import {
@@ -121,6 +122,8 @@ export interface InductiveInvariantResult {
       };
   readonly proved: boolean;
   readonly strengthened?: readonly string[];
+  readonly vacuous?: boolean;
+  readonly witness?: unknown;
 }
 
 export interface BoundedModelCheckResult {
@@ -144,6 +147,8 @@ export interface BoundedModelCheckResult {
   };
   readonly proved: boolean;
   readonly trace?: readonly unknown[];
+  readonly vacuous?: boolean;
+  readonly witness?: unknown;
 }
 
 interface InvariantSpec {
@@ -301,6 +306,63 @@ const completeSmtCounterexample = (
   }
   return out;
 };
+
+/** Checks whether a conjunction of symbolic premises is satisfiable (non-vacuous) and returns a concrete witness when found. */
+export const checkPremiseSatisfiable = (
+  model: Model,
+  varNames: readonly string[],
+  premises: readonly unknown[]
+): Effect.Effect<
+  | { readonly satisfiable: false }
+  | { readonly satisfiable: true; readonly witness?: Record<string, unknown> },
+  EvaluationError,
+  LionEnvironmentService
+> =>
+  Effect.gen(function* () {
+    const body = combineForm("and", premises);
+    if (body === false) {
+      return { satisfiable: false } as const;
+    }
+    const { exactPureSmt, smtInput } = buildSmtInputFromGuards(body, premises);
+    const smtRes = yield* solveSmt(smtInput).pipe(
+      Effect.catch(() => Effect.succeed(undefined))
+    );
+    if (exactPureSmt && smtRes !== undefined && smtRes.satisfiable === true) {
+      return {
+        satisfiable: true,
+        ...optionalField(
+          "witness",
+          completeSmtCounterexample(smtRes.model, varNames)
+        ),
+      } as const;
+    }
+    if (
+      exactPureSmt &&
+      smtRes !== undefined &&
+      !smtRes.satisfiable &&
+      smtRes.proof !== undefined
+    ) {
+      return { satisfiable: false } as const;
+    }
+    const existGoal =
+      varNames.length > 0 ? new LogicForm("exists", [varNames, body]) : body;
+    const res = (yield* proveWithRegisteredProver(model, existGoal).pipe(
+      Effect.catch(() => Effect.succeed({ proved: undefined }))
+    )) as {
+      readonly example?: Record<string, unknown>;
+      readonly proved?: boolean;
+    };
+    if (res.proved === false) {
+      return { satisfiable: false } as const;
+    }
+    return {
+      satisfiable: true,
+      ...optionalField(
+        "witness",
+        res.example ?? completeSmtCounterexample(smtRes?.model, varNames)
+      ),
+    } as const;
+  });
 
 export const dischargeObligation = (
   model: Model,
@@ -752,7 +814,8 @@ const buildInvariantProofResult = (
   cons: ConsecutionOutcome,
   extras: ExtraInvariantProofs,
   claim: InvariantClaimSummary,
-  strengthened?: readonly string[]
+  strengthened?: readonly string[],
+  witness?: unknown
 ): InductiveInvariantResult => {
   const extraFields = {
     ...optionalField("actionProperty", extras.actionProperty),
@@ -771,6 +834,7 @@ const buildInvariantProofResult = (
       },
       proved: true,
       ...optionalField("strengthened", strengthened),
+      ...optionalField("witness", witness),
     };
   }
   return {
@@ -784,12 +848,14 @@ const buildInvariantProofResult = (
       ...extraFields,
     },
     proved: true,
+    ...optionalField("witness", witness),
   };
 };
 
 const runKInductionLoop = (
   env: InvariantEnv,
-  maxK: number
+  maxK: number,
+  witness?: unknown
 ): Effect.Effect<
   InductiveInvariantResult,
   EvaluationError,
@@ -833,7 +899,9 @@ const runKInductionLoop = (
         acc.baseProofs,
         cons,
         extraCheck.extras,
-        makeClaimSummary(env, step)
+        makeClaimSummary(env, step),
+        undefined,
+        witness
       );
     }
     return {
@@ -860,6 +928,14 @@ const finalizeStrengthenedProof = (
   LionEnvironmentService
 > =>
   Effect.gen(function* () {
+    const sat = yield* checkPremiseSatisfiable(env.model, s0.varNames, [
+      ...s0.guards,
+      initFormula,
+      nextInv0,
+    ]);
+    if (!sat.satisfiable) {
+      return undefined;
+    }
     const initRes = yield* dischargeObligation(
       env.model,
       s0.varNames,
@@ -895,7 +971,8 @@ const finalizeStrengthenedProof = (
       { proof: consecutionProof, proved: true },
       { ...extraCheck.extras, safety: safetyProof },
       makeClaimSummary(env, 1),
-      lemmas.map((l) => l.label)
+      lemmas.map((l) => l.label),
+      { init: decodeWitnessState(sat.witness, "s", env.varsSpec) }
     );
   });
 
@@ -1102,6 +1179,7 @@ const verifyFiniteInitiation = (
   return (
     isBoolMask(invMask, stateCount) &&
     isIndexArray(initIndices, stateCount) &&
+    initIndices.length > 0 &&
     initIndices.every((idx) => invMask[idx] === true)
   );
 };
@@ -1111,7 +1189,13 @@ const verifyFiniteConsecution = (
   stateCount: number
 ): boolean => {
   const { edges, invMask } = cert;
-  if (!(isBoolMask(invMask, stateCount) && Array.isArray(edges))) {
+  if (
+    !(
+      isBoolMask(invMask, stateCount) &&
+      invMask.some(Boolean) &&
+      Array.isArray(edges)
+    )
+  ) {
     return false;
   }
   for (const edge of edges) {
@@ -1132,7 +1216,13 @@ const verifyFiniteSafety = (
   stateCount: number
 ): boolean => {
   const { invMask, propMask } = cert;
-  if (!(isBoolMask(invMask, stateCount) && isBoolMask(propMask, stateCount))) {
+  if (
+    !(
+      isBoolMask(invMask, stateCount) &&
+      invMask.some(Boolean) &&
+      isBoolMask(propMask, stateCount)
+    )
+  ) {
     return false;
   }
   for (let i = 0; i < stateCount; i += 1) {
@@ -1159,7 +1249,7 @@ const verifyFiniteBmcStep = (
     return false;
   }
   if (depth === 0) {
-    return true;
+    return frontierIndices.length > 0;
   }
   if (
     !(isIndexArray(prevFrontierIndices, stateCount) && Array.isArray(edges))
@@ -1186,8 +1276,11 @@ const verifyFiniteBmcStep = (
 export const verifyFiniteStateCheckCertificate = (
   cert: Record<string, unknown>
 ): boolean => {
+  if (cert.vacuous === true) {
+    return false;
+  }
   const stateCount = cert.stateCount;
-  if (!isNonNegativeInt(stateCount)) {
+  if (!isNonNegativeInt(stateCount) || stateCount < 1) {
     return false;
   }
   switch (cert.phase) {
@@ -1320,6 +1413,14 @@ const proveDatalogInductiveInvariant = (
       spec.init,
       "proof/prove (invariant)"
     );
+    if (initStates.length === 0) {
+      return {
+        k: 1,
+        phase: "initiation" as const,
+        proved: false,
+        vacuous: true,
+      };
+    }
     const invTarget = spec.invariant ?? spec.inv;
     if (invTarget === undefined) {
       return yield* proofSpecError(
@@ -1490,6 +1591,14 @@ const proveDatalogBmc = (
       spec.init,
       "proof/prove (bmc)"
     );
+    if (initStates.length === 0) {
+      return {
+        depth: 0,
+        phase: "property" as const,
+        proved: false,
+        vacuous: true,
+      };
+    }
     const succFn = yield* makeSuccessorFn(
       database,
       spec.step,
@@ -1586,6 +1695,116 @@ const proveDatalogBmc = (
     };
   });
 
+const INVARIANT_OPTION_KEYS: readonly string[] = [
+  "mode",
+  "vars",
+  "init",
+  "next",
+  "actions",
+  "step",
+  "invariant",
+  "inv",
+  "property",
+  "actionProperty",
+  "enabled",
+  "k",
+  "strengthen",
+];
+
+const BMC_OPTION_KEYS: readonly string[] = [
+  "mode",
+  "vars",
+  "init",
+  "next",
+  "actions",
+  "step",
+  "property",
+  "actionProperty",
+  "traceInvariant",
+  "enabled",
+  "depth",
+];
+
+/** Verifies non-vacuity of a symbolic transition system: `init` must be satisfiable, and `inv ∧ next` (or every named action under `inv`) must have at least one reachable transition. */
+const checkInvariantSystemNonVacuous = (
+  env: InvariantEnv
+): Effect.Effect<
+  | { readonly ok: true; readonly witness: Record<string, unknown> }
+  | {
+      readonly failedAction?: string;
+      readonly ok: false;
+      readonly phase: "consecution" | "initiation";
+    },
+  EvaluationError,
+  LionEnvironmentService
+> =>
+  Effect.gen(function* () {
+    const s0 = buildSymbolicState("s", env.varsSpec);
+    const initFormula = yield* evalSymbolicFormula(
+      env.fns.initFn,
+      [s0.state],
+      "proof/prove (invariant) init"
+    );
+    const initSat = yield* checkPremiseSatisfiable(env.model, s0.varNames, [
+      ...s0.guards,
+      initFormula,
+    ]);
+    if (!initSat.satisfiable) {
+      return { ok: false, phase: "initiation" as const };
+    }
+    const s1 = buildSymbolicState("s_next", env.varsSpec);
+    const inv0 = yield* evalInvariantFormula(
+      env.fns.inv,
+      s0.state,
+      "proof/prove (invariant) invariant"
+    );
+    const allVars = [...s0.varNames, ...s1.varNames];
+    if (env.fns.trans.actions === undefined) {
+      const nextFormula = yield* evalTransitionFormula(
+        env.fns.trans,
+        s0.state,
+        s1.state,
+        "proof/prove (invariant) next"
+      );
+      const stepSat = yield* checkPremiseSatisfiable(env.model, allVars, [
+        ...s0.guards,
+        ...s1.guards,
+        inv0,
+        nextFormula,
+      ]);
+      if (!stepSat.satisfiable) {
+        return { ok: false, phase: "consecution" as const };
+      }
+    } else {
+      for (const [actionName, actionFn] of Object.entries(
+        env.fns.trans.actions
+      )) {
+        const stepFormula = yield* evalSymbolicFormula(
+          actionFn,
+          [s0.state, s1.state],
+          "proof/prove (invariant) next"
+        );
+        const stepSat = yield* checkPremiseSatisfiable(env.model, allVars, [
+          ...s0.guards,
+          ...s1.guards,
+          inv0,
+          stepFormula,
+        ]);
+        if (!stepSat.satisfiable) {
+          return {
+            failedAction: actionName,
+            ok: false,
+            phase: "consecution" as const,
+          };
+        }
+      }
+    }
+    return {
+      ok: true,
+      witness: { init: decodeWitnessState(initSat.witness, "s", env.varsSpec) },
+    };
+  });
+
 /** Proves a TLAPS-style inductive invariant (with optional named `actions` / named `invariant` attribution, `k`-induction, IC3/PDR + Farkas strengthening, two-state `actionProperty`, and `deadlockFree` / `enabled`). */
 export const proveInductiveInvariant = (
   database: LogicDatabase,
@@ -1599,6 +1818,11 @@ export const proveInductiveInvariant = (
     if (!isPlainObject(spec)) {
       return yield* optionsObjectError("proof/prove (invariant)", spec);
     }
+    yield* checkOptionKeys(
+      "proof/prove (invariant)",
+      INVARIANT_OPTION_KEYS,
+      spec
+    );
     if (isDatalogTransitionSpec(database, spec)) {
       return yield* proveDatalogInductiveInvariant(database, spec);
     }
@@ -1641,7 +1865,16 @@ export const proveInductiveInvariant = (
       model: new Model(database.facts, database.rules),
       varsSpec,
     };
-    const result = yield* runKInductionLoop(env, maxK);
+    const nonVac = yield* checkInvariantSystemNonVacuous(env);
+    if (!nonVac.ok) {
+      return {
+        ...optionalField("failedAction", nonVac.failedAction),
+        phase: nonVac.phase,
+        proved: false,
+        vacuous: true,
+      };
+    }
+    const result = yield* runKInductionLoop(env, maxK, nonVac.witness);
     if (
       !result.proved &&
       result.phase === "consecution" &&
@@ -1759,6 +1992,7 @@ export const proveBoundedModelCheck = (
     if (!isPlainObject(spec)) {
       return yield* optionsObjectError("proof/prove (bmc)", spec);
     }
+    yield* checkOptionKeys("proof/prove (bmc)", BMC_OPTION_KEYS, spec);
     if (isDatalogTransitionSpec(database, spec)) {
       return yield* proveDatalogBmc(database, spec);
     }
@@ -1802,6 +2036,7 @@ export const proveBoundedModelCheck = (
     const varNames: string[] = [];
     const premises: unknown[] = [];
     const stepProofs: BmcStepProof[] = [];
+    let initWitness: unknown;
     for (let k = 0; k <= depth; k += 1) {
       const sk = pushSymbolicState(
         `s${k}`,
@@ -1824,6 +2059,24 @@ export const proveBoundedModelCheck = (
               "proof/prove (bmc) next"
             )
       );
+      if (k === 0) {
+        const initSat = yield* checkPremiseSatisfiable(
+          model,
+          sk.varNames,
+          premises
+        );
+        if (!initSat.satisfiable) {
+          return {
+            depth: 0,
+            phase: "property" as const,
+            proved: false,
+            vacuous: true,
+          };
+        }
+        initWitness = {
+          init: decodeWitnessState(initSat.witness, "s0", varsSpec),
+        };
+      }
       const propK = yield* evalSymbolicFormula(
         propFn,
         [sk.state],
@@ -1892,6 +2145,7 @@ export const proveBoundedModelCheck = (
         steps: stepProofs,
       },
       proved: true,
+      ...optionalField("witness", initWitness),
     };
   });
 

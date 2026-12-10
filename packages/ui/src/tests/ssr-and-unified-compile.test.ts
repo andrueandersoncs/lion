@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { run } from "@lionlang/core/evaluation";
 import { stdlib } from "@lionlang/core/modules";
@@ -20,7 +18,6 @@ import {
 } from "../vdom-kernel.ts";
 import type { UiUxSpec } from "../verify.ts";
 
-const UI_PKG_ROOT = join(import.meta.dirname, "../..");
 const INLINE_SCRIPT_RE = /<script(?![^>]*\bsrc=)[^>]*>/;
 
 const int = (minimum: number, maximum: number) =>
@@ -465,26 +462,98 @@ describe("@lionlang/ui/ssr and unified static compileToHtml properties", () => {
   );
 
   it.effect.prop(
-    "packages/ui/formal-spec.lion.json and packages/ui/tla-model.lion.json pass all kernel-checked formal and TLA+ proofs",
+    "live SSR and unified HTML compile traces over untrusted payloads satisfy zero-inline-XSS invariant under proof/trace and proof/valid?",
     {
-      target: pick(["formal-spec.lion.json", "tla-model.lion.json"] as const),
+      kind: pick(UI_KINDS),
+      payload: unsafeArb,
     },
-    ({ target }) =>
+    ({ kind, payload }) =>
       Effect.gen(function* () {
-        const program = JSON.parse(
-          readFileSync(join(UI_PKG_ROOT, target), "utf8")
-        ) as unknown;
-        const result = (yield* run(program, stdlib)) as Readonly<
-          Record<string, unknown>
-        >;
-        expect(result.all_valid).toBe(true);
-        if (target === "tla-model.lion.json") {
-          expect(result.invariant_proved).toBe(true);
-          expect(result.bug_bmc_caught).toBe(true);
-          expect(result.liveness_holds).toBe(true);
-          expect(result.refines).toBe(true);
-        }
+        const node = makeSampleNodeForKind(kind, payload);
+        const ssrHtml = renderUiToHtml(node);
+        const pageHtml = buildStaticPageHtml({
+          body: ssrHtml,
+          title: payload,
+        });
+        const compiled = yield* compileToHtml(makeSpecWithKind(kind, payload), {
+          mode: "static",
+        });
+        const countInlineXss = (html: string) =>
+          (html.match(INLINE_SCRIPT_RE) ?? []).length;
+
+        const trace = [
+          {
+            bytes: ssrHtml.length,
+            inlineXssCount: countInlineXss(ssrHtml),
+            stage: 1,
+          },
+          {
+            bytes: pageHtml.length,
+            inlineXssCount: countInlineXss(pageHtml),
+            stage: 2,
+          },
+          {
+            bytes: compiled.html.length,
+            inlineXssCount: countInlineXss(compiled.html),
+            stage: 3,
+          },
+        ];
+
+        const res = (yield* run(
+          [
+            "begin",
+            [
+              "define",
+              "tr",
+              [
+                "proof/prove",
+                {
+                  init: [
+                    "lambda",
+                    ["s"],
+                    [
+                      "and",
+                      ["=", ["object/get", "s", "stage"], 1],
+                      ["=", ["object/get", "s", "inlineXssCount"], 0],
+                      ["number/greaterThan", ["object/get", "s", "bytes"], 0],
+                    ],
+                  ],
+                  invariant: [
+                    "lambda",
+                    ["s"],
+                    [
+                      "and",
+                      ["=", ["object/get", "s", "inlineXssCount"], 0],
+                      ["number/greaterThan", ["object/get", "s", "bytes"], 0],
+                    ],
+                  ],
+                  next: [
+                    "lambda",
+                    ["s", "s2"],
+                    [
+                      "and",
+                      [
+                        "=",
+                        ["object/get", "s2", "stage"],
+                        ["number/add", ["object/get", "s", "stage"], 1],
+                      ],
+                      ["=", ["object/get", "s2", "inlineXssCount"], 0],
+                    ],
+                  ],
+                  trace: ["quote", trace],
+                },
+              ],
+            ],
+            {
+              proved: ["object/get", "tr", "proved"],
+              steps: ["object/get", "tr", "steps"],
+              valid: ["proof/valid?", "tr"],
+            },
+          ],
+          stdlib
+        )) as { proved: boolean; steps: number; valid: boolean };
+        expect(res).toEqual({ proved: true, steps: 2, valid: true });
       }),
-    { arbitrary: { runs: 4 } }
+    { arbitrary: { runs: 15 } }
   );
 });

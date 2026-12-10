@@ -12,6 +12,7 @@ import {
   planLiterals,
   questionPlans,
   Solved,
+  universalCounterexampleGoal,
 } from "@/logic/compile";
 import {
   answerKey,
@@ -21,6 +22,7 @@ import {
   contradictionOf,
   ensure,
   exampleOf,
+  exhaustionOfGoal,
   hasFree,
   holds,
   inductionOf,
@@ -402,6 +404,9 @@ const held = (
     if (isForm(goal, "not")) {
       return yield* missing(telling, goal.parts[0], vars);
     }
+    if (isForm(goal, "forall", "implies")) {
+      return yield* missing(telling, universalCounterexampleGoal(goal), vars);
+    }
     if (goal instanceof Solved) {
       const example = yield* exampleOf(telling.model, goal, vars);
       return marked(
@@ -580,8 +585,10 @@ const missing = (
   vars: Vars
 ): LogicEffect<unknown> =>
   Effect.gen(function* () {
-    if (isForm(goal, "not")) {
-      const inner = goal.parts[0];
+    if (isForm(goal, "not") || isForm(goal, "forall", "implies")) {
+      const inner = isForm(goal, "not")
+        ? goal.parts[0]
+        : universalCounterexampleGoal(goal);
       return (yield* holds(telling.model, inner as never, vars))
         ? yield* held(telling, inner, vars)
         : { undecided: asAsked(inner, vars) };
@@ -593,7 +600,11 @@ const missing = (
       return { ...node, ...(yield* refuted(telling, step, vars)) };
     }
     const key = valueKey(absent);
-    if (!hasRoutes(goal) || telling.told.has(key)) {
+    if (!hasRoutes(goal)) {
+      const evidence = yield* exhaustionOfGoal(telling.model, goal, vars);
+      return evidence === undefined ? node : { ...node, ...evidence };
+    }
+    if (telling.told.has(key)) {
       return node;
     }
     telling.told.add(key);
@@ -620,19 +631,27 @@ const stepOf = (goal: unknown, vars: Vars): LogicEffect<Solved | undefined> =>
 /** Why no values meet a solver step's goals: a certificate for each case the solver split them into, in arithmetic anyone can check, and the fewest of the goals that already contradict each other. When the step denies a goal, as a proof that a rule is kept denies that the rule breaks, and the goals that contradict each other are not among those it denies, the other goals allow no values at all: the proof is vacuous. */
 const refuted = (telling: Telling, step: Solved, vars: Vars) =>
   Effect.gen(function* () {
-    const certificate = yield* certificateOf(telling.model, step, vars);
+    const directCert = yield* certificateOf(telling.model, step, vars);
     const induction =
-      certificate === undefined
+      directCert === undefined
         ? yield* inductionOf(telling.model, step, vars)
         : undefined;
+    const evidence =
+      directCert === undefined && induction === undefined
+        ? yield* exhaustionOfGoal(telling.model, step, vars)
+        : undefined;
+    const certificate = directCert ?? evidence?.certificate;
+    const exhaustion = evidence?.exhaustion;
     const contradicting = yield* contradictionOf(telling.model, step, vars);
     const denies = step.parts.some((literal) => isForm(literal, "not"));
     const vacuous =
-      contradicting !== undefined &&
-      denies &&
-      !contradicting.some((literal) => isForm(literal, "not"));
+      evidence?.vacuous === true ||
+      (contradicting !== undefined &&
+        denies &&
+        !contradicting.some((literal) => isForm(literal, "not")));
     return {
       ...(certificate === undefined ? {} : { certificate }),
+      ...(exhaustion === undefined ? {} : { exhaustion }),
       ...(induction === undefined ? {} : { induction }),
       ...(contradicting === undefined
         ? {}

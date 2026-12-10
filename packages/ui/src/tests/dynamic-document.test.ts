@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { run } from "@lionlang/core/evaluation";
 import { stdlib } from "@lionlang/core/modules";
@@ -262,38 +260,121 @@ describe("gradual enrichment dynamic documents (@lionlang/ui)", () => {
     { arbitrary: { runs: 18 } }
   );
 
-  it.effect(
-    "evaluates Lion formal-spec.lion.json and tla-model.lion.json with all_valid = true and BMC bug counterexample",
-    () =>
+  it.effect.prop(
+    "live dynamic-document enrichment traces conform to non-leakage and monotonic commitment under proof/trace and proof/valid?",
+    { v1: intBetween(1, 80), v2: intBetween(1, 80) },
+    ({ v1, v2 }) =>
       Effect.gen(function* () {
-        const formalPath = resolve(
-          import.meta.dirname,
-          "../../dynamic-document/formal-spec.lion.json"
+        const text = [
+          `latency_a: ${v1} ms`,
+          `latency_b: ${v2} ms`,
+          "- [x] Ship verified kernel @alice",
+        ].join("\n");
+        const extracted = extractDynamicSuggestions(
+          text,
+          BUILTIN_PATTERN_SEARCHES
         );
-        const tlaPath = resolve(
-          import.meta.dirname,
-          "../../dynamic-document/tla-model.lion.json"
-        );
+        const s0Eval = evaluateDynamicDocument({
+          formulaMode: "committed-only",
+          overrides: {},
+          text,
+          title: "Trace",
+        });
+        const partialOverrides: Record<string, SuggestionOverride> = {};
+        if (extracted[0] !== undefined) {
+          partialOverrides[extracted[0].id] = {
+            fields: extracted[0].fields,
+            status: "accepted",
+          };
+        }
+        const s1Eval = evaluateDynamicDocument({
+          formulaMode: "committed-only",
+          overrides: partialOverrides,
+          text,
+          title: "Trace",
+        });
+        const allOverrides: Record<string, SuggestionOverride> = {};
+        for (const s of extracted) {
+          allOverrides[s.id] = { fields: s.fields, status: "accepted" };
+        }
+        const s2Eval = evaluateDynamicDocument({
+          formulaMode: "committed-only",
+          overrides: allOverrides,
+          text,
+          title: "Trace",
+        });
 
-        const formalResult = (yield* run(
-          JSON.parse(readFileSync(formalPath, "utf8")),
-          stdlib
-        )) as Record<string, unknown>;
-        expect(formalResult.all_valid).toBe(true);
-        expect(formalResult.ambiguity_gate_proved).toBe(true);
-        expect(formalResult.span_symmetry_proved).toBe(true);
-        expect(formalResult.uncommitted_gap_bounded).toBe(true);
+        const trace = [s0Eval, s1Eval, s2Eval].map((ev) => ({
+          committed: ev.committedCount,
+          total: ev.suggestions.length,
+          unreviewedLeaked:
+            ev.committedCount >
+            ev.suggestions.filter(
+              (s) => s.status === "accepted" || s.status === "edited"
+            ).length
+              ? 1
+              : 0,
+        }));
 
-        const tlaResult = (yield* run(
-          JSON.parse(readFileSync(tlaPath, "utf8")),
+        const res = (yield* run(
+          [
+            "begin",
+            [
+              "define",
+              "tr",
+              [
+                "proof/prove",
+                {
+                  init: [
+                    "lambda",
+                    ["s"],
+                    [
+                      "and",
+                      ["=", ["object/get", "s", "committed"], 0],
+                      ["=", ["object/get", "s", "unreviewedLeaked"], 0],
+                      ["number/greaterThan", ["object/get", "s", "total"], 0],
+                    ],
+                  ],
+                  invariant: [
+                    "lambda",
+                    ["s"],
+                    [
+                      "and",
+                      ["=", ["object/get", "s", "unreviewedLeaked"], 0],
+                      [
+                        "number/lessThanOrEqualTo",
+                        ["object/get", "s", "committed"],
+                        ["object/get", "s", "total"],
+                      ],
+                    ],
+                  ],
+                  next: [
+                    "lambda",
+                    ["s", "s2"],
+                    [
+                      "and",
+                      [
+                        "number/greaterThan",
+                        ["object/get", "s2", "committed"],
+                        ["object/get", "s", "committed"],
+                      ],
+                      ["=", ["object/get", "s2", "unreviewedLeaked"], 0],
+                    ],
+                  ],
+                  trace: ["quote", trace],
+                },
+              ],
+            ],
+            {
+              proved: ["object/get", "tr", "proved"],
+              steps: ["object/get", "tr", "steps"],
+              valid: ["proof/valid?", "tr"],
+            },
+          ],
           stdlib
-        )) as Record<string, unknown>;
-        expect(tlaResult.all_valid).toBe(true);
-        expect(tlaResult.invariant_proved).toBe(true);
-        expect(tlaResult.bug_bmc_caught).toBe(true);
-        expect(Number(tlaResult.bug_bmc_trace_len)).toBeGreaterThan(1);
-        expect(tlaResult.liveness_holds).toBe(true);
-        expect(tlaResult.refines).toBe(true);
-      })
+        )) as { proved: boolean; steps: number; valid: boolean };
+        expect(res).toEqual({ proved: true, steps: 2, valid: true });
+      }),
+    { arbitrary: { runs: 12 } }
   );
 });

@@ -12,6 +12,9 @@
     "fix": "ultracite fix",
     "extract": "bun run packages/metrics/extract.ts",
     "policy": "bun run packages/metrics/policy.ts",
+    "verify": "bun run packages/metrics/verify.ts",
+    "verify:ci": "bun run packages/metrics/verify.ts --ci",
+    "context": "bun run packages/metrics/context.ts",
     "docs": "turbo run docs --filter=@lionlang/site-runtime --",
     "release": "bun run packages/metrics/release.ts",
     "scoreboard": "bun run packages/metrics/scoreboard.ts"

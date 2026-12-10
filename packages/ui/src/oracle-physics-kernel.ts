@@ -7,6 +7,7 @@
  * - [prove] adjacent non-intersecting boxes never overlap (proved: true, proof/valid?: true)
  * - [prove] box contained inside [0, viewportWidth] never overflows with non-negative tolerance (proved: true, proof/valid?: true)
  * - [prove] disabled or hidden elements are never flagged as undersized interactive targets (proved: true, proof/valid?: true)
+ * - [prove] positive-area identical boxes overlap, past-edge boxes overflow viewport/container, and small visible interactive targets are flagged (proved: true, proof/valid?: true)
  */
 
 /** Returns true iff two axis-aligned rectangles strictly overlap with positive area (touching edges do not overlap). */

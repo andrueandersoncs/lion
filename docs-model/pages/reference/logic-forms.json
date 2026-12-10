@@ -5780,5 +5780,291 @@
         }
       ]
     ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "logic-forms",
+      117,
+      "ui",
+      [
+        "quote",
+        {
+          "name": "logic-forms-section-117",
+          "program": [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "id": "form-forall",
+                "inline": true,
+                "text": "`forall`"
+              }
+            ]
+          ]
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "logic-forms",
+      118,
+      "code",
+      [
+        "quote",
+        {
+          "code": "[\"forall\", [\"?x\", ...], goal]\n[\"forall\", [[\"?x\", schema], ...], [\"implies\", premise, conclusion]]",
+          "lang": "json"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "logic-forms",
+      119,
+      "ui",
+      [
+        "quote",
+        {
+          "name": "logic-forms-section-119",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "items": [
+                  "Universal quantification over logic variables. Each binder is either a variable name `\"?x\"` or a typed pair `[\"?x\", schema]`, whose `schema/fits?` guard is folded into the implication antecedent.",
+                  "In `query`, `rule`, `find`, `assuming`, `invariant`, and `cond`, `forall` lowers cleanly to negation of a counterexample search (`not(exists ...)`). In `proof/prove`, `forall` explicitly separates the antecedent from the conclusion, verifies that the antecedent is satisfiable with a concrete `witness`, and fails closed with `proved: false, vacuous: true` when the antecedent or domain is empty."
+                ]
+              }
+            ]
+          ]
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "logic-forms",
+      120,
+      "example",
+      [
+        "quote",
+        {
+          "name": "forall",
+          "program": [
+            "begin",
+            [
+              "define",
+              "res",
+              [
+                "proof/prove",
+                [
+                  "forall",
+                  [
+                    [
+                      "?x",
+                      "value/integer?"
+                    ]
+                  ],
+                  [
+                    "implies",
+                    [
+                      "number/greaterThan",
+                      "?x",
+                      0
+                    ],
+                    [
+                      "number/greaterThan",
+                      [
+                        "number/add",
+                        "?x",
+                        1
+                      ],
+                      1
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            {
+              "proved": [
+                "object/get",
+                "res",
+                "proved"
+              ],
+              "valid": [
+                "proof/valid?",
+                "res"
+              ],
+              "hasWitness": [
+                "object/has?",
+                "res",
+                "witness"
+              ]
+            }
+          ],
+          "source": "[\"begin\",\n  [\"define\", \"res\",\n    [\"proof/prove\",\n      [\"forall\", [[\"?x\", \"value/integer?\"]],\n        [\"implies\", [\"number/greaterThan\", \"?x\", 0],\n          [\"number/greaterThan\", [\"number/add\", \"?x\", 1], 1]]]]],\n  {\"proved\": [\"object/get\", \"res\", \"proved\"],\n   \"valid\": [\"proof/valid?\", \"res\"],\n   \"hasWitness\": [\"object/has?\", \"res\", \"witness\"]}]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "logic-forms",
+      121,
+      "ui",
+      [
+        "quote",
+        {
+          "name": "logic-forms-section-121",
+          "program": [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "id": "form-implies",
+                "inline": true,
+                "text": "`implies`"
+              }
+            ]
+          ]
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "logic-forms",
+      122,
+      "code",
+      [
+        "quote",
+        {
+          "code": "[\"implies\", premise, conclusion]",
+          "lang": "json"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "logic-forms",
+      123,
+      "ui",
+      [
+        "quote",
+        {
+          "name": "logic-forms-section-123",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "items": [
+                  "Material implication over booleans and logic goals. On plain booleans, `implies` short-circuits `false` to `true` (like `and` and `or`), and evaluates `[\"implies\", true, q]` to `q`.",
+                  "With logic variables or relation goals, `implies` preserves the structured boundary between `premise` and `conclusion`. Inside `proof/prove` (standalone or inside `forall`), Lion verifies that `premise` is satisfiable before discharging `conclusion`, failing closed with `proved: false, vacuous: true` on contradictory or empty premises."
+                ]
+              }
+            ]
+          ]
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "logic-forms",
+      124,
+      "example",
+      [
+        "quote",
+        {
+          "name": "implies",
+          "program": [
+            "begin",
+            [
+              "define",
+              "vacuousCheck",
+              [
+                "proof/prove",
+                [
+                  "forall",
+                  [
+                    [
+                      "?x",
+                      "value/integer?"
+                    ]
+                  ],
+                  [
+                    "implies",
+                    [
+                      "and",
+                      [
+                        "number/greaterThan",
+                        "?x",
+                        5
+                      ],
+                      [
+                        "number/lessThan",
+                        "?x",
+                        2
+                      ]
+                    ],
+                    [
+                      "=",
+                      "?x",
+                      999
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            {
+              "plainFalse": [
+                "implies",
+                false,
+                false
+              ],
+              "plainTrue": [
+                "implies",
+                true,
+                false
+              ],
+              "vacuousProved": [
+                "object/get",
+                "vacuousCheck",
+                "proved"
+              ],
+              "vacuousFlag": [
+                "object/get",
+                "vacuousCheck",
+                "vacuous"
+              ]
+            }
+          ],
+          "source": "[\"begin\",\n  [\"define\", \"vacuousCheck\",\n    [\"proof/prove\",\n      [\"forall\", [[\"?x\", \"value/integer?\"]],\n        [\"implies\", [\"and\", [\"number/greaterThan\", \"?x\", 5], [\"number/lessThan\", \"?x\", 2]], [\"=\", \"?x\", 999]]]]],\n  {\"plainFalse\": [\"implies\", false, false],\n   \"plainTrue\": [\"implies\", true, false],\n   \"vacuousProved\": [\"object/get\", \"vacuousCheck\", \"proved\"],\n   \"vacuousFlag\": [\"object/get\", \"vacuousCheck\", \"vacuous\"]}]"
+        }
+      ]
+    ]
   ]
 ]

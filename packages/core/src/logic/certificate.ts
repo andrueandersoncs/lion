@@ -174,10 +174,29 @@ const seedInitialLines = (
   return { current };
 };
 
-/** A certificate that the constraints, none of them "not equal", have no solution; undefined when elimination does not refute them. */
-export const refute = (
+const lineKey = (l: Whole): string =>
+  `${l.relation}|${l.constant}|${[...l.coefficients]
+    .sort(([a], [b]) => (a < b ? -1 : 1))
+    .map(([k, v]) => `${k}:${v}`)
+    .join(",")}`;
+
+const dedupMade = (items: readonly Made[]): Made[] => {
+  const seen = new Set<string>();
+  const out: Made[] = [];
+  for (const item of items) {
+    const key = lineKey(item);
+    if (!seen.has(key)) {
+      seen.add(key);
+      out.push(item);
+    }
+  }
+  return out;
+};
+
+const refuteWithStrategy = (
   constraints: readonly Constraint[],
-  sorts: ReadonlyMap<string, Sort>
+  sorts: ReadonlyMap<string, Sort>,
+  pivotFirst: boolean
 ): Certificate | undefined => {
   if (constraints.some((c) => c.relation === "!=")) {
     return undefined;
@@ -200,14 +219,116 @@ export const refute = (
   if ("falseAt" in seeded) {
     return finish(constraints.length, lines, steps, seeded.falseAt, sorts);
   }
-  let { current } = seeded;
-  const order = (names: Iterable<string>) =>
-    [...new Set(names)].sort((a, b) => {
-      const real = (n: string) => (sorts.get(n) === "integer" ? 1 : 0);
-      return real(a) - real(b) || (a < b ? -1 : 1);
-    });
+  let current = dedupMade(seeded.current);
+  const collectVarStats = (cur: readonly Made[]) => {
+    const stats = new Map<
+      string,
+      {
+        eq: boolean;
+        lower: number;
+        unit: boolean;
+        unitEq: boolean;
+        upper: number;
+      }
+    >();
+    for (const l of cur) {
+      for (const [n, c] of l.coefficients) {
+        const s = stats.get(n) ?? {
+          eq: false,
+          lower: 0,
+          unit: true,
+          unitEq: false,
+          upper: 0,
+        };
+        const isUnit = c === 1n || c === -1n;
+        if (l.relation === "=") {
+          s.eq = true;
+          s.unitEq = s.unitEq || isUnit;
+        }
+        if (c > 0n) {
+          s.lower += 1;
+        } else {
+          s.upper += 1;
+        }
+        s.unit = s.unit && isUnit;
+        stats.set(n, s);
+      }
+    }
+    return stats;
+  };
+  const collectImplicitEqVars = (cur: readonly Made[]): ReadonlySet<string> => {
+    const implicitVars = new Set<string>();
+    const geByKey = new Set<string>();
+    for (const l of cur) {
+      if (l.relation !== ">=") {
+        continue;
+      }
+      const entries = [...l.coefficients].sort(([a], [b]) => (a < b ? -1 : 1));
+      const posKey = `${entries.map(([k, v]) => `${k}:${v}`).join(",")}|${l.constant}`;
+      const negKey = `${entries.map(([k, v]) => `${k}:${-v}`).join(",")}|${-l.constant}`;
+      if (geByKey.has(negKey)) {
+        for (const k of l.coefficients.keys()) {
+          implicitVars.add(k);
+        }
+      } else {
+        geByKey.add(posKey);
+      }
+    }
+    return implicitVars;
+  };
+  const varRankKey = (
+    n: string,
+    s: {
+      eq: boolean;
+      lower: number;
+      unit: boolean;
+      unitEq: boolean;
+      upper: number;
+    },
+    implicitVars: ReadonlySet<string>
+  ): readonly [number, number, number, string] => {
+    const isInt = sorts.get(n) === "integer" ? 1 : 0;
+    let tier = 3;
+    if (s.unitEq) {
+      tier = 0;
+    } else if (s.eq || implicitVars.has(n)) {
+      tier = 1;
+    } else if (pivotFirst) {
+      tier = n.includes("#floor_") ? 3 : 2;
+    } else if (s.unit || s.lower * s.upper === 0) {
+      tier = 2;
+    }
+    const pairs = s.eq
+      ? s.lower + s.upper
+      : pivotFirst
+        ? -(s.lower + s.upper)
+        : s.lower * s.upper;
+    return [isInt, tier, pairs, n];
+  };
+  const compareRankKey = (
+    a: readonly [number, number, number, string],
+    b: readonly [number, number, number, string]
+  ): number =>
+    a[0] - b[0] ||
+    a[1] - b[1] ||
+    a[2] - b[2] ||
+    (a[3] < b[3] ? -1 : Number(a[3] > b[3]));
+  const pickCertVar = (cur: readonly Made[]): string | undefined => {
+    const stats = collectVarStats(cur);
+    const implicitVars = collectImplicitEqVars(cur);
+    let best: string | undefined;
+    let bestKey: readonly [number, number, number, string] | undefined;
+    for (const [n, s] of stats) {
+      const key = varRankKey(n, s, implicitVars);
+      if (bestKey === undefined || compareRankKey(key, bestKey) < 0) {
+        best = n;
+        bestKey = key;
+      }
+    }
+    return best;
+  };
   for (;;) {
-    const [name] = order(current.flatMap((l) => [...l.coefficients.keys()]));
+    const name = pickCertVar(current);
     if (name === undefined) {
       return undefined;
     }
@@ -218,38 +339,104 @@ export const refute = (
     if (next === undefined || lines.length > MOST_LINES) {
       return undefined;
     }
-    current = next;
+    current = dedupMade(next);
   }
 };
 
-/** The lines without one variable, made from those with it. */
-const eliminate = (
-  current: readonly Made[],
-  name: string,
-  make: (from: (readonly [number, bigint])[]) => Made | "false"
-): Made[] | "false" | undefined => {
-  const out: Made[] = current.filter((l) => !l.coefficients.has(name));
-  const about = current.filter((l) => l.coefficients.has(name));
-  const equation = about.find((l) => l.relation === "=");
-  if (equation !== undefined) {
-    const e = equation.coefficients.get(name) as bigint;
-    const sign = e < 0n ? -1n : 1n;
-    for (const line of about) {
-      if (line === equation) {
-        continue;
+/** A certificate that the constraints, none of them "not equal", have no solution; undefined when elimination does not refute them. */
+export const refute = (
+  constraints: readonly Constraint[],
+  sorts: ReadonlyMap<string, Sort>
+): Certificate | undefined =>
+  refuteWithStrategy(constraints, sorts, false) ??
+  refuteWithStrategy(constraints, sorts, true);
+
+const findImplicitEquality = (
+  about: readonly Made[]
+): readonly [Made, Made] | undefined => {
+  const geLines = about.filter((l) => l.relation === ">=");
+  for (let i = 0; i < geLines.length; i += 1) {
+    const a = geLines[i] as Made;
+    for (let j = i + 1; j < geLines.length; j += 1) {
+      const b = geLines[j] as Made;
+      if (
+        a.constant + b.constant === 0n &&
+        a.coefficients.size === b.coefficients.size &&
+        [...a.coefficients].every(([k, v]) => b.coefficients.get(k) === -v)
+      ) {
+        return [a, b];
       }
-      const k = line.coefficients.get(name) as bigint;
-      const made = make([
-        [line.at, e * sign],
-        [equation.at, -k * sign],
-      ]);
-      if (made === "false") {
-        return "false";
-      }
-      out.push(made);
     }
-    return out;
   }
+  return undefined;
+};
+
+const eliminateByEquation = (
+  equation: Made,
+  about: readonly Made[],
+  name: string,
+  make: (from: (readonly [number, bigint])[]) => Made | "false",
+  out: Made[]
+): Made[] | "false" => {
+  const e = equation.coefficients.get(name) as bigint;
+  const sign = e < 0n ? -1n : 1n;
+  for (const line of about) {
+    if (line === equation) {
+      continue;
+    }
+    const k = line.coefficients.get(name) as bigint;
+    const made = make([
+      [line.at, e * sign],
+      [equation.at, -k * sign],
+    ]);
+    if (made === "false") {
+      return "false";
+    }
+    out.push(made);
+  }
+  return out;
+};
+
+const eliminateByImplicitEquality = (
+  implicitEq: readonly [Made, Made],
+  about: readonly Made[],
+  name: string,
+  make: (from: (readonly [number, bigint])[]) => Made | "false",
+  out: Made[]
+): Made[] | "false" => {
+  const [rawA, rawB] = implicitEq;
+  const pos = (rawA.coefficients.get(name) as bigint) > 0n ? rawA : rawB;
+  const neg = pos === rawA ? rawB : rawA;
+  const e = pos.coefficients.get(name) as bigint;
+  for (const line of about) {
+    if (line === pos || line === neg) {
+      continue;
+    }
+    const k = line.coefficients.get(name) as bigint;
+    const made =
+      k > 0n
+        ? make([
+            [line.at, e],
+            [neg.at, k],
+          ])
+        : make([
+            [line.at, e],
+            [pos.at, -k],
+          ]);
+    if (made === "false") {
+      return "false";
+    }
+    out.push(made);
+  }
+  return out;
+};
+
+const eliminateByFourierMotzkin = (
+  about: readonly Made[],
+  name: string,
+  make: (from: (readonly [number, bigint])[]) => Made | "false",
+  out: Made[]
+): Made[] | "false" => {
   const lower = about.filter((l) => (l.coefficients.get(name) as bigint) > 0n);
   const upper = about.filter((l) => (l.coefficients.get(name) as bigint) < 0n);
   for (const l of lower) {
@@ -267,6 +454,25 @@ const eliminate = (
     }
   }
   return out;
+};
+
+/** The lines without one variable, made from those with it. */
+const eliminate = (
+  current: readonly Made[],
+  name: string,
+  make: (from: (readonly [number, bigint])[]) => Made | "false"
+): Made[] | "false" | undefined => {
+  const out: Made[] = current.filter((l) => !l.coefficients.has(name));
+  const about = current.filter((l) => l.coefficients.has(name));
+  const equation = about.find((l) => l.relation === "=");
+  if (equation !== undefined) {
+    return eliminateByEquation(equation, about, name, make, out);
+  }
+  const implicitEq = findImplicitEquality(about);
+  if (implicitEq !== undefined) {
+    return eliminateByImplicitEquality(implicitEq, about, name, make, out);
+  }
+  return eliminateByFourierMotzkin(about, name, make, out);
 };
 
 /** A whole number as the Lion number it is, written exactly however large. */

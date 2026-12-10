@@ -25,6 +25,8 @@ const SPECIAL_FORM_NAMES = new Set([
   "exists",
   "fact",
   "find",
+  "forall",
+  "implies",
   "in",
   "invariant",
   "lambda",

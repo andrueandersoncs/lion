@@ -4,6 +4,7 @@
 
 import { Effect } from "effect";
 import { logicError } from "@/errors/evaluation";
+import { checkOptionKeys } from "@/logic/query-options";
 import {
   classifyClauseStatus,
   isCnfMatrix,
@@ -692,6 +693,14 @@ const maxVarIn = (clauses: readonly (readonly number[])[]): number => {
   return maxVar;
 };
 
+const SAT_OPTION_KEYS: readonly string[] = [
+  "mode",
+  "formula",
+  "clauses",
+  "dimacs",
+  "maxDecisions",
+];
+
 const prepareClauses = (
   input: unknown
 ): Effect.Effect<
@@ -704,6 +713,9 @@ const prepareClauses = (
   EvaluationError
 > =>
   Effect.gen(function* () {
+    if (isPlainObject(input)) {
+      yield* checkOptionKeys("proof/prove (sat)", SAT_OPTION_KEYS, input);
+    }
     const maxDecisions = yield* parseMaxDecisions(input);
     const body = unwrapSatInput(input);
     if (isCnfMatrix(body)) {

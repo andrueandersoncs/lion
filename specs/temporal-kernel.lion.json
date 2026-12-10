@@ -169,7 +169,7 @@
     },
     {
       "name": "refinementCountsValid",
-      "doc": "Unbounded accounting invariant for finite TLA+ refinement certificates.",
+      "doc": "Unbounded non-vacuous accounting invariant for finite TLA+ refinement certificates (requires checkedStates >= initialChecked >= 1).",
       "params": [
         [
           "checkedStates",
@@ -198,12 +198,12 @@
         [
           "number/greaterThanOrEqualTo",
           "checkedStates",
-          0
+          1
         ],
         [
           "number/greaterThanOrEqualTo",
           "initialChecked",
-          0
+          1
         ],
         [
           "number/greaterThanOrEqualTo",
@@ -392,7 +392,7 @@
       ]
     },
     {
-      "name": "refinementCountsValid enforces checkedStates >= initialChecked >= 0 and abstract + stuttering = transitions for all integers",
+      "name": "refinementCountsValid enforces non-vacuous checkedStates >= initialChecked >= 1 and abstract + stuttering = transitions for all integers",
       "goal": [
         "not",
         [
@@ -452,8 +452,13 @@
               ],
               [
                 "number/lessThan",
+                "?s",
+                1
+              ],
+              [
+                "number/lessThan",
                 "?i",
-                0
+                1
               ],
               [
                 "number/lessThan",

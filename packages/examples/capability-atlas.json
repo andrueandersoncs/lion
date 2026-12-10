@@ -1571,9 +1571,9 @@
     [
       "ref_section",
       "special-forms",
-      "All 29 Special Forms (schemas/evaluation.ts)",
+      "All 31 Special Forms (schemas/evaluation.ts)",
       "9 core functional Scheme/Racket special forms (+ general call dispatch) and 20 logic/database special forms. Unshadowed heads dispatch special forms; lexically shadowed heads call bindings normally.",
-      29,
+      31,
       [
         "quote",
         [
@@ -1760,6 +1760,23 @@
               }
             ],
             "name": "Logic, Database & Relational Special Forms (20)"
+          },
+          {
+            "items": [
+              {
+                "desc": "Live special form registered in SPECIAL_FORM_NAMES.",
+                "name": "forall",
+                "searchText": "forall live special form registered in special_form_names.  additional special forms (2)",
+                "tag": ""
+              },
+              {
+                "desc": "Live special form registered in SPECIAL_FORM_NAMES.",
+                "name": "implies",
+                "searchText": "implies live special form registered in special_form_names.  additional special forms (2)",
+                "tag": ""
+              }
+            ],
+            "name": "Additional Special Forms (2)"
           }
         ]
       ]
@@ -3850,9 +3867,9 @@
     [
       "ref_section",
       "policy",
-      "15 Modular Policy Invariants",
+      "17 Modular Policy Invariants",
       "Zero-registration drop-in PolicyExtension architecture checked by bun run policy. Verified from policy/invariants/*.json.",
-      15,
+      17,
       [
         "quote",
         [
@@ -3946,30 +3963,42 @@
             "items": [
               {
                 "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
+                "name": "agent-hygiene",
+                "searchText": "agent-hygiene auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (6)",
+                "tag": ""
+              },
+              {
+                "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
                 "name": "component-boundaries",
-                "searchText": "component-boundaries auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (4)",
+                "searchText": "component-boundaries auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (6)",
                 "tag": ""
               },
               {
                 "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
                 "name": "grammar-mcp-exhaustiveness",
-                "searchText": "grammar-mcp-exhaustiveness auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (4)",
+                "searchText": "grammar-mcp-exhaustiveness auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (6)",
+                "tag": ""
+              },
+              {
+                "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
+                "name": "non-vacuous-proofs",
+                "searchText": "non-vacuous-proofs auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (6)",
                 "tag": ""
               },
               {
                 "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
                 "name": "unified-smt-proof-spine",
-                "searchText": "unified-smt-proof-spine auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (4)",
+                "searchText": "unified-smt-proof-spine auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (6)",
                 "tag": ""
               },
               {
                 "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
                 "name": "unused-kernel-exports",
-                "searchText": "unused-kernel-exports auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (4)",
+                "searchText": "unused-kernel-exports auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (6)",
                 "tag": ""
               }
             ],
-            "name": "Additional Policy Invariants (4)"
+            "name": "Additional Policy Invariants (6)"
           }
         ]
       ]
@@ -4389,9 +4418,9 @@
           [
             "number/add",
             9,
-            20
+            22
           ],
-          29
+          31
         ]
       ]
     ],
@@ -5244,7 +5273,7 @@
                     "tone": "accent"
                   },
                   {
-                    "label": "89 Specs · 401 Theorems",
+                    "label": "89 Specs · 405 Theorems",
                     "tone": "ok"
                   },
                   {
@@ -5257,7 +5286,7 @@
                   }
                 ]
               ],
-              "eyebrow": "LION CAPABILITY ATLAS · LIVE SYNC · 89 SPECS · 401 THEOREMS",
+              "eyebrow": "LION CAPABILITY ATLAS · LIVE SYNC · 89 SPECS · 405 THEOREMS",
               "subtitle": "Complete, code-verified inventory of every Scheme/Racket, Lean-like, Z3/SMT, TLA+, Datalog±, Datomic, distributed storage, verified UI, AI agent, self-hosting, and formal quality capability across the entire Lion monorepo — running live in @lionlang/ui with zero information reduced.",
               "title": "Lion Capability Atlas"
             }
@@ -5287,7 +5316,7 @@
             [
               "ui/metric",
               {
-                "caption": "89 verified-kernel · 401 theorems",
+                "caption": "89 verified-kernel · 405 theorems",
                 "label": "Declarative Lion Specs",
                 "tone": "ok",
                 "value": [
@@ -5299,7 +5328,7 @@
             [
               "ui/metric",
               {
-                "caption": "29 special forms · 15 namespaces",
+                "caption": "31 special forms · 15 namespaces",
                 "label": "Stdlib Functions",
                 "value": "202"
               }
@@ -5310,7 +5339,7 @@
                 "caption": "28 kernel cert kinds · 20 proof/* ops",
                 "label": "Reference Entries",
                 "tone": "accent",
-                "value": "377"
+                "value": "381"
               }
             ]
           ],
@@ -5344,7 +5373,7 @@
                     "label": "Packages & Specs"
                   },
                   {
-                    "badge": "377",
+                    "badge": "381",
                     "id": "reference",
                     "label": "Complete Reference Index"
                   },
@@ -6061,7 +6090,7 @@
                       "ui/section",
                       {
                         "step": "01",
-                        "subtitle": "89 verified-kernel Lion specs carrying 401 kernel-verified theorems across workspace packages.",
+                        "subtitle": "89 verified-kernel Lion specs carrying 405 kernel-verified theorems across workspace packages.",
                         "title": "Self-Hosted Spec Distribution by Package"
                       },
                       [
@@ -7669,7 +7698,7 @@
                       "ui/section",
                       {
                         "step": "06",
-                        "subtitle": "Live kernel-checked proof evaluated in-browser by Lion's proof/prove verifying exact partition sums (89 + 0 = 89 specs, 41 + 127 = 168 core files, 9 + 20 = 29 special forms).",
+                        "subtitle": "Live kernel-checked proof evaluated in-browser by Lion's proof/prove verifying exact partition sums (89 + 0 = 89 specs, 41 + 127 = 168 core files, 9 + 22 = 31 special forms).",
                         "title": "Live Inventory Accounting Proof"
                       },
                       [

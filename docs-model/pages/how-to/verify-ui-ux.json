@@ -165,7 +165,7 @@
                       ]
                     ]
                   ],
-                  "sorts": [
+                  "vars": [
                     "quote",
                     {
                       "w": "real"
@@ -235,7 +235,7 @@
               ]
             }
           ],
-          "source": "[\"begin\",\n  [\"define\", \"smt_res\", [\"proof/prove\", {\n    \"formula\": [\"quote\", [\"and\", [\">=\", \"w\", 320], [\"<=\", \"w\", 2560],\n      [\"or\",\n        [\"and\", [\">=\", \"w\", 320], [\"<=\", \"w\", 540], [\"<\", [\"-\", \"w\", 32], 240]],\n        [\"and\", [\">=\", \"w\", 540], [\"<=\", \"w\", 2560], [\"<\", [\"-\", [\"-\", \"w\", 32], 16], 480]]]]],\n    \"sorts\": [\"quote\", {\"w\": \"real\"}]\n  }]],\n  [\"define\", \"opt_bp\", [\"proof/optimize\", \"min\", \"?bp\",\n    [\"and\", [\"schema/fits?\", \"?bp\", \"value/integer?\"],\n      [\"number/greaterThanOrEqualTo\", \"?bp\", 320],\n      [\"number/lessThanOrEqualTo\", \"?bp\", 2560],\n      [\"number/greaterThanOrEqualTo\", \"?bp\", 528]]]],\n  {\"layoutSafeForAllWidths\": [\"boolean/equals?\", [\"object/get\", \"smt_res\", \"satisfiable\"], false],\n   \"smtKernelValid\": [\"proof/valid?\", [\"object/get\", \"smt_res\", \"proof\"]],\n   \"optimalBreakpoint\": [\"object/get\", \"opt_bp\", \"optimal\"],\n   \"optKernelValid\": [\"proof/valid?\", \"opt_bp\"]}]"
+          "source": "[\"begin\",\n  [\"define\", \"smt_res\", [\"proof/prove\", {\n    \"formula\": [\"quote\", [\"and\", [\">=\", \"w\", 320], [\"<=\", \"w\", 2560],\n      [\"or\",\n        [\"and\", [\">=\", \"w\", 320], [\"<=\", \"w\", 540], [\"<\", [\"-\", \"w\", 32], 240]],\n        [\"and\", [\">=\", \"w\", 540], [\"<=\", \"w\", 2560], [\"<\", [\"-\", [\"-\", \"w\", 32], 16], 480]]]]],\n    \"vars\": [\"quote\", {\"w\": \"real\"}]\n  }]],\n  [\"define\", \"opt_bp\", [\"proof/optimize\", \"min\", \"?bp\",\n    [\"and\", [\"schema/fits?\", \"?bp\", \"value/integer?\"],\n      [\"number/greaterThanOrEqualTo\", \"?bp\", 320],\n      [\"number/lessThanOrEqualTo\", \"?bp\", 2560],\n      [\"number/greaterThanOrEqualTo\", \"?bp\", 528]]]],\n  {\"layoutSafeForAllWidths\": [\"boolean/equals?\", [\"object/get\", \"smt_res\", \"satisfiable\"], false],\n   \"smtKernelValid\": [\"proof/valid?\", [\"object/get\", \"smt_res\", \"proof\"]],\n   \"optimalBreakpoint\": [\"object/get\", \"opt_bp\", \"optimal\"],\n   \"optKernelValid\": [\"proof/valid?\", \"opt_bp\"]}]"
         }
       ]
     ]

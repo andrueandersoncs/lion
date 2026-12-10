@@ -2608,7 +2608,7 @@ const goalsIn = (
   if (!(term instanceof LogicValue)) {
     return [];
   }
-  const inner = isForm(term, "exists", "some")
+  const inner = isForm(term, "exists", "forall", "some")
     ? new Set([...own, ...ownVariables(term)])
     : own;
   const below = term.read.flatMap((part) => goalsIn(part, inner));

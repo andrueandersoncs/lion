@@ -17,7 +17,14 @@ import { join } from "node:path";
 import { Effect } from "effect";
 import ts from "typescript";
 import { measureSource } from "./code.ts";
-import { definitionsForSpec, specTierOf } from "./extract-ts-barrel.ts";
+import { checkSpecStubFalsifiability } from "./extract-falsifiability.ts";
+import {
+  collectSpecGroundingSymbols,
+  definitionsForSpec,
+  hasSyntacticReflexiveTautology,
+  specTheoremCallsAnySymbol,
+  specTierOf,
+} from "./extract-ts-barrel.ts";
 import {
   emitModuleRaw as emitStage0Raw,
   type LionModuleSpec,
@@ -353,6 +360,8 @@ const verifySingleTheorem = (
       ["define", "__thm_res", proveExpr],
       {
         proved: ["object/get", "__thm_res", "proved"],
+        trivial: ["object/get", "__thm_res", "trivial", false],
+        vacuous: ["object/get", "__thm_res", "vacuous", false],
         valid: [
           "cond",
           [
@@ -376,6 +385,8 @@ const verifySingleTheorem = (
     }
     const rec = outcome.value as {
       readonly proved?: unknown;
+      readonly trivial?: unknown;
+      readonly vacuous?: unknown;
       readonly valid?: unknown;
     };
     return {
@@ -383,6 +394,8 @@ const verifySingleTheorem = (
       name: theorem.name,
       proofValid: rec.valid === true,
       proved: rec.proved === true,
+      ...(rec.trivial === true ? { trivial: true } : {}),
+      ...(rec.vacuous === true ? { vacuous: true } : {}),
     };
   });
 
@@ -411,8 +424,51 @@ const emitVerifiedCode = (
   }
 };
 
+const collectDependencyDefinitions = (
+  spec: LionModuleSpec,
+  repoRoot: string | undefined,
+  seen: Set<string>
+): readonly unknown[] => {
+  const defs: unknown[] = [];
+  for (const imp of spec.imports ?? []) {
+    if (imp.lionAliases !== undefined) {
+      for (const [localName, lionName] of Object.entries(imp.lionAliases)) {
+        defs.push(["define", localName, lionName]);
+      }
+    }
+    if (
+      repoRoot !== undefined &&
+      imp.fromSpec !== undefined &&
+      !seen.has(imp.fromSpec)
+    ) {
+      seen.add(imp.fromSpec);
+      const depAbs = join(repoRoot, imp.fromSpec);
+      const depSpec = JSON.parse(
+        readFileSync(depAbs, "utf8")
+      ) as LionModuleSpec;
+      defs.push(...collectSpecDefinitions(depSpec, repoRoot, seen));
+    }
+  }
+  return defs;
+};
+
+const checkConstantStubFalsifiability = (
+  lion: Lion,
+  spec: LionModuleSpec,
+  specRelPath: string,
+  repoRoot: string | undefined
+): Effect.Effect<readonly string[]> =>
+  checkSpecStubFalsifiability(
+    lion,
+    spec,
+    specRelPath,
+    repoRoot,
+    collectDependencyDefinitions(spec, repoRoot, new Set([specRelPath]))
+  );
+
 const collectTheoremRequirementDiagnostics = (
   tier: string,
+  spec: LionModuleSpec,
   hasRuntimeOnly: boolean,
   theorems: readonly TheoremVerificationSummary[]
 ): readonly string[] => {
@@ -427,10 +483,34 @@ const collectTheoremRequirementDiagnostics = (
       `tier "${tier}" cannot contain runtimeOnly functions (set "tier": "compiled-module" or remove runtimeOnly)`
     );
   }
-  for (const thm of theorems) {
-    if (!(thm.proved && thm.proofValid)) {
+  const { consts, fns } = collectSpecGroundingSymbols(spec);
+  for (let i = 0; i < theorems.length; i += 1) {
+    const thm = theorems[i] as TheoremVerificationSummary;
+    const rawThm = spec.theorems[i];
+    const expr = rawThm?.goal ?? rawThm?.spec;
+    if (thm.vacuous === true) {
+      reasons.push(`theorem "${thm.name}" is vacuous (vacuous=true)`);
+    } else if (thm.trivial === true) {
+      reasons.push(
+        `theorem "${thm.name}" is a trivial tautology (trivial=true)`
+      );
+    } else if (!(thm.proved && thm.proofValid)) {
       reasons.push(
         `theorem "${thm.name}" failed (proved=${String(thm.proved)}, proof/valid?=${String(thm.proofValid)})`
+      );
+    }
+    if (
+      tier !== "compiled-module" &&
+      expr !== undefined &&
+      !specTheoremCallsAnySymbol(expr, fns, consts)
+    ) {
+      reasons.push(
+        `theorem "${thm.name}" does not invoke any spec/imported function in call position or reference a spec constant`
+      );
+    }
+    if (expr !== undefined && hasSyntacticReflexiveTautology(expr)) {
+      reasons.push(
+        `theorem "${thm.name}" asserts a syntactic reflexive tautology (X = X)`
       );
     }
   }
@@ -478,11 +558,22 @@ export const verifyAndExtractSpec = (
     const hasRuntimeOnly = normalizedSpec.functions.some(
       (fn) => fn.runtimeOnly === true
     );
-    const requirementErrors = collectTheoremRequirementDiagnostics(
-      tier,
-      hasRuntimeOnly,
-      theorems
-    );
+    const requirementErrors = [
+      ...collectTheoremRequirementDiagnostics(
+        tier,
+        normalizedSpec,
+        hasRuntimeOnly,
+        theorems
+      ),
+      ...(tier === "compiled-module"
+        ? []
+        : yield* checkConstantStubFalsifiability(
+            lion,
+            normalizedSpec,
+            specRelPath,
+            repoRoot
+          )),
+    ];
 
     if (requirementErrors.length > 0) {
       return {

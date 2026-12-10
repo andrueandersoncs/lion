@@ -114,7 +114,9 @@ import {
   type ExistsFormSchema,
   type FactFormSchema,
   type FindFormSchema,
+  type ForallFormSchema,
   fitsForm,
+  type ImpliesFormSchema,
   type InFormSchema,
   type InvariantFormSchema,
   type NotEqualFormSchema,
@@ -853,6 +855,59 @@ export const evaluateExists = (
     return new LogicForm("exists", [own, combined]);
   });
 
+const combineForallBody = (guards: readonly LogicForm[], value: Goal): Goal => {
+  if (guards.length === 0) {
+    return value;
+  }
+  const guardGoal =
+    guards.length === 1
+      ? (guards[0] as LogicForm)
+      : new LogicForm("and", guards);
+  if (isForm(value, "implies")) {
+    const [premise, conclusion] = value.parts;
+    if (premise === true) {
+      return new LogicForm("implies", [guardGoal, conclusion]);
+    }
+    const mergedPremise = isForm(premise, "and")
+      ? new LogicForm("and", [...guards, ...premise.parts])
+      : new LogicForm("and", [...guards, premise]);
+    return new LogicForm("implies", [mergedPremise, conclusion]);
+  }
+  return new LogicForm("implies", [guardGoal, value]);
+};
+
+/** ["forall", ["?x"], goal] or ["forall", [["?x", schema]], goal] holds when the goal holds for every value of each variable it lists, which are its own. Typed binders add their schema guards to the implication antecedent so `proof/prove` verifies antecedent satisfiability directly. */
+export const evaluateForall = (
+  [_, names, goal]: typeof ForallFormSchema.Type,
+  part: Part = evaluate
+) =>
+  Effect.gen(function* () {
+    const varNames = names.map(existsBinderName);
+    const wrong = varNames.find(
+      (name) => !isLogicVariableName(name) || name.startsWith("?_")
+    );
+    if (wrong !== undefined || new Set(varNames).size !== varNames.length) {
+      return yield* logicError(
+        ownedVarShapeMsg("forall", true, JSON.stringify(names))
+      );
+    }
+    const guards = yield* evaluateExistsGuards(names, part);
+    const value = yield* goalOrBoolean("forall", goal, part);
+    const own = varNames.map((name) => name.slice(1));
+    if (typeof value === "boolean" && guards.length === 0) {
+      return value;
+    }
+    const combined = combineForallBody(guards, value);
+    const missing = own.find(
+      (name) =>
+        !(combined instanceof LogicValue && combined.variables.includes(name))
+    );
+    if (missing !== undefined) {
+      return yield* notMentioned("forall", `?${missing}`, value);
+    }
+    return new LogicForm("forall", [own, combined]);
+  });
+
 /** ["some", "?m", goal] is the unknown value that ?m stands for in what the goal describes: the value a rule invents for ?m when its head says ["exists", ["?m"], goal]. Every other variable of the goal that a rule or query around it does not bind is its own too. */
 export const evaluateSome = (
   [_, name, goal]: typeof SomeFormSchema.Type,
@@ -1077,6 +1132,33 @@ export const compileNot = unaryGoal("not");
 
 /** Reads a goal in the state before a change (TLA+ two-state action invariant). */
 export const compileWas = unaryGoal("was");
+
+/** Material implication: on booleans short-circuits `false` to `true`, and otherwise builds a structured `implies` goal separating premise from conclusion. */
+export const compileImplies = (
+  [_, premise, conclusion]: typeof ImpliesFormSchema.Type,
+  scope: Scope | undefined
+): Compiled => {
+  const premiseNode = compile(premise, scope);
+  const conclusionNode = compile(conclusion, scope);
+  return (environment, depth) =>
+    andThen(premiseNode(environment, depth), depth, (prem, now) => {
+      if (!isGoal(prem)) {
+        return notGoal("implies", prem);
+      }
+      if (prem === false) {
+        return true;
+      }
+      return andThen(conclusionNode(environment, now), now, (concl) => {
+        if (!isGoal(concl)) {
+          return notGoal("implies", concl);
+        }
+        if (typeof prem === "boolean" && typeof concl === "boolean") {
+          return concl;
+        }
+        return new LogicForm("implies", [prem, concl]);
+      });
+    });
+};
 
 export const compileAnd = connective("and");
 

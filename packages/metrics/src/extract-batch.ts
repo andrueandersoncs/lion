@@ -98,14 +98,10 @@ export interface ExtractVerifyCacheEntry {
 
 export const COMPILER_FILES: ReadonlySet<string> = new Set([
   "specs/lion-compiler.lion.json",
-  "specs/metrics/spec-expr-refs.lion.json",
-  "specs/metrics/spec-grammar-helpers.lion.json",
-  "specs/metrics/spec-grammar-rules.lion.json",
   "specs/metrics/spec-unused-symbols-kernel.lion.json",
-  "specs/metrics/spec-unused-symbols.lion.json",
   "specs/metrics/spec-unresolved-constant-kernel.lion.json",
-  "specs/metrics/spec-unresolved-constants.lion.json",
   "packages/metrics/src/code.ts",
+  "packages/metrics/src/extract-falsifiability.ts",
   "packages/metrics/src/extract-ts-barrel.ts",
   "packages/metrics/src/extract-ts-core.ts",
   "packages/metrics/src/extract-ts-stmts.ts",
@@ -119,6 +115,7 @@ export const COMPILER_FILES: ReadonlySet<string> = new Set([
   "packages/metrics/src/spec-unused-symbols.ts",
   "packages/metrics/src/spec-unresolved-constant-kernel.ts",
   "packages/metrics/src/spec-unresolved-constants.ts",
+  "policy/per-function-stub-baseline.json",
 ]);
 
 export const EXTRACT_VERIFY_CACHE_VERSION = 1;

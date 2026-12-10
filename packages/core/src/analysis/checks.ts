@@ -251,7 +251,7 @@ const goalVars = (node: SemanticNode, skipNot: boolean): GoalInfo => {
     );
     return { transparent: merged.transparent, vars: new Set() };
   }
-  if (node.specialForm === "exists") {
+  if (node.specialForm === "exists" || node.specialForm === "forall") {
     return scopedGoalVars(node, "variables", skipNot);
   }
   if (node.specialForm === "some") {
@@ -300,7 +300,7 @@ const freeTermVars = (
     const name = (node.value as string).slice(1);
     return includeAnonymous || !name.startsWith("_") ? [name] : [];
   }
-  if (node.specialForm === "exists") {
+  if (node.specialForm === "exists" || node.specialForm === "forall") {
     const bound = listedNames(childByRole(node, "variables"));
     const inner = childByRole(node, "goal");
     return inner === undefined

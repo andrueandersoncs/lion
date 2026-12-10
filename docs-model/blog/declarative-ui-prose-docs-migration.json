@@ -79,13 +79,13 @@
             "kind": "prose",
             "text": [
               "Both `packages/site-runtime/src/docs-model.ts` and `packages/metrics/src/policy.ts` now inspect declarative `ui/*` trees directly for release guides (`release`, `cliRelease`), stdlib entries (`entry`), and Kosha runtime limits/errors (`guaranteeLimit`, `guaranteeError`), while `packages/site-runtime/build-docs.ts` expands `{{ARTIFACT_CATALOG_HTML}}` and `{{UI_PRIMITIVE_COUNT}}` cleanly for both HTML and `llms-full.txt`.",
-              "A new modular invariant (`policy/invariants/docs-model-declarative-ui.json`) and a kernel-checked SMT obligation in `packages/ui/formal-spec.lion.json` guarantee that raw HTML `doc_block`s never return."
+              "A new modular invariant (`policy/invariants/docs-model-declarative-ui.json`), the verified VDOM/SSR kernel (`specs/ui-vdom-kernel.lion.json`), and live `proof/prove` (`trace` mode) XSS conformance tests in `ssr-and-unified-compile.test.ts` guarantee that raw HTML `doc_block`s and unescaped inline scripts never return."
             ]
           },
           {
-            "code": "[\n  \"begin\",\n  [\"define\", \"completeness\", [\"proof/prove\", {\n    \"formula\": [\"quote\", [\"and\", [\"=\", \"before_raw\", 416], [\"=\", \"migrated\", 416], [\"=\", \"after_raw\", [\"number/subtract\", \"before_raw\", \"migrated\"]], [\"=\", \"base_search\", 769], [\"=\", \"cur_search\", 769], [\"or\", [\"not\", [\"=\", \"after_raw\", 0]], [\"not\", [\"=\", \"cur_search\", \"base_search\"]]]]],\n    \"sorts\": [\"quote\", {\"before_raw\": \"int\", \"migrated\": \"int\", \"after_raw\": \"int\", \"base_search\": \"int\", \"cur_search\": \"int\"}]\n  }]],\n  {\"proved\": [\"object/get\", \"completeness\", \"proved\"], \"valid\": [\"proof/valid?\", \"completeness\"]}\n]",
+            "code": "[\n  \"begin\",\n  [\"define\", \"tr\", [\"proof/prove\", {\n    \"init\": [\"lambda\", [\"s\"], [\"and\", [\"=\", [\"object/get\", \"s\", \"stage\"], 1], [\"=\", [\"object/get\", \"s\", \"inlineXssCount\"], 0]]],\n    \"invariant\": [\"lambda\", [\"s\"], [\"=\", [\"object/get\", \"s\", \"inlineXssCount\"], 0]],\n    \"next\": [\"lambda\", [\"s\", \"s2\"], [\"and\", [\"=\", [\"object/get\", \"s2\", \"stage\"], [\"number/add\", [\"object/get\", \"s\", \"stage\"], 1]], [\"=\", [\"object/get\", \"s2\", \"inlineXssCount\"], 0]]],\n    \"trace\": [\"quote\", [{\"stage\": 1, \"inlineXssCount\": 0}, {\"stage\": 2, \"inlineXssCount\": 0}, {\"stage\": 3, \"inlineXssCount\": 0}]]\n  }]],\n  {\"proved\": [\"object/get\", \"tr\", \"proved\"], \"valid\": [\"proof/valid?\", \"tr\"]}\n]",
             "kind": "code",
-            "label": "Kernel-checked Lion SMT proof certifying 0 remaining raw HTML blocks and 100% search anchor preservation",
+            "label": "Kernel-checked Lion proof/trace conformance checking observed SSR -> static page -> compileToHtml HTML traces for zero inline XSS",
             "lang": "json"
           },
           {

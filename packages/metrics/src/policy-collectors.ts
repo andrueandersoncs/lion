@@ -17,6 +17,10 @@ import {
   ScriptTarget,
 } from "typescript";
 import { measureSource } from "./code.ts";
+import {
+  collectSpecGroundingSymbols,
+  specTheoremCallsAnySymbol,
+} from "./extract-ts-barrel.ts";
 import { parseJsonWithTrailingCommas } from "./lockfile-workspace-versions.ts";
 import { planMutationReanchors } from "./mutation.ts";
 import { MUTATIONS } from "./mutations.ts";
@@ -57,13 +61,17 @@ interface PkgJson {
 }
 
 interface RawSpecJson {
+  readonly constants?: readonly {
+    readonly name: string;
+    readonly runtimeOnly?: boolean;
+  }[];
   readonly functions?: readonly {
     readonly name: string;
     readonly runtimeOnly?: boolean;
   }[];
   readonly imports?: readonly {
     readonly lionAliases?: Readonly<Record<string, string>>;
-    readonly names?: readonly unknown[];
+    readonly names?: readonly string[];
   }[];
   readonly theorems?: readonly {
     readonly goal?: unknown;
@@ -472,7 +480,18 @@ export const collectCoreSourceData = (repoRoot: string) => {
       }
       nonTestSources.push({ path: sub, text });
       const metrics = measureSource(sub, text);
-      if (metrics.worst.cyclomatic > 0) {
+      const overCeiling = metrics.functionComplexities.filter(
+        (fn) => fn.cyclomatic > 14
+      );
+      if (overCeiling.length > 0) {
+        for (const fn of overCeiling) {
+          coreHardestFunctions.push({
+            cyclomatic: fn.cyclomatic,
+            fn: `${fn.name}@L${fn.line}`,
+            path: rel,
+          });
+        }
+      } else if (metrics.worst.cyclomatic > 0) {
         coreHardestFunctions.push({
           cyclomatic: metrics.worst.cyclomatic,
           fn: metrics.worst.name,
@@ -699,21 +718,6 @@ export const collectDocsCoverageData = (repoRoot: string) => {
   };
 };
 
-const referencedSpecSymbols = (spec: RawSpecJson): readonly string[] => {
-  const names = (spec.functions ?? []).map((fn) => fn.name);
-  for (const imp of spec.imports ?? []) {
-    for (const alias of Object.keys(imp.lionAliases ?? {})) {
-      names.push(alias);
-    }
-    for (const sym of imp.names ?? []) {
-      if (typeof sym === "string") {
-        names.push(sym);
-      }
-    }
-  }
-  return names;
-};
-
 const analyzeSpecFile = (repoRoot: string, absPath: string) => {
   const relPath = relative(repoRoot, absPath).replaceAll("\\", "/");
   const spec = readJsonFile<RawSpecJson>(absPath);
@@ -721,13 +725,15 @@ const analyzeSpecFile = (repoRoot: string, absPath: string) => {
   const runtimeOnlyCount = fns.filter((fn) => fn.runtimeOnly === true).length;
   const verifiableCount = fns.length - runtimeOnlyCount;
   const tier = typeof spec.tier === "string" ? spec.tier : "missing";
-  const symbols = referencedSpecSymbols(spec);
+  const { consts: specConsts, fns: specFns } =
+    collectSpecGroundingSymbols(spec);
   const theorems = [] as SpecTheoremFact[];
   let groundedCount = 0;
   let universalCount = 0;
   for (const thm of spec.theorems ?? []) {
-    const txt = JSON.stringify(thm.goal ?? thm.spec ?? "");
-    const grounded = symbols.some((sym) => txt.includes(`"${sym}"`));
+    const expr = thm.goal ?? thm.spec;
+    const txt = JSON.stringify(expr ?? "");
+    const grounded = specTheoremCallsAnySymbol(expr, specFns, specConsts);
     const universal = txt.includes('"exists"') || txt.includes('"forall"');
     theorems.push({ grounded, name: thm.name, path: relPath, universal });
     if (grounded) {

@@ -35,14 +35,70 @@ const resolvePrimaryCheckoutRoot = (repoRoot: string): string | undefined => {
   return resolve(dirname(commonDir));
 };
 
+const resolveChangedFiles = (repoRoot: string): readonly string[] => {
+  const res = spawnSync("git", ["diff", "--name-only", "HEAD"], {
+    cwd: repoRoot,
+    encoding: "utf8",
+    env: cleanGitEnv(),
+  });
+  const untracked = spawnSync(
+    "git",
+    ["ls-files", "--others", "--exclude-standard"],
+    { cwd: repoRoot, encoding: "utf8", env: cleanGitEnv() }
+  );
+  const files = new Set<string>();
+  for (const raw of [res.stdout, untracked.stdout]) {
+    for (const line of String(raw ?? "").split(/\r?\n/)) {
+      const trimmed = line.trim();
+      if (trimmed.length > 0) {
+        files.add(trimmed);
+      }
+    }
+  }
+  return [...files].sort();
+};
+
 const main = Effect.gen(function* () {
-  const args = readArguments(process.argv.slice(2), ["attest"]);
-  assertKnownFlags("policy", args, ["attest", "json", "new-only"]);
+  const args = readArguments(process.argv.slice(2), ["attest", "files"]);
+  assertKnownFlags("policy", args, [
+    "attest",
+    "changed",
+    "files",
+    "json",
+    "new-only",
+  ]);
   const showJson = args.flag("json");
+  const filesOpt = args.option("files");
+  const fileFilters =
+    filesOpt === undefined
+      ? args.flag("changed")
+        ? resolveChangedFiles(REPOSITORY)
+        : undefined
+      : filesOpt
+          .split(",")
+          .map((s) => s.trim())
+          .filter((s) => s.length > 0);
   const lion = yield* load(join(REPOSITORY, CORE));
   const policyProgram = loadPolicyProgram(REPOSITORY);
   const facts = collectRepoFacts(REPOSITORY, lion);
-  const report = yield* evaluateRepoPolicy(lion, policyProgram, facts);
+  const rawReport = yield* evaluateRepoPolicy(lion, policyProgram, facts);
+  const filteredViolations =
+    fileFilters === undefined
+      ? rawReport.violations
+      : rawReport.violations.filter((v) =>
+          fileFilters.some(
+            (f) =>
+              v.subject === f || v.subject.includes(f) || f.includes(v.subject)
+          )
+        );
+  const report =
+    fileFilters === undefined
+      ? rawReport
+      : {
+          ...rawReport,
+          ok: filteredViolations.length === 0,
+          violations: filteredViolations,
+        };
   if (args.flag("new-only")) {
     const baseRoot = resolvePrimaryCheckoutRoot(REPOSITORY);
     if (baseRoot !== undefined && baseRoot !== resolve(REPOSITORY)) {

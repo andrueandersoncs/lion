@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { run } from "@lionlang/core/evaluation";
@@ -385,33 +384,112 @@ describe("cross-version wire/DAG/snapshot/Prolly BWC matrix and declarative api_
     expect(exitCode).toBe(0);
   });
 
-  it.effect(
-    "verifies the complete Lion formal + TLA+ model (prove, smt, bounds, invariant, negative BMC, refines, WF liveness)",
-    () =>
+  it.effect.prop(
+    "live paired-bench confirmation-band runtime traces conform to bounded confirmation and verdict spec under proof/trace and proof/valid?",
+    {
+      medDeltaPct: intRange(20, 40),
+      medMs: intRange(1, 50),
+    },
+    ({ medDeltaPct, medMs }) =>
       Effect.gen(function* () {
-        const modelPath = join(
-          REPOSITORY,
-          "packages",
-          "metrics",
-          "src",
-          "paired-bench-bwc-tla.lion.json"
+        const ratio = 1 + medDeltaPct / 100;
+        const threshold = 1.1;
+        const triggers = shouldTriggerConfirmation(ratio, threshold);
+        const plannedRuns = computeConfirmationRunCount(
+          medMs,
+          medMs * ratio,
+          CONFIRMATION_TARGET_MS
         );
-        const program = JSON.parse(readFileSync(modelPath, "utf8")) as unknown;
-        const result = (yield* run(program, stdlib)) as Record<string, unknown>;
-        expect(result.confirmation_band_proved).toBe(true);
-        expect(result.confirmation_band_valid).toBe(true);
-        expect(result.confirmation_batch_smt_unsat).toBe(true);
-        expect(result.confirmation_batch_smt_valid).toBe(true);
-        expect(result.confirmation_depth_bounds_valid).toBe(true);
-        expect(result.safety_invariant_proved).toBe(true);
-        expect(result.safety_invariant_valid).toBe(true);
-        expect(result.injected_bug_bmc_caught).toBe(true);
-        expect(result.injected_bug_bmc_trace_len).toBe(3);
-        expect(result.refines_proved).toBe(true);
-        expect(result.refines_valid).toBe(true);
-        expect(result.liveness_wf_proved).toBe(true);
-        expect(result.liveness_wf_valid).toBe(true);
-        expect(result.liveness_no_wf_proved).toBe(false);
-      })
+        const finalVerdict = classifyPairedVerdict(
+          ratio,
+          ratio,
+          threshold,
+          plannedRuns,
+          triggers
+        );
+        const confirmed = isConfirmedRegression(ratio, threshold, plannedRuns);
+        expect(finalVerdict).toBe("confirmed-regression");
+
+        const trace = [
+          { confirmed: 0, phase: 0, runs: DEFAULT_INITIAL_PAIR_RUNS },
+          {
+            confirmed: 0,
+            phase: triggers ? 1 : 2,
+            runs: plannedRuns,
+          },
+          {
+            confirmed: confirmed ? 1 : 0,
+            phase: 2,
+            runs: plannedRuns,
+          },
+        ];
+
+        const res = (yield* run(
+          [
+            "begin",
+            [
+              "define",
+              "tr",
+              [
+                "proof/prove",
+                {
+                  init: [
+                    "lambda",
+                    ["s"],
+                    [
+                      "and",
+                      ["=", ["object/get", "s", "phase"], 0],
+                      ["=", ["object/get", "s", "confirmed"], 0],
+                    ],
+                  ],
+                  invariant: [
+                    "lambda",
+                    ["s"],
+                    [
+                      "and",
+                      [
+                        "number/greaterThanOrEqualTo",
+                        ["object/get", "s", "runs"],
+                        DEFAULT_INITIAL_PAIR_RUNS,
+                      ],
+                      [
+                        "number/lessThanOrEqualTo",
+                        ["object/get", "s", "runs"],
+                        MAX_CONFIRMATION_RUNS,
+                      ],
+                    ],
+                  ],
+                  next: [
+                    "lambda",
+                    ["s", "s2"],
+                    [
+                      "and",
+                      [
+                        "number/greaterThan",
+                        ["object/get", "s2", "phase"],
+                        ["object/get", "s", "phase"],
+                      ],
+                      [
+                        "number/greaterThanOrEqualTo",
+                        ["object/get", "s2", "runs"],
+                        ["object/get", "s", "runs"],
+                      ],
+                    ],
+                  ],
+                  trace: ["quote", trace],
+                },
+              ],
+            ],
+            {
+              proved: ["object/get", "tr", "proved"],
+              steps: ["object/get", "tr", "steps"],
+              valid: ["proof/valid?", "tr"],
+            },
+          ],
+          stdlib
+        )) as { proved: boolean; steps: number; valid: boolean };
+        expect(res).toEqual({ proved: true, steps: 2, valid: true });
+      }),
+    { arbitrary: { runs: 15 } }
   );
 });

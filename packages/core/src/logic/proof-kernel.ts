@@ -4,7 +4,8 @@
  *
  * Formally verified in Lion (`proof/valid?` = true):
  * - [prove] isExistentialUnknown accepts well-formed some unknowns and rejects concrete values or malformed arrays (proved: true, proof/valid?: true)
- * - [prove] isAbsentProofRecord rejects forged { check: true } and { check: true, proved: true } and bare { absent } (proved: true, proof/valid?: true)
+ * - [prove] isAbsentProofRecord rejects forged { check: true }, bare { absent }, empty { absent, because: [] }, and { vacuous: true } (proved: true, proof/valid?: true)
+ * - [prove] verifyFiniteExhaustionProof accepts all positive checkedCases >= 1 and rejects checkedCases <= 0, vacuous: true, or invalid sub-certificates (proved: true, proof/valid?: true)
  * - [prove] verifyTrivialProof accepts exact { kind: trivial, value: true } and rejects false or extra-key objects (proved: true, proof/valid?: true)
  * - [prove] verifyLemmaProof requires non-empty claim and valid subproofs (proved: true, proof/valid?: true)
  * - [prove] verifyInductionProof accepts all 4 valid bases with valid cases and rejects proved:false (proved: true, proof/valid?: true)
@@ -72,9 +73,21 @@ export const verifyInductionProof = (rec: Record<string, unknown>, verifySub: (s
   return validTarget && Array.isArray(caseList) && ((caseList).length > 0) && (caseList).every(((entry) => verifyInductionCase(entry, verifySub)));
 };
 
-/** Accepts only single-key `{ same: [a, b] }` or justified `{ absent, certificate|induction|because }` records; rejects forged `{ check: true }`. */
-export const isAbsentProofRecord = (rec: Record<string, unknown>): boolean =>
-  (Object.hasOwn(rec, "same") && ((Object.keys(rec)).length === 1)) || (Object.hasOwn(rec, "absent") && (Object.hasOwn(rec, "certificate") || Object.hasOwn(rec, "induction") || Object.hasOwn(rec, "because")));
+/** Verifies a non-empty finite-domain exhaustion certificate `{ kind: "finite-exhaustion", checkedCases >= 1, certificates? }`. */
+export const verifyFiniteExhaustionProof = (rec: Record<string, unknown>, verifySub: (sub: unknown) => boolean): boolean => {
+  const checked = Object.hasOwn(rec, "checkedCases") ? (rec).checkedCases : 0;
+  const certs = Object.hasOwn(rec, "certificates") ? (rec).certificates : null;
+  return ((Object.hasOwn(rec, "kind") ? (rec).kind : null) === "finite-exhaustion") && ((Object.hasOwn(rec, "vacuous") ? (rec).vacuous : false) !== true) && (typeof (checked) === "number" && Number.isFinite(checked)) && Number.isInteger(checked) && (checked >= 1) && ((certs === null) || (Array.isArray(certs) && ((certs).length > 0) && (certs).every(((c) => verifySub(c)))));
+};
+
+/** Accepts only single-key `{ same: [a, b] }` or non-vacuous justified `{ absent, certificate|induction|exhaustion|non-empty because }` records; rejects forged `{ check: true }`, empty `because: []`, and `vacuous: true`. */
+export const isAbsentProofRecord = (rec: Record<string, unknown>): boolean => {
+  const becauseList = Object.hasOwn(rec, "because") ? (rec).because : null;
+  if ((Object.hasOwn(rec, "vacuous") ? (rec).vacuous : false) === true) {
+    return false;
+  }
+  return (Object.hasOwn(rec, "same") && ((Object.keys(rec)).length === 1)) || (Object.hasOwn(rec, "absent") && (Object.hasOwn(rec, "certificate") || Object.hasOwn(rec, "induction") || Object.hasOwn(rec, "exhaustion") || (Object.hasOwn(rec, "because") && Array.isArray(becauseList) && ((becauseList).length > 0))));
+};
 
 /** Unwraps a `{ proved: true, proof: { ... } }` envelope when present, returning the inner certificate record or `undefined` for non-object values. */
 export const unwrapInnerProof = (value: unknown): Record<string, unknown> | undefined => {

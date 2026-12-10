@@ -6,6 +6,7 @@ import { Effect } from "effect";
 import { writing } from "@/evaluation/asking";
 import { apply } from "@/evaluation/special-forms/function";
 import {
+  checkPremiseSatisfiable,
   combineForm,
   dischargeObligation,
   evalSymbolicFormula,
@@ -54,6 +55,7 @@ export type SymbolicLivenessResult =
       readonly kind: "symbolic-liveness";
       readonly phase: "decrease" | "enabled" | "non-increase" | "non-neg";
       readonly proved: false;
+      readonly vacuous?: boolean;
     };
 
 export type SymbolicRefinementResult =
@@ -65,6 +67,7 @@ export type SymbolicRefinementResult =
       readonly phase: "consecution" | "initiation";
       readonly proved: false;
       readonly refines: false;
+      readonly vacuous?: boolean;
     };
 
 const evalVariantTerms = (
@@ -178,6 +181,20 @@ export const proveSymbolicLiveness = (
     const notQ0 = new LogicForm("not", [q0]);
     const v0 = yield* evalVariantTerms(spec.variant, s0.state);
     const v1 = yield* evalVariantTerms(spec.variant, s1.state);
+    const preSat = yield* checkPremiseSatisfiable(model, s0.varNames, [
+      ...s0.guards,
+      inv0,
+      p0,
+    ]);
+    if (!preSat.satisfiable) {
+      return {
+        holds: false,
+        kind: "symbolic-liveness",
+        phase: "non-neg",
+        proved: false,
+        vacuous: true,
+      };
+    }
     const nonNegRes = yield* dischargeObligation(
       model,
       s0.varNames,
@@ -217,6 +234,27 @@ export const proveSymbolicLiveness = (
             [s0.state, s1.state],
             "proof/liveness fairAction"
           );
+    const pendingSat = yield* checkPremiseSatisfiable(model, s0.varNames, [
+      ...s0.guards,
+      inv0,
+      p0,
+      notQ0,
+    ]);
+    if (pendingSat.satisfiable) {
+      const fairSat = yield* checkPremiseSatisfiable(model, pairVars, [
+        ...pairGuards,
+        fairFormula,
+      ]);
+      if (!fairSat.satisfiable) {
+        return {
+          holds: false,
+          kind: "symbolic-liveness",
+          phase: "decrease",
+          proved: false,
+          vacuous: true,
+        };
+      }
+    }
     const decRes = yield* dischargeObligation(
       model,
       pairVars,
@@ -342,6 +380,20 @@ export const proveSymbolicRefinement = (
       [s0.state],
       "proof/refines concrete.init"
     );
+    const initSat = yield* checkPremiseSatisfiable(model, s0.varNames, [
+      ...s0.guards,
+      cInit0,
+    ]);
+    if (!initSat.satisfiable) {
+      return {
+        kind: "refinement",
+        mode: "symbolic",
+        phase: "initiation",
+        proved: false,
+        refines: false,
+        vacuous: true,
+      };
+    }
     const aInit0 = yield* evalSymbolicFormula(
       aInitFn,
       [a0],
@@ -369,6 +421,21 @@ export const proveSymbolicRefinement = (
       [s0.state, s1.state],
       "proof/refines concrete.next"
     );
+    const stepSat = yield* checkPremiseSatisfiable(
+      model,
+      [...s0.varNames, ...s1.varNames],
+      [...s0.guards, ...s1.guards, cInv0, cNext]
+    );
+    if (!stepSat.satisfiable) {
+      return {
+        kind: "refinement",
+        mode: "symbolic",
+        phase: "consecution",
+        proved: false,
+        refines: false,
+        vacuous: true,
+      };
+    }
     const aNext = yield* evalSymbolicFormula(
       aNextFn,
       [a0, a1],

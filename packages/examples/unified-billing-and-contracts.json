@@ -150,7 +150,7 @@
             ["<", "reserve", "settled"]
           ]
         ],
-        "sorts": ["quote", { "settled": "int", "reserve": "int" }]
+        "vars": ["quote", { "settled": "int", "reserve": "int" }]
       }
     ]
   ],

@@ -1,0 +1,174 @@
+{
+  "description": "Shrink-only brownfield baseline of unimported internal value exports in handwritten packages/core/src files. New dead exports are forbidden; once deleted or imported, remove the stale entry immediately.",
+  "exports": {
+    "packages/core/src/analysis/lint.ts": [
+      "LINT_RULES",
+      "lintProgram"
+    ],
+    "packages/core/src/errors/evaluation.ts": [
+      "asString"
+    ],
+    "packages/core/src/evaluation/base-forms/primitive.ts": [
+      "compileReference"
+    ],
+    "packages/core/src/evaluation/profile.ts": [
+      "explainPlan"
+    ],
+    "packages/core/src/evaluation/special-forms/lambda.ts": [
+      "makeLambda"
+    ],
+    "packages/core/src/logic/asof-join.ts": [
+      "asofIsStrict",
+      "asofJoinPartitions"
+    ],
+    "packages/core/src/logic/bmc.ts": [
+      "readBoundedInt"
+    ],
+    "packages/core/src/logic/certificate.ts": [
+      "combine",
+      "isFalse",
+      "tighten"
+    ],
+    "packages/core/src/logic/compile.ts": [
+      "EQUALITY",
+      "negateGoal",
+      "unsafeBounds"
+    ],
+    "packages/core/src/logic/database.ts": [
+      "candidateRelations",
+      "explainFact",
+      "factsRule",
+      "invalidateDatabaseModel",
+      "reading",
+      "relationMetadataOptions"
+    ],
+    "packages/core/src/logic/datomic.ts": [
+      "tupleToRow"
+    ],
+    "packages/core/src/logic/fit.ts": [
+      "doesNotFitMsg",
+      "makeInductiveElim",
+      "mentionsInductiveName"
+    ],
+    "packages/core/src/logic/iejoin.ts": [
+      "ieJoinPartitions"
+    ],
+    "packages/core/src/logic/induction.ts": [
+      "isPureLambda"
+    ],
+    "packages/core/src/logic/ltl.ts": [
+      "actionsTakenInScc",
+      "findFairnessViolation",
+      "isNonTrivialScc"
+    ],
+    "packages/core/src/logic/model.ts": [
+      "deltaPlan",
+      "holdsBindingForm",
+      "possibleOf",
+      "replaceData",
+      "rounds"
+    ],
+    "packages/core/src/logic/object-store.ts": [
+      "COMMIT_MARKER_NAME",
+      "decodeJson",
+      "encodeJson",
+      "failpointHits",
+      "sweepUnreferencedBlocks"
+    ],
+    "packages/core/src/logic/ontology.ts": [
+      "tokenizeIdentifier"
+    ],
+    "packages/core/src/logic/pdr.ts": [
+      "extractFarkasInterpolant"
+    ],
+    "packages/core/src/logic/polynomial.ts": [
+      "isqrt"
+    ],
+    "packages/core/src/logic/prolly.ts": [
+      "prollyOpError"
+    ],
+    "packages/core/src/logic/proof.ts": [
+      "boundsGoal",
+      "sensitivityGoal"
+    ],
+    "packages/core/src/logic/query-options.ts": [
+      "keyConflictMsg",
+      "readOptions"
+    ],
+    "packages/core/src/logic/range-index.ts": [
+      "isRangeBoundsEmpty",
+      "monotonePreimage",
+      "parseComparisonBound",
+      "tightenRangeBounds"
+    ],
+    "packages/core/src/logic/sat.ts": [
+      "encodeBoolCompound"
+    ],
+    "packages/core/src/logic/self-join-aggregate.ts": [
+      "isStrictSelfJoinOp",
+      "selfJoinOpKind",
+      "selfJoinSpanHasWitness"
+    ],
+    "packages/core/src/logic/smt-theories.ts": [
+      "blastBvExpr",
+      "matchTriggerModuloEGraph"
+    ],
+    "packages/core/src/logic/smt.ts": [
+      "logicFormToSmtExpr"
+    ],
+    "packages/core/src/logic/snapshot-write.ts": [
+      "hasCustomMerge",
+      "relationForm",
+      "schemaGroupForms"
+    ],
+    "packages/core/src/logic/solver.ts": [
+      "MOST_CASES",
+      "MOST_CONSTRAINTS",
+      "MOST_SOLUTIONS",
+      "solverUnsupportedOpReason"
+    ],
+    "packages/core/src/logic/strata.ts": [
+      "hasRecursiveNegation"
+    ],
+    "packages/core/src/logic/symbolic-temporal.ts": [
+      "evalOptionalStateFormula"
+    ],
+    "packages/core/src/logic/symbolic.ts": [
+      "isConjunctionSat"
+    ],
+    "packages/core/src/logic/symbols.ts": [
+      "combine",
+      "matchingListPairs",
+      "matchingRecordPairs",
+      "quadraticFormula",
+      "shapeList",
+      "solverRefusedMessage"
+    ],
+    "packages/core/src/logic/terms.ts": [
+      "unquotedString"
+    ],
+    "packages/core/src/logic/weights.ts": [
+      "NEVER",
+      "deriveRows"
+    ],
+    "packages/core/src/logic/window-segment-tree.ts": [
+      "isAssociativeWindowBuiltin",
+      "windowLevelSize"
+    ],
+    "packages/core/src/modules/lib/continuations.ts": [
+      "LionPromptService"
+    ],
+    "packages/core/src/modules/string.ts": [
+      "findCatastrophicRegexIssue",
+      "normalizeText"
+    ],
+    "packages/core/src/schemas/evaluation.ts": [
+      "ExistsBinderSchema",
+      "ParameterSchema",
+      "specialFormOf"
+    ],
+    "packages/core/src/schemas/lion-expression.ts": [
+      "LionArrayExpressionSchema"
+    ]
+  }
+}

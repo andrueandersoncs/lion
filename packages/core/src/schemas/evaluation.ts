@@ -92,12 +92,14 @@ export const SPECIAL_FORM_NAMES = [
   "find",
   "assuming",
   "exists",
+  "forall",
   "some",
   "why",
   "was",
   "not",
   "and",
   "or",
+  "implies",
   "=",
   "!=",
   "in",
@@ -256,6 +258,12 @@ export const ExistsFormSchema = form(
   Schema.Array(ExistsBinderSchema),
   Expression
 );
+// ["forall", [<variable> | [<variable>, <schema>], ...], <goal>]
+export const ForallFormSchema = form(
+  "forall",
+  Schema.Array(ExistsBinderSchema),
+  Expression
+);
 // ["some", <variable>, <goal>]
 export const SomeFormSchema = form("some", Schema.String, Expression);
 export const WhyFormSchema = form("why", Expression);
@@ -264,6 +272,7 @@ export const NotFormSchema = form("not", Expression);
 // ["and", <goal>, ...] and ["or", <goal>, ...]: with none, true and false
 export const AndFormSchema = formWithMore("and");
 export const OrFormSchema = formWithMore("or");
+export const ImpliesFormSchema = form("implies", Expression, Expression);
 export const UnifyFormSchema = form("=", Expression, Expression);
 export const NotEqualFormSchema = form("!=", Expression, Expression);
 // ["in", <element>, <list>]
@@ -289,12 +298,14 @@ const SHAPES: Record<SpecialFormName, (value: unknown) => boolean> = {
   find: shaped(FindFormSchema),
   assuming: shaped(AssumingFormSchema),
   exists: shaped(ExistsFormSchema),
+  forall: shaped(ForallFormSchema),
   some: shaped(SomeFormSchema),
   why: shaped(WhyFormSchema),
   was: shaped(WasFormSchema),
   not: shaped(NotFormSchema),
   and: shaped(AndFormSchema),
   or: shaped(OrFormSchema),
+  implies: shaped(ImpliesFormSchema),
   "=": shaped(UnifyFormSchema),
   "!=": shaped(NotEqualFormSchema),
   in: shaped(InFormSchema),
@@ -332,12 +343,16 @@ export const USAGE: Record<SpecialFormName, string> = {
     'assuming takes one or more fact, retract, and rule forms, then an expression, as in ["assuming", ["fact", ["edge", "c", "d"]], ["find", "?t", ["edge", "c", "?t"]]].',
   exists:
     'exists takes a list of variables and a goal, as in ["exists", ["?m"], ["mother", "ben", "?m"]].',
+  forall:
+    'forall takes a list of variables and a goal, as in ["forall", [["?x", "value/integer?"]], ["number/greaterThan", ["number/add", "?x", 1], "?x"]].',
   some: 'some takes a variable and a goal, as in ["some", "?m", ["mother", "ben", "?m"]].',
   why: 'why takes one goal, as in ["why", ["path", "a", "c"]].',
   was: 'was takes one goal and reads it in the state before a change, as in ["was", ["epoch", "?k", "?old"]].',
   not: 'not takes one goal, as in ["not", ["edge", "a", "b"]].',
   and: 'and takes goals or booleans, as in ["and", ["edge", "?x", "?y"], ["edge", "?y", "?z"]].',
   or: 'or takes goals or booleans, as in ["or", ["edge", "?x", "b"], ["edge", "b", "?x"]].',
+  implies:
+    'implies takes a premise and a conclusion, as in ["implies", ["number/greaterThan", "?x", 0], ["number/greaterThanOrEqualTo", "?x", 0]].',
   "=": '= takes two terms, as in ["=", "?x", 1].',
   "!=": '!= takes two terms, as in ["!=", "?x", 1].',
   in: 'in takes an element and a list, as in ["in", "?tag", ["array/make", "a", "b"]].',

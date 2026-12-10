@@ -147,6 +147,7 @@ export type FormName =
   | "was"
   | "and"
   | "or"
+  | "implies"
   | "="
   | "in"
   | "find"
@@ -163,6 +164,7 @@ export type FormName =
   | "rule"
   | "invariant"
   | "exists"
+  | "forall"
   | "some"
   | "schema/fits?";
 
@@ -222,10 +224,10 @@ export const mergeLabel = (kind: MergeKind): string =>
 const isPlainTerm = (term: unknown) =>
   !(term instanceof LogicValue) || term instanceof LogicVariable;
 
-/** The variables that `exists` lists, or that `some` stands for. */
+/** The variables that `exists` or `forall` lists, or that `some` stands for. */
 export const ownVariables = (form: LogicForm): readonly string[] => {
   const [first] = form.parts;
-  if (form.form === "exists") {
+  if (form.form === "exists" || form.form === "forall") {
     return first as readonly string[];
   }
   return form.form === "some" && first instanceof LogicVariable
@@ -324,13 +326,14 @@ export const isGoal = (value: unknown): value is Goal =>
 /** True for a goal that matches the rows of a relation somewhere in it. */
 export const isRelational = (value: unknown): boolean =>
   value instanceof Atom ||
-  ((isForm(value, "not", "and", "or", "exists") || isForm(value, "was")) &&
+  ((isForm(value, "not", "and", "or", "exists") ||
+    isForm(value, "was", "forall", "implies")) &&
     value.parts.some(isRelational));
 
-/** True for a question: a value that the engine answers. A goal with a relation in it, or with variables of its own, as `exists` has, is true when it has a match and false when it has none, and a find is the list of what it found. */
+/** True for a question: a value that the engine answers. A goal with a relation in it, or with variables of its own, as `exists` or `forall` has, is true when it has a match and false when it has none, and a find is the list of what it found. */
 export const isQuestion = (value: unknown): boolean =>
-  isForm(value, "find", "exists", "assuming", "why") ||
-  isForm(value, "query") ||
+  isForm(value, "find", "exists", "forall", "assuming") ||
+  isForm(value, "query", "why") ||
   isForm(
     value,
     "proof/prove",
@@ -339,7 +342,8 @@ export const isQuestion = (value: unknown): boolean =>
     "proof/sensitivity"
   ) ||
   value instanceof Atom ||
-  (isForm(value, "not", "and", "or", "was") && value.parts.some(isQuestion));
+  ((isForm(value, "not", "and", "or", "was") || isForm(value, "implies")) &&
+    value.parts.some(isQuestion));
 
 /** True for a value that is not known until logic variables are bound: a variable, a waiting call, or a goal with no relation in it, which is true or false once its variables are. */
 export const isWaiting = (value: unknown): boolean =>
@@ -634,10 +638,10 @@ const writeLogicForm = (
   item: LogicForm,
   inner: (value: unknown) => unknown
 ): unknown => {
-  if (item.form === "exists") {
+  if (item.form === "exists" || item.form === "forall") {
     const [names, goal] = item.parts;
     return [
-      "exists",
+      item.form,
       (names as readonly string[]).map((name) => `?${name}`),
       inner(goal),
     ];

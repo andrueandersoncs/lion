@@ -56,14 +56,34 @@ jobs:
       - name: Check built website docs coverage
         run: bun run --cwd packages/site-runtime docs --check
 
+      - name: Run 6-cell quality scorecard and 23 formal proofs
+        run: bun run packages/metrics/quality.ts
+
       - name: Run solver differential oracle
         run: bun run packages/metrics/oracle.ts
+
+      - name: Run pairwise interop grid
+        run: bun run packages/metrics/pairs.ts
 
       - name: Run capability corpus reference suite
         run: bun run packages/metrics/capability.ts
 
       - name: Run Lion lint variants across repo programs
         run: bun run packages/metrics/variants.ts
+
+      - name: Report complexity and benchmark deltas vs main (PRs)
+        if: github.event_name == 'pull_request'
+        run: |
+          {
+            echo "## Core Complexity Delta vs \`origin/main\`"
+            echo '```'
+            bun run packages/metrics/measure.ts --against origin/main
+            echo '```'
+            echo "## Paired Microbenchmark Delta vs \`origin/main\`"
+            echo '```'
+            bun run packages/metrics/bench.ts --against origin/main
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Run tests
         # One package at a time: each suite already uses every core, and all

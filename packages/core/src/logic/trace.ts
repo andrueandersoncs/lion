@@ -5,6 +5,7 @@
 import { Effect } from "effect";
 import { mustReturn } from "@/errors/evaluation";
 import { call } from "@/evaluation/special-forms/function";
+import { checkOptionKeys } from "@/logic/query-options";
 import { isPlainObject, sameValue, show } from "@/logic/terms";
 import { checkTraceCertificate as checkTraceKernel } from "@/logic/trace-kernel";
 import {
@@ -195,6 +196,18 @@ const failTrace = (
   valid: false,
 });
 
+const TRACE_OPTION_KEYS: readonly string[] = [
+  "mode",
+  "trace",
+  "init",
+  "next",
+  "actions",
+  "invariant",
+  "actionProperty",
+  "map",
+  "stuttering",
+];
+
 /** Parses and validates a `proof/trace` specification object. */
 const parseTraceSpec = (
   spec: unknown
@@ -203,6 +216,7 @@ const parseTraceSpec = (
     if (!isPlainObject(spec)) {
       return yield* optionsObjectError("proof/trace", spec);
     }
+    yield* checkOptionKeys("proof/trace", TRACE_OPTION_KEYS, spec);
     const entries = yield* normalizeTraceEntries(spec.trace);
     const initFn = yield* requireFunctionField(spec, "init", "proof/trace");
     const trans = yield* parseTransitionSystemSpec(spec, "proof/trace");

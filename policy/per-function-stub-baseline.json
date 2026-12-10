@@ -1,0 +1,182 @@
+{
+  "description": "Shrink-only brownfield baseline of spec functions that pre-dated per-function constant/projection/boolean-negation stub falsifiability. New specs and functions MUST NOT be added; entries that pass MUST be removed immediately.",
+  "functions": {
+    "specs/arch/arch-kernel.lion.json": [
+      "isDeclarativeCommutativeHead"
+    ],
+    "specs/dpll-t-kernel.lion.json": [
+      "clauseKey"
+    ],
+    "specs/edit-distance-kernel.lion.json": [
+      "bareSuggestionMaxEdits",
+      "exceedsEditLimit"
+    ],
+    "specs/euf-kernel.lion.json": [
+      "eqKey"
+    ],
+    "specs/eval-hole-kernel.lion.json": [
+      "canLowerSubexpression"
+    ],
+    "specs/exact-math.lion.json": [
+      "compare",
+      "floorDiv",
+      "isZero",
+      "lcm",
+      "ratioNormalized"
+    ],
+    "specs/graph-kernel.lion.json": [
+      "prefersRoute"
+    ],
+    "specs/journal-kernel.lion.json": [
+      "entryInRange",
+      "shouldReadOverlay"
+    ],
+    "specs/ltl-kernel.lion.json": [
+      "isValidProductEdgeIndices"
+    ],
+    "specs/magic-kernel.lion.json": [
+      "adornedName",
+      "magicName"
+    ],
+    "specs/metrics/component-boundaries-kernel.lion.json": [
+      "isGravityWell",
+      "isSetInclusionSubset",
+      "qualifiesForSplitCluster"
+    ],
+    "specs/metrics/extract-bootstrap-kernel.lion.json": [
+      "canAttemptStage0Recovery",
+      "canSkipVerificationViaEarlyCutoff"
+    ],
+    "specs/metrics/paired-bench-kernel.lion.json": [
+      "isBwcFixtureCompatible",
+      "isConfirmedRegression",
+      "isValidMaxMsBudget",
+      "shouldTriggerConfirmation"
+    ],
+    "specs/metrics/quality-metrics-kernel.lion.json": [
+      "clampedModularity",
+      "coverageCompletenessGap",
+      "partitionResidual"
+    ],
+    "specs/metrics/spec-unresolved-constant-kernel.lion.json": [
+      "isAsciiDigitCode",
+      "isAsciiUpperCode",
+      "isScreamingConstCharCode"
+    ],
+    "specs/metrics/vocabulary-kernel.lion.json": [
+      "clampLexiconBudget",
+      "compareLexiconPriority",
+      "fitsLexiconBudget"
+    ],
+    "specs/mock-kernel.lion.json": [
+      "mockAllowed",
+      "virtualClockAdvance"
+    ],
+    "specs/ontology-kernel.lion.json": [
+      "answerabilityCoverage",
+      "containmentRatio",
+      "distinctRatio",
+      "fkConfidence",
+      "flipFilterOp",
+      "isColumnUnique"
+    ],
+    "specs/pdr-kernel.lion.json": [
+      "farkasWeightStep"
+    ],
+    "specs/polynomial-ops.lion.json": [
+      "evaluateCmp"
+    ],
+    "specs/proof-kernel.lion.json": [
+      "verifyInductionCase"
+    ],
+    "specs/pull-kernel.lion.json": [
+      "clampPullLimit",
+      "shouldRecursePull"
+    ],
+    "specs/range-index-kernel.lion.json": [
+      "clampRangeEnd",
+      "clampRangeStart",
+      "isInclusiveRangeOp",
+      "normalizeComparisonOp",
+      "shouldUseKeyedRange"
+    ],
+    "specs/sat-kernel.lion.json": [
+      "litVar"
+    ],
+    "specs/server/client-kernel.lion.json": [
+      "clampMaxOccRetries",
+      "totalOccAttemptsBudget"
+    ],
+    "specs/server/projections-kernel.lion.json": [
+      "canAdvanceChunkKey",
+      "clampProjectionMaxAttempts",
+      "clampProjectionMaxEntities",
+      "clampProjectionQueueCap",
+      "computeProjectionBackoffMs",
+      "computeProjectionLag",
+      "isDeliveryGenerationCurrent",
+      "isWalEntryInWatermarkWindow",
+      "resolveExhaustedFailureStatus"
+    ],
+    "specs/site-runtime/evaluate-kernel.lion.json": [
+      "canAppendLogLine",
+      "shouldRenderInline"
+    ],
+    "specs/site-runtime/example-speed-kernel.lion.json": [
+      "effectiveExampleMs"
+    ],
+    "specs/site-runtime/static-bm25-kernel.lion.json": [
+      "clampStaticBm25Limit",
+      "maxFuzzyEditsForTokenLength",
+      "shouldAcceptFuzzyEdit",
+      "staticBm25BundleSavingsKb"
+    ],
+    "specs/smt-arena-kernel.lion.json": [
+      "nextRlimitUsed"
+    ],
+    "specs/store/storage-kernel.lion.json": [
+      "clampByteRangeEnd",
+      "clampByteRangeStart"
+    ],
+    "specs/temporal-kernel.lion.json": [
+      "refinementCountsValid"
+    ],
+    "specs/typesafe-ai/binding-kernel.lion.json": [
+      "isKnownTypesafeMember",
+      "isNetworkTypesafeMember"
+    ],
+    "specs/typesafe-ai/shadow-kernel.lion.json": [
+      "meetsGraduationGate",
+      "shouldAbstainConfidence",
+      "shouldDemoteOnDrift"
+    ],
+    "specs/ui/browser-shortcuts-kernel.lion.json": [
+      "expectedMetaModifier",
+      "matchesShortcutModifiers"
+    ],
+    "specs/ui/graph-layout-kernel.lion.json": [
+      "boxInsideViewport",
+      "boxesDisjoint",
+      "diffEdgeStrokeDashoffset"
+    ],
+    "specs/ui/verify-color-kernel.lion.json": [
+      "meetsTouchTargetFloor",
+      "meetsWcagContrast",
+      "responsiveGridFits",
+      "responsiveMinWidthRequired"
+    ],
+    "specs/ui/verify-kernel.lion.json": [
+      "computeHardPass",
+      "gridRowRequiredWidth",
+      "isFlowBundleAllProved",
+      "isRubricScorePassing"
+    ],
+    "specs/verify-kernel.lion.json": [
+      "classifyVerdictCode",
+      "meetsRequireProven"
+    ],
+    "specs/weights-kernel.lion.json": [
+      "intervalHoldsAt"
+    ]
+  }
+}

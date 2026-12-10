@@ -2547,6 +2547,10 @@ const goal = (form: LogicForm, context: Context, depth: number): Result => {
       return Effect.map(truths(form.parts), (fs) =>
         one(truthSym(fs.reduce(or, FALSE)))
       );
+    case "implies":
+      return Effect.map(truths([first, second]), ([p, q]) =>
+        one(truthSym(or(not(p as Formula), q as Formula)))
+      );
     case "in":
       return Effect.flatMap(
         Effect.all([term(first, context, depth), term(second, context, depth)]),

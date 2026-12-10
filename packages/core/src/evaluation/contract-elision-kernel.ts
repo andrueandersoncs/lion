@@ -4,6 +4,7 @@
  *
  * Formally verified in Lion (`proof/valid?` = true):
  * - [prove] an unproven AST site is never elided even when elision is enabled (proved: true, proof/valid?: true)
+ * - [prove] shouldElideSite elides iff both siteProven and elisionEnabled are true (proved: true, proof/valid?: true)
  */
 
 /** Whether a runtime contract check at a specific AST site may be elided: true iff elision is enabled AND that exact AST site is proven (never by check name alone). */

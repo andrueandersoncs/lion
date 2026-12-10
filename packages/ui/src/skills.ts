@@ -633,7 +633,7 @@ const buildSkillConsistencyQuery = (
     "proof/prove",
     {
       formula: ["quote", ["and", ...clauses]],
-      sorts: [
+      vars: [
         "quote",
         {
           bodyFont: "int",

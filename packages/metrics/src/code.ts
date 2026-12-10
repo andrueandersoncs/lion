@@ -26,7 +26,15 @@ export interface Worst {
   readonly name: string;
 }
 
+/** Cyclomatic complexity of an individual function with its 1-based starting line. */
+export interface FunctionComplexity {
+  readonly cyclomatic: number;
+  readonly line: number;
+  readonly name: string;
+}
+
 export interface FileMetrics extends CodeMetrics {
+  readonly functionComplexities: readonly FunctionComplexity[];
   readonly path: string;
   readonly worst: Worst;
 }
@@ -156,6 +164,7 @@ interface Tally {
   cognitive: number;
   decisions: number;
   dispatch: number;
+  functionComplexities: FunctionComplexity[];
   functions: number;
   worst: Worst;
 }
@@ -192,8 +201,12 @@ const visit = (
   ts.forEachChild(node, (child) => visit(child, source, tally, inner, below));
   if (isFunction && inner !== undefined) {
     const cyclomatic = inner.decisions + 1;
+    const name = nameOf(node, source);
+    const line =
+      source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1;
+    tally.functionComplexities.push({ cyclomatic, line, name });
     if (cyclomatic > tally.worst.cyclomatic) {
-      tally.worst = { cyclomatic, name: nameOf(node, source) };
+      tally.worst = { cyclomatic, name };
     }
   }
 };
@@ -232,6 +245,7 @@ export const measureSource = (path: string, text: string): FileMetrics => {
     cognitive: 0,
     decisions: 0,
     dispatch: 0,
+    functionComplexities: [],
     functions: 0,
     worst: { cyclomatic: 0, name: "" },
   };
@@ -241,8 +255,19 @@ export const measureSource = (path: string, text: string): FileMetrics => {
     cognitive: tally.cognitive,
     cyclomatic: tally.decisions + tally.functions,
     dispatch: tally.dispatch,
+    functionComplexities: tally.functionComplexities,
     functions: tally.functions,
     lines: codeLines(source),
     worst: tally.worst,
   };
 };
+
+/** Returns every function in `text` whose cyclomatic complexity exceeds `ceiling`, sorted hardest-first. */
+export const findComplexFunctions = (
+  path: string,
+  text: string,
+  ceiling: number
+): readonly FunctionComplexity[] =>
+  measureSource(path, text)
+    .functionComplexities.filter((fn) => fn.cyclomatic > ceiling)
+    .sort((a, b) => b.cyclomatic - a.cyclomatic || a.line - b.line);

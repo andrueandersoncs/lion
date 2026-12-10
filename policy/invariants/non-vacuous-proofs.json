@@ -1,0 +1,79 @@
+[
+  "begin",
+  [
+    "relation",
+    "standalone_proof_file",
+    ["path", "has_trace"],
+    {
+      "certified": true,
+      "description": "Standalone *.lion.json proof file under packages/ outside packages/examples/ and whether it validates live runtime traces via proof/trace",
+      "key": ["path"]
+    }
+  ],
+  [
+    "relation",
+    "deprecated_proof_option",
+    ["path", "key"],
+    {
+      "certified": true,
+      "description": "Silently-ignored proof option key (bound in BMC or sorts in SMT) detected in a Lion JSON spec, example, or doc model"
+    }
+  ],
+  [
+    "relation",
+    "spec_theorem_tautology",
+    ["spec", "theorem"],
+    {
+      "certified": true,
+      "description": "Spec theorem whose pre-evaluation AST asserts a syntactic reflexive tautology (X = X)"
+    }
+  ],
+  [
+    "fact",
+    [
+      "policy_hint",
+      "disconnected-standalone-proof",
+      "delete standalone toy proof file `{subject}` and either extract production code from a verified-kernel spec under `specs/` or test live runtime traces via `proof/trace`"
+    ],
+    [
+      "policy_hint",
+      "deprecated-proof-option-key",
+      "replace deprecated ignored proof option key in `{subject}` (`bound` -> `depth` for BMC, `sorts` -> `vars` for SMT)"
+    ],
+    [
+      "policy_hint",
+      "syntactic-tautology-spec-theorem",
+      "replace syntactic reflexive tautology in `{subject}` with a substantive non-vacuous theorem falsifiable by constant stubs"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "disconnected-standalone-proof",
+      "?path",
+      "standalone *.lion.json proof file under packages/ is disconnected from production code (neither a verified-kernel spec nor a proof/trace conformance spec)"
+    ],
+    ["standalone_proof_file", "?path", false]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "deprecated-proof-option-key",
+      "?path",
+      "uses silently-ignored proof option key (`bound` instead of `depth` or `sorts` instead of `vars`)"
+    ],
+    ["deprecated_proof_option", "?path", "?_"]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "syntactic-tautology-spec-theorem",
+      "?spec",
+      "spec theorem asserts a syntactic reflexive tautology (X = X)"
+    ],
+    ["spec_theorem_tautology", "?spec", "?_"]
+  ]
+]

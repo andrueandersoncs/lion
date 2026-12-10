@@ -42,10 +42,12 @@ Run all commands from the repository root using Bun or Turbo (`NEVER` use `npx` 
 
 ```bash
 bun install --frozen-lockfile                          # install workspace dependencies
+bun run verify && bun run verify:ci                    # fast changed-scope or full CI parity gate
+bun run context <file-or-topic>                        # owning specs, layer, policies, and test commands
 bun run test && bun run build && bun run typecheck     # workspace tests, build, typecheck
 bun run check && bun run fix                           # ultracite lint/format check & fix
 bun run extract [--changed|--check|--bootstrap]        # verify specs & regenerate changed TS
-bun run policy [--attest <dir>] && bun run docs        # repo policy invariants & docs-model rebuild
+bun run policy [--changed|--files <csv>] && bun run docs # repo policy invariants & docs-model rebuild
 bun run release <status|verify [--attest <dir>]>       # release status & tarball verification
 bun run scoreboard                                     # unified language health scoreboard
 lion [--incomplete] <file> && lion holes --live <file> # evaluate or inspect typed holes
@@ -53,7 +55,7 @@ bun run packages/metrics/quality.ts [--no-proof]       # 6-cell quality proof & 
 bun run packages/metrics/measure.ts --against main     # core complexity & surface deltas
 bun run packages/metrics/bench.ts [--against main]     # microbenchmarks
 bun run packages/metrics/scale.ts [--against main]     # empirical n^k scaling workloads
-bun run packages/metrics/mutate.ts                     # AST-reanchoring mutation suite
+bun run packages/metrics/mutate.ts [--changed]         # AST-reanchoring & diff-scoped mutation suite
 bun run packages/metrics/capability.ts                 # capability & external verification suites
 bun run packages/metrics/oracle.ts                     # differential numeric oracle
 bun run packages/metrics/variants.ts                   # repo-wide Datalog lint sweep

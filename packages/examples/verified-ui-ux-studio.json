@@ -156,7 +156,7 @@
                   ]
                 ]
               ],
-              "sorts": ["quote", { "w": "real" }]
+              "vars": ["quote", { "w": "real" }]
             }
           ]
         ],

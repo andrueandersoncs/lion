@@ -577,7 +577,7 @@ const MUTATION_FORMS: readonly string[] = SPECIAL_FORM_NAMES.filter(
 const SPECIAL_FORM_DEFS: Readonly<Record<string, JsonSchema>> = {
   ...formsWith(["and", "begin", "or"], [], EXPR_REF),
   ...formsWith(["delay", "eval", "not", "was", "why"], [EXPR_REF]),
-  ...formsWith(["find", "in", "=", "!="], [EXPR_REF, EXPR_REF]),
+  ...formsWith(["find", "implies", "in", "=", "!="], [EXPR_REF, EXPR_REF]),
   ...formsWith(["fact", "retract"], [EXPR_REF], EXPR_REF),
   ...formsWith(["assuming", "rule"], [EXPR_REF, EXPR_REF], EXPR_REF),
   FormCond: tupleForm("cond", [{ $ref: "#/$defs/Pair" }], {
@@ -589,6 +589,14 @@ const SPECIAL_FORM_DEFS: Readonly<Record<string, JsonSchema>> = {
     optionsSchemaFor(FORM_OPTIONS.define.names, FORM_OPTIONS.define.names)
   ),
   FormExists: tupleForm("exists", [
+    {
+      items: { anyOf: [LOGIC_VAR_REF, fixedTuple([LOGIC_VAR_REF, EXPR_REF])] },
+      minItems: 1,
+      type: "array",
+    },
+    EXPR_REF,
+  ]),
+  FormForall: tupleForm("forall", [
     {
       items: { anyOf: [LOGIC_VAR_REF, fixedTuple([LOGIC_VAR_REF, EXPR_REF])] },
       minItems: 1,

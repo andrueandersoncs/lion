@@ -659,7 +659,7 @@ describe("Formal Lion proofs and TLA+ behavioral model for optimizer passes", ()
             [
               "proof/prove",
               {
-                bound: 4,
+                depth: 4,
                 init: [
                   "lambda",
                   ["s"],
@@ -705,7 +705,7 @@ describe("Formal Lion proofs and TLA+ behavioral model for optimizer passes", ()
             [
               "proof/prove",
               {
-                bound: 4,
+                depth: 4,
                 init: [
                   "lambda",
                   ["s"],

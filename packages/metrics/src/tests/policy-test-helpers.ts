@@ -54,6 +54,7 @@ export const JS_AND_LION_RESERVED_WORDS: ReadonlySet<string> = new Set([
   "function",
   "if",
   "implements",
+  "implies",
   "import",
   "in",
   "infer",

@@ -1954,7 +1954,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "an equation that removes a variable keeps its sign whatever it is",
     file: "packages/core/src/logic/certificate.ts",
-    find: "    const sign = e < 0n ? -1n : 1n;",
+    find: "const sign = e < 0n ? -1n : 1n;",
     replace: "    const sign = 1n;",
     tests: ["src/logic/tests/solver.test.ts"],
   },
@@ -3772,8 +3772,8 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "why explains an absent goal each time the tree comes to it",
     file: "packages/core/src/logic/explain.ts",
-    find: "if (!hasRoutes(goal) || telling.told.has(key)) {",
-    replace: "    if (!hasRoutes(goal) || telling.looking.has(key)) {",
+    find: "if (telling.told.has(key)) {",
+    replace: "    if (telling.looking.has(key)) {",
     tests: ["src/logic/tests/why-not.test.ts"],
   },
   {
@@ -4824,8 +4824,9 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "type-theory: sorted exists skips evaluating schema binder guards",
     file: "packages/core/src/evaluation/special-forms/logic.ts",
-    find: "const guards = yield* evaluateExistsGuards(names, part);",
-    replace: "const guards: readonly LogicForm[] = [];",
+    find: 'const guards = yield* evaluateExistsGuards(names, part);\n    const value = yield* goalOrBoolean("exists", goal, part);',
+    replace:
+      'const guards: readonly LogicForm[] = [];\n    const value = yield* goalOrBoolean("exists", goal, part);',
     tests: ["src/logic/tests/type-theory-adoptions.test.ts"],
   },
   {

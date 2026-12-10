@@ -47,6 +47,7 @@ import {
   evaluateExists,
   evaluateFact,
   evaluateFind,
+  evaluateForall,
   evaluateInvariant,
   evaluateQuery,
   evaluateRelation,
@@ -592,6 +593,7 @@ const SPECIAL_FORMS: Record<SpecialFormName, (form: never) => EvaluateResult> =
     find: (form) => evaluateFind(form, evaluate),
     assuming: (form) => evaluateAssuming(form, evaluate),
     exists: (form) => evaluateExists(form, evaluate),
+    forall: (form) => evaluateForall(form, evaluate),
     some: (form) => evaluateSome(form, evaluate),
     why: (form) => evaluateWhy(form, evaluate),
     was: ([_, goal]: Form) =>
@@ -604,6 +606,20 @@ const SPECIAL_FORMS: Record<SpecialFormName, (form: never) => EvaluateResult> =
       ),
     and: (form: Form) => connective("and")(form),
     or: (form: Form) => connective("or")(form),
+    implies: ([_, premise, conclusion]: Form) =>
+      Effect.flatMap(
+        goalOrBoolean("implies", premise as LionExpressionType),
+        (prem): EvaluateResult =>
+          prem === false
+            ? Effect.succeed(true)
+            : Effect.map(
+                goalOrBoolean("implies", conclusion as LionExpressionType),
+                (concl) =>
+                  typeof prem === "boolean" && typeof concl === "boolean"
+                    ? concl
+                    : new LogicForm("implies", [prem, concl])
+              )
+      ),
     "=": (form: Form) =>
       binding("=", ([left, right]) => Effect.succeed(sameValue(left, right)))(
         form

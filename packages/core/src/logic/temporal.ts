@@ -25,6 +25,7 @@ import {
   reconstructPath,
   shortestPath,
 } from "@/logic/ltl";
+import { checkOptionKeys } from "@/logic/query-options";
 import {
   proveSymbolicLiveness,
   proveSymbolicRefinement,
@@ -193,11 +194,12 @@ export type LivenessResult =
   | {
       readonly checkedStates: number;
       readonly checkedTransitions: number;
-      readonly counterexample: LivenessCounterexample;
+      readonly counterexample?: LivenessCounterexample;
       readonly holds: false;
       readonly kind: "liveness";
       readonly proved: false;
       readonly symmetryReduced?: boolean;
+      readonly vacuous?: boolean;
     };
 
 export type RefinementResult =
@@ -205,10 +207,11 @@ export type RefinementResult =
   | {
       readonly checkedStates: number;
       readonly checkedTransitions: number;
-      readonly counterexample: RefinementCounterexample;
+      readonly counterexample?: RefinementCounterexample;
       readonly kind: "refinement";
       readonly proved: false;
       readonly refines: false;
+      readonly vacuous?: boolean;
     };
 
 const DEFAULT_MAX_STATES = 10_000;
@@ -385,6 +388,20 @@ export const checkIndexedLeadsTo = (
   };
 };
 
+const hasValidLivenessLists = (
+  cert: Record<string, unknown>,
+  states: number
+): boolean =>
+  isStringList(cert.actions) &&
+  isStringList(cert.wf) &&
+  isStringList(cert.sf) &&
+  Array.isArray(cert.edges) &&
+  cert.edges.length === cert.checkedTransitions &&
+  isIndexList(cert.initial, states) &&
+  cert.initial.length >= 1 &&
+  isIndexList(cert.pIndices, states) &&
+  isIndexList(cert.qIndices, states);
+
 const isLivenessCertShape = (
   cert: Record<string, unknown>
 ): cert is Record<string, unknown> & {
@@ -403,17 +420,12 @@ const isLivenessCertShape = (
   return (
     cert.kind === "liveness" &&
     cert.proved === true &&
+    cert.vacuous !== true &&
     isNonNegInt(states) &&
+    states >= 1 &&
     isNonNegInt(cert.checkedTransitions) &&
     typeof cert.stuttering === "boolean" &&
-    isStringList(cert.actions) &&
-    isStringList(cert.wf) &&
-    isStringList(cert.sf) &&
-    Array.isArray(cert.edges) &&
-    cert.edges.length === cert.checkedTransitions &&
-    isIndexList(cert.initial, states) &&
-    isIndexList(cert.pIndices, states) &&
-    isIndexList(cert.qIndices, states)
+    hasValidLivenessLists(cert, states)
   );
 };
 
@@ -1094,6 +1106,17 @@ const runFiniteLivenessCheck = (
   Effect.gen(function* () {
     const { database, explored, sf, spec, stuttering, symmetryReduced, wf } =
       ctx;
+    if (explored.initial.length === 0) {
+      return {
+        checkedStates: 0,
+        checkedTransitions: 0,
+        holds: false,
+        kind: "liveness",
+        proved: false,
+        ...(symmetryReduced ? { symmetryReduced: true } : {}),
+        vacuous: true,
+      };
+    }
     const invFailure = yield* checkSafetyInvariant(
       database,
       spec.invariant,
@@ -1143,6 +1166,17 @@ const runFiniteLivenessCheck = (
       "proof/liveness p",
       false
     );
+    if (spec.p !== undefined && pIndices.length === 0) {
+      return {
+        checkedStates: explored.states.length,
+        checkedTransitions: explored.edges.length,
+        holds: false,
+        kind: "liveness",
+        proved: false,
+        ...(symmetryReduced ? { symmetryReduced: true } : {}),
+        vacuous: true,
+      };
+    }
     const qIndices = yield* collectMatchingIndices(
       database,
       explored.states,
@@ -1181,6 +1215,50 @@ const loadTransitionSystem = (
     return { initialStates, successors };
   });
 
+const LIVENESS_OPTION_KEYS: readonly string[] = [
+  "mode",
+  "init",
+  "step",
+  "actions",
+  "p",
+  "q",
+  "wf",
+  "sf",
+  "stuttering",
+  "invariant",
+  "inv",
+  "deadlockFree",
+  "symmetry",
+  "maxStates",
+  "formula",
+  "ltl",
+  "always",
+  "eventually",
+  "vars",
+  "next",
+  "fairAction",
+  "variant",
+  "enabled",
+];
+
+const REFINEMENT_OPTION_KEYS: readonly string[] = [
+  "mode",
+  "concrete",
+  "abstract",
+  "map",
+  "symmetry",
+  "maxStates",
+];
+
+const REFINEMENT_SIDE_KEYS: readonly string[] = [
+  "init",
+  "step",
+  "actions",
+  "vars",
+  "next",
+  "invariant",
+];
+
 export const proveLiveness = (
   database: LogicDatabase,
   spec: unknown
@@ -1193,6 +1271,7 @@ export const proveLiveness = (
     if (!isPlainObject(spec)) {
       return yield* optionsObjectError("proof/liveness", spec);
     }
+    yield* checkOptionKeys("proof/liveness", LIVENESS_OPTION_KEYS, spec);
     if (spec.vars !== undefined && spec.variant !== undefined) {
       return yield* proveSymbolicLiveness(database, spec);
     }
@@ -1449,6 +1528,7 @@ export const proveRefinement = (
     if (!isPlainObject(spec)) {
       return yield* optionsObjectError("proof/refines", spec);
     }
+    yield* checkOptionKeys("proof/refines", REFINEMENT_OPTION_KEYS, spec);
     if (!(isPlainObject(spec.concrete) && isPlainObject(spec.abstract))) {
       return yield* temporalSpecError(
         "proof/refines",
@@ -1456,6 +1536,16 @@ export const proveRefinement = (
         "concrete/abstract"
       );
     }
+    yield* checkOptionKeys(
+      "proof/refines concrete",
+      REFINEMENT_SIDE_KEYS,
+      spec.concrete
+    );
+    yield* checkOptionKeys(
+      "proof/refines abstract",
+      REFINEMENT_SIDE_KEYS,
+      spec.abstract
+    );
     if (typeof spec.map !== "function") {
       return yield* temporalSpecError("proof/refines", "map", show(spec.map));
     }
@@ -1473,6 +1563,16 @@ export const proveRefinement = (
         spec.concrete,
         "proof/refines concrete"
       );
+    if (concreteInit.length === 0) {
+      return {
+        checkedStates: 0,
+        checkedTransitions: 0,
+        kind: "refinement",
+        proved: false,
+        refines: false,
+        vacuous: true,
+      };
+    }
     const checkAbstractInit = yield* makeAbstractInitChecker(
       database,
       spec.abstract.init

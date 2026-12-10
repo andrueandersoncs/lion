@@ -5,7 +5,7 @@
  * Formally verified in Lion (`proof/valid?` = true):
  * - [prove] checkSymbolicLivenessCertificate accepts all valid rankArity >= 1 certificates and rejects rankArity < 1 or proved:false (proved: true, proof/valid?: true)
  * - [prove] checkSymbolicLivenessCertificate rejects any failing subproof (nonNeg, nonIncrease, decrease, or enabled) (proved: true, proof/valid?: true)
- * - [prove] refinementCountsValid enforces checkedStates >= initialChecked >= 0 and abstract + stuttering = transitions for all integers (proved: true, proof/valid?: true)
+ * - [prove] refinementCountsValid enforces non-vacuous checkedStates >= initialChecked >= 1 and abstract + stuttering = transitions for all integers (proved: true, proof/valid?: true)
  */
 
 /** Checks that a symbolic liveness certificate has a positive integer rank arity. */
@@ -22,6 +22,6 @@ const verifyLivenessSubproofs = (cert: Record<string, unknown>, verifySub: (sub:
 export const checkSymbolicLivenessCertificate = (cert: Record<string, unknown>, verifySub: (sub: unknown) => boolean): boolean =>
   ((Object.hasOwn(cert, "kind") ? (cert).kind : undefined) === "symbolic-liveness") && ((Object.hasOwn(cert, "proved") ? (cert).proved : undefined) === true) && hasValidRankArity((Object.hasOwn(cert, "rankArity") ? (cert).rankArity : 0)) && verifyLivenessSubproofs(cert, verifySub);
 
-/** Unbounded accounting invariant for finite TLA+ refinement certificates. */
+/** Unbounded non-vacuous accounting invariant for finite TLA+ refinement certificates (requires checkedStates >= initialChecked >= 1). */
 export const refinementCountsValid = (checkedStates: number, initialChecked: number, checkedTransitions: number, abstractSteps: number, stutteringSteps: number): boolean =>
-  (checkedStates >= 0) && (initialChecked >= 0) && (checkedTransitions >= 0) && (abstractSteps >= 0) && (stutteringSteps >= 0) && (checkedStates >= initialChecked) && ((abstractSteps + stutteringSteps) === checkedTransitions);
+  (checkedStates >= 1) && (initialChecked >= 1) && (checkedTransitions >= 0) && (abstractSteps >= 0) && (stutteringSteps >= 0) && (checkedStates >= initialChecked) && ((abstractSteps + stutteringSteps) === checkedTransitions);

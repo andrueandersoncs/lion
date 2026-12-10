@@ -1534,6 +1534,24 @@
     ],
     [
       "stated",
+      "shape-of-forall",
+      "forms",
+      [
+        "quote",
+        "The forall form has the shape its usage gives"
+      ]
+    ],
+    [
+      "stated",
+      "shape-of-implies",
+      "forms",
+      [
+        "quote",
+        "The implies form has the shape its usage gives"
+      ]
+    ],
+    [
+      "stated",
       "shape-of-fact",
       "forms",
       [
@@ -2889,6 +2907,22 @@
         "exists takes a list of variables and a goal, as in [\"exists\", [\"?m\"], [\"mother\", \"ben\", \"?m\"]]."
       ],
       "shape-of-exists"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "forall takes a list of variables and a goal, as in [\"forall\", [[\"?x\", \"value/integer?\"]], [\"number/greaterThan\", [\"number/add\", \"?x\", 1], \"?x\"]]."
+      ],
+      "shape-of-forall"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "implies takes a premise and a conclusion, as in [\"implies\", [\"number/greaterThan\", \"?x\", 0], [\"number/greaterThanOrEqualTo\", \"?x\", 0]]."
+      ],
+      "shape-of-implies"
     ],
     [
       "reads",

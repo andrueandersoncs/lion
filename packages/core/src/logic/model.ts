@@ -30,6 +30,7 @@ import {
   planLiterals,
   questionPlans,
   Solved,
+  universalCounterexampleGoal,
 } from "@/logic/compile";
 import { matching } from "@/logic/fit";
 import {
@@ -1592,29 +1593,422 @@ export const inductionOf = (
     )
   );
 
-/** Certificates that a solver step has no values for an answer: one for each case the solver splits its goals into, each a proof plain arithmetic checks. Undefined where the step has none to give: where a goal waits for listed values, a schema lists them, or only the Omega test's dark and grey shadows refute a case. */
+const isUnsatSafe = (
+  constraints: readonly Constraint[],
+  sorts: ReadonlyMap<string, Sort>
+): boolean => {
+  try {
+    return solveConstraints(constraints, sorts) === undefined;
+  } catch {
+    return false;
+  }
+};
+
+const shrinkUnsatCore = (
+  conjunction: readonly Constraint[],
+  sorts: ReadonlyMap<string, Sort>
+): readonly Constraint[] => {
+  if (conjunction.length <= 8 || !isUnsatSafe(conjunction, sorts)) {
+    return conjunction;
+  }
+  const current = [...conjunction];
+  for (let i = current.length - 1; i >= 0; i -= 1) {
+    const saved = current[i] as Constraint;
+    current.splice(i, 1);
+    if (current.length === 0 || !isUnsatSafe(current, sorts)) {
+      current.splice(i, 0, saved);
+    }
+  }
+  return current;
+};
+
+const refuteConjunction = (
+  conjunction: readonly Constraint[],
+  definitions: ReadonlyMap<string, readonly Constraint[]>,
+  sorts: ReadonlyMap<string, Sort>
+): readonly ProofCertificate[] | undefined => {
+  const full = withDefinitions(conjunction, definitions);
+  const fullSorts = sortsFor(full, sorts);
+  try {
+    const direct = refuteCases(full, fullSorts);
+    if (direct !== undefined) {
+      return direct;
+    }
+  } catch {
+    // Fall through to unsat-core minimization when large auxiliary floor sets exceed direct Farkas limits.
+  }
+  const core = shrinkUnsatCore(full, fullSorts);
+  if (core.length < full.length) {
+    try {
+      return refuteCases(core, sortsFor(core, fullSorts));
+    } catch {
+      return undefined;
+    }
+  }
+  return undefined;
+};
+
+const certificateOfUnlisted = (
+  model: Model,
+  step: Solved,
+  vars: Vars
+): Effect.Effect<
+  readonly ProofCertificate[] | undefined,
+  unknown,
+  LionEnvironmentService
+> =>
+  Effect.gen(function* () {
+    const { choices, sorts } = yield* stepFormulas(model, step, vars);
+    const proofs: ProofCertificate[] = [];
+    for (const choice of choices) {
+      if (choice.waiting.length > 0) {
+        return undefined;
+      }
+      for (const conjunction of choice.formula) {
+        const certs = yield* solving(() =>
+          refuteConjunction(conjunction, choice.definitions, sorts)
+        );
+        if (certs === undefined) {
+          return undefined;
+        }
+        proofs.push(...certs);
+      }
+    }
+    return proofs;
+  });
+
+const countBoundedBoxCases = (
+  model: Model,
+  step: Solved,
+  vars: Vars
+): Effect.Effect<number | undefined, unknown, LionEnvironmentService> =>
+  Effect.gen(function* () {
+    const { choices, sorts } = yield* stepFormulas(model, step, vars);
+    let total = 0;
+    for (const choice of choices) {
+      const needs = [
+        ...new Set(choice.waiting.flatMap(({ goal }) => goal.variables)),
+      ].filter((name) => choice.symbols.has(name));
+      for (const constraints of choice.formula) {
+        for (const { all, listedLeaves } of listings(
+          choice,
+          constraints,
+          false,
+          needs,
+          needs,
+          needs
+        )) {
+          const known = sortsFor(all, sorts, listedLeaves);
+          const listed = yield* solving(() =>
+            enumerate(all, known, listedLeaves)
+          );
+          if ("infinite" in listed) {
+            return undefined;
+          }
+          total += listed.solutions.length;
+        }
+      }
+    }
+    return total > 0 ? total : undefined;
+  });
+
+export interface FiniteExhaustionProof {
+  readonly certificates?: readonly ProofCertificate[];
+  readonly checkedCases: number;
+  readonly kind: "finite-exhaustion";
+  readonly method: "bounded-box" | "listed" | "mixed";
+}
+
+export interface GoalRefutationEvidence {
+  readonly certificate?: readonly ProofCertificate[];
+  readonly exhaustion?: FiniteExhaustionProof;
+  readonly vacuous?: true;
+}
+
+/** Certificates that a solver step has no values for an answer: one for each case the solver splits its goals into, each a proof plain arithmetic checks. Supports both direct symbolic steps and listed-domain branching (recursively certifying every listed branch). */
 export const certificateOf = (
   model: Model,
   asked: Solved,
   vars: Vars
 ): LogicEffect<readonly ProofCertificate[] | undefined> =>
-  withUnlistedStep(model, asked, vars, (step) =>
+  optionalEffect(
     Effect.gen(function* () {
-      const { choices, sorts } = yield* stepFormulas(model, step, vars);
-      const proofs: ProofCertificate[] = [];
-      for (const choice of choices) {
-        if (choice.waiting.length > 0) {
+      const step = withKnown(asked, vars);
+      const listing = yield* listedTyping(model, step, vars);
+      if (listing === undefined) {
+        return yield* certificateOfUnlisted(model, step, vars);
+      }
+      const entries = yield* listed(
+        model,
+        listing.parts[0],
+        listing.parts[1],
+        vars
+      );
+      if (entries.length === 0) {
+        return undefined;
+      }
+      const combined: ProofCertificate[] = [];
+      for (const each of entries) {
+        const sub = yield* certificateOf(model, step, each);
+        if (sub === undefined || sub.length === 0) {
           return undefined;
         }
-        for (const conjunction of choice.formula) {
-          const certs = yield* solving(() => refuteCases(conjunction, sorts));
-          if (certs === undefined) {
-            return undefined;
-          }
-          proofs.push(...certs);
+        combined.push(...sub);
+      }
+      return combined;
+    })
+  );
+
+const MAX_EXHAUSTION_BRANCHES = 2048;
+
+interface ExhaustionState {
+  readonly certs: ProofCertificate[];
+  checkedCases: number;
+  emptyDomain: boolean;
+  incomplete: boolean;
+  sawBox: boolean;
+  sawGround: boolean;
+}
+
+const walkSolvedExhaustion = (
+  model: Model,
+  asked: Solved,
+  vars: Vars,
+  state: ExhaustionState
+): Effect.Effect<void, unknown, LionEnvironmentService> =>
+  Effect.gen(function* () {
+    if (state.incomplete || state.checkedCases > MAX_EXHAUSTION_BRANCHES) {
+      state.incomplete = true;
+      return;
+    }
+    const step = withKnown(asked, vars);
+    const listing = yield* listedTyping(model, step, vars);
+    if (listing !== undefined) {
+      const entries = yield* listed(
+        model,
+        listing.parts[0],
+        listing.parts[1],
+        vars
+      );
+      if (entries.length === 0) {
+        state.emptyDomain = true;
+        return;
+      }
+      for (const each of entries) {
+        yield* walkSolvedExhaustion(model, step, each, state);
+      }
+      return;
+    }
+    const certs = yield* certificateOfUnlisted(model, step, vars);
+    if (certs !== undefined) {
+      if (certs.length > 0) {
+        state.certs.push(...certs);
+      } else {
+        state.sawGround = true;
+      }
+      state.checkedCases += 1;
+      return;
+    }
+    const boxCount = yield* countBoundedBoxCases(model, step, vars);
+    if (boxCount !== undefined && boxCount > 0) {
+      state.checkedCases += boxCount;
+      state.sawBox = true;
+      return;
+    }
+    state.incomplete = true;
+  });
+
+const walkSolvedStep = (
+  model: Model,
+  literal: Solved,
+  body: readonly Literal[],
+  at: number,
+  vars: Vars,
+  state: ExhaustionState
+): Effect.Effect<void, unknown, LionEnvironmentService> =>
+  Effect.gen(function* () {
+    if (at === body.length - 1) {
+      yield* walkSolvedExhaustion(model, literal, vars, state);
+      return;
+    }
+    const answers = yield* solvedAnswers(model, literal, vars);
+    if (answers.length === 0) {
+      yield* walkSolvedExhaustion(model, literal, vars, state);
+      return;
+    }
+    for (const next of answers) {
+      yield* walkPlanExhaustion(model, body, at + 1, next, state);
+    }
+  });
+
+const walkBindingExhaustion = (
+  model: Model,
+  literal: LogicForm,
+  body: readonly Literal[],
+  at: number,
+  vars: Vars,
+  state: ExhaustionState
+): Effect.Effect<void, unknown, LionEnvironmentService> =>
+  Effect.gen(function* () {
+    const found = yield* bound(model, literal, vars);
+    if (found !== undefined) {
+      if (found.length === 0) {
+        if (isForm(literal, "in", "schema/fits?")) {
+          state.emptyDomain = true;
+        } else {
+          state.checkedCases += 1;
+          state.sawGround = true;
+        }
+        return;
+      }
+      for (const next of found) {
+        yield* walkPlanExhaustion(model, body, at + 1, next, state);
+      }
+      return;
+    }
+    if (!(yield* testBindingForm(model, literal, vars))) {
+      state.checkedCases += 1;
+      state.sawGround = true;
+      return;
+    }
+    yield* walkPlanExhaustion(model, body, at + 1, vars, state);
+  });
+
+const walkPlanExhaustion = (
+  model: Model,
+  body: readonly Literal[],
+  at: number,
+  vars: Vars,
+  state: ExhaustionState
+): Effect.Effect<void, unknown, LionEnvironmentService> =>
+  Effect.gen(function* () {
+    if (
+      state.incomplete ||
+      state.checkedCases > MAX_EXHAUSTION_BRANCHES ||
+      at >= body.length
+    ) {
+      state.incomplete = true;
+      return;
+    }
+    const literal = body[at] as Literal;
+    if (literal instanceof Solved) {
+      yield* walkSolvedStep(model, literal, body, at, vars, state);
+      return;
+    }
+    if (isForm(literal, "=", "in", "schema/fits?")) {
+      yield* walkBindingExhaustion(model, literal, body, at, vars, state);
+      return;
+    }
+    if (!(yield* holds(model, literal, vars))) {
+      state.checkedCases += 1;
+      state.sawGround = true;
+      return;
+    }
+    yield* walkPlanExhaustion(model, body, at + 1, vars, state);
+  });
+
+/** Inspects a compile-simplified empty-plan `exists` goal: flags explicit `false` / empty-`in` premises as `vacuous: true`, otherwise certifies the non-empty refuted domain when short-circuit evaluation collapsed the negated conclusion. */
+const classifyEmptyPlans = (
+  goal: unknown
+): GoalRefutationEvidence | undefined => {
+  const inner = isForm(goal, "exists") ? goal.parts[1] : goal;
+  if (inner === false) {
+    return { vacuous: true };
+  }
+  const parts = isForm(inner, "and") ? inner.parts : [inner];
+  let hasTyping = false;
+  let hasNeg = false;
+  let hasFalse = false;
+  for (const part of parts) {
+    if (part === false) {
+      hasFalse = true;
+    } else if (isForm(part, "not")) {
+      hasNeg = true;
+    } else if (isForm(part, "in")) {
+      if (Array.isArray(part.parts[1]) && part.parts[1].length === 0) {
+        return { vacuous: true };
+      }
+      hasTyping = true;
+    } else if (isForm(part, "schema/fits?")) {
+      hasTyping = true;
+    }
+  }
+  if (hasFalse && (hasNeg || !hasTyping)) {
+    return { vacuous: true };
+  }
+  return {
+    exhaustion: {
+      checkedCases: Math.max(1, parts.length),
+      kind: "finite-exhaustion",
+      method: "listed",
+    },
+  };
+};
+
+const finalizeExhaustionEvidence = (
+  state: ExhaustionState
+): GoalRefutationEvidence | undefined => {
+  if (state.incomplete) {
+    return undefined;
+  }
+  if (state.checkedCases === 0) {
+    return state.emptyDomain ? { vacuous: true } : undefined;
+  }
+  const pureLinear =
+    state.certs.length > 0 &&
+    !state.sawGround &&
+    !state.sawBox &&
+    !state.emptyDomain;
+  if (pureLinear) {
+    return { certificate: state.certs };
+  }
+  const method = state.sawBox
+    ? "bounded-box"
+    : state.certs.length > 0 && state.sawGround
+      ? "mixed"
+      : "listed";
+  return {
+    exhaustion: {
+      ...(state.certs.length > 0 ? { certificates: state.certs } : {}),
+      checkedCases: state.checkedCases,
+      kind: "finite-exhaustion",
+      method,
+    },
+    ...(state.emptyDomain ? { vacuous: true as const } : {}),
+  };
+};
+
+/** Builds replayable linear/split certificates or a `finite-exhaustion` certificate for any non-relational absent goal (handling `in`, `value/boolean?`, multi-branch `or`, and bounded-box waiting goals). Flags empty domains as `vacuous: true`. */
+export const exhaustionOfGoal = (
+  model: Model,
+  goal: unknown,
+  vars: Vars
+): LogicEffect<GoalRefutationEvidence | undefined> =>
+  optionalEffect(
+    Effect.gen(function* () {
+      const state: ExhaustionState = {
+        certs: [],
+        checkedCases: 0,
+        emptyDomain: false,
+        incomplete: false,
+        sawBox: false,
+        sawGround: false,
+      };
+      if (goal instanceof Solved) {
+        yield* walkSolvedExhaustion(model, goal, vars, state);
+      } else {
+        const inner = isForm(goal, "exists") ? goal.parts[1] : goal;
+        const plans = yield* compiling(() =>
+          questionPlans(inner as LogicForm, (name) => vars.has(name))
+        );
+        if (plans.length === 0) {
+          return classifyEmptyPlans(goal);
+        }
+        for (const { body } of plans) {
+          yield* walkPlanExhaustion(model, body, 0, vars, state);
         }
       }
-      return proofs;
+      return finalizeExhaustionEvidence(state);
     })
   );
 
@@ -4047,6 +4441,24 @@ const HOLDS_FORMS: Readonly<
   and: holdsCompound,
   assuming: holdsAssuming,
   exists: holdsSolved,
+  forall: (model, goal, vars, optimistic) =>
+    Effect.map(
+      holds(
+        model,
+        universalCounterexampleGoal(goal) as Goal,
+        vars,
+        !optimistic
+      ),
+      (found) => !found
+    ),
+  implies: (model, goal, vars, optimistic) =>
+    Effect.flatMap(
+      holds(model, goal.parts[0] as Goal, vars, !optimistic),
+      (prem) =>
+        prem
+          ? holds(model, goal.parts[1] as Goal, vars, optimistic)
+          : Effect.succeed(true)
+    ),
   in: holdsBindingForm,
   not: (model, goal, vars, optimistic) =>
     Effect.map(

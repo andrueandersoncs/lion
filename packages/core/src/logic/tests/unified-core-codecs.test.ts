@@ -434,7 +434,7 @@ describe("unified @lionlang/core codecs and byte-safe SHA-256", () => {
               [
                 "proof/prove",
                 {
-                  bound: 3,
+                  depth: 3,
                   init: [
                     "lambda",
                     ["s"],

@@ -88,6 +88,21 @@ const fail = (message: string): Effect.Effect<never, LogicError> =>
 const capitalizeForm = (form: string): string =>
   `${(form.slice(0, 1)).toUpperCase()}${(form).slice(1)}`;
 
+/** Validates that every key of an already-checked plain record belongs to `names`, using the standard unknown-option wording. */
+export const checkOptionKeys = (
+  form: string,
+  names: readonly string[],
+  options: Record<string, unknown>
+): Effect.Effect<Record<string, unknown>, LogicError> => {
+  const unknownKey = Object.keys(options).find((key) => !names.includes(key));
+  if (unknownKey !== undefined) {
+    return fail(
+      `Unknown ${form} option "${unknownKey}"; allowed: ${(names.map((name) => `"${name}"`)).join(", ")}.`
+    );
+  }
+  return Effect.succeed(options);
+};
+
 /** Validates that `options` is a plain record whose keys all belong to `names`, using the standard options-record and unknown-option wording. */
 export const checkOptionRecord = (
   subject: string,
@@ -101,14 +116,7 @@ export const checkOptionRecord = (
       optionsRecordMsg(`${subject}${" options"}`, example, show(options))
     );
   }
-  const unknownKey = Object.keys(options).find((key) => !names.includes(key));
-  if (unknownKey !== undefined) {
-    const _known = names.length === 1 ? "" : "";
-    return fail(
-      `Unknown ${form} option "${unknownKey}"; allowed: ${(names.map((name) => `"${name}"`)).join(", ")}.`
-    );
-  }
-  return Effect.succeed(options);
+  return checkOptionKeys(form, names, options);
 };
 
 /** Reads the options record of a form, and fails with what is wrong with it. */

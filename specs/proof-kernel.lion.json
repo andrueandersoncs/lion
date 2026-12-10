@@ -576,8 +576,128 @@
       ]
     },
     {
+      "name": "verifyFiniteExhaustionProof",
+      "doc": "Verifies a non-empty finite-domain exhaustion certificate `{ kind: \"finite-exhaustion\", checkedCases >= 1, certificates? }`.",
+      "params": [
+        [
+          "rec",
+          "Record<string, unknown>"
+        ],
+        [
+          "verifySub",
+          "(sub: unknown) => boolean"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        [
+          "define",
+          "checked",
+          [
+            "object/get",
+            "rec",
+            [
+              "quote",
+              "checkedCases"
+            ],
+            0
+          ]
+        ],
+        [
+          "define",
+          "certs",
+          [
+            "object/get",
+            "rec",
+            "certificates",
+            null
+          ]
+        ],
+        [
+          "and",
+          [
+            "value/equals?",
+            [
+              "object/get",
+              "rec",
+              "kind",
+              null
+            ],
+            [
+              "quote",
+              "finite-exhaustion"
+            ]
+          ],
+          [
+            "not",
+            [
+              "value/equals?",
+              [
+                "object/get",
+                "rec",
+                "vacuous",
+                false
+              ],
+              true
+            ]
+          ],
+          [
+            "value/number?",
+            "checked"
+          ],
+          [
+            "value/integer?",
+            "checked"
+          ],
+          [
+            "number/greaterThanOrEqualTo",
+            "checked",
+            1
+          ],
+          [
+            "or",
+            [
+              "value/equals?",
+              "certs",
+              null
+            ],
+            [
+              "and",
+              [
+                "value/array?",
+                "certs"
+              ],
+              [
+                "number/greaterThan",
+                [
+                  "array/length",
+                  "certs"
+                ],
+                0
+              ],
+              [
+                "array/every?",
+                "certs",
+                [
+                  "lambda",
+                  [
+                    "c"
+                  ],
+                  [
+                    "verifySub",
+                    "c"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
       "name": "isAbsentProofRecord",
-      "doc": "Accepts only single-key `{ same: [a, b] }` or justified `{ absent, certificate|induction|because }` records; rejects forged `{ check: true }`.",
+      "doc": "Accepts only single-key `{ same: [a, b] }` or non-vacuous justified `{ absent, certificate|induction|exhaustion|non-empty because }` records; rejects forged `{ check: true }`, empty `because: []`, and `vacuous: true`.",
       "params": [
         [
           "rec",
@@ -586,49 +706,101 @@
       ],
       "returns": "boolean",
       "body": [
-        "or",
+        "begin",
         [
-          "and",
+          "define",
+          "becauseList",
           [
-            "object/has?",
+            "object/get",
             "rec",
-            "same"
-          ],
-          [
-            "=",
-            [
-              "array/length",
-              [
-                "object/keys",
-                "rec"
-              ]
-            ],
-            1
+            "because",
+            null
           ]
         ],
         [
-          "and",
+          "cond",
           [
-            "object/has?",
-            "rec",
-            "absent"
+            [
+              "value/equals?",
+              [
+                "object/get",
+                "rec",
+                "vacuous",
+                false
+              ],
+              true
+            ],
+            false
           ],
           [
-            "or",
+            "else",
             [
-              "object/has?",
-              "rec",
-              "certificate"
-            ],
-            [
-              "object/has?",
-              "rec",
-              "induction"
-            ],
-            [
-              "object/has?",
-              "rec",
-              "because"
+              "or",
+              [
+                "and",
+                [
+                  "object/has?",
+                  "rec",
+                  "same"
+                ],
+                [
+                  "=",
+                  [
+                    "array/length",
+                    [
+                      "object/keys",
+                      "rec"
+                    ]
+                  ],
+                  1
+                ]
+              ],
+              [
+                "and",
+                [
+                  "object/has?",
+                  "rec",
+                  "absent"
+                ],
+                [
+                  "or",
+                  [
+                    "object/has?",
+                    "rec",
+                    "certificate"
+                  ],
+                  [
+                    "object/has?",
+                    "rec",
+                    "induction"
+                  ],
+                  [
+                    "object/has?",
+                    "rec",
+                    "exhaustion"
+                  ],
+                  [
+                    "and",
+                    [
+                      "object/has?",
+                      "rec",
+                      "because"
+                    ],
+                    [
+                      "value/array?",
+                      "becauseList"
+                    ],
+                    [
+                      "number/greaterThan",
+                      [
+                        "array/length",
+                        "becauseList"
+                      ],
+                      0
+                    ]
+                  ]
+                ]
+              ]
             ]
           ]
         ]
@@ -832,7 +1004,7 @@
       ]
     },
     {
-      "name": "isAbsentProofRecord rejects forged { check: true } and { check: true, proved: true } and bare { absent }",
+      "name": "isAbsentProofRecord rejects forged { check: true }, bare { absent }, empty { absent, because: [] }, and { vacuous: true }",
       "goal": [
         "and",
         [
@@ -875,6 +1047,83 @@
           [
             "isAbsentProofRecord",
             {
+              "absent": [
+                "array/make",
+                "=",
+                1,
+                1
+              ],
+              "because": [
+                "array/make"
+              ]
+            }
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "isAbsentProofRecord",
+            {
+              "absent": [
+                "array/make",
+                "p",
+                1
+              ],
+              "certificate": [
+                "array/make"
+              ],
+              "vacuous": true
+            }
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "isAbsentProofRecord",
+            {
+              "absent": [
+                "array/make",
+                "p",
+                1
+              ],
+              "exhaustion": {
+                "checkedCases": 2,
+                "kind": [
+                  "quote",
+                  "finite-exhaustion"
+                ]
+              }
+            }
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isAbsentProofRecord",
+            {
+              "absent": [
+                "array/make",
+                "p",
+                1
+              ],
+              "because": [
+                "array/make",
+                {
+                  "but": "stop"
+                }
+              ]
+            }
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isAbsentProofRecord",
+            {
               "same": [
                 "array/make",
                 1,
@@ -898,6 +1147,132 @@
             }
           ],
           false
+        ]
+      ]
+    },
+    {
+      "name": "verifyFiniteExhaustionProof accepts all positive checkedCases >= 1 and rejects checkedCases <= 0, vacuous: true, or invalid sub-certificates",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            "?n"
+          ],
+          [
+            "and",
+            [
+              "schema/fits?",
+              "?n",
+              "value/integer?"
+            ],
+            [
+              "or",
+              [
+                "and",
+                [
+                  "number/greaterThanOrEqualTo",
+                  "?n",
+                  1
+                ],
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      "verifyFiniteExhaustionProof",
+                      {
+                        "checkedCases": "?n",
+                        "kind": [
+                          "quote",
+                          "finite-exhaustion"
+                        ]
+                      },
+                      [
+                        "lambda",
+                        [
+                          "p"
+                        ],
+                        [
+                          "value/equals?",
+                          "p",
+                          "ok"
+                        ]
+                      ]
+                    ],
+                    true
+                  ]
+                ]
+              ],
+              [
+                "and",
+                [
+                  "number/lessThanOrEqualTo",
+                  "?n",
+                  0
+                ],
+                [
+                  "=",
+                  [
+                    "verifyFiniteExhaustionProof",
+                    {
+                      "checkedCases": "?n",
+                      "kind": [
+                        "quote",
+                        "finite-exhaustion"
+                      ]
+                    },
+                    [
+                      "lambda",
+                      [
+                        "p"
+                      ],
+                      [
+                        "value/equals?",
+                        "p",
+                        "ok"
+                      ]
+                    ]
+                  ],
+                  true
+                ]
+              ],
+              [
+                "and",
+                [
+                  "number/greaterThanOrEqualTo",
+                  "?n",
+                  1
+                ],
+                [
+                  "=",
+                  [
+                    "verifyFiniteExhaustionProof",
+                    {
+                      "checkedCases": "?n",
+                      "kind": [
+                        "quote",
+                        "finite-exhaustion"
+                      ],
+                      "vacuous": true
+                    },
+                    [
+                      "lambda",
+                      [
+                        "p"
+                      ],
+                      [
+                        "value/equals?",
+                        "p",
+                        "ok"
+                      ]
+                    ]
+                  ],
+                  true
+                ]
+              ]
+            ]
+          ]
         ]
       ]
     },

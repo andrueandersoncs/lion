@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { copyWorkingTree, removeCheckout } from "./src/checkout.ts";
+import { collectChangedDiffMutations } from "./src/diff-mutator.ts";
 import {
   applyReanchorsToMutationsSpec,
   applyReanchorsToSource,
@@ -21,11 +22,14 @@ import { readArguments } from "./src/report.ts";
 import { REPOSITORY } from "./src/sources.ts";
 
 export interface MutateCliOptions {
+  readonly base: string | undefined;
+  readonly changed: boolean;
   readonly file: string | undefined;
   readonly find: string | undefined;
   readonly ignoreStale: boolean;
   readonly inFiles: string | undefined;
   readonly jobs: string | undefined;
+  readonly limit: string | undefined;
   readonly list: boolean;
   readonly reanchor: boolean;
   readonly replace: string | undefined;
@@ -37,6 +41,7 @@ export interface MutateCliOptions {
 }
 
 const KNOWN_MUTATE_FLAGS = [
+  "changed",
   "ignore-stale",
   "list",
   "reanchor",
@@ -52,20 +57,25 @@ const HINTS: Readonly<Record<Verdict, string>> = {
 
 export const parseMutateArgs = (argv: readonly string[]): MutateCliOptions => {
   const parsed = readArguments(argv, [
+    "base",
     "file",
     "find",
     "in",
     "jobs",
+    "limit",
     "replace",
     "tests",
   ]);
   const inValues = parsed.optionAll("in");
   return {
+    base: parsed.option("base"),
+    changed: parsed.flag("changed"),
     file: parsed.option("file"),
     find: parsed.option("find"),
     ignoreStale: parsed.flag("ignore-stale"),
     inFiles: inValues.length > 0 ? inValues.join(",") : undefined,
     jobs: parsed.option("jobs"),
+    limit: parsed.option("limit"),
     list: parsed.flag("list"),
     reanchor: parsed.flag("reanchor"),
     replace: parsed.option("replace"),
@@ -286,18 +296,35 @@ const main = async (options: MutateCliOptions) => {
   const own = ownMutation(options);
   const chosen =
     own === undefined
-      ? MUTATIONS.filter((__p0) => {
-          const file = __p0.file;
-          const name = __p0.name;
-          return (
-            (options.rest.length === 0 ||
-              options.rest.some((word) => name.includes(word))) &&
-            (options.inFiles?.split(",") ?? [""]).some((word) =>
-              file.includes(word)
-            )
-          );
-        })
+      ? options.changed
+        ? collectChangedDiffMutations(REPOSITORY, {
+            ...(options.base === undefined ? {} : { baseRef: options.base }),
+            ...(options.tests === undefined
+              ? {}
+              : { explicitTests: options.tests.split(",") }),
+            ...(options.inFiles === undefined
+              ? {}
+              : { inFilter: options.inFiles }),
+            ...(options.limit === undefined
+              ? {}
+              : { limit: Math.max(1, Number(options.limit) || 25) }),
+          })
+        : MUTATIONS.filter((__p0) => {
+            const file = __p0.file;
+            const name = __p0.name;
+            return (
+              (options.rest.length === 0 ||
+                options.rest.some((word) => name.includes(word))) &&
+              (options.inFiles?.split(",") ?? [""]).some((word) =>
+                file.includes(word)
+              )
+            );
+          })
       : [own];
+  if (options.changed && chosen.length === 0) {
+    console.log("No eligible diff-scoped mutations found.");
+    return;
+  }
   if (options.reanchor) {
     runReanchor(chosen, options);
   } else if (options.list) {
