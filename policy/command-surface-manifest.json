@@ -144,6 +144,6 @@
     { "name": "diff", "needClass": "explicit_user_cli", "provenanceRef": "ag:1040a037[0]", "rationale": "Semantic database diff with in-memory --apply/--eval previews and PR Markdown." },
     { "name": "serve", "needClass": "explicit_user_cli", "provenanceRef": "ag:d1e94879[0-2]", "rationale": "HTTP, SSE, Streamable MCP, and multi-tenant Lion database server." },
     { "name": "mcp", "needClass": "explicit_user_cli", "provenanceRef": "ag:d1e94879[0-2]", "rationale": "JSON-RPC 2.0 MCP server over stdio exposing 22 Lion tools." },
-    { "name": "hook", "needClass": "git_hook_or_ci", "provenanceRef": ".agents/hooks.json", "rationale": "Unified composable multi-host agent lifecycle hook runner and installer (hook <event> | hook install|check|uninstall)." }
+    { "name": "hook", "needClass": "git_hook_or_ci", "provenanceRef": ".claude/settings.json", "rationale": "Unified composable multi-host agent lifecycle hook runner and installer (hook <event> | hook install|check|uninstall)." }
   ]
 }

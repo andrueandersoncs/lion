@@ -1,11 +1,11 @@
 // Generated from specs/metrics/policy-agent-hook-schema.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Modular policy collector enforcing Antigravity's native .agents/hooks.json named-hook schema, worktree-safe CLI hook resolution, and zero config drift across Antigravity and Claude Code hooks.
+ * Modular policy collector enforcing Claude Code .claude/settings.json hook sync and forbidding .agents/hooks.json (Antigravity hooks permanently removed).
  *
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { ANTIGRAVITY_LION_HOOK_NAME, checkHooks } from "../../../cli/src/hook-install.ts";
 import type { PolicyExtensionSpec } from "./types.ts";
@@ -61,20 +61,16 @@ export const auditAntigravityHooksJson = (rawJson: string): readonly string[] =>
   }
 };
 
-/** Collects agent_hook_schema_problem Lion fact atoms for .agents/hooks.json and .claude/settings.json. */
+/** Collects agent_hook_schema_problem Lion fact atoms for .claude/settings.json drift and forbids .agents/hooks.json. */
 export const collectAgentHookSchemaAtoms = (repoRoot: string): readonly unknown[] => {
   const atoms = [] as unknown[];
   const root = resolve(repoRoot);
   const agyPath = join(root, ".agents", "hooks.json");
   if (existsSync(agyPath)) {
-    for (const issue of auditAntigravityHooksJson(readFileSync(agyPath, "utf8"))) {
-      (atoms).push(["agent_hook_schema_problem", ["quote", ".agents/hooks.json"], ["quote", "schema"], ["quote", issue]]);
-    }
-  } else {
-    (atoms).push(["agent_hook_schema_problem", ["quote", ".agents/hooks.json"], ["quote", "missing"], ["quote", ".agents/hooks.json does not exist"]]);
+    (atoms).push(["agent_hook_schema_problem", ["quote", ".agents/hooks.json"], ["quote", "forbidden"], ["quote", "Antigravity hooks are permanently removed; delete .agents/hooks.json"]]);
   }
   try {
-    const chk = checkHooks({ "cwd": root, "hosts": ["claude", "antigravity"] });
+    const chk = checkHooks({ "cwd": root, "hosts": ["claude"] });
     for (const rep of chk.reports) {
       if (!(rep.inSync)) {
         const detail = `missing=[${rep.missingEvents.join(",")}] drifted=[${rep.driftedEvents.join(",")}]`;
@@ -83,7 +79,7 @@ export const collectAgentHookSchemaAtoms = (repoRoot: string): readonly unknown[
     }
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
-    (atoms).push(["agent_hook_schema_problem", ["quote", ".agents/hooks.json"], ["quote", "check_error"], ["quote", msg]]);
+    (atoms).push(["agent_hook_schema_problem", ["quote", ".claude/settings.json"], ["quote", "check_error"], ["quote", msg]]);
   }
   return atoms;
 };

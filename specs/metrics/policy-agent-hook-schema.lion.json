@@ -2,11 +2,11 @@
   "module": "metrics-policy-agent-hook-schema",
   "target": "packages/metrics/src/policy/agent-hook-schema.ts",
   "tier": "compiled-module",
-  "description": "Modular policy collector enforcing Antigravity's native .agents/hooks.json named-hook schema, worktree-safe CLI hook resolution, and zero config drift across Antigravity and Claude Code hooks.",
+  "description": "Modular policy collector enforcing Claude Code .claude/settings.json hook sync and forbidding .agents/hooks.json (Antigravity hooks permanently removed).",
   "imports": [
     {
       "from": "node:fs",
-      "names": ["existsSync", "readFileSync"]
+      "names": ["existsSync"]
     },
     {
       "from": "node:path",
@@ -118,7 +118,7 @@
     {
       "name": "collectAgentHookSchemaAtoms",
       "export": true,
-      "doc": "Collects agent_hook_schema_problem Lion fact atoms for .agents/hooks.json and .claude/settings.json.",
+      "doc": "Collects agent_hook_schema_problem Lion fact atoms for .claude/settings.json drift and forbids .agents/hooks.json.",
       "params": [["repoRoot", "string"]],
       "returns": "readonly unknown[]",
       "runtimeOnly": true,
@@ -130,19 +130,13 @@
         [
           "if",
           ["existsSync", "agyPath"],
-          [
-            "for-of",
-            "issue",
-            ["auditAntigravityHooksJson", ["readFileSync", "agyPath", ["quote", "utf8"]]],
-            ["array/push!", "atoms", ["array/make", ["quote", "agent_hook_schema_problem"], ["array/make", ["quote", "quote"], ["quote", ".agents/hooks.json"]], ["array/make", ["quote", "quote"], ["quote", "schema"]], ["array/make", ["quote", "quote"], "issue"]]]
-          ],
-          ["array/push!", "atoms", ["array/make", ["quote", "agent_hook_schema_problem"], ["array/make", ["quote", "quote"], ["quote", ".agents/hooks.json"]], ["array/make", ["quote", "quote"], ["quote", "missing"]], ["array/make", ["quote", "quote"], ["quote", ".agents/hooks.json does not exist"]]]]
+          ["array/push!", "atoms", ["array/make", ["quote", "agent_hook_schema_problem"], ["array/make", ["quote", "quote"], ["quote", ".agents/hooks.json"]], ["array/make", ["quote", "quote"], ["quote", "forbidden"]], ["array/make", ["quote", "quote"], ["quote", "Antigravity hooks are permanently removed; delete .agents/hooks.json"]]]]
         ],
         [
           "try",
           [
             "begin",
-            ["define", "chk", ["checkHooks", { "cwd": "root", "hosts": ["array/make", ["quote", "claude"], ["quote", "antigravity"]] }]],
+            ["define", "chk", ["checkHooks", { "cwd": "root", "hosts": ["array/make", ["quote", "claude"]] }]],
             [
               "for-of",
               "rep",
@@ -162,7 +156,7 @@
           [
             "begin",
             ["define", "msg", ["cond", [["instanceof", "err", "Error"], [".", "err", "message"]], ["else", ["ts/call", ["global", "String"], "err"]]]],
-            ["array/push!", "atoms", ["array/make", ["quote", "agent_hook_schema_problem"], ["array/make", ["quote", "quote"], ["quote", ".agents/hooks.json"]], ["array/make", ["quote", "quote"], ["quote", "check_error"]], ["array/make", ["quote", "quote"], "msg"]]]
+            ["array/push!", "atoms", ["array/make", ["quote", "agent_hook_schema_problem"], ["array/make", ["quote", "quote"], ["quote", ".claude/settings.json"]], ["array/make", ["quote", "quote"], ["quote", "check_error"]], ["array/make", ["quote", "quote"], "msg"]]]
           ]
         ],
         ["return", "atoms"]
