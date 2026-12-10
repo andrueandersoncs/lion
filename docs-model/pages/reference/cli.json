@@ -1153,13 +1153,6 @@
                     },
                     {
                       "cells": [
-                        "`lion hook <event|install|check|uninstall> [--host all|claude|codex|antigravity] [--cwd <dir>] [--session-id <id>] [--deadline-ms <ms>] [--payload <json>] [--command <prefix>] [--dry-run]`",
-                        "Unified multi-host agent hook runtime and installer: runs Lion's composable hook pipeline (`SessionStart`, `PreInvocation`, `PreToolUse`, `PostToolUse`, `Stop`, `SubagentStop`) with priority-ordered `HookContributor` execution, per-contributor `AbortController`/deadline isolation (`<= 10` ms `PreToolUse` snapshot budget), once-per-session deduplication, `.lion/lexicon.json` recency-decayed grounding, confined `PostToolUse` read-trace logging, host context caps, and fail-closed `SubagentStop` refusal (exit `2`, cleared by `stop_hook_active`); and ownership-safely installs, drift-checks, or uninstalls Lion hooks across Claude Code (`.claude/settings.json`), Codex (`.codex/hooks.json`), and Antigravity (`.agents/hooks.json`) via `lion hook install|check|uninstall` while preserving all user formatters verbatim."
-                      ],
-                      "entry": "lion hook"
-                    },
-                    {
-                      "cells": [
                         "`lion contract-diff <baseline> <proposed> [--strategy BACKWARD|FORWARD|FULL|NONE] [--markdown] [--no-fail-on-breaking] [--root <dir>]`",
                         "Compares two AsyncAPI 3.0, OpenAPI 3.1, Apache Avro 1.12, or JSON Schema contracts (JSON or YAML, with symlink-safe root-contained local `$ref` resolution) via `@lionlang/core` `schema/includes?` after reader-default relaxation, classifying `schema_breaking_change`, `message_removed`, `producer_removed`, and `consumer_removed` blast radius and failing CI by default on breaking changes (pass `--no-fail-on-breaking` to inspect without failing). Also supports `--scope-domain <domain>` on `lion mcp` and `lion serve` for native `db/filter` subgraph isolation and offline `ui://lion/arch/<scope>` MCP App views."
                       ],
@@ -1235,7 +1228,7 @@
                 "quote",
                 {
                   "text": [
-                    "`0` when the program or advisory hook succeeds. `1` when the file cannot be read or parsed, the program fails, or the database cannot be loaded or saved; the error is printed. `2` when an enforcing `lion hook SubagentStop` contributor refuses completion while `stop_hook_active` is false."
+                    "`0` when the program succeeds. `1` when the file cannot be read or parsed, the program fails, or the database cannot be loaded or saved; the error is printed."
                   ]
                 }
               ]

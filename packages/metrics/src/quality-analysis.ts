@@ -36,20 +36,6 @@ import { getDefaultRepoScanContext } from "./repo-scan-context.ts";
 import { collectFunctionClonesFromSourceFile } from "./ts-module-graph.ts";
 
 export {
-  computeLcaFolder,
-  type MigrationArrow,
-  migrationArrowLabel,
-  mineGitMigrationArrows,
-} from "./mirrors-migrations.ts";
-export {
-  analyzeMirrorsRestatements,
-  type HandListRestatement,
-  handListSurprisalBits,
-  type MirrorsRestatementReport,
-  surprisalOfValue,
-  tokenSurprisalBits,
-} from "./mirrors-restatements.ts";
-export {
   connectedComponentsCount,
   countJsonNodes,
   countTsNodes,

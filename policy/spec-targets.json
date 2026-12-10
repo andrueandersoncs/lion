@@ -5,10 +5,6 @@
       "target": "packages/cli/src/admission-kernel.ts"
     },
     {
-      "spec": "specs/cli/agent-coord-kernel.lion.json",
-      "target": "packages/cli/src/agent-coord-kernel.ts"
-    },
-    {
       "spec": "specs/cli/arch-diff-kernel.lion.json",
       "target": "packages/cli/src/arch-diff-kernel.ts"
     },
@@ -31,10 +27,6 @@
     {
       "spec": "specs/cli/csv-sniffer-kernel.lion.json",
       "target": "packages/cli/src/csv-sniffer-kernel.ts"
-    },
-    {
-      "spec": "specs/cli/hook-kernel.lion.json",
-      "target": "packages/cli/src/hook-kernel.ts"
     },
     {
       "spec": "specs/cli/mcp-scope-kernel.lion.json",
@@ -301,10 +293,6 @@
       "target": "packages/metrics/src/lion-compiler.ts"
     },
     {
-      "spec": "specs/metrics/mirrors-kernel.lion.json",
-      "target": "packages/metrics/src/mirrors-kernel.ts"
-    },
-    {
       "spec": "specs/metrics/paired-bench-kernel.lion.json",
       "target": "packages/metrics/src/paired-bench-kernel.ts"
     },
@@ -351,10 +339,6 @@
     {
       "spec": "specs/metrics/vocabulary-kernel.lion.json",
       "target": "packages/metrics/src/vocabulary-kernel.ts"
-    },
-    {
-      "spec": "specs/metrics/yardstick-fidelity-kernel.lion.json",
-      "target": "packages/metrics/src/yardstick-fidelity-kernel.ts"
     },
     {
       "spec": "specs/repl/editor-fixtures-kernel.lion.json",
@@ -479,14 +463,12 @@
   ],
   "targets": [
     "packages/cli/src/admission-kernel.ts",
-    "packages/cli/src/agent-coord-kernel.ts",
     "packages/cli/src/arch-diff-kernel.ts",
     "packages/cli/src/arch-kernel.ts",
     "packages/cli/src/citation-ingest-kernel.ts",
     "packages/cli/src/client-kernel.ts",
     "packages/cli/src/contract-ingest-kernel.ts",
     "packages/cli/src/csv-sniffer-kernel.ts",
-    "packages/cli/src/hook-kernel.ts",
     "packages/cli/src/mcp-scope-kernel.ts",
     "packages/cli/src/ossie-kernel.ts",
     "packages/cli/src/projections-kernel.ts",
@@ -553,7 +535,6 @@
     "packages/metrics/src/git-spawn-env-kernel.ts",
     "packages/metrics/src/grammar-mcp-exhaustiveness-kernel.ts",
     "packages/metrics/src/lion-compiler.ts",
-    "packages/metrics/src/mirrors-kernel.ts",
     "packages/metrics/src/paired-bench-kernel.ts",
     "packages/metrics/src/profiler-autofix-kernel.ts",
     "packages/metrics/src/proof-envelope-attestation-kernel.ts",
@@ -566,7 +547,6 @@
     "packages/metrics/src/tsdown-asset-exports-kernel.ts",
     "packages/metrics/src/unused-kernel-exports-kernel.ts",
     "packages/metrics/src/vocabulary-kernel.ts",
-    "packages/metrics/src/yardstick-fidelity-kernel.ts",
     "packages/repl/src/editor/fixtures-kernel.ts",
     "packages/repl/src/editor/moldable-views-kernel.ts",
     "packages/repl/src/editor/parse-kernel.ts",

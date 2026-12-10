@@ -1,5 +1,5 @@
 /**
- * Public @lionlang/cli/runtime subpath barrel re-exporting MCP stdio/HTTP runtime servers and sessions, OSSIE bundle export/import, SQLite agent coordination, trace-memory auditing, and loopback HTTP/SSE admission utilities.
+ * Public @lionlang/cli/runtime subpath barrel re-exporting MCP stdio/HTTP runtime servers and sessions, OSSIE bundle export/import, and loopback HTTP/SSE admission utilities.
  */
 
 export {
@@ -28,35 +28,6 @@ export {
   timingSafeTokenEqual,
   toErrorBody,
 } from "./admission.ts";
-export {
-  ackCoordBoardFeedMessage,
-  appendCoordAgentEvent,
-  appendCoordIterationTiming,
-  appendCoordIterationTimingsBatch,
-  type CoordAgentEventRecord,
-  type CoordIterationTimingInput,
-  type CoordIterationTimingRecord,
-  type CoordLockRecord,
-  type CoordPolicyFireRecord,
-  type CoordSessionCompletionInput,
-  type CoordSessionCompletionRecord,
-  type CoordSessionPhaseSample,
-  type CoordSessionRecord,
-  markCoordSessionCompletionEnqueued,
-  mergeCoordSessionsIntoPresence,
-  readCoordAgentEvents,
-  readCoordIterationTimings,
-  readCoordPolicyFires,
-  readCoordSessionCompletions,
-  readCoordSnapshot,
-  recordCoordBoardFeedMessage,
-  recordCoordPolicyRun,
-  recordCoordSessionCompletion,
-  releaseCoordSessionLocks,
-  resolveCoordBoardFeedMessage,
-  resolveFastCoordRepoContext,
-  upsertCoordSession,
-} from "./agent-coord-sqlite.ts";
 export { checkCertificateFile } from "./ast-tools.ts";
 export {
   type IngestionFinding,

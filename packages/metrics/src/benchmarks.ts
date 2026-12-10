@@ -24,12 +24,6 @@ import {
   type PairedVerdict,
   shouldTriggerConfirmation,
 } from "./paired-bench-kernel.ts";
-import {
-  computeStudentTLcb,
-  type StudentTCandidateInput,
-  type StudentTSelectionResult,
-  selectBestByStudentTLcb,
-} from "./yardstick-fidelity.ts";
 
 export interface Benchmark {
   /** False to time full evaluation instead of a goal-directed query. */
@@ -186,15 +180,39 @@ const once = (
 const toBenchmarkTimingStats = (
   samples: readonly number[]
 ): BenchmarkTimingStats => {
-  const stats = computeStudentTLcb(samples, false);
+  const n = samples.length;
+  if (n === 0) {
+    return {
+      lowerConfidenceMs: 0,
+      meanMs: 0,
+      medianMs: 0,
+      n: 0,
+      samples,
+      standardErrorMs: 0,
+      upperConfidenceMs: 0,
+    };
+  }
+  const sorted = [...samples].sort((a, b) => a - b);
+  const mid = Math.floor(n / 2);
+  const medianMs =
+    n % 2 === 1
+      ? (sorted[mid] ?? 0)
+      : ((sorted[mid - 1] ?? 0) + (sorted[mid] ?? 0)) / 2;
+  const meanMs = samples.reduce((sum, x) => sum + x, 0) / n;
+  const variance =
+    n > 1
+      ? samples.reduce((sum, x) => sum + (x - meanMs) ** 2, 0) / (n - 1)
+      : 0;
+  const standardErrorMs = Math.sqrt(variance / n);
+  const margin = 1.96 * standardErrorMs;
   return {
-    lowerConfidenceMs: stats.lowerConfidenceBound,
-    meanMs: stats.mean,
-    medianMs: stats.median,
-    n: stats.n,
+    lowerConfidenceMs: meanMs - margin,
+    meanMs,
+    medianMs,
+    n,
     samples,
-    standardErrorMs: stats.standardError,
-    upperConfidenceMs: stats.upperConfidenceBound,
+    standardErrorMs,
+    upperConfidenceMs: meanMs + margin,
   };
 };
 
@@ -379,11 +397,6 @@ export const comparePairedBenchmark = (
     options
   );
 };
-
-/** Selects the best benchmark candidate by conservative 95% Student-t confidence bound (minimizing latency upper confidence bound rather than lucky minimum samples). */
-export const selectBestBenchmarkCandidate = (
-  candidates: readonly StudentTCandidateInput[]
-): StudentTSelectionResult => selectBestByStudentTLcb(candidates, false);
 
 /** Profiles a Lion program via @lionlang/core profileRun and explainPlan, returning execution steps, wall duration, base/derived fact counts, rule count, and recursive strata count. */
 export const profileEvaluation = (

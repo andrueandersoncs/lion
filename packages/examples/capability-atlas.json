@@ -1493,7 +1493,7 @@
       "pkg_row",
       "@lionlang/metrics",
       0,
-      21,
+      19,
       "Self-hosted compiler extraction, quality proofs, complexity/scaling/microbenchmarks, mutation testing, verification suites, language scoreboard, policy, release",
       "#9 Coq Extraction / Self-Hosted Compiler · #14 Quality / Benchmarks / Mutation / Policy",
       [
@@ -1547,7 +1547,7 @@
       "pkg_row",
       "@lionlang/cli",
       3,
-      16,
+      14,
       "29 CLI subcommands, HTTP/SSE/MCP server, S3/SQLite ObjectStores, multi-tenant hibernation, FairSemaphore, SPANN/RaBitQ ANN, OSSIE YAML, citation ingest, AST refactoring, anchor/Reflexion, LionClient",
       "#2 Racket Contracts / CIC / JSON Schema · #3 Soufflé / Datalog± / DBSP · #8 SlateDB / Prolly / Raft / CALM / Vector ANN · #9 Coq Extraction / Self-Hosted Compiler · #10 Verified UI / Formal UX / Moldable IDE · #11 Superlogical Rex Terminal · #12 TypeSafe AI / Grounding · #13 Executable Docs / Agent Skills",
       [
@@ -3460,9 +3460,9 @@
     [
       "ref_section",
       "cli",
-      "All 24 CLI Subcommands (CLI_SUBCOMMAND_REGISTRY)",
+      "All 23 CLI Subcommands (CLI_SUBCOMMAND_REGISTRY)",
       "Plus root lion [files|-|--eval] [--database --read-only --bind --bind-file]. Verified from packages/cli/src/index.ts.",
-      24,
+      23,
       [
         "quote",
         [
@@ -3600,35 +3600,29 @@
               {
                 "desc": "Registered CLI subcommand in CLI_SUBCOMMAND_REGISTRY.",
                 "name": "lion ast",
-                "searchText": "lion ast registered cli subcommand in cli_subcommand_registry.  additional cli subcommands (5)",
+                "searchText": "lion ast registered cli subcommand in cli_subcommand_registry.  additional cli subcommands (4)",
                 "tag": ""
               },
               {
                 "desc": "Registered CLI subcommand in CLI_SUBCOMMAND_REGISTRY.",
                 "name": "lion contract-diff",
-                "searchText": "lion contract-diff registered cli subcommand in cli_subcommand_registry.  additional cli subcommands (5)",
+                "searchText": "lion contract-diff registered cli subcommand in cli_subcommand_registry.  additional cli subcommands (4)",
                 "tag": ""
               },
               {
                 "desc": "Registered CLI subcommand in CLI_SUBCOMMAND_REGISTRY.",
                 "name": "lion memory",
-                "searchText": "lion memory registered cli subcommand in cli_subcommand_registry.  additional cli subcommands (5)",
+                "searchText": "lion memory registered cli subcommand in cli_subcommand_registry.  additional cli subcommands (4)",
                 "tag": ""
               },
               {
                 "desc": "Registered CLI subcommand in CLI_SUBCOMMAND_REGISTRY.",
                 "name": "lion summarize",
-                "searchText": "lion summarize registered cli subcommand in cli_subcommand_registry.  additional cli subcommands (5)",
-                "tag": ""
-              },
-              {
-                "desc": "Registered CLI subcommand in CLI_SUBCOMMAND_REGISTRY.",
-                "name": "lion hook",
-                "searchText": "lion hook registered cli subcommand in cli_subcommand_registry.  additional cli subcommands (5)",
+                "searchText": "lion summarize registered cli subcommand in cli_subcommand_registry.  additional cli subcommands (4)",
                 "tag": ""
               }
             ],
-            "name": "Additional CLI Subcommands (5)"
+            "name": "Additional CLI Subcommands (4)"
           }
         ]
       ]
@@ -4654,10 +4648,10 @@
           "=",
           [
             "number/add",
-            119,
+            115,
             0
           ],
-          119
+          115
         ],
         [
           "=",
@@ -5528,7 +5522,7 @@
                     "tone": "accent"
                   },
                   {
-                    "label": "119 Specs · 553 Theorems",
+                    "label": "115 Specs · 530 Theorems",
                     "tone": "ok"
                   },
                   {
@@ -5536,12 +5530,12 @@
                     "tone": "muted"
                   },
                   {
-                    "label": "216 Stdlib · 24 CLI · 49 UI",
+                    "label": "216 Stdlib · 23 CLI · 49 UI",
                     "tone": "muted"
                   }
                 ]
               ],
-              "eyebrow": "LION CAPABILITY ATLAS · LIVE SYNC · 119 SPECS · 553 THEOREMS",
+              "eyebrow": "LION CAPABILITY ATLAS · LIVE SYNC · 115 SPECS · 530 THEOREMS",
               "subtitle": "Complete, code-verified inventory of every Scheme/Racket, Lean-like, Z3/SMT, TLA+, Datalog±, Datomic, distributed storage, verified UI, Superlogical Rex, AI agent, self-hosting, and formal quality capability across the entire Lion monorepo — running live in @lionlang/ui with zero information reduced.",
               "title": "Lion Capability Atlas"
             }
@@ -5571,7 +5565,7 @@
             [
               "ui/metric",
               {
-                "caption": "119 verified-kernel · 553 theorems",
+                "caption": "115 verified-kernel · 530 theorems",
                 "label": "Declarative Lion Specs",
                 "tone": "ok",
                 "value": [
@@ -5594,7 +5588,7 @@
                 "caption": "28 kernel cert kinds · 20 proof/* ops",
                 "label": "Reference Entries",
                 "tone": "accent",
-                "value": "405"
+                "value": "404"
               }
             ]
           ],
@@ -5628,7 +5622,7 @@
                     "label": "Packages & Specs"
                   },
                   {
-                    "badge": "405",
+                    "badge": "404",
                     "id": "reference",
                     "label": "Complete Reference Index"
                   },
@@ -6349,7 +6343,7 @@
                       "ui/section",
                       {
                         "step": "01",
-                        "subtitle": "119 verified-kernel Lion specs carrying 553 kernel-verified theorems across workspace packages.",
+                        "subtitle": "115 verified-kernel Lion specs carrying 530 kernel-verified theorems across workspace packages.",
                         "title": "Self-Hosted Spec Distribution by Package"
                       },
                       [
@@ -7969,7 +7963,7 @@
                       "ui/section",
                       {
                         "step": "06",
-                        "subtitle": "Live kernel-checked proof evaluated in-browser by Lion's proof/prove verifying exact partition sums (119 + 0 = 119 specs, 51 + 129 = 180 core files, 9 + 20 = 29 special forms).",
+                        "subtitle": "Live kernel-checked proof evaluated in-browser by Lion's proof/prove verifying exact partition sums (115 + 0 = 115 specs, 51 + 129 = 180 core files, 9 + 20 = 29 special forms).",
                         "title": "Live Inventory Accounting Proof"
                       },
                       [

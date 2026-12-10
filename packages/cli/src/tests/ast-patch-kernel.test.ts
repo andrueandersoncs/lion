@@ -8,12 +8,10 @@ import {
   applyStructuralPatch,
   buildCompactAstOutline,
 } from "../ast-patch-kernel.ts";
-import { parseFastHookArgv, runFastHookCli } from "../hook-bin.ts";
 import { handleMcpRequest, LionRuntimeSession } from "../mcp.ts";
 
 const REPO_ROOT = resolve(import.meta.dirname, "../../../..");
 const CLI_BIN = join(REPO_ROOT, "packages/cli/dist/bin.mjs");
-const HOOK_BIN = join(REPO_ROOT, "packages/cli/dist/hook.mjs");
 
 const idArb = Arbitrary.schema(
   Schema.String.check(
@@ -23,7 +21,7 @@ const idArb = Arbitrary.schema(
   )
 );
 
-describe("Zero-echo structural AST outline & patch kernel + fast hook runner", () => {
+describe("Zero-echo structural AST outline & patch kernel", () => {
   it.prop(
     "removes any non-empty subset of sibling UI nodes safely in descending index order without shifting remaining siblings",
     {
@@ -295,64 +293,4 @@ describe("Zero-echo structural AST outline & patch kernel + fast hook runner", (
         }
       })
   );
-
-  it.prop(
-    "parses fast hook CLI flags and executes dist/hook.mjs with single-line valid JSON output",
-    {
-      host: Arbitrary.schema(
-        Schema.Literals(["antigravity", "claude", "codex"])
-      ),
-      sessionId: idArb,
-      deadlineMs: Arbitrary.schema(
-        Schema.Int.check(Schema.isBetween({ maximum: 5000, minimum: 100 }))
-      ),
-    },
-    ({ host, sessionId, deadlineMs }) => {
-      const parsed = parseFastHookArgv([
-        "hook",
-        "--host",
-        host,
-        "--session-id",
-        sessionId,
-        "--deadline-ms",
-        String(deadlineMs),
-        "PreToolUse",
-      ]);
-      expect(parsed.host).toBe(host);
-      expect(parsed.sessionId).toBe(sessionId);
-      expect(parsed.deadlineMs).toBe(deadlineMs);
-      expect(parsed.event).toBe("PreToolUse");
-    },
-    { arbitrary: { runs: 15 } }
-  );
-
-  it("executes dist/hook.mjs standalone fast entrypoint cleanly and rejects invalid events", async () => {
-    const code = await runFastHookCli([
-      "hook",
-      "--host",
-      "antigravity",
-      "--payload",
-      "{}",
-      "InvalidEventName",
-    ]);
-    expect(code).toBe(1);
-
-    const out = execFileSync(
-      "bun",
-      [
-        HOOK_BIN,
-        "hook",
-        "--host",
-        "antigravity",
-        "--payload",
-        "{}",
-        "PreToolUse",
-      ],
-      { encoding: "utf8" }
-    ).trim();
-    const lines = out.split("\n").filter((l) => l.trim().length > 0);
-    expect(lines.length).toBe(1);
-    const parsed = JSON.parse(lines[0] ?? "{}") as Record<string, unknown>;
-    expect(parsed.decision).toBe("allow");
-  });
 });

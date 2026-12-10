@@ -44,7 +44,6 @@ import {
   buildExecutionLimits,
   validateExecutionLimits,
 } from "./execution-limits-kernel.ts";
-import { hookCommand } from "./hook-commands.ts";
 import { memoryCommand } from "./memory-commands.ts";
 import {
   createMonotonicProgressTracker,
@@ -76,16 +75,6 @@ import {
   runRexSubcommand,
   uiCommand,
 } from "./ui-commands.ts";
-
-export { checkHooks, installHooks, uninstallHooks } from "./hook-install.ts";
-export {
-  DEFAULT_CONTRIBUTORS,
-  type HookContribution,
-  type HookContributor,
-  type HookRunOptions,
-  type HookRunResult,
-  runContributors,
-} from "./hook-runner.ts";
 
 export const VERSION: string = cliPackageJson.version;
 
@@ -1080,7 +1069,6 @@ export const CLI_SUBCOMMAND_REGISTRY = [
   { command: diffCommand, name: "diff" },
   { command: serveCommand, name: "serve" },
   { command: mcpCommand, name: "mcp" },
-  { command: hookCommand, name: "hook" },
 ] as const;
 
 export const command = evaluateCommand.pipe(
